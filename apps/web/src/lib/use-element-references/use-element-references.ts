@@ -2,9 +2,9 @@ import { useState } from 'react';
 
 type Focusable = Pick<HTMLElement, 'focus'>;
 
-export function elementRegistry(elements: Map<string, Focusable>) {
+export function elementRegistry<Target extends Focusable>(elements: Map<string, Target>) {
   return {
-    register: (id: string) => (element: Focusable | null) => {
+    register: (id: string) => (element: Target | null) => {
       if (!element) {
         return;
       }
@@ -13,6 +13,7 @@ export function elementRegistry(elements: Map<string, Focusable>) {
         elements.delete(id);
       };
     },
+    find: (id: string) => elements.get(id),
     focus: (id: string) => {
       const element = elements.get(id);
       element?.focus();
@@ -21,7 +22,9 @@ export function elementRegistry(elements: Map<string, Focusable>) {
   };
 }
 
+export type ElementReferences = ReturnType<typeof useElementReferences>;
+
 export function useElementReferences() {
-  const [registry] = useState(() => elementRegistry(new Map()));
+  const [registry] = useState(() => elementRegistry(new Map<string, HTMLElement>()));
   return registry;
 }

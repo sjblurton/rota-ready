@@ -16,10 +16,10 @@ interface RotaDraftProps {
 
 export function RotaDraft({ rotaRef, children }: RotaDraftProps) {
   const { t } = useTranslation();
-  const { isPhone, panel, controls, isOpen, setIsOpen, open, giveFocusBack } = useRotaDraftDialog(rotaRef);
+  const { isPhone, panel, controls, isOpen, setIsOpen, open, giveFocusBack, moreButton } = useRotaDraftDialog(rotaRef);
 
   return (
-    <RotaDraftContext value={{ controls, open, panel }}>
+    <RotaDraftContext value={{ controls, open, panel, moreButton }}>
       {children}
       {isPhone && (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>

@@ -33,6 +33,7 @@ function useDraftAnnouncedOutOfSight(rotaRef: RotaRef) {
 function useDraftDialog() {
   const [isOpen, setIsOpen] = useState(false);
   const returnFocusTo = useRef<HTMLElement | null>(null);
+  const moreButton = useRef<HTMLButtonElement>(null);
 
   function open(focusAfterClose: HTMLElement | null) {
     returnFocusTo.current = focusAfterClose;
@@ -45,10 +46,10 @@ function useDraftDialog() {
       returnFocusTo.current.focus();
       return;
     }
-    document.querySelector<HTMLElement>('[data-phone-more]')?.focus();
+    moreButton.current?.focus();
   }
 
-  return { isOpen, setIsOpen, open, giveFocusBack };
+  return { isOpen, setIsOpen, open, giveFocusBack, moreButton };
 }
 
 export function useRotaDraftDialog(rotaRef: RotaRef) {

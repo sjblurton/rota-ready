@@ -15,42 +15,11 @@ import {
   signUpOwner,
   type Owner,
 } from './seed';
+import { centreOf, dragFinger, swipeAcross, type Point } from './swipe';
 
 const venueName = 'The Swan';
 const timeZone = 'Europe/London';
 const phone = { width: 390, height: 844 };
-
-interface Point {
-  x: number;
-  y: number;
-}
-
-async function dragFinger(page: Page, { from, to }: { from: Point; to: Point }) {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
-  const steps = 6;
-  for (let step = 1; step <= steps; step += 1) {
-    await cdp.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: [{ x: from.x + ((to.x - from.x) * step) / steps, y: from.y + ((to.y - from.y) * step) / steps }],
-    });
-  }
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await cdp.detach();
-}
-
-async function centreOf(target: ReturnType<Page['locator']>) {
-  const box = await target.boundingBox();
-  if (!box) {
-    throw new Error('Nothing to swipe on');
-  }
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-}
-
-async function swipeAcross(page: Page, { from, sideways }: { from: Point; sideways: number }) {
-  await dragFinger(page, { from, to: { x: from.x + sideways, y: from.y + 4 } });
-}
 
 async function twoFingersSwipe(page: Page, { from, sideways }: { from: Point[]; sideways: number }) {
   await page.evaluate(

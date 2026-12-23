@@ -1,16 +1,21 @@
 import { useRef } from 'react';
-import { rotaRowNameId } from '@/features/rota/components/focus-target-ids/focus-target-ids';
+import { rotaRowNameId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
+import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
+import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { neighbourOf } from '@/lib/neighbour-of/neighbour-of';
 
-export function useFocusAfterRemoval() {
-  const triggerRef = useRef<HTMLButtonElement>(null);
+type UseFocusAfterRemovalArguments = { rotaRef: RotaRef; staffMemberId: string };
+
+export function useFocusAfterRemoval({ rotaRef, staffMemberId }: UseFocusAfterRemovalArguments) {
+  const { rows } = useRotaWeek(rotaRef);
+  const focusTargets = useRotaFocusTargets();
   const target = useRef<HTMLElement | null>(null);
 
   function rememberWhereFocusGoes() {
-    const trigger = triggerRef.current;
-    const table = trigger?.closest('table');
-    const names = [...(table?.querySelectorAll<HTMLElement>(`button[id^="${CSS.escape(rotaRowNameId(''))}"]`) ?? [])];
-    const index = trigger ? names.indexOf(trigger) : -1;
-    target.current = names[index + 1] ?? names[index - 1] ?? table ?? null;
+    const table = focusTargets.find(rotaRowNameId(staffMemberId))?.closest('table');
+    const neighbour = neighbourOf(rows, staffMemberId);
+    const neighbourName = neighbour && focusTargets.find(rotaRowNameId(neighbour.id));
+    target.current = neighbourName ?? table ?? null;
     return target.current;
   }
 
@@ -22,6 +27,8 @@ export function useFocusAfterRemoval() {
     target.current.focus();
     target.current = null;
   }
+
+  const triggerRef = focusTargets.register(rotaRowNameId(staffMemberId));
 
   return { triggerRef, rememberWhereFocusGoes, moveFocusAfterClosing };
 }

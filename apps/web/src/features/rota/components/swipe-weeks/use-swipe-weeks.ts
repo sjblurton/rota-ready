@@ -1,11 +1,11 @@
 import { useMatchRoute, useNavigate } from '@tanstack/react-router';
-import { useRef, useSyncExternalStore, type MouseEvent, type PointerEvent } from 'react';
+import { useRef, useSyncExternalStore, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 import { addDays } from '@rota-ready/shared';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { useSwipingOffHolds } from '@/features/rota/hooks/swiping-off/swiping-off';
 import { isAtScreenEdge, swipeDirectionOf, type SwipeDirection, type SwipePoint } from './swipe-direction';
 import { startsOnSidewaysControl } from './starts-on-sideways-control';
 
-const SWIPING_OFF = '[data-swipe="off"]';
 const WEEK_OFFSET_DAYS = { previous: -7, next: 7 } as const;
 const ROTA_WEEK_ROUTE = '/venues/$venueId/rota/$weekStart';
 const ZOOMED_IN_SCALE = 1.05;
@@ -53,9 +53,11 @@ function pointOf(event: PointerEvent) {
 function useSwipeGesture({
   onSwipe,
   isZoomedIn,
+  swipingOffHolds,
 }: {
   onSwipe: (direction: SwipeDirection) => void;
   isZoomedIn: boolean;
+  swipingOffHolds: RefObject<number>;
 }) {
   const started = useRef<StartedSwipe | null>(null);
   const swipedPointerId = useRef<number | null>(null);
@@ -74,7 +76,7 @@ function useSwipeGesture({
     if (
       !(target instanceof Element) ||
       !area.contains(target) ||
-      area.querySelector(SWIPING_OFF) ||
+      swipingOffHolds.current > 0 ||
       startsOnSidewaysControl({ target, area })
     ) {
       return;
@@ -118,7 +120,8 @@ function useSwipeGesture({
 
 export function useSwipeWeeks(rotaRef: RotaRef) {
   const isZoomedIn = useIsZoomedIn();
-  const handlers = useSwipeGesture({ onSwipe: useChangeWeek(rotaRef), isZoomedIn });
+  const { holds, holdSwipingOff } = useSwipingOffHolds();
+  const handlers = useSwipeGesture({ onSwipe: useChangeWeek(rotaRef), isZoomedIn, swipingOffHolds: holds });
   const touchActionClassName = isZoomedIn ? 'touch-manipulation' : 'touch-pan-y touch-pinch-zoom';
-  return { handlers, touchActionClassName };
+  return { handlers, touchActionClassName, holdSwipingOff };
 }

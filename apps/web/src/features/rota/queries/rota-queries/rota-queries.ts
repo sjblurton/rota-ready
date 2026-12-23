@@ -129,10 +129,13 @@ export function useRotaWeek(rotaRef: RotaRef) {
   const { data: venue } = useSuspenseQuery(venueQuery(rotaRef.venueId));
   const onRota = new Set(rota.rows.map(({ staffMemberId }) => staffMemberId));
   const withRemovedShifts = new Set(rota.removedShifts.map(({ staffMemberId }) => staffMemberId));
+  const staffMembersOnRota = staffMembers.filter(({ id }) => onRota.has(id));
+  const staffMembersRemovedFromRota = staffMembers.filter(({ id }) => !onRota.has(id) && withRemovedShifts.has(id));
   return {
     status: rota.status,
-    staffMembersOnRota: staffMembers.filter(({ id }) => onRota.has(id)),
-    staffMembersRemovedFromRota: staffMembers.filter(({ id }) => !onRota.has(id) && withRemovedShifts.has(id)),
+    rows: [...staffMembersOnRota, ...staffMembersRemovedFromRota],
+    staffMembersOnRota,
+    staffMembersRemovedFromRota,
     shifts: rota.shifts,
     removedShifts: rota.removedShifts,
     closedDates: rota.closedDates,

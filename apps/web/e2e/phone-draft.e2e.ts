@@ -13,6 +13,7 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
+import { centreOf, swipeAcross } from './swipe';
 
 const venueName = 'The Phone Horse';
 const phone360 = { width: 360, height: 740 };
@@ -107,6 +108,9 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     );
     await expect(samsShifts()).toHaveCount(1);
     await screenshotStep(page, { browserName, testInfo, name: 'closed-mid-draft' });
+    const grid = page.getByRole('table', { name: 'Rota' });
+    await swipeAcross(page, { from: await centreOf(grid), sideways: -160 });
+    await expect(page).toHaveURL(new RegExp(`/rota/${emptyWeek}`));
     await releaseHeldStub(release);
     await expect(page.locator('[data-sonner-toast]')).toContainText('Finished: 3 Shifts added');
     await expect(samsShifts()).toHaveCount(3);

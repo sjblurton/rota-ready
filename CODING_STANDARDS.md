@@ -29,6 +29,16 @@ Effects are a common source of bugs and hard to debug. Before accepting a `useEf
 
 An effect is right for keeping in step with something outside React, such as a timer, a browser event or a subscription. The PR says why each new one is needed. Flag one that doesn't.
 
+## Every use of `document` gets questioned
+
+Flag every use of `document` in React code, not only lookups, and ask for its reason. React usually has a better way:
+
+- a ref, in place of finding an element (`useRef` for one, `useElementReferences` in `apps/web/src/lib/` for several);
+- a React event handler, or a hook that owns the listener, in place of a hand-made listener on `document`;
+- state or a query, in place of reading something off the page.
+
+A use is fine when no React option can do the job, such as `document.activeElement` to return focus after a dialog, or `document.visibilityState`. The PR then says why. Lint already fails on a page-wide lookup such as `document.getElementById`.
+
 ## New state from old state
 
 When the next value depends on the current one, pass the setter a function: `setOpen((wasOpen) => !wasOpen)`, not `setOpen(!open)`. `open` is the value from when the component last rendered, so two updates before the next render would both start from the same old value. Flag a setter whose argument reads its own state.

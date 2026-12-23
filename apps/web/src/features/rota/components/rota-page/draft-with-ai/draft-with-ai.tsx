@@ -32,7 +32,7 @@ export function DraftWithAi({ rotaRef, weekStarted }: DraftWithAiProps) {
         {t('rota.draft.button')}
       </Button>
       {open && (
-        <section aria-labelledby={titleId} className="basis-full" data-swipe="off">
+        <section aria-labelledby={titleId} className="basis-full">
           <DraftWithAiPanel ref={panel} rotaRef={rotaRef} controls={controls}>
             <CardTitle>
               <h3 id={titleId}>{t('rota.draft.title')}</h3>

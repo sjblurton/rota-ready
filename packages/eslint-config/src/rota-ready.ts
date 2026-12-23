@@ -2,6 +2,7 @@ import { defineConfig } from 'eslint/config';
 import { codeStylePlugin } from './code-style-plugin.ts';
 import { apiLayers } from './configs/api-layers.ts';
 import { base } from './configs/base.ts';
+import { domLookups } from './configs/dom-lookups.ts';
 import { i18n } from './configs/i18n.ts';
 import { jsxA11y } from './configs/jsx-a11y.ts';
 import { maxParams } from './configs/max-params.ts';
@@ -28,6 +29,7 @@ export function rotaReady({ root }: { root: string }) {
     reactEffectsRules,
     jsxA11y,
     webItems,
+    domLookups,
     i18n,
     privateFolders,
     sharedFolders,
