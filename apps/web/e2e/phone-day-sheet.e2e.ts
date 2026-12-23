@@ -541,4 +541,71 @@ test.describe.serial('The day sheet', () => {
     await expect(closedSheet).toHaveAccessibleDescription(/^Deep clean · Closed.*0 working$/);
     await screenshotCloseUp(closedSheet, { name: 'closed', browserName, testInfo });
   });
+
+  for (const { device, size, offset, column } of [
+    { device: 'phone', size: phone, offset: 14, column: 0 },
+    { device: 'computer', size: computer, offset: 16, column: 3 },
+  ]) {
+    test(`adds another Shift from Edit Shift on the sheet on a ${device}`, async ({ browserName }, testInfo) => {
+      const monday = addDays(week, 14);
+      const date = addDays(week, offset);
+      const dan = await staffMemberNamed(owner, { venueId, name: 'Dan Price' });
+      const venueRef = { id: venueId, timeZone };
+      await addShift(owner, venueRef, { staffMemberId: dan.id, date, startTime: '08:00', endTime: '12:00' });
+      await page.setViewportSize(size);
+      await page.goto(`/venues/${venueId}/rota/${monday}`);
+      await grid().getByRole('columnheader').nth(column).getByRole('button').click();
+      const daySheet = page.getByRole('dialog', { name: formatLocalDate(date) });
+      await waitForAnimations(daySheet);
+      const row = daySheet.getByRole('list', { name: 'Working', exact: true }).getByRole('listitem');
+      const edits = row.getByRole('button', { name: /^Edit Dan Price/ });
+      const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+      const add = page.getByRole('dialog', { name: 'Add a Shift' });
+
+      await edits.click();
+      await screenshotCloseUp(edit, { name: `edit-${device}`, browserName, testInfo });
+      await edit.getByRole('button', { name: 'Add another Shift' }).click();
+      await expect(add).toContainText('Dan Price');
+      await expect(add).toContainText(formatLocalDate(date));
+      await page.keyboard.press('Escape');
+      await expect(add).toBeHidden();
+      await expect(edits).toBeFocused();
+
+      await edits.click();
+      await pickTime(edit, 'End', '13:00');
+      await edit.getByRole('button', { name: 'Add another Shift' }).click();
+      await chooseTimes(add, { start: '17:00', end: '21:00' });
+      await add.getByRole('button', { name: 'Add Shift' }).click();
+      await expect(add).toBeHidden();
+      await expect(row).toContainText('08:00–13:00');
+      await expect(row).toContainText('17:00–21:00');
+      await expect(edits).toHaveCount(2);
+      await expect(edits.first()).toBeFocused();
+      await screenshotStep(page, { browserName, testInfo });
+      await screenshotCloseUp(daySheet, { name: `split-${device}`, browserName, testInfo });
+    });
+  }
+
+  test('opens Add a Shift on the new day after Edit Shift moves the Shift and adds another', async () => {
+    await page.setViewportSize(phone);
+    const monday = addDays(week, 14);
+    const friday = addDays(monday, 4);
+    const saturday = addDays(monday, 5);
+    const dan = await staffMemberNamed(owner, { venueId, name: 'Dan Price' });
+    const venueRef = { id: venueId, timeZone };
+    await addShift(owner, venueRef, { staffMemberId: dan.id, date: friday, startTime: '08:00', endTime: '12:00' });
+    await page.goto(`/venues/${venueId}/rota/${monday}`);
+    await grid().getByRole('columnheader').nth(4).getByRole('button').click();
+    const fridaySheet = page.getByRole('dialog', { name: formatLocalDate(friday) });
+    await waitForAnimations(fridaySheet);
+    await fridaySheet.getByRole('button', { name: /^Edit Dan Price/ }).click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByLabel('Day').selectOption({ label: formatLocalDate(saturday) });
+    await edit.getByRole('button', { name: 'Add another Shift' }).click();
+    const add = page.getByRole('dialog', { name: 'Add a Shift' });
+    await expect(add).toContainText(formatLocalDate(saturday));
+    await page.keyboard.press('Escape');
+    await expect(add).toBeHidden();
+    await expect(fridaySheet.getByRole('button', { name: /^Add Shift for Dan Price/ })).toBeFocused();
+  });
 });

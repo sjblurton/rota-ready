@@ -1,4 +1,4 @@
-import { formatLocalDate } from '@rota-ready/shared';
+import { formatLocalDate, type Shift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/shadcn/components/ui/item';
@@ -13,9 +13,10 @@ interface WorkingRowProps {
   rotaRef: RotaRef;
   person: DayPerson;
   date: string;
+  onAddAnother: (saved: Shift) => void;
 }
 
-export function WorkingRow({ rotaRef, person: { staffMember, shifts }, date }: WorkingRowProps) {
+export function WorkingRow({ rotaRef, person: { staffMember, shifts }, date, onAddAnother }: WorkingRowProps) {
   const { t } = useTranslation();
   const focusTargets = useRotaFocusTargets();
   const focusHeadingWhenRowLeaves = useFocusHeadingWhenRowLeaves();
@@ -31,7 +32,7 @@ export function WorkingRow({ rotaRef, person: { staffMember, shifts }, date }: W
       </ItemContent>
       <ItemActions className="flex-col">
         {shifts.map(({ shift, times }) => (
-          <EditShiftDialog key={shift.id} rotaRef={rotaRef} shift={shift} times={times}>
+          <EditShiftDialog key={shift.id} rotaRef={rotaRef} shift={shift} times={times} onAddAnother={onAddAnother}>
             <Button
               type="button"
               variant="outline"
