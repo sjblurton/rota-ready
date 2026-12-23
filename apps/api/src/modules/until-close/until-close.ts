@@ -2,6 +2,7 @@ import {
   closedDayOn,
   closesOn,
   shiftTimesIssue,
+  specialDayIn,
   untilCloseEndsAt,
   weekDays,
   type DepartmentClose,
@@ -44,6 +45,13 @@ export async function closesOf(
 
 export function closedDatesIn(weekStart: string, close: DepartmentClose): string[] {
   return weekDays(weekStart).filter((day) => closedDayOn(day, close) !== null);
+}
+
+export function specialDaysIn(weekStart: string, close: DepartmentClose) {
+  return weekDays(weekStart).flatMap((date) => {
+    const specialDay = specialDayIn(date, close);
+    return specialDay ? [{ date, ...specialDay }] : [];
+  });
 }
 
 export function weekClosesOf(weekStart: string, close: DepartmentClose) {
