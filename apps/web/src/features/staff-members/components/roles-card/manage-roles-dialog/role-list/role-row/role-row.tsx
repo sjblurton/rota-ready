@@ -4,8 +4,8 @@ import { Button } from '@/shadcn/components/ui/button';
 import type { RoleEdit } from '../role-edit';
 import { ArchiveRoleConfirmation } from './archive-role-confirmation/archive-role-confirmation';
 import { MergeRoleForm } from '@/features/staff-members/components/merge-role-form/merge-role-form';
-import { MoveRoleForm } from '@/features/staff-members/components/move-role-form/move-role-form';
-import { RenameRoleForm } from '@/features/staff-members/components/rename-role-form/rename-role-form';
+import { MoveRoleForm } from './move-role-form/move-role-form';
+import { RenameRoleForm } from './rename-role-form/rename-role-form';
 
 type RoleRowProps = {
   venueId: string;
@@ -21,7 +21,7 @@ export function RoleRow({ venueId, role, roles, departments, action, onEdit, onD
   const { t } = useTranslation();
 
   if (action === 'rename') {
-    return <RenameRoleForm venueId={venueId} role={role} layout="row" onDone={onDone} />;
+    return <RenameRoleForm venueId={venueId} role={role} onDone={onDone} />;
   }
   if (action === 'merge') {
     return (
@@ -39,7 +39,6 @@ export function RoleRow({ venueId, role, roles, departments, action, onEdit, onD
       <MoveRoleForm
         venueId={venueId}
         role={role}
-        layout="row"
         others={departments.filter((department) => department.id !== role.departmentId)}
         onDone={onDone}
       />

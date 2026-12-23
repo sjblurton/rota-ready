@@ -1,4 +1,4 @@
-import { newRoleSchema, ROLE_LIMIT } from '@rota-ready/shared';
+import { newRoleSchema, ROLE_LIMIT, type Role } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId } from 'react';
@@ -16,7 +16,9 @@ import { departmentsQuery } from '@/features/departments/queries/department-quer
 import { useAddRole } from '@/features/staff-members/queries/role-mutations/role-mutations';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 
-type AddRoleFormProps = { venueId: string } & ({ layout: 'row' } | { layout: 'dialog'; onDone: () => void });
+type AddRoleFormProps = { venueId: string } & (
+  { layout: 'row' } | { layout: 'dialog'; onDone: (role: Role) => void; onCancel: () => void }
+);
 
 export function AddRoleForm(props: AddRoleFormProps) {
   const { venueId } = props;
@@ -33,9 +35,9 @@ export function AddRoleForm(props: AddRoleFormProps) {
   });
   const add = useAddRole(venueId, {
     form,
-    onSuccess: () => {
+    onSuccess: (role) => {
       if (props.layout === 'dialog') {
-        props.onDone();
+        props.onDone(role);
         return;
       }
       form.resetField('name');
@@ -107,7 +109,7 @@ export function AddRoleForm(props: AddRoleFormProps) {
             </FieldGroup>
           </DialogBody>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={props.onDone}>
+            <Button type="button" variant="outline" onClick={props.onCancel}>
               {t('roles.manage.cancel')}
             </Button>
             {submit}

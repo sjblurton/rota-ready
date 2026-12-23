@@ -1168,9 +1168,6 @@
       "empty": "No Roles yet. Add the jobs at this Venue below.",
       "pageDescription": "Rename it, move it to another Department, merge it into another Role or archive it.",
       "addButton": "Add a Role",
-      "movedNameUnsaved": "Moved to {{department}}. The new name isn't saved yet: tap Save.",
-      "savedNotMoved": "Name saved. It hasn't moved yet: tap Move.",
-      "savedNotMerged": "Name saved. It isn't merged yet: tap Merge.",
       "addDescription": "Staff Members can only be given Roles from this list."
     }
   },

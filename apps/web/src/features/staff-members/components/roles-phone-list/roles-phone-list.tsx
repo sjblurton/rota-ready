@@ -33,6 +33,10 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
     setIsOpen(true);
   }
 
+  function focusRow(roleId: string) {
+    document.getElementById(`${rowIdPrefix}-${roleId}`)?.focus();
+  }
+
   function rows(label: string, shown: Role[]) {
     return (
       <ItemGroup aria-label={label} className="shrink-0 gap-0 divide-y border-y">
@@ -63,7 +67,7 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
         </p>
       </DialogBody>
       <DialogFooter>
-        <AddRoleDialog venueId={venueId} ref={footerButton} />
+        <AddRoleDialog venueId={venueId} ref={footerButton} onFull={focusRow} />
       </DialogFooter>
       <Dialog
         open={isOpen}
@@ -83,6 +87,7 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
           <LeaveGuardContext value={leaveGuard.guard}>
             {current && (
               <RolePhonePage
+                key={current.id}
                 venueId={venueId}
                 role={current}
                 roles={roles}

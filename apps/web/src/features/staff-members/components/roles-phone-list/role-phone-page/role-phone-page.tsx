@@ -1,14 +1,26 @@
-import type { Department, Role } from '@rota-ready/shared';
-import { useId, useRef, useState } from 'react';
+import { moveRoleSchema, renameRoleSchema, type Department, type Role } from '@rota-ready/shared';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useId, type SyntheticEvent } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
+import { FieldError } from '@/components/field-error/field-error';
 import { MergeRoleForm } from '@/features/staff-members/components/merge-role-form/merge-role-form';
-import { MoveRoleForm } from '@/features/staff-members/components/move-role-form/move-role-form';
-import { RenameRoleForm } from '@/features/staff-members/components/rename-role-form/rename-role-form';
-import { useIsChangingRole } from '@/features/staff-members/queries/role-mutations/role-mutations';
+import {
+  useIsChangingRole,
+  useMoveRole,
+  useRenameRole,
+} from '@/features/staff-members/queries/role-mutations/role-mutations';
+import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
+import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogFooter } from '@/shadcn/components/ui/dialog';
+import { Field, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
+import { Input } from '@/shadcn/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { ArchiveRoleDialog } from './archive-role-dialog/archive-role-dialog';
+
+const editRoleSchema = renameRoleSchema.extend(moveRoleSchema.shape);
 
 type RolePhonePageProps = {
   venueId: string;
@@ -20,68 +32,83 @@ type RolePhonePageProps = {
 
 export function RolePhonePage({ venueId, role, roles, departments, onDone }: RolePhonePageProps) {
   const { t } = useTranslation();
-  const renameFormId = useId();
-  const moveFormId = useId();
-  const isSaving = useIsChangingRole(role.id);
-  const unsaved = useRef({ name: false, department: false, merge: false });
-  const [stillToDo, setStillToDo] = useState<'name' | 'department' | 'merge' | null>(null);
+  const id = useId();
+  const form = useForm({
+    resolver: zodResolver(editRoleSchema),
+    defaultValues: { name: role.name, departmentId: role.departmentId },
+  });
+  const rename = useRenameRole({ venueId, roleId: role.id }, { form });
+  const move = useMoveRole({ venueId, roleId: role.id });
+  const isChanging = useIsChangingRole(role.id);
+  const [name, departmentId] = useWatch({ control: form.control, name: ['name', 'departmentId'] });
+  const hasChanges = name.trim() !== role.name || departmentId !== role.departmentId;
+  const formRef = useUnsavedChangesRef(hasChanges);
+  const { errors, isSubmitting } = form.formState;
   const sameDepartment = roles.filter((other) => other.id !== role.id && other.departmentId === role.departmentId);
-  const otherDepartments = departments.filter((department) => department.id !== role.departmentId);
-  const departmentName = departments.find((department) => department.id === role.departmentId)?.name;
 
-  function noteUnsaved(part: 'name' | 'department' | 'merge', isUnsaved: boolean) {
-    unsaved.current[part] = isUnsaved;
-    setStillToDo(null);
-  }
+  useFocusOnMount(form.setFocus, 'name', { shouldSelect: true });
 
-  function closeOrShowWhatIsLeft(left: 'name' | 'department' | 'merge' | null) {
-    if (left === null) {
+  async function save(request: { name: string; departmentId: string }, page: HTMLFormElement) {
+    const renamed =
+      request.name === role.name ||
+      (await rename
+        .mutateAsync({ name: request.name })
+        .then(() => true)
+        .catch(() => false));
+    const moved =
+      request.departmentId === role.departmentId ||
+      (await move
+        .mutateAsync({ departmentId: request.departmentId })
+        .then(() => true)
+        .catch(() => false));
+    if (renamed && moved && page.isConnected) {
       onDone();
-      return;
     }
-    setStillToDo(left);
   }
 
-  function renamed() {
-    unsaved.current.name = false;
-    const choice = unsaved.current.merge ? 'merge' : null;
-    closeOrShowWhatIsLeft(unsaved.current.department ? 'department' : choice);
-  }
-
-  function moved() {
-    unsaved.current.department = false;
-    unsaved.current.merge = false;
-    closeOrShowWhatIsLeft(unsaved.current.name ? 'name' : null);
+  function submit(event: SyntheticEvent<HTMLFormElement>) {
+    const page = event.currentTarget;
+    void form.handleSubmit((request) => save(request, page))(event);
   }
 
   return (
     <>
       <DialogBody>
-        <p role="status" className="shrink-0 text-sm font-medium empty:sr-only">
-          {stillToDo === 'name' && t('roles.onPhone.movedNameUnsaved', { department: departmentName })}
-          {stillToDo === 'department' && t('roles.onPhone.savedNotMoved')}
-          {stillToDo === 'merge' && t('roles.onPhone.savedNotMerged')}
-        </p>
         <div className="flex flex-col gap-6 divide-y [&>*:not(:last-child)]:pb-6">
-          <RenameRoleForm
-            venueId={venueId}
-            role={role}
-            layout="page"
-            formId={renameFormId}
-            onUnsavedChange={(isUnsaved) => noteUnsaved('name', isUnsaved)}
-            onDone={renamed}
-          />
-          {otherDepartments.length > 0 && (
-            <MoveRoleForm
-              venueId={venueId}
-              role={role}
-              others={otherDepartments}
-              layout="page"
-              formId={moveFormId}
-              onUnsavedChange={(isUnsaved) => noteUnsaved('department', isUnsaved)}
-              onDone={moved}
-            />
-          )}
+          <form id={`${id}-form`} ref={formRef} noValidate onSubmit={submit}>
+            <FieldGroup>
+              <Field data-invalid={!!errors.name}>
+                <FieldLabel htmlFor={`${id}-name`}>{t('roles.manage.newName', { name: role.name })}</FieldLabel>
+                <Input
+                  id={`${id}-name`}
+                  aria-invalid={!!errors.name}
+                  aria-describedby={`${id}-name-error`}
+                  {...form.register('name')}
+                />
+                <FieldError id={`${id}-name-error`} errors={[errors.name]} />
+              </Field>
+              {departments.length > 1 && (
+                <Field>
+                  <FieldLabel htmlFor={`${id}-department`}>{t('roles.manage.department')}</FieldLabel>
+                  <NativeSelect
+                    id={`${id}-department`}
+                    className="w-full"
+                    aria-describedby={`${id}-hint`}
+                    {...form.register('departmentId')}
+                  >
+                    {departments.map((department) => (
+                      <NativeSelectOption key={department.id} value={department.id}>
+                        {department.name}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                  <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+                    {t('roles.manage.moveHint', { name: role.name })}
+                  </p>
+                </Field>
+              )}
+            </FieldGroup>
+          </form>
           {sameDepartment.length > 0 && (
             <MergeRoleForm
               key={role.departmentId}
@@ -89,7 +116,6 @@ export function RolePhonePage({ venueId, role, roles, departments, onDone }: Rol
               role={role}
               others={sameDepartment}
               layout="page"
-              onUnsavedChange={(isUnsaved) => noteUnsaved('merge', isUnsaved)}
               onDone={onDone}
             />
           )}
@@ -99,12 +125,7 @@ export function RolePhonePage({ venueId, role, roles, departments, onDone }: Rol
         </div>
       </DialogBody>
       <DialogFooter>
-        {otherDepartments.length > 0 && (
-          <Button type="submit" form={moveFormId} variant="outline" disabled={isSaving}>
-            {t('roles.manage.moveSubmit')}
-          </Button>
-        )}
-        <Button type="submit" form={renameFormId} disabled={isSaving}>
+        <Button type="submit" form={`${id}-form`} disabled={!hasChanges || isChanging || isSubmitting}>
           {t('roles.manage.save')}
         </Button>
       </DialogFooter>

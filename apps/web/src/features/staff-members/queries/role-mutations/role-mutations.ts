@@ -66,7 +66,7 @@ export function useAddRole(venueId: string, { form, onSuccess }: UseAddRoleArgum
   });
 }
 
-type UseRenameRoleArguments = { form: RoleNameForm; onSuccess: (renamed: Role) => void };
+type UseRenameRoleArguments = { form: RoleNameForm; onSuccess?: () => void };
 
 export function useRenameRole({ venueId, roleId }: RoleRef, { form, onSuccess }: UseRenameRoleArguments) {
   const queryClient = useQueryClient();
@@ -76,7 +76,7 @@ export function useRenameRole({ venueId, roleId }: RoleRef, { form, onSuccess }:
     mutationFn: (request: RenameRole) => apiPatch(rolePath({ venueId, roleId }), request, roleSchema),
     onSuccess: (renamed) => {
       replaceRoleEverywhere(queryClient, { venueId, replacedId: roleId, replacement: renamed });
-      onSuccess(renamed);
+      onSuccess?.();
     },
     onError: showError,
   });
@@ -105,7 +105,7 @@ export function useMergeRole({ venueId, roleId }: RoleRef, { onSuccess }: { onSu
   });
 }
 
-export function useMoveRole({ venueId, roleId }: RoleRef, { onSuccess }: { onSuccess: () => void }) {
+export function useMoveRole({ venueId, roleId }: RoleRef, { onSuccess }: { onSuccess?: () => void } = {}) {
   const replaceWith = useReplaceRoleEverywhere({ venueId, roleId });
   const showError = useShowRoleError();
   return useMutation({
@@ -113,7 +113,7 @@ export function useMoveRole({ venueId, roleId }: RoleRef, { onSuccess }: { onSuc
     mutationFn: (request: MoveRole) => apiPost(`${rolePath({ venueId, roleId })}/move`, request, roleSchema),
     onSuccess: (moved) => {
       replaceWith(moved);
-      onSuccess();
+      onSuccess?.();
     },
     onError: showError,
   });
