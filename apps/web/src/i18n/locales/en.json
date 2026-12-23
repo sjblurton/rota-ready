@@ -12,7 +12,6 @@
   "leaveGuard": {
     "title": "Leave without saving?",
     "description": "You have changes that are not saved. If you leave now, they are lost.",
-    "keepEditing": "Keep editing",
     "discard": "Discard changes"
   },
   "apiStatus": {
@@ -715,8 +714,7 @@
       "description_other": "Their Shifts on this Rota are deleted too. This can't be undone.",
       "descriptionPublished_one": "Their Shift on this Rota is deleted too, and they're told when you Send Updates.",
       "descriptionPublished_other": "Their Shifts on this Rota are deleted too, and they're told when you Send Updates.",
-      "confirm": "Remove",
-      "cancel": "Keep them"
+      "confirm": "Remove"
     },
     "shiftChanged": {
       "title": "Someone else changed this Shift",
@@ -744,8 +742,7 @@
       "button": "Delete Shift",
       "title": "Delete this Shift?",
       "description": "{{name}}, {{day}}, {{times}}. This can't be undone.",
-      "confirm": "Delete",
-      "cancel": "Keep it"
+      "confirm": "Delete"
     },
     "status": {
       "draft": "Draft",
@@ -938,8 +935,7 @@
       "label": "Archive {{name}}",
       "title": "Archive {{name}}?",
       "description": "They'll drop off the staff list and the rota.",
-      "confirm": "Archive",
-      "cancel": "Cancel"
+      "confirm": "Archive"
     },
     "rolePicker": {
       "placeholder": "Choose a Role",
@@ -1027,8 +1023,7 @@
       "button": "Regenerate",
       "title": "Regenerate {{firstName}}'s Staff Link?",
       "description": "The current link stops working straight away. You'll need to send {{firstName}} the new one.",
-      "confirm": "Regenerate",
-      "cancel": "Cancel"
+      "confirm": "Regenerate"
     },
     "page": {
       "greeting": "Hi {{firstName}}",
@@ -1530,6 +1525,11 @@
       "staff": "If a Venue added you as a Staff Member, you can ask the Venue, or email us.",
       "complain": "If you're unhappy with our answer, you can complain to the Information Commissioner's Office at ico.org.uk."
     }
+  },
+  "confirm": {
+    "cancel": "Cancel",
+    "notDone": "Not done: {{title}}",
+    "tryAgain": "Try again"
   },
   "settings": {
     "onPhone": {

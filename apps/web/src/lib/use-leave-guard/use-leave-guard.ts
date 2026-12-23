@@ -1,9 +1,11 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { askToConfirm } from '@/components/confirm-dialog/confirm-dialog';
 import type { LeaveGuard } from '@/lib/leave-guard-context/leave-guard-context';
 
-export function useLeaveGuard({ onLeave }: { onLeave: () => void }) {
+export function useLeaveGuard({ onLeave }: { onLeave: () => void }): LeaveGuard {
+  const { t } = useTranslation();
   const checks = useRef(new Set<() => boolean>());
-  const [isAsking, setIsAsking] = useState(false);
 
   function register(hasChanges: () => boolean) {
     checks.current.add(hasChanges);
@@ -13,23 +15,22 @@ export function useLeaveGuard({ onLeave }: { onLeave: () => void }) {
   }
 
   function requestLeave() {
-    if ([...checks.current].some((hasChanges) => hasChanges())) {
-      setIsAsking(true);
+    if ([...checks.current].every((hasChanges) => !hasChanges())) {
+      onLeave();
       return;
     }
-    onLeave();
+    askToConfirm({
+      actionKey: 'leave-without-saving',
+      title: t('leaveGuard.title'),
+      consequence: t('leaveGuard.description'),
+      confirmLabel: t('leaveGuard.discard'),
+      kind: 'destructive',
+      onConfirm: () => {
+        onLeave();
+        return Promise.resolve();
+      },
+    });
   }
 
-  function keepEditing() {
-    setIsAsking(false);
-  }
-
-  function discard() {
-    setIsAsking(false);
-    onLeave();
-  }
-
-  const guard: LeaveGuard = { register, requestLeave };
-
-  return { guard, isAsking, keepEditing, discard };
+  return { register, requestLeave };
 }

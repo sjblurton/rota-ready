@@ -347,7 +347,9 @@ test.describe.serial('Staff Members', () => {
   });
 
   test('archives a Staff Member and hides them from the list', async () => {
+    const archived = page.waitForResponse('**/archive');
     await page.getByRole('alertdialog').getByRole('button', { name: 'Archive' }).click();
+    await archived;
     await expect(page.getByRole('alertdialog')).toBeHidden();
     await expect(staffRows()).toHaveCount(2);
     await expect(staffTable()).not.toContainText('Jo Bloggs');
@@ -390,13 +392,101 @@ test.describe.serial('Staff Members', () => {
       await page.getByRole('tab', { name: 'Staff' }).click();
       await page.getByRole('button', { name: 'Archive Alex Smith' }).click();
       await page.getByRole('alertdialog').getByRole('button', { name: 'Archive' }).click();
-      await expect(toast()).toHaveText(
+      await expect(page.getByRole('alertdialog').getByRole('alert')).toHaveText(
         'They still have upcoming Shifts. Delete those Shifts from the Rota first, then archive them.',
       );
+      await expect(toast()).toHaveCount(0);
+      await expect(page.getByRole('alertdialog').getByRole('button', { name: 'Archive' })).toBeEnabled();
       await page.keyboard.press('Escape');
       await expect(page.getByRole('alertdialog')).toBeHidden();
+      await expect(page.getByRole('button', { name: 'Archive Alex Smith' })).toBeFocused();
       await expect(staffRows()).toHaveText([/Alex Smith/, /Sam Jones/]);
-      await dismissToasts();
+    });
+
+    test('says on a lasting toast with Try again that an Archive closed while it ran was refused', async ({
+      browserName,
+    }, testInfo) => {
+      const held = Promise.withResolvers<undefined>();
+      await page.route('**/archive', async (route) => {
+        await held.promise;
+        await route.continue();
+      });
+      await page.getByRole('button', { name: 'Archive Alex Smith' }).click();
+      const confirmation = page.getByRole('alertdialog');
+      await confirmation.getByRole('button', { name: 'Archive' }).click();
+      await expect(confirmation.getByRole('button', { name: 'Archive' })).toBeDisabled();
+      await screenshotCloseUp(confirmation, { name: 'confirm-running', browserName, testInfo });
+      await confirmation.getByRole('button', { name: 'Close' }).click();
+      await expect(confirmation).toBeHidden();
+      held.resolve(undefined);
+      const notDone = toast().filter({ hasText: 'Not done: Archive Alex Smith?' });
+      await expect(notDone).toContainText('They still have upcoming Shifts.');
+      await page.clock.fastForward(60_000);
+      await expect(notDone).toBeVisible();
+      await screenshotCloseUp(notDone, { name: 'not-done-toast', browserName, testInfo });
+      await page.unroute('**/archive');
+      const retried = page.waitForResponse('**/archive');
+      await notDone.getByRole('button', { name: 'Try again' }).click();
+      expect((await retried).status()).toBe(409);
+      await expect(notDone).toHaveCount(1);
+      await notDone.getByRole('button', { name: 'Close' }).click();
+      await expect(toast()).toHaveCount(0);
+    });
+
+    test('keeps Confirm busy, and sends nothing twice, when a running Archive is asked for again', async () => {
+      const held = Promise.withResolvers<undefined>();
+      let sent = 0;
+      await page.route('**/archive', async (route) => {
+        sent += 1;
+        await held.promise;
+        await route.continue();
+      });
+      const archiveAlex = page.getByRole('button', { name: 'Archive Alex Smith' });
+      const confirmation = page.getByRole('alertdialog');
+      await archiveAlex.click();
+      await confirmation.getByRole('button', { name: 'Archive' }).click();
+      await confirmation.getByRole('button', { name: 'Close' }).click();
+      await expect(confirmation).toBeHidden();
+      await archiveAlex.click();
+      await expect(confirmation.getByRole('button', { name: 'Archive' })).toBeDisabled();
+      await expect(confirmation.getByRole('button', { name: 'Close' })).toBeVisible();
+      held.resolve(undefined);
+      await expect(confirmation.getByRole('alert')).toContainText('They still have upcoming Shifts.');
+      await expect(toast()).toHaveCount(0);
+      expect(sent).toBe(1);
+      await page.unroute('**/archive');
+      await page.keyboard.press('Escape');
+      await expect(confirmation).toBeHidden();
+    });
+
+    test('closes only the Not done toast whose Close is clicked', async () => {
+      const failNext: (() => void)[] = [];
+      await page.route('**/archive', async (route) => {
+        const held = Promise.withResolvers<undefined>();
+        failNext.push(() => held.resolve(undefined));
+        await held.promise;
+        await route.fulfill({ status: 500, json: { code: 'internal_error' } });
+      });
+      const confirmation = page.getByRole('alertdialog');
+      for (const name of ['Alex Smith', 'Sam Jones']) {
+        await page.getByRole('button', { name: `Archive ${name}` }).click();
+        await confirmation.getByRole('button', { name: 'Archive' }).click();
+        await confirmation.getByRole('button', { name: 'Close' }).click();
+        await expect(confirmation).toBeHidden();
+      }
+      await expect.poll(() => failNext.length).toBe(2);
+      failNext[0]?.();
+      await expect(toast()).toHaveCount(1);
+      failNext[1]?.();
+      await expect(toast()).toHaveCount(2);
+      const alexNotDone = toast().filter({ hasText: 'Not done: Archive Alex Smith?' });
+      const samNotDone = toast().filter({ hasText: 'Not done: Archive Sam Jones?' });
+      await samNotDone.getByRole('button', { name: 'Close' }).click();
+      await expect(samNotDone).toHaveCount(0);
+      await expect(alexNotDone).toBeVisible();
+      await alexNotDone.getByRole('button', { name: 'Close' }).click();
+      await expect(toast()).toHaveCount(0);
+      await page.unroute('**/archive');
     });
 
     test('archives the Staff Member once their upcoming Shift is deleted from the Rota', async () => {

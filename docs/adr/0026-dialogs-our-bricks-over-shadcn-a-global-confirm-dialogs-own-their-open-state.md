@@ -15,8 +15,8 @@ Decided with the Owner in the grilling on #893 on 2026-12-22. It started from re
 4. **Footer.** `DialogFooter` and `DialogMoreActions` take children only. `ActionButton` and the `main`, `second`, `more`, `openers`, `mainOpener` and `isBesideFields` props go.
 5. **Shared layouts.** A shared layout that needs something different in each repeated cell takes a render prop named for that cell. It receives only the data, and draws a plain version when none is passed: `renderDayHead(day)`.
 6. **A global confirm.**
-   - **Store:** one Zustand store, with its provider in the root route and its code in `src/components/confirm-dialog/`. It is built on AlertDialog. Only confirmations use a store for now.
-   - **Props:** text only. A title, a consequence, optional `lines: string[]` (one line shows as a sentence, more than one as a bulleted list), a confirm label, whether it is destructive, and an async `onConfirm`.
+   - **Store:** one Zustand store, with the dialog mounted once in the root route and its code in `src/components/confirm-dialog/`. It is built on AlertDialog. Only confirmations use a store for now.
+   - **Props:** text only. A title, a consequence, optional `lines: string[]` (one line shows as a sentence, more than one as a bulleted list), a confirm label, a `kind` (`confirm`, `destructive`, or `notice`, which only has OK), and an async `onConfirm` (`onOk` for a notice).
    - **While `onConfirm` runs:** Confirm spins and is disabled, and Cancel becomes Close. If the Owner waits, success closes the dialog and a failure shows inside it. If the Owner closes it, a failure shows as a toast that stays until it is dismissed and offers Try again.
    - **Focus** returns to whatever was focused when the dialog opened.
 7. **Moves.** Archive, Regenerate Link, Remove from Rota, Delete Shift, Shift changed and Leave without saving move to the global confirm. Publish and Send Updates become product dialogs on the bricks.

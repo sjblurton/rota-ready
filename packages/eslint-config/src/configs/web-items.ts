@@ -1,5 +1,5 @@
 import { defineConfig } from 'eslint/config';
-import { dialogBrickFiles, dialogImportersUntilMoved, noShadcnDialogBricksImport } from './dialog-imports.ts';
+import { dialogBrickFiles, dialogImportersUntilMoved, noShadcnBricksImports } from './dialog-imports.ts';
 import { noFeaturesImport } from './features-import.ts';
 
 const noRoutesImport = {
@@ -10,7 +10,7 @@ const noRoutesImport = {
 export const webItems = defineConfig([
   {
     files: ['apps/web/src/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-imports': ['error', { paths: [noShadcnDialogBricksImport], patterns: [noRoutesImport] }] },
+    rules: { 'no-restricted-imports': ['error', { paths: noShadcnBricksImports, patterns: [noRoutesImport] }] },
   },
   {
     files: ['apps/web/src/routes/**/*.{ts,tsx}'],
@@ -18,7 +18,7 @@ export const webItems = defineConfig([
       'no-restricted-imports': [
         'error',
         {
-          paths: [noShadcnDialogBricksImport],
+          paths: noShadcnBricksImports,
           patterns: [noRoutesImport, { ...noRoutesImport, regex: '^\\.\\.?/' }],
         },
       ],
@@ -29,7 +29,7 @@ export const webItems = defineConfig([
     rules: {
       'no-restricted-imports': [
         'error',
-        { paths: [noShadcnDialogBricksImport], patterns: [noRoutesImport, noFeaturesImport] },
+        { paths: noShadcnBricksImports, patterns: [noRoutesImport, noFeaturesImport] },
       ],
     },
   },
