@@ -12,6 +12,10 @@ type EndTimeBoxProps = Pick<TimeBoxProps, 'label' | 'field' | 'markOf' | 'invali
   describeLength: (lengthMinutes: number) => string | null;
 };
 
+function endMarkOf(startTime: string, markOf: TimeBoxProps['markOf']): NonNullable<TimeBoxProps['markOf']> {
+  return (time) => (time === startTime ? 'blocked' : (markOf?.(time) ?? 'free'));
+}
+
 export function EndTimeBox({ label, startTime, field, markOf, invalid, errorId, describeLength }: EndTimeBoxProps) {
   const { t } = useTranslation();
   const nextDayId = useId();
@@ -24,7 +28,7 @@ export function EndTimeBox({ label, startTime, field, markOf, invalid, errorId, 
         <TimeBox
           label={label}
           field={field}
-          markOf={(time) => (time === startTime ? 'blocked' : (markOf?.(time) ?? 'free'))}
+          markOf={endMarkOf(startTime, markOf)}
           runsFrom={startTime || undefined}
           invalid={invalid}
           describedBy={chosen?.nextDay ? `${errorId} ${nextDayId}` : errorId}
