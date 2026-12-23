@@ -2,7 +2,9 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { EllipsisIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormDialog } from '@/components/form-dialog/form-dialog';
+import { Dialog } from '@/components/dialog/dialog';
+import { DialogBody } from '@/components/dialog-body/dialog-body';
+import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { AddRowForm } from '@/features/rota/components/rota-page/add-row-form/add-row-form';
 import { canDraftWithAi } from '@/features/rota/components/rota-page/can-draft-with-ai/can-draft-with-ai';
 import { draftStatus } from '@/features/rota/components/rota-page/use-draft-with-ai/use-draft-with-ai';
@@ -10,6 +12,7 @@ import { useRotaDraft } from '@/features/rota/components/rota-page/use-rota-draf
 import { rotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 import { Button } from '@/shadcn/components/ui/button';
+import { DialogDescription, DialogHeader, DialogTitle } from '@/shadcn/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -69,15 +72,17 @@ export function PhoneMoreMenu({ rotaRef, weekStarted }: PhoneMoreMenuProps) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <FormDialog
-        open={rowDialog.isOpen}
-        onOpenChange={(isOpen) => (isOpen ? openAddRow() : closeAddRow())}
-        onCloseAutoFocus={giveFocusBackToMore}
-        title={t('rota.addRow.label')}
-        description={t('rota.phone.addRowDescription')}
-      >
-        <AddRowForm key={session} rotaRef={rotaRef} onAdded={() => closeAddRowOpenedAs(session)} />
-      </FormDialog>
+      <Dialog open={rowDialog.isOpen} onOpenChange={(isOpen) => (isOpen ? openAddRow() : closeAddRow())}>
+        <DialogContent onCloseAutoFocus={giveFocusBackToMore}>
+          <DialogHeader>
+            <DialogTitle>{t('rota.addRow.label')}</DialogTitle>
+            <DialogDescription className="break-words">{t('rota.phone.addRowDescription')}</DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <AddRowForm key={session} rotaRef={rotaRef} onAdded={() => closeAddRowOpenedAs(session)} />
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
