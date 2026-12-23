@@ -1,7 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays } from '@rota-ready/shared';
-import { openJourneyPage } from '../journey-page';
-import { addRole, addStaffMember, createVenue, logIn, signUpOwner, thisWeekShownTo, type Owner } from '../seed';
+import { openJourneyPage, screenshotStep } from '../journey-page';
+import {
+  addRole,
+  addShift,
+  addStaffMember,
+  createVenue,
+  logIn,
+  signUpOwner,
+  thisWeekShownTo,
+  type Owner,
+} from '../seed';
 import { onAPhone, phoneWidths, venueName, expectAbove, phoneHeight } from './setup';
 
 for (const width of phoneWidths) {
@@ -133,5 +142,44 @@ test.describe('Dialogs on a computer', () => {
     expect(box?.width).toBeLessThanOrEqual(384);
     expect(box?.x).toBeGreaterThan(400);
     expect(box?.y).toBeGreaterThan(0);
+  });
+});
+
+test.describe('Edit Shift on a tablet', () => {
+  const tablet = { width: 800, height: 1000 };
+  const fullScreen = { x: 0, y: 0, ...tablet };
+  let page: Page;
+  let owner: Owner;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    const floor = await addRole(owner, { venueId: venue.id, name: 'Floor' });
+    const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: floor.id });
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+    await page.setViewportSize(tablet);
+    const week = addDays(await thisWeekShownTo(page, venue.id), 14);
+    await addShift(owner, venue, { staffMemberId: sam.id, date: week, startTime: '12:00', endTime: '18:00' });
+    await page.goto(`/venues/${venue.id}/rota/${week}`);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test('fills the screen, as New Role over it does', async ({ browserName }, testInfo) => {
+    await page.getByRole('button', { name: /^Edit Sam Jones's Shift/ }).click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect.poll(() => edit.boundingBox()).toEqual(fullScreen);
+    await screenshotStep(page, { browserName, testInfo, name: 'edit-shift' });
+    await edit.getByLabel('Role', { exact: true }).selectOption({ label: 'New Role…' });
+    const newRole = page.getByRole('dialog', { name: 'New Role' });
+    await expect.poll(() => newRole.boundingBox()).toEqual(fullScreen);
+    await screenshotStep(page, { browserName, testInfo, name: 'new-role' });
+    await newRole.getByRole('button', { name: 'Cancel' }).click();
+    await expect(newRole).toBeHidden();
+    await expect.poll(() => edit.boundingBox()).toEqual(fullScreen);
   });
 });

@@ -1,9 +1,10 @@
 import { shiftFormSchema, shiftFormValues, shiftSchema, type Shift, type ShiftRequest } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogClose, DialogFooter } from '@/shadcn/components/ui/dialog';
@@ -35,6 +36,7 @@ interface EditShiftFormProps {
   onDone: () => void;
   onAddAnother: ((saved: Shift) => void) | undefined;
   showUnavailable: boolean;
+  children: ReactNode;
 }
 
 export function EditShiftForm({
@@ -45,9 +47,11 @@ export function EditShiftForm({
   onDone,
   onAddAnother,
   showUnavailable,
+  children,
 }: EditShiftFormProps) {
   const { t } = useTranslation();
   const [seen] = useState(shift);
+  const formElement = useRef<HTMLFormElement>(null);
   const { shifts, timeZone } = useRotaWeek(rotaRef);
   const closeOfShiftDepartment = useCloseOfRotaDepartment(rotaRef);
   const queryClient = useQueryClient();
@@ -56,16 +60,21 @@ export function EditShiftForm({
     resolver: zodResolver(shiftFormSchema(closeOfShiftDepartment, otherShifts)),
     defaultValues: shiftFormValues({ shift, timeZone }),
   });
+  const shownWhenSaved = useRef(false);
   function onSuccess(updated: Shift) {
+    shownWhenSaved.current = isStillShown();
     replaceShiftInRota(queryClient, rotaRef, updated);
     refetchRotaAfterShiftsChange(queryClient, rotaRef);
     onDone();
+  }
+  function isStillShown() {
+    return formElement.current !== null && isOpen();
   }
   const { onRefused } = useShiftConflict({
     rotaRef,
     shift: seen,
     action: 'save',
-    isOpen,
+    isOpen: isStillShown,
     onDone,
     onAlreadySaved: onSuccess,
   });
@@ -99,27 +108,43 @@ export function EditShiftForm({
       onAddAnother(shift);
       return;
     }
-    void form.handleSubmit((request) => edit.mutate(request, { onSuccess: onAddAnother }))();
+    void form.handleSubmit((request) =>
+      edit.mutate(request, {
+        onSuccess: (saved) => {
+          if (shownWhenSaved.current) {
+            onAddAnother(saved);
+          }
+        },
+      }),
+    )();
   }
 
   return (
     <FormProvider {...form}>
-      <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
-        <FieldGroup>
-          <ShiftPersonAndDayFields
-            rotaRef={rotaRef}
-            ignoredShiftId={shift.id}
-            closeOfShiftDepartment={closeOfShiftDepartment}
-          />
-          <ShiftFields
-            rotaRef={rotaRef}
-            closeOfShiftDepartment={closeOfShiftDepartment}
-            currentRole={{ id: shift.roleId, name: shift.role }}
-            showUnavailableDay={showUnavailable}
-            ignoredShiftId={shift.id}
-          />
-          <FieldError errors={[form.formState.errors.root]} />
-        </FieldGroup>
+      <form
+        ref={formElement}
+        noValidate
+        className="flex flex-col gap-6"
+        onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
+      >
+        <DialogBody>
+          {children}
+          <FieldGroup>
+            <ShiftPersonAndDayFields
+              rotaRef={rotaRef}
+              ignoredShiftId={shift.id}
+              closeOfShiftDepartment={closeOfShiftDepartment}
+            />
+            <ShiftFields
+              rotaRef={rotaRef}
+              closeOfShiftDepartment={closeOfShiftDepartment}
+              currentRole={{ id: shift.roleId, name: shift.role }}
+              showUnavailableDay={showUnavailable}
+              ignoredShiftId={shift.id}
+            />
+            <FieldError errors={[form.formState.errors.root]} />
+          </FieldGroup>
+        </DialogBody>
         <DialogFooter className="sm:flex-wrap">
           {onAddAnother && (
             <Button type="button" variant="outline" disabled={isSaving} onClick={addAnother}>
@@ -130,7 +155,7 @@ export function EditShiftForm({
             rotaRef={rotaRef}
             shift={seen}
             summary={summary}
-            isOpen={isOpen}
+            isOpen={isStillShown}
             isDisabled={isSaving}
             onDone={onDone}
           />
