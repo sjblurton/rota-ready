@@ -59,6 +59,16 @@ A shared layout that needs something different in each repeated cell takes a ren
 
 A yes/no question before an action goes through the global confirm in `src/components/confirm-dialog/`. Flag a new dialog built only to ask one (ADR-0026, `docs/building-ui.md`, *Dialogs*).
 
+## Comments
+
+Challenge every comment in the diff: could a name, a smaller function, a structure or a test say this instead? The writer has to argue for keeping it. Comments should be very rare, and these kinds are the most likely to pass:
+
+- an explanation of a regular expression
+- `@ts-expect-error` with its reason
+- `/** @deprecated Use X instead. */` on an export
+
+Anything else is very unlikely to pass. ADR-0027 has the reason, and the separate rule for migrations.
+
 ## Build what the ticket uses
 
 Every helper, option, script and config line in the diff is used by the ticket's behaviour or its tests. Flag anything a reviewer would ask "do we need this?" about: speculative parameters, unused exports, a dependency nothing imports, or a check script for something CI or Playwright already covers.

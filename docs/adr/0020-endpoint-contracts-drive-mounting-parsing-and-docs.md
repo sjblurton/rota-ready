@@ -80,7 +80,7 @@ A check that needs more than the guard gives and names a record in the path, suc
 
 - **A framework that owns routing and docs** (tRPC, ts-rest, Hono with zod-openapi, NestJS): proven. But each replaces Express routing or the controller layer, so ADR-0010's layers and ADR-0019's endpoint folders would change shape for every feature at once, for what a few hundred lines of our own do. Rejected.
 - **An OpenAPI library to write the document** (`zod-openapi`, `@asteasolutions/zod-to-openapi`): handles more cases. But Zod 4 writes JSON Schema 2020-12 itself, and the document needs only paths, parameters, bodies and responses. Rejected.
-- **Docs comments or a hand-written spec:** no new code. But nothing would stop them drifting from the routes, which is the problem this solves, and ADR-0011 bans comments. Rejected.
+- **Docs comments or a hand-written spec:** no new code. But nothing would stop them drifting from the routes, which is the problem this solves, and ADR-0011 banned comments when this was decided. Rejected.
 - **Guards attached per route as middleware, as before:** familiar. But the contract couldn't say who may call the route, so the docs couldn't either. Rejected.
 - **Errors listed without a type check:** simpler types. But a new refusal in a service would go undocumented until someone noticed. Rejected.
 - **Docs behind sign-in, or only outside production:** keeps the API's shape private. But there is nothing secret in it, and a reviewer of this project should be able to read the docs on the live site. Rejected.
