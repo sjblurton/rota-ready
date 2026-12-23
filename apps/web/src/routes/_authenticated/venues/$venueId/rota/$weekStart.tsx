@@ -1,5 +1,5 @@
 import { apiErrorCode, localDateOf, memberRole, weekStartOf } from '@rota-ready/shared';
-import { createFileRoute, redirect } from '@tanstack/react-router';
+import { createFileRoute, redirect, retainSearchParams } from '@tanstack/react-router';
 import { z } from 'zod';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { rememberViewedWeek } from '@/features/rota/utils/last-viewed-week/last-viewed-week';
@@ -14,10 +14,12 @@ import { venueQuery } from '@/features/venues/queries/venue-queries/venue-querie
 
 const rotaSearchSchema = z.object({
   department: z.uuid().optional().catch(undefined),
+  variant: z.enum(['A', 'B', 'C']).optional().catch(undefined),
 });
 
 export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$weekStart')({
   validateSearch: rotaSearchSchema,
+  search: { middlewares: [retainSearchParams(['variant'])] },
   loaderDeps: ({ search }) => ({ department: search.department }),
   loader: async ({ context, params, deps }) => {
     const { venueId, weekStart } = params;

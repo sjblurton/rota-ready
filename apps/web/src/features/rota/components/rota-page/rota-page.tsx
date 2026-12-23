@@ -5,6 +5,7 @@ import { BankHolidaysThisWeekAlert } from '@/features/bank-holidays/components/b
 import { RotaDayKey } from '@/features/rota/components/rota-day-key/rota-day-key';
 import { WarningsSummary } from './warnings-summary/warnings-summary';
 import { RotaGrid } from './rota-grid/rota-grid';
+import { PrototypeSwitcher } from './prototype-switcher/prototype-switcher';
 import { PageHelpLink } from '@/features/help/components/page-help-link/page-help-link';
 import { Card, CardContent } from '@/shadcn/components/ui/card';
 import { AddRowForm } from './add-row-form/add-row-form';
@@ -43,6 +44,7 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
 
   return (
     <SwipeWeeks rotaRef={rotaRef}>
+      {import.meta.env.DEV && !isPhone && <PrototypeSwitcher />}
       <PageHelpLink task={rota.status === rotaStatus.published ? 'see-whos-confirmed' : 'build-a-week'} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">
