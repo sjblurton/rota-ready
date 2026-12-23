@@ -610,7 +610,7 @@ describe('the shadcn dialog parts rotaReady forbids importing', () => {
     { kind: 'the DialogContent brick', file: 'apps/web/src/components/dialog-content/dialog-content.tsx', names: [] },
     {
       kind: 'a file still to move',
-      file: 'apps/web/src/features/plans/components/upgrade-to-pro-dialog/upgrade-to-pro-dialog.tsx',
+      file: 'apps/web/src/components/form-dialog/form-dialog.tsx',
       names: [],
     },
   ])('when it lints $kind', ({ file, names }) => {

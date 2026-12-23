@@ -34,11 +34,7 @@ export const webItems = defineConfig([
     },
   },
   {
-    files: dialogImportersUntilMoved.filter((file) => !file.includes('/src/components/')),
-    rules: { 'no-restricted-imports': ['error', { patterns: [noRoutesImport] }] },
-  },
-  {
-    files: [...dialogBrickFiles, ...dialogImportersUntilMoved.filter((file) => file.includes('/src/components/'))],
+    files: [...dialogBrickFiles, ...dialogImportersUntilMoved],
     rules: { 'no-restricted-imports': ['error', { patterns: [noRoutesImport, noFeaturesImport] }] },
   },
   {
