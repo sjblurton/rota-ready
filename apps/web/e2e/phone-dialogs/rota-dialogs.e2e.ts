@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { screenshotCloseUp } from '../journey-page';
 import { onAPhone, phoneHeight, settledBox } from './setup';
 
@@ -7,6 +7,12 @@ const computerScreen = { width: 1280, height: 800 };
 const tapTarget = 44;
 const homeIndicator = 34;
 const bodyPadding = 16;
+
+function paddingUnder(dialog: Locator) {
+  return dialog
+    .locator('[data-slot="dialog-body"]')
+    .evaluate((body) => Number(getComputedStyle(body).paddingBottom.replace('px', '')));
+}
 
 test.describe.serial('The Rota dialogs on a phone', () => {
   const phone = onAPhone(phoneWidth);
@@ -61,13 +67,6 @@ test.describe.serial('The Rota dialogs on a phone', () => {
   }
 
   test.describe('when the phone has a home indicator', () => {
-    function paddingUnderBody() {
-      return phone
-        .dialog()
-        .locator('[data-slot="dialog-body"]')
-        .evaluate((body) => Number.parseFloat(getComputedStyle(body).paddingBottom));
-    }
-
     test.beforeEach(async () => {
       const session = await phone.page.context().newCDPSession(phone.page);
       await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: homeIndicator } });
@@ -76,12 +75,12 @@ test.describe.serial('The Rota dialogs on a phone', () => {
 
     test('keeps the end of a dialog with no footer clear of it', async () => {
       await openFromMore('Add a row');
-      await expect.poll(paddingUnderBody).toBe(homeIndicator);
+      await expect.poll(() => paddingUnder(phone.dialog())).toBe(homeIndicator);
     });
 
     test('leaves the room to the footer in a dialog that has one', async () => {
       await phone.page.getByRole('button', { name: /^Sam Jones/ }).click();
-      await expect.poll(paddingUnderBody).toBe(bodyPadding);
+      await expect.poll(() => paddingUnder(phone.dialog())).toBe(bodyPadding);
     });
   });
 
