@@ -4,6 +4,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldGroup } from '@/shadcn/components/ui/field';
 import { useSetStaffMemberHours } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
+import { StaffMemberFormBody } from '../staff-member-form-body/staff-member-form-body';
 import {
   StaffMemberFormButtons,
   type StaffMemberFormLayout,
@@ -45,23 +46,27 @@ export function StaffMemberHoursForm({
         className="flex flex-col gap-6"
         onSubmit={(event) => void form.handleSubmit((hours) => save.mutate(hours))(event)}
       >
-        <FieldGroup>
-          <p className="text-sm text-muted-foreground">{t('staff.hours.explainer')}</p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <WeeklyHoursField
-              name="targetHours"
-              label={t('staff.hours.target')}
-              description={t(draftsWithAi ? 'staff.hours.targetDescription' : 'staff.hours.targetDescriptionWithoutAi')}
-            />
-            <WeeklyHoursField
-              name="maximumHours"
-              label={t('staff.hours.maximum')}
-              description={t(
-                draftsWithAi ? 'staff.hours.maximumDescription' : 'staff.hours.maximumDescriptionWithoutAi',
-              )}
-            />
-          </div>
-        </FieldGroup>
+        <StaffMemberFormBody layout={layout}>
+          <FieldGroup>
+            <p className="text-sm text-muted-foreground">{t('staff.hours.explainer')}</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <WeeklyHoursField
+                name="targetHours"
+                label={t('staff.hours.target')}
+                description={t(
+                  draftsWithAi ? 'staff.hours.targetDescription' : 'staff.hours.targetDescriptionWithoutAi',
+                )}
+              />
+              <WeeklyHoursField
+                name="maximumHours"
+                label={t('staff.hours.maximum')}
+                description={t(
+                  draftsWithAi ? 'staff.hours.maximumDescription' : 'staff.hours.maximumDescriptionWithoutAi',
+                )}
+              />
+            </div>
+          </FieldGroup>
+        </StaffMemberFormBody>
         <StaffMemberFormButtons
           layout={layout}
           submitLabel={t('staff.hours.submit')}
