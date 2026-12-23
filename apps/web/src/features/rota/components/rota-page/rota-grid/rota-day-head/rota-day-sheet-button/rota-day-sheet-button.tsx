@@ -1,21 +1,14 @@
 import type { RotaDay } from '@/features/rota/components/rota-days/rota-days';
-import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { DaySheet } from '../../day-sheet/day-sheet';
 import { DayHeadButton } from '../../day-head-button/day-head-button';
+import { DaySheetTrigger } from '../../day-sheet-trigger/day-sheet-trigger';
 import { RotaDayHeadContent } from './rota-day-head-content/rota-day-head-content';
 
-interface RotaDaySheetButtonProps {
-  rotaRef: RotaRef;
-  today: string;
-  day: RotaDay;
-}
-
-export function RotaDaySheetButton({ rotaRef, today, day }: RotaDaySheetButtonProps) {
+export function RotaDaySheetButton({ day }: { day: RotaDay }) {
   return (
-    <DaySheet rotaRef={rotaRef} today={today} date={day.date}>
+    <DaySheetTrigger date={day.date}>
       <DayHeadButton className="items-start text-left">
         <RotaDayHeadContent day={day} />
       </DayHeadButton>
-    </DaySheet>
+    </DaySheetTrigger>
   );
 }
