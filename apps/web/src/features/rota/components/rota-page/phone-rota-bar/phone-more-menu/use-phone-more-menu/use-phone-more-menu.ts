@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { canDraftWithAi } from '@/features/rota/components/rota-page/can-draft-with-ai/can-draft-with-ai';
 import { draftStatus } from '@/features/rota/components/rota-page/use-draft-with-ai/use-draft-with-ai';
 import { useRotaDraft } from '@/features/rota/components/rota-page/use-rota-draft/use-rota-draft';
@@ -19,11 +19,11 @@ interface RowDialogState {
 function useDraftOffer({ rotaRef, weekStarted }: UsePhoneMoreMenuArguments) {
   const { data: venue } = useSuspenseQuery(venueQuery(rotaRef.venueId));
   const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
-  const { controls, open: openDraft } = useRotaDraft();
+  const { controls, open: openDraft, moreButton } = useRotaDraft();
   const isWeekEmpty = rota.shifts.length === 0;
   const hasDraftToShow = controls.state.status !== draftStatus.idle;
   const canDraft = canDraftWithAi({ weekStarted, planAllowsDraft: venue.canDraftRota, status: rota.status });
-  return { shouldOfferDraft: canDraft && (!isWeekEmpty || hasDraftToShow), openDraft };
+  return { shouldOfferDraft: canDraft && (!isWeekEmpty || hasDraftToShow), openDraft, moreButton };
 }
 
 function useAddRowDialog() {
@@ -44,8 +44,7 @@ function useAddRowDialog() {
 }
 
 export function usePhoneMoreMenu({ rotaRef, weekStarted }: UsePhoneMoreMenuArguments) {
-  const moreButton = useRef<HTMLButtonElement>(null);
-  const { shouldOfferDraft, openDraft } = useDraftOffer({ rotaRef, weekStarted });
+  const { shouldOfferDraft, openDraft, moreButton } = useDraftOffer({ rotaRef, weekStarted });
   const rowDialog = useAddRowDialog();
 
   const giveFocusBackToMore = (event: Event) => {

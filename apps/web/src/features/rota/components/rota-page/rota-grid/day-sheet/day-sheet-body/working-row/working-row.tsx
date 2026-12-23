@@ -2,11 +2,12 @@ import { formatLocalDate } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/shadcn/components/ui/item';
-import { dayEditButtonId } from '@/features/rota/components/focus-target-ids/focus-target-ids';
+import { dayEditButtonId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { EditShiftDialog } from '../../../edit-shift-dialog/edit-shift-dialog';
 import type { DayPerson } from '../../day-people/day-people';
-import { focusHeadingWhenRowLeaves } from '../focus-heading-when-row-leaves/focus-heading-when-row-leaves';
+import { useFocusHeadingWhenRowLeaves } from '../use-focus-heading-when-row-leaves/use-focus-heading-when-row-leaves';
+import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
 
 interface WorkingRowProps {
   rotaRef: RotaRef;
@@ -16,6 +17,8 @@ interface WorkingRowProps {
 
 export function WorkingRow({ rotaRef, person: { staffMember, shifts }, date }: WorkingRowProps) {
   const { t } = useTranslation();
+  const focusTargets = useRotaFocusTargets();
+  const focusHeadingWhenRowLeaves = useFocusHeadingWhenRowLeaves();
   return (
     <Item ref={focusHeadingWhenRowLeaves} role="listitem" size="sm" className="px-0">
       <ItemContent>
@@ -32,7 +35,7 @@ export function WorkingRow({ rotaRef, person: { staffMember, shifts }, date }: W
             <Button
               type="button"
               variant="outline"
-              id={dayEditButtonId(shift.id)}
+              ref={focusTargets.register(dayEditButtonId(shift.id))}
               aria-label={t('rota.editShift.label', { name: staffMember.name, day: formatLocalDate(date), times })}
             >
               {t('rota.daySheet.edit')}

@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
-import { rotaRowNameId } from '@/features/rota/components/focus-target-ids/focus-target-ids';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { Button } from '@/shadcn/components/ui/button';
 import { cn } from '@/shadcn/lib/utils';
@@ -41,12 +40,11 @@ export function StaffMemberPanel({
 }: StaffMemberPanelProps) {
   const { t } = useTranslation();
   const { isPhone, descriptionId, open, setOpen, triggerRef, moveFocusAfterClosing, closeBeforeRemoving } =
-    useStaffMemberPanel();
+    useStaffMemberPanel({ rotaRef, staffMemberId: staffMember.id });
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button
-          id={rotaRowNameId(staffMember.id)}
           variant={details ? 'ghost' : 'link'}
           className={cn(
             'h-auto min-h-0 p-0 text-left font-[inherit] whitespace-normal',

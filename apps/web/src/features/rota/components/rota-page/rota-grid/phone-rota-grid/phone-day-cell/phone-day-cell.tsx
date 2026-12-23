@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { Shift, StaffMember } from '@rota-ready/shared';
 import type { RotaDay } from '@/features/rota/components/rota-days/rota-days';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { shiftButtonId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
+import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
 import { AddShiftDialog } from '../../add-shift-dialog/add-shift-dialog';
 import type { ShiftInCell } from '../../shift-layout/shift-layout';
 import type { UnavailableDay } from '../../unavailable-on-rota/unavailable-on-rota';
@@ -33,11 +35,17 @@ export function PhoneDayCell({
   onAddAnother,
 }: PhoneDayCellProps) {
   const [adding, setAdding] = useState(false);
+  const focusTargets = useRotaFocusTargets();
   return (
     <div className="flex flex-col gap-px">
       {shifts.map(({ shift, times }) => (
         <EditShiftDialog key={shift.id} rotaRef={rotaRef} shift={shift} times={times} onAddAnother={onAddAnother}>
-          <PhoneShiftCard rotaRef={rotaRef} shift={shift} times={times} />
+          <PhoneShiftCard
+            ref={focusTargets.register(shiftButtonId(shift.id))}
+            rotaRef={rotaRef}
+            shift={shift}
+            times={times}
+          />
         </EditShiftDialog>
       ))}
       {removedShifts.map(({ shift, times }) => (

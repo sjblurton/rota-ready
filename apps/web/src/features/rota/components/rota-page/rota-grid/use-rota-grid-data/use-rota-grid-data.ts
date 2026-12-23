@@ -9,8 +9,7 @@ type UseRotaGridDataArguments = { rotaRef: RotaRef; today: string };
 
 export function useRotaGridData({ rotaRef, today }: UseRotaGridDataArguments) {
   const week = useRotaWeek(rotaRef);
-  const { status, shifts, removedShifts, closedDates, bankHolidays, staffMembersOnRota, staffMembersRemovedFromRota } =
-    week;
+  const { status, shifts, removedShifts, closedDates, bankHolidays, staffMembersRemovedFromRota } = week;
   const days = rotaDaysOf({ weekStart: rotaRef.weekStart, today, closedDates, bankHolidays });
   const { options: shiftTimesFormat } = useShiftTimesFormat(week.timeZone);
   return {
@@ -22,7 +21,6 @@ export function useRotaGridData({ rotaRef, today }: UseRotaGridDataArguments) {
     shiftsIn: layOutShifts(shifts, shiftTimesFormat),
     removedShiftsIn: layOutShifts(removedShifts, shiftTimesFormat),
     removedFromRota: new Set(staffMembersRemovedFromRota.map(({ id }) => id)),
-    rows: [...staffMembersOnRota, ...staffMembersRemovedFromRota],
     shiftTimesFormat,
   };
 }

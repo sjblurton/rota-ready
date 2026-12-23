@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { TruncatedText } from '@/components/truncated-text/truncated-text';
-import { rotaRowNameId } from '@/features/rota/components/focus-target-ids/focus-target-ids';
 
 interface PhoneRowHeadingProps {
   staffMember: { id: string; name: string };
@@ -16,7 +15,6 @@ export function PhoneRowHeading({ staffMember, opener, action, isRemoved, hours,
     <span className="flex min-w-0 flex-col gap-0.5">
       <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span
-          {...(!opener && { id: rotaRowNameId(staffMember.id), tabIndex: -1 })}
           className={
             isRemoved
               ? 'max-w-full min-w-0 font-semibold text-muted-foreground line-through'

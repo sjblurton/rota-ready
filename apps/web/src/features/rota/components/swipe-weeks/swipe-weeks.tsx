@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { SwipingOffContext } from '@/features/rota/hooks/swiping-off/swiping-off';
 import { useSwipeWeeks } from './use-swipe-weeks';
 
 interface SwipeWeeksProps {
@@ -10,13 +11,15 @@ interface SwipeWeeksProps {
 
 export function SwipeWeeks({ rotaRef, children }: SwipeWeeksProps) {
   const isPhone = usePhoneLayout();
-  const { handlers, touchActionClassName } = useSwipeWeeks(rotaRef);
-  if (!isPhone) {
-    return <div className="flex flex-col gap-4">{children}</div>;
-  }
+  const { handlers, touchActionClassName, holdSwipingOff } = useSwipeWeeks(rotaRef);
   return (
-    <div className={`flex min-h-[70svh] flex-col gap-4 ${touchActionClassName}`} {...handlers}>
-      {children}
-    </div>
+    <SwipingOffContext value={holdSwipingOff}>
+      <div
+        className={isPhone ? `flex min-h-[70svh] flex-col gap-4 ${touchActionClassName}` : 'flex flex-col gap-4'}
+        {...(isPhone && handlers)}
+      >
+        {children}
+      </div>
+    </SwipingOffContext>
   );
 }

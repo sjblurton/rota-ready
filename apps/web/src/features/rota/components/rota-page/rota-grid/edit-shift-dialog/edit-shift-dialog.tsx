@@ -9,7 +9,7 @@ import { EditShiftForm } from './edit-shift-form/edit-shift-form';
 import { PhoneShiftStatusWords } from './phone-shift-status-words/phone-shift-status-words';
 import { ShiftWarningNotes } from './shift-warning-notes/shift-warning-notes';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
-import { daySheetWorkingHeadingId } from '@/features/rota/components/focus-target-ids/focus-target-ids';
+import { useDaySheetHeading } from '@/features/rota/components/rota-page/rota-grid/day-sheet-heading/day-sheet-heading';
 import { useShiftWarnings } from '@/features/rota/components/rota-page/rota-grid/use-shift-warnings/use-shift-warnings';
 import { useShiftSummary } from '@/features/rota/components/rota-page/rota-grid/use-shift-summary/use-shift-summary';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -29,6 +29,7 @@ export function EditShiftDialog({ rotaRef, shift, times, onAddAnother, children 
   const [opening, setOpening] = useState(0);
   const trigger = useRef<HTMLButtonElement>(null);
   const openForOwner = useRef(false);
+  const daySheetHeading = useDaySheetHeading();
   const warnings = useShiftWarnings(rotaRef, shift);
   const summary: ShiftSummary = useShiftSummary({ rotaRef, shift, times });
 
@@ -41,7 +42,7 @@ export function EditShiftDialog({ rotaRef, shift, times, onAddAnother, children 
   }
 
   function focusWorkingHeadingWhenTriggerIsGone(event: Event) {
-    const heading = document.getElementById(daySheetWorkingHeadingId);
+    const heading = daySheetHeading?.current;
     if (!heading || trigger.current) {
       return;
     }

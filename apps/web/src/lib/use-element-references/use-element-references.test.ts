@@ -30,6 +30,10 @@ describe('elementRegistry', () => {
     it('says it did', () => {
       expect(isFocused).toBe(true);
     });
+
+    it('hands the element over to a caller that needs more than focus', () => {
+      expect(registry.find('porter')).toBe(porter);
+    });
   });
 
   describe('when the element has been removed', () => {
