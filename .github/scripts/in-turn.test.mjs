@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -41,7 +41,66 @@ describe('in-turn', () => {
 
   it('refuses to run without a command', () => {
     const { status, stderr } = runToTheEnd();
-    expect([status, stderr]).toEqual([2, 'Usage: pnpm in-turn <command> [<argument>...]\n']);
+    expect([status, stderr]).toEqual([2, 'Usage: pnpm in-turn [--full] <command> [<argument>...]\n']);
+  });
+
+  describe('with an e2e command', () => {
+    const journey = ['pnpm', '--filter', '@rota-ready/web', 'e2e:isolated'];
+    const refusal =
+      'in-turn: this runs the whole e2e suite. Run only the test files you added or changed, CI runs the rest:\n' +
+      '  pnpm in-turn pnpm --filter @rota-ready/web e2e:isolated <file>\n' +
+      'To run the whole suite on purpose: pnpm in-turn --full <command>\n';
+
+    beforeEach(() => {
+      for (const name of ['pnpm', 'playwright']) {
+        writeFileSync(path.join(root, name), '#!/bin/sh\necho ran "$@"\n');
+        chmodSync(path.join(root, name), 0o755);
+      }
+      env.PATH = `${root}${path.delimiter}${env.PATH}`;
+    });
+
+    it.each([
+      [journey],
+      [[...journey, '--workers=2']],
+      [[...journey, '--workers', '2', '--repeat-each', '10']],
+      [[...journey, 'e2e/']],
+      [['pnpm', '--filter', '@rota-ready/web', 'e2e']],
+      [['pnpm', '-C', 'apps/web', 'run', 'e2e:dev-servers']],
+      [['pnpm', '--filter', '@rota-ready/web', 'exec', 'playwright', 'test']],
+      [['playwright', 'test', '--config', 'playwright.config.ts']],
+      [['env', 'E2E_BUILDS=true', ...journey]],
+    ])('refuses the whole suite: %j', (command) => {
+      const { status, stdout, stderr } = runToTheEnd(...command);
+      expect([status, stdout, stderr]).toEqual([2, '', refusal]);
+    });
+
+    it.each([
+      [[...journey, 'rota-days.e2e.ts']],
+      [[...journey, 'e2e/rota-days.e2e.ts:12', '--workers=2']],
+      [[...journey, '--workers', '2', 'rota-days']],
+      [['playwright', 'test', 'a-new-file.e2e.ts']],
+      [[...journey, '--grep', 'Owner']],
+      [[...journey, '--last-failed']],
+      [['pnpm', '--filter', '@rota-ready/web', 'screens']],
+      [['pnpm', 'screenshots']],
+      [['playwright', 'test', '-c', 'playwright.screens.config.ts']],
+      [['pnpm', 'test']],
+      [['pnpm', '--version']],
+      [['pnpm', '--filter', '@rota-ready/web', 'exec', 'vitest', 'run', 'e2e']],
+    ])('runs what is not the whole suite: %j', (command) => {
+      const { status, stdout } = runToTheEnd(...command);
+      expect([status, stdout]).toEqual([0, `ran ${command.slice(1).join(' ')}\n`]);
+    });
+
+    it('runs the whole suite with --full', () => {
+      const { status, stdout } = runToTheEnd('--full', ...journey);
+      expect([status, stdout]).toEqual([0, 'ran --filter @rota-ready/web e2e:isolated\n']);
+    });
+
+    it('runs the whole suite inside a run that asked for it', () => {
+      const { status, stdout } = runToTheEnd('--full', script, ...journey);
+      expect([status, stdout]).toEqual([0, 'ran --filter @rota-ready/web e2e:isolated\n']);
+    });
   });
 
   describe('when another run is going', () => {
