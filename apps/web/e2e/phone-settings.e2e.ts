@@ -204,6 +204,22 @@ test.describe.serial('Settings on a phone', () => {
     await expect(menu()).toBeVisible();
   });
 
+  test('says inside the question why a Department with a Role cannot be archived', async () => {
+    await line('Departments').click();
+    await dialog('Departments').getByRole('button', { name: 'Kitchen' }).click();
+    await dialog('Kitchen').getByRole('button', { name: 'Archive Kitchen' }).click();
+    const confirmation = page.getByRole('alertdialog');
+    await confirmation.getByRole('button', { name: 'Archive' }).click();
+    await expect(confirmation.getByRole('alert')).toContainText('This Department still has Roles.');
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
+    await confirmation.getByRole('button', { name: 'Cancel' }).click();
+    await expect(confirmation).toBeHidden();
+    await pressBack();
+    await expect(dialog('Kitchen')).toBeHidden();
+    await pressBack();
+    await expect(menu()).toBeVisible();
+  });
+
   async function openRole(name: string) {
     await line('Roles').click();
     await dialog('Roles').getByRole('button', { name }).click();
@@ -273,12 +289,12 @@ test.describe.serial('Settings on a phone', () => {
     await expect(menu()).toBeVisible();
   });
 
-  test('asks before leaving a Role page with changes, and keeps them on Keep editing', async () => {
+  test('asks before leaving a Role page with changes, and keeps them on Cancel', async () => {
     await openRole('Chef');
     const ask = page.getByRole('alertdialog', { name: 'Leave without saving?' });
     await dialog('Chef').getByLabel('New name for Chef').fill('Sous Chef');
     await dialog('Chef').getByRole('button', { name: 'Close' }).click();
-    await ask.getByRole('button', { name: 'Keep editing' }).click();
+    await ask.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog('Chef').getByLabel('New name for Chef')).toHaveValue('Sous Chef');
     await pressBack();
     await ask.getByRole('button', { name: 'Discard changes' }).click();
@@ -517,8 +533,17 @@ test.describe.serial('Settings on a phone', () => {
   test('archives a Role from its page', async () => {
     await openRole('Server');
     await dialog('Server').getByRole('button', { name: 'Archive Server' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Archive', exact: true }).click();
-    await expect(page.getByRole('alertdialog')).toBeHidden();
+    const confirmation = page.getByRole('alertdialog');
+    await page.route(
+      (url) => url.pathname.endsWith('/archive'),
+      (route) => route.fulfill({ status: 409, json: { code: 'role_is_usual_role' } }),
+      { times: 1 },
+    );
+    await confirmation.getByRole('button', { name: 'Archive', exact: true }).click();
+    await expect(confirmation.getByRole('alert')).toContainText('usual Role');
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
+    await confirmation.getByRole('button', { name: 'Archive', exact: true }).click();
+    await expect(confirmation).toBeHidden();
     await expect(dialog('Server')).toBeHidden();
     await expect(dialog('Roles').getByRole('button', { name: 'Server' })).toBeHidden();
     await expect(dialog('Roles').getByRole('button', { name: 'Add a Role' })).toBeFocused();

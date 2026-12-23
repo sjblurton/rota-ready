@@ -4,7 +4,6 @@ import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { Dialog } from '@/components/dialog/dialog';
-import { LeaveGuardDialog } from '@/components/leave-guard-dialog/leave-guard-dialog';
 import { LeaveGuardContext } from '@/lib/leave-guard-context/leave-guard-context';
 import { useLeaveGuard } from '@/lib/use-leave-guard/use-leave-guard';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
@@ -43,7 +42,7 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
     if (isSaving) {
       return;
     }
-    leaveGuard.guard.requestLeave();
+    leaveGuard.requestLeave();
   }
 
   function focusRow(roleId: string) {
@@ -94,7 +93,7 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
             <DialogTitle>{current?.name}</DialogTitle>
             <DialogDescription>{t('roles.onPhone.pageDescription')}</DialogDescription>
           </DialogHeader>
-          <LeaveGuardContext value={leaveGuard.guard}>
+          <LeaveGuardContext value={leaveGuard}>
             {current && (
               <RolePhonePage
                 key={current.id}
@@ -108,11 +107,6 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
           </LeaveGuardContext>
         </DialogContent>
       </Dialog>
-      <LeaveGuardDialog
-        open={leaveGuard.isAsking}
-        onKeepEditing={leaveGuard.keepEditing}
-        onDiscard={leaveGuard.discard}
-      />
     </>
   );
 }

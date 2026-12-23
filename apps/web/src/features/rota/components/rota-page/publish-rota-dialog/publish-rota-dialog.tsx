@@ -1,8 +1,8 @@
 import { formatLocalDate, rotaStatus } from '@rota-ready/shared';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AlertDialog } from '@/components/alert-dialog/alert-dialog';
 import {
-  AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,

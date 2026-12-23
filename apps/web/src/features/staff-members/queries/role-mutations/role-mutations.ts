@@ -119,7 +119,7 @@ export function useMoveRole({ venueId, roleId }: RoleRef, { onSuccess }: { onSuc
   });
 }
 
-type UseArchiveRoleArguments = { onSuccess: () => void; onUsualRole: () => void };
+type UseArchiveRoleArguments = { onSuccess: () => void; onUsualRole?: () => void };
 
 export function useArchiveRole({ venueId, roleId }: RoleRef, { onSuccess, onUsualRole }: UseArchiveRoleArguments) {
   const { t } = useTranslation();
@@ -133,12 +133,14 @@ export function useArchiveRole({ venueId, roleId }: RoleRef, { onSuccess, onUsua
       removeRoleFromShiftNeeds(queryClient, { venueId, roleId });
       forgetRotas(queryClient, venueId);
     },
-    onError: (error) => {
-      if (hasErrorCode(error, apiErrorCode.role_is_usual_role)) {
-        onUsualRole();
-      } else {
-        toastApiError(t, error);
-      }
-    },
+    ...(onUsualRole && {
+      onError: (error: Error) => {
+        if (hasErrorCode(error, apiErrorCode.role_is_usual_role)) {
+          onUsualRole();
+        } else {
+          toastApiError(t, error);
+        }
+      },
+    }),
   });
 }
