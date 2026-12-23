@@ -6,9 +6,10 @@ interface AddAnotherShiftDialogProps {
   rotaRef: RotaRef;
   target: AnotherShiftTarget | null;
   onClose: () => void;
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
-export function AddAnotherShiftDialog({ rotaRef, target, onClose }: AddAnotherShiftDialogProps) {
+export function AddAnotherShiftDialog({ rotaRef, target, onClose, onCloseAutoFocus }: AddAnotherShiftDialogProps) {
   const { staffMembers } = useRotaWeek(rotaRef);
   const staffMember = staffMembers.find(({ id }) => id === target?.staffMemberId);
   if (!target || !staffMember) {
@@ -21,6 +22,7 @@ export function AddAnotherShiftDialog({ rotaRef, target, onClose }: AddAnotherSh
       day={target.day}
       open
       onOpenChange={(open) => !open && onClose()}
+      {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}
     />
   );
 }
