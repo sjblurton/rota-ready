@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { usePrototypeVariant } from '@/features/rota/hooks/use-prototype-variant/use-prototype-variant';
+import { usePrototypeVariant } from '@/features/rota/components/rota-page/use-prototype-variant/use-prototype-variant';
 import { useArrowKeys } from './use-arrow-keys';
 
 const labels = { previous: 'Previous variant', next: 'Next variant' };

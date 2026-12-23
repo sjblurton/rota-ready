@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
-import type { PrototypeVariant } from '@/features/rota/hooks/use-prototype-variant/use-prototype-variant';
+import type { PrototypeVariant } from '@/features/rota/components/rota-page/use-prototype-variant/use-prototype-variant';
 import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
 
 interface PrototypeDialogProps {

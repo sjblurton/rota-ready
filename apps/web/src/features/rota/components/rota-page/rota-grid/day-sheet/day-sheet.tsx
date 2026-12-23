@@ -5,11 +5,11 @@ import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries'
 import { WorkingCount } from './working-count/working-count';
 import { DayAbout } from './day-about/day-about';
 import { DaySheetBody } from './day-sheet-body/day-sheet-body';
-import { PrototypeDialog } from '@/features/rota/components/prototype-dialog/prototype-dialog';
+import { PrototypeDialog } from '@/features/rota/components/rota-page/rota-grid/prototype-dialog/prototype-dialog';
 import {
   usePrototypeVariant,
   type PrototypeVariant,
-} from '@/features/rota/hooks/use-prototype-variant/use-prototype-variant';
+} from '@/features/rota/components/rota-page/use-prototype-variant/use-prototype-variant';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 
 const columns: Record<PrototypeVariant, string> = {

@@ -6,8 +6,8 @@ import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { rotaRowNameId } from '@/features/rota/components/focus-target-ids/focus-target-ids';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { PrototypeDialog } from '@/features/rota/components/prototype-dialog/prototype-dialog';
-import { usePrototypeVariant } from '@/features/rota/hooks/use-prototype-variant/use-prototype-variant';
+import { PrototypeDialog } from '@/features/rota/components/rota-page/rota-grid/prototype-dialog/prototype-dialog';
+import { usePrototypeVariant } from '@/features/rota/components/rota-page/use-prototype-variant/use-prototype-variant';
 import { Button } from '@/shadcn/components/ui/button';
 import { cn } from '@/shadcn/lib/utils';
 import {
