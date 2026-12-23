@@ -131,10 +131,10 @@ const PUBLISHED=make([
  [7,2,840,0,unseen],[7,3,840,0,seen],[7,5,840,0,seen],[7,6,840,0,seen]],0);
 const DRAFT=make([[0,5,660,960],[0,6,720,0],[1,1,840,0],[1,6,660,1140],[2,2,660,1140],[2,4,840,0],[2,5,660,1140,{note:'New menu starts today'}],[3,2,1020,1350],[3,5,1020,0],[3,6,600,900],[4,3,480,840],[4,3,960,1380],[4,4,660,1140],[4,6,840,0],[5,1,1020,0],[5,2,1020,0],[5,3,1020,0],[5,5,1020,0],[6,1,660,1140],[6,2,660,1140],[6,3,660,1140],[6,5,660,1140],[7,2,840,0],[7,3,840,0],[7,5,840,0],[7,6,840,0]],100);
 const fresh=()=>[structuredClone(PUBLISHED),structuredClone(DRAFT),[]];
-const GONE=[{p:1,d:3,s:660,e:1140}];
+const GONE=()=>[[{p:1,d:3,s:660,e:1140,c:false}],[],[]];
 const BIG=[['Christmas Eve','24 Dec 2025',[0]],['Christmas Day','25 Dec 2025',[0]],['Boxing Day','26 Dec 2025',[1]],['New Year’s Eve','31 Dec 2025',[1]],['New Year’s Day','1 Jan 2026',[1]],['Easter Sunday','5 Apr 2026',[]],['Spring bank holiday','25 May 2026',[]],['Summer bank holiday','31 Aug 2026',[]]];
 const HOL=['ox-ox-xx','xo-x-oxo','xx-oxx-o','oox-o-xo','oxx-ox-x','xoxxo-ox','xoo-xx-o','xxx-oxox','--------'];
-let weeks=fresh(),shifts=weeks[0],wk=0,gone=true,next=200,off=new Set(),before=null,timer;
+let weeks=fresh(),shifts=weeks[0],wk=0,gone=GONE(),next=200,off=new Set(),before=null,timer;
 const hm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const end=x=>x.c?(CLOSE[x.d]??1350):x.e<=x.s?x.e+DAY:x.e;
 const len=x=>end(x)-x.s,dur=m=>Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'');
@@ -164,30 +164,33 @@ const label=(x,bad)=>[`${STAFF[x.p].n}, ${day(x.d)}, ${times(x)}`,bad&&'has a wa
 const column=d=>[d<W().today&&'past',W().closed.includes(d)&&'closed',d===W().today&&'now'].filter(Boolean).join(' ');
 function cell(p,d,bad){const s=STAFF[p],here=of(p).filter(x=>x.d===d),un=unOf(p,d),shut=W().closed.includes(d);
  let out=here.map(x=>`<button class="on${shut?' shutday':''}${bad.has(x.id)?' bad':''}${x.drafted?' drafted':''}${W().published&&x.a==='cover'?' cover':''}" data-shift="${x.id}" aria-label="${label(x,bad.has(x.id))}">${hm(x.s)}<br>${x.c?'close':hm(end(x))}${shown(marks(x))}</button>`).join('');
- if(wk===0&&gone)out+=GONE.filter(g=>g.p===p&&g.d===d).map(g=>`<div class="gone" role="img" aria-label="Removed Shift, ${hm(g.s)}–${hm(g.e)}"><span>${hm(g.s)}</span><span>${hm(g.e)}</span></div>`).join('');
- if(!out){const kind=shut?'shut':un===all?'away':un?'part':'';out=`<button class="add ${kind}" data-add="${p},${d}" aria-label="Add a shift for ${s.n} on ${day(d)}${shut?', closed':un?', Unavailable for some or all of the day':''}">${kind==='away'?'Off':'+'}</button>`}
+ out+=gone[wk].filter(g=>g.p===p&&g.d===d).map(g=>`<div class="gone" role="img" aria-label="Removed Shift, ${times(g)}"><span>${hm(g.s)}</span><span>${g.c?'close':hm(end(g))}</span></div>`).join('');
+ if(!here.length&&!removed(p)){const kind=shut?'shut':un===all?'away':un?'part':'';out+=`<button class="add ${kind}" data-add="${p},${d}" aria-label="Add a shift for ${s.n} on ${day(d)}${shut?', closed':un?', Unavailable for some or all of the day':''}">${kind==='away'?'Off':'+'}</button>`}
  return `<div class="cell ${column(d)}">${out}</div>`}
 const draftable=()=>!W().published&&W().today<0;
 const actions=()=>[STAFF.length>onRota().length&&'Add someone to the Rota',!W().published&&!shifts.length&&'Copy Last Week',draftable()&&'Draft with AI'].filter(Boolean);
-const unsent=()=>wk===0&&(gone||shifts.some(x=>x.changed));
+const unsent=()=>gone[wk].length||shifts.some(x=>x.changed);
+const removed=p=>off.has(wk+':'+p);
+const gridRows=()=>STAFF.map((s,p)=>p).filter(p=>onRota().includes(p)||gone[wk].some(g=>g.p===p));
 function draw(){
  shifts=weeks[wk];
  $('title').textContent=W().title;$('badge').textContent=W().published?'Published':'Draft';$('badge').className='badge'+(W().published?' pub':'');
  $('days').innerHTML=DAYS.map((n,d)=>`<button class="${column(d)}" data-day="${d}" aria-label="${day(d)}, see who's working">${n}<b>${W().dates[d].split(' ')[0]}</b><span class="marks">${d<W().today?I.past:''}${W().closed.includes(d)?I.lock:''}${W().bank[d]?I.flag:''}</span></button>`).join('');
  const w=warnings(),bad=new Set(w.map(x=>x.id));
  $('bigs').innerHTML=!W().published&&!shifts.length?`<div class="empty"><button class="main" data-say>Copy Last Week</button><button data-say>Draft with AI</button><p class="soft">Add a Shift before you Publish.</p></div>`:'';
- $('rows').innerHTML=onRota().map(p=>{const s=STAFF[p],over=hours(p)>s.m*60;return `<div class="person"><button class="name" data-person="${p}"><b>${s.n}</b><span class="${over?'over':''}">${over?I.warn:''}${dur(hours(p))} of ${s.t}h</span></button><div class="cells">${DAYS.map((_,d)=>cell(p,d,bad)).join('')}</div></div>`}).join('');
+ $('rows').innerHTML=gridRows().map(p=>{const s=STAFF[p],over=hours(p)>s.m*60;return `<div class="person"><button class="name" data-person="${p}"><b>${s.n}</b>${removed(p)?'<span class="badge">Removed from Rota</span>':''}<span class="${over?'over':''}">${over?I.warn:''}${dur(hours(p))} of ${s.t}h</span></button><div class="cells">${DAYS.map((_,d)=>cell(p,d,bad)).join('')}</div></div>`}).join('');
  $('warn').hidden=!w.length;$('wcount').textContent=w.length+(w.length===1?' warning':' warnings')+'. Tap to see.';
  $('wlist').innerHTML=w.map(x=>`<li><button ${x.id===undefined?`data-person="${x.p}"`:`data-shift="${x.id}"`}>${x.t}</button></li>`).join('');
  const send=W().published?unsent():true;
- $('more').hidden=!actions().length;$('pub').hidden=!send;$('pub').textContent=W().published?'Send Updates':'Publish';$('pub').disabled=!shifts.length;
+ $('more').hidden=!actions().length;$('pub').hidden=!send;$('pub').textContent=W().published?'Send Updates':'Publish';$('pub').disabled=!W().published&&!shifts.length;
  $('bar').hidden=$('rota').hidden||($('more').hidden&&$('pub').hidden)}
-let views=[],after=null;
+let views=[],after=null,leaving=false;
+document.addEventListener('click',e=>{if(leaving){e.preventDefault();e.stopImmediatePropagation()}},true);
 const go=view=>{views.push(view);history.pushState({dlg:views.length},'');view()},swap=view=>{views[views.length-1]=view;view()};
 const show=(title,sub,body,acts)=>{const toast=$('toast'),inside=toast.parentNode===$('dlg');if(inside)document.body.append(toast);$('menu').hidden=true;$('dlg').innerHTML=`<div class="top"><button class="back" data-back aria-label="Back">←</button><div><h2 id="dtitle" tabindex="-1" autofocus>${title}</h2><p class="soft">${sub}</p></div></div><div class="body">${body}</div>${acts?`<div class="acts${acts.includes('class="wide"')?' wrap':''}">${acts}</div>`:''}`;if(!$('dlg').open)$('dlg').showModal();if(inside)$('dlg').append(toast);$('dlg').querySelector('.body').scrollTop=0};
-const shut=()=>{if(!$('dlg').open)return;const depth=views.length;views=[];$('dlg').close();if(depth)history.go(-depth)};
-const back=()=>history.back();
-addEventListener('popstate',e=>{$('ask').close();if(!views.length)return;views.length=Math.min(views.length,e.state?.dlg??0);views.length?views.at(-1)():$('dlg').close();after?.();after=null});
+const shut=()=>{if(!$('dlg').open)return;const depth=views.length;views=[];$('dlg').close();if(depth){leaving=true;history.go(-depth)}};
+const back=()=>{if(leaving)return;leaving=true;history.back()};
+addEventListener('popstate',e=>{leaving=false;$('ask').close();if(!views.length)return;views.length=Math.min(views.length,e.state?.dlg??0);views.length?views.at(-1)():$('dlg').close();after?.();after=null});
 $('dlg').addEventListener('cancel',e=>{e.preventDefault();back()});
 const opts=(a,v)=>a.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('');
 const T=Array.from({length:48},(_,i)=>[i*30,hm(i*30)]);
@@ -203,21 +206,25 @@ function markWords(x){const list=[],pub=W().published;
 function edit(x,isNew){
  show(isNew?'Add Shift':'Edit Shift',`${STAFF[x.p].n}, ${day(x.d)}`,`${isNew?'':markWords(x)}<div id="live"></div><div class="two"><label>Staff Member<select id="fp">${opts(onRota().map(i=>[i,STAFF[i].n]),x.p)}</select></label><label>Day<select id="fd">${opts(DAYS.map((_,i)=>[i,day(i)]),x.d)}</select></label><label>Start<select id="fs">${opts(T,x.s)}</select></label><label>End<select id="fe">${opts(T,x.e||1320)}</select></label></div><label class="tick"><input type="checkbox" id="fc"${x.c?' checked':''}>Until close</label><label>Notes (optional)<textarea id="fn" rows="3"></textarea></label>`,`${isNew?'':`<button class="wide" data-add="${x.p},${x.d}">Add another Shift</button><button class="del" id="del">Delete</button>`}<button class="main" id="save">${isNew?'Add Shift':'Save changes'}</button>`);
  $('fn').value=x.note;
- const read=()=>({id:x.id,p:+$('fp').value,d:+$('fd').value,s:+$('fs').value,e:+$('fe').value,c:$('fc').checked,a:W().published?'none':'',reason:x.reason,note:$('fn').value.trim(),changed:W().published&&!isNew,drafted:false});
+ const read=()=>{const y={id:x.id,p:+$('fp').value,d:+$('fd').value,s:+$('fs').value,e:+$('fe').value,c:$('fc').checked,note:$('fn').value.trim(),drafted:false},pub=W().published;
+  const same=!isNew&&y.p===x.p&&y.d===x.d&&y.s===x.s&&y.c===x.c&&(y.c||y.e===x.e);
+  return{...y,a:pub?(same?x.a:'none'):'',reason:same?x.reason:'',changed:pub&&(isNew||x.changed||!same),added:pub&&(isNew||x.added)}};
  const live=()=>{const y=read(),away=isNew&&awayText(y.p,y.d),note=away?`<p class="unnote">${away}</p>`:'';$('fe').parentElement.style.visibility=y.c?'hidden':'';const hit=shifts.find(z=>z.id!==y.id&&z.p===y.p&&z.d===y.d&&z.s<end(y)&&end(z)>y.s);$('save').disabled=!!hit;if(hit){$('live').innerHTML=note+`<p class="alert">${STAFF[y.p].n} already has a Shift on ${day(y.d)}, ${times(hit)}. Choose times that don't overlap.</p>`;return}const a=[...clash(y),...rest(y,shifts)];$('live').innerHTML=note+(a.length?a.map(t=>`<p class="alert">${t} You can still save.</p>`).join(''):'')+`<p class="soft" style="margin-bottom:14px">Ends at ${hm(end(y))}${end(y)>=DAY?' the next day':''}. ${dur(len(y))} long.</p>`};
  $('dlg').querySelector('.body').onchange=live;live();
- $('save').onclick=()=>{const y=read();keep(isNew?'Shift added':'Shift changed',()=>{weeks[wk]=weeks[wk].filter(z=>z.id!==x.id);weeks[wk].push(y)})};
- if(!isNew)$('del').onclick=()=>keep('',()=>{weeks[wk]=weeks[wk].filter(z=>z.id!==x.id)})}
+ $('save').onclick=()=>{const y=read();keep(isNew?'Shift added':'Shift changed',()=>{if(!isNew&&W().published&&!x.added&&(y.p!==x.p||y.d!==x.d))gone[wk].push({...x});weeks[wk]=weeks[wk].filter(z=>z.id!==x.id);weeks[wk].push(y)})};
+ if(!isNew)$('del').onclick=()=>confirmBox('Delete this Shift?',`${STAFF[x.p].n}, ${day(x.d)}, ${times(x)}. This can’t be undone.`,'Delete',`data-delete="${x.id}"`)}
+function confirmBox(title,text,action,data){$('ask').innerHTML=`<h2 id="atitle">${title}</h2><p style="margin-top:8px">${text}</p><div class="acts"><button data-no>Cancel</button><button class="del" ${data}>${action}</button></div>`;$('ask').showModal()}
+function forget(list){if(W().published)gone[wk].push(...list.filter(x=>!x.added));weeks[wk]=weeks[wk].filter(x=>!list.includes(x))}
 function say(msg,undo){$('tmsg').textContent=msg;$('undo').hidden=!undo;$('toast').hidden=false;($('dlg').open?$('dlg'):document.body).append($('toast'));clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,5000)}
-function keep(msg,fn){before=structuredClone(weeks);fn();document.body.append($('toast'));$('toast').hidden=true;after=msg?()=>say(msg,true):null;draw();back()}
+function keep(msg,fn){before=structuredClone([weeks,gone]);fn();document.body.append($('toast'));$('toast').hidden=true;after=msg?()=>say(msg,true):null;draw();back()}
 const awayText=(p,d)=>(unOf(p,d)||[]).map(([a,b])=>a===0&&b===DAY?'Unavailable all day':a===0?'Unavailable until '+hm(b):'Unavailable from '+hm(a))[0];
 function dayView(d){const on=shifts.filter(x=>x.d===d).sort((a,b)=>a.s-b.s),free=onRota().filter(p=>!on.some(x=>x.p===p)),un=p=>awayText(p,d)?`<small class="un">${awayText(p,d)}</small>`:'';
  show(day(d),[W().closed.includes(d)?'Closed':`${new Set(on.map(x=>x.p)).size} working`,W().bank[d]&&'Bank Holiday: '+W().bank[d]].filter(Boolean).join('. '),`<h3 style="margin-top:0">Working</h3><ul class="list">${on.map(x=>`<li><div><b>${STAFF[x.p].n}</b><small>${STAFF[x.p].r}, ${times(x)}</small>${un(x.p)}</div><button data-shift="${x.id}" aria-label="Edit ${STAFF[x.p].n}'s shift">Edit</button></li>`).join('')||'<li class="soft">Nobody yet</li>'}</ul><h3>Not working</h3><ul class="list">${free.map(p=>`<li><div><b>${STAFF[p].n}</b><small>${STAFF[p].r}, <span class="${hours(p)>STAFF[p].m*60?'over':''}">${dur(hours(p))} of ${STAFF[p].t}h</span></small>${un(p)}</div><button data-add="${p},${d}" aria-label="Add a shift for ${STAFF[p].n}">Add</button></li>`).join('')}</ul>`,`<button data-day="${(d+6)%7}">‹ ${DAYS[(d+6)%7]}</button><button data-day="${(d+1)%7}">${DAYS[(d+1)%7]} ›</button>`)}
 function personView(p){const s=STAFF[p],mine=of(p),mark=c=>c==='x'?'<b>Worked</b>':'Off',now=d=>mine.some(x=>x.d===d)?'<b>Working</b>':'Off';
  const past=s.w.join('').split('x').length-1;
  const big=BIG.map(([n,w,thisIn],i)=>({n,w,now:thisIn.includes(wk),c:HOL[p][i]})).filter(b=>b.c!=='-').sort((a,b)=>b.now-a.now);
- show(s.n,`${s.r}, ${dur(hours(p))} this Week. Target ${s.t}h, maximum ${s.m}h.`,`<h3 style="margin-top:0">Weekends</h3><table><thead><tr><th>Weekend</th><th>Saturday</th><th>Sunday</th></tr></thead><tbody><tr><td>This one</td><td>${now(5)}</td><td>${now(6)}</td></tr>${W().weekends.map((w,i)=>`<tr><td>${w}</td><td>${mark(s.w[i][0])}</td><td>${mark(s.w[i][1])}</td></tr>`).join('')}</tbody></table><p class="soft" style="margin-top:8px">Worked ${past} of the last 8 weekend days.</p>${big.length?`<h3>Bank Holidays and big days</h3><table><thead><tr><th>Day</th><th>Last time</th></tr></thead><tbody>${big.map(b=>`<tr><td>${b.n}${b.now?' (this Week)':''}<small>${b.w}</small></td><td>${mark(b.c)}</td></tr>`).join('')}</tbody></table>`:''}<h3>This Week</h3><ul class="list">${mine.map(x=>`<li><div><b>${DAYS[x.d]}</b> ${times(x)}, ${dur(len(x))}</div><button data-shift="${x.id}" aria-label="Edit ${day(x.d)}">Edit</button></li>`).join('')||'<li class="soft">No Shifts</li>'}</ul><button class="remove" data-remove="${p}">Remove from this Week</button>`,``)}
-function askRemove(p){const n=of(p).length;$('ask').innerHTML=`<h2 id="atitle">Remove ${STAFF[p].n}${n?` and their ${n} ${n===1?'Shift':'Shifts'}`:''}?</h2><p style="margin-top:8px">${n?(W().published?'Their Shifts on this Rota are deleted too, and they’re told when you Send Updates.':'Their Shifts on this Rota are deleted too. This can’t be undone.'):'They come off this Week’s Rota.'}</p><div class="acts"><button data-no>Cancel</button><button class="del" data-yes="${p}">Remove</button></div>`;$('ask').showModal()}
+ show(s.n,`${s.r}, ${dur(hours(p))} this Week. Target ${s.t}h, maximum ${s.m}h.`,`<h3 style="margin-top:0">Weekends</h3><table><thead><tr><th>Weekend</th><th>Saturday</th><th>Sunday</th></tr></thead><tbody><tr><td>This one</td><td>${now(5)}</td><td>${now(6)}</td></tr>${W().weekends.map((w,i)=>`<tr><td>${w}</td><td>${mark(s.w[i][0])}</td><td>${mark(s.w[i][1])}</td></tr>`).join('')}</tbody></table><p class="soft" style="margin-top:8px">Worked ${past} of the last 8 weekend days.</p>${big.length?`<h3>Bank Holidays and big days</h3><table><thead><tr><th>Day</th><th>Last time</th></tr></thead><tbody>${big.map(b=>`<tr><td>${b.n}${b.now?' (this Week)':''}<small>${b.w}</small></td><td>${mark(b.c)}</td></tr>`).join('')}</tbody></table>`:''}<h3>This Week</h3><ul class="list">${mine.map(x=>`<li><div><b>${DAYS[x.d]}</b> ${times(x)}, ${dur(len(x))}</div><button data-shift="${x.id}" aria-label="Edit ${day(x.d)}">Edit</button></li>`).join('')||'<li class="soft">No Shifts</li>'}</ul>${removed(p)?'':`<button class="remove" data-remove="${p}">Remove from this Week</button>`}`,``)}
+function askRemove(p){const n=of(p).length;confirmBox(`Remove ${STAFF[p].n}${n?` and their ${n} ${n===1?'Shift':'Shifts'}`:''}?`,n?(W().published?'Their Shifts on this Rota are deleted too, and they’re told when you Send Updates.':'Their Shifts on this Rota are deleted too. This can’t be undone.'):'They come off this Week’s Rota.','Remove',`data-yes="${p}"`)}
 function helpView(){const sw=(style,i,text)=>`<li><span class="sw" style="${style}">${i}</span>${text}</li>`;
  show(W().published?'See who’s confirmed':'Build a week','Help',`<h3 style="margin-top:0">Key</h3><ul class="keys">${sw('background:var(--today);border:2px solid var(--todayline);color:var(--todayink)',I.today,'Today')}${sw('background:var(--past);border-color:var(--pastink);color:var(--pastink)',I.past,'Past day: Shifts can still be added and edited')}${sw('background:var(--shut);border-color:var(--shutline)',I.lock,'Closed: no Opening Hours that weekday, or a closed Special Day')}${sw('',I.flag,'Bank Holiday: hours stay the same unless you add a Special Day')}${sw('background:var(--away);border-color:var(--awayline);color:var(--awayink)',I.offday,'Unavailable all day: dates off, or all day every week')}${sw('background:var(--partaway);border-color:var(--awayline);color:var(--awayink)',I.clock,'Unavailable part of the day: tap the day to see the times')}</ul><h3>Steps</h3><ol class="steps"><li>The rest of the help page follows here, as it is today.</li></ol>`,'')}
 function moreView(){show('More',W().title,`<div class="more">${actions().slice().sort((a,b)=>a.startsWith('Add')-b.startsWith('Add')).map(a=>`<button ${a.startsWith('Add')?'data-addrow':'data-say'}>${a}</button>`).join('')}</div>`,``)}
@@ -232,7 +239,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!e.t
  else if(k.day){const view=()=>dayView(+k.day);b.closest('#dlg')?swap(view):go(view)}else if(k.person)go(()=>personView(+k.person));
  else if(k.shift){const x=shifts.find(x=>x.id===+k.shift);go(()=>edit(x))}
  else if(k.remove)askRemove(+k.remove);else if('no'in k)$('ask').close();
- else if(k.yes){const p=+k.yes;off.add(wk+':'+p);weeks[wk]=weeks[wk].filter(x=>x.p!==p);$('ask').close();shut();draw()}
+ else if(k.yes){const p=+k.yes;off.add(wk+':'+p);forget(of(p));$('toast').hidden=true;$('ask').close();shut();draw()}
+ else if(k.delete){const x=shifts.find(x=>x.id===+k.delete);$('ask').close();keep('',()=>forget([x]))}
  else if('addrow'in k){STAFF.forEach((s,p)=>off.delete(wk+':'+p));off.add(wk+':added');shut();draw()}
  else if(k.add){const[p,d]=k.add.split(',').map(Number);const last=of(p).filter(x=>x.d===d).at(-1),s=last?Math.min(end(last)+120,1410):660;const x={id:next++,p,d,s,e:last?Math.min(s+240,1410):1140,c:false,a:'',note:''};go(()=>edit(x,true))}});
 $('more').onclick=()=>go(moreView);
@@ -240,10 +248,10 @@ $('pub').onclick=()=>{if(W().published)return say('This only works in the real a
 let touch=null;
 $('rota').addEventListener('touchstart',e=>touch=e.touches[0],{passive:true});
 $('rota').addEventListener('touchend',e=>{if(!touch)return;const t=e.changedTouches[0],x=t.clientX-touch.clientX,y=t.clientY-touch.clientY;touch=null;if(Math.abs(x)>70&&Math.abs(x)>2*Math.abs(y))goWeek(wk+(x<0?1:-1))});
-const reset=()=>{weeks=fresh();gone=true;off=new Set();wk=0;$('toast').hidden=true};
+const reset=()=>{weeks=fresh();gone=GONE();off=new Set();wk=0;$('toast').hidden=true};
 const STATES={
  'published':['Published Week',()=>{}],
- 'sent':['All sent: More alone',()=>{gone=false;weeks[0].forEach(x=>x.changed=false)}],
+ 'sent':['All sent: More alone',()=>{gone=[[],[],[]];weeks[0].forEach(x=>x.changed=false)}],
  'draft':['Draft Week',()=>{wk=1}],
  'ai':['Reviewing an AI draft',()=>{wk=1;weeks[1].filter(x=>[2,5].includes(x.p)).forEach(x=>x.drafted=true)}],
  'empty':['Empty Week',()=>{wk=2}],
@@ -255,7 +263,7 @@ const STATES={
  'member':['Staff Member sheet',()=>go(()=>personView(3))]};
 function state(name){const then=()=>{reset();tab('Rota');menu(false);$('warn').open=false;scrollTo(0,0);if(['header-menu','help','warnings','more-screen','day','member'].includes(name)){draw();STATES[name][1]()}else{STATES[name][1]();draw()}};if($('dlg').open){shut();setTimeout(then,50)}else then()}
 $('states').innerHTML=Object.entries(STATES).map(([k,[t]])=>`<button data-state="${k}">${t}</button>`).join('');
-$('undo').onclick=()=>{weeks=before;$('toast').hidden=true;draw();if(views.length)views.at(-1)()};
+$('undo').onclick=()=>{[weeks,gone]=before;$('toast').hidden=true;draw();if(views.length)views.at(-1)()};
 $('reset').onclick=()=>state('published');
 draw();
 if(STATES[location.hash.slice(1)])state(location.hash.slice(1));
