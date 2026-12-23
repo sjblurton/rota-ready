@@ -96,13 +96,27 @@ test.describe.serial('The day sheet beside the Rota on a computer', () => {
   test('goes from Monday to Sunday with the next day button, past the headings under the sheet', async ({
     browserName,
   }, testInfo) => {
+    await nextDayOf(MONDAY).focus();
     for (let offset = MONDAY; offset < SUNDAY; offset += 1) {
-      await nextDayOf(offset).click();
+      await expect(nextDayOf(offset)).toBeFocused();
+      await page.keyboard.press('Enter');
     }
     await expect(sheetOf(SUNDAY).getByRole('list', { name: 'Working', exact: true })).toContainText('Bo Birch');
     await expect(nextDayOf(SUNDAY)).toHaveCount(0);
     await expect(sheetOf(SUNDAY).getByRole('button', { name: /^Previous day/ })).toBeVisible();
+    await expect(sheetOf(SUNDAY).getByRole('button', { name: /^Previous day/ })).toBeFocused();
     await screenshotCloseUp(sheetOf(SUNDAY), { name: 'sunday', browserName, testInfo });
+  });
+
+  test('keeps focus in the sheet going back to Monday with the previous day button', async () => {
+    for (let offset = SUNDAY; offset > MONDAY; offset -= 1) {
+      await page.keyboard.press('Enter');
+    }
+    await expect(nextDayOf(MONDAY)).toBeFocused();
+    for (let offset = MONDAY; offset < SUNDAY; offset += 1) {
+      await nextDayOf(offset).click();
+    }
+    await expect(sheetOf(SUNDAY)).toBeVisible();
   });
 
   test('keeps the day buttons at the bottom while the list scrolls', async () => {
@@ -121,6 +135,14 @@ test.describe.serial('The day sheet beside the Rota on a computer', () => {
     await dayHeading(MONDAY).click();
     await expect(sheetOf(MONDAY)).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(1);
+  });
+
+  test('closes on the heading of the day it shows, after a day button moved it there', async () => {
+    await nextDayOf(MONDAY).click();
+    await expect(sheetOf(TUESDAY)).toBeVisible();
+    await dayHeading(TUESDAY).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(dayHeading(TUESDAY)).toBeFocused();
   });
 
   test('switches to another day in one click on its heading, and takes focus with it', async () => {
