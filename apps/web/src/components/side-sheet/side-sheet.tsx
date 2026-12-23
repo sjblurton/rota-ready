@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
-import { Dialog } from '@/components/dialog/dialog';
-import { useOneSideSheet, WasReplacedContext } from '@/lib/one-side-sheet/one-side-sheet';
+import { useCloseOnBack } from '@/lib/close-on-back/close-on-back';
+import { SideSheetReplacedContext } from '@/lib/side-sheet-replaced/side-sheet-replaced';
+import { Sheet } from '@/shadcn/components/ui/sheet';
+import { useOneSideSheet } from './use-one-side-sheet';
 
 interface SideSheetProps {
   open: boolean;
@@ -10,12 +12,13 @@ interface SideSheetProps {
 
 export function SideSheet({ open, onOpenChange, children }: SideSheetProps) {
   const { changeOpen, wasReplaced } = useOneSideSheet(onOpenChange);
+  useCloseOnBack({ open });
 
   return (
-    <WasReplacedContext value={wasReplaced}>
-      <Dialog modal={false} open={open} onOpenChange={changeOpen}>
+    <SideSheetReplacedContext value={wasReplaced}>
+      <Sheet modal={false} open={open} onOpenChange={changeOpen}>
         {children}
-      </Dialog>
-    </WasReplacedContext>
+      </Sheet>
+    </SideSheetReplacedContext>
   );
 }

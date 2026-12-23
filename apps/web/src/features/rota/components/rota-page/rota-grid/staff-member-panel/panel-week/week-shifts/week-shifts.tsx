@@ -1,10 +1,10 @@
 import { formatLocalDate, localDateOf, type Shift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
-import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
-import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { ComputerShiftButton } from '../../computer-shift-button/computer-shift-button';
-import { PhoneShiftCard } from '../../phone-shift-card/phone-shift-card';
-import { EditShiftDialog } from '../../edit-shift-dialog/edit-shift-dialog';
+import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { ComputerShiftButton } from '../../../computer-shift-button/computer-shift-button';
+import { PhoneShiftCard } from '../../../phone-shift-card/phone-shift-card';
+import { EditShiftDialog } from '../../../edit-shift-dialog/edit-shift-dialog';
+import { useWeekShifts } from './use-week-shifts';
 
 type WeekShiftsProps = {
   rotaRef: RotaRef;
@@ -14,11 +14,7 @@ type WeekShiftsProps = {
 
 export function WeekShifts({ rotaRef, staffMemberId, onAddAnother }: WeekShiftsProps) {
   const { t } = useTranslation();
-  const { shifts, timeZone } = useRotaWeek(rotaRef);
-  const { times } = useShiftTimesFormat(timeZone);
-  const theirs = shifts
-    .filter((shift) => shift.staffMemberId === staffMemberId)
-    .toSorted((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const { theirs, timeZone, times } = useWeekShifts({ rotaRef, staffMemberId });
   return (
     <section className="flex flex-col gap-2">
       <h3 className="font-semibold">{t('rota.staffPanel.thisWeek.heading')}</h3>

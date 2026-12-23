@@ -76,7 +76,7 @@ test.describe.serial('The Staff Member panel beside the Rota on a computer', () 
       .poll(() => sheetOf('Ana Ash').boundingBox())
       .toEqual({ x: computer.width - SHEET_WIDTH_PX, y: 0, width: SHEET_WIDTH_PX, height: computer.height });
     await expect(sheetOf('Ana Ash').locator(':focus')).toHaveCount(1);
-    await expect(page.locator('[data-slot="dialog-overlay"]')).toHaveCount(0);
+    await expect(page.locator('[data-slot="sheet-overlay"]')).toHaveCount(0);
     await screenshotCloseUp(sheetOf('Ana Ash'), { name: 'sheet', browserName, testInfo });
   });
 

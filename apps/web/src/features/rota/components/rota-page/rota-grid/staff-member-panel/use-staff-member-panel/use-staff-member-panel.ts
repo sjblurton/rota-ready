@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { useFocusAfterRemoval } from '../use-focus-after-removal/use-focus-after-removal';
@@ -20,7 +20,6 @@ function usePanelDialog(arguments_: UseStaffMemberPanelArguments) {
 
 export function useStaffMemberPanel(arguments_: UseStaffMemberPanelArguments) {
   const isPhone = usePhoneLayout();
-  const descriptionId = useId();
   const dialog = usePanelDialog(arguments_);
-  return { isPhone, descriptionId, ...dialog };
+  return { isPhone, ...dialog };
 }

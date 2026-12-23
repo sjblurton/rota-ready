@@ -1,4 +1,4 @@
-import { createContext, useRef } from 'react';
+import { useRef } from 'react';
 
 let closeLastOpened: (() => void) | undefined;
 
@@ -6,8 +6,6 @@ function replaceLastOpened(close: () => void) {
   closeLastOpened?.();
   closeLastOpened = close;
 }
-
-export const WasReplacedContext = createContext<() => boolean>(() => false);
 
 export function useOneSideSheet(onOpenChange: (isOpen: boolean) => void) {
   const wasReplacedReference = useRef(false);
