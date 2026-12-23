@@ -190,8 +190,9 @@ test.describe.serial("Changing a Manager's access on a phone", () => {
     await expect(menu()).toBeVisible();
   });
 
-  test('removes Managers, moving focus to the next one and then to the list', async ({ baseURL }) => {
+  test('removes Managers with motion on, moving focus to the next one and then to the list', async ({ baseURL }) => {
     const another = await signUpManager({ baseURL, venueId });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.reload();
     await page.getByRole('tab', { name: 'Settings' }).click();
     await line().click();
