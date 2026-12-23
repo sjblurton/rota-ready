@@ -123,53 +123,55 @@ test.describe.serial("Changing a Manager's access on a phone", () => {
     await expect(menu()).toBeVisible();
   });
 
-  test('asks in the bottom bar before removing, with Cancel where Remove was tapped', async ({
+  function question() {
+    return page.getByRole('alertdialog', { name: `Remove ${manager.email}?` });
+  }
+
+  function removeButton() {
+    return bar().getByRole('button', { name: 'Remove', exact: true });
+  }
+
+  test('asks before removing from the bottom bar, and Back closes only the question', async ({
     browserName,
   }, testInfo) => {
     await openManager();
     await expect.poll(barBottom).toBe(phone390.height);
-    const remove = bar().getByRole('button', { name: 'Remove', exact: true });
-    const tapped = await remove.boundingBox();
-    expect(tapped?.height).toBe(50);
+    expect((await removeButton().boundingBox())?.height).toBe(50);
     await screenshotCloseUp(managerPage(), { name: 'manager-page', browserName, testInfo });
-    await remove.click();
-    const cancel = bar().getByRole('button', { name: 'Cancel' });
-    await expect(cancel).toBeFocused();
-    await expect(bar()).toContainText(`Remove ${manager.email}?`);
-    expect(await cancel.boundingBox()).toEqual(tapped);
-    await screenshotCloseUp(managerPage(), { name: 'remove-manager-page', browserName, testInfo });
-    await cancel.click();
-    await expect(remove).toBeFocused();
-    await remove.click();
+    await removeButton().click();
+    await expect(question()).toContainText('They can no longer open this Venue.');
+    await screenshotCloseUp(question(), { name: 'remove-manager-question', browserName, testInfo });
     await goBackAndWaitForTheDialogToHandleIt();
+    await expect(question()).toBeHidden();
     await expect(managerPage()).toHaveAttribute('data-state', 'open');
-    await expect(cancel).toBeHidden();
-    await expect(remove).toBeFocused();
+    await expect(removeButton()).toBeFocused();
+    await removeButton().click();
+    await question().getByRole('button', { name: 'Cancel' }).click();
+    await expect(question()).toBeHidden();
+    await expect(removeButton()).toBeFocused();
     await page.goBack();
     await expect(managerPage()).toBeHidden();
     await page.goBack();
     await expect(menu()).toBeVisible();
   });
 
-  test('keeps the question on Back while the removal is being sent', async () => {
+  test('says why inside the question when the removal fails', async () => {
     const held = Promise.withResolvers<undefined>();
     await page.route('**/managers/*', async (route) => {
       await held.promise;
       await route.fulfill({ status: 403, json: { code: 'forbidden' } });
     });
     await openManager();
-    await bar().getByRole('button', { name: 'Remove', exact: true }).click();
-    await bar().getByRole('button', { name: 'Remove', exact: true }).click();
-    const cancel = bar().getByRole('button', { name: 'Cancel' });
-    await expect(cancel).toBeDisabled();
-    await goBackAndWaitForTheDialogToHandleIt();
-    await expect(managerPage()).toHaveAttribute('data-state', 'open');
-    await expect(cancel).toBeDisabled();
+    await removeButton().click();
+    await question().getByRole('button', { name: 'Remove', exact: true }).click();
+    await expect(question().getByRole('button', { name: 'Close' })).toBeVisible();
     held.resolve(undefined);
-    await expect(cancel).toBeEnabled();
+    await expect(question().getByRole('alert')).toBeVisible();
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
     await page.unroute('**/managers/*');
-    await page.goBack();
-    await expect(cancel).toBeHidden();
+    await goBackAndWaitForTheDialogToHandleIt();
+    await expect(question()).toBeHidden();
+    await expect(managerPage()).toHaveAttribute('data-state', 'open');
     await page.goBack();
     await expect(managerPage()).toBeHidden();
     await page.goBack();
@@ -200,7 +202,7 @@ test.describe.serial("Changing a Manager's access on a phone", () => {
     async function removeFromPage(email: string) {
       const openPage = dialog(email);
       await openPage.getByRole('button', { name: 'Remove', exact: true }).click();
-      await openPage.getByRole('button', { name: 'Remove', exact: true }).click();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Remove', exact: true }).click();
       await expect(openPage).toBeHidden();
     }
 

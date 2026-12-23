@@ -1,12 +1,5 @@
 import { apiErrorCode, type DepartmentAccessChoice, type Manager } from '@rota-ready/shared';
-import {
-  CancelledError,
-  noop,
-  useIsMutating,
-  useMutation,
-  useQueryClient,
-  type QueryClient,
-} from '@tanstack/react-query';
+import { CancelledError, noop, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -77,26 +70,21 @@ export function useSetManagerAccess({ venueId, managerId, departmentId }: Manage
   });
 }
 
-function removalKey(managerId: string) {
-  return ['remove-manager', managerId];
-}
+type UseRemoveManagerArguments = { onSuccess: () => void; onFailed?: (error: Error) => void };
 
-export function useIsRemovingManager(managerId: string) {
-  return useIsMutating({ mutationKey: removalKey(managerId) }) > 0;
-}
-
-export function useRemoveManager({ venueId, managerId }: ManagerRef, { onSuccess }: { onSuccess: () => void }) {
-  const { t } = useTranslation();
+export function useRemoveManager(
+  { venueId, managerId }: ManagerRef,
+  { onSuccess, onFailed }: UseRemoveManagerArguments,
+) {
   const settle = useSettle(venueId);
   return useMutation({
-    mutationKey: removalKey(managerId),
     mutationFn: () => apiDelete(managerPath({ venueId, managerId }), z.undefined()),
     onSuccess,
     onError: (error) => {
       if (hasErrorCode(error, apiErrorCode.not_found)) {
         onSuccess();
       } else {
-        toastApiError(t, error);
+        onFailed?.(error);
       }
     },
     onSettled: (_removed, error) =>

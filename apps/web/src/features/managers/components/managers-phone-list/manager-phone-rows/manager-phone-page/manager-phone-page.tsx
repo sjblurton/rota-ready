@@ -1,45 +1,46 @@
-import type { Department, Manager } from '@rota-ready/shared';
-import { useState, type ComponentProps } from 'react';
+import { apiErrorCode, type Department, type Manager } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import { askToConfirm } from '@/components/confirm-dialog/confirm-dialog';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
-import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { DepartmentAccessField } from '@/features/managers/components/department-access-field/department-access-field';
-import { RemoveManagerConfirmation } from '@/features/managers/components/remove-manager-confirmation/remove-manager-confirmation';
-import { useIsRemovingManager } from '@/features/managers/queries/manager-mutations/manager-mutations';
+import { useRemoveManager } from '@/features/managers/queries/manager-mutations/manager-mutations';
+import { hasErrorCode } from '@/lib/api/api';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shadcn/components/ui/dialog';
+import { DialogFooter } from '@/shadcn/components/ui/dialog';
 
 type ManagerPhonePageProps = {
   venueId: string;
   manager: Manager;
   departments: Department[];
   onRemoved: () => void;
-  onCloseAutoFocus: NonNullable<ComponentProps<typeof DialogContent>['onCloseAutoFocus']>;
+  focusAfterRemoving: () => HTMLElement | null;
 };
+
+function acceptAlreadyRemoved(error: Error) {
+  if (!hasErrorCode(error, apiErrorCode.not_found)) {
+    throw error;
+  }
+}
 
 export function ManagerPhonePage({ venueId, manager, departments, ...props }: ManagerPhonePageProps) {
   const { t } = useTranslation();
-  const [removal, setRemoval] = useState<'idle' | 'confirming' | 'cancelled'>('idle');
-  const isRemoving = useIsRemovingManager(manager.id);
+  const remove = useRemoveManager({ venueId, managerId: manager.id }, { onSuccess: props.onRemoved });
   const hasOneDepartment = departments.length === 1;
 
+  function ask() {
+    askToConfirm({
+      actionKey: `remove-manager:${manager.id}`,
+      title: t('managers.remove.title', { email: manager.email }),
+      consequence: t('managers.remove.hint'),
+      confirmLabel: t('managers.remove.submit'),
+      kind: 'destructive',
+      onConfirm: () => remove.mutateAsync().catch(acceptAlreadyRemoved),
+      focusIfOpenerGone: props.focusAfterRemoving,
+    });
+  }
+
   return (
-    <DialogContent
-      onCloseAutoFocus={props.onCloseAutoFocus}
-      onEscapeKeyDown={(event) => {
-        if (removal !== 'confirming') {
-          return;
-        }
-        event.preventDefault();
-        if (!isRemoving) {
-          setRemoval('cancelled');
-        }
-      }}
-    >
-      <DialogHeader>
-        <DialogTitle className="wrap-anywhere">{manager.email}</DialogTitle>
-        <DialogDescription>{t('managers.onPhone.pageDescription')}</DialogDescription>
-      </DialogHeader>
+    <>
       <DialogBody className="**:data-[slot=native-select]:h-11 **:data-[slot=native-select]:text-base">
         {departments.map((department) => (
           <DepartmentAccessField
@@ -52,27 +53,10 @@ export function ManagerPhonePage({ venueId, manager, departments, ...props }: Ma
         ))}
       </DialogBody>
       <DialogFooter>
-        {removal === 'confirming' && (
-          <RemoveManagerConfirmation
-            venueId={venueId}
-            manager={manager}
-            layout="footer"
-            onCancel={() => setRemoval('cancelled')}
-            onRemoved={props.onRemoved}
-          />
-        )}
-        {removal !== 'confirming' && (
-          <Button
-            type="button"
-            variant="outline"
-            className="text-destructive"
-            autoFocus={removal === 'cancelled'}
-            onClick={() => setRemoval('confirming')}
-          >
-            {t('managers.remove.button')}
-          </Button>
-        )}
+        <Button type="button" variant="outline" className="text-destructive" aria-haspopup="dialog" onClick={ask}>
+          {t('managers.remove.button')}
+        </Button>
       </DialogFooter>
-    </DialogContent>
+    </>
   );
 }

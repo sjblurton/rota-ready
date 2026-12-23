@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { DepartmentAccessField } from '@/features/managers/components/department-access-field/department-access-field';
-import { RemoveManagerConfirmation } from '@/features/managers/components/remove-manager-confirmation/remove-manager-confirmation';
+import { RemoveManagerConfirmation } from './remove-manager-confirmation/remove-manager-confirmation';
 
 type ManagerRowProps = {
   venueId: string;
@@ -16,11 +16,6 @@ export function ManagerRow({ venueId, manager, departments }: ManagerRowProps) {
   const [removing, setRemoving] = useState(false);
   const removalButton = useRef<HTMLButtonElement>(null);
   const hasOneDepartment = departments.length === 1;
-
-  function closeConfirmation() {
-    setRemoving(false);
-    removalButton.current?.focus();
-  }
 
   return (
     <div role="group" aria-label={manager.email} className="flex flex-col gap-3">
@@ -42,9 +37,10 @@ export function ManagerRow({ venueId, manager, departments }: ManagerRowProps) {
         <RemoveManagerConfirmation
           venueId={venueId}
           manager={manager}
-          layout="inline"
-          onCancel={closeConfirmation}
-          onRemoved={closeConfirmation}
+          onDone={() => {
+            setRemoving(false);
+            removalButton.current?.focus();
+          }}
         />
       )}
       <div className="flex flex-col gap-2">
