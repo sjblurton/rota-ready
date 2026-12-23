@@ -13,9 +13,8 @@ const noShadcnAlertDialogBricksImport = {
 
 const noShadcnSheetBricksImport = {
   name: '@/shadcn/components/ui/sheet',
-  importNames: ['Sheet', 'SheetContent'],
-  message:
-    'Use SideSheet from @/components/side-sheet/side-sheet and SideSheetContent from @/components/side-sheet-content/side-sheet-content (ADR-0026).',
+  importNames: ['Sheet', 'SheetContent', 'SheetFooter'],
+  message: 'Use SideSheet, SideSheetContent and SideSheetFooter, each from its own folder in @/components (ADR-0026).',
 };
 
 export const noShadcnBricksImports = [
@@ -30,4 +29,5 @@ export const dialogBrickFiles = [
   'apps/web/src/components/alert-dialog/**/*.{ts,tsx}',
   'apps/web/src/components/side-sheet/**/*.{ts,tsx}',
   'apps/web/src/components/side-sheet-content/**/*.{ts,tsx}',
+  'apps/web/src/components/side-sheet-footer/**/*.{ts,tsx}',
 ];

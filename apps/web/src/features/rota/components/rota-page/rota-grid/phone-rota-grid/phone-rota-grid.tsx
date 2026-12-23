@@ -8,7 +8,7 @@ import { unavailableDayCellClassName } from '../unavailable-on-rota/unavailable-
 import { useRotaGridData } from '../use-rota-grid-data/use-rota-grid-data';
 import { PhoneDayHeadLabel } from '@/features/rota/components/phone-day-head-label/phone-day-head-label';
 import { DayHeadButton } from '../day-head-button/day-head-button';
-import { DaySheet } from '../day-sheet/day-sheet';
+import { DaySheetTrigger } from '../day-sheet-trigger/day-sheet-trigger';
 import { PhoneDayCell } from './phone-day-cell/phone-day-cell';
 import { PhoneHours } from './phone-hours/phone-hours';
 import { StaffMemberPanel } from '../staff-member-panel/staff-member-panel';
@@ -72,11 +72,11 @@ export function PhoneRotaGrid({ rotaRef, today }: PhoneRotaGridProps) {
         days={days}
         rows={gridRows}
         renderDayHead={(day) => (
-          <DaySheet rotaRef={rotaRef} today={today} date={day.date}>
+          <DaySheetTrigger date={day.date}>
             <DayHeadButton>
               <PhoneDayHeadLabel day={day} />
             </DayHeadButton>
-          </DaySheet>
+          </DaySheetTrigger>
         )}
       />
       <AddAnotherShiftDialog rotaRef={rotaRef} target={another} onClose={closeAnother} />
