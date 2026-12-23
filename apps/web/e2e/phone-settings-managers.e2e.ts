@@ -48,6 +48,23 @@ test.describe.serial("Changing a Manager's access on a phone", () => {
     return (box?.y ?? 0) + (box?.height ?? 0);
   }
 
+  async function goBackAndWaitForTheDialogToHandleIt() {
+    const handled = page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          let popped = 0;
+          addEventListener('popstate', () => {
+            popped += 1;
+            if (popped === 2) {
+              resolve();
+            }
+          });
+        }),
+    );
+    await page.goBack();
+    await handled;
+  }
+
   async function openManager() {
     await line().click();
     await row().click();
@@ -123,20 +140,81 @@ test.describe.serial("Changing a Manager's access on a phone", () => {
     await screenshotCloseUp(managerPage(), { name: 'remove-manager-page', browserName, testInfo });
     await cancel.click();
     await expect(remove).toBeFocused();
+    await remove.click();
+    await goBackAndWaitForTheDialogToHandleIt();
+    await expect(managerPage()).toHaveAttribute('data-state', 'open');
+    await expect(cancel).toBeHidden();
+    await expect(remove).toBeFocused();
     await page.goBack();
     await expect(managerPage()).toBeHidden();
     await page.goBack();
     await expect(menu()).toBeVisible();
   });
 
-  test('removes the Manager and the Managers line counts none', async () => {
+  test('keeps the question on Back while the removal is being sent', async () => {
+    const held = Promise.withResolvers<undefined>();
+    await page.route('**/managers/*', async (route) => {
+      await held.promise;
+      await route.fulfill({ status: 403, json: { code: 'forbidden' } });
+    });
     await openManager();
     await bar().getByRole('button', { name: 'Remove', exact: true }).click();
     await bar().getByRole('button', { name: 'Remove', exact: true }).click();
+    const cancel = bar().getByRole('button', { name: 'Cancel' });
+    await expect(cancel).toBeDisabled();
+    await goBackAndWaitForTheDialogToHandleIt();
+    await expect(managerPage()).toHaveAttribute('data-state', 'open');
+    await expect(cancel).toBeDisabled();
+    held.resolve(undefined);
+    await expect(cancel).toBeEnabled();
+    await page.unroute('**/managers/*');
+    await page.goBack();
+    await expect(cancel).toBeHidden();
+    await page.goBack();
     await expect(managerPage()).toBeHidden();
+    await page.goBack();
+    await expect(menu()).toBeVisible();
+  });
+
+  test('gives each access choice a thumb-sized target', async () => {
+    await openManager();
+    for (const department of ['Kitchen', 'Bar']) {
+      const box = await managerPage().getByLabel(department).boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+    }
+    await page.goBack();
+    await expect(managerPage()).toBeHidden();
+    await page.goBack();
+    await expect(menu()).toBeVisible();
+  });
+
+  test('removes Managers, moving focus to the next one and then to the list', async ({ baseURL }) => {
+    const another = await signUpManager({ baseURL, venueId });
+    await page.reload();
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await line().click();
+    const rows = dialog('Managers').getByRole('list', { name: 'Managers' }).getByRole('button');
+    await expect(rows).toHaveCount(2);
+    const [first = '', second = ''] = await rows.allInnerTexts();
+
+    async function removeFromPage(email: string) {
+      const openPage = dialog(email);
+      await openPage.getByRole('button', { name: 'Remove', exact: true }).click();
+      await openPage.getByRole('button', { name: 'Remove', exact: true }).click();
+      await expect(openPage).toBeHidden();
+    }
+
+    await rows.first().click();
+    await removeFromPage(first);
+    await expect(rows).toHaveCount(1);
+    await expect(dialog('Managers').getByRole('button', { name: second })).toBeFocused();
+    await rows.first().click();
+    await removeFromPage(second);
     await expect(dialog('Managers')).toContainText("You haven't got any Managers yet.");
+    await expect(dialog('Managers').locator('[data-slot="dialog-body"]')).toBeFocused();
     await page.goBack();
     await expect(line()).toContainText('0 Managers');
     expect(await accessInManagersApi()).toEqual([]);
+    await another.api.dispose();
   });
 });

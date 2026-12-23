@@ -3,10 +3,8 @@ import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { Dialog } from '@/components/dialog/dialog';
-import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { managersQuery } from '@/features/managers/queries/manager-queries/manager-queries';
-import { DialogDescription, DialogHeader, DialogTitle } from '@/shadcn/components/ui/dialog';
 import { ItemGroup } from '@/shadcn/components/ui/item';
 import { ManagerPhonePage } from './manager-phone-page/manager-phone-page';
 import { ManagerPhoneRow } from './manager-phone-row/manager-phone-row';
@@ -18,12 +16,21 @@ export function ManagerPhoneRows({ venueId }: { venueId: string }) {
   const [openedId, setOpenedId] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const list = useRef<HTMLDivElement>(null);
+  const focusAfterClose = useRef<string | null>(null);
   const rowIdPrefix = useId();
   const opened = managers.find((manager) => manager.id === openedId);
 
   function open(managerId: string) {
+    focusAfterClose.current = managerId;
     setOpenedId(managerId);
     setIsOpen(true);
+  }
+
+  function closeAfterRemoving() {
+    const index = managers.findIndex((manager) => manager.id === openedId);
+    const neighbour = managers[index + 1] ?? managers[index - 1];
+    focusAfterClose.current = neighbour?.id ?? null;
+    setIsOpen(false);
   }
 
   return (
@@ -42,26 +49,20 @@ export function ManagerPhoneRows({ venueId }: { venueId: string }) {
         )}
       </DialogBody>
       <Dialog open={isOpen && opened !== undefined} onOpenChange={setIsOpen}>
-        <DialogContent
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            const row = document.getElementById(`${rowIdPrefix}-${openedId ?? ''}`);
-            (row ?? list.current)?.focus();
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle className="wrap-anywhere">{opened?.email}</DialogTitle>
-            <DialogDescription>{t('managers.onPhone.pageDescription')}</DialogDescription>
-          </DialogHeader>
-          {opened && (
-            <ManagerPhonePage
-              venueId={venueId}
-              manager={opened}
-              departments={departments}
-              onRemoved={() => setIsOpen(false)}
-            />
-          )}
-        </DialogContent>
+        {opened && (
+          <ManagerPhonePage
+            key={opened.id}
+            venueId={venueId}
+            manager={opened}
+            departments={departments}
+            onRemoved={closeAfterRemoving}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              const row = document.getElementById(`${rowIdPrefix}-${focusAfterClose.current ?? ''}`);
+              (row ?? list.current)?.focus();
+            }}
+          />
+        )}
       </Dialog>
     </>
   );
