@@ -5,6 +5,7 @@ import {
   addRole,
   addRotaRow,
   addShift,
+  addSpecialDay,
   addStaffMember,
   addUnavailableDate,
   addUnavailableEveryWeek,
@@ -499,5 +500,37 @@ test.describe.serial('The day sheet', () => {
     await expect(leosEdit).toHaveCount(0);
     await expect(mondaySheet.getByRole('heading', { name: 'Working', exact: true })).toBeFocused();
     await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+
+  test('says under the date that it is Today, a Special Day or closed, and follows the day buttons', async ({
+    browserName,
+  }, testInfo) => {
+    const specialWeek = addDays(week, 21);
+    const quizNight = addDays(specialWeek, TUESDAY);
+    const closedDate = addDays(specialWeek, WEDNESDAY);
+    await addSpecialDay(owner, {
+      venueId,
+      date: quizNight,
+      note: 'Quiz night',
+      periods: [{ opensAt: '12:00', closesAt: '23:00' }],
+    });
+    await addSpecialDay(owner, { venueId, date: closedDate, note: 'Deep clean', periods: [] });
+    await page.setViewportSize(phone);
+    const thisWeek = addDays(week, -7);
+    await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
+    await grid().getByRole('button', { name: /Today/ }).click();
+    const todaySheet = page.getByRole('dialog');
+    await expect(todaySheet).toHaveAccessibleDescription(/^Today.*0 working$/);
+    await page.goto(`/venues/${venueId}/rota/${specialWeek}`);
+    await grid().getByRole('columnheader').nth(TUESDAY).getByRole('button').click();
+    const quizSheet = page.getByRole('dialog', { name: formatLocalDate(quizNight) });
+    await expect(quizSheet).toHaveAccessibleDescription(/^Quiz night, open 12:00–23:00.*0 working$/);
+    await waitForAnimations(quizSheet);
+    await screenshotStep(page, { browserName, testInfo });
+    await screenshotCloseUp(quizSheet, { name: 'special-day', browserName, testInfo });
+    await quizSheet.getByRole('button', { name: /^Next day/ }).click();
+    const closedSheet = page.getByRole('dialog', { name: formatLocalDate(closedDate) });
+    await expect(closedSheet).toHaveAccessibleDescription(/^Deep clean · Closed.*0 working$/);
+    await screenshotCloseUp(closedSheet, { name: 'closed', browserName, testInfo });
   });
 });
