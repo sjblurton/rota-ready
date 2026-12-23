@@ -1,8 +1,9 @@
 import type { UnavailableDateRequest } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogClose, DialogFooter } from '@/shadcn/components/ui/dialog';
+import { DialogClose } from '@/shadcn/components/ui/dialog';
 import { UnavailableDateFields } from '@/features/unavailable-dates/components/unavailable-date-fields/unavailable-date-fields';
 import { useUnavailableDateForm } from '@/features/unavailable-dates/hooks/use-unavailable-date-form/use-unavailable-date-form';
 

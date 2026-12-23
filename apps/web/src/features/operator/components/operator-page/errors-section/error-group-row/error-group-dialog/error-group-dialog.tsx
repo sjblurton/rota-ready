@@ -1,10 +1,13 @@
 import type { ErrorGroup } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import { DialogDescription } from '@/components/dialog-description/dialog-description';
+import { DialogHeader } from '@/components/dialog-header/dialog-header';
+import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Button } from '@/shadcn/components/ui/button';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
-import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { ErrorGroupDetails } from './error-group-details/error-group-details';
 
 export function ErrorGroupDialog({ group }: { group: ErrorGroup }) {
@@ -21,7 +24,7 @@ export function ErrorGroupDialog({ group }: { group: ErrorGroup }) {
       <DialogContent size="widest">
         <DialogHeader>
           <DialogTitle>{t('operator.errors.dialog.title')}</DialogTitle>
-          <DialogDescription className="break-words">{group.message}</DialogDescription>
+          <DialogDescription>{group.message}</DialogDescription>
         </DialogHeader>
         <DialogBody>
           <ErrorGroupDetails groupId={group.id} />

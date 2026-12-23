@@ -1,10 +1,13 @@
 import { SparklesIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { DialogDescription } from '@/components/dialog-description/dialog-description';
+import { DialogHeader } from '@/components/dialog-header/dialog-header';
+import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Button } from '@/shadcn/components/ui/button';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
-import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { useIsManager } from '@/features/venues/hooks/use-is-manager/use-is-manager';
 import { ProPlanCard } from '@/features/plans/components/pro-plan-card/pro-plan-card';
 
@@ -25,7 +28,7 @@ export function UpgradeToProDialog({ loggedIn }: { loggedIn: boolean }) {
           <span className="hidden sm:inline">{t('plans.upgrade.button')}</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent size="medium">
         <DialogHeader>
           <DialogTitle>{t('plans.upgrade.title')}</DialogTitle>
           <DialogDescription>{t('plans.upgrade.description')}</DialogDescription>

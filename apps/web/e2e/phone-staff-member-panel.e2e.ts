@@ -139,6 +139,12 @@ test.describe.serial('The phone Staff Member panel', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeHidden();
     await expect(panelOf('Ana Ash')).toBeVisible();
+    await edit.click();
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Add another Shift' }).click();
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toBeHidden();
+    await expect(edit).toBeFocused();
   });
 
   test('closes with Back to the Rota', async () => {

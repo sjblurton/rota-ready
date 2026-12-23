@@ -1,12 +1,14 @@
 import { EllipsisIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { DialogDescription } from '@/components/dialog-description/dialog-description';
+import { DialogHeader } from '@/components/dialog-header/dialog-header';
+import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { AddRowForm } from '@/features/rota/components/rota-page/add-row-form/add-row-form';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogDescription, DialogHeader, DialogTitle } from '@/shadcn/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -58,7 +60,7 @@ export function PhoneMoreMenu({ rotaRef, weekStarted }: PhoneMoreMenuProps) {
         <DialogContent onCloseAutoFocus={giveFocusBackToMore}>
           <DialogHeader>
             <DialogTitle>{t('rota.addRow.label')}</DialogTitle>
-            <DialogDescription className="break-words">{t('rota.phone.addRowDescription')}</DialogDescription>
+            <DialogDescription>{t('rota.phone.addRowDescription')}</DialogDescription>
           </DialogHeader>
           <DialogBody>
             <AddRowForm key={addRowSession} rotaRef={rotaRef} onAdded={() => closeAddRowOpenedAs(addRowSession)} />

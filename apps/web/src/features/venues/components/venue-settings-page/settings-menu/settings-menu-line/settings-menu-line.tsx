@@ -1,9 +1,12 @@
 import { ChevronRightIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { DialogDescription } from '@/components/dialog-description/dialog-description';
+import { DialogHeader } from '@/components/dialog-header/dialog-header';
+import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { Item } from '@/shadcn/components/ui/item';
 
 type SettingsMenuLineProps = {
@@ -33,7 +36,7 @@ export function SettingsMenuLine({ heading, summary, children }: SettingsMenuLin
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{heading}</DialogTitle>
-            <DialogDescription className="break-words">{summary}</DialogDescription>
+            <DialogDescription>{summary}</DialogDescription>
           </DialogHeader>
           {children(() => setOpen(false))}
         </DialogContent>

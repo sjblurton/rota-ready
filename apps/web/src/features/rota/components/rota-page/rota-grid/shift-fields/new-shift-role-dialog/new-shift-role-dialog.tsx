@@ -4,12 +4,15 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId, type SubmitEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { DialogDescription } from '@/components/dialog-description/dialog-description';
+import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
+import { DialogHeader } from '@/components/dialog-header/dialog-header';
+import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shadcn/components/ui/dialog';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/shadcn/components/ui/input';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
@@ -49,9 +52,7 @@ export function NewShiftRoleDialog({ rotaRef, staffMember, onAdded, onCancel }: 
               ? t('rota.newShiftRole.titleInDepartment', { department: department.name })
               : t('rota.newShiftRole.title')}
           </DialogTitle>
-          <DialogDescription className="break-words">
-            {t('rota.newShiftRole.description', { name: staffMember.name })}
-          </DialogDescription>
+          <DialogDescription>{t('rota.newShiftRole.description', { name: staffMember.name })}</DialogDescription>
         </DialogHeader>
         <form noValidate className="flex flex-col gap-6" onSubmit={onSubmit}>
           <DialogBody>

@@ -9,7 +9,7 @@ interface StaffMemberFormBodyProps {
 
 export function StaffMemberFormBody({ layout, children }: StaffMemberFormBodyProps) {
   if (layout === 'dialog') {
-    return <DialogBody className="gap-6">{children}</DialogBody>;
+    return <DialogBody gap="loose">{children}</DialogBody>;
   }
   return children;
 }

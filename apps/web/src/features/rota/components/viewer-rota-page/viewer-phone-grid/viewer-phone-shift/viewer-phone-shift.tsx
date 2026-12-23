@@ -1,9 +1,12 @@
 import { formatLocalDate, localDateOf, type ViewedShift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import { DialogDescription } from '@/components/dialog-description/dialog-description';
+import { DialogHeader } from '@/components/dialog-header/dialog-header';
+import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
-import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { PhoneShiftButton } from '@/features/rota/components/phone-shift-button/phone-shift-button';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { ShiftResponseBadge } from '@/features/staff-links/components/shift-response-badge/shift-response-badge';
@@ -32,7 +35,7 @@ export function ViewerPhoneShift({ shift, staffMemberName, timeZone }: ViewerPho
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('rota.viewer.shiftTitle')}</DialogTitle>
-          <DialogDescription className="break-words">{t('rota.editShift.description', summary)}</DialogDescription>
+          <DialogDescription>{t('rota.editShift.description', summary)}</DialogDescription>
         </DialogHeader>
         <DialogBody>
           <dl className="flex flex-col gap-3 text-sm">

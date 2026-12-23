@@ -1,6 +1,6 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
-import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openJourneyPage, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
   addShift,
@@ -133,5 +133,36 @@ test.describe.serial('The Staff Member panel beside the Rota on a computer', () 
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeHidden();
     await expect(sheetOf('Ana Ash')).toBeVisible();
+  });
+
+  test('adds another Shift from Edit Shift in the sheet, and shows both in This Week', async ({
+    browserName,
+  }, testInfo) => {
+    const sheet = sheetOf('Ana Ash');
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    const add = page.getByRole('dialog', { name: 'Add a Shift' });
+    const laterShift = sheet.getByRole('button', { name: /Ana Ash's Shift on .*18:00–22:00/ });
+    await sheet.getByRole('button', { name: /Ana Ash's Shift on .*09:00–17:00/ }).click();
+    await pickTime(edit, 'End', '13:00');
+    await edit.getByRole('button', { name: 'Add another Shift' }).click();
+    await pickTime(add, 'Start', '18:00');
+    await pickTime(add, 'End', '22:00');
+    await add.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(add).toBeHidden();
+    await expect(sheet.getByRole('button', { name: /Ana Ash's Shift on .*09:00–13:00/ })).toBeVisible();
+    await expect(laterShift).toBeVisible();
+    await screenshotCloseUp(sheet, { name: 'two-shifts', browserName, testInfo });
+    await expect(sheet.getByRole('button', { name: /Ana Ash's Shift on .*09:00–13:00/ })).toBeFocused();
+  });
+
+  test('returns focus to the edited Shift in the sheet when Add a Shift is closed', async () => {
+    const laterShift = sheetOf('Ana Ash').getByRole('button', { name: /Ana Ash's Shift on .*18:00–22:00/ });
+    const add = page.getByRole('dialog', { name: 'Add a Shift' });
+    await laterShift.click();
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Add another Shift' }).click();
+    await expect(add).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(add).toBeHidden();
+    await expect(laterShift).toBeFocused();
   });
 });

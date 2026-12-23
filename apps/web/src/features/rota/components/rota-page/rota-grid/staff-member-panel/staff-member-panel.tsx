@@ -1,13 +1,14 @@
-import type { Shift, StaffMember } from '@rota-ready/shared';
+import type { StaffMember } from '@rota-ready/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { SideSheet } from '@/components/side-sheet/side-sheet';
 import { SideSheetContent } from '@/components/side-sheet-content/side-sheet-content';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogClose, DialogFooter, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { DialogClose, DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { SheetTrigger } from '@/shadcn/components/ui/sheet';
 import { useStaffMemberPanel } from './use-staff-member-panel/use-staff-member-panel';
 import { DaysWorkedSections } from './days-worked-sections/days-worked-sections';
@@ -22,17 +23,9 @@ interface StaffMemberPanelProps {
   isRemoved: boolean;
   canRemove: boolean;
   details?: ReactNode;
-  onAddAnother?: (saved: Shift) => void;
 }
 
-export function StaffMemberPanel({
-  rotaRef,
-  staffMember,
-  isRemoved,
-  canRemove,
-  details,
-  onAddAnother,
-}: StaffMemberPanelProps) {
+export function StaffMemberPanel({ rotaRef, staffMember, isRemoved, canRemove, details }: StaffMemberPanelProps) {
   const { t } = useTranslation();
   const { isPhone, sheetId, open, setOpen, triggerRef, moveFocusAfterClosing, closeBeforeRemoving } =
     useStaffMemberPanel({
@@ -58,7 +51,6 @@ export function StaffMemberPanel({
               rotaRef={rotaRef}
               staffMember={staffMember}
               canRemove={canRemove}
-              onAddAnother={onAddAnother}
               beforeRemoving={closeBeforeRemoving}
             />
             <DaysWorkedSections
@@ -89,7 +81,6 @@ export function StaffMemberPanel({
             rotaRef={rotaRef}
             staffMember={staffMember}
             canRemove={canRemove}
-            onAddAnother={onAddAnother}
             beforeRemoving={closeBeforeRemoving}
           />
         </PanelBody>
