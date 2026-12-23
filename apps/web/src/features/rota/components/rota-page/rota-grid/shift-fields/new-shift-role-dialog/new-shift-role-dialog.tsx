@@ -4,10 +4,12 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId, type SubmitEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { Dialog } from '@/components/dialog/dialog';
+import { DialogBody } from '@/components/dialog-body/dialog-body';
+import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
-import { FormDialog } from '@/components/form-dialog/form-dialog';
-import { DialogFooter } from '@/shadcn/components/ui/dialog';
+import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shadcn/components/ui/dialog';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/shadcn/components/ui/input';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
@@ -39,37 +41,42 @@ export function NewShiftRoleDialog({ rotaRef, staffMember, onAdded, onCancel }: 
   }
 
   return (
-    <FormDialog
-      open
-      onOpenChange={(open) => !open && onCancel()}
-      title={
-        department && departments.length > 1
-          ? t('rota.newShiftRole.titleInDepartment', { department: department.name })
-          : t('rota.newShiftRole.title')
-      }
-      description={t('rota.newShiftRole.description', { name: staffMember.name })}
-    >
-      <form noValidate className="flex flex-col gap-6" onSubmit={onSubmit}>
-        <Field data-invalid={!!error}>
-          <FieldLabel htmlFor={id}>{t('rota.newShiftRole.name')}</FieldLabel>
-          <Input
-            id={id}
-            aria-invalid={!!error}
-            aria-describedby={`${id}-error`}
-            readOnly={!!createdRole}
-            {...form.register('name')}
-          />
-          <FieldError id={`${id}-error`} errors={[error]} />
-        </Field>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onCancel}>
-            {t('rota.newShiftRole.cancel')}
-          </Button>
-          <Button type="submit" disabled={add.isPending}>
-            {t('rota.newShiftRole.submit')}
-          </Button>
-        </DialogFooter>
-      </form>
-    </FormDialog>
+    <Dialog open onOpenChange={(open) => !open && onCancel()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            {department && departments.length > 1
+              ? t('rota.newShiftRole.titleInDepartment', { department: department.name })
+              : t('rota.newShiftRole.title')}
+          </DialogTitle>
+          <DialogDescription className="break-words">
+            {t('rota.newShiftRole.description', { name: staffMember.name })}
+          </DialogDescription>
+        </DialogHeader>
+        <form noValidate className="flex flex-col gap-6" onSubmit={onSubmit}>
+          <DialogBody>
+            <Field data-invalid={!!error}>
+              <FieldLabel htmlFor={id}>{t('rota.newShiftRole.name')}</FieldLabel>
+              <Input
+                id={id}
+                aria-invalid={!!error}
+                aria-describedby={`${id}-error`}
+                readOnly={!!createdRole}
+                {...form.register('name')}
+              />
+              <FieldError id={`${id}-error`} errors={[error]} />
+            </Field>
+          </DialogBody>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onCancel}>
+              {t('rota.newShiftRole.cancel')}
+            </Button>
+            <Button type="submit" disabled={add.isPending}>
+              {t('rota.newShiftRole.submit')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

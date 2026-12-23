@@ -1,8 +1,10 @@
 import { formatLocalDate, type StaffMember } from '@rota-ready/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormDialog } from '@/components/form-dialog/form-dialog';
+import { Dialog } from '@/components/dialog/dialog';
+import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
+import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useFocusAfterAddShift } from './use-focus-after-add-shift';
 import { AddShiftForm } from './add-shift-form/add-shift-form';
@@ -32,21 +34,21 @@ export function AddShiftFormDialog({
   const where = { name: staffMember.name, day: formatLocalDate(day) };
 
   return (
-    <FormDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      trigger={trigger}
-      {...(onCloseAutoFocus || isPhone ? { onCloseAutoFocus: onCloseAutoFocus ?? focusAfter } : {})}
-      title={t('rota.addShift.title')}
-      description={t('rota.addShift.description', where)}
-    >
-      <AddShiftForm
-        rotaRef={rotaRef}
-        staffMember={staffMember}
-        day={day}
-        showUnavailable={isPhone}
-        onDone={() => onOpenChange(false)}
-      />
-    </FormDialog>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
+      <DialogContent {...(onCloseAutoFocus || isPhone ? { onCloseAutoFocus: onCloseAutoFocus ?? focusAfter } : {})}>
+        <DialogHeader>
+          <DialogTitle>{t('rota.addShift.title')}</DialogTitle>
+          <DialogDescription className="break-words">{t('rota.addShift.description', where)}</DialogDescription>
+        </DialogHeader>
+        <AddShiftForm
+          rotaRef={rotaRef}
+          staffMember={staffMember}
+          day={day}
+          showUnavailable={isPhone}
+          onDone={() => onOpenChange(false)}
+        />
+      </DialogContent>
+    </Dialog>
   );
 }
