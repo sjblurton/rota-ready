@@ -1,6 +1,6 @@
 import { Lock, Moon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { lengthLabel } from '@/components/end-time-options/end-time-options';
+import { lengthLabel } from '@/lib/length-label/length-label';
 import { cn } from '@/shadcn/lib/utils';
 import { glanceSegmentClassName } from '../glance-segment-style/glance-segment-style';
 import { type GlanceDay, type GlanceTick } from '../week-glance-layout/week-glance-layout';

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { plan } from '@rota-ready/shared';
-import { openJourneyPage, openSection, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openJourneyPage, openSection, screenshotCloseUp, screenshotStep, pickTime, expectTime } from './journey-page';
 import {
   addDepartment,
   addRole,
@@ -103,9 +103,9 @@ test.describe.serial('Shift Needs on the usual week', () => {
   });
 
   test('adds a Bar staff Shift Need from 18:00 until close for 2 people', async ({ browserName }, testInfo) => {
-    await dialog().getByLabel('Start').selectOption('18:00');
+    await pickTime(dialog(), 'Start', '18:00');
     await dialog().getByRole('checkbox', { name: 'Until close' }).click();
-    await expect(dialog().getByLabel('End')).toHaveCount(0);
+    await expect(dialog().getByLabel('End hour')).toHaveCount(0);
     await dialog().getByLabel('How many people').fill('2');
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
@@ -116,8 +116,10 @@ test.describe.serial('Shift Needs on the usual week', () => {
   test('adds a Glass collector from 20:00 to 01:00 the next day, listed after the earlier start', async () => {
     await page.getByRole('button', { name: 'Add a Shift Need on Friday' }).click();
     await dialog().getByLabel('Role').selectOption('Glass collector');
-    await dialog().getByLabel('Start').selectOption('20:00');
-    await dialog().getByLabel('End').selectOption({ label: '01:00 (next day) · 5 h' });
+    await pickTime(dialog(), 'Start', '20:00');
+    await pickTime(dialog(), 'End', '01:00');
+    await expect(dialog()).toContainText('next day');
+    await expect(dialog()).toContainText('Shift length: 5 h');
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
     await expect(shiftNeedsOf('Friday')).toHaveText(['Bar staff18:00–close×2', 'Glass collector20:00–01:00×1']);
@@ -155,7 +157,7 @@ test.describe.serial('Shift Needs on the usual week', () => {
     await page.getByRole('button', { name: 'Edit Shift Need: Glass collector, open–close, 1 person' }).click();
     await expect(dialog().getByRole('checkbox', { name: 'From opening' })).toBeChecked();
     await dialog().getByRole('checkbox', { name: 'Until close' }).click();
-    await dialog().getByLabel('End').selectOption('18:00');
+    await pickTime(dialog(), 'End', '18:00');
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
     await expect(shiftNeedsOf('Friday').first()).toHaveText('Glass collectoropen–18:00×1');
@@ -191,8 +193,8 @@ test.describe.serial('Shift Needs on the usual week', () => {
     const glassCollector = dialog().getByRole('group', { name: 'Shift Need 1' });
     await expect(glassCollector.getByLabel('Role').locator('option:checked')).toHaveText('Glass collector');
     await expect(glassCollector.getByRole('checkbox', { name: 'From opening' })).toBeChecked();
-    await expect(glassCollector.getByLabel('Start')).toHaveCount(0);
-    await expect(glassCollector.getByLabel('End')).toHaveValue('18:00');
+    await expect(glassCollector.getByLabel('Start hour')).toHaveCount(0);
+    await expectTime(glassCollector, 'End', '18:00');
     const bar = dialog().getByRole('group', { name: 'Shift Need 2' });
     await expect(bar.getByLabel('Role').locator('option:checked')).toHaveText('Bar staff');
     await expect(bar.getByRole('checkbox', { name: 'Until close' })).toBeChecked();
@@ -219,7 +221,7 @@ test.describe.serial('Shift Needs on the usual week', () => {
       'aria-expanded',
       'true',
     );
-    await expect(dialog().getByRole('group', { name: 'Shift Need 3' }).getByLabel('Start')).toBeVisible();
+    await expect(dialog().getByRole('group', { name: 'Shift Need 3' }).getByLabel('Start hour')).toBeVisible();
   });
 
   test('opens a closed Shift Need to ask for its start time on Save', async ({ browserName }, testInfo) => {
@@ -240,8 +242,8 @@ test.describe.serial('Shift Needs on the usual week', () => {
   }, testInfo) => {
     const glassCollector = dialog().getByRole('group', { name: 'Shift Need 3' });
     await glassCollector.getByLabel('Role').selectOption('Glass collector');
-    await glassCollector.getByLabel('Start').selectOption('19:00');
-    await glassCollector.getByLabel('End').selectOption({ label: '23:00 · 4 h' });
+    await pickTime(glassCollector, 'Start', '19:00');
+    await pickTime(glassCollector, 'End', '23:00');
     await expect(
       dialog().getByRole('button', { name: 'Shift Need 3: Glass collector, 19:00–23:00, 1 person' }),
     ).toBeVisible();

@@ -1,63 +1,26 @@
-import { mergeRoleSchema, type Role } from '@rota-ready/shared';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useId } from 'react';
-import { useForm } from 'react-hook-form';
+import type { Role } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
-import { FieldError } from '@/components/field-error/field-error';
-import { Button } from '@/shadcn/components/ui/button';
-import { Field, FieldLabel } from '@/shadcn/components/ui/field';
-import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
-import { useMergeRole } from '@/features/staff-members/queries/role-mutations/role-mutations';
+import { MergeRoleField } from '@/features/staff-members/components/merge-role-field/merge-role-field';
+import { useMergeRoleForm } from '@/features/staff-members/hooks/use-merge-role-form/use-merge-role-form';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
+import { Button } from '@/shadcn/components/ui/button';
 
-interface MergeRoleFormProps {
-  venueId: string;
-  role: Role;
-  others: Role[];
-  onDone: () => void;
-}
+type MergeRoleFormProps = { venueId: string; role: Role; others: Role[]; onDone: () => void };
 
 export function MergeRoleForm({ venueId, role, others, onDone }: MergeRoleFormProps) {
   const { t } = useTranslation();
-  const id = useId();
-  const form = useForm({ resolver: zodResolver(mergeRoleSchema), defaultValues: { intoRoleId: '' } });
-  const merge = useMergeRole({ venueId, roleId: role.id }, { onSuccess: onDone });
-  const error = form.formState.errors.intoRoleId;
+  const merge = useMergeRoleForm({ venueId, roleId: role.id }, { onMerged: onDone });
 
-  useFocusOnMount(form.setFocus, 'intoRoleId');
+  useFocusOnMount(merge.setFocus, 'intoRoleId');
 
   return (
-    <form
-      noValidate
-      className="flex flex-col gap-3"
-      onSubmit={(event) => void form.handleSubmit((request) => merge.mutate(request))(event)}
-    >
-      <Field data-invalid={!!error}>
-        <FieldLabel htmlFor={id}>{t('roles.manage.mergeInto', { name: role.name })}</FieldLabel>
-        <NativeSelect
-          id={id}
-          className="w-full"
-          aria-invalid={!!error}
-          aria-describedby={`${id}-hint ${id}-error`}
-          {...form.register('intoRoleId')}
-        >
-          <NativeSelectOption value="">{t('roles.manage.chooseRole')}</NativeSelectOption>
-          {others.map((other) => (
-            <NativeSelectOption key={other.id} value={other.id}>
-              {other.name}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
-          {t('roles.manage.mergeHint', { name: role.name })}
-        </p>
-        <FieldError id={`${id}-error`} errors={[error]} />
-      </Field>
+    <form noValidate className="flex flex-col gap-3" onSubmit={merge.submit}>
+      <MergeRoleField role={role} others={others} field={merge.register('intoRoleId')} error={merge.intoError} />
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onDone}>
           {t('roles.manage.cancel')}
         </Button>
-        <Button type="submit" disabled={merge.isPending}>
+        <Button type="submit" disabled={merge.isChanging}>
           {t('roles.manage.mergeSubmit')}
         </Button>
       </div>

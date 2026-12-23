@@ -7,6 +7,7 @@ import {
   screenshotCloseUp,
   screenshotStep,
   waitForAnimations,
+  pickTime,
 } from './journey-page';
 import { createVenue, logIn, signUpOwner, thisWeekShownTo, type Owner } from './seed';
 
@@ -87,12 +88,13 @@ for (const { label, isPhoneLayout, size } of screens) {
       await closeOnBack(title);
     });
 
-    test('saves Edit Opening Hours and closes it', async () => {
+    test('saves Edit Opening Hours and closes it', async ({ browserName }, testInfo) => {
       await page.getByRole('button', { name: "Edit Monday's Opening Hours" }).click();
       const opened = dialog("Monday's Opening Hours");
       await opened.getByRole('button', { name: 'Add opening period' }).click();
-      await opened.getByLabel('Opens').selectOption('12:00');
-      await opened.getByLabel('Closes').selectOption('23:00');
+      await pickTime(opened, 'Opens', '12:00');
+      await pickTime(opened, 'Closes', '23:00');
+      await screenshotCloseUp(opened, { name: `opening-period-${size.width}`, browserName, testInfo });
       await opened.getByRole('button', { name: 'Save' }).click();
       await expect(opened).toHaveCount(0);
       await expect(page.getByRole('listitem', { name: 'Monday' })).toContainText('12:00–23:00');

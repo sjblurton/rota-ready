@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import { expectTime, openJourneyPage, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
 import {
   addRole,
   addStaffMember,
@@ -84,12 +84,12 @@ test.describe.serial("A Staff Member's Unavailable every week", () => {
     await susansField('Days').selectOption('Monday to Friday');
     await susansField('Time').selectOption('Before a time');
     await addEveryWeekButton().click();
-    await expect(susansField('Before')).toHaveAccessibleDescription('This field is required.');
+    await expect(susansField('Before hour')).toHaveAccessibleDescription('This field is required.');
     await screenshotCloseUp(susansSection().locator('form').last(), { name: 'every-week-form', browserName, testInfo });
   });
 
   test('adds Monday to Friday before 12:00, and clears the form for the next one', async () => {
-    await susansField('Before').selectOption('12:00');
+    await pickTime(susansSection(), 'Before', '12:00');
     await addEveryWeekButton().click();
     await expect(susansList().getByRole('listitem')).toHaveText(['Mon–Fri before 12:00Remove']);
     await expect(susansField('Days')).toHaveValue('');
@@ -99,13 +99,15 @@ test.describe.serial("A Staff Member's Unavailable every week", () => {
   test('offers only end times after the start when Between is chosen', async () => {
     await susansField('Days').selectOption('Saturday');
     await susansField('Time').selectOption('Between two times');
-    await susansField('From').selectOption('09:00');
-    await expect(susansField('Until').locator('option', { hasText: '09:00' })).toHaveCount(0);
-    await expect(susansField('Until').locator('option', { hasText: '09:15' })).toHaveCount(1);
+    await pickTime(susansSection(), 'From', '09:00');
+    await expect(susansField('Until hour').locator('option[value="08"]')).toBeDisabled();
+    await susansField('Until hour').selectOption('09');
+    await expect(susansField('Until minutes')).toHaveValue('15');
+    await expect(susansField('Until minutes').locator('option[value="00"]')).toBeDisabled();
   });
 
   test('adds Saturdays between 09:00 and 13:30', async () => {
-    await susansField('Until').selectOption('13:30');
+    await pickTime(susansSection(), 'Until', '13:30');
     await addEveryWeekButton().click();
     await expect(susansList().getByRole('listitem')).toHaveText([
       'Mon–Fri before 12:00Remove',
@@ -113,10 +115,26 @@ test.describe.serial("A Staff Member's Unavailable every week", () => {
     ]);
   });
 
+  test('empties a midnight time when the kind changes to one that does not offer it', async () => {
+    await susansField('Days').selectOption('Every day');
+    await susansField('Time').selectOption('Between two times');
+    await pickTime(susansSection(), 'From', '00:00');
+    await susansField('Time').selectOption('After a time');
+    await expectTime(susansSection(), 'After', '');
+    await susansField('Time').selectOption('Between two times');
+    await susansField('From hour').selectOption('');
+    await pickTime(susansSection(), 'Until', '00:00');
+    await susansField('Time').selectOption('Before a time');
+    await expectTime(susansSection(), 'Before', '');
+  });
+
   test('adds every day after 22:00, and lists it first', async () => {
     await susansField('Days').selectOption('Every day');
     await susansField('Time').selectOption('After a time');
-    await susansField('After').selectOption('22:00');
+    await susansField('After hour').selectOption('00');
+    await expect(susansField('After minutes')).toHaveValue('15');
+    await expect(susansField('After minutes').locator('option[value="00"]')).toBeDisabled();
+    await pickTime(susansSection(), 'After', '22:00');
     await addEveryWeekButton().click();
     await expect(susansList().getByRole('listitem')).toHaveText([
       'Every day after 22:00Remove',

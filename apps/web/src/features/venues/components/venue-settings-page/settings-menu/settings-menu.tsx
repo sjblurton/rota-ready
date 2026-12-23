@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { PageHelpLink } from '@/features/help/components/page-help-link/page-help-link';
 import { DepartmentsPhoneList } from '@/features/departments/components/departments-phone-list/departments-phone-list';
-import { ManagersCard } from '@/features/managers/components/managers-card/managers-card';
+import { ManagersPhoneList } from '@/features/managers/components/managers-phone-list/managers-phone-list';
 import { UsualWeekCard } from '@/features/opening-hours/components/usual-week-card/usual-week-card';
 import { SpecialDaysCard } from '@/features/special-days/components/special-days-card/special-days-card';
-import { RolesCard } from '@/features/staff-members/components/roles-card/roles-card';
+import { RolesPhoneList } from '@/features/staff-members/components/roles-phone-list/roles-phone-list';
 import { ItemGroup } from '@/shadcn/components/ui/item';
 import { RenameVenueForm } from '../rename-venue-form/rename-venue-form';
 import { SettingsCardBody } from './settings-card-body/settings-card-body';
@@ -26,18 +26,10 @@ export function SettingsMenu({ venueId }: { venueId: string }) {
           {() => <DepartmentsPhoneList venueId={venueId} />}
         </SettingsMenuLine>
         <SettingsMenuLine heading={t('roles.card.title')} summary={summaries.roles}>
-          {() => (
-            <SettingsCardBody>
-              <RolesCard venueId={venueId} />
-            </SettingsCardBody>
-          )}
+          {() => <RolesPhoneList venueId={venueId} />}
         </SettingsMenuLine>
         <SettingsMenuLine heading={t('managers.card.title')} summary={summaries.managers}>
-          {() => (
-            <SettingsCardBody>
-              <ManagersCard venueId={venueId} />
-            </SettingsCardBody>
-          )}
+          {() => <ManagersPhoneList venueId={venueId} />}
         </SettingsMenuLine>
         <SettingsMenuLine heading={t('settings.onPhone.openingHours')} summary={summaries.openingHours}>
           {() => (

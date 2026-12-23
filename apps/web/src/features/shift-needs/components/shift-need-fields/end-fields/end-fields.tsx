@@ -1,39 +1,31 @@
 import { useId } from 'react';
-import { useController, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
-import { EndTimeOptions } from '@/components/end-time-options/end-time-options';
-import { Field, FieldLabel } from '@/shadcn/components/ui/field';
-import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { EndTimeBox } from '@/components/end-time-box/end-time-box';
+import { lengthLabel } from '@/lib/length-label/length-label';
+import { Field, FieldTitle } from '@/shadcn/components/ui/field';
 import { OpeningHoursTickboxField } from '../opening-hours-tickbox-field/opening-hours-tickbox-field';
-import type { FormWithShiftNeeds, ShiftNeedName } from '../shift-need-fields';
-import { useFollowsOpeningHours } from '../use-follows-opening-hours';
-import { useChosenStartTime } from './use-chosen-start-time';
+import type { ShiftNeedName } from '../shift-need-fields';
+import { useEndField } from './use-end-field';
 
 export function EndFields({ name }: { name: ShiftNeedName }) {
   const { t } = useTranslation();
   const id = useId();
-  const { control } = useFormContext<FormWithShiftNeeds>();
-  const endTime = useController({ control, name: `${name}.endTime` });
-  const error = endTime.fieldState.error;
-  const isUntilClose = useFollowsOpeningHours(name, 'end');
-  const startTime = useChosenStartTime(name);
+  const { isUntilClose, startTime, field, error } = useEndField(name);
 
   return (
     <div className="flex flex-col gap-3">
       {!isUntilClose && (
         <Field data-invalid={!!error}>
-          <FieldLabel htmlFor={id}>{t('shiftNeeds.form.endTime')}</FieldLabel>
-          <NativeSelect
-            id={id}
-            className="w-full"
-            aria-invalid={!!error}
-            aria-describedby={`${id}-error`}
-            {...endTime.field}
-          >
-            <NativeSelectOption value="">{t('shiftNeeds.form.chooseTime')}</NativeSelectOption>
-            <EndTimeOptions startTime={startTime} />
-          </NativeSelect>
+          <FieldTitle>{t('shiftNeeds.form.endTime')}</FieldTitle>
+          <EndTimeBox
+            label={t('shiftNeeds.form.endTime')}
+            startTime={startTime}
+            field={field}
+            invalid={!!error}
+            errorId={`${id}-error`}
+            describeLength={(minutes) => t('shiftNeeds.form.shiftLength', { length: lengthLabel(t, minutes) })}
+          />
           <FieldError id={`${id}-error`} errors={[error]} />
         </Field>
       )}

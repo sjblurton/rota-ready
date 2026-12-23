@@ -59,7 +59,12 @@ test.describe.serial('Saving with no signal, on a phone', () => {
   }
 
   function managerAccess() {
-    return page.getByRole('group', { name: manager.email }).getByLabel('Access');
+    return page.getByRole('dialog', { name: manager.email }).getByLabel('Access');
+  }
+
+  async function openManagerPage() {
+    await openSettingsPart('Managers');
+    await page.getByRole('button', { name: manager.email }).click();
   }
 
   async function letThePageReactToFailedRequests() {
@@ -178,7 +183,7 @@ test.describe.serial('Saving with no signal, on a phone', () => {
   });
 
   test("says a Manager's access wasn't saved and puts it back", async () => {
-    await openSettingsPart('Managers');
+    await openManagerPage();
     await expect(managerAccess()).toHaveValue('none');
     await goOffline();
 
@@ -188,7 +193,7 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     await expect(managerAccess()).toHaveValue('none');
     await comeBackOnline();
     await page.reload();
-    await openSettingsPart('Managers');
+    await openManagerPage();
     await expect(managerAccess()).toHaveValue('none');
   });
 

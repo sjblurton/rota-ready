@@ -22,7 +22,7 @@ const taskCards: (string | RegExp)[] = [
   /^Draft a week with AI\s*Paid extra$/,
 ];
 const venueSetUpSteps = [
-  'On the Settings tab, click Manage Roles and add the Roles people work, such as Bar or Floor.',
+  'On the Settings tab, go to Roles and add the Roles people work, such as Bar or Floor.',
   'If different people run different parts of your Venue, such as the kitchen and the bar, click Add a Department for each. Each Department has its own Opening Hours.',
   'Click Edit on a day to set its Opening Hours.',
   "For a date you're closed or open different hours, such as Christmas Day, click Add Special Day. Tick Repeat every year if it comes round every year.",
@@ -453,7 +453,7 @@ test.describe.serial('The Getting started page', () => {
     await tips.scrollIntoViewIfNeeded();
     const tipItems = page.getByRole('main').locator('ul > li');
     await expect(tipItems).toHaveText([
-      /Overnight Shift.*\(next day\)/,
+      /Overnight Shift.*End hour marked next day/,
       /Until close.*when the Department closes/,
       /Rest badge.*less than 11 hours.*24-hour break/,
       /Unavailable or Max hours badge/,

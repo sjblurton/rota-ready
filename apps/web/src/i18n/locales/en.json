@@ -63,7 +63,7 @@
     "departmentNameTaken": "This Venue already has a Department with that name.",
     "departmentLimitReached": "This Venue has reached its limit of {{departmentLimit}} Departments.",
     "departmentIsLast": "A Venue always has at least one Department, so its last one can't be archived.",
-    "departmentHasRoles": "This Department still has Roles. Move each one to another Department or archive it in Manage Roles, then archive the Department.",
+    "departmentHasRoles": "This Department still has Roles. Move each one to another Department or archive it in Roles, then archive the Department.",
     "departmentHasUpcomingShifts": "This Department has Shifts still to come. Delete them or wait until they've ended, then archive it."
   },
   "validation": {
@@ -232,7 +232,7 @@
       "periodLegend": "Opening period {{number}}",
       "opensAt": "Opens",
       "closesAt": "Closes",
-      "chooseTime": "Choose a time",
+      "openFor": "Open for {{length}}",
       "addPeriod": "Add opening period",
       "removePeriod": "Remove",
       "removePeriodLabel": "Remove opening period {{number}}",
@@ -279,7 +279,7 @@
       "roleCover": "Anyone who can work this Role counts, including people who cover it.",
       "startTime": "Start",
       "endTime": "End",
-      "chooseTime": "Choose a time",
+      "shiftLength": "Shift length: {{length}}",
       "fromOpening": "From opening",
       "untilClose": "Until close",
       "headcount": "How many people",
@@ -444,7 +444,6 @@
     "after": "After",
     "from": "From",
     "until": "Until",
-    "chooseTime": "Choose a time",
     "summary": {
       "all_day": "{{days}}",
       "before": "{{days}} before {{endsAt}}",
@@ -991,14 +990,10 @@
     "minutes": "{{name}} minutes",
     "noHour": "--"
   },
-  "endTimeOption": {
-    "sameDay": "{{time}} · {{length}}",
-    "nextDay": "{{time}} (next day) · {{length}}",
+  "lengthLabel": {
     "minutes": "{{minutes}} min",
     "hours": "{{hours}} h",
-    "hoursAndMinutes": "{{hours}} h {{minutes}} min",
-    "working": "{{label}} · working",
-    "unavailable": "{{label}} · unavailable"
+    "hoursAndMinutes": "{{hours}} h {{minutes}} min"
   },
   "shiftTimes": {
     "close": "close",
@@ -1159,6 +1154,12 @@
       "moveHint": "Shifts already made with {{name}} stay on their Rota. New Shifts with {{name}} go on the Rota of the Department you choose.",
       "chooseDepartment": "Choose a Department",
       "moveSubmit": "Move"
+    },
+    "onPhone": {
+      "empty": "No Roles yet. Add the jobs at this Venue below.",
+      "pageDescription": "Rename it, move it to another Department, merge it into another Role or archive it.",
+      "addButton": "Add a Role",
+      "addDescription": "Staff Members can only be given Roles from this list."
     }
   },
   "departments": {
@@ -1221,6 +1222,9 @@
       "hint": "They can no longer open this Venue. Their login, the Rotas they made and your Staff Members are kept.",
       "cancel": "Cancel",
       "submit": "Remove"
+    },
+    "onPhone": {
+      "pageDescription": "A change saves straight away, and applies the next time they open a page."
     }
   },
   "operator": {
@@ -1325,7 +1329,7 @@
     "setUpYourVenue": {
       "title": "Set up your Venue",
       "steps": {
-        "roles": "On the **Settings** tab, click **Manage Roles** and add the Roles people work, such as Bar or Floor.",
+        "roles": "On the **Settings** tab, go to **Roles** and add the Roles people work, such as Bar or Floor.",
         "openingHours": "Click **Edit** on a day to set its **Opening Hours**.",
         "specialDays": "For a date you're closed or open different hours, such as Christmas Day, click **Add Special Day**. Tick **Repeat every year** if it comes round every year.",
         "bankHolidays": "Under **Bank Holidays**, choose your part of the UK, then click **Make it a Special Day** next to one to close or change your hours that day every year, even when its date moves, as Easter Monday's does.",
@@ -1358,7 +1362,7 @@
         "daySheet": "Tap a day's heading to see who works that day and who could."
       },
       "tips": {
-        "overnight": "A Shift that ends after midnight is an Overnight Shift. Pick an End time marked **(next day)**, such as 02:00.",
+        "overnight": "A Shift that ends after midnight is an Overnight Shift. Pick an End hour marked **next day**, such as 02.",
         "untilClose": "Tick **Until close** to end the Shift when the Department closes. It moves with your Opening Hours.",
         "rest": "A **Rest** badge means less than {{dailyRestHours}} hours off between working days, or no {{weeklyRestHours}}-hour break in the Week. You can still save and Publish.",
         "hours": "An **Unavailable** or **Max hours** badge is a warning, not a block. Click the Shift to see why, or read the warnings above the grid. Each Staff Member's hours for the Week show under their name."

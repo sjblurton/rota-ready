@@ -1,0 +1,74 @@
+import type { Role } from '@rota-ready/shared';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { useState, type RefObject } from 'react';
+import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
+import { useIsChangingRole } from '@/features/staff-members/queries/role-mutations/role-mutations';
+import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
+import { useElementReferences } from '@/lib/use-element-references/use-element-references';
+import { useLeaveGuard } from '@/lib/use-leave-guard/use-leave-guard';
+
+type UseRolesPhoneListArguments = { venueId: string; footerButton: RefObject<HTMLButtonElement | null> };
+
+export function useRolesPhoneList({ venueId, footerButton }: UseRolesPhoneListArguments) {
+  const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
+  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
+  const opened = useOpenedRole(roles);
+  const leaveGuard = useLeaveGuard({ onLeave: opened.close });
+  const isSaving = useIsChangingRole(opened.role?.id ?? '');
+  const focus = useRoleRowFocus(footerButton);
+
+  function changeOpen(isNextOpen: boolean) {
+    if (!isNextOpen && !isSaving) {
+      leaveGuard.requestLeave();
+    }
+  }
+
+  function returnFocus(event: Event) {
+    event.preventDefault();
+    focus.rowOrAddButton(opened.role?.id);
+  }
+
+  return {
+    roles,
+    departments,
+    openedRole: opened.role,
+    isOpen: opened.isOpen,
+    open: opened.open,
+    close: opened.close,
+    changeOpen,
+    leaveGuard,
+    returnFocus,
+    registerRow: focus.register,
+    focusRow: focus.row,
+  };
+}
+
+function useOpenedRole(roles: Role[]) {
+  const [lastOpened, setLastOpened] = useState<Role | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+
+  return {
+    role: roles.find((role) => role.id === lastOpened?.id) ?? lastOpened,
+    isOpen,
+    open: (role: Role) => {
+      setLastOpened(role);
+      setIsOpen(true);
+    },
+    close: () => setIsOpen(false),
+  };
+}
+
+function useRoleRowFocus(footerButton: RefObject<HTMLButtonElement | null>) {
+  const rows = useElementReferences();
+
+  return {
+    register: rows.register,
+    row: rows.focus,
+    rowOrAddButton: (roleId: string | undefined) => {
+      const isRowFocused = roleId !== undefined && rows.focus(roleId);
+      if (!isRowFocused) {
+        footerButton.current?.focus();
+      }
+    },
+  };
+}

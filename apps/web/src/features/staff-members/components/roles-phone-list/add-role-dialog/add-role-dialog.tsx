@@ -1,0 +1,32 @@
+import type { Ref } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Dialog } from '@/components/dialog/dialog';
+import { DialogContent } from '@/components/dialog-content/dialog-content';
+import { Button } from '@/shadcn/components/ui/button';
+import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { AddRoleDialogForm } from './add-role-dialog-form/add-role-dialog-form';
+import { useAddRoleDialog } from './use-add-role-dialog/use-add-role-dialog';
+
+type AddRoleDialogProps = { venueId: string; ref: Ref<HTMLButtonElement>; onFull: (addedRoleId: string) => void };
+
+export function AddRoleDialog({ venueId, ref, onFull }: AddRoleDialogProps) {
+  const { t } = useTranslation();
+  const dialog = useAddRoleDialog(venueId, { onFull });
+
+  return (
+    <Dialog open={dialog.open} onOpenChange={dialog.setOpen}>
+      <DialogTrigger asChild>
+        <Button ref={ref} disabled={dialog.isFull}>
+          {t('roles.onPhone.addButton')}
+        </Button>
+      </DialogTrigger>
+      <DialogContent onCloseAutoFocus={dialog.moveFocusIfFull}>
+        <DialogHeader>
+          <DialogTitle>{t('roles.onPhone.addButton')}</DialogTitle>
+          <DialogDescription>{t('roles.onPhone.addDescription')}</DialogDescription>
+        </DialogHeader>
+        <AddRoleDialogForm venueId={venueId} onCancel={dialog.close} onAdded={dialog.finish} />
+      </DialogContent>
+    </Dialog>
+  );
+}

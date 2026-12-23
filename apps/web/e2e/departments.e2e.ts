@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openJourneyPage, screenshotStep } from './journey-page';
+import { openJourneyPage, screenshotStep, pickTime } from './journey-page';
 import {
   addRole,
   addStaffMember,
@@ -104,8 +104,8 @@ test.describe.serial('Adding, renaming and archiving Departments on the Settings
   test("gives the Bar its own Monday and Close-down Time, leaving the Kitchen's", async () => {
     await usualWeekOf('Bar').getByRole('button', { name: "Edit Monday's Opening Hours" }).click();
     const period = dialog().getByRole('group', { name: 'Opening period 1' });
-    await period.getByLabel('Opens').selectOption('17:00');
-    await period.getByLabel('Closes').selectOption({ label: '01:00 (next day) · 8 h' });
+    await pickTime(period, 'Opens', '17:00');
+    await pickTime(period, 'Closes', '01:00');
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
     await usualWeekOf('Bar').getByLabel('Close-down Time').fill('15');
@@ -212,7 +212,7 @@ test.describe.serial('Adding, renaming and archiving Departments on the Settings
     await departments.getByRole('button', { name: 'Archive Bar & Terrace' }).click();
     await departments.getByRole('button', { name: 'Archive', exact: true }).click();
     await expect(departments.getByRole('alert')).toHaveText(
-      'This Department still has Roles. Move each one to another Department or archive it in Manage Roles, then archive the Department.',
+      'This Department still has Roles. Move each one to another Department or archive it in Roles, then archive the Department.',
     );
   });
 

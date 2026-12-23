@@ -8,7 +8,7 @@ import {
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
-import { useSetManagerAccess } from '@/features/managers/components/managers-card/manager-mutations/manager-mutations';
+import { useSetManagerAccess } from '@/features/managers/queries/manager-mutations/manager-mutations';
 
 type DepartmentAccessFieldProps = {
   venueId: string;

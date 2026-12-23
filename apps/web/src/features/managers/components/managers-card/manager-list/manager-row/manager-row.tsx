@@ -2,7 +2,7 @@ import { type Department, type Manager } from '@rota-ready/shared';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import { DepartmentAccessField } from './department-access-field/department-access-field';
+import { DepartmentAccessField } from '@/features/managers/components/department-access-field/department-access-field';
 import { RemoveManagerConfirmation } from './remove-manager-confirmation/remove-manager-confirmation';
 
 type ManagerRowProps = {

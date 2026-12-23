@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { FormDialog } from '@/components/form-dialog/form-dialog';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
-import { AddRoleForm } from './add-role-form/add-role-form';
+import { AddRoleRow } from './add-role-row/add-role-row';
 import { RoleList } from './role-list/role-list';
 
 export function ManageRolesDialog({ venueId }: { venueId: string }) {
@@ -27,7 +27,7 @@ export function ManageRolesDialog({ venueId }: { venueId: string }) {
       size="wide"
     >
       <RoleList venueId={venueId} />
-      <AddRoleForm venueId={venueId} />
+      <AddRoleRow venueId={venueId} />
       <p className="text-sm text-muted-foreground">
         {t('roles.manage.count', { count: roles.length, limit: ROLE_LIMIT })}
       </p>
