@@ -4,10 +4,10 @@ import { useRef, useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
-import { AddRoleForm } from '@/features/staff-members/components/add-role-form/add-role-form';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { AddRoleDialogForm } from './add-role-dialog-form/add-role-dialog-form';
 
 type AddRoleDialogProps = { venueId: string; ref: Ref<HTMLButtonElement>; onFull: (addedRoleId: string) => void };
 
@@ -38,11 +38,10 @@ export function AddRoleDialog({ venueId, ref, onFull }: AddRoleDialogProps) {
           <DialogTitle>{t('roles.onPhone.addButton')}</DialogTitle>
           <DialogDescription>{t('roles.onPhone.addDescription')}</DialogDescription>
         </DialogHeader>
-        <AddRoleForm
+        <AddRoleDialogForm
           venueId={venueId}
-          layout="dialog"
           onCancel={() => setOpen(false)}
-          onDone={(role) => {
+          onAdded={(role) => {
             addedRoleId.current = role.id;
             setOpen(false);
           }}
