@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { canRemoveFromRota } from '../can-remove-from-rota/can-remove-from-rota';
 import { AddShiftDialog } from '../add-shift-dialog/add-shift-dialog';
 import { ComputerShift } from './computer-shift/computer-shift';
-import { RemoveFromRotaButton } from '../remove-from-rota-button/remove-from-rota-button';
+import { ComputerRemoveFromRotaButton } from './computer-remove-from-rota-button/computer-remove-from-rota-button';
 import { StaffMemberPanel } from '../staff-member-panel/staff-member-panel';
 import { StaffHours } from '../staff-hours/staff-hours';
 import { WeeklyRestBadge } from '../weekly-rest-badge/weekly-rest-badge';
@@ -76,7 +76,7 @@ export function ComputerRotaGrid({ rotaRef, today }: ComputerRotaGridProps) {
                   <Badge variant="secondary">{t('rota.removeRow.removedFromRota')}</Badge>
                 )}
                 {canRemoveFromRota(staffMember, { removedFromRota, weekEnded, shifts }) && (
-                  <RemoveFromRotaButton rotaRef={rotaRef} staffMember={staffMember} />
+                  <ComputerRemoveFromRotaButton rotaRef={rotaRef} staffMember={staffMember} />
                 )}
               </div>
             </TableCell>

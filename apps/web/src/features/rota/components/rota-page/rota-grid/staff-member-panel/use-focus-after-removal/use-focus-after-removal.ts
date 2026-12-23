@@ -11,6 +11,7 @@ export function useFocusAfterRemoval() {
     const names = [...(table?.querySelectorAll<HTMLElement>(`button[id^="${CSS.escape(rotaRowNameId(''))}"]`) ?? [])];
     const index = trigger ? names.indexOf(trigger) : -1;
     target.current = names[index + 1] ?? names[index - 1] ?? table ?? null;
+    return target.current;
   }
 
   function moveFocusAfterClosing(event: Event) {

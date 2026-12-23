@@ -190,6 +190,22 @@ test.describe.serial('Settings on a phone', () => {
     await expect(menu()).toBeVisible();
   });
 
+  test('says inside the question why a Department with a Role cannot be archived', async () => {
+    await line('Departments').click();
+    await dialog('Departments').getByRole('button', { name: 'Kitchen' }).click();
+    await dialog('Kitchen').getByRole('button', { name: 'Archive Kitchen' }).click();
+    const confirmation = page.getByRole('alertdialog');
+    await confirmation.getByRole('button', { name: 'Archive' }).click();
+    await expect(confirmation.getByRole('alert')).toContainText('This Department still has Roles.');
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
+    await confirmation.getByRole('button', { name: 'Cancel' }).click();
+    await expect(confirmation).toBeHidden();
+    await page.goBack();
+    await expect(dialog('Kitchen')).toBeHidden();
+    await page.goBack();
+    await expect(menu()).toBeVisible();
+  });
+
   test('still shows and opens every line when Opening Hours fail to load', async () => {
     await line('Departments').click();
     await page.route(

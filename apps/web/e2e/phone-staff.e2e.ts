@@ -215,7 +215,7 @@ test.describe.serial('The phone Staff page', () => {
     await expect(page.getByRole('dialog')).toBeHidden();
   });
 
-  test('asks before leaving a form with changes, and keeps them on Keep editing', async ({ browserName }, testInfo) => {
+  test('asks before leaving a form with changes, and keeps them on Cancel', async ({ browserName }, testInfo) => {
     await list()
       .getByRole('button', { name: /Bo Birchall/ })
       .click();
@@ -226,7 +226,7 @@ test.describe.serial('The phone Staff page', () => {
     const ask = page.getByRole('alertdialog', { name: 'Leave without saving?' });
     await expect(ask).toBeVisible();
     await screenshotStep(page, { browserName, testInfo });
-    await ask.getByRole('button', { name: 'Keep editing' }).click();
+    await ask.getByRole('button', { name: 'Cancel' }).click();
     await expect(ask).toBeHidden();
     await expect(form('Note').getByLabel(/^Note/)).toHaveValue('Changed my mind');
     await page.goBack();
@@ -235,6 +235,7 @@ test.describe.serial('The phone Staff page', () => {
     await expect(form('Note')).toBeHidden();
     await expect(bo).toBeVisible();
     await expect(bo).not.toContainText('Changed my mind');
+    await expect(bo.getByRole('button', { name: /^Note/ })).toBeFocused();
     await bo.getByRole('button', { name: /^Note/ }).click();
     await form('Note').getByRole('button', { name: 'Cancel' }).click();
     await expect(form('Note')).toBeHidden();
