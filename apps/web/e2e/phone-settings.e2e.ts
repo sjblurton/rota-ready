@@ -251,6 +251,28 @@ test.describe.serial('Settings on a phone', () => {
     await expect(menu()).toBeVisible();
   });
 
+  test('asks before leaving a Role page with changes, and keeps them on Keep editing', async () => {
+    await openRole('Chef');
+    const ask = page.getByRole('alertdialog', { name: 'Leave without saving?' });
+    await dialog('Chef').getByLabel('New name for Chef').fill('Sous Chef');
+    await dialog('Chef').getByRole('button', { name: 'Close' }).click();
+    await ask.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(dialog('Chef').getByLabel('New name for Chef')).toHaveValue('Sous Chef');
+    await page.goBack();
+    await ask.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(dialog('Chef')).toBeHidden();
+    await expect(dialog('Roles').getByRole('button', { name: 'Chef' })).toBeFocused();
+    await dialog('Roles').getByRole('button', { name: 'Chef' }).click();
+    await dialog('Chef').getByLabel('Move Chef to').selectOption('Taproom');
+    await page.goBack();
+    await ask.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(dialog('Chef')).toBeHidden();
+    await expect(ask).toBeHidden();
+    await expect(dialog('Roles').getByRole('button', { name: 'Chef' })).toBeFocused();
+    await page.goBack();
+    await expect(menu()).toBeVisible();
+  });
+
   test('renames a Role and moves it to another Department', async () => {
     await openRole('Chef');
     await dialog('Chef').getByLabel('New name for Chef').fill('Cook');
@@ -270,6 +292,7 @@ test.describe.serial('Settings on a phone', () => {
 
   test('keeps a Role page open after Move while the new name is not saved', async ({ browserName }, testInfo) => {
     await openRole('Cook');
+    await expect(dialog('Cook').getByRole('status')).toHaveText('');
     await dialog('Cook').getByLabel('New name for Cook').fill('Head Cook');
     await dialog('Cook').getByLabel('Move Cook to').selectOption('Kitchen');
     await dialog('Cook').getByRole('button', { name: 'Move', exact: true }).click();
@@ -327,6 +350,7 @@ test.describe.serial('Settings on a phone', () => {
   test('adds a Role and the Roles line counts it', async ({ browserName }, testInfo) => {
     await line('Roles').click();
     await dialog('Roles').getByRole('button', { name: 'Add a Role' }).click();
+    await expect(dialog('Add a Role').getByLabel('New Role')).toBeFocused();
     await screenshotCloseUp(dialog('Add a Role'), { name: 'add-role', browserName, testInfo });
     await page.goBack();
     await expect(dialog('Add a Role')).toBeHidden();

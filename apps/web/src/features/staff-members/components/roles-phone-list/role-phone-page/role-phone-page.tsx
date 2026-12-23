@@ -57,13 +57,11 @@ export function RolePhonePage({ venueId, role, roles, departments, onDone }: Rol
   return (
     <>
       <DialogBody>
-        {stillToDo && (
-          <p role="status" className="shrink-0 text-sm font-medium">
-            {stillToDo === 'name' && t('roles.onPhone.movedNameUnsaved', { department: departmentName })}
-            {stillToDo === 'department' && t('roles.onPhone.savedNotMoved')}
-            {stillToDo === 'merge' && t('roles.onPhone.savedNotMerged')}
-          </p>
-        )}
+        <p role="status" className="shrink-0 text-sm font-medium empty:sr-only">
+          {stillToDo === 'name' && t('roles.onPhone.movedNameUnsaved', { department: departmentName })}
+          {stillToDo === 'department' && t('roles.onPhone.savedNotMoved')}
+          {stillToDo === 'merge' && t('roles.onPhone.savedNotMerged')}
+        </p>
         <div className="flex flex-col gap-6 divide-y [&>*:not(:last-child)]:pb-6">
           <RenameRoleForm
             venueId={venueId}

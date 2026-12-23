@@ -4,6 +4,9 @@ import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { Dialog } from '@/components/dialog/dialog';
+import { LeaveGuardDialog } from '@/components/leave-guard-dialog/leave-guard-dialog';
+import { LeaveGuardContext } from '@/lib/leave-guard-context/leave-guard-context';
+import { useLeaveGuard } from '@/lib/use-leave-guard/use-leave-guard';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { rolesByDepartment } from '@/features/departments/utils/roles-by-department/roles-by-department';
@@ -23,6 +26,7 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
   const footerButton = useRef<HTMLButtonElement>(null);
   const rowIdPrefix = useId();
   const current = roles.find((role) => role.id === opened?.id) ?? opened;
+  const leaveGuard = useLeaveGuard({ onLeave: () => setIsOpen(false) });
 
   function open(role: Role) {
     setOpened(role);
@@ -61,7 +65,10 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
       <DialogFooter>
         <AddRoleDialog venueId={venueId} ref={footerButton} />
       </DialogFooter>
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <Dialog
+        open={isOpen}
+        onOpenChange={(isNextOpen) => (isNextOpen ? setIsOpen(true) : leaveGuard.guard.requestLeave())}
+      >
         <DialogContent
           onCloseAutoFocus={(event) => {
             event.preventDefault();
@@ -73,17 +80,24 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
             <DialogTitle>{current?.name}</DialogTitle>
             <DialogDescription>{t('roles.onPhone.pageDescription')}</DialogDescription>
           </DialogHeader>
-          {current && (
-            <RolePhonePage
-              venueId={venueId}
-              role={current}
-              roles={roles}
-              departments={departments}
-              onDone={() => setIsOpen(false)}
-            />
-          )}
+          <LeaveGuardContext value={leaveGuard.guard}>
+            {current && (
+              <RolePhonePage
+                venueId={venueId}
+                role={current}
+                roles={roles}
+                departments={departments}
+                onDone={() => setIsOpen(false)}
+              />
+            )}
+          </LeaveGuardContext>
         </DialogContent>
       </Dialog>
+      <LeaveGuardDialog
+        open={leaveGuard.isAsking}
+        onKeepEditing={leaveGuard.keepEditing}
+        onDiscard={leaveGuard.discard}
+      />
     </>
   );
 }

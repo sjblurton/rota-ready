@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, type ChangeEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
@@ -35,9 +36,12 @@ export function RenameRoleForm(props: RenameRoleFormProps) {
 
   useFocusOnMount(form.setFocus, 'name', { shouldSelect: true });
 
+  const formRef = useUnsavedChangesRef(form.formState.isDirty);
+
   return (
     <form
       id={props.layout === 'page' ? props.formId : undefined}
+      ref={formRef}
       noValidate
       className="flex flex-col gap-3"
       onSubmit={(event) => void form.handleSubmit((request) => rename.mutate(request))(event)}

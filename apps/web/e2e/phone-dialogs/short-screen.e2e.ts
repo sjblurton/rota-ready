@@ -48,9 +48,10 @@ for (const width of phoneWidths) {
         await phone.page.getByRole('tab', { name: 'Settings' }).click();
         await phone.page
           .getByRole('list', { name: 'Settings' })
-          .getByRole('button', { name: /^Roles/ })
+          .getByRole('button', { name: /^Opening Hours/ })
           .click();
         await expect(dialog()).toBeVisible();
+        await expect(footer()).toHaveCount(0);
         await setScreen({ width, height: 240 });
       });
 
@@ -68,7 +69,7 @@ for (const width of phoneWidths) {
                 }
               }
             });
-            const last = await dialog().getByText('1 of 50 Roles').boundingBox();
+            const last = await dialog().locator('[data-slot="card"]').boundingBox();
             const box = await dialog().boundingBox();
             return (box?.y ?? 0) + (box?.height ?? 0) - ((last?.y ?? 0) + (last?.height ?? 0));
           })
