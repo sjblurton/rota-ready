@@ -23,6 +23,7 @@ export function MakeBankHolidayASpecialDayDialog({ venueId, bankHoliday }: MakeB
 
   return (
     <FormDialog
+      fullScreenUntil="lg"
       open={open}
       onOpenChange={setOpen}
       trigger={

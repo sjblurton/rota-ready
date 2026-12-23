@@ -10,6 +10,7 @@ export function AddSpecialDayDialog({ venueId }: { venueId: string }) {
 
   return (
     <FormDialog
+      fullScreenUntil="lg"
       open={open}
       onOpenChange={setOpen}
       trigger={

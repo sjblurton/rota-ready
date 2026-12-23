@@ -1191,6 +1191,10 @@
       "hint": "Its tab leaves the Rota page. Its past Rotas and their Shifts are kept.",
       "cancel": "Cancel",
       "submit": "Archive"
+    },
+    "onPhone": {
+      "single": "You have one Department. Add another to split your Rota, such as Kitchen and Bar.",
+      "pageDescription": "Rename it, or archive it."
     }
   },
   "managers": {
@@ -1527,5 +1531,25 @@
     "cancel": "Cancel",
     "notDone": "Not done: {{title}}",
     "tryAgain": "Try again"
+  },
+  "settings": {
+    "onPhone": {
+      "openingHours": "Opening Hours",
+      "noDepartments": "One Department",
+      "noRoles": "No Roles yet",
+      "roles_one": "{{count}} Role",
+      "roles_other": "{{count}} Roles",
+      "managers_one": "{{count}} Manager",
+      "managers_other": "{{count}} Managers",
+      "managersNotOnPlan": "Part of Pro",
+      "specialDays_one": "{{count}} Special Day",
+      "specialDays_other": "{{count}} Special Days",
+      "closedOn": "Closed {{days}}",
+      "departmentClosedOn": "{{department}} closed {{days}}",
+      "openEveryDay": "Open every day",
+      "noOpeningHours": "{{department}} has no Opening Hours",
+      "specialDaysAndBankHolidays": "{{specialDays}} · Bank Holidays: {{area}}",
+      "openingHoursUnknown": "The usual week"
+    }
   }
 }

@@ -101,7 +101,7 @@ function isArchiveRefusal(error: Error) {
   return archiveRefusals.some((refusal) => hasErrorCode(error, refusal));
 }
 
-type UseArchiveDepartmentArguments = { onSuccess: () => void; onRefused: (refusal: Error) => void };
+type UseArchiveDepartmentArguments = { onSuccess: () => void; onRefused?: (refusal: Error) => void };
 
 export function useArchiveDepartment(
   { venueId, departmentId }: DepartmentRef,
@@ -116,12 +116,14 @@ export function useArchiveDepartment(
       removeDepartment(queryClient, { venueId, departmentId });
       forgetRotas(queryClient, venueId);
     },
-    onError: (error) => {
-      if (isArchiveRefusal(error)) {
-        onRefused(error);
-      } else {
-        toastApiError(t, error);
-      }
-    },
+    ...(onRefused && {
+      onError: (error: Error) => {
+        if (isArchiveRefusal(error)) {
+          onRefused(error);
+        } else {
+          toastApiError(t, error);
+        }
+      },
+    }),
   });
 }
