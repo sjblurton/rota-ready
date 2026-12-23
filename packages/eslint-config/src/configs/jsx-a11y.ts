@@ -45,7 +45,7 @@ export const jsxA11yRules: Linter.RulesRecord = {
 export const jsxA11ySettings = { 'jsx-a11y-x': { components: shadcnElements } };
 
 const confirmationFile =
-  'apps/web/src/features/managers/components/managers-card/manager-list/manager-row/remove-manager-confirmation/remove-manager-confirmation.tsx';
+  'apps/web/src/features/managers/components/remove-manager-confirmation/remove-manager-confirmation.tsx';
 
 const datePickerFile = 'apps/web/src/components/date-picker/date-picker.tsx';
 
