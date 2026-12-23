@@ -3,7 +3,6 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { FieldError } from '@/components/field-error/field-error';
-import { mergeTargets } from '@/features/staff-members/utils/merge-targets/merge-targets';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogFooter } from '@/shadcn/components/ui/dialog';
 import { Field, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
@@ -25,7 +24,7 @@ export function RolePhonePage({ venueId, role, roles, departments, onDone }: Rol
   const { t } = useTranslation();
   const id = useId();
   const { formRef, register, errors, isSaveDisabled, submit } = useEditRole({ venueId, role, onSaved: onDone });
-  const others = mergeTargets(roles, role);
+  const others = roles.filter((other) => other.id !== role.id && other.departmentId === role.departmentId);
 
   return (
     <>

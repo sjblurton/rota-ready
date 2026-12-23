@@ -1,11 +1,11 @@
 import type { Role } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useId, useState, type RefObject } from 'react';
+import { useState, type RefObject } from 'react';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { useIsChangingRole } from '@/features/staff-members/queries/role-mutations/role-mutations';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
+import { useElementReferences } from '@/lib/use-element-references/use-element-references';
 import { useLeaveGuard } from '@/lib/use-leave-guard/use-leave-guard';
-import { roleRowId } from '../role-row-id/role-row-id';
 
 type UseRolesPhoneListArguments = { venueId: string; footerButton: RefObject<HTMLButtonElement | null> };
 
@@ -38,7 +38,7 @@ export function useRolesPhoneList({ venueId, footerButton }: UseRolesPhoneListAr
     changeOpen,
     leaveGuard,
     returnFocus,
-    rowIdPrefix: focus.rowIdPrefix,
+    registerRow: focus.register,
     focusRow: focus.row,
   };
 }
@@ -59,18 +59,16 @@ function useOpenedRole(roles: Role[]) {
 }
 
 function useRoleRowFocus(footerButton: RefObject<HTMLButtonElement | null>) {
-  const rowIdPrefix = useId();
-
-  function findRow(roleId: string) {
-    return document.getElementById(roleRowId({ prefix: rowIdPrefix, roleId }));
-  }
+  const rows = useElementReferences();
 
   return {
-    rowIdPrefix,
-    row: (roleId: string) => findRow(roleId)?.focus(),
+    register: rows.register,
+    row: rows.focus,
     rowOrAddButton: (roleId: string | undefined) => {
-      const row = roleId === undefined ? null : findRow(roleId);
-      (row ?? footerButton.current)?.focus();
+      const isRowFocused = roleId !== undefined && rows.focus(roleId);
+      if (!isRowFocused) {
+        footerButton.current?.focus();
+      }
     },
   };
 }

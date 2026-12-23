@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import type { RoleEdit } from '../role-edit';
 import { ArchiveRoleConfirmation } from './archive-role-confirmation/archive-role-confirmation';
-import { mergeTargets } from '@/features/staff-members/utils/merge-targets/merge-targets';
 import { MergeRoleForm } from './merge-role-form/merge-role-form';
 import { MoveRoleForm } from './move-role-form/move-role-form';
 import { RenameRoleForm } from './rename-role-form/rename-role-form';
@@ -25,7 +24,14 @@ export function RoleRow({ venueId, role, roles, departments, action, onEdit, onD
     return <RenameRoleForm venueId={venueId} role={role} onDone={onDone} />;
   }
   if (action === 'merge') {
-    return <MergeRoleForm venueId={venueId} role={role} others={mergeTargets(roles, role)} onDone={onDone} />;
+    return (
+      <MergeRoleForm
+        venueId={venueId}
+        role={role}
+        others={roles.filter((other) => other.id !== role.id && other.departmentId === role.departmentId)}
+        onDone={onDone}
+      />
+    );
   }
   if (action === 'move') {
     return (
@@ -58,7 +64,7 @@ export function RoleRow({ venueId, role, roles, departments, action, onEdit, onD
           type="button"
           size="sm"
           variant="ghost"
-          disabled={mergeTargets(roles, role).length === 0}
+          disabled={roles.every((other) => other.id === role.id || other.departmentId !== role.departmentId)}
           aria-label={t('roles.manage.mergeLabel', { name: role.name })}
           onClick={() => onEdit('merge')}
         >

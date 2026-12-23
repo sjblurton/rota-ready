@@ -1,4 +1,5 @@
 import type { Department, Role } from '@rota-ready/shared';
+import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { rolesByDepartment } from '@/features/departments/utils/roles-by-department/roles-by-department';
 import { RoleRows } from './role-rows/role-rows';
@@ -6,15 +7,15 @@ import { RoleRows } from './role-rows/role-rows';
 type RolePhoneGroupsProps = {
   departments: Department[];
   roles: Role[];
-  rowIdPrefix: string;
+  registerRow: (roleId: string) => Ref<HTMLButtonElement>;
   onOpen: (role: Role) => void;
 };
 
-export function RolePhoneGroups({ departments, roles, rowIdPrefix, onOpen }: RolePhoneGroupsProps) {
+export function RolePhoneGroups({ departments, roles, registerRow, onOpen }: RolePhoneGroupsProps) {
   const { t } = useTranslation();
 
   if (departments.length < 2) {
-    return <RoleRows label={t('roles.card.title')} roles={roles} rowIdPrefix={rowIdPrefix} onOpen={onOpen} />;
+    return <RoleRows label={t('roles.card.title')} roles={roles} registerRow={registerRow} onOpen={onOpen} />;
   }
 
   return rolesByDepartment(departments, roles)
@@ -25,7 +26,7 @@ export function RolePhoneGroups({ departments, roles, rowIdPrefix, onOpen }: Rol
         <RoleRows
           label={t('roles.card.inDepartment', { department: department.name })}
           roles={departmentRoles}
-          rowIdPrefix={rowIdPrefix}
+          registerRow={registerRow}
           onOpen={onOpen}
         />
       </section>

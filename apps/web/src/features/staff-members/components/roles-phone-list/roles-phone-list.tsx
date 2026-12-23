@@ -22,7 +22,7 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
       <DialogBody>
         {roles.length === 0 && <p className="text-sm text-muted-foreground">{t('roles.onPhone.empty')}</p>}
         {roles.length > 0 && (
-          <RolePhoneGroups departments={departments} roles={roles} rowIdPrefix={list.rowIdPrefix} onOpen={list.open} />
+          <RolePhoneGroups departments={departments} roles={roles} registerRow={list.registerRow} onOpen={list.open} />
         )}
         <p className="text-sm text-muted-foreground">
           {t('roles.manage.count', { count: roles.length, limit: ROLE_LIMIT })}
