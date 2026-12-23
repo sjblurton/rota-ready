@@ -1,5 +1,6 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogFooter } from '@/shadcn/components/ui/dialog';
 import { ItemGroup } from '@/shadcn/components/ui/item';
@@ -27,7 +28,7 @@ export function DaySheetBody({ rotaRef, today, date, onDateChange }: DaySheetBod
 
   return (
     <DaySheetHeadingContext value={heading}>
-      <div className="flex flex-col gap-4">
+      <DialogBody>
         <section aria-labelledby="day-sheet-working" className="flex flex-col gap-1">
           <h3 ref={heading} id="day-sheet-working" tabIndex={-1} className="font-semibold outline-none">
             {t('rota.daySheet.workingHeading')}
@@ -61,33 +62,33 @@ export function DaySheetBody({ rotaRef, today, date, onDateChange }: DaySheetBod
             </ItemGroup>
           )}
         </section>
-        <DialogFooter className="mt-auto grid grid-cols-2 gap-2 sm:grid-cols-2">
-          {hasPreviousDay ? (
-            <Button type="button" variant="outline" onClick={() => onDateChange(previous)}>
-              <span className="sr-only">{t('rota.daySheet.previousDay')}</span>
-              {formatLocalDate(previous)}
-            </Button>
-          ) : (
-            <span />
-          )}
-          {hasNextDay && (
-            <Button type="button" variant="outline" className="col-start-2" onClick={() => onDateChange(next)}>
-              <span className="sr-only">{t('rota.daySheet.nextDay')}</span>
-              {formatLocalDate(next)}
-            </Button>
-          )}
-        </DialogFooter>
-        {dialogs.addingStaffMember && (
-          <AddShiftFormDialog
-            rotaRef={rotaRef}
-            staffMember={dialogs.addingStaffMember}
-            day={date}
-            open={dialogs.isAddOpen}
-            onOpenChange={dialogs.changeAddOpen}
-            onCloseAutoFocus={dialogs.focusAfterAdd}
-          />
+      </DialogBody>
+      <DialogFooter className="mt-auto grid grid-cols-2 gap-2 sm:grid-cols-2">
+        {hasPreviousDay ? (
+          <Button type="button" variant="outline" onClick={() => onDateChange(previous)}>
+            <span className="sr-only">{t('rota.daySheet.previousDay')}</span>
+            {formatLocalDate(previous)}
+          </Button>
+        ) : (
+          <span />
         )}
-      </div>
+        {hasNextDay && (
+          <Button type="button" variant="outline" className="col-start-2" onClick={() => onDateChange(next)}>
+            <span className="sr-only">{t('rota.daySheet.nextDay')}</span>
+            {formatLocalDate(next)}
+          </Button>
+        )}
+      </DialogFooter>
+      {dialogs.addingStaffMember && (
+        <AddShiftFormDialog
+          rotaRef={rotaRef}
+          staffMember={dialogs.addingStaffMember}
+          day={date}
+          open={dialogs.isAddOpen}
+          onOpenChange={dialogs.changeAddOpen}
+          onCloseAutoFocus={dialogs.focusAfterAdd}
+        />
+      )}
     </DaySheetHeadingContext>
   );
 }
