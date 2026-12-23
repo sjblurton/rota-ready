@@ -1,9 +1,11 @@
 ---
 name: writing-hooks
-description: Shape and place a React hook in apps/web, one concern per hook. Use when writing or changing a hook, or moving a component's logic into one.
+description: Shape and place a React hook in apps/web, one concern per hook. Use when writing or changing a hook, or a component that holds state, effects, handlers, queries or mutations.
 ---
 
 # Writing hooks
+
+A component keeps its markup and calls one exported hook for its logic. When it has more than a line or two of state, effects, handlers, queries or mutations before its `return`, move them into that hook, whether or not the component uses a custom hook today.
 
 A hook reads like a table of contents: one exported hook that composes small, named concern hooks, with the React-free logic in plain functions beside it. The rules of React, ADR-0004 (no `useMemo`, `useCallback` or `React.memo` by default) and ADR-0018 (placement) still apply; this skill adds the shape.
 
