@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { bankHolidaySchema } from '../venue/bank-holiday.js';
+import { shownPeriodsSchema } from '../venue/special-day.js';
 import { departmentPathSchema } from '../venue/department.js';
 import { venuePathSchema } from '../venue/venue.js';
 import { isWeekStart } from '../time/week.js';
@@ -42,6 +43,14 @@ export const newRotaRowSchema = rotaRowSchema.extend({ roleId: z.uuid(validation
 
 export type NewRotaRow = z.infer<typeof newRotaRowSchema>;
 
+export const rotaSpecialDaySchema = z.object({
+  date: z.string(),
+  name: z.string().nullable(),
+  changedPeriods: shownPeriodsSchema,
+});
+
+export type RotaSpecialDay = z.infer<typeof rotaSpecialDaySchema>;
+
 export const rotaSchema = z.object({
   weekStart: z.string().refine(isWeekStart),
   status: rotaStatusSchema,
@@ -50,6 +59,7 @@ export const rotaSchema = z.object({
   removedShifts: z.array(rotaRemovedShiftSchema),
   closedDates: z.array(z.string()),
   bankHolidays: z.array(bankHolidaySchema),
+  specialDays: z.array(rotaSpecialDaySchema).default([]),
   restWarnings: z.array(restWarningSchema),
   maximumHoursWarnings: z.array(maximumHoursWarningSchema),
   hours: z.array(staffMemberWeekHoursSchema).default([]),

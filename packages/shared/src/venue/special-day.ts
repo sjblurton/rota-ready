@@ -107,7 +107,7 @@ export const specialDayFormSchema = z
 
 export type SpecialDayForm = z.input<typeof specialDayFormSchema>;
 
-const shownPeriodsSchema = z.array(z.object({ opensAt: z.string(), closesAt: z.string() }));
+export const shownPeriodsSchema = z.array(z.object({ opensAt: z.string(), closesAt: z.string() }));
 
 const followedBankHolidaySchema = z.object({ title: z.string(), dates: z.array(z.string()) });
 
@@ -129,6 +129,7 @@ export const specialDayPathSchema = venuePathSchema.extend({ specialDayId: z.uui
 
 export interface DepartmentSpecialDayRule extends SpecialDayRule {
   keepsUsualHours?: boolean;
+  note?: string | null;
 }
 
 export function specialDayRulesOfDepartment<Rule extends SpecialDayRule & { departments: SpecialDayDepartment[] }>(

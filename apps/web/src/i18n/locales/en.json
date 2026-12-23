@@ -571,7 +571,9 @@
       "atMaximum": "At their maximum of {{maximum}}",
       "overMaximum": "{{over}} over their maximum",
       "previousDay": "Previous day:",
-      "nextDay": "Next day:"
+      "nextDay": "Next day:",
+      "specialDay": "Special Day",
+      "specialDayOpen": "{{name}}, open {{periods}}"
     },
     "dayKey": {
       "label": "Key",
