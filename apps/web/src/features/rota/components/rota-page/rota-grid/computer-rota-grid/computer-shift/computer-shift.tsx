@@ -1,6 +1,8 @@
 import type { Shift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/shadcn/components/ui/badge';
+import { shiftButtonId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
+import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
 import { EditShiftDialog } from '../../edit-shift-dialog/edit-shift-dialog';
 import { ComputerShiftButton } from '../../computer-shift-button/computer-shift-button';
 import { ShiftWarningBadges } from '../../shift-warning-badges/shift-warning-badges';
@@ -19,10 +21,16 @@ interface ComputerShiftProps {
 
 export function ComputerShift({ rotaRef, shift, times, usualRoleId, isClosed, showResponses }: ComputerShiftProps) {
   const { t } = useTranslation();
+  const focusTargets = useRotaFocusTargets();
   return (
     <div className="flex flex-col items-start gap-1">
       <EditShiftDialog rotaRef={rotaRef} shift={shift} times={times}>
-        <ComputerShiftButton rotaRef={rotaRef} shift={shift} times={times} />
+        <ComputerShiftButton
+          ref={focusTargets.register(shiftButtonId(shift.id))}
+          rotaRef={rotaRef}
+          shift={shift}
+          times={times}
+        />
       </EditShiftDialog>
       <ShiftWarningBadges rotaRef={rotaRef} shift={shift} />
       {shift.drafted && <Badge variant="outline">{t('rota.draft.draftedBadge')}</Badge>}

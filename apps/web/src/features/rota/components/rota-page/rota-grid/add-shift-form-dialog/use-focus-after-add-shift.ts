@@ -1,5 +1,6 @@
 import { localDateOf, type StaffMember } from '@rota-ready/shared';
-import { rotaRowNameId, shiftButtonId } from '@/features/rota/components/focus-target-ids/focus-target-ids';
+import { rotaRowNameId, shiftButtonId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
+import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
 import { useQueryClient } from '@tanstack/react-query';
 import { rotaQuery, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 
@@ -13,6 +14,7 @@ type UseFocusAfterAddShiftArguments = {
 export function useFocusAfterAddShift({ rotaRef, staffMember, day, hasTrigger }: UseFocusAfterAddShiftArguments) {
   const { timeZone } = useRotaWeek(rotaRef);
   const queryClient = useQueryClient();
+  const focusTargets = useRotaFocusTargets();
   return (event: Event) => {
     const shifts = queryClient.getQueryData(rotaQuery(rotaRef).queryKey)?.shifts ?? [];
     const shiftOnTheDay = shifts.find(
@@ -20,13 +22,13 @@ export function useFocusAfterAddShift({ rotaRef, staffMember, day, hasTrigger }:
     );
     if (shiftOnTheDay) {
       event.preventDefault();
-      document.getElementById(shiftButtonId(shiftOnTheDay.id))?.focus();
+      focusTargets.focus(shiftButtonId(shiftOnTheDay.id));
       return;
     }
     if (hasTrigger) {
       return;
     }
     event.preventDefault();
-    document.getElementById(rotaRowNameId(staffMember.id))?.focus();
+    focusTargets.focus(rotaRowNameId(staffMember.id));
   };
 }

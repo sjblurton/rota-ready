@@ -13,5 +13,3 @@ export function dayEditButtonId(shiftId: string) {
 export function dayAddButtonId(staffMemberId: string) {
   return `day-add-${staffMemberId}`;
 }
-
-export const daySheetWorkingHeadingId = 'day-sheet-working';

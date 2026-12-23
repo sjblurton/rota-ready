@@ -5,6 +5,7 @@ interface RotaDraft {
   controls: DraftWithAiControls;
   open: (returnFocusTo: HTMLElement | null) => void;
   panel: RefObject<HTMLDivElement | null>;
+  moreButton: RefObject<HTMLButtonElement | null>;
 }
 
 export const RotaDraftContext = createContext<RotaDraft | null>(null);

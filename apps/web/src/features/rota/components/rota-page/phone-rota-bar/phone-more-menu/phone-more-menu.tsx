@@ -38,7 +38,7 @@ export function PhoneMoreMenu({ rotaRef, weekStarted }: PhoneMoreMenuProps) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button ref={moreButton} data-phone-more="" variant="outline" size="lg" className="h-11 min-w-28 text-base">
+          <Button ref={moreButton} variant="outline" size="lg" className="h-11 min-w-28 text-base">
             <EllipsisIcon aria-hidden="true" />
             {t('rota.phone.more')}
           </Button>

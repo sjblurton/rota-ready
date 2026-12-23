@@ -19,7 +19,7 @@ export function ManagerPhoneRows({ venueId }: { venueId: string }) {
     open,
     closeAfterRemoving,
     list,
-    rowId,
+    rowRef,
     focusTarget,
     returnFocus,
   } = useManagerPage(venueId);
@@ -33,7 +33,7 @@ export function ManagerPhoneRows({ venueId }: { venueId: string }) {
             <p className="text-sm text-muted-foreground">{t('managers.card.description')}</p>
             <ItemGroup aria-label={t('managers.card.title')} className="shrink-0 gap-0 divide-y border-y">
               {managers.map((manager) => (
-                <ManagerPhoneRow key={manager.id} id={rowId(manager.id)} manager={manager} onOpen={open} />
+                <ManagerPhoneRow key={manager.id} ref={rowRef(manager.id)} manager={manager} onOpen={open} />
               ))}
             </ItemGroup>
           </>
