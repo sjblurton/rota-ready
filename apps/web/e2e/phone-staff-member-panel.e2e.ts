@@ -29,7 +29,9 @@ test.describe.serial('The phone Staff Member panel', () => {
   let draftWeek: string;
 
   async function openWeek(week: string) {
+    const signedIn = page.waitForResponse('**/api/me');
     await page.goto(`/venues/${venueId}/rota/${week}`);
+    await signedIn;
     await expect(
       page.getByRole('heading', { name: `Week of ${formatLocalDate(week, { withYear: true })}` }),
     ).toBeVisible();

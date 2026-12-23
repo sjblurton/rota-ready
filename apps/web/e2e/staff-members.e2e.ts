@@ -347,7 +347,9 @@ test.describe.serial('Staff Members', () => {
   });
 
   test('archives a Staff Member and hides them from the list', async () => {
+    const archived = page.waitForResponse('**/archive');
     await page.getByRole('alertdialog').getByRole('button', { name: 'Archive' }).click();
+    await archived;
     await expect(page.getByRole('alertdialog')).toBeHidden();
     await expect(staffRows()).toHaveCount(2);
     await expect(staffTable()).not.toContainText('Jo Bloggs');
