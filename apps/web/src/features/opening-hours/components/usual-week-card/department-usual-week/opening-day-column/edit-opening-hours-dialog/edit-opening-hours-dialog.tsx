@@ -20,6 +20,7 @@ export function EditOpeningHoursDialog({ department, weekday, hasShiftNeeds }: E
 
   return (
     <FormDialog
+      fullScreenUntil="lg"
       open={open}
       onOpenChange={setOpen}
       trigger={

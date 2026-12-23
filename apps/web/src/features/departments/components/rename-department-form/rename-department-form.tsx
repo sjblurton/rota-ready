@@ -1,10 +1,12 @@
 import { renameDepartmentSchema, type Department } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
+import { DialogFooter } from '@/shadcn/components/ui/dialog';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/shadcn/components/ui/input';
 import { useRenameDepartment } from '@/features/departments/queries/department-mutations/department-mutations';
@@ -13,10 +15,12 @@ import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 type RenameDepartmentFormProps = {
   venueId: string;
   department: Department;
+  layout: 'row' | 'dialog';
+  children?: ReactNode;
   onDone: () => void;
 };
 
-export function RenameDepartmentForm({ venueId, department, onDone }: RenameDepartmentFormProps) {
+export function RenameDepartmentForm({ venueId, department, layout, children, onDone }: RenameDepartmentFormProps) {
   const { t } = useTranslation();
   const id = useId();
   const form = useForm({ resolver: zodResolver(renameDepartmentSchema), defaultValues: { name: department.name } });
@@ -25,25 +29,46 @@ export function RenameDepartmentForm({ venueId, department, onDone }: RenameDepa
 
   useFocusOnMount(form.setFocus, 'name', { shouldSelect: true });
 
+  const buttons = (
+    <>
+      <Button type="button" variant="outline" onClick={onDone}>
+        {t('departments.rename.cancel')}
+      </Button>
+      <Button type="submit" disabled={rename.isPending}>
+        {t('departments.rename.save')}
+      </Button>
+    </>
+  );
+
+  const fields = (
+    <>
+      <Field data-invalid={!!error}>
+        <FieldLabel htmlFor={id}>{t('departments.rename.newName', { name: department.name })}</FieldLabel>
+        <Input id={id} aria-invalid={!!error} aria-describedby={`${id}-error`} {...form.register('name')} />
+        <FieldError id={`${id}-error`} errors={[error]} />
+      </Field>
+      {children}
+    </>
+  );
+
   return (
     <form
       noValidate
       className="flex flex-col gap-3"
       onSubmit={(event) => void form.handleSubmit((request) => rename.mutate(request))(event)}
     >
-      <Field data-invalid={!!error}>
-        <FieldLabel htmlFor={id}>{t('departments.rename.newName', { name: department.name })}</FieldLabel>
-        <Input id={id} aria-invalid={!!error} aria-describedby={`${id}-error`} {...form.register('name')} />
-        <FieldError id={`${id}-error`} errors={[error]} />
-      </Field>
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onDone}>
-          {t('departments.rename.cancel')}
-        </Button>
-        <Button type="submit" disabled={rename.isPending}>
-          {t('departments.rename.save')}
-        </Button>
-      </div>
+      {layout === 'row' && (
+        <>
+          {fields}
+          <div className="flex justify-end gap-2">{buttons}</div>
+        </>
+      )}
+      {layout === 'dialog' && (
+        <>
+          <DialogBody>{fields}</DialogBody>
+          <DialogFooter>{buttons}</DialogFooter>
+        </>
+      )}
     </form>
   );
 }

@@ -22,6 +22,13 @@ test.describe.serial('Build a week', () => {
     await page.close();
   });
 
+  function dayHead() {
+    return page
+      .getByRole('columnheader')
+      .filter({ hasText: formatLocalDate(day) })
+      .getByRole('button');
+  }
+
   function dialog() {
     return page.getByRole('dialog', { name: 'Add a Shift' });
   }
@@ -68,6 +75,10 @@ test.describe.serial('Build a week', () => {
     await expectHelpScreenshot(page, { task: TASK, stepNumber: 5, targets: [shift], padding: { x: 420, y: 90 } });
   });
 
+  test('6. tap a day heading', async () => {
+    await expectHelpScreenshot(page, { task: TASK, stepNumber: 6, targets: [dayHead()], padding: { x: 200, y: 90 } });
+  });
+
   test('the Rota with the + and the new Shift ringed', async () => {
     await expectHelpOverview(page, {
       task: TASK,
@@ -76,6 +87,7 @@ test.describe.serial('Build a week', () => {
           stepNumber: 1,
           target: page.getByRole('button', { name: `Add Shift for ${STAFF_MEMBER}, ${formatLocalDate(day)}` }),
         },
+        { stepNumber: 6, target: dayHead() },
         {
           stepNumber: 5,
           target: page.getByRole('button', {

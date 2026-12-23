@@ -557,6 +557,22 @@
       "closed": "Closed",
       "bankHoliday": "Bank Holiday: {{title}}"
     },
+    "daySheet": {
+      "working_one": "{{count}} working",
+      "working_other": "{{count}} working",
+      "workingHeading": "Working",
+      "workingList": "Working",
+      "notWorking": "Not working",
+      "notWorkingList": "Not working",
+      "nobodyWorking": "Nobody has a Shift this day.",
+      "everyoneWorking": "Everyone on this Rota is working.",
+      "edit": "Edit",
+      "add": "Add",
+      "atMaximum": "At their maximum of {{maximum}}",
+      "overMaximum": "{{over}} over their maximum",
+      "previousDay": "Previous day:",
+      "nextDay": "Next day:"
+    },
     "dayKey": {
       "label": "Key",
       "today": "Today",
@@ -1180,6 +1196,10 @@
       "hint": "Its tab leaves the Rota page. Its past Rotas and their Shifts are kept.",
       "cancel": "Cancel",
       "submit": "Archive"
+    },
+    "onPhone": {
+      "single": "You have one Department. Add another to split your Rota, such as Kitchen and Bar.",
+      "pageDescription": "Rename it, or archive it."
     }
   },
   "managers": {
@@ -1338,7 +1358,8 @@
         "role": "Pick the **Role** for the Shift.",
         "times": "Pick the **Start** and **End** times.",
         "save": "Click **Add Shift**.",
-        "result": "The Shift shows on the Rota. Click it to change or delete it."
+        "result": "The Shift shows on the Rota. Click it to change or delete it.",
+        "daySheet": "Tap a day's heading to see who works that day and who could."
       },
       "tips": {
         "overnight": "A Shift that ends after midnight is an Overnight Shift. Pick an End time marked **(next day)**, such as 02:00.",
@@ -1509,6 +1530,26 @@
       "body": "You can ask for a copy of your data, ask us to correct or delete it, or object to how we use it. Email privacy@rotaready.dev and we will reply within a month.",
       "staff": "If a Venue added you as a Staff Member, you can ask the Venue, or email us.",
       "complain": "If you're unhappy with our answer, you can complain to the Information Commissioner's Office at ico.org.uk."
+    }
+  },
+  "settings": {
+    "onPhone": {
+      "openingHours": "Opening Hours",
+      "noDepartments": "One Department",
+      "noRoles": "No Roles yet",
+      "roles_one": "{{count}} Role",
+      "roles_other": "{{count}} Roles",
+      "managers_one": "{{count}} Manager",
+      "managers_other": "{{count}} Managers",
+      "managersNotOnPlan": "Part of Pro",
+      "specialDays_one": "{{count}} Special Day",
+      "specialDays_other": "{{count}} Special Days",
+      "closedOn": "Closed {{days}}",
+      "departmentClosedOn": "{{department}} closed {{days}}",
+      "openEveryDay": "Open every day",
+      "noOpeningHours": "{{department}} has no Opening Hours",
+      "specialDaysAndBankHolidays": "{{specialDays}} · Bank Holidays: {{area}}",
+      "openingHoursUnknown": "The usual week"
     }
   }
 }

@@ -29,6 +29,7 @@ export function EditSpecialDayDialog({ venueId, specialDay }: EditSpecialDayDial
 
   return (
     <FormDialog
+      fullScreenUntil="lg"
       open={open}
       onOpenChange={setOpen}
       trigger={

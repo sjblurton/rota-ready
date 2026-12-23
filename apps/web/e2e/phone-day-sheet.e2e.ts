@@ -1,0 +1,503 @@
+import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { expect, test, type BrowserContext, type Locator, type Page, type Route } from '@playwright/test';
+import { openPageIn, pickTime, screenshotCloseUp, screenshotStep, waitForAnimations } from './journey-page';
+import {
+  addRole,
+  addRotaRow,
+  addShift,
+  addStaffMember,
+  addUnavailableDate,
+  addUnavailableEveryWeek,
+  changeShift,
+  deleteShift,
+  publishWeek,
+  createVenue,
+  logIn,
+  setStaffMemberHours,
+  staffMemberNamed,
+  signUpOwner,
+  thisWeekShownTo,
+  type Owner,
+} from './seed';
+
+const venueName = 'The Red Lion';
+const timeZone = 'Europe/London';
+const phone = { width: 390, height: 844 };
+const computer = { width: 1280, height: 900 };
+function holdWhenArmed(isHeld: (method: string, pathname: string) => boolean) {
+  let release: (() => void) | undefined;
+  let isArmed = false;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  return {
+    arm: () => {
+      isArmed = true;
+    },
+    release: () => release?.(),
+    route: async (route: Route) => {
+      if (isArmed && isHeld(route.request().method(), new URL(route.request().url()).pathname)) {
+        await held;
+      }
+      await route.continue();
+    },
+  };
+}
+
+const MONDAY = 0;
+const TUESDAY = 1;
+const WEDNESDAY = 2;
+
+test.describe.serial('The day sheet', () => {
+  let context: BrowserContext;
+  let page: Page;
+  let owner: Owner;
+  let venueId: string;
+  let week: string;
+  let tuesday: string;
+
+  function grid() {
+    return page.getByRole('table', { name: 'Rota' });
+  }
+
+  function sheet() {
+    return page.getByRole('dialog', { name: formatLocalDate(tuesday) });
+  }
+
+  function working() {
+    return sheet().getByRole('list', { name: 'Working', exact: true }).getByRole('listitem');
+  }
+
+  function notWorking() {
+    return sheet().getByRole('list', { name: 'Not working', exact: true }).getByRole('listitem');
+  }
+
+  type Times = { start: string; end: string };
+
+  async function chooseTimes(dialog: Locator, { start, end }: Times) {
+    await pickTime(dialog, 'Start', start);
+    await pickTime(dialog, 'End', end);
+  }
+
+  async function openTuesday() {
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await expect(grid()).toBeVisible();
+    await grid().getByRole('columnheader').nth(TUESDAY).getByRole('button').click();
+    await expect(sheet()).toBeVisible();
+    await waitForAnimations(sheet());
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone });
+    venueId = venue.id;
+    const headChef = await addRole(owner, { venueId, name: 'Head Chef' });
+    const chef = await addRole(owner, { venueId, name: 'Chef' });
+    const people = new Map<string, string>();
+    const staff: [name: string, roleId: string][] = [
+      ['Priya Shah', headChef.id],
+      ['Dan Price', chef.id],
+      ['Ellie Ward', chef.id],
+      ['Leo Grant', chef.id],
+      ['Marek Nowak', chef.id],
+      ['Tom Okafor', chef.id],
+      ['Kit Morgan', chef.id],
+    ];
+    for (const [name, roleId] of staff) {
+      const staffMember = await addStaffMember(owner, venueId, { name, roleId });
+      people.set(name, staffMember.id);
+    }
+    const idOf = (name: string) => people.get(name) ?? '';
+    context = await browser.newContext({ viewport: phone, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    page = await openPageIn(context);
+    await logIn(page, owner, venueName);
+    week = addDays(await thisWeekShownTo(page, venueId), 7);
+    tuesday = addDays(week, TUESDAY);
+    const venueRef = { id: venueId, timeZone };
+    const shift = (name: string, offset: number, [startTime, endTime]: [string, string]) =>
+      addShift(owner, venueRef, {
+        staffMemberId: idOf(name),
+        date: addDays(week, offset),
+        startTime,
+        endTime,
+      });
+    await shift('Priya Shah', TUESDAY, ['11:00', '19:00']);
+    await shift('Dan Price', TUESDAY, ['11:00', '16:00']);
+    await shift('Ellie Ward', MONDAY, ['08:00', '16:00']);
+    await shift('Marek Nowak', MONDAY, ['08:00', '16:00']);
+    await shift('Tom Okafor', WEDNESDAY, ['14:00', '20:00']);
+    await shift('Kit Morgan', WEDNESDAY, ['14:00', '20:00']);
+    await addRotaRow(owner, venueId, {
+      departmentName: 'Main',
+      weekStart: week,
+      staffMemberId: idOf('Leo Grant'),
+    });
+    const hours: [name: string, target: number, maximum: number][] = [
+      ['Priya Shah', 40, 48],
+      ['Dan Price', 15, 20],
+      ['Ellie Ward', 20, 30],
+      ['Leo Grant', 24, 30],
+      ['Marek Nowak', 8, 8],
+      ['Tom Okafor', 35, 45],
+      ['Kit Morgan', 12, 15],
+    ];
+    for (const [name, targetHours, maximumHours] of hours) {
+      await setStaffMemberHours(owner, {
+        venueId,
+        staffMemberId: idOf(name),
+        hours: { targetHours, maximumHours },
+      });
+    }
+    await addUnavailableEveryWeek(owner, {
+      venueId,
+      staffMemberId: idOf('Tom Okafor'),
+      entry: { days: 'tuesday', time: 'before', endsAt: '12:00' },
+    });
+    await addUnavailableDate(owner, {
+      venueId,
+      staffMemberId: idOf('Kit Morgan'),
+      dates: { firstDate: tuesday, note: 'Holiday' },
+    });
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+    await owner.api.dispose();
+  });
+
+  test('opens from a day heading with who works, in order of start time, and who could', async ({
+    browserName,
+  }, testInfo) => {
+    await openTuesday();
+    await expect(sheet()).toContainText('2 working');
+    await expect(working()).toHaveText([/^Dan Price\s*Chef, 11:00.16:00/, /^Priya Shah\s*Head Chef, 11:00.19:00/]);
+    await screenshotStep(page, { browserName, testInfo });
+    await screenshotCloseUp(sheet(), { name: 'sheet', browserName, testInfo });
+  });
+
+  test('orders who could by free and furthest below target, then partly and all day Unavailable', async () => {
+    await openTuesday();
+    await expect(notWorking()).toHaveText([/^Leo Grant/, /^Ellie Ward/, /^Marek Nowak/, /^Tom Okafor/, /^Kit Morgan/]);
+    await expect(notWorking().nth(0)).toContainText('Chef');
+    await expect(notWorking().nth(0)).toContainText('0h of 24h');
+    await expect(notWorking().nth(1)).toContainText('8h of 20h');
+  });
+
+  test('shows the times someone is Unavailable', async () => {
+    await openTuesday();
+    await expect(notWorking().filter({ hasText: 'Tom Okafor' })).toContainText('Unavailable before 12:00');
+    await expect(notWorking().filter({ hasText: 'Kit Morgan' })).toContainText('Unavailable');
+    await expect(notWorking().filter({ hasText: 'Leo Grant' })).not.toContainText('Unavailable');
+  });
+
+  test('marks someone at their maximum and still lets them be added', async () => {
+    await openTuesday();
+    const marek = notWorking().filter({ hasText: 'Marek Nowak' });
+    await expect(marek).toContainText('At their maximum of 8h');
+    await expect(marek.getByRole('button', { name: /^Add Shift for Marek Nowak/ })).toBeEnabled();
+  });
+
+  test('adds a Shift from the sheet, which moves them to Working and shows on the grid', async () => {
+    await openTuesday();
+    await notWorking()
+      .filter({ hasText: 'Leo Grant' })
+      .getByRole('button', { name: /^Add Shift for/ })
+      .click();
+    const add = page.getByRole('dialog', { name: 'Add a Shift' });
+    await chooseTimes(add, { start: '12:00', end: '18:00' });
+    await add.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(add).toBeHidden();
+    await expect(sheet()).toContainText('3 working');
+    await expect(working().filter({ hasText: 'Leo Grant' })).toContainText('12:00');
+    await expect(notWorking().filter({ hasText: 'Leo Grant' })).toHaveCount(0);
+    await expect(working().filter({ hasText: 'Leo Grant' }).getByRole('button', { name: /^Edit/ })).toBeFocused();
+    expect(await sheet().evaluate((element) => getComputedStyle(element).pointerEvents)).not.toBe('none');
+    await page.getByRole('button', { name: /^Next day/ }).click();
+    await page.getByRole('button', { name: /^Previous day/ }).click();
+    await expect(sheet()).toBeVisible();
+    await sheet().getByRole('button', { name: 'Close' }).click();
+    const leosShift = new RegExp(`^Edit Leo Grant's Shift on ${formatLocalDate(tuesday)}`);
+    await expect(grid().getByRole('button', { name: leosShift })).toBeVisible();
+    await expect(page.getByText('6h of 24h')).toBeVisible();
+  });
+
+  test('edits a Shift from the sheet', async () => {
+    await openTuesday();
+    await working()
+      .filter({ hasText: 'Dan Price' })
+      .getByRole('button', { name: /^Edit Dan Price/ })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await chooseTimes(edit, { start: '11:00', end: '17:00' });
+    await edit.getByRole('button', { name: 'Save changes' }).click();
+    await expect(edit).toBeHidden();
+    await expect(working().filter({ hasText: 'Dan Price' })).toContainText('11:00–17:00');
+  });
+
+  test('moves to the previous and next day inside the week', async () => {
+    await openTuesday();
+    await sheet()
+      .getByRole('button', { name: /^Next day/ })
+      .click();
+    const wednesday = page.getByRole('dialog', { name: formatLocalDate(addDays(week, WEDNESDAY)) });
+    await expect(wednesday).toBeVisible();
+    await expect(wednesday.getByRole('list', { name: 'Working', exact: true })).toContainText('Tom Okafor');
+    await wednesday.getByRole('button', { name: /^Previous day/ }).click();
+    await expect(sheet()).toBeVisible();
+    await sheet()
+      .getByRole('button', { name: /^Previous day/ })
+      .click();
+    const monday = page.getByRole('dialog', { name: formatLocalDate(week) });
+    await expect(monday.getByRole('button', { name: /^Previous day/ })).toHaveCount(0);
+  });
+
+  test('the phone Back button closes the sheet and stays on the Rota', async () => {
+    await openTuesday();
+    await page.goBack();
+    await expect(sheet()).toBeHidden();
+    await expect(grid()).toBeVisible();
+  });
+
+  test('the phone Back button closes Edit Shift first and leaves the sheet open', async () => {
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await page.getByRole('tab', { name: 'Rota' }).click();
+    await grid().getByRole('columnheader').nth(TUESDAY).getByRole('button').click();
+    await expect(sheet()).toBeVisible();
+    await waitForAnimations(sheet());
+    await working()
+      .filter({ hasText: 'Dan Price' })
+      .getByRole('button', { name: /^Edit Dan Price/ })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(edit).toBeVisible();
+    await page.goBack();
+    await expect(edit).toBeHidden();
+    await expect(sheet()).toBeVisible();
+    await page.goBack();
+    await expect(sheet()).toBeHidden();
+    await expect(grid()).toBeVisible();
+  });
+
+  test('opens and closes with a keyboard on a computer', async ({ browserName }, testInfo) => {
+    await page.setViewportSize(computer);
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    const heading = grid()
+      .getByRole('columnheader')
+      .nth(TUESDAY + 1)
+      .getByRole('button');
+    await heading.focus();
+    await page.keyboard.press('Enter');
+    await expect(sheet()).toBeVisible();
+    await expect(working()).toHaveCount(3);
+    const edit = sheet().getByRole('button', { name: /^Edit Dan Price/ });
+    await edit.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeHidden();
+    await expect(edit).toBeFocused();
+    await screenshotStep(page, { browserName, testInfo });
+    await page.keyboard.press('Escape');
+    await expect(sheet()).toBeHidden();
+    await expect(heading).toBeFocused();
+  });
+
+  test('puts focus on the Working heading after an edit moves a Shift to another day', async () => {
+    await page.setViewportSize(phone);
+    await openTuesday();
+    await working()
+      .filter({ hasText: 'Dan Price' })
+      .getByRole('button', { name: /^Edit Dan Price/ })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByLabel('Day').selectOption({ label: formatLocalDate(addDays(week, WEDNESDAY)) });
+    await edit.getByRole('button', { name: 'Save changes' }).click();
+    await expect(edit).toBeHidden();
+    await expect(working().filter({ hasText: 'Dan Price' })).toHaveCount(0);
+    await expect(sheet().getByRole('heading', { name: 'Working', exact: true })).toBeFocused();
+    expect(await sheet().evaluate((element) => getComputedStyle(element).pointerEvents)).not.toBe('none');
+    await sheet()
+      .getByRole('button', { name: /^Next day/ })
+      .click();
+    const wednesdaySheet = page.getByRole('dialog', { name: formatLocalDate(addDays(week, WEDNESDAY)) });
+    await expect(wednesdaySheet).toBeVisible();
+  });
+
+  test('says someone else changed the Shift when Edit Shift is closed with Escape before the refusal comes back', async () => {
+    const thursday = addDays(week, 3);
+    const shift = await addShift(
+      owner,
+      { id: venueId, timeZone },
+      {
+        staffMemberId: (await staffMemberNamed(owner, { venueId, name: 'Leo Grant' })).id,
+        date: thursday,
+        startTime: '12:00',
+        endTime: '16:00',
+      },
+    );
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await grid().getByRole('columnheader').nth(3).getByRole('button').click();
+    const thursdaySheet = page.getByRole('dialog', { name: formatLocalDate(thursday) });
+    await waitForAnimations(thursdaySheet);
+    await thursdaySheet.getByRole('button', { name: /^Edit Leo Grant/ }).click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByLabel('Notes (optional)').fill('Mine');
+    await changeShift(owner, { venueId, shift, changes: { notes: 'Theirs' } });
+    const slowSave = holdWhenArmed((method, pathname) => method === 'PATCH' && pathname.includes('/shifts/'));
+    await page.route(() => true, slowSave.route);
+    slowSave.arm();
+    await edit.getByRole('button', { name: 'Save changes' }).click();
+    await page.keyboard.press('Escape');
+    await expect(edit).toBeHidden();
+    const refetched = page.waitForResponse(
+      (response) => response.request().method() === 'GET' && /\/rotas\/[\d-]+$/.test(new URL(response.url()).pathname),
+    );
+    slowSave.release();
+    await refetched;
+    await expect(page.getByText('Someone else changed this Shift while you had it open.')).toBeVisible();
+    await expect(page.getByRole('alertdialog')).toBeHidden();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await deleteShift(owner, { venueId, shift });
+  });
+
+  test('counts a person with a split Shift once and shows both Shifts in their row', async () => {
+    await page.setViewportSize(phone);
+    const friday = addDays(week, 4);
+    const ellie = await staffMemberNamed(owner, { venueId, name: 'Ellie Ward' });
+    const venueRef = { id: venueId, timeZone };
+    await addShift(owner, venueRef, { staffMemberId: ellie.id, date: friday, startTime: '08:00', endTime: '12:00' });
+    await addShift(owner, venueRef, { staffMemberId: ellie.id, date: friday, startTime: '17:00', endTime: '21:00' });
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await grid().getByRole('columnheader').nth(4).getByRole('button').click();
+    const fridaySheet = page.getByRole('dialog', { name: formatLocalDate(friday) });
+    await waitForAnimations(fridaySheet);
+    await expect(fridaySheet).toContainText('1 working');
+    const row = fridaySheet.getByRole('list', { name: 'Working', exact: true }).getByRole('listitem');
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText('08:00–12:00');
+    await expect(row).toContainText('17:00–21:00');
+    await expect(row.getByRole('button', { name: /^Edit Ellie Ward/ })).toHaveCount(2);
+  });
+
+  test('says someone else changed the Shift when it leaves the day while Edit Shift is saving', async () => {
+    const publishedWeek = addDays(week, 7);
+    const thursday = addDays(publishedWeek, 3);
+    const friday = addDays(publishedWeek, 4);
+    const shift = await addShift(
+      owner,
+      { id: venueId, timeZone },
+      {
+        staffMemberId: (await staffMemberNamed(owner, { venueId, name: 'Kit Morgan' })).id,
+        date: thursday,
+        startTime: '12:00',
+        endTime: '16:00',
+      },
+    );
+    await publishWeek(owner, { venueId, weekStart: publishedWeek });
+    await page.goto(`/venues/${venueId}/rota/${publishedWeek}`);
+    await grid().getByRole('columnheader').nth(3).getByRole('button').click();
+    const thursdaySheet = page.getByRole('dialog', { name: formatLocalDate(thursday) });
+    await waitForAnimations(thursdaySheet);
+    await thursdaySheet.getByRole('button', { name: /^Edit Kit Morgan/ }).click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByLabel('Notes (optional)').fill('Mine');
+    await changeShift(owner, {
+      venueId,
+      shift,
+      changes: { startsAt: `${friday}T12:00:00.000Z`, endsAt: `${friday}T16:00:00.000Z` },
+    });
+    const slowSave = holdWhenArmed((method, pathname) => method === 'PATCH' && pathname.includes('/shifts/'));
+    await page.route(() => true, slowSave.route);
+    slowSave.arm();
+    await edit.getByRole('button', { name: 'Save changes' }).click();
+    await page.clock.install();
+    const setTabVisibility = (state: 'hidden' | 'visible') =>
+      page.evaluate((visibility) => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
+        document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+      }, state);
+    await page.clock.fastForward(5000);
+    await setTabVisibility('hidden');
+    await page.clock.fastForward(5000);
+    await setTabVisibility('visible');
+    await expect(edit).toBeHidden();
+    await expect(thursdaySheet.getByRole('button', { name: /^Edit Kit Morgan/ })).toHaveCount(0);
+    slowSave.release();
+    await expect(page.getByText('Someone else changed this Shift while you had it open.')).toBeVisible();
+    await expect(page.getByRole('alertdialog')).toBeHidden();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await deleteShift(owner, { venueId, shift });
+  });
+
+  test('puts focus on the Working heading after a delete takes the row away, with animations on', async () => {
+    await page.setViewportSize(phone);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const saturday = addDays(week, 5);
+    const leo = await staffMemberNamed(owner, { venueId, name: 'Leo Grant' });
+    await addShift(
+      owner,
+      { id: venueId, timeZone },
+      { staffMemberId: leo.id, date: saturday, startTime: '12:00', endTime: '16:00' },
+    );
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await grid().getByRole('columnheader').nth(5).getByRole('button').click();
+    const saturdaySheet = page.getByRole('dialog', { name: formatLocalDate(saturday) });
+    await waitForAnimations(saturdaySheet);
+    await saturdaySheet.getByRole('button', { name: /^Edit Leo Grant/ }).click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByRole('button', { name: 'Delete Shift' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(edit).toBeHidden();
+    await expect(saturdaySheet.getByRole('heading', { name: 'Working', exact: true })).toBeFocused();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
+  test('puts focus on the Working heading when Add is closed before the save lands', async () => {
+    await page.setViewportSize(phone);
+    const sunday = addDays(week, 6);
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await grid().getByRole('columnheader').nth(6).getByRole('button').click();
+    const sundaySheet = page.getByRole('dialog', { name: formatLocalDate(sunday) });
+    await waitForAnimations(sundaySheet);
+    const leosAdd = sundaySheet.getByRole('button', { name: /^Add Shift for Leo Grant/ });
+    await leosAdd.click();
+    const add = page.getByRole('dialog', { name: 'Add a Shift' });
+    await chooseTimes(add, { start: '12:00', end: '18:00' });
+    const slowSave = holdWhenArmed((method, pathname) => method === 'POST' && pathname.endsWith('/shifts'));
+    await page.route(() => true, slowSave.route);
+    slowSave.arm();
+    await add.getByRole('button', { name: 'Add Shift' }).click();
+    await page.keyboard.press('Escape');
+    await expect(add).toBeHidden();
+    await expect(leosAdd).toBeFocused();
+    slowSave.release();
+    await expect(leosAdd).toHaveCount(0);
+    await expect(sundaySheet.getByRole('heading', { name: 'Working', exact: true })).toBeFocused();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+
+  test('puts focus on the Working heading when Edit Shift is closed before the save moves the row away', async () => {
+    await page.setViewportSize(phone);
+    const monday = addDays(week, 7);
+    const leo = await staffMemberNamed(owner, { venueId, name: 'Leo Grant' });
+    const venueRef = { id: venueId, timeZone };
+    await addShift(owner, venueRef, { staffMemberId: leo.id, date: monday, startTime: '12:00', endTime: '16:00' });
+    await page.goto(`/venues/${venueId}/rota/${monday}`);
+    await grid().getByRole('columnheader').nth(MONDAY).getByRole('button').click();
+    const mondaySheet = page.getByRole('dialog', { name: formatLocalDate(monday) });
+    await waitForAnimations(mondaySheet);
+    const leosEdit = mondaySheet.getByRole('button', { name: /^Edit Leo Grant/ });
+    await leosEdit.click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByLabel('Day').selectOption({ label: formatLocalDate(addDays(monday, TUESDAY)) });
+    const slowSave = holdWhenArmed((method, pathname) => method === 'PATCH' && pathname.includes('/shifts/'));
+    await page.route(() => true, slowSave.route);
+    slowSave.arm();
+    await edit.getByRole('button', { name: 'Save changes' }).click();
+    await page.keyboard.press('Escape');
+    await expect(leosEdit).toBeFocused();
+    slowSave.release();
+    await expect(leosEdit).toHaveCount(0);
+    await expect(mondaySheet.getByRole('heading', { name: 'Working', exact: true })).toBeFocused();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+});
