@@ -34,7 +34,7 @@ for (const width of phoneWidths) {
         await phone.page.getByRole('button', { name: 'Delete Shift' }).click();
         const confirmation = phone.page.getByRole('alertdialog', { name: 'Delete this Shift?' });
         await expect(confirmation).toBeVisible();
-        await expect(confirmation.getByRole('button', { name: 'Keep it' })).toBeFocused();
+        await expect(confirmation.getByRole('button', { name: 'Cancel' })).toBeFocused();
         await phone.page.goBack();
       });
 

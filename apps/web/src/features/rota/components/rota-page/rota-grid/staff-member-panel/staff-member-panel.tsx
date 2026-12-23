@@ -8,7 +8,7 @@ import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries'
 import { Button } from '@/shadcn/components/ui/button';
 import { cn } from '@/shadcn/lib/utils';
 import { DialogClose, DialogFooter } from '@/shadcn/components/ui/dialog';
-import { RemoveFromRotaButton } from '../remove-from-rota-button/remove-from-rota-button';
+import { PanelRemoveFromRotaButton } from './panel-remove-from-rota-button/panel-remove-from-rota-button';
 import { useFocusAfterRemoval } from './use-focus-after-removal/use-focus-after-removal';
 import { DaysWorkedSections } from './days-worked-sections/days-worked-sections';
 import { PanelSummary } from './panel-summary/panel-summary';
@@ -74,13 +74,13 @@ export function StaffMemberPanel({
         <WeekShifts rotaRef={rotaRef} staffMemberId={staffMember.id} onAddAnother={onAddAnother} />
         {canRemove && (
           <div className="flex">
-            <RemoveFromRotaButton
+            <PanelRemoveFromRotaButton
               rotaRef={rotaRef}
               staffMember={staffMember}
-              layout="phone"
               beforeRemoving={() => {
-                rememberWhereFocusGoes();
+                const next = rememberWhereFocusGoes();
                 setOpen(false);
+                return next;
               }}
             />
           </div>

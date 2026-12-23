@@ -151,26 +151,22 @@ export function useSetStaffMemberNote({ venueId, staffMemberId }: StaffMemberRef
 }
 
 interface UseArchiveStaffMemberOptions {
-  onSuccess: () => void;
+  onSuccess: (() => void) | undefined;
 }
 
 export function useArchiveStaffMember(
   { venueId, staffMemberId }: StaffMemberRef,
   { onSuccess }: UseArchiveStaffMemberOptions,
 ) {
-  const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => apiPost(`${staffMemberPath({ venueId, staffMemberId })}/archive`, undefined, z.undefined()),
     onSuccess: () => {
-      onSuccess();
+      onSuccess?.();
       updateStaffMembers(queryClient, venueId, (current) =>
         current.filter((existing) => existing.id !== staffMemberId),
       );
       forgetRotas(queryClient, venueId);
-    },
-    onError: (error) => {
-      toastApiError(t, error);
     },
   });
 }
