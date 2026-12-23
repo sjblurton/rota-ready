@@ -88,7 +88,14 @@ test.describe.serial('Shift Needs on the usual week', () => {
     );
   });
 
+  test('closes with ✕ on a computer, adding nothing', async () => {
+    await dialog().getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(dialog()).toHaveCount(0);
+    await expect(shiftNeedsOf('Friday')).toHaveCount(0);
+  });
+
   test('asks for a start time and a whole number of people', async () => {
+    await page.getByRole('button', { name: 'Add a Shift Need on Friday' }).click();
     await dialog().getByLabel('How many people').fill('0');
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toContainText('This field is required.');
@@ -125,8 +132,9 @@ test.describe.serial('Shift Needs on the usual week', () => {
     await expect(shiftNeedsOf('Friday').first()).toHaveText('Bar staff18:00–close×3');
   });
 
-  test('removes the Glass collector Shift Need', async () => {
+  test('removes the Glass collector Shift Need', async ({ browserName }, testInfo) => {
     await page.getByRole('button', { name: 'Edit Shift Need: Glass collector, 20:00–01:00, 1 person' }).click();
+    await screenshotCloseUp(dialog(), { name: 'edit-shift-need', browserName, testInfo });
     await dialog().getByRole('button', { name: 'Remove' }).click();
     await expect(dialog()).toHaveCount(0);
     await expect(shiftNeedsOf('Friday')).toHaveText(['Bar staff18:00–close×3']);

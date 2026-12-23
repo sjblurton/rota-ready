@@ -1,6 +1,6 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
-import { openPageIn, pickDate, screenshotStep } from './journey-page';
+import { openPageIn, pickDate, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
   addStaffMember,
@@ -263,7 +263,9 @@ test.describe.serial('The phone Staff page', () => {
   });
 
   for (const screen of screens) {
-    test(`fills ${screen.name} (${screen.width} x ${screen.height}) with the person, each form and Staff Link`, async () => {
+    test(`fills ${screen.name} (${screen.width} x ${screen.height}) with the person, each form and Staff Link`, async ({
+      browserName,
+    }, testInfo) => {
       await page.setViewportSize({ width: screen.width, height: screen.height });
       await expect(list()).toBeVisible();
       await list()
@@ -283,6 +285,10 @@ test.describe.serial('The phone Staff page', () => {
       await ana.getByRole('button', { name: 'Staff Link' }).click();
       const staffLink = page.getByRole('dialog', { name: /Staff Link/ });
       await expectFillsTheScreen(staffLink);
+      const regenerate = await staffLink.getByRole('button', { name: 'Regenerate' }).boundingBox();
+      const copy = await staffLink.getByRole('button', { name: 'Copy link' }).boundingBox();
+      expect(regenerate?.y).toBe(copy?.y);
+      await screenshotCloseUp(staffLink, { name: `staff-link-${screen.width}`, browserName, testInfo });
       await page.goBack();
       await expect(staffLink).toBeHidden();
       await expect(ana).toBeVisible();

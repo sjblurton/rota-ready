@@ -1,7 +1,8 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { networkInterfaces } from 'node:os';
 import { isLocalUrl } from '../../apps/api/src/dev-seed/local-only.ts';
+import { run } from './phone-test-run.mjs';
 
 const VIRTUAL_INTERFACE = /^(docker|br-|veth|virbr|tun|tap|wg|tailscale)/;
 const PRIVATE_ADDRESS = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/;
@@ -58,8 +59,19 @@ export function wifiAddress({ env, interfaces = networkInterfaces() }) {
 
 const PROXY_FILE = '.github/scripts/phone-test-proxy.mjs';
 
-export function proxyScript({ repoRoot, worktreeDirectory, mainContents }) {
-  const copyFile = path.join(worktreeDirectory, PROXY_FILE);
-  const isChangedInCopy = existsSync(copyFile) && readFileSync(copyFile, 'utf8') !== mainContents;
+function isChangedByPr({ worktreeDirectory, env }) {
+  const changed = run({
+    description: 'Checking whether the PR changes the proxy',
+    command: 'git',
+    args: ['diff', '--name-only', 'origin/main...HEAD', '--', PROXY_FILE],
+    cwd: worktreeDirectory,
+    env,
+  });
+  return changed.trim() !== '';
+}
+
+export function proxyScript({ repoRoot, worktreeDirectory, env }) {
+  const isChangedInCopy =
+    existsSync(path.join(worktreeDirectory, PROXY_FILE)) && isChangedByPr({ worktreeDirectory, env });
   return path.join(isChangedInCopy ? worktreeDirectory : repoRoot, PROXY_FILE);
 }

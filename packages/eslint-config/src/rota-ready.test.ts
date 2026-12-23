@@ -80,6 +80,7 @@ describe('the code-style rules rotaReady turns on', () => {
         'code-style/no-native-date-input',
         'code-style/one-component-per-file',
         'code-style/private-children',
+        'code-style/state-updater-function',
       ],
     ],
     [
@@ -92,6 +93,7 @@ describe('the code-style rules rotaReady turns on', () => {
         'code-style/no-native-date-input',
         'code-style/one-component-per-file',
         'code-style/private-children',
+        'code-style/state-updater-function',
       ],
     ],
     [
@@ -102,17 +104,23 @@ describe('the code-style rules rotaReady turns on', () => {
         'code-style/item-folders',
         'code-style/no-native-date-input',
         'code-style/private-children',
+        'code-style/state-updater-function',
       ],
     ],
     [
       'a feature .ts file',
       'apps/web/src/features/special-days/components/note-dialog/use-open.ts',
-      ['code-style/item-folders', 'code-style/private-children'],
+      ['code-style/item-folders', 'code-style/private-children', 'code-style/state-updater-function'],
     ],
     [
       'a route',
       'apps/web/src/routes/special-days.tsx',
-      ['code-style/icon-button-has-name', 'code-style/no-native-date-input', 'code-style/private-children'],
+      [
+        'code-style/icon-button-has-name',
+        'code-style/no-native-date-input',
+        'code-style/private-children',
+        'code-style/state-updater-function',
+      ],
     ],
     ['a journey file', 'apps/web/e2e/journey-page.ts', ['code-style/private-children']],
     [

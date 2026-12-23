@@ -1,6 +1,7 @@
 import http from 'node:http';
+import { runInNewContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createProxy } from './phone-test-proxy.mjs';
+import { createProxy, prServed } from './phone-test-proxy.mjs';
 
 function listen(server) {
   return new Promise((resolve) => {
@@ -224,6 +225,117 @@ describe('the phone test proxy', () => {
 
     it('closes the request to the web app', async () => {
       await expect(upstreamClosing).resolves.toBeUndefined();
+    });
+  });
+
+  describe('when the proxy knows which PR it serves', () => {
+    const page = '<!doctype html><html><head><title>Rota Ready</title></head><body><div id="root"></div></body></html>';
+    let badged;
+    let badgedOrigin;
+
+    beforeEach(async () => {
+      web.removeAllListeners('request');
+      web.on('request', (request, reply) => {
+        if (request.url === '/main.js') {
+          reply.writeHead(200, { 'content-type': 'text/javascript' });
+          reply.end('render("</body>")');
+          return;
+        }
+        reply.writeHead(200, { 'content-type': 'text/html' });
+        reply.write(page.slice(0, 20));
+        reply.end(page.slice(20));
+      });
+      badged = createProxy({ webOrigin, authOrigin: webOrigin, pr: '879' });
+      badgedOrigin = await listen(badged);
+    });
+
+    afterEach(async () => {
+      await close(badged);
+    });
+
+    describe('and a page is loaded', () => {
+      let response;
+      let html;
+
+      beforeEach(async () => {
+        response = await fetch(`${badgedOrigin}/rota`, { headers: { accept: 'text/html' } });
+        html = await response.text();
+      });
+
+      it('shows a badge with the PR number', () => {
+        expect(html).toMatch(/<div style="[^"]*position:fixed[^"]*">PR #879<\/div>/);
+      });
+
+      it('lets taps through the badge', () => {
+        expect(html).toMatch(/<div style="[^"]*pointer-events:none[^"]*">PR #879<\/div>/);
+      });
+
+      it('sends the length of the page it changed, so nothing is cut off', () => {
+        expect(Number(response.headers.get('content-length'))).toBe(Buffer.byteLength(html));
+      });
+
+      describe('and the app then sets its own title', () => {
+        let document;
+        let appSetsTitle;
+
+        beforeEach(() => {
+          document = { title: 'Rota Ready', head: {} };
+          class MutationObserver {
+            constructor(changed) {
+              appSetsTitle = (title) => {
+                document.title = title;
+                changed();
+              };
+            }
+
+            observe() {}
+          }
+          runInNewContext(/<script>(.*)<\/script>/s.exec(html)[1], { document, MutationObserver });
+        });
+
+        it('starts the title with the PR number', () => {
+          expect(document.title).toBe('PR #879 · Rota Ready');
+        });
+
+        it('starts the new title with it too', () => {
+          appSetsTitle('Rota');
+          expect(document.title).toBe('PR #879 · Rota');
+        });
+
+        it('adds it only once', () => {
+          appSetsTitle(document.title);
+          expect(document.title).toBe('PR #879 · Rota Ready');
+        });
+      });
+    });
+
+    describe('and a script is requested', () => {
+      it('leaves it as it is', async () => {
+        const response = await fetch(`${badgedOrigin}/main.js`);
+        expect(await response.text()).toBe('render("</body>")');
+      });
+    });
+  });
+});
+
+describe('prServed', () => {
+  describe('when the start command passes the PR number', () => {
+    it('uses it', () => {
+      expect(prServed({ env: { PROXY_PR: '879' }, scriptDirectory: '/home/me/rota-ready/.github/scripts' })).toBe(
+        '879',
+      );
+    });
+  });
+
+  describe('when an older start command runs the proxy from the PR copy', () => {
+    it('reads the PR number from the name of the copy', () => {
+      expect(prServed({ env: {}, scriptDirectory: '/home/me/rota-ready-phone-940/.github/scripts' })).toBe('940');
+    });
+  });
+
+  describe('when neither names a PR', () => {
+    it('has none', () => {
+      expect(prServed({ env: {}, scriptDirectory: '/home/me/rota-ready/.github/scripts' })).toBeUndefined();
     });
   });
 });

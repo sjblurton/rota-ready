@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogFooter } from '@/shadcn/components/ui/dialog';
 import { CancelButton } from '../../../cancel-button/cancel-button';
 
@@ -7,7 +8,9 @@ export function NoRolesInDepartment() {
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-sm">{t('shiftNeeds.form.noRoles')}</p>
+      <DialogBody>
+        <p className="text-sm">{t('shiftNeeds.form.noRoles')}</p>
+      </DialogBody>
       <DialogFooter>
         <CancelButton />
       </DialogFooter>
