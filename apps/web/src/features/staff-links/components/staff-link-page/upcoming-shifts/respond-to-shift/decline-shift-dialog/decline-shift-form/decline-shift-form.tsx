@@ -4,6 +4,7 @@ import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
+import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogClose, DialogFooter } from '@/shadcn/components/ui/dialog';
@@ -33,18 +34,20 @@ export function DeclineShiftForm({ token, shift, onDone }: DeclineShiftFormProps
 
   return (
     <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
-      <FieldGroup>
-        <Field data-invalid={!!errors.declineReason}>
-          <FieldLabel htmlFor={`${id}-reason`}>{t('staffLink.page.declineReason')}</FieldLabel>
-          <Input
-            id={`${id}-reason`}
-            aria-invalid={!!errors.declineReason}
-            aria-describedby={`${id}-reason-error`}
-            {...form.register('declineReason')}
-          />
-          <FieldError id={`${id}-reason-error`} errors={[errors.declineReason]} />
-        </Field>
-      </FieldGroup>
+      <DialogBody>
+        <FieldGroup>
+          <Field data-invalid={!!errors.declineReason}>
+            <FieldLabel htmlFor={`${id}-reason`}>{t('staffLink.page.declineReason')}</FieldLabel>
+            <Input
+              id={`${id}-reason`}
+              aria-invalid={!!errors.declineReason}
+              aria-describedby={`${id}-reason-error`}
+              {...form.register('declineReason')}
+            />
+            <FieldError id={`${id}-reason-error`} errors={[errors.declineReason]} />
+          </Field>
+        </FieldGroup>
+      </DialogBody>
       <DialogFooter>
         <DialogClose asChild>
           <Button type="button" variant="outline">

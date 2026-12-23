@@ -12,6 +12,7 @@ import { noRoutesInModules } from './rules/no-routes-in-modules.ts';
 import { noTryInServices } from './rules/no-try-in-services.ts';
 import { oneComponentPerFile } from './rules/one-component-per-file.ts';
 import { privateChildren } from './rules/private-children.ts';
+import { stateUpdaterFunction } from './rules/state-updater-function.ts';
 import { sharedSourceLayout } from './rules/shared-source-layout.ts';
 import { testPlacement } from './rules/test-placement.ts';
 
@@ -33,6 +34,7 @@ export function codeStylePlugin(root: string): ESLint.Plugin {
       'no-direct-route': noDirectRoute,
       'no-hooks-in-tsx': noHooksInTsx,
       'no-try-in-services': noTryInServices,
+      'state-updater-function': stateUpdaterFunction,
     },
   };
 }

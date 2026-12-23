@@ -7,6 +7,7 @@ import {
   screenshotStep,
   phoneOptions,
   pickTime,
+  screenshotCloseUp,
 } from './journey-page';
 import {
   addRole,
@@ -140,6 +141,10 @@ test.describe.serial('Staff Link responses', () => {
     await staffLinkPage.getByRole('button', { name: `Decline your Shift on ${formatLocalDate(wednesday)}` }).click();
     const dialog = staffLinkPage.getByRole('dialog');
     await expect(dialog).toContainText(`Decline your Shift on ${formatLocalDate(wednesday)}?`);
+    await screenshotCloseUp(dialog, { name: 'decline-shift', browserName, testInfo });
+    const cancel = await dialog.getByRole('button', { name: 'Cancel' }).boundingBox();
+    const decline = await dialog.getByRole('button', { name: 'Decline Shift' }).boundingBox();
+    expect(cancel?.y).toBe(decline?.y);
     await dialog.getByLabel('Reason (optional)').fill('Dentist appointment');
     await dialog.getByRole('button', { name: 'Decline Shift' }).click();
     await expect(dialog).toBeHidden();

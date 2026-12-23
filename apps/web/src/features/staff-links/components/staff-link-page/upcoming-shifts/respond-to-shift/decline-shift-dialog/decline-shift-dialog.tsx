@@ -2,7 +2,9 @@ import type { StaffLinkShift } from '@rota-ready/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import { FormDialog } from '@/components/form-dialog/form-dialog';
+import { Dialog } from '@/components/dialog/dialog';
+import { DialogContent } from '@/components/dialog-content/dialog-content';
+import { DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { DeclineShiftForm } from './decline-shift-form/decline-shift-form';
 
 interface DeclineShiftDialogProps {
@@ -17,18 +19,21 @@ export function DeclineShiftDialog({ token, shift, day, times }: DeclineShiftDia
   const [open, setOpen] = useState(false);
 
   return (
-    <FormDialog
-      open={open}
-      onOpenChange={setOpen}
-      trigger={
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
         <Button variant="outline" size="sm" aria-label={t('staffLink.page.declineLabel', { day })}>
           {t('staffLink.page.decline')}
         </Button>
-      }
-      title={t('staffLink.page.declineTitle', { day })}
-      description={t('staffLink.page.declineDescription', { times })}
-    >
-      <DeclineShiftForm token={token} shift={shift} onDone={() => setOpen(false)} />
-    </FormDialog>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t('staffLink.page.declineTitle', { day })}</DialogTitle>
+          <DialogDescription className="break-words">
+            {t('staffLink.page.declineDescription', { times })}
+          </DialogDescription>
+        </DialogHeader>
+        <DeclineShiftForm token={token} shift={shift} onDone={() => setOpen(false)} />
+      </DialogContent>
+    </Dialog>
   );
 }

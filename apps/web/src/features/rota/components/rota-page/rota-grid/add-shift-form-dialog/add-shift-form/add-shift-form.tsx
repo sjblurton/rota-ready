@@ -1,6 +1,7 @@
 import type { StaffMember } from '@rota-ready/shared';
 import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogClose, DialogFooter } from '@/shadcn/components/ui/dialog';
@@ -29,14 +30,16 @@ export function AddShiftForm({ rotaRef, staffMember, day, onDone, showUnavailabl
   return (
     <FormProvider {...form}>
       <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
-        <FieldGroup>
-          <ShiftFields
-            rotaRef={rotaRef}
-            closeOfShiftDepartment={closeOfShiftDepartment}
-            showUnavailableDay={showUnavailable}
-          />
-          <FieldError errors={[form.formState.errors.root]} />
-        </FieldGroup>
+        <DialogBody>
+          <FieldGroup>
+            <ShiftFields
+              rotaRef={rotaRef}
+              closeOfShiftDepartment={closeOfShiftDepartment}
+              showUnavailableDay={showUnavailable}
+            />
+            <FieldError errors={[form.formState.errors.root]} />
+          </FieldGroup>
+        </DialogBody>
         <DialogFooter>
           <DialogClose asChild>
             <Button type="button" variant="outline">

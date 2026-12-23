@@ -161,9 +161,12 @@ test.describe.serial('A Rota for each Department', () => {
     ).toContainText('16h');
   });
 
-  test('refuses a New Role from the Shift dialog with the name of an existing one, and adds nothing', async () => {
+  test('refuses a New Role from the Shift dialog with the name of an existing one, and adds nothing', async ({
+    browserName,
+  }, testInfo) => {
     await openSamsDay(addDays(nextWeek, 3));
     await expect(addShiftDialog()).toBeVisible();
+    await screenshotCloseUp(addShiftDialog(), { name: 'add-shift', browserName, testInfo });
     await addShiftDialog().getByLabel('Role', { exact: true }).selectOption({ label: 'New Role…' });
     await expect(newRoleDialog()).toContainText('Sam Jones will work it, and this Shift will use it.');
     await newRoleDialog().getByLabel('Name').fill('bartender');
@@ -171,6 +174,7 @@ test.describe.serial('A Rota for each Department', () => {
     await expect(newRoleDialog().getByLabel('Name')).toHaveAccessibleDescription(
       'This Venue already has a Role with that name.',
     );
+    await screenshotCloseUp(newRoleDialog(), { name: 'new-role', browserName, testInfo });
     await newRoleDialog().getByRole('button', { name: 'Cancel' }).click();
     await expect(newRoleDialog()).toHaveCount(0);
     const role = addShiftDialog().getByLabel('Role', { exact: true });

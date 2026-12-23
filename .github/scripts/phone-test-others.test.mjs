@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -109,44 +110,76 @@ describe('runningOtherPr', () => {
 });
 
 describe('proxyScript', () => {
+  let base;
   let mainCheckout;
   let copy;
   const file = '.github/scripts/phone-test-proxy.mjs';
+  const env = {
+    PATH: process.env.PATH,
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_AUTHOR_NAME: 'test',
+    GIT_AUTHOR_EMAIL: 'test@example.com',
+    GIT_COMMITTER_NAME: 'test',
+    GIT_COMMITTER_EMAIL: 'test@example.com',
+  };
+
+  function git(...arguments_) {
+    execFileSync('git', arguments_, { cwd: copy, env, stdio: 'ignore' });
+  }
+
+  function commit({ name, contents }) {
+    writeFileSync(path.join(copy, name), contents);
+    git('add', '--all');
+    git('commit', '--message', name);
+  }
+
+  function chosen() {
+    return proxyScript({ repoRoot: mainCheckout, worktreeDirectory: copy, env });
+  }
 
   beforeEach(() => {
-    const base = mkdtempSync(path.join(tmpdir(), 'phone-test-proxy-path-'));
+    base = mkdtempSync(path.join(tmpdir(), 'phone-test-proxy-path-'));
     mainCheckout = path.join(base, 'main');
     copy = path.join(base, 'copy');
     mkdirSync(path.join(copy, '.github/scripts'), { recursive: true });
+    git('init', '--initial-branch=pr');
+    commit({ name: file, contents: 'old' });
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
   });
 
   afterEach(() => {
-    rmSync(path.dirname(mainCheckout), { recursive: true, force: true });
+    rmSync(base, { recursive: true, force: true });
   });
 
   describe('when the PR changes the proxy', () => {
     it('uses the PR copy', () => {
-      writeFileSync(path.join(copy, file), 'new');
-      expect(proxyScript({ repoRoot: mainCheckout, worktreeDirectory: copy, mainContents: 'old' })).toBe(
-        path.join(copy, file),
-      );
+      commit({ name: file, contents: 'new' });
+      expect(chosen()).toBe(path.join(copy, file));
     });
   });
 
-  describe('when the PR leaves the proxy as it is on main', () => {
+  describe('when the PR leaves the proxy alone', () => {
     it('uses main', () => {
-      writeFileSync(path.join(copy, file), 'same');
-      expect(proxyScript({ repoRoot: mainCheckout, worktreeDirectory: copy, mainContents: 'same' })).toBe(
-        path.join(mainCheckout, file),
-      );
+      commit({ name: 'app.txt', contents: 'a change' });
+      expect(chosen()).toBe(path.join(mainCheckout, file));
+    });
+  });
+
+  describe('when main has changed the proxy since the PR branched', () => {
+    it('uses main, so the PR gets the current one', () => {
+      git('checkout', '-b', 'main');
+      commit({ name: file, contents: 'newer' });
+      git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+      git('checkout', 'pr');
+      commit({ name: 'app.txt', contents: 'a change' });
+      expect(chosen()).toBe(path.join(mainCheckout, file));
     });
   });
 
   describe('when the PR copy has no proxy', () => {
     it('uses main', () => {
-      expect(proxyScript({ repoRoot: mainCheckout, worktreeDirectory: copy, mainContents: 'old' })).toBe(
-        path.join(mainCheckout, file),
-      );
+      rmSync(path.join(copy, file));
+      expect(chosen()).toBe(path.join(mainCheckout, file));
     });
   });
 });
