@@ -1,4 +1,4 @@
-import type { Shift, StaffMember } from '@rota-ready/shared';
+import type { StaffMember } from '@rota-ready/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog } from '@/components/dialog/dialog';
@@ -22,17 +22,9 @@ interface StaffMemberPanelProps {
   isRemoved: boolean;
   canRemove: boolean;
   details?: ReactNode;
-  onAddAnother: (saved: Shift) => void;
 }
 
-export function StaffMemberPanel({
-  rotaRef,
-  staffMember,
-  isRemoved,
-  canRemove,
-  details,
-  onAddAnother,
-}: StaffMemberPanelProps) {
+export function StaffMemberPanel({ rotaRef, staffMember, isRemoved, canRemove, details }: StaffMemberPanelProps) {
   const { t } = useTranslation();
   const { isPhone, open, setOpen, triggerRef, moveFocusAfterClosing, closeBeforeRemoving } = useStaffMemberPanel({
     rotaRef,
@@ -57,7 +49,6 @@ export function StaffMemberPanel({
               rotaRef={rotaRef}
               staffMember={staffMember}
               canRemove={canRemove}
-              onAddAnother={onAddAnother}
               beforeRemoving={closeBeforeRemoving}
             />
             <DaysWorkedSections
@@ -88,7 +79,6 @@ export function StaffMemberPanel({
             rotaRef={rotaRef}
             staffMember={staffMember}
             canRemove={canRemove}
-            onAddAnother={onAddAnother}
             beforeRemoving={closeBeforeRemoving}
           />
         </PanelBody>

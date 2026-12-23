@@ -69,7 +69,6 @@ export function ComputerRotaGrid({ rotaRef, today }: ComputerRotaGridProps) {
                       staffMember={staffMember}
                       isRemoved={removedFromRota.has(staffMember.id)}
                       canRemove={canRemoveFromRota(staffMember, { removedFromRota, weekEnded, shifts })}
-                      onAddAnother={addAnotherAfter}
                     />
                   </span>
                   <span className="text-xs text-muted-foreground">{staffMember.usualRole.name}</span>

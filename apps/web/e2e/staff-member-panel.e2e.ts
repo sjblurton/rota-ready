@@ -141,6 +141,7 @@ test.describe.serial('The Staff Member panel beside the Rota on a computer', () 
     const sheet = sheetOf('Ana Ash');
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });
     const add = page.getByRole('dialog', { name: 'Add a Shift' });
+    const laterShift = sheet.getByRole('button', { name: /Ana Ash's Shift on .*18:00–22:00/ });
     await sheet.getByRole('button', { name: /Ana Ash's Shift on .*09:00–17:00/ }).click();
     await pickTime(edit, 'End', '13:00');
     await edit.getByRole('button', { name: 'Add another Shift' }).click();
@@ -149,10 +150,19 @@ test.describe.serial('The Staff Member panel beside the Rota on a computer', () 
     await add.getByRole('button', { name: 'Add Shift' }).click();
     await expect(add).toBeHidden();
     await expect(sheet.getByRole('button', { name: /Ana Ash's Shift on .*09:00–13:00/ })).toBeVisible();
-    await expect(sheet.getByRole('button', { name: /Ana Ash's Shift on .*18:00–22:00/ })).toBeVisible();
+    await expect(laterShift).toBeVisible();
     await screenshotCloseUp(sheet, { name: 'two-shifts', browserName, testInfo });
-    await expect(
-      page.getByRole('table', { name: 'Rota' }).getByRole('button', { name: /Ana Ash's Shift on .*09:00–13:00/ }),
-    ).toBeFocused();
+    await expect(sheet.getByRole('button', { name: /Ana Ash's Shift on .*09:00–13:00/ })).toBeFocused();
+  });
+
+  test('returns focus to the edited Shift in the sheet when Add a Shift is closed', async () => {
+    const laterShift = sheetOf('Ana Ash').getByRole('button', { name: /Ana Ash's Shift on .*18:00–22:00/ });
+    const add = page.getByRole('dialog', { name: 'Add a Shift' });
+    await laterShift.click();
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Add another Shift' }).click();
+    await expect(add).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(add).toBeHidden();
+    await expect(laterShift).toBeFocused();
   });
 });
