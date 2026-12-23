@@ -539,7 +539,7 @@ CODING_STANDARDS.md    The judgement calls a reviewer checks in every diff
 - [ADR-0008](docs/adr/0008-feature-folders-for-apps-web.md): `apps/web` groups code into feature folders named after glossary terms.
 - [ADR-0009](docs/adr/0009-where-errors-show.md): errors show where the user can fix them, and never reveal which accounts exist.
 - [ADR-0010](docs/adr/0010-api-feature-folders-with-layers.md): `apps/api` code is split into router, controller, service and data layers, with lint enforcing the imports between them.
-- [ADR-0011](docs/adr/0011-no-code-comments.md): code carries no comments. Names, structure and tests carry the meaning, and lint enforces the rule.
+- [ADR-0027](docs/adr/0027-comments-are-a-last-resort-that-review-challenges.md): comments are a last resort. Names, structure and tests carry the meaning, and review challenges each comment.
 - [ADR-0012](docs/adr/0012-ask-about-this-week-streams-over-sse-from-an-injected-model.md): Ask about this week, now removed, streamed its answer as server-sent events over a POST, from a model passed into `createApp`. Draft with AI keeps those parts.
 - [ADR-0013](docs/adr/0013-departments-split-a-venue-into-rotas.md): a Venue is split into Departments, each with its own Rota, and every Venue has at least one.
 - [ADR-0014](docs/adr/0014-colour-palette-a-with-aa-contrast-checked-by-machines.md): six state colours from palette A, never used alone, with every pair checked for WCAG AA contrast.
