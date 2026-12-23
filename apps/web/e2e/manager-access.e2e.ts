@@ -164,12 +164,17 @@ test.describe.serial("The Owner changes and removes a Manager's access on the Se
       .getByRole('list', { name: 'Settings' })
       .getByRole('button', { name: /^Managers/ })
       .click();
-    await expect(managerRow().getByLabel('Bar')).toBeVisible();
+    await page.getByRole('button', { name: manager.email }).click();
+    await expect(page.getByRole('dialog', { name: manager.email }).getByLabel('Bar')).toBeVisible();
     const scrollsSideways = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );
     expect(scrollsSideways).toBe(false);
-    await screenshotCloseUp(managersCard(), { name: 'managers-card-phone', browserName, testInfo });
+    await screenshotCloseUp(page.getByRole('dialog', { name: manager.email }), {
+      name: 'manager-page-phone',
+      browserName,
+      testInfo,
+    });
     await page.setViewportSize({ width: 1280, height: 720 });
   });
 

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { PageHelpLink } from '@/features/help/components/page-help-link/page-help-link';
 import { DepartmentsPhoneList } from '@/features/departments/components/departments-phone-list/departments-phone-list';
-import { ManagersCard } from '@/features/managers/components/managers-card/managers-card';
+import { ManagersPhoneList } from '@/features/managers/components/managers-phone-list/managers-phone-list';
 import { UsualWeekCard } from '@/features/opening-hours/components/usual-week-card/usual-week-card';
 import { SpecialDaysCard } from '@/features/special-days/components/special-days-card/special-days-card';
 import { RolesCard } from '@/features/staff-members/components/roles-card/roles-card';
@@ -33,11 +33,7 @@ export function SettingsMenu({ venueId }: { venueId: string }) {
           )}
         </SettingsMenuLine>
         <SettingsMenuLine heading={t('managers.card.title')} summary={summaries.managers}>
-          {() => (
-            <SettingsCardBody>
-              <ManagersCard venueId={venueId} />
-            </SettingsCardBody>
-          )}
+          {() => <ManagersPhoneList venueId={venueId} />}
         </SettingsMenuLine>
         <SettingsMenuLine heading={t('settings.onPhone.openingHours')} summary={summaries.openingHours}>
           {() => (

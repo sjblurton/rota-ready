@@ -70,8 +70,12 @@ export function useSetManagerAccess({ venueId, managerId, departmentId }: Manage
   });
 }
 
-export function useRemoveManager({ venueId, managerId }: ManagerRef, { onSuccess }: { onSuccess: () => void }) {
-  const { t } = useTranslation();
+type UseRemoveManagerArguments = { onSuccess: () => void; onFailed?: (error: Error) => void };
+
+export function useRemoveManager(
+  { venueId, managerId }: ManagerRef,
+  { onSuccess, onFailed }: UseRemoveManagerArguments,
+) {
   const settle = useSettle(venueId);
   return useMutation({
     mutationFn: () => apiDelete(managerPath({ venueId, managerId }), z.undefined()),
@@ -80,7 +84,7 @@ export function useRemoveManager({ venueId, managerId }: ManagerRef, { onSuccess
       if (hasErrorCode(error, apiErrorCode.not_found)) {
         onSuccess();
       } else {
-        toastApiError(t, error);
+        onFailed?.(error);
       }
     },
     onSettled: (_removed, error) =>

@@ -61,6 +61,12 @@ test.describe.serial('The How does this work? links', () => {
     };
   }
 
+  async function waitForLayout(screen: 'desktop' | 'phone') {
+    await page.getByRole('tab', { name: 'Settings', exact: true }).click();
+    const phoneMenu = page.getByRole('list', { name: 'Settings' });
+    await expect(phoneMenu).toHaveCount(screen === 'phone' ? 1 : 0);
+  }
+
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
@@ -123,6 +129,7 @@ test.describe.serial('The How does this work? links', () => {
       browserName,
     }, testInfo) => {
       await page.setViewportSize(viewport);
+      await waitForLayout(screen);
       const places = [];
       for (const [tab, task] of [
         ['Settings', 'Set up your Venue'],
