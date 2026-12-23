@@ -1,25 +1,24 @@
 import { createContext, type ReactNode } from 'react';
 import { useCloseOnBack } from '@/lib/close-on-back/close-on-back';
 import { Sheet } from '@/shadcn/components/ui/sheet';
-import { useOneSideSheet } from './use-one-side-sheet';
 
-export const SideSheetReplacedContext = createContext<() => boolean>(() => false);
+export const SideSheetIdContext = createContext('');
 
 interface SideSheetProps {
+  sheetId: string;
   open: boolean;
   onOpenChange: (isOpen: boolean) => void;
   children: ReactNode;
 }
 
-export function SideSheet({ open, onOpenChange, children }: SideSheetProps) {
-  const { changeOpen, wasReplaced } = useOneSideSheet(onOpenChange);
+export function SideSheet({ sheetId, open, onOpenChange, children }: SideSheetProps) {
   useCloseOnBack({ open });
 
   return (
-    <SideSheetReplacedContext value={wasReplaced}>
-      <Sheet modal={false} open={open} onOpenChange={changeOpen}>
+    <SideSheetIdContext value={sheetId}>
+      <Sheet modal={false} open={open} onOpenChange={onOpenChange}>
         {children}
       </Sheet>
-    </SideSheetReplacedContext>
+    </SideSheetIdContext>
   );
 }
