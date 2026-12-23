@@ -2,6 +2,7 @@ import type { SpecialDay } from '@rota-ready/shared';
 import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
+import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogFooter } from '@/shadcn/components/ui/dialog';
 import { CancelButton } from '@/features/special-days/components/cancel-button/cancel-button';
 import { DateField } from '@/features/special-days/components/date-field/date-field';
@@ -27,22 +28,18 @@ export function EditSpecialDayForm({ venueId, specialDay, onDone }: EditSpecialD
   return (
     <FormProvider {...form}>
       <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(save)(event)}>
-        {specialDay.repeatsEveryYear && <ChangeScopeField scope={scope} onChange={chooseScope} />}
-        <div className="grid gap-4 sm:grid-cols-2">
-          {oneYearOnly ? <YearField specialDay={specialDay} /> : <DateField />}
-          <NoteField />
-        </div>
-        <SpecialDayHoursFields venueId={venueId} departments={departments} />
-        {!oneYearOnly && <RepeatEveryYearField bankHoliday={bankHoliday} />}
+        <DialogBody className="gap-6">
+          {specialDay.repeatsEveryYear && <ChangeScopeField scope={scope} onChange={chooseScope} />}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {oneYearOnly ? <YearField specialDay={specialDay} /> : <DateField />}
+            <NoteField />
+          </div>
+          <SpecialDayHoursFields venueId={venueId} departments={departments} />
+          {!oneYearOnly && <RepeatEveryYearField bankHoliday={bankHoliday} />}
+        </DialogBody>
         <DialogFooter>
           {!oneYearOnly && (
-            <Button
-              type="button"
-              variant="destructive"
-              className="sm:mr-auto"
-              disabled={saving}
-              onClick={() => remove()}
-            >
+            <Button type="button" variant="destructive" className="mr-auto" disabled={saving} onClick={() => remove()}>
               {t('specialDays.form.remove')}
             </Button>
           )}
