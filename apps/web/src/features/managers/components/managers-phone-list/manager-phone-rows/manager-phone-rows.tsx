@@ -1,10 +1,7 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
-import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
-import { managersQuery } from '@/features/managers/queries/manager-queries/manager-queries';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/shadcn/components/ui/dialog';
 import { ItemGroup } from '@/shadcn/components/ui/item';
 import { ManagerPhonePage } from './manager-phone-page/manager-phone-page';
@@ -13,10 +10,19 @@ import { useManagerPage } from './use-manager-page/use-manager-page';
 
 export function ManagerPhoneRows({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
-  const { data: managers } = useSuspenseQuery(managersQuery(venueId));
-  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
-  const { opened, isOpen, setIsOpen, open, closeAfterRemoving, list, rowId, focusTarget, returnFocus } =
-    useManagerPage(managers);
+  const {
+    managers,
+    departments,
+    opened,
+    isOpen,
+    setIsOpen,
+    open,
+    closeAfterRemoving,
+    list,
+    rowId,
+    focusTarget,
+    returnFocus,
+  } = useManagerPage(venueId);
 
   return (
     <>

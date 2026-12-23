@@ -1,8 +1,7 @@
 import { type Manager } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
-import { useRemoveManager } from '@/features/managers/queries/manager-mutations/manager-mutations';
+import { useRemoveWithToast } from './use-remove-with-toast/use-remove-with-toast';
 
 type RemoveManagerConfirmationProps = {
   venueId: string;
@@ -12,11 +11,7 @@ type RemoveManagerConfirmationProps = {
 
 export function RemoveManagerConfirmation({ venueId, manager, onDone }: RemoveManagerConfirmationProps) {
   const { t } = useTranslation();
-  function sayNotRemoved(error: Error) {
-    toastApiError(t, error);
-  }
-
-  const remove = useRemoveManager({ venueId, managerId: manager.id }, { onSuccess: onDone, onFailed: sayNotRemoved });
+  const remove = useRemoveWithToast({ venueId, managerId: manager.id }, { onSuccess: onDone });
 
   return (
     <div className="flex flex-col gap-3 rounded-md bg-muted p-3">

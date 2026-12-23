@@ -1,5 +1,8 @@
 import type { Manager } from '@rota-ready/shared';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId, useRef, useState } from 'react';
+import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
+import { managersQuery } from '@/features/managers/queries/manager-queries/manager-queries';
 import { neighbourOf } from './neighbour-of/neighbour-of';
 
 function useOpenedManager(managers: Manager[]) {
@@ -41,7 +44,9 @@ function useFocusAfterClose() {
   return { list, rowId, aimAt, focusTarget, returnFocus };
 }
 
-export function useManagerPage(managers: Manager[]) {
+export function useManagerPage(venueId: string) {
+  const { data: managers } = useSuspenseQuery(managersQuery(venueId));
+  const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
   const { opened, isOpen, setIsOpen, show } = useOpenedManager(managers);
   const { list, rowId, aimAt, focusTarget, returnFocus } = useFocusAfterClose();
   const shownId = useRef<string | null>(null);
@@ -60,5 +65,17 @@ export function useManagerPage(managers: Manager[]) {
     setIsOpen(false);
   }
 
-  return { opened, isOpen, setIsOpen, open, closeAfterRemoving, list, rowId, focusTarget, returnFocus };
+  return {
+    managers,
+    departments,
+    opened,
+    isOpen,
+    setIsOpen,
+    open,
+    closeAfterRemoving,
+    list,
+    rowId,
+    focusTarget,
+    returnFocus,
+  };
 }
