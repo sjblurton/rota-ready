@@ -1,18 +1,15 @@
-import { planAllows } from '@rota-ready/shared';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AddStaffMemberForm } from '@/features/staff-members/components/add-staff-member-form/add-staff-member-form';
+import { AddStaffMemberDialog } from './add-staff-member-dialog/add-staff-member-dialog';
 import { StaffMemberLimitCard } from './staff-member-limit-card/staff-member-limit-card';
 import { StaffTable } from './staff-table/staff-table';
+import { useStaffPage } from './use-staff-page';
 import { PageHelpLink } from '@/features/help/components/page-help-link/page-help-link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
-import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
-import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 
 export function StaffPage({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
-  const { data: staffMembers } = useSuspenseQuery(staffMembersQuery(venueId));
-  const { data: venue } = useSuspenseQuery(venueQuery(venueId));
+  const page = useStaffPage(venueId);
 
   return (
     <div className="flex flex-col gap-6">
@@ -24,12 +21,16 @@ export function StaffPage({ venueId }: { venueId: string }) {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <StaffTable venueId={venueId} />
+          <StaffTable
+            venueId={venueId}
+            departmentId={page.departmentId}
+            onDepartmentChange={page.setDepartmentId}
+            phoneListRef={page.phoneListRef}
+          />
         </CardContent>
       </Card>
-      {staffMembers.length >= planAllows[venue.plan].staffMemberLimit ? (
-        <StaffMemberLimitCard venueId={venueId} />
-      ) : (
+      {page.isAtLimit && <StaffMemberLimitCard venueId={venueId} />}
+      {!page.isAtLimit && !page.isPhone && (
         <Card>
           <CardHeader>
             <CardTitle>
@@ -40,6 +41,15 @@ export function StaffPage({ venueId }: { venueId: string }) {
             <AddStaffMemberForm venueId={venueId} />
           </CardContent>
         </Card>
+      )}
+      {page.isPhone && (
+        <AddStaffMemberDialog
+          venueId={venueId}
+          canAdd={!page.isAtLimit}
+          isLastPlace={page.isLastPlace}
+          onAdded={page.showAllDepartments}
+          focusList={page.focusPhoneList}
+        />
       )}
     </div>
   );

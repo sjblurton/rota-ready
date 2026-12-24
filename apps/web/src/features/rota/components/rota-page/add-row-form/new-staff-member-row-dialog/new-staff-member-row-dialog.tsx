@@ -53,7 +53,7 @@ export function NewStaffMemberRowDialog({ rotaRef, onAdded }: NewStaffMemberRowD
             <DialogDescription>{t('rota.addRow.newStaffMemberDescription')}</DialogDescription>
           </DialogHeader>
           <AddStaffMemberForm
-            inDialog
+            layout="dialog"
             venueId={rotaRef.venueId}
             departmentId={rotaRef.departmentId}
             onAdded={(added) => rowMutation.mutate({ staffMemberId: added.id })}

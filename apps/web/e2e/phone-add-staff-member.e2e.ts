@@ -1,0 +1,141 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
+import { addDepartment, addRole, addRoleToDepartment, addStaffMember, createVenue, logIn, signUpOwner } from './seed';
+
+const venueName = 'The Bell';
+const phone = { width: 390, height: 844 };
+const freeStaffMemberLimit = 15;
+
+test.describe.serial('Adding a Staff Member on a phone', () => {
+  let context: BrowserContext;
+  let page: Page;
+  let venueId: string;
+  let chefId: string;
+  let owner: Awaited<ReturnType<typeof signUpOwner>>;
+
+  function addButton() {
+    return page.getByRole('button', { name: 'Add a staff member' });
+  }
+
+  function addScreen() {
+    return page.getByRole('dialog', { name: 'Add a staff member' });
+  }
+
+  function list() {
+    return page.getByRole('list', { name: 'Staff' });
+  }
+
+  function leaveQuestion() {
+    return page.getByRole('alertdialog', { name: 'Leave without saving?' });
+  }
+
+  async function fillInAndAdd(name: string, role: string) {
+    await addButton().click();
+    await addScreen().getByLabel('Name').fill(name);
+    await addScreen().getByRole('combobox', { name: 'Role', exact: true }).click();
+    await page.getByRole('option', { name: role, exact: true }).click();
+    await addScreen().getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(addScreen()).toBeHidden();
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
+    chefId = (await addRole(owner, { venueId, name: 'Chef' })).id;
+    context = await browser.newContext({ viewport: phone, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    page = await openPageIn(context);
+    await logIn(page, owner, venueName);
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await expect(page).toHaveURL(/\/staff$/);
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+    await owner.api.dispose();
+  });
+
+  test('offers to add the first person from a button at the bottom, with no form in the page', async ({
+    browserName,
+  }, testInfo) => {
+    await expect(page.getByText('No Staff Members yet. Add the first one below.')).toBeVisible();
+    await expect(addButton()).toBeInViewport({ ratio: 1 });
+    await expect(page.getByLabel('Name')).toHaveCount(0);
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test('fills the screen with the form, with Add at the bottom and no Cancel', async ({ browserName }, testInfo) => {
+    await addButton().click();
+    await expect.poll(() => addScreen().boundingBox()).toEqual({ x: 0, y: 0, ...phone });
+    await expect(addScreen().getByRole('button', { name: 'Cancel' })).toHaveCount(0);
+    const submit = await addScreen().getByRole('button', { name: 'Add', exact: true }).boundingBox();
+    expect((submit?.y ?? 0) + (submit?.height ?? 0)).toBeGreaterThan(phone.height - 20);
+    await screenshotCloseUp(addScreen(), { name: 'add-screen', browserName, testInfo });
+  });
+
+  test('closes on Back with nothing typed, and returns focus to the button', async () => {
+    await page.goBack();
+    await expect(addScreen()).toBeHidden();
+    await expect(leaveQuestion()).toHaveCount(0);
+    await expect(addButton()).toBeFocused();
+  });
+
+  test('asks before losing what was typed, and returns focus to the button once discarded', async () => {
+    await addButton().click();
+    await addScreen().getByLabel('Name').fill('Ana Ash');
+    await page.goBack();
+    await leaveQuestion().getByRole('button', { name: 'Cancel' }).click();
+    await expect(addScreen().getByLabel('Name')).toHaveValue('Ana Ash');
+    await addScreen().getByRole('button', { name: 'Close' }).click();
+    await leaveQuestion().getByRole('button', { name: 'Discard changes' }).click();
+    await expect(addScreen()).toBeHidden();
+    await expect(addButton()).toBeFocused();
+  });
+
+  test('saves and goes back to the list, with focus on the button', async ({ browserName }, testInfo) => {
+    await fillInAndAdd('Ana Ash', 'Chef');
+    await expect(list().getByRole('button', { name: /Ana Ash/ })).toBeVisible();
+    await expect(addButton()).toBeFocused();
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test('shows all Departments after a save, so the new person is in the list', async () => {
+    const bar = await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
+    await addRoleToDepartment(owner, { venueId, departmentName: 'Bar', name: 'Bartender' });
+    await page.reload();
+    await page.getByRole('combobox', { name: 'Department' }).selectOption(bar.id);
+    await fillInAndAdd('Bo Birch', 'Chef');
+    await expect(page.getByRole('combobox', { name: 'Department' })).toHaveValue('');
+    await expect(list().getByRole('button', { name: /Bo Birch/ })).toBeVisible();
+  });
+
+  test('keeps the last person clear of the button', async ({ browserName }, testInfo) => {
+    for (let number = 3; number < freeStaffMemberLimit; number++) {
+      await addStaffMember(owner, venueId, {
+        name: `Staff Member ${String(number).padStart(2, '0')}`,
+        roleId: chefId,
+        email: `staff-${number}@example.com`,
+      });
+    }
+    await page.reload();
+    await expect(list().getByRole('button')).toHaveCount(freeStaffMemberLimit - 1);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const last = await list().getByRole('button').last().boundingBox();
+    const content = await page.getByRole('main').boundingBox();
+    const button = await addButton().boundingBox();
+    expect((last?.y ?? 0) + (last?.height ?? 0)).toBeLessThan(button?.y ?? 0);
+    expect((content?.y ?? 0) + (content?.height ?? 0)).toBeLessThan(button?.y ?? 0);
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test('takes the button away once the Plan is full, and moves focus to the list', async ({
+    browserName,
+  }, testInfo) => {
+    await fillInAndAdd('Zed Young', 'Chef');
+    await expect(addButton()).toHaveCount(0);
+    await expect(list()).toBeFocused();
+    await expect(
+      page.getByRole('heading', { name: `This Venue's Plan allows up to ${freeStaffMemberLimit} Staff Members` }),
+    ).toBeVisible();
+    await screenshotStep(page, { browserName, testInfo });
+  });
+});
