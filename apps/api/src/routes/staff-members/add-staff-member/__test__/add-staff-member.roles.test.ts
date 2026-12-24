@@ -36,7 +36,7 @@ describe('POST /api/venues/:venueId/staff-members with several Roles', () => {
 
     beforeEach(async () => {
       response = await add({ roleIds: [kitchen.id, bar.id] });
-      added = await response.json();
+      added = (await response.json()) as typeof added;
     });
 
     it('responds with 201', () => {
