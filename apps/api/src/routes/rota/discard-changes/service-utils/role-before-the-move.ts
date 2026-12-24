@@ -1,14 +1,43 @@
 import { z } from 'zod';
+import { RotaHistoryKind } from '#src/generated/prisma/client.js';
 
 const editedShiftSchema = z.object({ staffMemberId: z.uuid(), roleId: z.uuid() });
 
-export function roleBeforeTheMove(edits: { before: unknown; after: unknown }[], staffMemberId: string) {
-  for (const edit of edits) {
-    const before = editedShiftSchema.safeParse(edit.before);
-    const after = editedShiftSchema.safeParse(edit.after);
-    if (before.data?.staffMemberId === staffMemberId && after.data?.staffMemberId !== staffMemberId) {
-      return before.data.roleId;
-    }
+const discardedSchema = z.object({ shifts: z.array(z.object({ shiftId: z.uuid() })) });
+
+interface HistoryEntry {
+  kind: RotaHistoryKind;
+  before: unknown;
+  after: unknown;
+}
+
+function lastToldStaffAbout({ kind, after }: HistoryEntry, shiftId: string) {
+  if (kind === RotaHistoryKind.published || kind === RotaHistoryKind.updates_sent) {
+    return true;
   }
-  return undefined;
+  if (kind !== RotaHistoryKind.changes_discarded) {
+    return false;
+  }
+  return discardedSchema.safeParse(after).data?.shifts.some((shift) => shift.shiftId === shiftId) ?? false;
+}
+
+function roleHandedOn({ kind, before, after }: HistoryEntry) {
+  if (kind !== RotaHistoryKind.shift_edited) {
+    return undefined;
+  }
+  const was = editedShiftSchema.safeParse(before).data;
+  const became = editedShiftSchema.safeParse(after).data;
+  return was && became && was.staffMemberId !== became.staffMemberId ? was.roleId : undefined;
+}
+
+export function roleBeforeTheMove(history: HistoryEntry[], shiftId: string) {
+  let roleId: string | undefined;
+  for (const entry of history) {
+    if (lastToldStaffAbout(entry, shiftId)) {
+      roleId = undefined;
+      continue;
+    }
+    roleId ??= roleHandedOn(entry);
+  }
+  return roleId;
 }

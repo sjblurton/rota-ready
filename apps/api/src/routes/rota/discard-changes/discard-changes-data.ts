@@ -2,12 +2,34 @@ import { RotaHistoryKind } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 import type { NotifiedShiftTimes } from '#src/modules/shifts/shift-data.js';
 
-export function findShiftEdits(db: DbClient, shiftId: string) {
+type FindRoleHistoryArguments = { rotaId: string; shiftId: string };
+
+export function findRoleHistory(db: DbClient, { rotaId, shiftId }: FindRoleHistoryArguments) {
   return db.rotaHistoryEntry.findMany({
-    where: { shiftId, kind: RotaHistoryKind.shift_edited },
-    orderBy: { occurredAt: 'desc' },
-    select: { before: true, after: true },
+    where: {
+      rotaId,
+      OR: [
+        { shiftId, kind: RotaHistoryKind.shift_edited },
+        {
+          kind: {
+            in: [RotaHistoryKind.published, RotaHistoryKind.updates_sent, RotaHistoryKind.changes_discarded],
+          },
+        },
+      ],
+    },
+    orderBy: { occurredAt: 'asc' },
+    select: { kind: true, before: true, after: true },
   });
+}
+
+type CanWorkShiftRoleArguments = { shiftId: string; staffMemberId: string };
+
+export async function canWorkShiftRole(db: DbClient, { shiftId, staffMemberId }: CanWorkShiftRoleArguments) {
+  const { roleId } = await db.shift.findUniqueOrThrow({ where: { id: shiftId }, select: { roleId: true } });
+  const count = await db.staffMember.count({
+    where: { id: staffMemberId, OR: [{ usualRoleId: roleId }, { roles: { some: { roleId } } }] },
+  });
+  return count > 0;
 }
 
 type PutShiftBackArguments = NotifiedShiftTimes & { roleId: string | undefined };

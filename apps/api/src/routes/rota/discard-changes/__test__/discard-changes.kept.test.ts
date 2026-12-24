@@ -147,6 +147,45 @@ describe('discarding changes when some of them can no longer go back', () => {
     });
   });
 
+  describe("when today's close would make a restored Until Close Shift longer than a Shift can be", () => {
+    let untilClose: { id: string };
+    let thursday: { id: string };
+
+    beforeEach(async () => {
+      await app.db.openingPeriod.create({
+        data: {
+          venueId: venue.id,
+          departmentId: rota.departmentId,
+          weekday: 1,
+          opensAt: new Date('1970-01-01T08:00:00Z'),
+          closesAt: new Date('1970-01-01T01:00:00Z'),
+        },
+      });
+      untilClose = await createShift(app.db, {
+        rota,
+        staffMemberId: sam.id,
+        startsAt: '2026-11-16T08:00:00.000Z',
+        endsAt: '2026-11-16T22:00:00.000Z',
+        untilClose: true,
+      });
+      thursday = await createShift(app.db, { rota, staffMemberId: jo.id, ...THURSDAY });
+      await deleteShift(untilClose.id);
+      await deleteShift(thursday.id);
+      listed = await preview();
+      await discard();
+    });
+
+    it('lists the end it was last sent with', () => {
+      expect(listed.changes.find(({ shiftId }) => shiftId === untilClose.id)?.lastSent?.endsAt).toBe(
+        '2026-11-16T22:00:00.000Z',
+      );
+    });
+
+    it('puts everything back', async () => {
+      expect(await liveShiftIds()).toEqual([untilClose.id, thursday.id]);
+    });
+  });
+
   describe('when a Shift that was Until Close was changed to a set end', () => {
     let untilClose: { id: string };
 

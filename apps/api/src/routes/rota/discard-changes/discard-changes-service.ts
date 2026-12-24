@@ -8,8 +8,8 @@ import { addRotaRows, findRotaOfWeek, lockRotaUntilCommit, type RotaDepartment }
 import type { NotifiedShiftTimes } from '#src/modules/shifts/shift-data.js';
 import type { PlannedDiscard } from '#src/modules/unsent-changes/plan-discard.js';
 import { readDiscardPlan } from '#src/modules/unsent-changes/read-discard-plan.js';
-import { deleteShiftsAddedSince, findShiftEdits, putShiftBack } from './discard-changes-data.js';
-import { roleBeforeTheMove } from '#src/routes/rota/discard-changes/service-utils/role-before-the-move.js';
+import { deleteShiftsAddedSince, putShiftBack } from './discard-changes-data.js';
+import { roleToGoBackTo } from '#src/routes/rota/discard-changes/service-utils/role-to-go-back-to.js';
 
 type CreateDiscardChangesServiceArguments = { db: Db; clock: Clock };
 
@@ -21,13 +21,18 @@ type DiscardChangesArguments = {
   seen: string;
 };
 
-async function putBack(tx: Prisma.TransactionClient, { shiftId, current, lastSent }: PlannedDiscard) {
+type PutBackArguments = { venueId: string; departmentId: string; rotaId: string };
+
+async function putBack(
+  tx: Prisma.TransactionClient,
+  { shiftId, lastSent }: PlannedDiscard,
+  { venueId, departmentId, rotaId }: PutBackArguments,
+) {
   if (!lastSent) {
     return;
   }
   const { staffMemberId } = lastSent;
-  const wasMovedAway = current !== null && current.staffMemberId !== staffMemberId;
-  const roleId = wasMovedAway ? roleBeforeTheMove(await findShiftEdits(tx, shiftId), staffMemberId) : undefined;
+  const roleId = await roleToGoBackTo(tx, { venueId, departmentId, rotaId, shiftId, staffMemberId });
   await putShiftBack(tx, shiftId, { ...lastSent, roleId });
 }
 
@@ -74,7 +79,7 @@ export function createDiscardChangesService({ db, clock }: CreateDiscardChangesS
         discarded.filter(({ lastSent }) => lastSent === null).map(({ shiftId }) => shiftId),
       );
       for (const change of discarded) {
-        await putBack(tx, change);
+        await putBack(tx, change, { venueId: venue.id, departmentId: department.id, rotaId: rota.id });
       }
       await addRotaRows(
         tx,

@@ -5,7 +5,7 @@ import { findLiveAndNotifiedShiftsOfRota } from '#src/modules/shift-notification
 import { sentUpdateOf } from '#src/modules/shift-notifications/shift-notification.js';
 import { findLiveShiftsOfStaffBetween, type NotifiedShiftTimes } from '#src/modules/shifts/shift-data.js';
 import { lockActiveStaffMembersUntilCommit } from '#src/modules/staff-members/staff-member-data.js';
-import { closesOf, untilCloseEnd } from '#src/modules/until-close/until-close.js';
+import { closesOf, closeToFollow } from '#src/modules/until-close/until-close.js';
 import { shareVenueUntilCommit } from '#src/modules/venues/venue-data.js';
 import { planDiscard, type UnsentShift } from './plan-discard.js';
 
@@ -30,13 +30,12 @@ async function endAtTodaysClose(
   if (unsent.every(({ lastSent }) => !lastSent?.untilClose)) {
     return unsent;
   }
-  await shareVenueUntilCommit(tx, venue.id);
   const close = await closesOf(tx, venue, department.id);
   return unsent.map(({ shiftId, current, lastSent }) => {
     if (!lastSent?.untilClose) {
       return { shiftId, current, lastSent };
     }
-    const endsAt = followsTheSameClose(current, lastSent) ? current?.endsAt : untilCloseEnd(lastSent.startsAt, close);
+    const endsAt = followsTheSameClose(current, lastSent) ? current?.endsAt : closeToFollow(lastSent.startsAt, close);
     return { shiftId, current, lastSent: { ...lastSent, endsAt: endsAt ?? lastSent.endsAt } };
   });
 }
@@ -74,6 +73,7 @@ export async function readDiscardPlan(
   tx: Prisma.TransactionClient,
   { venue, department, rotaId, now }: ReadDiscardPlanArguments,
 ) {
+  await shareVenueUntilCommit(tx, venue.id);
   const unsent = await endAtTodaysClose(tx, { venue, department, unsent: await findUnsentShifts(tx, rotaId) });
   const toRestore = [...new Set(unsent.flatMap(({ lastSent }) => lastSent?.staffMemberId ?? []))];
   const active = await lockActiveStaffMembersUntilCommit(tx, venue.id, toRestore);
