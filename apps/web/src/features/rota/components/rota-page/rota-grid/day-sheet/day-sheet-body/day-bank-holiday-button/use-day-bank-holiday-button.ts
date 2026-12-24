@@ -6,14 +6,12 @@ import { openingHoursQuery } from '@/features/opening-hours/queries/opening-hour
 import { DaySheetHeadingContext } from '@/features/rota/components/rota-page/rota-grid/day-sheet-heading/day-sheet-heading';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { specialDaysQuery } from '@/features/special-days/queries/special-day-queries/special-day-queries';
-import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 
 type UseDayBankHolidayButtonArguments = { rotaRef: RotaRef; today: string; date: string };
 
 function useOfferedBankHoliday({ rotaRef, today, date }: UseDayBankHolidayButtonArguments) {
-  const isPhone = usePhoneLayout();
   const { bankHolidays } = useRotaWeek(rotaRef);
-  if (!isPhone || date < today) {
+  if (date < today) {
     return undefined;
   }
   return bankHolidays.find((bankHoliday) => bankHoliday.date === date);

@@ -644,7 +644,7 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     });
   });
 
-  test.describe('Make it a Special Day in the day sheet on a phone', () => {
+  test.describe('Make it a Special Day in the day sheet', () => {
     const phoneScreen = { width: 390, height: 844 };
 
     test.beforeAll(async () => {
@@ -773,13 +773,48 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
       await expect(offer()).toHaveCount(0);
     });
 
-    test('offers nothing on a computer', async () => {
+    test('makes a Special Day from the day sheet on a computer, and the box over the Rota agrees', async ({
+      browserName,
+    }, testInfo) => {
       await page.setViewportSize({ width: 1280, height: 720 });
-      const dayHeading = new RegExp(`Bank Holiday: ${christmas().title}`);
       await page.goto(`/venues/${venueId}/rota/${weekOf(christmas().date)}`);
-      await page.getByRole('columnheader', { name: dayHeading }).getByRole('button').click();
-      await expect(daySheet(christmas().date)).toHaveAccessibleDescription(dayHeading);
+      await expect(makeItASpecialDay(christmas())).toBeVisible();
+      await openDaySheet(christmas().date);
+      await screenshotCloseUp(daySheet(christmas().date), { name: 'day-sheet-offer-1280', browserName, testInfo });
+      await offer().focus();
+      await page.keyboard.press('Enter');
+      await expect(specialDayDialog()).toHaveAccessibleName('Add a Special Day');
+      await screenshotCloseUp(specialDayDialog(), { name: 'day-sheet-form-1280', browserName, testInfo });
+      await page.keyboard.press('Escape');
+      await expect(specialDayDialog()).toHaveCount(0);
+      await expect(daySheet(christmas().date)).toBeVisible();
+      await expect(offer()).toBeFocused();
+      await offer().click();
+      await specialDayDialog().getByRole('button', { name: 'Save' }).click();
+      await expect(specialDayDialog()).toHaveCount(0);
       await expect(offer()).toHaveCount(0);
+      await expect(workingHeading()).toBeFocused();
+      const closedChristmas = new RegExp(`Bank Holiday: ${christmas().title} · Closed`);
+      await expect(daySheet(christmas().date)).toHaveAccessibleDescription(closedChristmas);
+      await expect(makeItASpecialDay(christmas())).toHaveCount(0);
+    });
+
+    test('loses the day sheet button when the box over the Rota makes the Special Day', async ({
+      browserName,
+    }, testInfo) => {
+      await removeSpecialDaysOn([spring().date]);
+      await page.setViewportSize({ width: 1024, height: 720 });
+      await page.goto(`/venues/${venueId}/rota/${weekOf(spring().date)}`);
+      await openDaySheet(spring().date);
+      await expect(offer()).toBeVisible();
+      await screenshotCloseUp(daySheet(spring().date), { name: 'day-sheet-offer-1024', browserName, testInfo });
+      await makeItASpecialDay(spring()).click();
+      await dialog()
+        .filter({ hasText: 'Make Spring bank holiday a Special Day' })
+        .getByRole('button', { name: 'Save' })
+        .click();
+      await expect(offer()).toHaveCount(0);
+      await expect(daySheet(spring().date)).toBeVisible();
     });
   });
 });
