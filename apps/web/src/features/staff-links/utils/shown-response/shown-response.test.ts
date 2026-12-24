@@ -35,22 +35,9 @@ describe('shownResponse', () => {
     });
   });
 
-  describe.each<ShiftResponse>(['pending', 'confirmed', 'declined'])(
-    'when cover is asked for on a %s Shift',
-    (response) => {
-      beforeEach(() => {
-        shown = shownResponse({ response, started: false, coverRequest: { reason: null } });
-      });
-
-      it('shows Needs cover', () => {
-        expect(shown).toBe('needsCover');
-      });
-    },
-  );
-
-  describe('when the API sends a declined Shift with no Cover Request', () => {
+  describe.each<ShiftResponse>(['pending', 'confirmed'])('when cover is asked for on a %s Shift', (response) => {
     beforeEach(() => {
-      shown = shownResponse({ response: 'declined', started: false });
+      shown = shownResponse({ response, started: false, coverRequest: { reason: null } });
     });
 
     it('shows Needs cover', () => {

@@ -20,7 +20,7 @@ export const shiftSchema = z.object({
   departmentId: z.uuid(),
   notes: z.string().nullable(),
   response: shiftResponseSchema,
-  declineReason: z.string().nullable(),
+  declineReason: z.null().optional(),
   coverRequest: coverRequestSchema.optional(),
   started: z.boolean(),
   changed: z.boolean(),

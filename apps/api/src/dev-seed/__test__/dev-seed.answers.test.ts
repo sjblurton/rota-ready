@@ -70,7 +70,7 @@ describe('seeding the busy Venue for the dev User: its answers', () => {
         overnight: shifts.some(({ startsAt, endsAt }) => startsAt.slice(0, 10) !== endsAt.slice(0, 10)),
       }).toEqual({
         lastWeekResponses: new Set(['confirmed']),
-        thisWeekResponses: new Set(['confirmed', 'declined', 'pending']),
+        thisWeekResponses: new Set(['confirmed', 'pending']),
         askedForCover: true,
         changed: 1,
         removed: 1,

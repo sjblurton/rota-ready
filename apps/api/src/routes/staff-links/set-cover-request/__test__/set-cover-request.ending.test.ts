@@ -25,7 +25,7 @@ function coverRequestPath({ token, shiftId }: CoverRequestPathArguments) {
 function storedShift(app: TestApp, shiftId: string) {
   return app.db.shift.findUnique({
     where: { id: shiftId },
-    select: { staffMemberId: true, response: true, declineReason: true, coverAskedAt: true, coverReason: true },
+    select: { staffMemberId: true, response: true, coverAskedAt: true, coverReason: true },
   });
 }
 
@@ -101,7 +101,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/cover-request', () => {
       beforeEach(async () => {
         await app.db.shift.update({
           where: { id: thursday.id },
-          data: { response: respondedAt ? 'confirmed' : 'pending', declineReason: null, respondedAt },
+          data: { response: respondedAt ? 'confirmed' : 'pending', respondedAt },
         });
       });
 
@@ -127,7 +127,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/cover-request', () => {
 
       it('closes the request on the Staff Link, which shows Seen', async () => {
         const shift = await staffLinkShift();
-        expect(shift).toMatchObject({ response: 'confirmed', declineReason: null, started: true });
+        expect(shift).toMatchObject({ response: 'confirmed', started: true });
         expect(shift).not.toHaveProperty('coverRequest');
       });
 
