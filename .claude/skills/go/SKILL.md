@@ -84,7 +84,7 @@ Swap only when the Owner merges that PR, asks for a change on it, or comments "l
 
 Run `pnpm pr:activity <since>` in the background. It ends at the next merge, close, comment or review by the Owner, and its last line, `NEXT <time>`, is the `<since>` for the next run. Start that run at once, then handle what it printed. The first `<since>` of a session is the time step 2 began reading. Comments come before new tickets.
 
-- **Merged**: watch `pnpm ci:wait --main`, move the ticket to Done, clean up (below), and pick the next one. Merge `origin/main` into another open PR only when it conflicts. A re-run of main's failed jobs deploys, so ask before starting one.
+- **Merged**: watch `pnpm ci:wait --main`, move the ticket to Done only if the PR closes it, clean up (below), and pick the next one. A `Part of #<n>` PR leaves the ticket open; one whose mock-up has just merged goes back to the top of Todo. Merge `origin/main` into another open PR only when it conflicts. A re-run of main's failed jobs deploys, so ask before starting one.
 - **A comment asking for a change**: reply with what will change, put the PR back to draft, and send it to an agent. When it is ready again, notify.
 - **A question**: answer it on the PR.
 - **You disagree**, or it is a much bigger job than the PR: say why on the PR and wait for the answer. The Owner wants you to push back.

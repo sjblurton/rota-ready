@@ -8,7 +8,7 @@ An agreed mock-up of a screen lives here, in `docs/mockups/<feature>/`, as HTML 
 - **Light mode only.** The app only has light mode, so mock-ups do too.
 - **In the app** only when the question needs the real app, such as real data, focus, or how a panel behaves while the rest of the page works, or when the Owner asks for it, for example to try it on their phone link.
 - **Before tickets that change how a screen looks**, agree an HTML mock-up with the Owner first, unless the change is trivial, such as one button. A picture settles a look faster than a description does.
-- **In an unattended `/go` run** nobody is there to agree it. A `design-check` ticket that links no mock-up gets one first: the agent opens it as its own PR (**Links in PRs**, `Part of #<ticket>`) and comments the PR link on the ticket. The build waits until that PR merges.
+- **In an unattended `/go` run** nobody is there to agree it. A `design-check` ticket gets one first when neither it nor its parent links one: the agent opens it as its own PR (**Links in PRs**, `Part of #<ticket>`) and comments the PR link and the mock-up's path on the ticket. The build waits until that PR merges.
 
 ## Links in PRs
 
@@ -43,7 +43,7 @@ Where the build and the mock-up differ, the ticket says which one wins.
 
 A ticket with the `design-check` label, a mock-up or a large change to the look gets one on its PR. The agent that builds it runs it.
 
-1. **Before writing code,** open the mock-up with Playwright at the size it was drawn for (phone: 390 × 844). Screenshot each screen the ticket claims and list what it shows. `<file>.html#<state>` opens a state.
+1. **Before writing code,** open the mock-up with Playwright at the size it was drawn for (phone: 390 × 844). Screenshot each screen the ticket claims and list what it shows. `<file>.html#<state>` opens a state, read only at load, so use a new page or reload for each one.
 2. **After building,** screenshot the same screens from the build at the same size and compare them one by one.
 3. **In the PR body,** under Evidence: a `Mock-up | Build` table for each screen, its pictures `<img width="260">`, then a table of every difference left and why, naming the ticket that will fix it if there is one. The Owner decides each one on the PR.
 4. **A choice that is the Owner's** goes at the top of the body: what is built now, and the other option.
