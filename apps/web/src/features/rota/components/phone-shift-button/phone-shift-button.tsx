@@ -1,4 +1,5 @@
 import { shiftTimeParts, type Shift } from '@rota-ready/shared';
+import { cva, type VariantProps } from 'class-variance-authority';
 import { Check, FileText, Hand, MessageSquareOff, Pencil, type LucideIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,35 +26,31 @@ export interface PhoneShiftMarks {
   timeZone: string;
 }
 
-const fillClassNames = {
-  shift: 'bg-shift text-shift-foreground',
-  closed: 'bg-closed text-closed-foreground',
-  needsCover: 'bg-cover text-cover-foreground',
-  needsCoverWarned: 'bg-cover text-cover-foreground inset-ring-2 inset-ring-cover-foreground',
-};
+const shiftBox = cva(
+  'flex min-h-13 w-full flex-1 flex-col items-center justify-center gap-0.5 rounded-md border-2 px-0 py-1 text-xs leading-tight font-bold tabular-nums min-[390px]:text-[0.8125rem]',
+  {
+    variants: {
+      fill: {
+        shift: 'bg-shift text-shift-foreground',
+        closed: 'bg-closed text-closed-foreground',
+        needsCover: 'bg-cover text-cover-foreground',
+      },
+      drafted: { true: 'border-dashed' },
+      warning: { true: 'border-warning-border' },
+    },
+    compoundVariants: [
+      { drafted: false, warning: false, class: 'border-transparent' },
+      { drafted: true, warning: false, class: 'border-primary' },
+      { fill: 'needsCover', warning: true, class: 'inset-ring-2 inset-ring-cover-foreground' },
+    ],
+  },
+);
 
-const outlineClassNames = {
-  none: 'border-transparent',
-  drafted: 'border-dashed border-primary',
-  warned: 'border-warning-border',
-  draftedAndWarned: 'border-dashed border-warning-border',
-};
-
-function fillOf({ response, warning, closed }: PhoneShiftMarks): keyof typeof fillClassNames {
+function fillOf({ response, closed }: PhoneShiftMarks): VariantProps<typeof shiftBox>['fill'] {
   if (response === 'needsCover') {
-    return warning ? 'needsCoverWarned' : 'needsCover';
+    return 'needsCover';
   }
   return closed ? 'closed' : 'shift';
-}
-
-function outlineOf({ drafted, warning }: PhoneShiftMarks): keyof typeof outlineClassNames {
-  if (drafted && warning) {
-    return 'draftedAndWarned';
-  }
-  if (warning) {
-    return 'warned';
-  }
-  return drafted ? 'drafted' : 'none';
 }
 
 type PhoneShiftButtonProps = ComponentProps<'button'> & {
@@ -77,12 +74,7 @@ export function PhoneShiftButton({ shift, label, marks, className, ...buttonProp
     <button
       type="button"
       aria-label={marks.names.length > 0 ? t('rota.phone.shiftName', { label, marks: marks.names.join(', ') }) : label}
-      className={cn(
-        'flex min-h-13 w-full flex-1 flex-col items-center justify-center gap-0.5 rounded-md border-2 px-0 py-1 text-xs leading-tight font-bold tabular-nums min-[390px]:text-[0.8125rem]',
-        fillClassNames[fillOf(marks)],
-        outlineClassNames[outlineOf(marks)],
-        className,
-      )}
+      className={cn(shiftBox({ fill: fillOf(marks), drafted: marks.drafted, warning: marks.warning, className }))}
       {...buttonProps}
     >
       <span>{times.start}</span>
