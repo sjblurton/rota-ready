@@ -37,7 +37,7 @@ export function PhoneDayCell({
   const [adding, setAdding] = useState(false);
   const focusTargets = useRotaFocusTargets();
   return (
-    <div className="flex flex-col gap-px">
+    <div className="flex h-full flex-col gap-[3px]">
       {shifts.map(({ shift, times }) => (
         <EditShiftDialog key={shift.id} rotaRef={rotaRef} shift={shift} times={times} onAddAnother={onAddAnother}>
           <PhoneShiftCard
@@ -56,7 +56,7 @@ export function PhoneDayCell({
           rotaRef={rotaRef}
           staffMember={staffMember}
           day={day.date}
-          phone={{ unavailable, open: adding, onOpenChange: setAdding, triggerHidden: shifts.length > 0 }}
+          phone={{ rotaDay: day, unavailable, open: adding, onOpenChange: setAdding, triggerHidden: shifts.length > 0 }}
         />
       )}
     </div>

@@ -1,4 +1,4 @@
-import { CalendarX, Clock, Flag } from 'lucide-react';
+import { CalendarX, Clock, Flag, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shadcn/lib/utils';
 import { markerIcon, todayClassName } from '@/features/rota/components/rota-day-markers/rota-day-markers';
@@ -33,7 +33,14 @@ export function DayKeyList({ shouldShowUnavailable }: { shouldShowUnavailable: b
             {t('rota.dayKey.unavailableAllDay')}
           </li>
           <li className="flex items-center gap-2">
-            <KeySwatch className="day-unavailable-part border-unavailable-part-border" icon={Clock} />
+            <KeySwatch
+              className={
+                isPhone
+                  ? 'border-unavailable-part-border bg-linear-to-br from-unavailable from-50% to-muted to-50%'
+                  : 'day-unavailable-part border-unavailable-part-border'
+              }
+              icon={isPhone ? Plus : Clock}
+            />
             {t(isPhone ? 'rota.dayKey.unavailablePartDayPhone' : 'rota.dayKey.unavailablePartDay')}
           </li>
         </>

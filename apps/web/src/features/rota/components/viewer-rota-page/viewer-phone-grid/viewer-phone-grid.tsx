@@ -1,7 +1,7 @@
 import { localDateOf, type RotaView } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { PhoneGridTable, type PhoneGridRow } from '@/features/rota/components/phone-grid-table/phone-grid-table';
-import type { RotaDay } from '@/features/rota/components/rota-days/rota-days';
+import { tintOf, type RotaDay } from '@/features/rota/components/rota-days/rota-days';
 import { ViewerPhoneShift } from './viewer-phone-shift/viewer-phone-shift';
 
 interface ViewerPhoneGridProps {
@@ -22,9 +22,9 @@ export function ViewerPhoneGrid({ rota, days, timeZone }: ViewerPhoneGridProps) 
     hours: null,
     badges: null,
     cell: (day) => ({
-      unavailableTint: null,
+      tint: tintOf(day),
       content: (
-        <div className="flex flex-col gap-px">
+        <div className="flex h-full flex-col gap-[3px]">
           {rota.shifts
             .filter(
               (shift) =>

@@ -27,6 +27,15 @@ export function PhoneShiftButton({ shift, label, marks, className, ...buttonProp
   const times = shiftTimeParts(new Date(shift.startsAt), new Date(shift.endsAt), { timeZone: marks.timeZone });
   const isDeclined = marks.response === shiftResponse.declined;
   const isSeen = marks.response === shiftResponse.confirmed;
+  const hasIcons =
+    marks.warning ||
+    marks.note ||
+    isSeen ||
+    isDeclined ||
+    marks.response === 'noReply' ||
+    marks.closed ||
+    marks.changed ||
+    marks.drafted;
   let end = times.end;
   if (shift.untilClose) {
     end = t('shiftTimes.close');
@@ -39,9 +48,9 @@ export function PhoneShiftButton({ shift, label, marks, className, ...buttonProp
       type="button"
       aria-label={marks.names.length > 0 ? t('rota.phone.shiftName', { label, marks: marks.names.join(', ') }) : label}
       className={cn(
-        'flex min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-md border-2 px-0.5 py-1 text-xs leading-tight font-medium tabular-nums',
+        'flex min-h-13 w-full flex-1 flex-col items-center justify-center gap-0.5 rounded-md border-2 px-0 py-1 text-xs leading-tight font-bold tabular-nums min-[390px]:text-[0.8125rem]',
         isDeclined && 'border-transparent bg-destructive text-white',
-        !isDeclined && 'border-transparent bg-success text-success-foreground',
+        !isDeclined && 'border-transparent bg-shift text-shift-foreground',
         marks.warning && 'border-warning-border',
         className,
       )}
@@ -49,16 +58,18 @@ export function PhoneShiftButton({ shift, label, marks, className, ...buttonProp
     >
       <span>{times.start}</span>
       <span>{end}</span>
-      <span aria-hidden="true" className="flex min-h-3 flex-wrap items-center justify-center gap-0.5">
-        {marks.warning && <TriangleAlert className="size-3" />}
-        {marks.note && <FileText className="size-3" />}
-        {isSeen && <Check className="size-3" />}
-        {isDeclined && <X className="size-3" />}
-        {marks.response === 'noReply' && <MessageSquareOff className="size-3" />}
-        {marks.closed && <Lock className="size-3" />}
-        {marks.changed && <Pencil className="size-3" />}
-        {marks.drafted && <Sparkles className="size-3" />}
-      </span>
+      {hasIcons && (
+        <span aria-hidden="true" className="flex flex-wrap items-center justify-center gap-0.5">
+          {marks.warning && <TriangleAlert className="size-3" />}
+          {marks.note && <FileText className="size-3" />}
+          {isSeen && <Check className="size-3" />}
+          {isDeclined && <X className="size-3" />}
+          {marks.response === 'noReply' && <MessageSquareOff className="size-3" />}
+          {marks.closed && <Lock className="size-3" />}
+          {marks.changed && <Pencil className="size-3" />}
+          {marks.drafted && <Sparkles className="size-3" />}
+        </span>
+      )}
     </button>
   );
 }
