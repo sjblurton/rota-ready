@@ -16,6 +16,7 @@ import {
   addStaffMember,
   createVenue,
   logIn,
+  publishWeek,
   signUpOwner,
   staffMemberNamed,
   thisWeekShownTo,
@@ -757,20 +758,28 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
       await page.unrouteAll({ behavior: 'wait' });
     });
 
-    test('offers nothing when the Rota has a Special Day the page has not heard of', async () => {
+    test('offers nothing when the Rota has a Special Day the page has not heard of, even with the form open', async () => {
       await removeSpecialDaysOn([spring().date]);
+      const springWeek = weekOf(spring().date);
+      await publishWeek(owner, { venueId, weekStart: springWeek });
       await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
       await page.getByRole('tab', { name: 'Settings' }).click();
       await expect(settingsLine('Special Days')).toBeVisible();
-      await addClosedSpecialDay(owner, { venueId, date: spring().date });
       await page.getByRole('tab', { name: 'Rota' }).click();
       await page.getByRole('link', { name: 'Next Week' }).click();
-      const springWeek = weekOf(spring().date);
-      await expect(page).toHaveURL(new RegExp(`/rota/${springWeek}$`));
       await openDaySheet(spring().date);
+      await offer().click();
+      await expect(specialDayDialog()).toBeVisible();
+      await addClosedSpecialDay(owner, { venueId, date: spring().date });
+      const rotaReadAgain = page.waitForResponse((answer) => answer.url().endsWith(`/rotas/${springWeek}`));
+      await page.clock.fastForward(30_000);
+      await answered(rotaReadAgain);
+      await page.keyboard.press('Escape');
+      await expect(specialDayDialog()).toHaveCount(0);
+      await expect(workingHeading()).toBeFocused();
+      await expect(offer()).toHaveCount(0);
       const closedSpring = new RegExp(`Bank Holiday: ${spring().title} · Special Day · Closed`);
       await expect(daySheet(spring().date)).toHaveAccessibleDescription(closedSpring);
-      await expect(offer()).toHaveCount(0);
     });
 
     test('makes a Special Day from the day sheet on a computer, and the box over the Rota agrees', async ({
