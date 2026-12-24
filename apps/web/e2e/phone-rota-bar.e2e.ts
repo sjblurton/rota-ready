@@ -164,10 +164,12 @@ test.describe.serial('The phone Rota bar', () => {
   });
 
   test("closes More on the phone's Back button and returns focus to More", async () => {
-    await openWeek(publishedWeek);
     await openWeek(draftWeek);
     await page.getByRole('link', { name: 'Previous Week' }).click();
-    await page.getByRole('link', { name: 'Next Week' }).click();
+    await expect(page).toHaveURL(new RegExp(`/rota/${addDays(draftWeek, -7)}`));
+    const nextWeek = page.getByRole('link', { name: 'Next Week' });
+    await expect(nextWeek).toHaveAttribute('href', new RegExp(`/rota/${draftWeek}`));
+    await nextWeek.click();
     await expect(page).toHaveURL(new RegExp(`/rota/${draftWeek}`));
     await moreButton().click();
     await expect(moreScreen()).toBeVisible();
