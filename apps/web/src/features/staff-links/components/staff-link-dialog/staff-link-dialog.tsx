@@ -12,7 +12,7 @@ import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
-import { Input } from '@/shadcn/components/ui/input';
+import { Input } from '@/components/input/input';
 import { useCopyStaffLink } from '@/features/staff-links/hooks/copy-staff-link/copy-staff-link';
 import { RegenerateStaffLinkDialog } from './regenerate-staff-link-dialog/regenerate-staff-link-dialog';
 import { staffLinkQuery, staffLinkUrl } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';

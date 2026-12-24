@@ -14,7 +14,7 @@ import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
-import { Input } from '@/shadcn/components/ui/input';
+import { Input } from '@/components/input/input';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useAddNewShiftRole } from './use-add-new-shift-role';

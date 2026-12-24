@@ -5,8 +5,9 @@ import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 import { FieldError } from '@/components/field-error/field-error';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
-import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from '@/shadcn/components/ui/native-select';
-import { Textarea } from '@/shadcn/components/ui/textarea';
+import { NativeSelect } from '@/components/native-select/native-select';
+import { NativeSelectOptGroup, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { Textarea } from '@/components/textarea/textarea';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { NewShiftRoleDialog } from './new-shift-role-dialog/new-shift-role-dialog';
@@ -61,7 +62,7 @@ export function ShiftFields({
         <FieldLabel htmlFor={`${id}-role`}>{t('rota.shift.role')}</FieldLabel>
         <NativeSelect
           id={`${id}-role`}
-          className="w-full"
+          look="full"
           aria-invalid={!!errors.roleId}
           aria-describedby={hasNoRoleHere ? `${id}-role-description ${id}-role-error` : `${id}-role-error`}
           {...roleField}

@@ -16,7 +16,7 @@ import { Button } from '@/shadcn/components/ui/button';
 import { HelpLink } from '@/features/help/components/help-link/help-link';
 import { Card, CardContent, CardHeader } from '@/shadcn/components/ui/card';
 import { Field, FieldDescription, FieldLabel } from '@/shadcn/components/ui/field';
-import { Textarea } from '@/shadcn/components/ui/textarea';
+import { Textarea } from '@/components/textarea/textarea';
 import { draftAllowanceQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { apiErrorCodeMessage } from '@/i18n/api-error-message';
 import { draftProgress, draftSpoken } from '@/features/rota/components/rota-page/draft-announcement/draft-announcement';

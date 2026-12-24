@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { Checkbox } from '@/shadcn/components/ui/checkbox';
 import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from '@/shadcn/components/ui/field';
-import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { NativeSelect } from '@/components/native-select/native-select';
+import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { useSetStaffMemberRoles } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
 import { StaffMemberFormBody } from '../staff-member-form-body/staff-member-form-body';
 import {
@@ -66,7 +67,7 @@ export function StaffMemberRolesForm({ venueId, staffMember, layout, onDone }: S
           <FieldLabel htmlFor={`${id}-usual`}>{t('staff.roles.usualRole')}</FieldLabel>
           <NativeSelect
             id={`${id}-usual`}
-            className="w-full"
+            look="full"
             aria-invalid={!!errors.usualRoleId}
             aria-describedby={`${id}-usual-error`}
             name={usualRole.name}

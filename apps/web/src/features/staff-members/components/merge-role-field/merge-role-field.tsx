@@ -4,7 +4,8 @@ import type { FieldError as FormError, UseFormRegisterReturn } from 'react-hook-
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
-import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { NativeSelect } from '@/components/native-select/native-select';
+import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 
 type MergeRoleFieldProps = {
   role: Role;
@@ -20,13 +21,7 @@ export function MergeRoleField({ role, others, field, error }: MergeRoleFieldPro
   return (
     <Field data-invalid={!!error}>
       <FieldLabel htmlFor={id}>{t('roles.manage.mergeInto', { name: role.name })}</FieldLabel>
-      <NativeSelect
-        id={id}
-        className="w-full"
-        aria-invalid={!!error}
-        aria-describedby={`${id}-hint ${id}-error`}
-        {...field}
-      >
+      <NativeSelect id={id} look="full" aria-invalid={!!error} aria-describedby={`${id}-hint ${id}-error`} {...field}>
         <NativeSelectOption value="">{t('roles.manage.chooseRole')}</NativeSelectOption>
         {others.map((other) => (
           <NativeSelectOption key={other.id} value={other.id}>

@@ -659,3 +659,26 @@ describe('the shadcn item parts rotaReady forbids importing', () => {
     });
   });
 });
+
+describe('the shadcn native field parts rotaReady forbids importing', () => {
+  let forbiddenNames: string[];
+
+  describe.each([
+    { module: 'input', brick: 'Input' },
+    { module: 'textarea', brick: 'Textarea' },
+    { module: 'native-select', brick: 'NativeSelect' },
+  ])('when it lints a new feature file importing from $module', ({ module, brick }) => {
+    beforeEach(async () => {
+      const file = 'apps/web/src/features/rota/components/new-row/new-row.tsx';
+      const [, options] = (await rulesFor(file))['no-restricted-imports'] ?? [];
+      const paths = (options as { paths?: { name: string; importNames?: string[] }[] }).paths ?? [];
+      forbiddenNames = paths
+        .filter(({ name }) => name === `@/shadcn/components/ui/${module}`)
+        .flatMap(({ importNames = [] }) => importNames);
+    });
+
+    it('forbids exactly the name the brick replaces', () => {
+      expect(forbiddenNames).toEqual([brick]);
+    });
+  });
+});

@@ -163,6 +163,10 @@ The dialog bricks and `AlertDialog` (`components/alert-dialog/`) are built. `Dia
 
 The Item parts are bricks too: `Item`, `ItemGroup`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`, `ItemHeader` and `ItemFooter`, each from its own folder in `components/`. `ItemGroup`'s `layout="lines"` is the phone's edge-to-edge list, and `Item`'s `layout="tap-row"` is a row whose button fills it. A `tap-row` has no border, so today such a list shows a line above and below but none between rows. Lint fails an import of these names from shadcn's `item`, and a `className` on one of the bricks.
 
+## Form boxes
+
+`Input`, `Textarea` and `NativeSelect` are bricks, each from its own folder in `components/`. `Input`'s `look` covers its height and width, and `NativeSelect`'s `look` covers `full`, the taller phone boxes and the `TimeBox`'s hour and minute boxes. `NativeSelectOption` and `NativeSelectOptGroup` still come from shadcn. Lint fails an import of these three names from shadcn, and a `className` on one of the bricks.
+
 ## Splitting a component
 
 A `.tsx` file holds one component and no hooks (ADR-0018). Each item has its own folder, in a folder for its kind, and the folder holds the item's main file, its tests and its private parts:
@@ -333,7 +337,7 @@ Show a success toast (`toast.success`) only when nothing on the page changes to 
 Use the first option that works. Each one costs more at upgrade time than the one before.
 
 1. **The theme.** Colours, radius, fonts and spacing are design tokens in `apps/web/src/index.css`. Changing a token changes every component, and costs nothing at upgrade time.
-2. **`className` where it is used.** Every component merges `className` with its own classes using `cn` (tailwind-merge), so a conflicting class wins. Use this for anything contextual, such as a width in one layout. A part with a brick is the exception: the brick takes no `className`, so give it a named prop instead (ADR-0028). The dialog, sheet and Item parts work this way, and the other families follow in their own tickets.
+2. **`className` where it is used.** Every component merges `className` with its own classes using `cn` (tailwind-merge), so a conflicting class wins. Use this for anything contextual, such as a width in one layout. A part with a brick is the exception: the brick takes no `className`, so give it a named prop instead (ADR-0028). The dialog, sheet, Item and form box (`Input`, `Textarea`, `NativeSelect`) parts work this way, and the other families follow in their own tickets.
 3. **Composition.** Build the behaviour from the component's parts where it is needed, for example `Field`, `FieldLabel`, `Input` and `FieldError` for a form field. See [Composing instead of wrapping](#composing-instead-of-wrapping).
 4. **Our own component.** When the first three aren't enough, build a product component in `components/` that uses the shadcn one. `components/field-error/field-error.tsx` is the example: it translates each message, then hands it to shadcn's `FieldError`.
 

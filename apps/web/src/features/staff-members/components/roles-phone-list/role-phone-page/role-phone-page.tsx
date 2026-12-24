@@ -6,8 +6,9 @@ import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
-import { Input } from '@/shadcn/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { Input } from '@/components/input/input';
+import { NativeSelect } from '@/components/native-select/native-select';
+import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { ArchiveRoleDialog } from './archive-role-dialog/archive-role-dialog';
 import { MergeRolePageForm } from './merge-role-page-form/merge-role-page-form';
 import { useEditRole } from './use-edit-role/use-edit-role';
@@ -47,7 +48,7 @@ export function RolePhonePage({ venueId, role, roles, departments, onDone }: Rol
                   <FieldLabel htmlFor={`${id}-department`}>{t('roles.manage.department')}</FieldLabel>
                   <NativeSelect
                     id={`${id}-department`}
-                    className="w-full"
+                    look="full"
                     aria-describedby={`${id}-hint`}
                     {...register('departmentId')}
                   >
