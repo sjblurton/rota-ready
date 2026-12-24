@@ -11,6 +11,7 @@ const MIGRATIONS = new URL('../../../../prisma/migrations/', import.meta.url);
 const SECURITY_BASELINE_MIGRATION = '20261117000000_security_baseline';
 const SETTLE_MIGRATION = '20261219100000_settle_unsent_changes_and_reset_answers';
 const SHIFT_VERSION_MIGRATION = '20261221120000_shift_version';
+const COVER_REQUEST_MIGRATION = '20261224120000_shift_cover_request';
 const VENUE = '11111111-1111-4111-8111-111111111111';
 const CHEF = '44444444-4444-4444-8444-444444444444';
 const SAM = '66666666-6666-4666-8666-666666666661';
@@ -220,7 +221,9 @@ describe('the migration that settles unsent changes of archived Departments', ()
       });
       const [byMigration, byService] = await Promise.all([createDatabaseFrom(seeded), createDatabaseFrom(seeded)]);
       await withClient(databaseUrl(byMigration), (client) => runMigrations(client, [SETTLE_MIGRATION]));
-      await withClient(databaseUrl(byService), (client) => runMigrations(client, [SHIFT_VERSION_MIGRATION]));
+      await withClient(databaseUrl(byService), (client) =>
+        runMigrations(client, [SHIFT_VERSION_MIGRATION, COVER_REQUEST_MIGRATION]),
+      );
       const db = createDb(databaseUrl(byService));
       try {
         await db.$transaction((tx) => settleUnsentChangesOfDepartment(tx, department));

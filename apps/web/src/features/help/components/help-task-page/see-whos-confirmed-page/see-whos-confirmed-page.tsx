@@ -10,7 +10,7 @@ export function SeeWhosConfirmedPage() {
       steps={[
         t('help.seeWhosConfirmed.steps.open'),
         t('help.seeWhosConfirmed.steps.answer'),
-        t('help.seeWhosConfirmed.steps.declined'),
+        t('help.seeWhosConfirmed.steps.needsCover'),
         t('help.seeWhosConfirmed.steps.noReply'),
       ]}
       tips={[

@@ -42,7 +42,7 @@ apps/web/src/
 │   │                      Publish, Copy Last Week, Changed Shift, Removed Shift,
 │   │                      Send Updates
 │   ├── shift-needs/       Shift Need
-│   ├── staff-links/       the Staff Link page, Shift Response, Decline Reason
+│   ├── staff-links/       the Staff Link page, Shift Response, Cover Request
 │   ├── plans/             Plan, Free, Pro and the landing page that shows them
 │   ├── help/              the help pages: a card per task, a page for each, and the link to it from each screen
 │   └── users/             logging in, signing up, the current User and the header

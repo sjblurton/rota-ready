@@ -136,37 +136,93 @@ test.describe.serial('Staff Link responses', () => {
     await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
   });
 
-  test("Declines next Wednesday's Shift with a Decline Reason", async ({ browserName }, testInfo) => {
+  test("asks for cover on next Wednesday's Shift with a reason", async ({ browserName }, testInfo) => {
     const wednesday = addDays(plannedWeek, 9);
-    await staffLinkPage.getByRole('button', { name: `Decline your Shift on ${formatLocalDate(wednesday)}` }).click();
+    const day = formatLocalDate(wednesday);
+    await staffLinkPage.getByRole('button', { name: `Ask for cover for your Shift on ${day}` }).press('Enter');
     const dialog = staffLinkPage.getByRole('dialog');
-    await expect(dialog).toContainText(`Decline your Shift on ${formatLocalDate(wednesday)}?`);
-    await screenshotCloseUp(dialog, { name: 'decline-shift', browserName, testInfo });
+    await expect(dialog).toContainText(`Ask for cover on ${day}?`);
+    await expect(dialog).toContainText('Leave out health details.');
+    await screenshotCloseUp(dialog, { name: 'ask-for-cover', browserName, testInfo });
     const cancel = await dialog.getByRole('button', { name: 'Cancel' }).boundingBox();
-    const decline = await dialog.getByRole('button', { name: 'Decline Shift' }).boundingBox();
-    expect(cancel?.y).toBe(decline?.y);
-    await dialog.getByLabel('Reason (optional)').fill('Dentist appointment');
-    await dialog.getByRole('button', { name: 'Decline Shift' }).click();
+    const submit = await dialog.getByRole('button', { name: 'Ask for cover' }).boundingBox();
+    expect(cancel?.y).toBe(submit?.y);
+    await dialog.getByLabel('Reason (optional)').fill('Family wedding');
+    await dialog.getByRole('button', { name: 'Ask for cover' }).press('Enter');
     await expect(dialog).toBeHidden();
-    await expect(staffLinkShift(wednesday)).toContainText('Declined');
-    await expect(staffLinkShift(wednesday)).toContainText('Dentist appointment');
+    await expect(staffLinkPage.getByRole('button', { name: `I can work it: your Shift on ${day}` })).toBeFocused();
+    await expect(staffLinkShift(wednesday)).toContainText('Asked for cover');
+    await expect(staffLinkShift(wednesday)).toContainText('Family wedding');
+    await expect(staffLinkShift(wednesday)).toContainText("It's still your Shift.");
+    await screenshotCloseUp(staffLinkShift(wednesday), { name: 'asked-for-cover', browserName, testInfo });
     await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
   });
 
   test("keeps Sam's answers after a reload", async () => {
     await staffLinkPage.reload();
     await expect(staffLinkShift(addDays(plannedWeek, 6))).toContainText('Seen');
-    await expect(staffLinkShift(addDays(plannedWeek, 9))).toContainText('Declined');
-    await privateWindow.close();
+    await expect(staffLinkShift(addDays(plannedWeek, 9))).toContainText('Asked for cover');
   });
 
-  test("shows the Decline and its reason on the Owner's grid within 30 seconds, without a reload", async () => {
+  test("shows Needs cover and the reason on the Owner's grid within 30 seconds, without a reload", async ({
+    browserName,
+  }, testInfo) => {
     await fastForwardOnceApiIsIdle(page, 30_000);
     const wednesday = rotaCell({ staffMemberName: 'Sam Jones', day: addDays(nextWeek, 2) }, nextWeek);
-    await wednesday.getByRole('button', { name: 'Declined: see the Decline Reason' }).click();
-    await expect(page.getByRole('dialog')).toHaveText('Dentist appointment');
+    await screenshotCloseUp(wednesday, { name: 'needs-cover', browserName, testInfo });
+    await wednesday.getByRole('button', { name: 'Needs cover: see the reason' }).click();
+    await expect(page.getByRole('dialog')).toHaveText('Family wedding');
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
+  });
+
+  test("shows Needs cover on the Owner's Rota at phone width", async ({ browserName }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const shift = rotaGrid().getByRole('button', { name: /^Edit Sam Jones's Shift on .*\. Needs cover/ });
+    await expect(shift).toBeVisible();
+    await screenshotStep(page, { browserName, testInfo, name: 'rota-390-needs-cover' });
+    await screenshotCloseUp(rotaGrid(), { name: 'rota-390-grid', browserName, testInfo });
+    await shift.click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(dialog).toContainText('Needs cover: Family wedding');
+    await screenshotStep(page, { browserName, testInfo, name: 'edit-shift-390' });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await page.setViewportSize({ width: 1280, height: 800 });
+  });
+
+  test('closes the request on the card when Sam takes it back just after the Shift starts', async ({
+    browserName,
+  }, testInfo) => {
+    const day = addDays(plannedWeek, 9);
+    const coverRequest = /\/cover-request$/;
+    await staffLinkPage.route(coverRequest, (route) => route.fulfill({ status: 409, json: { code: 'shift_started' } }));
+    await staffLinkPage
+      .getByRole('button', { name: `I can work it: your Shift on ${formatLocalDate(day)}` })
+      .press('Enter');
+    await expect(staffLinkShift(day)).toContainText('This Shift has started.');
+    await expect(staffLinkShift(day)).toBeFocused();
+    await expect(staffLinkShift(day)).toContainText('Seen');
+    await expect(staffLinkShift(day)).not.toContainText('Asked for cover');
+    await expect(staffLinkShift(day)).not.toContainText("It's still your Shift.");
+    await screenshotCloseUp(staffLinkShift(day), { name: 'started-meanwhile', browserName, testInfo });
+    await staffLinkPage.unroute(coverRequest);
+    await staffLinkPage.reload();
+  });
+
+  test('puts Seen back when Sam says they can work it', async ({ browserName }, testInfo) => {
+    const wednesday = addDays(plannedWeek, 9);
+    await staffLinkPage
+      .getByRole('button', { name: `I can work it: your Shift on ${formatLocalDate(wednesday)}` })
+      .press('Enter');
+    await expect(
+      staffLinkPage.getByRole('button', { name: `Ask for cover for your Shift on ${formatLocalDate(wednesday)}` }),
+    ).toBeFocused();
+    await expect(staffLinkShift(wednesday)).toContainText('Seen');
+    await expect(staffLinkShift(wednesday)).not.toContainText('Asked for cover');
+    await expect(staffLinkShift(wednesday)).not.toContainText('Family wedding');
+    await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
+    await privateWindow.close();
   });
 
   test("shows the Seen on the Owner's grid after the next refresh", async () => {

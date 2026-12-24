@@ -7,7 +7,7 @@ type UseViewedShiftMarksArguments = { shift: ViewedShift; timeZone: string };
 
 export function useViewedShiftMarks({ shift, timeZone }: UseViewedShiftMarksArguments): PhoneShiftMarks {
   const { t } = useTranslation();
-  const response = shownResponse(shift.response, shift.started);
+  const response = shownResponse(shift);
   return {
     warning: false,
     note: false,

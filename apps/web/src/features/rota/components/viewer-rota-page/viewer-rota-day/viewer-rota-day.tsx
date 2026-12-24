@@ -37,7 +37,7 @@ export function ViewerRotaDay({ day, shifts }: ViewerRotaDayProps) {
               <span className="text-sm">{times}</span>
               <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 {shift.role}
-                <ShiftResponseBadge response={shift.response} started={shift.started} />
+                <ShiftResponseBadge shift={shift} />
               </span>
             </li>
           ))}

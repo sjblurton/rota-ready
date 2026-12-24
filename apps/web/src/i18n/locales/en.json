@@ -670,7 +670,7 @@
       "cancel": "Cancel"
     },
     "editShift": {
-      "declineReason": "Declined: {{reason}}",
+      "needsCover": "Needs cover: {{reason}}",
       "label": "Edit {{name}}'s Shift on {{day}}, {{times}}",
       "title": "Edit Shift",
       "description": "{{name}}, {{day}}, {{times}}",
@@ -1026,9 +1026,9 @@
   "shiftResponse": {
     "pending": "Not seen",
     "confirmed": "Seen",
-    "declined": "Declined",
+    "needsCover": "Needs cover",
     "noReply": "No reply",
-    "showReason": "{{response}}: see the Decline Reason"
+    "showReason": "{{response}}: see the reason"
   },
   "staffLink": {
     "button": "Staff Link",
@@ -1052,13 +1052,18 @@
       "shifts": "Your upcoming Shifts",
       "noShifts": "You have no upcoming Shifts.",
       "weekOf": "Week of {{date}}",
-      "decline": "Decline",
-      "declineLabel": "Decline your Shift on {{day}}",
-      "declineTitle": "Decline your Shift on {{day}}?",
-      "declineDescription": "Your manager will see that you can't work {{times}}.",
-      "declineReason": "Reason (optional)",
-      "declineSubmit": "Decline Shift",
-      "declineCancel": "Cancel",
+      "askForCover": "Ask for cover",
+      "askForCoverLabel": "Ask for cover for your Shift on {{day}}",
+      "askForCoverTitle": "Ask for cover on {{day}}?",
+      "askForCoverDescription": "{{times}} stays your Shift until your manager gives it to someone else. If you can't come in at all, ring your manager.",
+      "coverReason": "Reason (optional)",
+      "coverReasonHint": "Leave out health details.",
+      "coverSubmit": "Ask for cover",
+      "coverCancel": "Cancel",
+      "askedForCover": "Asked for cover",
+      "stillYours": "It's still your Shift. If you can't come in at all, ring your manager.",
+      "canWorkIt": "I can work it",
+      "canWorkItLabel": "I can work it: your Shift on {{day}}",
       "started": "This Shift has started.",
       "removedShifts": "Removed Shifts",
       "removedDescription": "These Shifts aren't yours any more, so you don't need to work them.",
@@ -1068,8 +1073,6 @@
       "previousTimes": "was {{times}}",
       "departmentRole": "{{department}} · {{role}}",
       "seenAll": "Seen all",
-      "markSeen": "Mark Seen",
-      "markSeenLabel": "Mark your Shift on {{day}} Seen",
       "newOrChanged_one": "{{count}} new or changed",
       "newOrChanged_other": "{{count}} new or changed",
       "markingSeen": "Marking your Shifts Seen…",
@@ -1104,7 +1107,7 @@
       },
       "confirm": {
         "title": "Staff see their Shifts",
-        "body": "Staff Members open their link on their phone, tap Seen all, or decline a Shift and say why. You see who has seen their Shifts on the Rota."
+        "body": "Staff Members open their link on their phone, tap Seen all, or ask for cover on a Shift. You see who has seen their Shifts on the Rota."
       }
     },
     "plans": {
@@ -1115,7 +1118,7 @@
         "venue": "One Venue",
         "staff": "Up to 15 Staff Members",
         "rotas": "Weekly Rotas, Publish, Copy Last Week and Send Updates",
-        "responses": "Staff mark their Shifts Seen or decline from their Staff Link",
+        "responses": "Staff mark their Shifts Seen or ask for cover from their Staff Link",
         "copyLinks": "Copy each Staff Member's Staff Link to send it yourself"
       }
     }
@@ -1426,7 +1429,7 @@
       "steps": {
         "open": "Open a **Published** Week on the Rota.",
         "answer": "Read the badge under each Shift: **Not seen** or **Seen**. On a phone, a tick means Seen and no mark means Not seen: open the Shift to read it.",
-        "declined": "Click a **Declined** badge to read the reason, if they gave one. On a phone, open the Shift to read it.",
+        "needsCover": "Click a **Needs cover** badge to read the reason, if they gave one. On a phone, open the Shift to read it.",
         "noReply": "**No reply** means the Shift has started and they never answered."
       },
       "tips": {
@@ -1491,7 +1494,7 @@
       "account": "Your account: your email address and password. Supabase handles log-in and keeps only a hash of your password, never the password itself.",
       "venues": "Your Venues: their names, time zones, Departments, Roles, opening hours and special days.",
       "staff": "Your Staff Members: their names, and any email address, phone number, hours, note and unavailable dates you add.",
-      "rota": "Your Rotas: each Shift, and whether a Staff Member has seen or declined it from their Staff Link."
+      "rota": "Your Rotas: each Shift, and whether a Staff Member has seen it or asked for cover from their Staff Link."
     },
     "history": {
       "title": "Changes to your Rotas",

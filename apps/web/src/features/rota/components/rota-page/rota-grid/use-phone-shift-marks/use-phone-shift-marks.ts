@@ -12,7 +12,7 @@ export function usePhoneShiftMarks({ rotaRef, shift, warned }: UsePhoneShiftMark
   const isPublished = status === rotaStatus.published;
   const hasWarning = Boolean(warned || shift.noCloseTime || shift.notFollowingClose);
   const hasNote = Boolean(shift.notes);
-  const response = isPublished ? shownResponse(shift.response, shift.started) : null;
+  const response = isPublished ? shownResponse(shift) : null;
   const isClosed = closedDates.includes(localDateOf(new Date(shift.startsAt), timeZone));
   const isChanged = isPublished && shift.changed;
   const words = [
