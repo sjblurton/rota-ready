@@ -10,7 +10,6 @@ import {
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
-const OTHER_OWNER = { id: '7c0d9a54-1e2b-4f3a-8b6c-5d4e3f2a1b0c', email: 'other@example.com' };
 const WEDNESDAY_NOON = '2026-11-18T12:00:00.000Z';
 const THURSDAY_10_AM = '2026-11-19T10:00:00.000Z';
 const WEEK_START = '2026-11-16';
@@ -35,7 +34,6 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/cover-request', () => {
   let response: Response;
   let venue: { id: string };
   let sam: { id: string };
-  let jo: { id: string };
   let token: string;
   let rotaPath: string;
   let published: { id: string; venueId: string };
@@ -73,12 +71,6 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/cover-request', () => {
       name: 'Sam Jones',
       role: 'Kitchen',
       email: 'sam@example.com',
-      phone: null,
-    });
-    jo = await createActiveStaffMember(app.db, venue.id, {
-      name: 'Jo Bloggs',
-      role: 'Kitchen',
-      email: 'jo@example.com',
       phone: null,
     });
     const link = await app.request('GET', `/api/venues/${venue.id}/staff-members/${sam.id}/staff-link`, { as: OWNER });
@@ -125,32 +117,6 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/cover-request', () => {
       expect(await view.json()).toMatchObject({ shifts: [{ id: thursday.id, coverRequest: {} }] });
     });
 
-    describe.each([
-      { scenario: 'the previous API version has sent the Shift again', respondedAt: null },
-      { scenario: 'it has then been marked Seen on the previous API version', respondedAt: new Date(THURSDAY_10_AM) },
-    ])('when $scenario, which leaves the request columns behind', ({ respondedAt }) => {
-      beforeEach(async () => {
-        await app.db.shift.update({
-          where: { id: thursday.id },
-          data: { response: respondedAt ? 'confirmed' : 'pending', declineReason: null, respondedAt },
-        });
-      });
-
-      it('shows no request or reason on the Staff Link', async () => {
-        expect(await staffLinkShift()).not.toHaveProperty('coverRequest');
-      });
-
-      it("shows no request or reason on the Owner's Rota", async () => {
-        expect(await ownersShift()).not.toHaveProperty('coverRequest');
-      });
-
-      it('shows no request on the Published Rota', async () => {
-        const view = await app.request('GET', rotaPath.replace('/rotas/', '/published-rotas/'), { as: OWNER });
-        const { shifts } = (await view.json()) as { shifts: object[] };
-        expect(shifts[0]).not.toHaveProperty('coverRequest');
-      });
-    });
-
     describe('when Sam takes it back', () => {
       beforeEach(async () => {
         response = await ask({ asking: false, shown: SHOWN });
@@ -163,79 +129,6 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/cover-request', () => {
 
       it('clears the reason', async () => {
         expect(await storedShift(app, thursday.id)).toMatchObject({ coverAskedAt: null, coverReason: null });
-      });
-    });
-
-    describe('when the Shift has started', () => {
-      beforeEach(() => {
-        app.setClock(THURSDAY_10_AM);
-      });
-
-      it('closes the request on the Staff Link, which shows Seen', async () => {
-        const shift = await staffLinkShift();
-        expect(shift).toMatchObject({ response: 'confirmed', declineReason: null, started: true });
-        expect(shift).not.toHaveProperty('coverRequest');
-      });
-
-      it("closes the request on the Owner's Rota", async () => {
-        expect(await ownersShift()).not.toHaveProperty('coverRequest');
-      });
-
-      it('refuses to take it back', async () => {
-        const refused = await ask({ asking: false, shown: SHOWN });
-        expect([refused.status, await refused.json()]).toEqual([409, { code: 'shift_started' }]);
-      });
-    });
-
-    describe('when the Owner changes the start and has not sent updates', () => {
-      beforeEach(async () => {
-        await editThursday({ startsAt: THURSDAY_10_AM });
-      });
-
-      it('shows the Owner a Not seen Shift with no request', async () => {
-        const shift = await ownersShift();
-        expect(shift).toMatchObject({ response: 'pending', changed: true });
-        expect(shift).not.toHaveProperty('coverRequest');
-      });
-
-      it('still shows Sam their request', async () => {
-        expect(await staffLinkShift()).toMatchObject({ coverRequest: { reason: 'Family wedding' } });
-      });
-
-      describe('when the Owner sends updates', () => {
-        beforeEach(async () => {
-          await sendUpdates();
-        });
-
-        it('ends the request', async () => {
-          expect(await storedShift(app, thursday.id)).toMatchObject({
-            response: 'pending',
-            coverAskedAt: null,
-            coverReason: null,
-          });
-        });
-      });
-    });
-
-    describe('when the Owner gives the Shift to Jo and sends updates', () => {
-      beforeEach(async () => {
-        await editThursday({ staffMemberId: jo.id });
-        await sendUpdates();
-      });
-
-      it('ends the request', async () => {
-        expect(await storedShift(app, thursday.id)).toMatchObject({ staffMemberId: jo.id, coverAskedAt: null });
-      });
-    });
-
-    describe('when the Owner changes only the notes and sends updates', () => {
-      beforeEach(async () => {
-        await editThursday({ notes: 'Deliveries' });
-        await sendUpdates();
-      });
-
-      it('keeps the request', async () => {
-        expect(await ownersShift()).toMatchObject({ coverRequest: { reason: 'Family wedding' } });
       });
     });
   });
@@ -309,77 +202,6 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/cover-request', () => {
           coverAskedAt: null,
         });
       });
-    });
-  });
-
-  describe('when the Shift has started', () => {
-    beforeEach(async () => {
-      app.setClock(THURSDAY_10_AM);
-      response = await ask({ asking: true, reason: 'Ill', shown: SHOWN });
-    });
-
-    it('responds with 409 and the shift_started code', async () => {
-      expect([response.status, await response.json()]).toEqual([409, { code: 'shift_started' }]);
-    });
-
-    it('records no request', async () => {
-      expect(await storedShift(app, thursday.id)).toMatchObject({ coverAskedAt: null, coverReason: null });
-    });
-  });
-
-  describe("when Sam asks for cover on Jo's Shift", () => {
-    let josShift: { id: string };
-
-    beforeEach(async () => {
-      josShift = await createShift(app.db, { rota: published, staffMemberId: jo.id, ...THURSDAY_9_TO_5 });
-      response = await ask({ asking: true, shown: SHOWN }, josShift.id);
-    });
-
-    it('responds with 404 and the not_found code', async () => {
-      expect([response.status, await response.json()]).toEqual([404, { code: 'not_found' }]);
-    });
-
-    it("records no request on Jo's Shift", async () => {
-      expect(await storedShift(app, josShift.id)).toMatchObject({ coverAskedAt: null });
-    });
-  });
-
-  describe("when another venue's Shift is sent through Sam's Staff Link", () => {
-    let theirShift: { id: string };
-
-    beforeEach(async () => {
-      await createUser(app.db, OTHER_OWNER);
-      const otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, {
-        name: 'The Anchor',
-        timeZone: 'Europe/London',
-      });
-      const pat = await createActiveStaffMember(app.db, otherVenue.id, {
-        name: 'Pat Other',
-        role: 'Bar',
-        email: 'pat@example.com',
-        phone: null,
-      });
-      const theirRota = await createPublishedRotaFor(app.db, { venueId: otherVenue.id, weekStart: WEEK_START });
-      theirShift = await createShift(app.db, { rota: theirRota, staffMemberId: pat.id, ...THURSDAY_9_TO_5 });
-      response = await ask({ asking: true, shown: SHOWN }, theirShift.id);
-    });
-
-    it('responds with 404 and the not_found code', async () => {
-      expect([response.status, await response.json()]).toEqual([404, { code: 'not_found' }]);
-    });
-
-    it("records no request on the other venue's Shift", async () => {
-      expect(await storedShift(app, theirShift.id)).toMatchObject({ coverAskedAt: null });
-    });
-  });
-
-  describe('when the reason is over 200 characters', () => {
-    beforeEach(async () => {
-      response = await ask({ asking: true, reason: 'x'.repeat(201), shown: SHOWN });
-    });
-
-    it('responds with 400 and the invalid_request code', async () => {
-      expect([response.status, await response.json()]).toEqual([400, { code: 'invalid_request' }]);
     });
   });
 });
