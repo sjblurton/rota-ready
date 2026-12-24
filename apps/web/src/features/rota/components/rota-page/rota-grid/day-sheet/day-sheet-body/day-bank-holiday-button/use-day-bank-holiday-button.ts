@@ -42,14 +42,20 @@ function useFocusAfterSave(venueId: string, date: string) {
   };
 }
 
+function useIsOnTheRota(rotaRef: RotaRef, date: string) {
+  const { specialDays } = useRotaWeek(rotaRef);
+  return specialDays.some((specialDay) => specialDay.date === date);
+}
+
 export function useDayBankHolidayButton({ rotaRef, today, date }: UseDayBankHolidayButtonArguments) {
   const bankHoliday = useOfferedBankHoliday({ rotaRef, today, date });
   const specialDays = useSpecialDaysOnceTheFormCanOpen(rotaRef.venueId, bankHoliday !== undefined);
+  const isOnTheRota = useIsOnTheRota(rotaRef, date);
   const focusAfterSave = useFocusAfterSave(rotaRef.venueId, date);
 
   return {
     bankHoliday: specialDays && bankHoliday,
-    isSpecialDay: !!specialDays && !!specialDayOn(date, specialDays),
+    isSpecialDay: isOnTheRota || (!!specialDays && !!specialDayOn(date, specialDays)),
     focusAfterSave,
   };
 }

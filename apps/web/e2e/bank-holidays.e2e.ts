@@ -759,6 +759,22 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
       await page.unrouteAll({ behavior: 'wait' });
     });
 
+    test('offers nothing when the Rota has a Special Day the page has not heard of', async () => {
+      await removeSpecialDaysOn([spring().date]);
+      await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
+      await page.getByRole('tab', { name: 'Settings' }).click();
+      await expect(settingsLine('Special Days')).toBeVisible();
+      await addClosedSpecialDay(owner, { venueId, date: spring().date });
+      await page.getByRole('tab', { name: 'Rota' }).click();
+      await page.getByRole('link', { name: 'Next Week' }).click();
+      const springWeek = weekOf(spring().date);
+      await expect(page).toHaveURL(new RegExp(`/rota/${springWeek}$`));
+      await openDaySheet(spring().date);
+      const closedSpring = new RegExp(`Bank Holiday: ${spring().title} · Special Day · Closed`);
+      await expect(daySheet(spring().date)).toHaveAccessibleDescription(closedSpring);
+      await expect(offer()).toHaveCount(0);
+    });
+
     test('offers nothing on a computer', async () => {
       await page.setViewportSize({ width: 1280, height: 720 });
       const dayHeading = new RegExp(`Bank Holiday: ${christmas().title}`);
