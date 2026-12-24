@@ -26,7 +26,10 @@ export function PhoneMore({ rotaRef, weekStarted }: PhoneMoreProps) {
     canCopy,
     canDraft,
     canAdd,
+    canDiscard,
     hasActions,
+    isAskingToDiscard,
+    discard,
     isCopying,
     copy,
     draft,
@@ -74,6 +77,12 @@ export function PhoneMore({ rotaRef, weekStarted }: PhoneMoreProps) {
               {canAdd && (
                 <BigButton variant="outline" className="min-h-17" onClick={addSomeone}>
                   {t('rota.phone.addSomeone')}
+                </BigButton>
+              )}
+              {canDiscard && (
+                <BigButton variant="outline" className="min-h-17" aria-busy={isAskingToDiscard} onClick={discard}>
+                  {isAskingToDiscard && <LoaderCircleIcon aria-hidden="true" className="animate-spin" />}
+                  {t('rota.discard.button')}
                 </BigButton>
               )}
             </div>

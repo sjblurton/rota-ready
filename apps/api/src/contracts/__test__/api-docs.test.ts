@@ -67,6 +67,7 @@ describe('GET /api/openapi.json', () => {
     expect(rotaPaths.toSorted()).toEqual([
       '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}',
       '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/copy-last-week',
+      '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/discard-changes',
       '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/draft',
       '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/publish',
       '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/rows',

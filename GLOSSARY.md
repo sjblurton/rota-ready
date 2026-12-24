@@ -133,7 +133,7 @@ A Shift the AI added to a Draft that the Owner hasn't yet edited or Published. I
 _Avoid_: AI Shift, draft Shift, proposed Shift
 
 **Rota History**:
-The saved record of who changed a Rota, when, and what it said before and after. It covers Shifts (including each one Draft with AI saves), Rota Rows, Copy Last Week, Publish and Send Updates, and is kept for 12 months. It points at Staff Members, Roles and Shifts by ID (ADR-0023). Nobody sees it in the app yet.
+The saved record of who changed a Rota, when, and what it said before and after. It covers Shifts (including each one Draft with AI saves), Rota Rows, Copy Last Week, Publish, Send Updates and Discard Changes, and is kept for 12 months. It points at Staff Members, Roles and Shifts by ID (ADR-0023). Nobody sees it in the app yet.
 _Avoid_: Audit log, activity, usage (what Rota Ready records about how the app is used)
 
 **Copy Last Week**:
@@ -168,6 +168,10 @@ _Avoid_: Cancelled shift
 **Send Updates**:
 Notifying only the Staff Members affected by Changed Shifts and Removed Shifts since they were last notified: on Free the Owner tells them, on Pro Rota Ready does. Either way, they then count as notified, and their Staff Link shows the changes whether or not an email reached them.
 _Avoid_: Republish, notify all
+
+**Discard Changes**:
+Putting one Department's Published Rota for a Week back to what staff were last notified of: Changed Shifts go back, deleted Shifts and removed Staff Members return, and Shifts added since are deleted. Nobody is notified, and Shift Responses, Cover Requests and notes stay as they are. A change that can't go back, such as to a Shift that has started, stays. Not the **Discard changes** button on "Leave without saving?", which drops only what was typed into an open form.
+_Avoid_: Undo, revert, roll back
 
 ## Plans
 

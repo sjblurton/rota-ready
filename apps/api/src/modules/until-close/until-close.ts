@@ -69,7 +69,7 @@ export function untilCloseEnd(startsAt: Date, close: DepartmentClose): Date | nu
   return untilCloseEndsAt(startsAt, close);
 }
 
-function closeToFollow(startsAt: Date, close: DepartmentClose): Date | null {
+export function closeToFollow(startsAt: Date, close: DepartmentClose): Date | null {
   const endsAt = untilCloseEnd(startsAt, close);
   return endsAt && shiftTimesIssue(startsAt, endsAt) === null ? endsAt : null;
 }
