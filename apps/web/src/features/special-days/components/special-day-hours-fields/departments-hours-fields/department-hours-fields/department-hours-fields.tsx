@@ -51,14 +51,14 @@ export function DepartmentHoursFields({ venueId, department, index }: Department
         trigger: 'min-h-16',
         text: 'flex min-w-0 flex-1 flex-col gap-0.5 wrap-anywhere',
         name: 'text-base font-semibold',
-        select: '[&_select]:h-12 [&_select]:text-base',
+        selectLook: 'full-tall' as const,
         ownHours: 'gap-3',
       }
     : {
         trigger: '',
         text: 'flex flex-1 flex-wrap items-baseline justify-between gap-x-3',
         name: 'font-medium',
-        select: '',
+        selectLook: 'full' as const,
         ownHours: 'gap-4 rounded-md border p-3',
       };
 
@@ -74,11 +74,11 @@ export function DepartmentHoursFields({ venueId, department, index }: Department
         </span>
       </AccordionTrigger>
       <AccordionContent className="flex h-auto flex-col gap-4 pt-1">
-        <Field className={looks.select}>
+        <Field>
           <FieldLabel htmlFor={id} className="sr-only">
             {department.name}
           </FieldLabel>
-          <NativeSelect id={id} look="full" {...hours.field}>
+          <NativeSelect id={id} look={looks.selectLook} {...hours.field}>
             {departmentFormHoursSchema.options.map((option) => (
               <NativeSelectOption key={option} value={option}>
                 {isPhone ? t(`specialDays.form.departmentHours.${option}`) : choiceText(option, 'option')}

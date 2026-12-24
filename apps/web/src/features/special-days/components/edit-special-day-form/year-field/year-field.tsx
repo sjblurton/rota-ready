@@ -22,11 +22,11 @@ export function YearField({ specialDay }: { specialDay: SpecialDay }) {
     yearlyDatesFrom({ localDate: specialDay.date, fromDate: specialDay.date, count: YEARS_TO_CHOOSE_FROM });
 
   return (
-    <Field data-invalid={!!errors.date} className={isPhone ? '[&_select]:h-12 [&_select]:text-base' : ''}>
+    <Field data-invalid={!!errors.date}>
       <FieldLabel htmlFor={`${id}-year`}>{t('specialDays.form.year')}</FieldLabel>
       <NativeSelect
         id={`${id}-year`}
-        look="full"
+        look={isPhone ? 'full-tall' : 'full'}
         aria-invalid={!!errors.date}
         aria-describedby={`${id}-year-error`}
         {...date.field}

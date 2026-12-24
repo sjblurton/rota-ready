@@ -15,9 +15,10 @@ export function NoteField() {
   const isPhone = usePhoneLayout();
 
   return (
-    <Field data-invalid={!!errors.note} className={isPhone ? '[&>input]:h-12' : ''}>
+    <Field data-invalid={!!errors.note}>
       <FieldLabel htmlFor={`${id}-note`}>{t('specialDays.form.note')}</FieldLabel>
       <Input
+        look={isPhone ? 'tall' : 'full'}
         id={`${id}-note`}
         placeholder={t('specialDays.form.notePlaceholder')}
         aria-invalid={!!errors.note}
