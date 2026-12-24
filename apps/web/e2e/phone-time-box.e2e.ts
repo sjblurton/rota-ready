@@ -16,6 +16,7 @@ const venueName = 'The Mill';
 const staffName = 'Sam Early';
 const phone390 = { width: 390, height: 844 };
 const phone360 = { width: 360, height: 740 };
+const computer = { width: 1280, height: 800 };
 
 async function gapsBesideColon(box: Locator) {
   const png = await box.screenshot({ scale: 'css', animations: 'disabled' });
@@ -192,10 +193,10 @@ test.describe.serial('Picking a Shift’s times by hour and minutes on a phone',
     await expect(box).toHaveCSS('box-shadow', /rgb/);
   });
 
-  test('sits the numbers evenly either side of the colon, chosen or not, at 390 px and 360 px', async () => {
+  test('sits the numbers evenly either side of the colon, chosen or not, on a phone and a computer', async () => {
     const dialog = await openAddShift();
     const start = dialog.getByRole('group', { name: 'Start' });
-    for (const viewport of [phone390, phone360]) {
+    for (const viewport of [phone390, phone360, computer]) {
       await page.setViewportSize(viewport);
       await dialog.getByLabel('Start hour').selectOption('');
       await expectColonCentred(start);
