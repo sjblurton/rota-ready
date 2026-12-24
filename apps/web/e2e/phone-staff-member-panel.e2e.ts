@@ -324,7 +324,10 @@ test.describe.serial('The phone Staff Member panel', () => {
     const venue = { id: venueId, timeZone: 'Europe/London' };
     const chef = await roleNamed(owner, { venueId, name: 'Chef' });
     const di = await addStaffMember(owner, venueId, { name: 'Di Dunn', roleId: chef.id });
-    await setOpeningHours(owner, venueId, { weekdays: [3], periods: [{ opensAt: '12:00', closesAt: '23:00' }] });
+    await setOpeningHours(owner, venueId, {
+      weekdays: [1, 2, 3, 4, 5, 6, 7],
+      periods: [{ opensAt: '12:00', closesAt: '23:00' }],
+    });
     for (const [day, startTime, endTime, untilClose] of [
       [0, '17:00', '21:00', false],
       [0, '09:00', '12:30', false],
@@ -353,8 +356,8 @@ test.describe.serial('The phone Staff Member panel', () => {
       /^Thu 17:00–23:30, 6h 30m/,
       /^Fri 07:00–12:00, 5h/,
     ]);
-    await expect(lines.filter({ hasText: 'Fri 07:00' })).toContainText('Has a warning');
-    await expect(lines.filter({ hasText: 'Tue 18:00' })).not.toContainText('Has a warning');
+    await expect(lines.filter({ hasText: 'Fri 07:00' })).toContainText('has a warning');
+    await expect(lines.filter({ hasText: 'Tue 18:00' })).not.toContainText('has a warning');
     await screenshotCloseUp(panelOf('Di Dunn'), { name: 'this-week', browserName, testInfo });
     const edit = lines.first().getByRole('button', { name: /^Edit Di Dunn's Shift on .*09:00–12:30/ });
     await edit.click();
@@ -368,7 +371,7 @@ test.describe.serial('The phone Staff Member panel', () => {
     await openWeek(week);
     await openPanelOf('Di Dunn');
     const untilCloseLine = lines.filter({ hasText: 'Wed 14:00' });
-    await expect(untilCloseLine).toContainText('Has a warning, No close time, Venue closed');
+    await expect(untilCloseLine).toContainText('has a warning, No close time, Venue closed');
     await expect(untilCloseLine.getByRole('button', { name: /^Edit / })).toHaveAccessibleDescription(/No close time/);
   });
 
