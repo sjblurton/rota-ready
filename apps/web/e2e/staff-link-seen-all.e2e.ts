@@ -9,6 +9,7 @@ import {
   screenshotCloseUp,
   screenshotStep,
   fastForwardOnceApiIsIdle,
+  goBackOnline,
 } from './journey-page';
 import {
   addRole,
@@ -546,7 +547,7 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
     await expect(colleaguePage.getByRole('listitem').first()).toBeVisible();
 
     await colleaguePage.unroute(answerRequest);
-    await context.setOffline(false);
+    await goBackOnline(colleaguePage);
 
     await expect(colleaguePage.getByText('was 18:00–23:00')).toBeVisible();
     await context.close();
