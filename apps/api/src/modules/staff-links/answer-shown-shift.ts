@@ -28,7 +28,6 @@ export async function answerShownShift(
 ): Promise<AnsweredShift> {
   const answer = {
     response: ShiftResponse.confirmed,
-    declineReason: null,
     respondedAt: instant,
     coverAskedAt: coverRequest && instant,
     coverReason: coverRequest && coverRequest.reason,

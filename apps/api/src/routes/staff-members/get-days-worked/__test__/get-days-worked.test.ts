@@ -88,14 +88,7 @@ describe('GET /api/venues/:venueId/staff-members/:staffMemberId/days-worked/:wee
 
     beforeEach(async () => {
       await publishedRotaWith('2026-11-30', ['2026-12-06']);
-      const declinedRota = await publishedRotaWith('2026-12-07');
-      const declined = await createShift(app.db, {
-        rota: declinedRota,
-        staffMemberId: sam.id,
-        startsAt: '2026-12-12T18:00:00.000Z',
-        endsAt: '2026-12-12T23:00:00.000Z',
-      });
-      await app.db.shift.update({ where: { id: declined.id }, data: { response: 'declined' } });
+      const earlierRota = await publishedRotaWith('2026-12-07');
       const askedRota = await publishedRotaWith('2026-12-14');
       const askedFor = await createShift(app.db, {
         rota: askedRota,
@@ -111,7 +104,7 @@ describe('GET /api/venues/:venueId/staff-members/:staffMemberId/days-worked/:wee
         },
       });
       const sentAgain = await createShift(app.db, {
-        rota: declinedRota,
+        rota: earlierRota,
         staffMemberId: sam.id,
         startsAt: '2026-12-13T18:00:00.000Z',
         endsAt: '2026-12-13T23:00:00.000Z',
@@ -130,7 +123,7 @@ describe('GET /api/venues/:venueId/staff-members/:staffMemberId/days-worked/:wee
       ({ body } = await daysWorkedIn(THIS_WEEK));
     });
 
-    it('says a Shift with a Cover Request or an old Decline is off, so is a Published Rota with no Shift, a request the previous API version reset is worked, and a Draft is no record', () => {
+    it('says a Shift with a Cover Request is off, so is a Published Rota with no Shift, a request the previous API version reset is worked, and a Draft is no record', () => {
       expect(body.weekends.map(({ saturday, sunday }) => [saturday.date, saturday.state, sunday.state])).toEqual([
         ['2027-01-02', 'no_record', 'no_record'],
         ['2026-12-26', 'no_record', 'no_record'],

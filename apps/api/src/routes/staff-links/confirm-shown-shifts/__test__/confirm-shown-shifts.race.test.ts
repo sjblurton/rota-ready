@@ -139,14 +139,14 @@ describe('POST /api/staff-links/:token/confirm-shifts at the same time as anothe
     });
   });
 
-  describe('when Sam declines Thursday in another tab while the confirm waits', () => {
+  describe('when Sam asks for cover on Thursday in another tab while the confirm waits', () => {
     let response: Response;
 
     beforeEach(async () => {
       const confirmed = confirmBoth();
       await lock.waitForBlockedRequest();
-      await app.request('PUT', `/api/staff-links/${token}/shifts/${thursday.id}/response`, {
-        body: { response: 'declined', declineReason: 'Dentist', shown: THURSDAY },
+      await app.request('PUT', `/api/staff-links/${token}/shifts/${thursday.id}/cover-request`, {
+        body: { asking: true, reason: 'Dentist', shown: THURSDAY },
       });
       await lock.commitAfter(() => Promise.resolve());
       response = await confirmed;

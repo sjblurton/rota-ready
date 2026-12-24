@@ -3,8 +3,8 @@ import {
   MAX_SHIFTS_CONFIRMED_AT_ONCE,
   confirmedShiftsSchema,
   staffLinkSchema,
-  staffLinkShiftSchema,
   shiftResponse,
+  staffLinkShiftSchema,
   type CoverAnswer,
   type StaffLinkShift,
 } from '@rota-ready/shared';
@@ -44,11 +44,7 @@ export function useIsAnsweringShift(token: string) {
 }
 
 function startedShiftOf({ coverRequest, ...shift }: StaffLinkShift): StaffLinkShift {
-  return {
-    ...shift,
-    started: true,
-    ...(coverRequest && { response: shiftResponse.confirmed, declineReason: null }),
-  };
+  return { ...shift, started: true, ...(coverRequest && { response: shiftResponse.confirmed }) };
 }
 
 interface UseSetCoverRequestOptions {

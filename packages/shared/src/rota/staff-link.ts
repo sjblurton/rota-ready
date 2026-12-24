@@ -46,38 +46,18 @@ export const staffLinkPageSchema = z.object({
 
 export type StaffLinkPage = z.infer<typeof staffLinkPageSchema>;
 
-const declineReasonSchema = optionalText(DECLINE_REASON_MAX_LENGTH, validationMessage.declineReasonTooLong);
+const coverReasonSchema = optionalText(DECLINE_REASON_MAX_LENGTH, validationMessage.declineReasonTooLong);
 
-export const declineFormSchema = z.object({ declineReason: declineReasonSchema });
-
-export const coverFormSchema = z.object({ reason: declineReasonSchema });
+export const coverFormSchema = z.object({ reason: coverReasonSchema });
 
 export const coverRequestBodySchema = z.discriminatedUnion('asking', [
-  z.object({ asking: z.literal(true), reason: declineReasonSchema, shown: shiftTimesResponseSchema }),
+  z.object({ asking: z.literal(true), reason: coverReasonSchema, shown: shiftTimesResponseSchema }),
   z.object({ asking: z.literal(false), shown: shiftTimesResponseSchema }),
 ]);
 
 export type CoverRequestBody = z.output<typeof coverRequestBodySchema>;
 
 export type CoverAnswer = { asking: true; reason: string | null } | { asking: false };
-
-export const shiftAnswerSchema = z.discriminatedUnion('response', [
-  z.object({ response: z.literal('confirmed') }),
-  z.object({ response: z.literal('declined'), declineReason: declineReasonSchema }),
-]);
-
-export type ShiftAnswer = z.output<typeof shiftAnswerSchema>;
-
-export const shiftResponseRequestSchema = z.discriminatedUnion('response', [
-  z.object({ response: z.literal('confirmed'), shown: shiftTimesResponseSchema.optional() }),
-  z.object({
-    response: z.literal('declined'),
-    declineReason: declineReasonSchema,
-    shown: shiftTimesResponseSchema.optional(),
-  }),
-]);
-
-export type ShiftResponseRequest = z.output<typeof shiftResponseRequestSchema>;
 
 export const MAX_SHIFTS_CONFIRMED_AT_ONCE = 100;
 

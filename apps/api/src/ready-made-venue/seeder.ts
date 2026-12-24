@@ -1,22 +1,22 @@
-import type {
-  ApiErrorCode,
-  BankHoliday,
-  CreateVenueRequest,
-  NewDepartment,
-  NewRole,
-  NewRotaRow,
-  OpeningHoursRequest,
-  Plan,
-  ShiftRequest,
-  ShiftNeedRequest,
-  ShiftAnswer,
-  SpecialDayRequest,
-  StaffMemberDetails,
-  StaffMemberHours,
-  StaffMemberRoles,
-  UnavailableDateRequest,
-  UnavailableEveryWeekRequest,
-  UpdateDepartment,
+import {
+  apiErrorCode,
+  type ApiErrorCode,
+  type BankHoliday,
+  type CreateVenueRequest,
+  type NewDepartment,
+  type NewRole,
+  type NewRotaRow,
+  type OpeningHoursRequest,
+  type Plan,
+  type ShiftRequest,
+  type ShiftNeedRequest,
+  type SpecialDayRequest,
+  type StaffMemberDetails,
+  type StaffMemberHours,
+  type StaffMemberRoles,
+  type UnavailableDateRequest,
+  type UnavailableEveryWeekRequest,
+  type UpdateDepartment,
 } from '@rota-ready/shared';
 import { pino } from 'pino';
 import type { Shift, StaffMember, Venue } from '#src/generated/prisma/client.js';
@@ -37,7 +37,7 @@ import { createDeleteShiftService } from '#src/routes/rota/delete-shift/delete-s
 import { createEditShiftService } from '#src/routes/rota/edit-shift/edit-shift-service.js';
 import { createAddShiftNeedService } from '#src/routes/shift-needs/add-shift-need/add-shift-need-service.js';
 import { createAddSpecialDayService } from '#src/routes/special-days/add-special-day/add-special-day-service.js';
-import { createRespondToShiftService } from '#src/routes/staff-links/respond-to-shift/respond-to-shift-service.js';
+import { createConfirmShownShiftsService } from '#src/routes/staff-links/confirm-shown-shifts/confirm-shown-shifts-service.js';
 import { createSetCoverRequestService } from '#src/routes/staff-links/set-cover-request/set-cover-request-service.js';
 import { createStaffLinkService } from '#src/modules/staff-links/staff-link-service.js';
 import { createAddStaffMemberService } from '#src/routes/staff-members/add-staff-member/add-staff-member-service.js';
@@ -129,7 +129,7 @@ export function createSeeder({ db, staffLinkKey }: CreateSeederArguments) {
   const editShiftService = createEditShiftService({ db, clock });
   const deleteShiftService = createDeleteShiftService({ db, clock });
   const staffLinks = createStaffLinkService({ db });
-  const respondToShiftService = createRespondToShiftService({ db, clock });
+  const confirmShownShiftsService = createConfirmShownShiftsService({ db, clock });
   const setCoverRequestService = createSetCoverRequestService({ db, clock });
   const addRow = createAddRowService({ db, clock });
   const publishService = createPublishService({
@@ -311,14 +311,16 @@ export function createSeeder({ db, staffLinkKey }: CreateSeederArguments) {
       );
     },
 
-    async respond(shift: Shift, answer: ShiftAnswer) {
-      succeeded(
-        `answer the Shift ${shift.id}`,
-        await respondToShiftService(await staffLinkHolderOf(shift), shift.id, {
-          ...answer,
-          shown: shownTimesOf(shift),
-        }),
-      );
+    async markSeen(shift: Shift) {
+      const { id: staffMemberId, venueId } = await staffLinkHolderOf(shift);
+      const confirmedShiftIds = await confirmShownShiftsService({
+        staffMemberId,
+        venueId,
+        shifts: [{ shiftId: shift.id, shown: shownTimesOf(shift) }],
+      });
+      if (!confirmedShiftIds.includes(shift.id)) {
+        throw new SeedRefusedError(`mark the Shift ${shift.id} Seen`, apiErrorCode.shift_changed);
+      }
     },
 
     async askForCover(shift: Shift, reason: string) {
