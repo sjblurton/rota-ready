@@ -24,6 +24,8 @@ function useVenueAndDepartmentsSummaries(venueId: string) {
   };
 }
 
+const DEPARTMENT_LINES_SHOWN = 2;
+
 function useOpeningHoursSummary(venueId: string) {
   const { t } = useTranslation();
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
@@ -33,27 +35,28 @@ function useOpeningHoursSummary(venueId: string) {
 
   const haveAllDepartmentsLoaded = hours.every((hour) => hour.data);
   if (!haveAllDepartmentsLoaded) {
-    return t('settings.onPhone.openingHoursUnknown');
+    return [t('settings.onPhone.openingHoursUnknown')];
   }
 
-  const closures = departments.flatMap((department, index) => {
+  const lines = departments.map((department, index) => {
     const openingHours = hours[index]?.data;
-    if (openingHours && closedWeekdays(openingHours).length === WEEKDAYS.length) {
-      return [t('settings.onPhone.noOpeningHours', { department: department.name })];
+    const closed = openingHours ? closedWeekdays(openingHours) : [];
+    if (closed.length === WEEKDAYS.length) {
+      return t('settings.onPhone.noOpeningHours', { department: department.name });
     }
-    const closed = (openingHours ? closedWeekdays(openingHours) : []).map((weekday) =>
-      t(`openingHours.weekday.${weekday}`),
-    );
-    if (closed.length === 0) {
-      return [];
-    }
+    const days = closed.map((weekday) => t(`openingHours.weekday.${weekday}`)).join(', ');
     if (departments.length === 1) {
-      return [t('settings.onPhone.closedOn', { days: closed.join(', ') })];
+      return closed.length === 0 ? t('settings.onPhone.openEveryDay') : t('settings.onPhone.closedOn', { days });
     }
-    return [t('settings.onPhone.departmentClosedOn', { department: department.name, days: closed.join(', ') })];
+    return closed.length === 0
+      ? t('settings.onPhone.departmentOpenEveryDay', { department: department.name })
+      : t('settings.onPhone.departmentClosedOn', { department: department.name, days });
   });
 
-  return closures.length === 0 ? t('settings.onPhone.openEveryDay') : closures.join('; ');
+  if (lines.length <= DEPARTMENT_LINES_SHOWN) {
+    return lines;
+  }
+  return [...lines.slice(0, DEPARTMENT_LINES_SHOWN), t('settings.onPhone.moreDepartments')];
 }
 
 function useCountsSummaries(venueId: string) {

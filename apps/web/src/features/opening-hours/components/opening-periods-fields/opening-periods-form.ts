@@ -8,6 +8,8 @@ export interface OpeningPeriodsForm {
   departments: { periods: OpeningPeriod[] }[];
 }
 
+export type OpeningPeriodsLook = 'compact' | 'card';
+
 export type PeriodsName = 'periods' | `departments.${number}.periods`;
 
 export interface PeriodFieldProps {

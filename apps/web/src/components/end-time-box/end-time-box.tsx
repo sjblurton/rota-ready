@@ -24,7 +24,7 @@ export function EndTimeBox({ label, startTime, field, markOf, invalid, errorId, 
 
   return (
     <>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <TimeBox
           label={label}
           field={field}

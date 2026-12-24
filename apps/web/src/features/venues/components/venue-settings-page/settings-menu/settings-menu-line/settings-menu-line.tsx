@@ -11,7 +11,7 @@ import { Item } from '@/components/item/item';
 
 type SettingsMenuLineProps = {
   heading: string;
-  summary: string;
+  summary: string | string[];
   children: (close: () => void) => ReactNode;
 };
 
@@ -28,15 +28,19 @@ export function SettingsMenuLine({ heading, summary, children }: SettingsMenuLin
           >
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="font-semibold">{heading}</span>
-              <span className="truncate text-sm text-muted-foreground">{summary}</span>
+              {[summary].flat().map((line, index) => (
+                <span key={index} className="truncate text-sm text-muted-foreground">
+                  {line}
+                </span>
+              ))}
             </span>
             <ChevronRightIcon aria-hidden="true" className="shrink-0 text-muted-foreground" />
           </Button>
         </DialogTrigger>
-        <DialogContent>
+        <DialogContent {...(Array.isArray(summary) && { 'aria-describedby': undefined })}>
           <DialogHeader>
             <DialogTitle>{heading}</DialogTitle>
-            <DialogDescription>{summary}</DialogDescription>
+            {!Array.isArray(summary) && <DialogDescription>{summary}</DialogDescription>}
           </DialogHeader>
           {children(() => setOpen(false))}
         </DialogContent>
