@@ -132,7 +132,7 @@ describe('the migration that settles unsent changes of archived Departments', ()
   async function snapshot(database: string) {
     return withClient(databaseUrl(database), async (client) => {
       const shifts = await client.query(
-        `SELECT id, response, decline_reason, responded_at, deleted_at,
+        `SELECT id, response, responded_at, deleted_at,
            notified_staff_member_id, notified_starts_at, notified_ends_at, notified_until_close,
            previous_staff_member_id, previous_starts_at, previous_ends_at, previous_until_close
          FROM shifts WHERE department_id = $1 ORDER BY id`,
@@ -144,6 +144,15 @@ describe('the migration that settles unsent changes of archived Departments', ()
       );
       return { shifts: shifts.rows, removals: removals.rows };
     });
+  }
+
+  async function answerTimesAndReasons(database: string) {
+    const { rows } = await withClient(databaseUrl(database), (client) =>
+      client.query<{ responded_at: Date | null; decline_reason: string | null }>(
+        'SELECT responded_at, decline_reason FROM shifts ORDER BY id',
+      ),
+    );
+    return rows;
   }
 
   beforeAll(async () => {
@@ -169,6 +178,7 @@ describe('the migration that settles unsent changes of archived Departments', ()
   describe('when an archived Department has Shifts changed, moved, deleted and untouched since the last update', () => {
     let migrated: Awaited<ReturnType<typeof snapshot>>;
     let settledByService: Awaited<ReturnType<typeof snapshot>>;
+    let reasonsAfterMigration: Awaited<ReturnType<typeof answerTimesAndReasons>>;
 
     beforeEach(async () => {
       seeded = await createDatabaseFrom(templateDatabase);
@@ -231,10 +241,17 @@ describe('the migration that settles unsent changes of archived Departments', ()
         await db.$disconnect();
       }
       [migrated, settledByService] = await Promise.all([snapshot(byMigration), snapshot(byService)]);
+      reasonsAfterMigration = await answerTimesAndReasons(byMigration);
     });
 
     it('leaves the Shifts exactly as the Send Updates code leaves them', () => {
       expect(migrated.shifts).toEqual(settledByService.shifts);
+    });
+
+    it('clears the Decline Reason of each Shift whose answer it resets, and no other', () => {
+      expect(reasonsAfterMigration.map(({ decline_reason }) => decline_reason)).toEqual(
+        reasonsAfterMigration.map(({ responded_at }) => (responded_at === null ? null : 'Dentist')),
+      );
     });
 
     it('writes the same removals as the Send Updates code', () => {
