@@ -32,6 +32,7 @@ export function useDiscardSeenChanges(rotaRef: RotaRef) {
     mutationFn: (seen: string) => apiPost(discardChangesPath(rotaRef), { seen }, z.undefined()),
     onSuccess: async () => {
       forgetOtherRotas(queryClient, rotaRef);
+      await queryClient.cancelQueries({ queryKey: rotaQuery(rotaRef).queryKey, exact: true });
       await queryClient.query({ ...rotaQuery(rotaRef), staleTime: 0 }).catch(() => undefined);
     },
     onError: () => {

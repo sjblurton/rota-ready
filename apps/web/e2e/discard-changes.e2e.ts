@@ -72,6 +72,30 @@ test.describe.serial('Discarding the unsent changes to a Published Rota', () => 
     expect(removed.ok()).toBe(true);
   }
 
+  async function holdNextRead(target: Page, week: string) {
+    const waiting = Promise.withResolvers<undefined>();
+    const released = Promise.withResolvers<undefined>();
+    const answered = Promise.withResolvers<undefined>();
+    await target.route(
+      `**/rotas/${week}`,
+      async (route) => {
+        const response = await route.fetch();
+        waiting.resolve(undefined);
+        await released.promise;
+        await route.fulfill({ response }).catch(() => undefined);
+        answered.resolve(undefined);
+      },
+      { times: 1 },
+    );
+    return {
+      isWaiting: waiting.promise,
+      release: async () => {
+        released.resolve(undefined);
+        await answered.promise;
+      },
+    };
+  }
+
   async function openWeek(shown: Page, week: string) {
     await shown.goto(`/venues/${venue.id}/rota/${week}`);
     await expect(shown.getByRole('heading', { name: weekHeadingName(week) })).toBeVisible();
@@ -166,6 +190,21 @@ test.describe.serial('Discarding the unsent changes to a Published Rota', () => 
     await expect(page.getByRole('button', { name: 'Send Updates' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Discard changes' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: weekHeadingName(computerWeek) })).toBeFocused();
+  });
+
+  test('shows the Rota as it now is, though a read from before the discard is still on its way', async () => {
+    const week = addDays(computerWeek, 14);
+    await addPublishedWeek(week);
+    await changeEverything(week);
+    await openWeek(page, week);
+    const held = await holdNextRead(page, week);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await held.isWaiting;
+    await question(page).getByRole('button', { name: 'Discard changes' }).click();
+    await expect(question(page)).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Discard changes' })).toHaveCount(0);
+    await held.release();
+    await expect(page.getByRole('button', { name: 'Send Updates' })).toHaveCount(0);
   });
 
   test('says nothing can go back when every change is to a Shift that has started', async ({
