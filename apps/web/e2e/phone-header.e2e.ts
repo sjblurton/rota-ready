@@ -1,6 +1,6 @@
-import { addDays } from '@rota-ready/shared';
+import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openPageIn, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
 import { required } from './required';
 import {
   addRole,
@@ -76,6 +76,11 @@ test.describe.serial('The header and tabs on a phone', () => {
       { id: venueId, timeZone: 'Europe/London' },
       { staffMemberId: sam.id, date: addDays(publishedWeek, 1), startTime: '09:00', endTime: '17:00' },
     );
+    await addShift(
+      owner,
+      { id: venueId, timeZone: 'Europe/London' },
+      { staffMemberId: sam.id, date: addDays(draftWeek, 1), startTime: '09:00', endTime: '17:00' },
+    );
     await publishWeek(owner, { venueId, weekStart: publishedWeek });
   });
 
@@ -127,6 +132,23 @@ test.describe.serial('The header and tabs on a phone', () => {
     await expectNothingLeftOfTheOldTop();
   });
 
+  test('follows the Rota shown, so ? changes once a Week Published elsewhere is read again', async () => {
+    await page.goto(`/venues/${venueId}/rota/${draftWeek}`);
+    await expectHelpFor('Build a week', 'build-a-week');
+    await publishWeek(owner, { venueId, weekStart: draftWeek });
+    await page
+      .getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(addDays(draftWeek, 2))}` })
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
+    await pickTime(dialog, 'Start', '09:00');
+    await pickTime(dialog, 'End', '17:00');
+    await dialog.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole('main').getByText('Published', { exact: true })).toBeVisible();
+    await expectHelpFor("See who's seen their Shifts", 'see-whos-confirmed');
+    await venueTab('Settings').click();
+  });
+
   test('shows the timezone in Settings', async () => {
     await expect(page.getByText('Timezone: Europe/London')).toBeVisible();
   });
@@ -137,6 +159,14 @@ test.describe.serial('The header and tabs on a phone', () => {
     await expect(menu).toContainText(owner.email);
     await expect(menu.getByRole('menuitem')).toHaveText(['Upgrade to Pro', 'Help', 'Privacy', 'Log out']);
     await screenshotCloseUp(menu, { name: 'menu', browserName, testInfo });
+  });
+
+  test('closes the menu on the phone Back button, staying on the page', async () => {
+    const url = page.url();
+    await page.goBack();
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(page).toHaveURL(url);
+    await menuButton().click();
   });
 
   test('opens Upgrade to Pro from the menu, and gives the focus back to the menu button on closing', async () => {
@@ -155,7 +185,7 @@ test.describe.serial('The header and tabs on a phone', () => {
   });
 
   test('keeps the computer header, help link and timezone on a computer', async () => {
-    await page.goto(`/venues/${venueId}/rota/${draftWeek}`);
+    await page.goto(`/venues/${venueId}/rota/${addDays(draftWeek, 7)}`);
     await page.setViewportSize({ width: 1280, height: 720 });
     await expect(header().getByRole('button', { name: 'Log out' })).toBeVisible();
     await expect(menuButton()).toHaveCount(0);

@@ -8,13 +8,13 @@ import { UpgradeToProContent } from '@/features/plans/components/upgrade-to-pro-
 import { useIsManager } from '@/features/venues/hooks/use-is-manager/use-is-manager';
 import { Button } from '@/shadcn/components/ui/button';
 import {
-  DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shadcn/components/ui/dropdown-menu';
+import { BackClosingMenu } from './back-closing-menu/back-closing-menu';
 
 interface PhoneHeaderMenuProps {
   email?: string | undefined;
@@ -31,7 +31,7 @@ export function PhoneHeaderMenu({ email, onLogOut }: PhoneHeaderMenuProps) {
 
   return (
     <>
-      <DropdownMenu>
+      <BackClosingMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" className="size-11" aria-label={t('app.menu')}>
             <Menu aria-hidden className="size-5.5" />
@@ -64,7 +64,7 @@ export function PhoneHeaderMenu({ email, onLogOut }: PhoneHeaderMenuProps) {
             {t('auth.logOut')}
           </DropdownMenuItem>
         </DropdownMenuContent>
-      </DropdownMenu>
+      </BackClosingMenu>
       <Dialog open={isUpgradeOpen} onOpenChange={setIsUpgradeOpen}>
         <UpgradeToProContent />
       </Dialog>

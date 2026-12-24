@@ -1,9 +1,8 @@
 import { memberRole, rotaStatus, type Rota } from '@rota-ready/shared';
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { useMatch, useMatchRoute, useParams } from '@tanstack/react-router';
-import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { helpTaskBySlug, type HelpTaskSlug } from '@/features/help/utils/help-tasks/help-tasks';
-import { rotaStatusesQuery } from '@/features/rota/queries/rota-queries/rota-queries';
+import { rotaQuery } from '@/features/rota/queries/rota-queries/rota-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 
 function useShownVenue() {
@@ -13,19 +12,17 @@ function useShownVenue() {
 }
 
 function useShownRotaStatus(): Rota['status'] | undefined {
-  const rota = useMatch({ from: '/_authenticated/venues/$venueId/rota/$weekStart', shouldThrow: false });
-  const venueId = rota?.params.venueId ?? '';
-  const weekStart = rota?.params.weekStart ?? '';
-  const { data: departments } = useQuery({ ...departmentsQuery(venueId), ...(!rota && { queryFn: skipToken }) });
-  const { data: statuses } = useQuery({
-    ...rotaStatusesQuery({ venueId, weekStart }),
-    ...(!rota && { queryFn: skipToken }),
+  const match = useMatch({ from: '/_authenticated/venues/$venueId/rota/$weekStart', shouldThrow: false });
+  const rotaRef = match?.loaderData?.rotaRef;
+  const { data: rota } = useQuery({
+    ...rotaQuery(rotaRef ?? { venueId: '', departmentId: '', weekStart: '' }),
+    staleTime: Infinity,
+    enabled: false,
   });
-  if (!rota) {
+  if (!match) {
     return undefined;
   }
-  const departmentId = rota.search.department ?? departments?.[0]?.id;
-  return statuses?.find((each) => each.departmentId === departmentId)?.status ?? rotaStatus.draft;
+  return rota?.status ?? rotaStatus.draft;
 }
 
 type ScreenHelpArguments = { isStaffPage: boolean; shownRotaStatus: Rota['status'] | undefined };
