@@ -58,7 +58,7 @@ test.describe.serial('Discarding the unsent changes to a Published Rota', () => 
     await changeShift(owner, {
       venueId: venue.id,
       shift: sams,
-      changes: { startsAt: sams.startsAt.replace(/T\d\d/, 'T12') },
+      changes: { startsAt: new Date(Date.parse(sams.startsAt) + 3 * 60 * 60 * 1000).toISOString() },
     });
     await deleteShift(owner, { venueId: venue.id, shift: shiftOf('Jo Bloggs') });
     await addShift(owner, venue, {
@@ -164,6 +164,23 @@ test.describe.serial('Discarding the unsent changes to a Published Rota', () => 
     await expect(page.getByRole('alertdialog')).toBeHidden();
     await expect(page.getByRole('button', { name: 'Discard changes' })).toBeFocused();
     await expect(row('Sam Jones')).toContainText('12:00–17:00');
+  });
+
+  test('keeps asking when the change that got it refused has been undone', async () => {
+    await page.route(
+      '**/discard-changes',
+      (route) =>
+        route.request().method() === 'POST'
+          ? route.fulfill({ status: 409, json: { code: 'shift_out_of_date' } })
+          : route.fallback(),
+      { times: 2 },
+    );
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await question(page).getByRole('button', { name: 'Discard changes' }).click();
+    await expect(question(page)).toContainText('The Rota changed since you looked, so nothing was discarded.');
+    await expect(question(page).getByRole('listitem')).toHaveCount(4);
+    await question(page).getByRole('button', { name: 'Cancel' }).click();
+    await expect(question(page)).toBeHidden();
   });
 
   test('asks again, discarding nothing, when the Rota has changed since the question', async () => {

@@ -3,7 +3,9 @@ import { RotaHistoryKind } from '#src/generated/prisma/client.js';
 
 const editedShiftSchema = z.object({ staffMemberId: z.uuid(), roleId: z.uuid() });
 
-const discardedSchema = z.object({ shifts: z.array(z.object({ shiftId: z.uuid() })) });
+const discardedShiftSchema = z.object({ shiftId: z.uuid() });
+
+const discardedSchema = z.object({ shifts: z.array(discardedShiftSchema) });
 
 interface HistoryEntry {
   kind: RotaHistoryKind;

@@ -81,6 +81,8 @@ describe('the Role a Shift has after its changes are discarded', () => {
 
   describe('when it was given to Jo and the Role it had has since been merged into another', () => {
     beforeEach(async () => {
+      const floor = await roleNamed('Floor');
+      await app.db.staffMemberRole.create({ data: { staffMemberId: sam.id, roleId: floor.id } });
       await handTo(jo.id);
       const kitchen = await roleNamed('Kitchen');
       const bar = await roleNamed('Bar');
@@ -95,7 +97,7 @@ describe('the Role a Shift has after its changes are discarded', () => {
       expect(response.status).toBe(204);
     });
 
-    it("gives it Sam's usual Role, because Sam can't work Jo's", async () => {
+    it("gives it Sam's usual Role, which is now the kept one, though Sam can work Jo's", async () => {
       expect(await shiftRole()).toBe('Bar');
     });
   });

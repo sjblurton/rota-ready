@@ -1,4 +1,5 @@
 import { apiErrorCode, formatLocalDate, type DiscardPreview } from '@rota-ready/shared';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { askToConfirm } from '@/components/confirm-dialog/confirm-dialog';
 import { weekHeadingId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
@@ -26,10 +27,12 @@ function useDiscardQuestion(rotaRef: RotaRef) {
   const focusTargets = useRotaFocusTargets();
   const preview = usePreviewDiscard(rotaRef);
   const discard = useDiscardSeenChanges(rotaRef);
+  const askings = useRef(0);
 
   function askAbout({ seen, changes }: DiscardPreview, { focusAfter, isAskedAgain }: QuestionOptions) {
+    askings.current += 1;
     const question = {
-      actionKey: `discard-changes:${rotaRef.departmentId}:${rotaRef.weekStart}:${seen}`,
+      actionKey: `discard-changes:${rotaRef.departmentId}:${rotaRef.weekStart}:${String(askings.current)}`,
       lines: discardLines(changes, { t, timeZone, times }),
       focusIfOpenerGone: () => focusAfter?.() ?? focusTargets.find(weekHeadingId) ?? null,
     };

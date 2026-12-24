@@ -22,16 +22,6 @@ export function findRoleHistory(db: DbClient, { rotaId, shiftId }: FindRoleHisto
   });
 }
 
-type CanWorkShiftRoleArguments = { shiftId: string; staffMemberId: string };
-
-export async function canWorkShiftRole(db: DbClient, { shiftId, staffMemberId }: CanWorkShiftRoleArguments) {
-  const { roleId } = await db.shift.findUniqueOrThrow({ where: { id: shiftId }, select: { roleId: true } });
-  const count = await db.staffMember.count({
-    where: { id: staffMemberId, OR: [{ usualRoleId: roleId }, { roles: { some: { roleId } } }] },
-  });
-  return count > 0;
-}
-
 type PutShiftBackArguments = NotifiedShiftTimes & { roleId: string | undefined };
 
 export function putShiftBack(
