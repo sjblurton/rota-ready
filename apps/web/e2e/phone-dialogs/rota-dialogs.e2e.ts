@@ -54,11 +54,15 @@ test.describe.serial('The Rota dialogs on a phone', () => {
         await expect(dialogNamed(title)).toBeVisible();
       });
 
-      test('fills the screen with a Close button big enough to tap', async ({ browserName }, testInfo) => {
+      test('fills the screen with a back arrow big enough to tap, at the top left', async ({
+        browserName,
+      }, testInfo) => {
         expect(await settledBox(dialogNamed(title))).toEqual({ x: 0, y: 0, width: phoneWidth, height: phoneHeight });
-        const close = await dialogNamed(title).getByRole('button', { name: 'Close' }).boundingBox();
-        expect(close?.width).toBe(tapTarget);
-        expect(close?.height).toBe(tapTarget);
+        const back = await dialogNamed(title).getByRole('button', { name: 'Back' }).boundingBox();
+        expect(back?.width).toBe(tapTarget);
+        expect(back?.height).toBe(tapTarget);
+        expect(back?.x).toBeLessThan(16);
+        expect(back?.y).toBeLessThan(16);
         await screenshotCloseUp(dialogNamed(title), { name: title.replaceAll(' ', '-'), browserName, testInfo });
       });
 
@@ -82,23 +86,14 @@ test.describe.serial('The Rota dialogs on a phone', () => {
       await expect.poll(() => paddingUnder(phone.dialog())).toBe(homeIndicator);
     });
 
+    test('keeps the end of the Staff Member panel clear of it', async () => {
+      await phone.page.getByRole('button', { name: /^Sam Jones/ }).click();
+      await expect.poll(() => paddingUnder(phone.dialog())).toBe(homeIndicator);
+    });
+
     test('leaves the room to the footer in a dialog that has one', async () => {
-      await phone.page.getByRole('button', { name: /^Sam Jones/ }).click();
+      await phone.editShiftButton().click();
       await expect.poll(() => paddingUnder(phone.dialog())).toBe(bodyPadding);
-    });
-  });
-
-  test.describe('when the Staff Member panel is open', () => {
-    test.beforeEach(async () => {
-      await phone.reachTheRotaByLinks();
-      await phone.page.getByRole('button', { name: /^Sam Jones/ }).click();
-    });
-
-    test('keeps Back to the Rota at the bottom, 50 px tall', async () => {
-      const button = phone.footer().getByRole('button', { name: 'Back to the Rota' });
-      await expect.poll(async () => (await button.boundingBox())?.height).toBe(50);
-      const box = await button.boundingBox();
-      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThan(phoneHeight - 40);
     });
   });
 });

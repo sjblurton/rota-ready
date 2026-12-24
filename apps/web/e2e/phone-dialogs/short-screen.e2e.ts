@@ -12,7 +12,7 @@ for (const width of phoneWidths) {
       await openAddShift();
       await setScreen({ width, height: keyboardOpenHeight });
       await expectInsideTheScreen(dialog().getByRole('button', { name: 'Add Shift' }), keyboardOpenHeight);
-      await expectInsideTheScreen(dialog().getByRole('button', { name: 'Cancel' }), keyboardOpenHeight);
+      await expectInsideTheScreen(dialog().getByRole('button', { name: 'Back' }), keyboardOpenHeight);
       await expectInsideTheScreen(dialog().getByRole('heading', { name: 'Add a Shift' }), keyboardOpenHeight);
       await dialog().getByLabel('End hour').focus();
       await expect(dialog().getByLabel('End hour')).toBeInViewport();

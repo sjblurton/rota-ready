@@ -34,21 +34,22 @@ for (const width of phoneWidths) {
       await expect(newStaffMemberDialog()).toBeVisible();
     });
 
-    test('fills the screen with the Close button on the right', async ({ browserName }, testInfo) => {
+    test('fills the screen with the back arrow at the top left', async ({ browserName }, testInfo) => {
       const box = await settledBox(newStaffMemberDialog());
       expect(box).toEqual({ x: 0, y: 0, width, height: phoneHeight });
-      const close = await newStaffMemberDialog().getByRole('button', { name: 'Close' }).boundingBox();
-      expect((close?.x ?? 0) + (close?.width ?? 0)).toBeGreaterThan(width - 16);
+      const back = await newStaffMemberDialog().getByRole('button', { name: 'Back' }).boundingBox();
+      expect(back?.x).toBeLessThan(16);
+      expect(back?.y).toBeLessThan(16);
+      await expect(newStaffMemberDialog().getByRole('button', { name: 'Close' })).toHaveCount(0);
       await screenshotCloseUp(newStaffMemberDialog(), { name: 'phone-dialog', browserName, testInfo });
     });
 
-    test('puts Cancel at one share of the footer and the main button at two, 50 px tall', async () => {
-      const cancel = await footer().getByRole('button', { name: 'Cancel' }).boundingBox();
+    test('gives the main button the whole footer, 50 px tall, with no Cancel', async () => {
       const add = await footer().getByRole('button', { name: 'Add staff member' }).boundingBox();
-      expect(cancel?.height).toBe(50);
       expect(add?.height).toBe(50);
-      expect((add?.width ?? 0) / (cancel?.width ?? 1)).toBeCloseTo(2, 0);
+      expect(add?.width).toBeGreaterThan(width * 0.8);
       expect((add?.y ?? 0) + (add?.height ?? 0)).toBeGreaterThan(phoneHeight - 40);
+      await expect(footer().getByRole('button', { name: 'Cancel' })).toHaveCount(0);
     });
 
     test('shows the fields at 16 px', async () => {
@@ -65,9 +66,33 @@ for (const width of phoneWidths) {
       expect(phone.page.url()).toBe(pageBefore);
     });
 
-    test('closes on Cancel', async () => {
-      await footer().getByRole('button', { name: 'Cancel' }).click();
+    test('closes on the back arrow', async () => {
+      await newStaffMemberDialog().getByRole('button', { name: 'Back' }).click();
       await expect(newStaffMemberDialog()).toBeHidden();
+    });
+  });
+}
+
+for (const width of phoneWidths) {
+  test.describe.serial(`A dialog footer with two buttons on a ${width} px wide phone`, () => {
+    const phone = onAPhone(width);
+    const { footer } = phone;
+
+    test('puts the first button at one share and the main button at two, 50 px tall', async () => {
+      await phone.page.goto(`/venues/${phone.venue.id}`);
+      await phone.page.getByRole('tab', { name: 'Staff' }).click();
+      await phone.page
+        .getByRole('list', { name: 'Staff' })
+        .getByRole('button', { name: /Sam Jones/ })
+        .click();
+      await settledBox(phone.page.getByRole('dialog', { name: 'Sam Jones' }));
+      const archive = await footer().getByRole('button', { name: 'Archive' }).boundingBox();
+      const staffLink = await footer().getByRole('button', { name: 'Staff Link' }).boundingBox();
+      expect(archive?.height).toBe(50);
+      expect(staffLink?.height).toBe(50);
+      expect(staffLink?.y).toBe(archive?.y);
+      expect((staffLink?.width ?? 0) / (archive?.width ?? 1)).toBeCloseTo(2, 0);
+      expect((staffLink?.y ?? 0) + (staffLink?.height ?? 0)).toBeGreaterThan(phoneHeight - 40);
     });
   });
 }
