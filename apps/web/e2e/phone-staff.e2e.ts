@@ -132,7 +132,8 @@ test.describe.serial('The phone Staff page', () => {
   }, testInfo) => {
     const row = list().getByRole('button', { name: /Bo Birch/ });
     await expect(row).toContainText('Chef');
-    await expect(row).toContainText('20 target · 30 max');
+    await expect(row).toContainText('20 target, 30 max hours');
+    await expect(list().getByRole('button', { name: /Ana Ash/ })).toContainText('No hours set');
     await expect(row).toContainText('Unavailable');
     await expect(page.getByRole('table')).toHaveCount(0);
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
@@ -207,6 +208,7 @@ test.describe.serial('The phone Staff page', () => {
       .getByRole('button', { name: /^Hours/ })
       .click();
     await expect(form('Hours').getByLabel('Target Hours (optional)')).toHaveValue('20');
+    expect((await form('Hours').getByLabel('Target Hours (optional)').boundingBox())?.height).toBe(48);
     await form('Hours').getByRole('button', { name: 'Back' }).click();
     await page.getByRole('dialog', { name: 'Bo Birchall' }).getByRole('button', { name: /^Note/ }).click();
     await form('Note').getByLabel(/^Note/).fill('Prefers early shifts');

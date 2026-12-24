@@ -1,10 +1,10 @@
 import { ChevronRightIcon } from 'lucide-react';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Button } from '@/shadcn/components/ui/button';
 
 interface PageRowButtonProps extends Omit<ComponentProps<'button'>, 'className' | 'children'> {
   heading: string;
-  summary: string | null;
+  summary: ReactNode;
 }
 
 export function PageRowButton({ heading, summary, ...buttonProps }: PageRowButtonProps) {
