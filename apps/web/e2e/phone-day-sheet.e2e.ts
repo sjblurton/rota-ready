@@ -195,11 +195,24 @@ test.describe.serial('The day sheet', () => {
     await expect(notWorking().filter({ hasText: 'Leo Grant' })).not.toContainText('Unavailable');
   });
 
-  test('marks someone at their maximum and still lets them be added', async () => {
+  test('says in words when someone is over their maximum, and still lets them be added', async ({
+    browserName,
+  }, testInfo) => {
+    const marek = await staffMemberNamed(owner, { venueId, name: 'Marek Nowak' });
+    const setMarek = (hours: number) =>
+      setStaffMemberHours(owner, {
+        venueId,
+        staffMemberId: marek.id,
+        hours: { targetHours: hours, maximumHours: hours },
+      });
+    await setMarek(6);
     await openTuesday();
-    const marek = notWorking().filter({ hasText: 'Marek Nowak' });
-    await expect(marek).toContainText('At their maximum of 8h');
-    await expect(marek.getByRole('button', { name: /^Add Shift for Marek Nowak/ })).toBeEnabled();
+    const row = notWorking().filter({ hasText: 'Marek Nowak' });
+    await expect(row).toContainText('Chef, 8h of 6h');
+    await expect(row).toContainText('2h over their maximum');
+    await expect(row.getByRole('button', { name: /^Add Shift for Marek Nowak/ })).toBeEnabled();
+    await screenshotCloseUp(row, { name: 'over-maximum', browserName, testInfo });
+    await setMarek(8);
   });
 
   test('adds a Shift from the sheet, which moves them to Working and shows on the grid', async () => {
@@ -241,6 +254,8 @@ test.describe.serial('The day sheet', () => {
 
   test('moves to the previous and next day inside the week', async () => {
     await openTuesday();
+    await expect(sheet().getByRole('button', { name: 'Previous day: Monday' })).toContainText('‹ Mon');
+    await expect(sheet().getByRole('button', { name: 'Next day: Wednesday' })).toContainText('Wed ›');
     await sheet()
       .getByRole('button', { name: /^Next day/ })
       .click();

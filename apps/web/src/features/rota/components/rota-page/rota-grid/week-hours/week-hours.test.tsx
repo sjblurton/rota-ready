@@ -1,14 +1,14 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import '@/i18n/i18n';
-import { PhoneHours } from './phone-hours';
+import { WeekHours } from './week-hours';
 
 const SAM = '3f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a';
 
 type Limits = { targetMinutes: number | null; maximumMinutes: number | null };
 
 function textOf(limits: Limits) {
-  const html = renderToStaticMarkup(<PhoneHours hours={{ staffMemberId: SAM, workedMinutes: 600, ...limits }} />);
+  const html = renderToStaticMarkup(<WeekHours hours={{ staffMemberId: SAM, workedMinutes: 600, ...limits }} />);
   return html.replaceAll(/<[^>]+>/g, '');
 }
 

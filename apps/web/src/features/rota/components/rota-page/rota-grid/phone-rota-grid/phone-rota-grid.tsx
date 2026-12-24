@@ -9,7 +9,7 @@ import { PhoneDayHeadLabel } from '@/features/rota/components/phone-day-head-lab
 import { DayHeadButton } from '../day-head-button/day-head-button';
 import { DaySheetTrigger } from '../day-sheet-trigger/day-sheet-trigger';
 import { PhoneDayCell } from './phone-day-cell/phone-day-cell';
-import { PhoneHours } from './phone-hours/phone-hours';
+import { WeekHours } from '../week-hours/week-hours';
 import { StaffMemberPanel } from '../staff-member-panel/staff-member-panel';
 import { PhoneStaffBadges } from './phone-staff-badges/phone-staff-badges';
 
@@ -38,7 +38,7 @@ export function PhoneRotaGrid({ rotaRef, today }: PhoneRotaGridProps) {
         />
       ),
       isRemoved,
-      hours: <PhoneHours hours={data.hours.find(({ staffMemberId }) => staffMemberId === staffMember.id)} />,
+      hours: <WeekHours hours={data.hours.find(({ staffMemberId }) => staffMemberId === staffMember.id)} />,
       badges: (
         <PhoneStaffBadges staffMemberId={staffMember.id} restWarnings={data.restWarnings} isRemoved={isRemoved} />
       ),

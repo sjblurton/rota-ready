@@ -1,6 +1,6 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openPageIn, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
 import {
   addRole,
   addShift,
@@ -8,6 +8,7 @@ import {
   createVenue,
   logIn,
   publishWeek,
+  roleNamed,
   setStaffMemberHours,
   signUpOwner,
   thisWeekShownTo,
@@ -107,6 +108,11 @@ test.describe.serial('The phone Staff Member panel', () => {
     await expect(panel.getByText('No record for the last 8 weekend days.')).toBeVisible();
     await expect(panel.getByRole('heading', { name: 'Bank Holidays and big days' })).toBeVisible();
     await expect(panel.getByRole('heading', { name: 'This Week' })).toBeVisible();
+    await expect(panel.getByRole('list', { name: 'This Week' }).getByRole('listitem')).toHaveText([
+      /^Sat 09:00–13:00, 4h/,
+    ]);
+    await expect(panel.getByText('No record of any of these days yet.')).toBeVisible();
+    await expect(panel.getByRole('table')).toHaveCount(1);
     await screenshotStep(page, { browserName, testInfo });
     await screenshotCloseUp(panel, { name: 'panel', browserName, testInfo });
   });
@@ -163,7 +169,7 @@ test.describe.serial('The phone Staff Member panel', () => {
     await expect(panel.getByText('No Shifts on this Rota this Week.')).toBeVisible();
     await expect(panel.getByRole('row', { name: /This one/ })).toContainText('No record');
     await screenshotStep(page, { browserName, testInfo });
-    await panel.getByRole('button', { name: 'Remove Bo Birch from the Rota' }).click();
+    await panel.getByRole('button', { name: 'Remove from this Week' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('table', { name: 'Rota' })).not.toContainText('Bo Birch');
     await expect(page.getByRole('button', { name: /^Cai Cole/ })).toBeFocused();
@@ -259,7 +265,7 @@ test.describe.serial('The phone Staff Member panel', () => {
     await computerPage.getByRole('button', { name: 'Cai Cole: weekends and Bank Holidays' }).click();
     await computerPage
       .getByRole('dialog', { name: 'Cai Cole' })
-      .getByRole('button', { name: 'Remove Cai Cole from the Rota' })
+      .getByRole('button', { name: 'Remove from this Week' })
       .click();
     await expect(computerPage.getByRole('dialog')).toHaveCount(0);
     await expect(computerPage.getByRole('table', { name: 'Rota' })).not.toContainText('Cai Cole');
@@ -270,12 +276,12 @@ test.describe.serial('The phone Staff Member panel', () => {
   test('removes a Staff Member from the week from their panel, after the confirmation', async () => {
     await openWeek(draftWeek);
     await openPanelOf('Cy Cole');
-    await panelOf('Cy Cole').getByRole('button', { name: 'Remove Cy Cole from the Rota' }).click();
+    await panelOf('Cy Cole').getByRole('button', { name: 'Remove from this Week' }).click();
     const confirmation = page.getByRole('alertdialog');
     await expect(confirmation).toContainText('Remove Cy Cole and their 1 Shift?');
     await confirmation.getByRole('button', { name: 'Cancel' }).click();
     await expect(panelOf('Cy Cole')).toBeVisible();
-    await panelOf('Cy Cole').getByRole('button', { name: 'Remove Cy Cole from the Rota' }).click();
+    await panelOf('Cy Cole').getByRole('button', { name: 'Remove from this Week' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Remove', exact: true }).click();
     await expect(page.getByRole('table', { name: 'Rota' })).not.toContainText('Cy Cole');
   });
@@ -290,7 +296,7 @@ test.describe.serial('The phone Staff Member panel', () => {
     await computerPage.getByRole('button', { name: `${longName}: weekends and Bank Holidays` }).click();
     await computerPage
       .getByRole('dialog', { name: longName })
-      .getByRole('button', { name: `Remove ${longName} from the Rota` })
+      .getByRole('button', { name: 'Remove from this Week' })
       .click();
     const held = Promise.withResolvers<undefined>();
     await computerPage.route('**/api/**', async (route) => {
@@ -308,5 +314,109 @@ test.describe.serial('The phone Staff Member panel', () => {
     await expect(computerPage.getByRole('alertdialog')).toHaveCount(0);
     await expect(computerPage.getByRole('table', { name: 'Rota' })).not.toContainText(longName);
     await computerContext.close();
+  });
+
+  test('lists each Shift this Week on one line with its length, and Edit opens Edit Shift', async ({
+    browserName,
+  }, testInfo) => {
+    const week = addDays(draftWeek, 7);
+    const venue = { id: venueId, timeZone: 'Europe/London' };
+    const chef = await roleNamed(owner, { venueId, name: 'Chef' });
+    const di = await addStaffMember(owner, venueId, { name: 'Di Dunn', roleId: chef.id });
+    for (const [day, startTime, endTime, untilClose] of [
+      [0, '17:00', '21:00', false],
+      [0, '09:00', '12:30', false],
+      [1, '18:00', '02:00', false],
+      [2, '14:00', '23:00', true],
+    ] as const) {
+      await addShift(owner, venue, {
+        staffMemberId: di.id,
+        date: addDays(week, day),
+        startTime,
+        endTime,
+        untilClose,
+      });
+    }
+    await page.setViewportSize(phone360);
+    await openWeek(week);
+    await openPanelOf('Di Dunn');
+    const lines = panelOf('Di Dunn').getByRole('list', { name: 'This Week' }).getByRole('listitem');
+    await expect(lines).toHaveText([
+      /^Mon 09:00–12:30, 3h 30m/,
+      /^Mon 17:00–21:00, 4h/,
+      /^Tue 18:00–02:00 \(\+1\), 8h/,
+      /^Wed 14:00–close, 9h/,
+    ]);
+    await screenshotCloseUp(panelOf('Di Dunn'), { name: 'this-week', browserName, testInfo });
+    const edit = lines.first().getByRole('button', { name: /^Edit Di Dunn's Shift on .*09:00–12:30/ });
+    await edit.click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await pickTime(dialog, 'End', '13:00');
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(lines.first()).toContainText('Mon 09:00–13:00, 4h');
+    await expect(lines.first().getByRole('button', { name: /^Edit / })).toBeFocused();
+  });
+
+  test('on a Published Week, removes them and their Shift, then offers no Remove', async () => {
+    await openWeek(publishedWeek);
+    await openPanelOf('Ana Ash');
+    await panelOf('Ana Ash').getByRole('button', { name: 'Remove from this Week' }).click();
+    const confirmation = page.getByRole('alertdialog');
+    await expect(confirmation).toContainText('told when you Send Updates');
+    await expect(confirmation.getByRole('button', { name: 'Cancel' })).toBeVisible();
+    await confirmation.getByRole('button', { name: 'Remove', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('table', { name: 'Rota' })).toContainText('Removed from Rota');
+    await openPanelOf('Ana Ash');
+    await expect(panelOf('Ana Ash').getByText('No Shifts on this Rota this Week.')).toBeVisible();
+    await expect(panelOf('Ana Ash').getByRole('button', { name: 'Remove from this Week' })).toHaveCount(0);
+  });
+});
+
+test.describe.serial('Remove from this Week, for the only person on the Rota', () => {
+  let context: BrowserContext;
+  let page: Page;
+  let venueId: string;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    const owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    venueId = venue.id;
+    const chef = await addRole(owner, { venueId, name: 'Chef' });
+    await addStaffMember(owner, venueId, { name: 'Ana Ash', roleId: chef.id });
+    context = await browser.newContext({ viewport: phone360, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    page = await openPageIn(context);
+    await logIn(page, owner, venueName);
+    await page.goto(`/venues/${venueId}/rota/${addDays(await thisWeekShownTo(page, venueId), 7)}`);
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+  });
+
+  test('cannot be tapped again while it saves, and leaves focus on the Rota', async () => {
+    const held = Promise.withResolvers<undefined>();
+    let removals = 0;
+    await page.route('**/api/**', async (route) => {
+      if (route.request().method() === 'DELETE') {
+        removals += 1;
+        await held.promise;
+      }
+      await route.continue();
+    });
+    const name = page.getByRole('button', { name: /^Ana Ash/ });
+    const remove = page.getByRole('dialog', { name: 'Ana Ash' }).getByRole('button', { name: 'Remove from this Week' });
+    await name.click();
+    await remove.click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await name.click();
+    await expect(remove).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    held.resolve(undefined);
+    await expect(name).toHaveCount(0);
+    await expect(page.getByRole('table', { name: 'Rota' })).toBeFocused();
+    expect(removals).toBe(1);
   });
 });

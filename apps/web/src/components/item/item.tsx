@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { Item as ShadcnItem } from '@/shadcn/components/ui/item';
 
-type ItemLayout = 'wrapping' | 'tap-row' | 'flush' | 'one-line' | 'one-line-on-computer';
+type ItemLayout = 'wrapping' | 'tap-row' | 'flush' | 'one-line' | 'one-line-on-computer' | 'ruled';
 
 const layouts: Record<ItemLayout, string> = {
   wrapping: '',
@@ -9,6 +9,7 @@ const layouts: Record<ItemLayout, string> = {
   flush: 'px-0',
   'one-line': 'flex-nowrap',
   'one-line-on-computer': 'sm:flex-nowrap',
+  ruled: 'min-h-16 rounded-none border-x-0 border-t-0 border-b-border px-0 py-2',
 };
 
 interface ItemProps extends Omit<ComponentProps<typeof ShadcnItem>, 'className'> {
