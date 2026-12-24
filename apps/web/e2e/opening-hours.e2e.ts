@@ -180,9 +180,6 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
     await expect(day('Thursday')).toContainText('Closed');
     await expect(day('Thursday')).not.toContainText('Open');
     await expect(view.getByRole('list', { name: 'Key' })).toContainText('Open past midnight');
-    await page.setViewportSize({ width: 390, height: 844 });
-    await screenshotCloseUp(view, { name: 'phone', browserName, testInfo });
-    await page.setViewportSize({ width: 1280, height: 720 });
     await screenshotCloseUp(view, { name: 'desktop', browserName, testInfo });
   });
 

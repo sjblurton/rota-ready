@@ -261,7 +261,7 @@ test.describe('The header on a computer with a long email', () => {
     await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     const page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
-    await page.setViewportSize({ width: 700, height: 844 });
+    await page.setViewportSize({ width: 1024, height: 844 });
     const header = page.getByRole('banner');
     async function logOutAboveEmailBottom() {
       const email = required(await header.getByText(owner.email).boundingBox(), 'The header must show the email');
@@ -272,6 +272,7 @@ test.describe('The header on a computer with a long email', () => {
       return logOut.y < email.y + email.height;
     }
     await expect.poll(logOutAboveEmailBottom).toBe(true);
+    expect(await header.getByText(owner.email).evaluate((email) => email.scrollWidth > email.clientWidth)).toBe(true);
     await page.close();
     await owner.api.dispose();
   });
