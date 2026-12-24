@@ -404,6 +404,11 @@
       "northern_ireland": "Northern Ireland"
     },
     "submit": "Save",
+    "onPhone": {
+      "description": "They show on the Rota, and never change your hours by themselves. Tap one to close or open differently that day.",
+      "specialDaySet": "{{title}}. Special Day set",
+      "done": "Done"
+    },
     "upcoming": "Upcoming Bank Holidays",
     "unavailable": "Bank Holidays can't be loaded from gov.uk right now. Rota Ready will try again later.",
     "thisWeek": {
@@ -1384,7 +1389,7 @@
         "roles": "On the **Settings** tab, go to **Roles** and add the Roles people work, such as Bar or Floor.",
         "openingHours": "Click **Edit** on a day to set its **Opening Hours**. On a phone, tap the day.",
         "specialDays": "For a date you're closed or open different hours, such as Christmas Day, click **Add Special Day**. On a phone, tap the **Special Days** line, then **Add a Special Day**. Tick **Repeat every year** if it comes round every year.",
-        "bankHolidays": "Under **Bank Holidays**, choose your part of the UK, then click **Make it a Special Day** next to one to close or change your hours that day every year, even when its date moves, as Easter Monday's does.",
+        "bankHolidays": "Under **Bank Holidays**, choose your part of the UK, then click **Make it a Special Day** next to one to close or change your hours that day every year, even when its date moves, as Easter Monday's does. On a phone, tap the **Bank Holidays** line, then tap one.",
         "departments": "If different people run different parts of your Venue, such as the kitchen and the bar, click **Add a Department** for each. Each Department has its own Opening Hours."
       }
     },
@@ -1599,13 +1604,13 @@
       "managers_one": "{{count}} Manager",
       "managers_other": "{{count}} Managers",
       "managersNotOnPlan": "Part of Pro",
-      "specialDays_one": "{{count}} Special Day",
-      "specialDays_other": "{{count}} Special Days",
+      "nextSpecialDay": "Next: {{date}}",
+      "nextSpecialDayWithNote": "Next: {{date}}, {{note}}",
+      "noSpecialDayComing": "None coming up",
       "closedOn": "Closed {{days}}",
       "departmentClosedOn": "{{department}} closed {{days}}",
       "openEveryDay": "Open every day",
       "noOpeningHours": "{{department}} has no Opening Hours",
-      "specialDaysAndBankHolidays": "{{specialDays}} · Bank Holidays: {{area}}",
       "openingHoursUnknown": "The usual week",
       "departmentOpenEveryDay": "{{department}} open every day",
       "moreDepartments": "…"

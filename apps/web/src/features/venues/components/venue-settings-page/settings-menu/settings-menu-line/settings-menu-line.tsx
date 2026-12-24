@@ -19,7 +19,7 @@ export function SettingsMenuLine({ heading, summary, children }: SettingsMenuLin
   const [open, setOpen] = useState(false);
 
   return (
-    <Item role="listitem" layout="tap-row">
+    <Item role="listitem" layout="page-row">
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
           <Button

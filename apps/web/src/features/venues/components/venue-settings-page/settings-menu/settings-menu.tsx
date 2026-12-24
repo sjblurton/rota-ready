@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { BankHolidaysPhonePage } from '@/features/bank-holidays/components/bank-holidays-phone-page/bank-holidays-phone-page';
 import { DepartmentsPhoneList } from '@/features/departments/components/departments-phone-list/departments-phone-list';
 import { ManagersPhoneList } from '@/features/managers/components/managers-phone-list/managers-phone-list';
 import { OpeningHoursPhonePage } from '@/features/opening-hours/components/opening-hours-phone-page/opening-hours-phone-page';
@@ -20,7 +21,7 @@ export function SettingsMenu({ venueId }: { venueId: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <ItemGroup aria-label={t('venue.nav.settings')} layout="lines">
+      <ItemGroup aria-label={t('venue.nav.settings')} layout="page-rows">
         <SettingsMenuLine heading={t('venue.name')} summary={summaries.venueName}>
           {(close) => <RenameVenueForm venueId={venueId} layout="dialog" onDone={close} />}
         </SettingsMenuLine>
@@ -36,8 +37,11 @@ export function SettingsMenu({ venueId }: { venueId: string }) {
         <SettingsMenuLine heading={t('settings.onPhone.openingHours')} summary={summaries.openingHours}>
           {() => <OpeningHoursPhonePage venueId={venueId} />}
         </SettingsMenuLine>
-        <SettingsMenuLine heading={t('specialDays.cardTitle')} summary={summaries.specialDays}>
+        <SettingsMenuLine heading={t('specialDays.title')} summary={summaries.specialDays}>
           {() => <SpecialDaysPhonePage venueId={venueId} />}
+        </SettingsMenuLine>
+        <SettingsMenuLine heading={t('bankHolidays.title')} summary={summaries.bankHolidays}>
+          {(close) => <BankHolidaysPhonePage venueId={venueId} onDone={close} />}
         </SettingsMenuLine>
       </ItemGroup>
       <p className="text-sm text-muted-foreground">{t('venue.timeZoneValue', { timeZone: venue.timeZone })}</p>
