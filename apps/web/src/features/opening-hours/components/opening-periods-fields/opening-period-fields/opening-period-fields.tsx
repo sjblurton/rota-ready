@@ -17,8 +17,8 @@ const looks = {
   card: {
     fieldSet: 'gap-3 rounded-xl border p-3',
     legend: 'sr-only',
-    grid: 'grid grid-cols-2 items-start gap-3',
-    remove: 'col-span-2 h-11 w-full text-base font-semibold text-destructive',
+    grid: 'grid grid-cols-[repeat(auto-fit,minmax(max(9rem,calc(50%-0.375rem)),1fr))] items-start gap-3',
+    remove: 'col-span-full h-11 w-full text-base font-semibold text-destructive',
     removeVariant: 'outline',
   },
 } as const;

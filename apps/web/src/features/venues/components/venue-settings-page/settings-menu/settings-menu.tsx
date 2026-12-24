@@ -9,11 +9,13 @@ import { ItemGroup } from '@/components/item-group/item-group';
 import { RenameVenueForm } from '../rename-venue-form/rename-venue-form';
 import { SettingsCardBody } from './settings-card-body/settings-card-body';
 import { SettingsMenuLine } from './settings-menu-line/settings-menu-line';
+import { useKeepShiftNeedsLoaded } from './use-keep-shift-needs-loaded/use-keep-shift-needs-loaded';
 import { useSettingsSummaries } from './use-settings-summaries/use-settings-summaries';
 
 export function SettingsMenu({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
   const summaries = useSettingsSummaries(venueId);
+  useKeepShiftNeedsLoaded(venueId);
 
   return (
     <div className="flex flex-col gap-4">

@@ -1,11 +1,35 @@
 import { expect, test, type Page } from '@playwright/test';
+import { addDays } from '@rota-ready/shared';
 import { openJourneyPage, phoneOptions, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
-import { addDepartment, createVenue, logIn, setDepartmentHours, signUpOwner, type Owner } from './seed';
+import { required } from './required';
+import {
+  addDepartment,
+  addRole,
+  addShift,
+  addStaffMember,
+  createVenue,
+  logIn,
+  setDepartmentHours,
+  signUpOwner,
+  thisWeekShownTo,
+  type Owner,
+} from './seed';
 
 const venueName = 'The Red Lion';
 const bar = 'Bar, Cocktail Lounge and Terrace Service';
 const departmentNames = ['Kitchen', bar, 'Front of House and Private Dining Rooms', 'Events', 'Housekeeping'];
 const usualHours = { weekdays: [2, 3, 4, 5, 6, 7], periods: [{ opensAt: '12:00', closesAt: '22:00' }] };
+
+type Box = { x: number; y: number; width: number; height: number };
+
+function overlaps(box: Box, other: Box) {
+  return (
+    box.x < other.x + other.width &&
+    other.x < box.x + box.width &&
+    box.y < other.y + other.height &&
+    other.y < box.y + box.height
+  );
+}
 
 test.describe.serial('Opening Hours on a phone', () => {
   let page: Page;
@@ -49,8 +73,12 @@ test.describe.serial('Opening Hours on a phone', () => {
       departmentName: first,
       hours: { ...usualHours, closeDownMinutes: 30 },
     });
+    const cook = await addRole(owner, { venueId: venue.id, name: 'Cook' });
+    const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: cook.id });
     page = await openJourneyPage(browser, phoneOptions(browser));
     await logIn(page, owner, venueName);
+    const nextThursday = addDays(await thisWeekShownTo(page, venue.id), 10);
+    await addShift(owner, venue, { staffMemberId: sam.id, date: nextThursday, startTime: '12:00', endTime: '20:00' });
     await page.getByRole('tab', { name: 'Settings' }).click();
     page.on('request', (request) => {
       if (request.method() === 'PUT' && request.url().endsWith('/opening-hours')) {
@@ -160,6 +188,40 @@ test.describe.serial('Opening Hours on a phone', () => {
     await expect(line('Wednesday')).toHaveText('Wednesday12:00 to 22:00');
   });
 
+  test('keeps Opens and Closes apart on a narrow screen and with larger text', async ({ browserName }, testInfo) => {
+    await line('Monday').click();
+    const day = dialog('Monday, Kitchen');
+    const period = day.getByRole('group', { name: 'Opening period 2' });
+    const boxNames = ['Opens hour', 'Opens minutes', 'Closes hour', 'Closes minutes'];
+    const screens = [
+      { width: 320, textSize: '100%' },
+      { width: 360, textSize: '100%' },
+      { width: 390, textSize: '130%' },
+    ];
+    for (const { width, textSize } of screens) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.evaluate((size) => (document.documentElement.style.fontSize = size), textSize);
+      await expect
+        .poll(async () => {
+          const card = required(await period.boundingBox(), 'No card');
+          const boxes = await Promise.all(
+            boxNames.map(async (name) => required(await period.getByLabel(name).boundingBox(), `No ${name}`)),
+          );
+          return boxes.flatMap((box, index) => {
+            const isOutside = box.x < card.x || box.x + box.width > card.x + card.width;
+            const covered = boxes.slice(index + 1).filter((other) => overlaps(box, other));
+            return isOutside || covered.length > 0 ? [boxNames[index]] : [];
+          });
+        })
+        .toEqual([]);
+      await screenshotCloseUp(period, { name: `period-${width}-${textSize.replace('%', '')}`, browserName, testInfo });
+    }
+    await page.evaluate(() => (document.documentElement.style.fontSize = ''));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goBack();
+    await expect(day).toBeHidden();
+  });
+
   test('saves Close-down Time on a page of its own and returns to its line', async ({ browserName }, testInfo) => {
     await line('Close-down Time').click();
     const minutes = dialog('Close-down Time').getByLabel('Minutes after closing');
@@ -170,5 +232,27 @@ test.describe.serial('Opening Hours on a phone', () => {
     await expect(dialog('Close-down Time')).toBeHidden();
     await expect(line('Close-down Time')).toBeFocused();
     await expect(line('Close-down Time')).toHaveText('Close-down Time45 minutes after closing');
+  });
+
+  test('warns on the Rota about a Shift on a day the phone has since closed', async ({ browserName }, testInfo) => {
+    await page.goBack();
+    await page.getByRole('tab', { name: 'Rota' }).click();
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    const warnings = page.getByRole('status').getByRole('button', { name: /^\d+ warnings?$/ });
+    await expect(page.getByRole('button', { name: /^Edit Sam Jones's Shift/ })).toBeVisible();
+    await expect(warnings).toHaveCount(0);
+
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await menuLine().click();
+    await line('Thursday').click();
+    await dialog('Thursday, Kitchen').getByRole('button', { name: 'Remove opening period 1' }).click();
+    await dialog('Thursday, Kitchen').getByRole('button', { name: 'Save' }).click();
+    await expect(dialog('Thursday, Kitchen')).toBeHidden();
+    await page.goBack();
+    await page.getByRole('tab', { name: 'Rota' }).click();
+
+    await warnings.click();
+    await expect(page.getByRole('list', { name: 'Other warnings' })).toContainText('but Kitchen is closed');
+    await screenshotStep(page, { browserName, testInfo, name: 'rota-warning' });
   });
 });
