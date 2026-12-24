@@ -29,7 +29,7 @@ This README has these sections, in the order a new reader needs them:
 ## What it is
 
 <p align="center">
-  <img src="docs/images/rota-grid.webp" alt="The Owner's Rota grid for The Red Lion's Kitchen: this Week's Shifts by Staff Member and day, each with its response (Seen, Not seen, Needs cover or No reply), a Changed and a Removed Shift, Today highlighted and Monday closed" width="860">
+  <img src="docs/images/rota-grid.webp" alt="The Owner's Rota grid for The Red Lion's Kitchen: this Week's Shifts by Staff Member and day, each with its response (Seen, Not seen or No reply), a Changed and a Removed Shift, Today highlighted and Monday closed" width="860">
   <br>
   <em>The Owner builds and Publishes the Week, one Department at a time, and sees each Staff Member's answer</em>
 </p>
