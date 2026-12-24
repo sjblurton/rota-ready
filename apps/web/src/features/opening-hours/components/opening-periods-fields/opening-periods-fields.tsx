@@ -3,9 +3,14 @@ import { useFieldArray, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { OpeningPeriodFields } from './opening-period-fields/opening-period-fields';
-import type { OpeningPeriodsForm, PeriodsName } from './opening-periods-form';
+import type { OpeningPeriodsForm, OpeningPeriodsLook, PeriodsName } from './opening-periods-form';
 
-export function OpeningPeriodsFields({ name = 'periods' }: { name?: PeriodsName }) {
+interface OpeningPeriodsFieldsProps {
+  name?: PeriodsName;
+  look?: OpeningPeriodsLook;
+}
+
+export function OpeningPeriodsFields({ name = 'periods', look = 'compact' }: OpeningPeriodsFieldsProps) {
   const { t } = useTranslation();
   const { control } = useFormContext<OpeningPeriodsForm>();
   const periodFields = useFieldArray({ control, name });
@@ -13,12 +18,18 @@ export function OpeningPeriodsFields({ name = 'periods' }: { name?: PeriodsName 
   return (
     <>
       {periodFields.fields.map((field, index) => (
-        <OpeningPeriodFields key={field.id} name={name} index={index} onRemove={() => periodFields.remove(index)} />
+        <OpeningPeriodFields
+          key={field.id}
+          name={name}
+          index={index}
+          look={look}
+          onRemove={() => periodFields.remove(index)}
+        />
       ))}
       <Button
         type="button"
         variant="outline"
-        className="self-start"
+        className={look === 'card' ? 'h-11 w-full text-base font-semibold' : 'self-start'}
         disabled={periodFields.fields.length >= OPENING_PERIODS_PER_DAY_LIMIT}
         onClick={() => periodFields.append({ opensAt: '', closesAt: '' })}
       >
