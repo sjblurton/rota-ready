@@ -1,0 +1,278 @@
+import { addDays, departmentListSchema, weekDays } from '@rota-ready/shared';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
+import {
+  addDepartment,
+  addRole,
+  addShift,
+  addStaffMember,
+  createVenue,
+  giveManagerAccess,
+  logIn,
+  publishWeek,
+  putVenueOnPlan,
+  setStaffMemberHours,
+  signUpManager,
+  signUpOwner,
+  thisWeekShownTo,
+  weekHeadingName,
+  type Owner,
+} from './seed';
+
+const venueName = 'The Kestrel';
+const timeZone = 'Europe/London';
+const longDepartment = 'Front of house, the long bar and the garden';
+const phone360 = { width: 360, height: 740 };
+const phone390 = { width: 390, height: 844 };
+const people = ['Ann Archer', 'Ben Bright', 'Cat Cole', 'Dev Dunn', 'Eve Ellis', 'Fay Ford', 'Gus Gray', 'Hal Hart'];
+const warningsButtonName = /^\d+ warnings?\. Tap to see\.$/;
+const gapAroundTheBanner = 8;
+
+function nextWeekCrossingAYear(from: string) {
+  let week = from;
+  while (weekDays(week)[0]?.slice(0, 4) === weekDays(week)[6]?.slice(0, 4)) {
+    week = addDays(week, 7);
+  }
+  return week;
+}
+
+test.describe.serial('The top of the phone Rota', () => {
+  let context: BrowserContext;
+  let page: Page;
+  let owner: Owner;
+  let venueId: string;
+  let thisWeek: string;
+  let departmentId: string;
+
+  function grid() {
+    return page.getByRole('table', { name: 'Rota' });
+  }
+
+  function heading(week: string) {
+    return page.getByRole('heading', { level: 2, name: weekHeadingName(week) });
+  }
+
+  function goToThisWeek() {
+    return page.getByRole('link', { name: /Go to this Week$/ });
+  }
+
+  function warnings() {
+    return page.getByRole('status').getByRole('button', { name: warningsButtonName });
+  }
+
+  function banner() {
+    return page.getByRole('status').filter({ has: page.getByRole('button', { name: warningsButtonName }) });
+  }
+
+  function departmentDropdown() {
+    return page.getByRole('combobox', { name: 'Departments' });
+  }
+
+  async function boxOf(locator: ReturnType<Page['locator']>) {
+    const box = await locator.boundingBox();
+    if (!box) {
+      throw new Error('Nothing to measure');
+    }
+    return box;
+  }
+
+  async function sidewaysScroll() {
+    return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  }
+
+  async function openWeek(week: string) {
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await expect(grid()).toBeVisible();
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone });
+    venueId = venue.id;
+    const chef = await addRole(owner, { venueId, name: 'Chef' });
+    const staffIds: string[] = [];
+    for (const name of people) {
+      const email = `${staffIds.length}@example.com`;
+      staffIds.push((await addStaffMember(owner, venueId, { name, roleId: chef.id, email })).id);
+    }
+    context = await browser.newContext({ viewport: phone390, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    page = await openPageIn(context);
+    await logIn(page, owner, venueName);
+    thisWeek = await thisWeekShownTo(page, venueId);
+    for (const staffMemberId of staffIds) {
+      await setStaffMemberHours(owner, { venueId, staffMemberId, hours: { targetHours: null, maximumHours: 1 } });
+      await addShift(owner, venue, { staffMemberId, date: thisWeek, startTime: '11:00', endTime: '19:00' });
+    }
+    await publishWeek(owner, { venueId, weekStart: thisWeek });
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+    await owner.api.dispose();
+  });
+
+  test('shows the Week as a large heading with no button to go to this Week while on it', async () => {
+    await openWeek(thisWeek);
+    await expect(heading(thisWeek)).toBeVisible();
+    await expect(goToThisWeek()).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Today' })).toHaveCount(0);
+  });
+
+  test('has no dropdown with one Department, only the badge', async () => {
+    await expect(departmentDropdown()).toHaveCount(0);
+    await expect(page.getByRole('main').getByText('Published', { exact: true })).toBeVisible();
+  });
+
+  test('changes Week with the arrows, and the heading then goes back to this Week', async ({
+    browserName,
+  }, testInfo) => {
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    await expect(heading(addDays(thisWeek, 7))).toBeVisible();
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    await expect(heading(addDays(thisWeek, 14))).toBeVisible();
+    await page.getByRole('link', { name: 'Previous Week' }).click();
+    await expect(heading(addDays(thisWeek, 7))).toBeVisible();
+    await screenshotCloseUp(page.getByRole('main'), { name: 'heading-another-week', browserName, testInfo });
+
+    await goToThisWeek().click();
+
+    await expect(page).toHaveURL(new RegExp(`/rota/${thisWeek}`));
+    await expect(goToThisWeek()).toHaveCount(0);
+  });
+
+  test('runs the grid from one edge of the screen to the other, with seven equal days', async () => {
+    for (const size of [phone360, phone390]) {
+      await page.setViewportSize(size);
+      await openWeek(thisWeek);
+      const table = await boxOf(grid());
+      expect(table.x).toBe(0);
+      expect(table.width).toBe(size.width);
+      const widths = await grid()
+        .getByRole('columnheader')
+        .evaluateAll((cells) => cells.map((cell) => Math.round(cell.getBoundingClientRect().width)));
+      expect(widths).toHaveLength(7);
+      expect(Math.min(...widths)).toBe(Math.floor((size.width - 12) / 7 + 0.5));
+      expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test('puts the warnings banner edge to edge, straight above the day headings', async () => {
+    const line = await boxOf(banner());
+    const badge = await boxOf(page.getByRole('main').getByText('Published', { exact: true }).locator('../..'));
+    const dayHeading = await boxOf(grid().getByRole('columnheader').first());
+    expect(line.x).toBe(0);
+    expect(line.width).toBe(phone390.width);
+    expect(Math.round(line.y - (badge.y + badge.height))).toBe(gapAroundTheBanner);
+    expect(Math.round(dayHeading.y - (line.y + line.height))).toBeLessThanOrEqual(gapAroundTheBanner + 1);
+  });
+
+  test('lists every warning, each starting with a name, and can scroll to the last one above the bar', async ({
+    browserName,
+  }, testInfo) => {
+    await warnings().click();
+    const lines = page.getByRole('list', { name: 'Other warnings' }).getByRole('listitem');
+    await expect(lines).toHaveText(people.map((name) => `${name} has 8h, over their maximum of 1h`));
+    const last = page.getByText('You can still save and Publish.');
+    await last.evaluate((line) => line.scrollIntoView({ block: 'end' }));
+    await page.mouse.wheel(0, 100);
+    await expect
+      .poll(async () => {
+        const line = await boxOf(last);
+        const bar = await boxOf(page.getByRole('region', { name: 'Rota actions' }));
+        return line.y >= 0 && line.y + line.height <= bar.y;
+      })
+      .toBe(true);
+    await screenshotCloseUp(banner(), {
+      name: 'warnings-open',
+      browserName,
+      testInfo,
+    });
+  });
+
+  test('keeps the day headings at the top while the Rota scrolls', async () => {
+    await openWeek(thisWeek);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(async () => Math.round((await boxOf(grid().getByRole('columnheader').first())).y)).toBe(0);
+  });
+
+  test('fits a Week across a year at 360 px with 130% text', async ({ browserName }, testInfo) => {
+    await page.setViewportSize(phone360);
+    const week = nextWeekCrossingAYear(thisWeek);
+    await openWeek(week);
+    await page.addStyleTag({ content: 'html { font-size: 130%; }' });
+    const title = await boxOf(heading(week));
+    const previous = await boxOf(page.getByRole('link', { name: 'Previous Week' }));
+    const next = await boxOf(page.getByRole('link', { name: 'Next Week' }));
+    expect(previous.x).toBeGreaterThanOrEqual(0);
+    expect(title.x).toBeGreaterThanOrEqual(previous.x + previous.width);
+    expect(title.x + title.width).toBeLessThanOrEqual(next.x);
+    expect(next.x + next.width).toBeLessThanOrEqual(phone360.width);
+    expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'heading-across-a-year', browserName, testInfo });
+  });
+
+  test('cuts a long Department name short and keeps the badge on screen', async ({ browserName }, testInfo) => {
+    await addDepartment(owner, venueId, { name: longDepartment, currentDepartmentName: 'Kitchen' });
+    await openWeek(addDays(thisWeek, 7));
+    const departments = departmentListSchema.parse(
+      await (await owner.api.get(`/api/venues/${venueId}/departments`)).json(),
+    );
+    departmentId = departments.find(({ name }) => name === longDepartment)?.id ?? '';
+    await page.goto(`/venues/${venueId}/rota/${addDays(thisWeek, 7)}?department=${departmentId}`);
+    await expect(departmentDropdown()).toHaveValue(departmentId);
+    await expect(departmentDropdown().locator('option:checked')).toHaveText(longDepartment);
+    const badge = await boxOf(page.getByRole('main').getByText('Draft', { exact: true }));
+    const dropdown = await boxOf(departmentDropdown());
+    expect(badge.x + badge.width).toBeLessThanOrEqual(phone360.width);
+    expect(badge.x).toBeGreaterThanOrEqual(dropdown.x + dropdown.width);
+    expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'long-department', browserName, testInfo });
+  });
+
+  test('stays in the chosen Department when the heading goes to this Week', async () => {
+    await goToThisWeek().click();
+    await expect(heading(thisWeek)).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/rota/${thisWeek}\\?department=${departmentId}`));
+  });
+
+  test('has the Key at the top of the help page for the Rota', async () => {
+    await page.goto('/help/build-a-week');
+    const key = page.getByRole('list', { name: 'Key' });
+    await expect(key.getByRole('listitem')).toHaveCount(6);
+    expect((await boxOf(key)).y).toBeLessThan(phone360.height);
+  });
+
+  test('gives a Manager with Can view the same edge-to-edge grid and heading', async ({ browser, baseURL }) => {
+    await putVenueOnPlan(venueId, 'pro');
+    const departments = departmentListSchema.parse(
+      await (await owner.api.get(`/api/venues/${venueId}/departments`)).json(),
+    );
+    const kitchen = departments.find(({ name }) => name === 'Kitchen');
+    const manager = await signUpManager({ baseURL, venueId });
+    await giveManagerAccess(manager, kitchen?.id ?? '', 'view');
+    const managerContext = await browser.newContext({ viewport: phone390, hasTouch: true, isMobile: true });
+    const owners = page;
+    page = await openPageIn(managerContext);
+    await logIn(page, manager, venueName);
+    await openWeek(thisWeek);
+    await expect(heading(thisWeek)).toBeVisible();
+    await expect(page.getByRole('main').getByText('Published', { exact: true })).toBeVisible();
+    const table = await boxOf(grid());
+    expect(table.x).toBe(0);
+    expect(table.width).toBe(phone390.width);
+    expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
+    await expect(page.getByRole('button', { name: 'Key' })).toBeVisible();
+    await screenshotCloseUp(page.getByRole('main'), {
+      name: 'viewer',
+      browserName: 'chromium',
+      testInfo: test.info(),
+    });
+    await managerContext.close();
+    await manager.api.dispose();
+    page = owners;
+  });
+});
