@@ -7,7 +7,7 @@ import { Item } from '@/components/item/item';
 import { PageRowButton } from '@/components/page-row-button/page-row-button';
 import { LeaveGuardContext } from '@/lib/leave-guard-context/leave-guard-context';
 import { DialogTrigger } from '@/shadcn/components/ui/dialog';
-import { usePhoneLine } from './use-phone-line';
+import { usePhoneLine } from '@/lib/use-phone-line/use-phone-line';
 
 type PhoneLineProps = {
   heading: string;

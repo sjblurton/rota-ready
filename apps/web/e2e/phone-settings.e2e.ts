@@ -613,16 +613,16 @@ test.describe.serial('Settings on a phone', () => {
     await nextFrame();
   }
 
-  async function scrollByTouchUntilInView(last: Locator, screenHeight: number) {
+  async function scrollByTouchUntilInView(last: Locator, scrollingBottom: number) {
     const touch = await page.context().newCDPSession(page);
     await expect
       .poll(async () => {
         const box = await last.boundingBox();
-        if (box && box.y + box.height <= screenHeight) {
+        if (box && box.y + box.height <= scrollingBottom) {
           return true;
         }
         const viewport = page.viewportSize();
-        await dragUp(touch, viewport?.width ?? 0, viewport?.height ?? 0);
+        await dragUp(touch, viewport?.width ?? 0, scrollingBottom);
         return false;
       })
       .toBe(true);
@@ -659,11 +659,15 @@ test.describe.serial('Settings on a phone', () => {
         await pressBack();
         await expect(menu()).toBeVisible();
         await line('Special Days and Bank Holidays').click();
-        await dialog('Special Days and Bank Holidays').getByRole('button', { name: 'Add Special Day' }).click();
+        await dialog('Special Days and Bank Holidays').getByRole('button', { name: 'Add a Special Day' }).click();
         await expect.poll(() => opened.boundingBox()).toMatchObject(everything(screen));
         await pressBack();
         await expect(dialog('Special Days and Bank Holidays')).toBeVisible();
-        await dialog('Special Days and Bank Holidays').getByRole('button', { name: /^Edit/ }).first().click();
+        await dialog('Special Days and Bank Holidays')
+          .getByRole('list', { name: 'Special Days' })
+          .getByRole('button')
+          .first()
+          .click();
         await expect.poll(() => opened.boundingBox()).toMatchObject(everything(screen));
         await pressBack();
         await expect(dialog('Special Days and Bank Holidays')).toBeVisible();
@@ -682,7 +686,8 @@ test.describe.serial('Settings on a phone', () => {
       test('Special Days scrolls by touch to the last item', async () => {
         await line('Special Days and Bank Holidays').click();
         const lastItem = dialog('Special Days and Bank Holidays').getByText('Part of the UK');
-        await scrollByTouchUntilInView(lastItem, screen.height);
+        const footer = await dialog('Special Days and Bank Holidays').locator('[data-dialog-footer]').boundingBox();
+        await scrollByTouchUntilInView(lastItem, footer?.y ?? screen.height);
         await expect(lastItem).toBeInViewport();
         await pressBack();
       });

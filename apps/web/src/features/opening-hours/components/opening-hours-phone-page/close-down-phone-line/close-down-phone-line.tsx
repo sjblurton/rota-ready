@@ -1,7 +1,7 @@
 import type { Department } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { useIsSavingCloseDownTime } from '@/features/departments/queries/department-mutations/department-mutations';
-import { PhoneLine } from '../phone-line/phone-line';
+import { PhoneLine } from '@/components/phone-line/phone-line';
 import { CloseDownPhoneForm } from './close-down-phone-form/close-down-phone-form';
 
 type CloseDownPhoneLineProps = { venueId: string; department: Department };

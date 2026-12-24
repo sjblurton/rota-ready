@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { ItemGroup as ShadcnItemGroup } from '@/shadcn/components/ui/item';
 
-type ItemGroupLayout = 'spaced' | 'cards' | 'scrolling-cards' | 'lines' | 'ruled' | 'page-rows';
+type ItemGroupLayout = 'spaced' | 'cards' | 'scrolling-cards' | 'lines' | 'ruled' | 'page-rows' | 'top-page-rows';
 
 const layouts: Record<ItemGroupLayout, string> = {
   spaced: '',
@@ -10,6 +10,7 @@ const layouts: Record<ItemGroupLayout, string> = {
   lines: 'shrink-0 gap-0 divide-y border-y',
   ruled: 'gap-0',
   'page-rows': '-mx-4 w-auto shrink-0 gap-0 border-y',
+  'top-page-rows': '-mx-4 -mt-4 w-auto shrink-0 gap-0 border-b',
 };
 
 interface ItemGroupProps extends Omit<ComponentProps<typeof ShadcnItemGroup>, 'className'> {
