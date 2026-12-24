@@ -5,12 +5,13 @@ import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/shadcn/components/ui/checkbox';
 import { phoneTick } from '@/features/special-days/utils/phone-tick/phone-tick';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
-import { Field, FieldLabel } from '@/shadcn/components/ui/field';
+import { Field } from '@/components/field/field';
+import { FieldLabel } from '@/components/field-label/field-label';
 
 export function RepeatEveryYearField({ bankHoliday }: { bankHoliday: BankHoliday | null }) {
   const { t } = useTranslation();
   const id = useId();
-  const tick = usePhoneLayout() ? phoneTick : { field: '', control: '', label: 'font-normal' };
+  const tick = usePhoneLayout() ? phoneTick : { row: 'normal' as const, control: '', label: 'plain' as const };
   const { control } = useFormContext<SpecialDayForm>();
   const repeats = useController({ control, name: 'repeatsEveryYear' });
   const date = useWatch({ control, name: 'date' });
@@ -21,9 +22,9 @@ export function RepeatEveryYearField({ bankHoliday }: { bankHoliday: BankHoliday
   }
 
   return (
-    <Field orientation="horizontal" className={tick.field}>
+    <Field orientation="horizontal" row={tick.row}>
       <Checkbox id={id} className={tick.control} checked={repeats.field.value} onCheckedChange={onCheckedChange} />
-      <FieldLabel htmlFor={id} className={tick.label}>
+      <FieldLabel htmlFor={id} look={tick.label}>
         {followed
           ? t('specialDays.form.repeatsOnBankHoliday', { title: followed.title })
           : t('specialDays.form.repeatsEveryYear')}

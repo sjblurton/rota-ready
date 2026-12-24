@@ -2,7 +2,8 @@ import { useId } from 'react';
 import { useController, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/shadcn/components/ui/checkbox';
-import { Field, FieldLabel } from '@/shadcn/components/ui/field';
+import { Field } from '@/components/field/field';
+import { FieldLabel } from '@/components/field-label/field-label';
 import { openingHoursTickboxes, type ShiftNeedEdge } from '../opening-hours-tickboxes';
 import type { FormWithShiftNeeds, ShiftNeedName } from '../shift-need-fields';
 
@@ -23,7 +24,7 @@ export function OpeningHoursTickboxField({ name, edge }: OpeningHoursTickboxFiel
   return (
     <Field orientation="horizontal">
       <Checkbox id={id} checked={followsOpeningHours.field.value} onCheckedChange={onCheckedChange} />
-      <FieldLabel htmlFor={id} className="font-normal">
+      <FieldLabel htmlFor={id} look="plain">
         {t(label)}
       </FieldLabel>
     </Field>

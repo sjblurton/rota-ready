@@ -169,6 +169,12 @@ The Item parts are bricks too: `Item`, `ItemGroup`, `ItemContent`, `ItemTitle`, 
 
 `Input`, `Textarea` and `NativeSelect` are bricks, each from its own folder in `components/`. `Input`'s `look` covers its height and width, and `NativeSelect`'s `look` covers `full`, the taller phone boxes, `fits-chosen` (the phone Rota's Department dropdown, as wide as the chosen name) and the `TimeBox`'s hour and minute boxes. `NativeSelectOption` and `NativeSelectOptGroup` still come from shadcn. Lint fails an import of these three names from shadcn, and a `className` on one of the bricks.
 
+## Field parts
+
+`Field`, `FieldSet`, `FieldLegend`, `FieldLabel`, `FieldDescription` and `FieldTitle` are bricks, each from its own folder in `components/`. `Field`'s `width` covers `hug` and `both-columns`, and `row="tap"` is a tick row a thumb can hit. `FieldSet` has a `gap` and a `frame`, and `FieldLegend` and `FieldLabel` each have a `look`. `FieldError` comes from `components/field-error/`. Bank Holidays, Opening Hours, Shift Needs and Special Days use them. The other features move over, and lint starts to reject the shadcn imports, in #1062.
+
+`DatePicker` sets its own height: `look="tall"` is the phone's.
+
 ## Splitting a component
 
 A `.tsx` file holds one component and no hooks (ADR-0018). Each item has its own folder, in a folder for its kind, and the folder holds the item's main file, its tests and its private parts:
