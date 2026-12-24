@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { openPageIn, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
@@ -54,7 +55,7 @@ test.describe.serial('The header and tabs on a phone', () => {
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
-    owner = await signUpOwner(baseURL);
+    owner = await signUpOwner(baseURL, { email: `e2e-${'long-address-'.repeat(4)}${randomUUID()}@example.com` });
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     venueId = venue.id;
     const chef = await addRole(owner, { venueId, name: 'Chef' });
@@ -157,6 +158,7 @@ test.describe.serial('The header and tabs on a phone', () => {
     await menuButton().click();
     const menu = page.getByRole('menu');
     await expect(menu).toContainText(owner.email);
+    expect(await menu.getByText(owner.email).evaluate((email) => email.scrollWidth > email.clientWidth)).toBe(true);
     await expect(menu.getByRole('menuitem')).toHaveText(['Upgrade to Pro', 'Help', 'Privacy', 'Log out']);
     await screenshotCloseUp(menu, { name: 'menu', browserName, testInfo });
   });
