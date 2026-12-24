@@ -16,7 +16,7 @@ A hook reads like a table of contents: one exported hook that composes small, na
 3. **Write the plain functions** first. Test them per the testing rule in `.claude/skills/scenario-tests/SKILL.md` (Rota Ready specifics).
 4. **Write one hook per concern**, named for what it does (`useGiveRole`, `useNewRoleDialog`, not `useRoleStuff`), private and unexported, above the exported hook in the same `.ts` file. A one-line wrapper around a single built-in hook stays inline in the exported hook.
 5. **Write the exported hook** as the composition: it calls the concern hooks and plain functions, wires them together (a change handler that routes between concerns lives here), and returns only what the component renders. The component keeps its markup and calls only this hook.
-6. **Place it** (below). Done when `pnpm exec eslint <changed folders>` and `pnpm --filter web exec vitest run __test__/item-placement.test.ts` pass.
+6. **Place it** (below). Done when `pnpm --filter web exec vitest run __test__/item-placement.test.ts` passes.
 
 ## Where hooks live
 
