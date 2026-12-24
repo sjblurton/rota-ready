@@ -7,9 +7,9 @@ const SAM = '3f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a';
 
 type Limits = { targetMinutes: number | null; maximumMinutes: number | null };
 
-function textOf(limits: Limits) {
-  const html = renderToStaticMarkup(<WeekHours hours={{ staffMemberId: SAM, workedMinutes: 600, ...limits }} />);
-  return html.replaceAll(/<[^>]+>/g, '');
+function textOf(limits: Limits, workedMinutes = 600) {
+  const html = renderToStaticMarkup(<WeekHours hours={{ staffMemberId: SAM, workedMinutes, ...limits }} />);
+  return html.replaceAll(/<span class="sr-only">[^<]*<\/span>/g, '').replaceAll(/<[^>]+>/g, '');
 }
 
 describe('when a Staff Member has a Maximum and no Target', () => {
@@ -33,5 +33,29 @@ describe('when a Staff Member has a Target and a Maximum', () => {
 
   it('shows the hours of the Target', () => {
     expect(text).toBe('10h of 15h');
+  });
+});
+
+describe('when a Staff Member is over a Maximum that differs from their Target', () => {
+  let text = '';
+
+  beforeEach(() => {
+    text = textOf({ targetMinutes: 1800, maximumMinutes: 2400 }, 2520);
+  });
+
+  it('shows the Maximum as the limit', () => {
+    expect(text).toBe('42h of 40h');
+  });
+});
+
+describe('when a Staff Member is over their Target and within their Maximum', () => {
+  let text = '';
+
+  beforeEach(() => {
+    text = textOf({ targetMinutes: 1800, maximumMinutes: 2400 }, 2100);
+  });
+
+  it('shows the Target as the limit', () => {
+    expect(text).toBe('35h of 30h');
   });
 });

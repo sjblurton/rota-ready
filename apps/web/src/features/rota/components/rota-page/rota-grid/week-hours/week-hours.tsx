@@ -11,12 +11,12 @@ export function WeekHours({ hours }: { hours: StaffMemberWeekHours | undefined }
   }
   const { workedMinutes, targetMinutes, maximumMinutes } = hours;
   const overBy = maximumMinutes !== null && workedMinutes > maximumMinutes ? workedMinutes - maximumMinutes : null;
-  const limit = targetMinutes ?? maximumMinutes;
+  const limit = overBy === null ? (targetMinutes ?? maximumMinutes) : maximumMinutes;
   const worked = duration(workedMinutes);
   const line =
     limit === null
       ? worked
-      : t(targetMinutes === null ? 'rota.phone.hoursOfMaximum' : 'rota.phone.hoursOf', {
+      : t(targetMinutes === null && overBy === null ? 'rota.phone.hoursOfMaximum' : 'rota.phone.hoursOf', {
           worked,
           limit: duration(limit),
         });

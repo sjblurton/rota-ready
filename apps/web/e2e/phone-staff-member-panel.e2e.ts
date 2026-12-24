@@ -330,6 +330,8 @@ test.describe.serial('The phone Staff Member panel', () => {
       [0, '09:00', '12:30', false],
       [1, '18:00', '02:00', false],
       [2, '14:00', '23:00', true],
+      [3, '17:00', '23:30', false],
+      [4, '07:00', '12:00', false],
     ] as const) {
       await addShift(owner, venue, {
         staffMemberId: di.id,
@@ -348,7 +350,11 @@ test.describe.serial('The phone Staff Member panel', () => {
       /^Mon 17:00–21:00, 4h/,
       /^Tue 18:00–02:00 \(\+1\), 8h/,
       /^Wed 14:00–close, 10h/,
+      /^Thu 17:00–23:30, 6h 30m/,
+      /^Fri 07:00–12:00, 5h/,
     ]);
+    await expect(lines.filter({ hasText: 'Fri 07:00' })).toContainText('Has a warning');
+    await expect(lines.filter({ hasText: 'Tue 18:00' })).not.toContainText('Has a warning');
     await screenshotCloseUp(panelOf('Di Dunn'), { name: 'this-week', browserName, testInfo });
     const edit = lines.first().getByRole('button', { name: /^Edit Di Dunn's Shift on .*09:00–12:30/ });
     await edit.click();
@@ -358,6 +364,12 @@ test.describe.serial('The phone Staff Member panel', () => {
     await expect(dialog).toBeHidden();
     await expect(lines.first()).toContainText('Mon 09:00–13:00, 4h');
     await expect(lines.first().getByRole('button', { name: /^Edit / })).toBeFocused();
+    await setOpeningHours(owner, venueId, { weekdays: [3], periods: [] });
+    await openWeek(week);
+    await openPanelOf('Di Dunn');
+    const untilCloseLine = lines.filter({ hasText: 'Wed 14:00' });
+    await expect(untilCloseLine).toContainText('Has a warning, No close time, Venue closed');
+    await expect(untilCloseLine.getByRole('button', { name: /^Edit / })).toHaveAccessibleDescription(/No close time/);
   });
 
   test('on a Published Week, removes them and their Shift, then offers no Remove', async () => {

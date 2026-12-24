@@ -12,6 +12,8 @@ import { ShiftWarningDescriptions } from '../../../../shift-warning-descriptions
 import { useShiftSummary } from '../../../../use-shift-summary/use-shift-summary';
 import { useShiftWarnings } from '../../../../use-shift-warnings/use-shift-warnings';
 import { EditShiftDialog } from '../../../../edit-shift-dialog/edit-shift-dialog';
+import { LineWarningMark } from './line-warning-mark/line-warning-mark';
+import { useLineWarning } from './use-line-warning/use-line-warning';
 import { shiftMinutes } from './shift-minutes/shift-minutes';
 
 interface WeekShiftLineProps {
@@ -29,12 +31,20 @@ export function WeekShiftLine({ rotaRef, shift, times, editRef, onAddAnother }: 
   const warnings = useShiftWarnings(rotaRef, shift);
   const summary = useShiftSummary({ rotaRef, shift, times });
   const { date } = shiftFormValues({ shift, timeZone });
+  const lineWarning = useLineWarning({ rotaRef, shift, warned: warnings.sentences.length > 0 });
+  const describedBy = [lineWarning?.id, warnings.describedBy].filter(Boolean).join(' ');
   return (
     <Item role="listitem" layout="ruled">
       <ItemContent layout="shrinking">
         <ItemTitle look="line">
           <b className="font-bold">{formatShortWeekday(date)}</b>{' '}
           {t('rota.staffPanel.thisWeek.line', { times, duration: duration(shiftMinutes(shift)) })}
+          {lineWarning && (
+            <>
+              {' '}
+              <LineWarningMark id={lineWarning.id} words={lineWarning.words} />
+            </>
+          )}
         </ItemTitle>
       </ItemContent>
       <ItemActions>
@@ -42,7 +52,7 @@ export function WeekShiftLine({ rotaRef, shift, times, editRef, onAddAnother }: 
           <RowButton
             ref={editRef}
             aria-label={t('rota.editShift.label', summary)}
-            aria-describedby={warnings.describedBy}
+            aria-describedby={describedBy || undefined}
           >
             {t('rota.daySheet.edit')}
           </RowButton>

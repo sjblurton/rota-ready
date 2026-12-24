@@ -199,20 +199,16 @@ test.describe.serial('The day sheet', () => {
     browserName,
   }, testInfo) => {
     const marek = await staffMemberNamed(owner, { venueId, name: 'Marek Nowak' });
-    const setMarek = (hours: number) =>
-      setStaffMemberHours(owner, {
-        venueId,
-        staffMemberId: marek.id,
-        hours: { targetHours: hours, maximumHours: hours },
-      });
-    await setMarek(6);
+    const setMarek = ({ targetHours, maximumHours }: { targetHours: number; maximumHours: number }) =>
+      setStaffMemberHours(owner, { venueId, staffMemberId: marek.id, hours: { targetHours, maximumHours } });
+    await setMarek({ targetHours: 4, maximumHours: 6 });
     await openTuesday();
     const row = notWorking().filter({ hasText: 'Marek Nowak' });
     await expect(row).toContainText('Chef, 8h of 6h');
     await expect(row).toContainText('2h over their maximum');
     await expect(row.getByRole('button', { name: /^Add Shift for Marek Nowak/ })).toBeEnabled();
     await screenshotCloseUp(row, { name: 'over-maximum', browserName, testInfo });
-    await setMarek(8);
+    await setMarek({ targetHours: 8, maximumHours: 8 });
   });
 
   test('adds a Shift from the sheet, which moves them to Working and shows on the grid', async () => {
