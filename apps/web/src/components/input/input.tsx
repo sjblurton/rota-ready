@@ -15,5 +15,5 @@ interface InputProps extends Omit<ComponentProps<typeof ShadcnInput>, 'className
 }
 
 export function Input({ look = 'full', ...props }: InputProps) {
-  return <ShadcnInput className={looks[look]} {...props} />;
+  return <ShadcnInput className={`max-lg:h-12 ${looks[look]}`} {...props} />;
 }

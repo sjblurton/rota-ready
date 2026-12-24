@@ -41,7 +41,14 @@ export function StaffTable({ venueId, departmentId, onDepartmentChange, phoneLis
       {department && shown.length === 0 && (
         <p className="text-sm text-muted-foreground">{t('staff.filter.empty', { department: department.name })}</p>
       )}
-      {shown.length > 0 && isPhone && <StaffPhoneList venueId={venueId} staffMembers={shown} listRef={phoneListRef} />}
+      {shown.length > 0 && isPhone && (
+        <StaffPhoneList
+          venueId={venueId}
+          departmentId={department?.id ?? ''}
+          staffMembers={shown}
+          listRef={phoneListRef}
+        />
+      )}
       {shown.length > 0 && !isPhone && <StaffMembersTable venueId={venueId} staffMembers={shown} />}
     </div>
   );

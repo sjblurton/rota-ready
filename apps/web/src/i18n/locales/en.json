@@ -1057,7 +1057,13 @@
     },
     "onPhone": {
       "personDescription": "Tap a line to change it.",
-      "unavailable": "Unavailable {{dates}}"
+      "unavailable": "Unavailable {{dates}}",
+      "hours": {
+        "targetAndMaximum": "{{target, number}} target, {{maximum, number}} max hours",
+        "targetOnly": "{{target, number}} target hours",
+        "maximumOnly": "{{maximum, number}} max hours",
+        "none": "No hours set"
+      }
     }
   },
   "datePicker": {

@@ -11,7 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/shadcn/components/ui/
 type DatePickerLook = 'normal' | 'tall';
 
 const looks: Record<DatePickerLook, string> = {
-  normal: '',
+  normal: 'max-lg:h-12 max-lg:text-base',
   tall: 'h-12 text-base',
 };
 

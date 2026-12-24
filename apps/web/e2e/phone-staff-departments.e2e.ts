@@ -5,6 +5,8 @@ import {
   addDepartment,
   addRoleToDepartment,
   addStaffMember,
+  addUnavailableDate,
+  addUnavailableEveryWeek,
   createVenue,
   logIn,
   setStaffMemberRoles,
@@ -107,6 +109,16 @@ test.describe.serial('The phone Staff page with five Departments and long names'
       staffMemberId: staffMember.id,
       roles: { roleIds: all, usualRoleId: waiter.id },
     });
+    await addUnavailableEveryWeek(owner, {
+      venueId,
+      staffMemberId: staffMember.id,
+      entry: { days: 'monday', time: 'all_day' },
+    });
+    await addUnavailableDate(owner, {
+      venueId,
+      staffMemberId: staffMember.id,
+      dates: { firstDate: '2099-01-05' },
+    });
     context = await browser.newContext({ viewport: phone, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
     page = await openPageIn(context);
     await logIn(page, owner, venueName);
@@ -118,6 +130,22 @@ test.describe.serial('The phone Staff page with five Departments and long names'
   test.afterAll(async () => {
     await context.close();
     await owner.api.dispose();
+  });
+
+  test('names the Department beside each Role only while all Departments show', async ({ browserName }, testInfo) => {
+    const row = list().getByRole('button', { name: new RegExp(longName) });
+    await expect(row).toContainText(`${departments[0]}: Waiter, ${departments[1]}: Chef`);
+    await expect(row).toContainText('No hours set');
+    await expect(row).toContainText(/Unavailable .*5 Jan.*, Mondays/);
+    await expect(page.getByRole('heading', { name: 'Staff', exact: true })).toHaveCount(0);
+    expect((await filter().boundingBox())?.height).toBe(48);
+    await screenshotStep(page, { browserName, testInfo, name: 'list-all' });
+    await filter().selectOption({ label: departments[1] });
+    await expect(row).toContainText('Chef');
+    await expect(row).not.toContainText('Waiter');
+    await expect(row).not.toContainText(`${departments[1]}:`);
+    await screenshotStep(page, { browserName, testInfo, name: 'list-one-department' });
+    await filter().selectOption({ label: 'All Departments' });
   });
 
   for (const screen of screens) {

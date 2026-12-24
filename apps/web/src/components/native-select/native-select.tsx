@@ -3,10 +3,12 @@ import { NativeSelect as ShadcnNativeSelect } from '@/shadcn/components/ui/nativ
 
 type NativeSelectLook = 'fit' | 'tall' | 'full' | 'full-tall' | 'fits-chosen' | 'time-box';
 
+const tallBelowComputer = 'max-lg:[&_select]:h-12 max-lg:[&_select]:text-base';
+
 const looks: Record<NativeSelectLook, string> = {
-  fit: '',
-  tall: '[&_select]:h-11 [&_select]:text-base',
-  full: 'w-full',
+  fit: tallBelowComputer,
+  tall: `[&_select]:h-11 [&_select]:text-base ${tallBelowComputer}`,
+  full: `w-full ${tallBelowComputer}`,
   'full-tall': 'w-full [&_select]:h-12 [&_select]:text-base',
   'fits-chosen': 'min-w-0 *:field-sizing-content *:truncate',
   'time-box':

@@ -240,6 +240,10 @@ test.describe.serial('when the Owner of the busy Venue is signed in', () => {
     await readyForScreenshot(page);
     await expect(page).toHaveScreenshot('phone-header-menu.png');
     await page.keyboard.press('Escape');
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await expect(page.getByRole('list', { name: 'Staff' })).toBeVisible();
+    await readyForScreenshot(page);
+    await expect(page).toHaveScreenshot('phone-staff.png');
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.getByRole('tab', { name: 'Staff' }).click();
     await expect(page.getByRole('table', { name: 'Staff' })).toBeVisible();
