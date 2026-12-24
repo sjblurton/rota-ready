@@ -51,7 +51,7 @@ export function useShowRoleError(form?: RoleNameForm) {
   };
 }
 
-type UseAddRoleArguments = { form?: RoleNameForm; onSuccess: (role: Role) => void };
+type UseAddRoleArguments = { form?: RoleNameForm; onSuccess?: (role: Role) => void };
 
 export function useAddRole(venueId: string, { form, onSuccess }: UseAddRoleArguments) {
   const queryClient = useQueryClient();
@@ -60,7 +60,7 @@ export function useAddRole(venueId: string, { form, onSuccess }: UseAddRoleArgum
     mutationFn: (newRole: NewRole) => apiPost(rolesPath(venueId), newRole, roleSchema),
     onSuccess: (role) => {
       addToRoles(queryClient, venueId, role);
-      onSuccess(role);
+      onSuccess?.(role);
     },
     onError: showError,
   });

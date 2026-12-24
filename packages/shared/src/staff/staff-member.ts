@@ -49,13 +49,21 @@ export const staffMemberDetailsSchema = staffMemberContactSchema.extend({
 
 export type StaffMemberDetails = z.output<typeof staffMemberDetailsSchema>;
 
+const tickedRoleIds = z
+  .array(z.uuid())
+  .min(1, validationMessage.staffMemberNeedsARole)
+  .max(ROLE_LIMIT)
+  .transform((roleIds) => [...new Set(roleIds)]);
+
+export const staffMemberWithRolesSchema = staffMemberContactSchema.extend({ roleIds: tickedRoleIds });
+
+export const newStaffMemberSchema = z.union([staffMemberWithRolesSchema, staffMemberDetailsSchema]);
+
+export type NewStaffMember = z.output<typeof newStaffMemberSchema>;
+
 export const staffMemberRolesSchema = z
   .object({
-    roleIds: z
-      .array(z.uuid())
-      .min(1, validationMessage.staffMemberNeedsARole)
-      .max(ROLE_LIMIT)
-      .transform((roleIds) => [...new Set(roleIds)]),
+    roleIds: tickedRoleIds,
     usualRoleId: z.uuid(validationMessage.required),
   })
   .refine(({ roleIds, usualRoleId }) => roleIds.includes(usualRoleId), {

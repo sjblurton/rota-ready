@@ -30,6 +30,14 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     return page.getByRole('alertdialog', { name: 'Leave without saving?' });
   }
 
+  function tick(role: string) {
+    return addScreen().getByRole('checkbox', { name: role, exact: true });
+  }
+
+  function addRoleScreen() {
+    return page.getByRole('dialog', { name: 'Add a Role' });
+  }
+
   async function letTwoFramesPass() {
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   }
@@ -37,8 +45,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
   async function fillInAndAdd(name: string, role: string) {
     await addButton().click();
     await addScreen().getByLabel('Name').fill(name);
-    await addScreen().getByRole('combobox', { name: 'Role', exact: true }).click();
-    await page.getByRole('option', { name: role, exact: true }).click();
+    await tick(role).check();
     await addScreen().getByRole('button', { name: 'Add', exact: true }).click();
     await expect(addScreen()).toBeHidden();
   }
@@ -97,6 +104,61 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await expect(addButton()).toBeFocused();
   });
 
+  test('will not save with no Role ticked', async ({ browserName }, testInfo) => {
+    await addButton().click();
+    await addScreen().getByLabel('Name').fill('Nia None');
+    await addScreen().getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(addScreen().getByText('Tick at least one Role.')).toBeVisible();
+    await expect(tick('Chef')).toBeFocused();
+    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+    await addScreen().getByRole('button', { name: 'Close' }).click();
+    await leaveQuestion().getByRole('button', { name: 'Discard changes' }).click();
+    await expect(addScreen()).toBeHidden();
+  });
+
+  test('adds a new Role from the form and ticks it, keeping what was typed', async ({ browserName }, testInfo) => {
+    await addButton().click();
+    await addScreen().getByLabel('Name').fill('Rae Role');
+    await tick('Chef').check();
+    await addScreen().getByRole('button', { name: 'Add a Role' }).click();
+    await addRoleScreen().getByLabel('New Role').fill('Porter');
+    await addRoleScreen().getByRole('button', { name: 'Add Role' }).click();
+    await expect(addRoleScreen()).toBeHidden();
+    await expect(tick('Porter')).toBeChecked();
+    await expect(addScreen().getByLabel('Name')).toHaveValue('Rae Role');
+    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+    await addScreen().getByRole('button', { name: 'Close' }).click();
+    await leaveQuestion().getByRole('button', { name: 'Discard changes' }).click();
+    await expect(list().getByRole('button', { name: /Rae Role/ })).toHaveCount(0);
+  });
+
+  test('leaves the ticks alone when a new Role saves after they cancelled it', async () => {
+    const rolesRequest = '**/roles';
+    const held = Promise.withResolvers<undefined>();
+    await page.route(rolesRequest, async (route) => {
+      if (route.request().method() === 'POST') {
+        await held.promise;
+      }
+      await route.continue();
+    });
+    await addButton().click();
+    await addScreen().getByLabel('Name').fill('Lou Late');
+    await addScreen().getByRole('button', { name: 'Add a Role' }).click();
+    await addRoleScreen().getByLabel('New Role').fill('Runner');
+    await addRoleScreen().getByRole('button', { name: 'Add Role' }).click();
+    await addRoleScreen().getByRole('button', { name: 'Cancel' }).click();
+    await expect(addRoleScreen()).toBeHidden();
+    await tick('Chef').check();
+    held.resolve(undefined);
+    await expect(tick('Runner')).toBeVisible();
+    await expect(tick('Runner')).not.toBeChecked();
+    await expect(tick('Chef')).toBeChecked();
+    await page.unroute(rolesRequest);
+    await addScreen().getByRole('button', { name: 'Close' }).click();
+    await leaveQuestion().getByRole('button', { name: 'Discard changes' }).click();
+    await expect(addScreen()).toBeHidden();
+  });
+
   test('saves and goes back to the list, with focus on the button', async ({ browserName }, testInfo) => {
     await fillInAndAdd('Ana Ash', 'Chef');
     await expect(list().getByRole('button', { name: /Ana Ash/ })).toBeVisible();
@@ -117,8 +179,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     });
     await addButton().click();
     await addScreen().getByLabel('Name').fill('Sid Slow');
-    await addScreen().getByRole('combobox', { name: 'Role', exact: true }).click();
-    await page.getByRole('option', { name: 'Chef', exact: true }).click();
+    await tick('Chef').check();
     const submit = addScreen().getByRole('button', { name: 'Add', exact: true });
     await submit.click();
     await expect(submit).toBeDisabled();
@@ -170,14 +231,41 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await expect(addButton()).toBeVisible();
   });
 
-  test('shows all Departments after a save, so the new person is in the list', async () => {
+  test('saves several Roles under their Departments, with the first ticked as the usual Role', async ({
+    browserName,
+  }, testInfo) => {
     const bar = await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
     await addRoleToDepartment(owner, { venueId, departmentName: 'Bar', name: 'Bartender' });
     await page.reload();
     await page.getByRole('combobox', { name: 'Department' }).selectOption(bar.id);
-    await fillInAndAdd('Bo Birch', 'Chef');
+    await addButton().click();
+    await addScreen().getByLabel('Name').fill('Bo Birch');
+    await addScreen()
+      .getByRole('group', { name: 'Bar', exact: true })
+      .getByRole('checkbox', { name: 'Bartender' })
+      .check();
+    await addScreen()
+      .getByRole('group', { name: 'Kitchen', exact: true })
+      .getByRole('checkbox', { name: 'Chef' })
+      .check();
+    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+    await screenshotCloseUp(addScreen(), { name: 'two-roles', browserName, testInfo });
+    await addScreen().getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(addScreen()).toBeHidden();
     await expect(page.getByRole('combobox', { name: 'Department' })).toHaveValue('');
-    await expect(list().getByRole('button', { name: /Bo Birch/ })).toBeVisible();
+    await list()
+      .getByRole('button', { name: /Bo Birch/ })
+      .click();
+    const person = page.getByRole('dialog', { name: 'Bo Birch' });
+    await person.getByRole('button', { name: /^Roles/ }).click();
+    const roles = page.getByRole('dialog', { name: 'Roles' });
+    await expect(roles.getByRole('checkbox', { name: 'Bartender' })).toBeChecked();
+    await expect(roles.getByRole('checkbox', { name: 'Chef' })).toBeChecked();
+    await expect(roles.getByLabel('Usual Role').locator('option:checked')).toHaveText('Bartender');
+    await page.goBack();
+    await expect(roles).toBeHidden();
+    await page.goBack();
+    await expect(person).toBeHidden();
   });
 
   test('keeps the last person clear of the button', async ({ browserName }, testInfo) => {
