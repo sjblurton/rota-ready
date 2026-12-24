@@ -37,11 +37,11 @@ Done when the ticket fits one PR, or the user has chosen a split and you're ship
 The user may be working in the main checkout, so leave its branch and files as they are: every edit, merge and checkout happens in a worktree.
 
 ```bash
-pnpm wt <scratchpad>/<issue>/wt
-cd <scratchpad>/<issue>/wt
+pnpm wt <scratchpad>/<issue>-wt
+cd <scratchpad>/<issue>-wt
 ```
 
-`pnpm wt` fetches, adds a worktree detached on `origin/main` (local `main` is often stale), copies the git-ignored `.env` that tests and dev need, and installs. Detached, the worktree never holds a branch, so the user can always check out the PR branch; you name the branch when you push (step 5). Every temporary file you make, the worktree included, goes in your own `<issue>/` folder in the session's scratchpad: other agents share the scratchpad, so write and delete only inside that folder.
+`pnpm wt` fetches, adds a worktree detached on `origin/main` (local `main` is often stale), copies the git-ignored `.env` that tests and dev need, and installs. Detached, the worktree never holds a branch, so the user can always check out the PR branch; you name the branch when you push (step 5). Other agents share the session's scratchpad, so put every other temporary file in your own `<scratchpad>/<issue>/` folder and delete only what is inside it.
 
 Tests and the journey need local Supabase (`pnpm db:start`), which needs Docker Desktop. Start it from the main checkout, never from a worktree: Studio mounts a folder from where it starts, and Docker Desktop can't mount one under `/tmp`. When `supabase start` can't reach Docker, run `systemctl --user start docker-desktop` and prefix the command with `DOCKER_HOST=unix://$HOME/.docker/desktop/docker.sock`.
 
@@ -107,13 +107,13 @@ Done when the worktree and your folder are gone and the report covers each of th
 For merging `main` into an open PR, fixing conflicts or answering review comments. When the user reports something missing or broken in the browser and the comment doesn't say where, ask which screen and which steps before anyone starts on it. Set up with the branch named (detached, so it works even when the user has the branch checked out):
 
 ```bash
-pnpm wt <scratchpad>/<issue>/wt <branch>
+pnpm wt <scratchpad>/<issue>-wt <branch>
 ```
 
 Then merge in a separate command, because the checkout hook reads a command before it runs, when the worktree doesn't exist yet:
 
 ```bash
-git -C <scratchpad>/<issue>/wt merge --no-edit origin/main
+git -C <scratchpad>/<issue>-wt merge --no-edit origin/main
 ```
 
 Fix conflicts, address each review comment, and run the checks from step 4. Then `git push origin HEAD:refs/heads/<branch>`, republish any HTML mock-up it changed (`docs/mockups/README.md`, **Links in PRs**), wait for CI as in step 5, reply to each review comment with what changed, and remove the worktree with `pnpm wt:done`. Tell the user their local copy of the branch is behind if they have it checked out.
