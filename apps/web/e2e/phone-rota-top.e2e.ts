@@ -242,10 +242,7 @@ test.describe.serial('The top of the phone Rota', () => {
   test('shows the chosen Department its own status while its Rota is still loading', async () => {
     await openWeek(thisWeek);
     await expect(page.getByRole('main').getByText('Published', { exact: true })).toBeVisible();
-    let release = () => {};
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const { promise: held, resolve: release } = Promise.withResolvers<null>();
     const isChosenRota = (url: URL) => url.pathname.includes(`/departments/${departmentId}/rotas/`);
     await page.route(isChosenRota, async (route) => {
       await held;
@@ -257,7 +254,7 @@ test.describe.serial('The top of the phone Rota', () => {
     await expect(departmentDropdown()).toHaveValue(departmentId);
     await expect(page.getByRole('main').getByText('Draft', { exact: true })).toBeVisible();
     await expect(page.getByRole('main').getByText('Published', { exact: true })).toHaveCount(0);
-    release();
+    release(null);
     await expect(warnings()).toHaveCount(0);
     await page.unroute(isChosenRota);
   });
