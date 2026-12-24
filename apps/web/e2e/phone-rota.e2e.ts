@@ -32,6 +32,7 @@ function isRotaRefetch(response: Response) {
 const venueName = 'The Plough';
 const timeZone = 'Europe/London';
 const minimumTapHeight = 44;
+const warningsButtonName = /^\d+ warnings?\. Tap to see\.$/;
 const phone360 = { width: 360, height: 740 };
 const phone390 = { width: 390, height: 844 };
 const phones = [phone360, phone390];
@@ -312,10 +313,11 @@ test.describe.serial('The phone Rota', () => {
     await openWeek(draftWeek);
     await expect(page.getByRole('tablist', { name: 'Departments' })).toHaveCount(0);
     const departments = page.getByRole('combobox', { name: 'Departments' });
-    await expect(departments.locator('option:checked')).toHaveText('Kitchen (Draft)');
+    await expect(departments.locator('option:checked')).toHaveText('Kitchen');
+    await expect(page.getByRole('main').getByText('Draft', { exact: true })).toBeVisible();
     await departments.selectOption({ label: 'Pastry and bakery production (Draft)' });
     await expect(page).toHaveURL(/department=/);
-    await expect(departments.locator('option:checked')).toHaveText('Pastry and bakery production (Draft)');
+    await expect(departments.locator('option:checked')).toHaveText('Pastry and bakery production');
     await expect(page.getByRole('main')).toContainText('Nobody is on this Rota yet');
   });
 
@@ -395,57 +397,41 @@ test.describe.serial('The phone Rota', () => {
     await expect(grid().getByRole('columnheader').nth(6).getByRole('img', { name: 'Closed' })).toBeVisible();
   });
 
-  test('explains part-day Unavailable in the key with the phone words', async () => {
-    await openWeek(draftWeek);
-    await page.getByRole('button', { name: 'Key', exact: true }).click();
-    await expect(page.getByRole('list', { name: 'Key' })).toContainText(
-      'Unavailable part of the day: tap the day to see the times',
-    );
-  });
-
-  test('shows every line of an open key and warnings list when the screen gets narrower', async () => {
+  test('shows every line of an open warnings list when the screen gets narrower', async () => {
     await page.setViewportSize({ width: 800, height: phone360.height });
     await openWeek(draftWeek);
-    await page
-      .getByRole('status')
-      .getByRole('button', { name: /^\d+ warnings?$/ })
-      .click();
+    await page.getByRole('status').getByRole('button', { name: warningsButtonName }).click();
     await expect(page.getByRole('list', { name: 'Other warnings' })).toBeVisible();
-    await page.getByRole('button', { name: 'Key', exact: true }).click();
-    await expect(page.getByRole('list', { name: 'Key' })).toBeVisible();
 
     await page.setViewportSize(phone360);
 
-    for (const name of [/^Key$/, /^\d+ warnings?$/]) {
-      const region = page.getByRole('region', { name });
-      await expect
-        .poll(async () => {
-          const opened = await region.boundingBox();
-          const lastLine = await region.getByRole('listitem').last().boundingBox();
-          if (!opened || !lastLine) {
-            return false;
-          }
-          return lastLine.y + lastLine.height <= opened.y + opened.height;
-        })
-        .toBe(true);
-    }
+    const region = page.getByRole('region', { name: warningsButtonName });
+    await expect
+      .poll(async () => {
+        const opened = await region.boundingBox();
+        const lastLine = await region.getByRole('listitem').last().boundingBox();
+        if (!opened || !lastLine) {
+          return false;
+        }
+        return lastLine.y + lastLine.height <= opened.y + opened.height;
+      })
+      .toBe(true);
     await page.setViewportSize(phone390);
   });
 
-  test('keeps the key and the warnings to one line each until they are tapped', async ({ browserName }, testInfo) => {
+  test('keeps the warnings to one line until they are tapped, with no Key on the page', async ({
+    browserName,
+  }, testInfo) => {
     await openWeek(draftWeek);
-    const key = page.getByRole('button', { name: 'Key', exact: true });
-    const warnings = page.getByRole('status').getByRole('button', { name: /^\d+ warnings?$/ });
+    const warnings = page.getByRole('status').getByRole('button', { name: warningsButtonName });
     const warningList = page.getByRole('list', { name: /warnings/i });
-    for (const line of [key, warnings]) {
-      await expect(line).toHaveAttribute('aria-expanded', 'false');
-      const height = (await line.boundingBox())?.height;
-      expect(height).toBeGreaterThanOrEqual(minimumTapHeight);
-      expect(height).toBeLessThan(minimumTapHeight * 1.5);
-    }
-    await expect(page.getByRole('list', { name: 'Key' })).toHaveCount(0);
+    await expect(warnings).toHaveAttribute('aria-expanded', 'false');
+    const height = (await warnings.boundingBox())?.height;
+    expect(height).toBeGreaterThanOrEqual(minimumTapHeight);
+    expect(height).toBeLessThan(minimumTapHeight * 1.5);
+    await expect(page.getByRole('button', { name: 'Key', exact: true })).toHaveCount(0);
     await expect(warningList).toHaveCount(0);
-    await screenshotStep(page, { browserName, testInfo, name: 'key-and-warnings-closed' });
+    await screenshotStep(page, { browserName, testInfo, name: 'warnings-closed' });
 
     await warnings.click();
 

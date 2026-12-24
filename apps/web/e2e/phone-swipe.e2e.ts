@@ -14,6 +14,7 @@ import {
   signUpManager,
   signUpOwner,
   type Owner,
+  weekHeadingName,
 } from './seed';
 import { centreOf, dragFinger, swipeAcross, type Point } from './swipe';
 
@@ -334,8 +335,8 @@ test.describe.serial('Swiping the phone Rota to change Week', () => {
     await expect(grid(emptyPage)).toHaveCount(0);
     await swipeAcross(emptyPage, { from: { x: 200, y: 600 }, sideways: -160 });
     await expect(emptyPage).toHaveURL(new RegExp(`/rota/${addDays(emptyWeek, 7)}`));
-    const laterWeek = formatLocalDate(addDays(emptyWeek, 7), { withYear: true });
-    await expect(emptyPage.getByRole('heading', { level: 2, name: `Week of ${laterWeek}` })).toBeVisible();
+    const laterWeek = weekHeadingName(addDays(emptyWeek, 7));
+    await expect(emptyPage.getByRole('heading', { level: 2, name: laterWeek })).toBeVisible();
     await swipeAcross(emptyPage, { from: { x: 200, y: 600 }, sideways: 160 });
     await expect(emptyPage).toHaveURL(new RegExp(`/rota/${emptyWeek}`));
     await emptyContext.close();

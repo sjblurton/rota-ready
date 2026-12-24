@@ -1,6 +1,7 @@
-import { addDays, formatLocalDate, rotaStatus } from '@rota-ready/shared';
+import { rotaStatus } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { WeekHeader } from '@/features/rota/components/week-header/week-header';
 import { BankHolidaysThisWeekAlert } from '@/features/bank-holidays/components/bank-holidays-this-week-alert/bank-holidays-this-week-alert';
 import { RotaDayKey } from '@/features/rota/components/rota-day-key/rota-day-key';
 import { WarningsSummary } from './warnings-summary/warnings-summary';
@@ -21,7 +22,6 @@ import { canCopyLastWeek } from './can-copy-last-week/can-copy-last-week';
 import { EmptyWeekActions } from './empty-week-actions/empty-week-actions';
 import { PhoneRotaBar } from './phone-rota-bar/phone-rota-bar';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
-import { WeekLink } from '@/features/rota/components/week-link/week-link';
 import { hasGridRows, refreshingRotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useElementReferences } from '@/lib/use-element-references/use-element-references';
 import { RotaFocusTargetsContext } from './use-rota-focus-targets/use-rota-focus-targets';
@@ -52,31 +52,18 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
     <RotaFocusTargetsContext value={focusTargets}>
       <SwipeWeeks rotaRef={rotaRef}>
         <PageHelpLink task={rota.status === rotaStatus.published ? 'see-whos-confirmed' : 'build-a-week'} />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">
-            {t('rota.weekOf', {
-              date: formatLocalDate(rota.weekStart, { withYear: true }),
-            })}
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            <WeekLink venueId={venueId} weekStart={addDays(weekStart, -7)} department={department}>
-              {t('rota.previousWeek')}
-            </WeekLink>
-            {weekStart !== thisWeekStart && (
-              <WeekLink venueId={venueId} weekStart={thisWeekStart} department={department}>
-                {t('rota.today')}
-              </WeekLink>
-            )}
-            <WeekLink venueId={venueId} weekStart={addDays(weekStart, 7)} department={department}>
-              {t('rota.nextWeek')}
-            </WeekLink>
-          </div>
-        </div>
-        <DepartmentTabs rotaRef={rotaRef}>
+        <WeekHeader
+          venueId={venueId}
+          weekStart={rota.weekStart}
+          thisWeekStart={thisWeekStart}
+          today={today}
+          department={department}
+        />
+        <DepartmentTabs rotaRef={rotaRef} status={rota.status}>
           <RotaDraft key={rotaKey} rotaRef={rotaRef}>
             <>
-              <div className="flex flex-wrap items-center gap-2">
-                <RotaStatusBadge status={rota.status} />
+              <div className="flex flex-wrap items-center gap-2 empty:hidden">
+                {!isPhone && <RotaStatusBadge status={rota.status} />}
                 {!isPhone && <PublishRotaDialog rotaRef={rotaRef} />}
                 {!isPhone && <SendUpdatesDialog rotaRef={rotaRef} />}
                 {!isPhone && <CopyLastWeekButton rotaRef={rotaRef} />}
@@ -84,13 +71,13 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
               </div>
               {!hasBigEmptyWeekButtons && <PublishBlockNote rotaRef={rotaRef} />}
               <Card className="overflow-visible max-lg:rounded-none max-lg:bg-transparent max-lg:py-0 max-lg:ring-0 lg:overflow-hidden">
-                <CardContent className="flex flex-col gap-4 max-lg:px-0">
-                  <BankHolidaysThisWeekAlert rotaRef={rotaRef} today={today} />
+                <CardContent className="flex flex-col gap-4 max-lg:gap-2 max-lg:px-0">
+                  {!isPhone && <BankHolidaysThisWeekAlert rotaRef={rotaRef} today={today} />}
                   {staffMembers.length === 0 && <p className="text-sm text-muted-foreground">{t('rota.noStaff')}</p>}
                   {staffMembers.length > 0 && !hasGridRows(rota) && (
                     <p className="text-sm text-muted-foreground">{t(isPhone ? 'rota.phone.noRows' : 'rota.noRows')}</p>
                   )}
-                  {hasGridRows(rota) && <RotaDayKey shouldShowUnavailable />}
+                  {!isPhone && hasGridRows(rota) && <RotaDayKey shouldShowUnavailable />}
                   {hasGridRows(rota) && <WarningsSummary rotaRef={rotaRef} />}
                   {hasGridRows(rota) && <RotaGrid rotaRef={rotaRef} today={today} phoneNotice={emptyWeekActions} />}
                   {!hasGridRows(rota) && emptyWeekActions}

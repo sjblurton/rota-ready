@@ -1,4 +1,4 @@
-import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { addDays } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
 import { openJourneyPage, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
@@ -10,6 +10,7 @@ import {
   signUpOwner,
   thisWeekShownTo,
   type Owner,
+  weekHeadingName,
 } from './seed';
 
 const venueName = 'The Bell';
@@ -33,7 +34,7 @@ test.describe.serial('The Staff Member panel beside the Rota on a computer', () 
   }
 
   function weekHeading() {
-    return page.getByRole('heading', { name: `Week of ${formatLocalDate(week, { withYear: true })}` });
+    return page.getByRole('heading', { name: weekHeadingName(week) });
   }
 
   async function openSheetOf(name: string) {

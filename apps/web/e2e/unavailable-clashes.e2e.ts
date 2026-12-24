@@ -10,6 +10,7 @@ import {
   signUpOwner,
   thisWeekShownTo,
   type Owner,
+  weekHeadingName,
 } from './seed';
 
 const venueName = 'The Swan';
@@ -79,9 +80,7 @@ test.describe.serial('Unavailable time that clashes with Shifts', () => {
 
   test('opens the Shift’s Week from the link', async () => {
     await clashList().getByRole('link').click();
-    await expect(
-      page.getByRole('heading', { name: `Week of ${formatLocalDate(plannedWeek, { withYear: true })}` }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: weekHeadingName(plannedWeek) })).toBeVisible();
   });
 
   test('warns in the Add a Shift dialog that Susan is Unavailable that day', async ({ browserName }, testInfo) => {

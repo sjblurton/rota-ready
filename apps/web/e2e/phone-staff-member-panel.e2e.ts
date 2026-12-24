@@ -1,4 +1,4 @@
-import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { addDays } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
@@ -12,6 +12,7 @@ import {
   signUpOwner,
   thisWeekShownTo,
   type Owner,
+  weekHeadingName,
 } from './seed';
 
 const venueName = 'The Bell';
@@ -32,9 +33,7 @@ test.describe.serial('The phone Staff Member panel', () => {
     const signedIn = page.waitForResponse('**/api/me');
     await page.goto(`/venues/${venueId}/rota/${week}`);
     await signedIn;
-    await expect(
-      page.getByRole('heading', { name: `Week of ${formatLocalDate(week, { withYear: true })}` }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: weekHeadingName(week) })).toBeVisible();
   }
 
   function panelOf(name: string) {

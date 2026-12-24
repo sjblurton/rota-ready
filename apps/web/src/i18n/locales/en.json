@@ -493,6 +493,8 @@
     },
     "phone": {
       "actionsBar": "Rota actions",
+      "weekRange": "{{first}} to {{last}}",
+      "weekHeadingLink": "Week of {{range}}. Go to this Week",
       "noRows": "Nobody is on this Rota yet. Select More, then Add someone to the Rota, then select the + in a day to give them a Shift.",
       "more": "More",
       "addRowDescription": "Choose a Staff Member to put on this Rota.",
@@ -532,6 +534,8 @@
       "count_one": "{{count}} warning",
       "count_other": "{{count}} warnings",
       "canStillPublish": "You can still save and Publish.",
+      "tapToSee_one": "{{count}} warning. Tap to see.",
+      "tapToSee_other": "{{count}} warnings. Tap to see.",
       "summary_one": "{{count}} warning. You can still save and Publish.",
       "summary_other": "{{count}} warnings. You can still save and Publish.",
       "otherHeading_one": "{{count}} other warning",
@@ -897,7 +901,8 @@
       "shift": "Over Maximum Hours: {{worked}} this Week, Maximum {{maximum}}",
       "shiftWithOtherDepartments": "Over Maximum Hours: {{worked}} this Week, including {{others}}, Maximum {{maximum}}",
       "inDepartment": "{{worked}} in {{department}}",
-      "line": "{{name}}: {{worked}} this Week, over the Maximum of {{maximum}}"
+      "line": "{{name}}: {{worked}} this Week, over the Maximum of {{maximum}}",
+      "linePhone": "{{name}} has {{worked}}, over their maximum of {{maximum}}"
     }
   },
   "staff": {

@@ -16,6 +16,7 @@ import {
   staffLinkOf,
   thisWeekShownTo,
   type Owner,
+  weekHeadingName,
 } from './seed';
 
 const venueName = 'The Rose & Crown';
@@ -157,9 +158,7 @@ test.describe.serial('Accessibility of the main screens', () => {
 
   test('the Rota, with a Shift on its closed Sunday, has no serious or critical axe violations', async () => {
     await page.goto(`/venues/${venue.id}/rota/${plannedWeek}`);
-    await expect(
-      page.getByRole('heading', { name: `Week of ${formatLocalDate(plannedWeek, { withYear: true })}` }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: weekHeadingName(plannedWeek) })).toBeVisible();
     await expect(page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Jo Bloggs' })).toBeVisible();
     const lastDayOfPlannedWeek = addDays(plannedWeek, 6);
     await expect(
