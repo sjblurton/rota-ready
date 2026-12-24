@@ -1,4 +1,5 @@
 import { formatLocalDate } from '@rota-ready/shared';
+import { LoaderCircleIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
@@ -33,7 +34,7 @@ export function PhoneMore({ rotaRef, weekStarted }: PhoneMoreProps) {
     giveFocusBackToMore,
     isMoreOpen,
     changeMoreOpen,
-    keepFocusInNextDialog,
+    moveFocusAfterMore,
     isAddRowOpen,
     addRowSession,
     changeAddRowOpen,
@@ -50,7 +51,7 @@ export function PhoneMore({ rotaRef, weekStarted }: PhoneMoreProps) {
             </RotaActionButton>
           </DialogTrigger>
         )}
-        <DialogContent onCloseAutoFocus={keepFocusInNextDialog}>
+        <DialogContent onCloseAutoFocus={moveFocusAfterMore}>
           <DialogHeader>
             <DialogTitle>{t('rota.phone.more')}</DialogTitle>
             <DialogDescription>
@@ -61,6 +62,7 @@ export function PhoneMore({ rotaRef, weekStarted }: PhoneMoreProps) {
             <div className="flex flex-col gap-3">
               {canCopy && (
                 <BigButton variant="outline" className="min-h-17" disabled={isCopying} onClick={copy}>
+                  {isCopying && <LoaderCircleIcon aria-hidden="true" className="animate-spin" />}
                   {t('rota.copyLastWeek.button')}
                 </BigButton>
               )}

@@ -1,3 +1,4 @@
+import { LoaderCircleIcon } from 'lucide-react';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BigButton } from '@/features/rota/components/rota-page/big-button/big-button';
@@ -22,6 +23,7 @@ export function EmptyWeekActions({ rotaRef, weekStarted }: EmptyWeekActionsProps
   return (
     <div className="flex flex-col gap-2.5 border-b py-3.5">
       <BigButton disabled={copyLastWeek.isPending} onClick={() => copyLastWeek.mutate()}>
+        {copyLastWeek.isPending && <LoaderCircleIcon aria-hidden="true" className="animate-spin" />}
         {t('rota.copyLastWeek.button')}
       </BigButton>
       {canDraft && (

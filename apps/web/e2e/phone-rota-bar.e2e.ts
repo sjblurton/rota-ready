@@ -3,6 +3,7 @@ import { expect, test, type BrowserContext, type Locator, type Page } from '@pla
 import { openPageIn, screenshotStep, pickTime } from './journey-page';
 import {
   addRole,
+  addRotaRow,
   addShift,
   addStaffMember,
   createVenue,
@@ -37,6 +38,7 @@ test.describe.serial('The phone Rota bar', () => {
   let emptiedWhileOpenWeek: string;
   let filledByButtonWeek: string;
   let filledFromMoreWeek: string;
+  let slowCopyWeek: string;
   const shiftPaths = new Map<string, string>();
 
   function bar() {
@@ -85,6 +87,7 @@ test.describe.serial('The phone Rota bar', () => {
     emptiedWhileOpenWeek = addDays(emptyWeek, 35);
     filledByButtonWeek = addDays(emptyWeek, 49);
     filledFromMoreWeek = addDays(emptyWeek, 63);
+    slowCopyWeek = addDays(emptyWeek, 77);
     const departmentPath = await firstDepartmentPath(owner, venueId);
     const weeksWithAShift = [
       draftWeek,
@@ -94,6 +97,7 @@ test.describe.serial('The phone Rota bar', () => {
       emptiedWhileOpenWeek,
       addDays(filledByButtonWeek, -7),
       addDays(filledFromMoreWeek, -7),
+      addDays(slowCopyWeek, -7),
     ];
     for (const week of weeksWithAShift) {
       const shift = await addShift(
@@ -238,6 +242,22 @@ test.describe.serial('The phone Rota bar', () => {
     await expect(moreButton()).toBeFocused();
   });
 
+  test('disables the big button while Copy Last Week, chosen in More, is running', async () => {
+    await openWeek(slowCopyWeek);
+    const { promise: copyHeld, resolve: releaseCopy }: PromiseWithResolvers<void> = Promise.withResolvers();
+    await page.route(/\/copy-last-week$/, async (route) => {
+      await copyHeld;
+      await route.continue();
+    });
+    await moreButton().click();
+    await inMore('Copy Last Week').click();
+    await expect(moreScreen()).toBeHidden();
+    await expect(page.getByRole('main').getByRole('button', { name: 'Copy Last Week' })).toBeDisabled();
+    releaseCopy();
+    await expect(page.getByRole('button', { name: /Ana Ash's Shift on .*09:00–13:00/ })).toBeVisible();
+    await page.unroute(/\/copy-last-week$/);
+  });
+
   test('keeps Publish disabled in an empty Week, with the reason as text it is described by', async ({
     browserName,
   }, testInfo) => {
@@ -329,6 +349,7 @@ test.describe.serial('The phone Rota bar on a Venue with no room for another Sta
   let venueId: string;
   let draftWeek: string;
   let publishedWeek: string;
+  let emptyWeek: string;
 
   function bar() {
     return page.getByRole('region', { name: 'Rota actions', includeHidden: true });
@@ -364,6 +385,14 @@ test.describe.serial('The phone Rota bar on a Venue with no room for another Sta
       }
     }
     await publishWeek(owner, { venueId, weekStart: publishedWeek });
+    emptyWeek = addDays(publishedWeek, 7);
+    for (const staffMember of staffMembers) {
+      await addRotaRow(owner, venueId, {
+        departmentName: 'Main',
+        weekStart: emptyWeek,
+        staffMemberId: staffMember.id,
+      });
+    }
   });
 
   test.afterAll(async () => {
@@ -382,5 +411,72 @@ test.describe.serial('The phone Rota bar on a Venue with no room for another Sta
     await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
     await expect(bar()).toBeHidden();
     await expect(page.locator('[data-slot="phone-rota-bar"] button')).toHaveCount(0);
+  });
+
+  test('moves focus to the Rota when Copy Last Week was all More had', async () => {
+    await page.goto(`/venues/${venueId}/rota/${emptyWeek}`);
+    await bar().getByRole('button', { name: 'More' }).click();
+    await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Copy Last Week' }).click();
+    await expect(bar().getByRole('button', { name: 'More' })).toHaveCount(0);
+    await expect(page.getByRole('table', { name: 'Rota' })).toBeFocused();
+  });
+});
+
+test.describe.serial('The phone Rota bar on a Venue with room for one more Staff Member', () => {
+  let context: BrowserContext;
+  let page: Page;
+  let venueId: string;
+  let publishedWeek: string;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    const owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    venueId = venue.id;
+    const chef = await addRole(owner, { venueId, name: 'Chef' });
+    const staffMembers = [];
+    for (let number = 1; number < freeStaffLimit; number++) {
+      staffMembers.push(
+        await addStaffMember(owner, venueId, {
+          name: `Staff ${number}`,
+          roleId: chef.id,
+          email: `staff-${number}@example.com`,
+        }),
+      );
+    }
+    context = await browser.newContext({ viewport: phone360, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    page = await openPageIn(context);
+    await logIn(page, owner, venueName);
+    publishedWeek = addDays(await thisWeekShownTo(page, venueId), 7);
+    for (const staffMember of staffMembers) {
+      await addShift(
+        owner,
+        { id: venueId, timeZone: 'Europe/London' },
+        { staffMemberId: staffMember.id, date: addDays(publishedWeek, 2), startTime: '09:00', endTime: '13:00' },
+      );
+    }
+    await publishWeek(owner, { venueId, weekStart: publishedWeek });
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+  });
+
+  test('moves focus to the Rota when adding the last Staff Member takes More away', async () => {
+    await page.goto(`/venues/${venueId}/rota/${publishedWeek}`);
+    const more = page.getByRole('region', { name: 'Rota actions', includeHidden: true }).getByRole('button', {
+      name: 'More',
+    });
+    await more.click();
+    await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Add someone to the Rota' }).click();
+    await page.getByRole('button', { name: 'Add a new Staff Member' }).click();
+    const newStaffMember = page.getByRole('dialog', { name: 'Add a new Staff Member' });
+    await newStaffMember.getByLabel('Name').fill('Zed Last');
+    await newStaffMember.getByLabel('Email').fill(`zed-${crypto.randomUUID()}@example.com`);
+    await newStaffMember.getByRole('combobox', { name: 'Role', exact: true }).click();
+    await page.getByRole('option', { name: 'Chef', exact: true }).click();
+    await newStaffMember.getByRole('button', { name: 'Add staff member' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(more).toHaveCount(0);
+    await expect(page.getByRole('table', { name: 'Rota' })).toBeFocused();
   });
 });

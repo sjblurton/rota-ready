@@ -4,7 +4,9 @@ import { canCopyLastWeek } from '@/features/rota/components/rota-page/can-copy-l
 import { useCopyLastWeek } from '@/features/rota/components/rota-page/copy-last-week-mutation/copy-last-week-mutation';
 import { useCanDraftWithAi } from '@/features/rota/components/rota-page/use-can-draft-with-ai/use-can-draft-with-ai';
 import { useRotaDraft } from '@/features/rota/components/rota-page/use-rota-draft/use-rota-draft';
-import { rotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { rotaRowNameId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
+import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
+import { rotaQuery, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useCanAddSomeone } from './use-can-add-someone/use-can-add-someone';
 
 interface UsePhoneMoreArguments {
@@ -17,25 +19,42 @@ interface RowDialogState {
   session: number;
 }
 
-function useMoreScreen() {
+type FocusAfterMore = 'more' | 'next-dialog' | 'rota';
+
+function useMoreScreen(focusRota: () => void) {
   const [isMoreOpen, setIsOpen] = useState(false);
-  const makingWayForDialog = useRef(false);
+  const focusAfterMore = useRef<FocusAfterMore>('more');
 
   function changeMoreOpen(isNextOpen: boolean) {
-    makingWayForDialog.current = false;
+    focusAfterMore.current = 'more';
     setIsOpen(isNextOpen);
   }
-  function makeWayForDialog() {
-    makingWayForDialog.current = true;
+  function closeMoreThenFocus(next: FocusAfterMore) {
+    focusAfterMore.current = next;
     setIsOpen(false);
   }
-  function keepFocusInNextDialog(event: Event) {
-    if (makingWayForDialog.current) {
-      event.preventDefault();
+  function moveFocusAfterMore(event: Event) {
+    if (focusAfterMore.current === 'more') {
+      return;
+    }
+    event.preventDefault();
+    if (focusAfterMore.current === 'rota') {
+      focusRota();
     }
   }
 
-  return { isMoreOpen, changeMoreOpen, makeWayForDialog, keepFocusInNextDialog };
+  return { isMoreOpen, changeMoreOpen, closeMoreThenFocus, moveFocusAfterMore };
+}
+
+function useFocusRota(rotaRef: RotaRef) {
+  const { rows } = useRotaWeek(rotaRef);
+  const focusTargets = useRotaFocusTargets();
+  return () => {
+    const [firstRow] = rows;
+    if (firstRow) {
+      focusTargets.find(rotaRowNameId(firstRow.id))?.closest('table')?.focus();
+    }
+  };
 }
 
 function useAddRowDialog() {
@@ -62,24 +81,30 @@ export function usePhoneMore({ rotaRef, weekStarted }: UsePhoneMoreArguments) {
   const canAdd = useCanAddSomeone(rotaRef);
   const { open: openDraft, moreButton } = useRotaDraft();
   const copyLastWeek = useCopyLastWeek(rotaRef);
-  const { makeWayForDialog, ...moreScreen } = useMoreScreen();
+  const focusRota = useFocusRota(rotaRef);
+  const { closeMoreThenFocus, ...moreScreen } = useMoreScreen(focusRota);
   const { openAddRow, ...rowDialog } = useAddRowDialog();
 
   function copy() {
-    moreScreen.changeMoreOpen(false);
+    const willMoreGo = !canDraft && !canAdd;
+    closeMoreThenFocus(willMoreGo ? 'rota' : 'more');
     copyLastWeek.mutate();
   }
   function draft() {
-    makeWayForDialog();
+    closeMoreThenFocus('next-dialog');
     openDraft(moreButton.current);
   }
   function addSomeone() {
-    makeWayForDialog();
+    closeMoreThenFocus('next-dialog');
     openAddRow();
   }
   function giveFocusBackToMore(event: Event) {
     event.preventDefault();
-    moreButton.current?.focus();
+    if (moreButton.current) {
+      moreButton.current.focus();
+      return;
+    }
+    focusRota();
   }
 
   return {
