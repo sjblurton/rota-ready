@@ -14,9 +14,22 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const root = path.join(import.meta.dirname, '../..');
-const eslintConfig = `export default [
-  { ignores: ['vendored/**'] },
-  { rules: { 'no-unused-vars': 'error', 'no-console': 'warn' } },
+const eslintConfig = `import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+
+const duringLint = {
+  create() {
+    if (existsSync('during-lint.sh')) {
+      execFileSync('sh', ['during-lint.sh']);
+    }
+    return {};
+  },
+};
+
+export default [
+  { ignores: ['vendored/**', 'eslint.config.js'] },
+  { plugins: { test: { rules: { 'during-lint': duringLint } } } },
+  { rules: { 'test/during-lint': 'error', 'no-unused-vars': 'error', 'no-console': 'warn' } },
 ];
 `;
 const clean = 'export const limit = 5;\n';
@@ -32,6 +45,10 @@ describe('pre-commit hook', { timeout: 30_000 }, () => {
   function write(file, content) {
     mkdirSync(path.dirname(path.join(checkout, file)), { recursive: true });
     writeFileSync(path.join(checkout, file), content);
+  }
+
+  function read(file) {
+    return readFileSync(path.join(checkout, file), 'utf8');
   }
 
   function commit(files) {
@@ -52,7 +69,6 @@ describe('pre-commit hook', { timeout: 30_000 }, () => {
     write('eslint.config.js', eslintConfig);
     mkdirSync(path.join(checkout, '.husky'));
     copyFileSync(path.join(root, '.husky/pre-commit'), path.join(checkout, '.husky/pre-commit'));
-    copyFileSync(path.join(root, 'lint-staged.config.js'), path.join(checkout, 'lint-staged.config.js'));
     write('hooks/pre-commit', '#!/bin/sh\nPATH="$PWD/node_modules/.bin:$PATH" exec sh -e .husky/pre-commit\n');
     chmodSync(path.join(checkout, 'hooks/pre-commit'), 0o755);
     git('config', 'core.hooksPath', 'hooks');
@@ -70,7 +86,7 @@ describe('pre-commit hook', { timeout: 30_000 }, () => {
     let refusal;
 
     beforeEach(() => {
-      refusal = commit({ 'a folder/limit $(x).js': content });
+      refusal = commit({ 'a folder/limit [$(x)].js': content });
     });
 
     it('refuses the commit', () => {
@@ -83,7 +99,7 @@ describe('pre-commit hook', { timeout: 30_000 }, () => {
 
     describe('when the file is fixed', () => {
       it('commits', () => {
-        expect(commit({ 'a folder/limit $(x).js': clean }).status).toBe(0);
+        expect(commit({ 'a folder/limit [$(x)].js': clean }).status).toBe(0);
       });
     });
   });
@@ -101,12 +117,14 @@ describe('pre-commit hook', { timeout: 30_000 }, () => {
     ['passes', clean, 0],
     ['fails', unused, 1],
   ])('when a partly staged file %s lint', (_outcome, staged, status) => {
+    const onDisk = `${staged}export const later = 1;\n`;
     let result;
 
     beforeEach(() => {
       write('limit.js', staged);
       git('add', 'limit.js');
-      write('limit.js', `${staged}const later = 1;\n`);
+      write('limit.js', onDisk);
+      write('during-lint.sh', 'cp limit.js seen-by-lint\n');
       result = git('commit', '-m', 'work');
     });
 
@@ -115,7 +133,60 @@ describe('pre-commit hook', { timeout: 30_000 }, () => {
     });
 
     it('keeps the unstaged change', () => {
-      expect(readFileSync(path.join(checkout, 'limit.js'), 'utf8')).toBe(`${staged}const later = 1;\n`);
+      expect(read('limit.js')).toBe(onDisk);
+    });
+
+    it('never takes the unstaged change off the disk', () => {
+      expect(read('seen-by-lint')).toBe(onDisk);
+    });
+  });
+
+  describe.each([
+    ['refused', unused, 1],
+    ['accepted', clean, 0],
+  ])('when another tracked file is edited while lint runs on a commit that is %s', (_outcome, content, status) => {
+    let result;
+
+    beforeEach(() => {
+      commit({ 'notes.md': 'saved\n' });
+      write('during-lint.sh', 'echo "saved during lint" >> notes.md\n');
+      result = commit({ 'limit.js': content });
+    });
+
+    it(`exits ${status}`, () => {
+      expect(result.status).toBe(status);
+    });
+
+    it('keeps the edit', () => {
+      expect(read('notes.md')).toBe('saved\nsaved during lint\n');
+    });
+
+    it('leaves the edit out of the commit and the index', () => {
+      expect(git('show', 'HEAD:notes.md').stdout + git('show', ':notes.md').stdout).toBe('saved\nsaved\n');
+    });
+  });
+
+  describe.each([
+    ['passes', clean],
+    ['fails', unused],
+  ])('when the user has a stash and the commit %s lint', (_outcome, content) => {
+    let before;
+
+    beforeEach(() => {
+      commit({ 'notes.md': 'saved\n' });
+      write('notes.md', 'stashed\n');
+      git('stash', 'push', '-q', '-m', 'mine');
+      before = git('stash', 'list').stdout;
+      write('during-lint.sh', 'git stash list > stashes-during-lint\n');
+      commit({ 'limit.js': content });
+    });
+
+    it('adds no stash while lint runs', () => {
+      expect(read('stashes-during-lint')).toBe(before);
+    });
+
+    it('leaves the stash list as it was', () => {
+      expect(git('stash', 'list').stdout).toBe(before);
     });
   });
 
