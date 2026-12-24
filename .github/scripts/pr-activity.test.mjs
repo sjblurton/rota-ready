@@ -12,8 +12,18 @@ const AFTER = '2026-12-21T12:01:00Z';
 
 const fakeGh = `#!/usr/bin/env bash
 if [ -n "$GH_FAILS" ]; then echo "gh: not logged in" >&2; exit 1; fi
-if [ "$1 $2" = "api user" ]; then echo owner; exit; fi
-if [ "$1 $2" = "pr list" ]; then echo 7; exit; fi
+if [ "$1" != api ] || [ "$2" = graphql ]; then echo "gh: GraphQL call" >&2; exit 1; fi
+if [ "$2" = -i ]; then printf 'X-Ratelimit-Remaining: 0\\r\\nX-Ratelimit-Reset: 1798070880\\r\\n'; exit 1; fi
+if [ -n "$RATE_LIMITED_TIMES" ]; then
+  refused=$(cat "$ANSWERS/refused" 2>/dev/null || echo 0)
+  if [ "$refused" -lt "$RATE_LIMITED_TIMES" ]; then
+    echo $((refused + 1)) > "$ANSWERS/refused"
+    echo "gh: API rate limit exceeded for user ID 1. (HTTP 403)" >&2
+    exit 1
+  fi
+fi
+if [ "$2" = user ]; then echo owner; exit; fi
+if [[ "$*" == *state=open* ]]; then echo 7; exit; fi
 for argument; do
   case $previous in --jq) filter=$argument ;; esac
   case $argument in
@@ -128,6 +138,15 @@ describe('pr-activity', () => {
     expect(watch({ since: 'yesterday' })).toMatchObject({
       status: 64,
       stderr: expect.stringContaining('Usage: pnpm pr:activity'),
+    });
+  });
+
+  it('names the limit and its reset time once, and waits past ten refusals', () => {
+    answer('comments', [comment('Hello')]);
+    expect(watch({ env: { RATE_LIMITED_TIMES: '12' } })).toMatchObject({
+      status: 0,
+      stdout: expect.stringContaining('Hello'),
+      stderr: "GitHub's REST rate limit is used up; it resets at 00:08 UTC.\n",
     });
   });
 

@@ -468,6 +468,7 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | `pnpm phone-test:setup` | Walks you through the one-off Cloudflare setup for the tunnel. |
 | `pnpm ci:wait <pr>` | Waits for CI on a PR's head commit (or `--main` for `main`), then prints every check and fails if any failed. |
 | `pnpm pr:shot <pr> <png>...` | Commits screenshots to the permanent `pr-screenshots` branch and prints an image line for each, for a PR body. |
+| `pnpm board [<issue>]` | Reads and edits the project board over REST: one ticket, one Status (`pnpm board Todo`) or everything; `set`, `add` and `move` change it. |
 | `pnpm pr:wait [<pr>]` | Waits until a PR is merged, or any open PR when none is named, then lists the PRs still open. |
 | `pnpm pr:activity <since>` | Waits until a PR is merged or closed, or you comment on or review one, then prints it. Skips Claude's own comments. `<since>` is a UTC time such as `2026-12-21T16:56:00Z`. |
 | `pnpm prove-red <file> <old> <new> -- <command>` | Breaks one line, runs the command to show a test goes red, then puts the file back. |

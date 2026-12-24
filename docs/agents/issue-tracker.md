@@ -28,8 +28,10 @@ GitHub user project 2, "Rota Ready: future work" (sjblurton), a table grouped by
 - **Status:** Backlog (low priority, may move up) → Todo → In Progress → In Review (PR open) → Done (merged). Check a PR is still open before moving its ticket to In Review: the user often merges quickly.
 - **Theme:** every item gets one: Product, Engineering, Agent workflow, Paid version, matching the `future: product` / `future: engineering` / `future: agent workflow` / `future: paid` labels.
 - **Backlog rule:** a low-priority ticket goes to Backlog with its `future: …` label, not `needs-triage`.
-- **Set a field** by issue URL and names, one field per call, with no item lookup: `gh project item-edit 2 --owner sjblurton --url <issue url> --field Status --value "In Review"` (likewise `--field Theme --value Product`).
-- **Add an item:** `gh project item-add 2 --owner sjblurton --url <issue url>`, then set Status and Theme as above. `gh issue create --parent` may add the sub-issue to the board itself; `item-add` then fails with "Content already exists", which is harmless.
+- **Read:** `pnpm board <issue>` for one ticket, `pnpm board Todo` (or another Status) for that column, `pnpm board` for everything. Each line is the issue, Status, Theme and title, in board order. Use these in place of `gh project item-list`, which costs about 790 of the account's 5,000 GraphQL points an hour on this board.
+- **Set a field:** `pnpm board set <issue> Status "In Review"` (likewise `Theme Product`). `gh project item-edit` costs about 100 points a call.
+- **Add an item:** `pnpm board add <issue>`, then set Status and Theme as above.
+- **Reorder:** `pnpm board move <issue> <issue above it>`, or with no second number to move it to the top. It is the one board command that uses GraphQL.
 
 ## Pull requests as a triage surface
 
