@@ -74,6 +74,15 @@ interface OldShift {
   response?: 'pending' | 'confirmed' | 'declined';
 }
 
+async function answerTimesAndReasons(database: string) {
+  const { rows } = await withClient(databaseUrl(database), (client) =>
+    client.query<{ responded_at: Date | null; decline_reason: string | null }>(
+      'SELECT responded_at, decline_reason FROM shifts ORDER BY id',
+    ),
+  );
+  return rows;
+}
+
 allowSlowHooks();
 
 describe('the migration that settles unsent changes of archived Departments', () => {
@@ -144,15 +153,6 @@ describe('the migration that settles unsent changes of archived Departments', ()
       );
       return { shifts: shifts.rows, removals: removals.rows };
     });
-  }
-
-  async function answerTimesAndReasons(database: string) {
-    const { rows } = await withClient(databaseUrl(database), (client) =>
-      client.query<{ responded_at: Date | null; decline_reason: string | null }>(
-        'SELECT responded_at, decline_reason FROM shifts ORDER BY id',
-      ),
-    );
-    return rows;
   }
 
   beforeAll(async () => {
