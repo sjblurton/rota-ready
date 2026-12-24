@@ -250,12 +250,12 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     return page.getByRole('heading', { name: 'Working', exact: true });
   }
 
+  function dayHeading(date: string) {
+    return page.getByRole('columnheader', { name: new RegExp(formatLocalDate(date)) });
+  }
+
   async function openDaySheet(date: string) {
-    await page
-      .getByRole('columnheader')
-      .nth(daysBetween({ from: weekOf(date), to: date }))
-      .getByRole('button')
-      .click();
+    await dayHeading(date).getByRole('button').click();
     await expect(daySheet(date)).toBeVisible();
   }
 
@@ -708,10 +708,8 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     test('offers nothing on a Bank Holiday already gone by', async () => {
       await backCloses(page.getByRole('dialog'));
       await page.getByRole('link', { name: 'Previous Week' }).click();
-      await expect(page).toHaveURL(new RegExp(`/rota/${thisWeek}$`));
+      await expect(dayHeading(thisWeek)).toBeVisible();
       await page.getByRole('link', { name: 'Previous Week' }).click();
-      const victoriaWeek = weekOf(victoriaDay().date);
-      await expect(page).toHaveURL(new RegExp(`/rota/${victoriaWeek}$`));
       await openDaySheet(victoriaDay().date);
       const namesVictoriaDay = new RegExp(`Bank Holiday: ${victoriaDay().title}`);
       await expect(daySheet(victoriaDay().date)).toHaveAccessibleDescription(namesVictoriaDay);
