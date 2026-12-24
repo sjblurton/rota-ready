@@ -236,7 +236,7 @@ test.describe.serial('The top of the phone Rota', () => {
   test('stays in the chosen Department when the heading goes to this Week', async () => {
     await goToThisWeek().click();
     await expect(heading(thisWeek)).toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`/rota/${thisWeek}\\?department=${departmentId}`));
+    await expect(page).toHaveURL(new RegExp(String.raw`/rota/${thisWeek}\?department=${departmentId}`));
   });
 
   test('has the Key at the top of the help page for the Rota', async () => {

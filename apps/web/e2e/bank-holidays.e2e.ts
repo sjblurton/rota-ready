@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addDays, daysBetween, formatLocalDate, weekStartOf, yearlyDateIn } from '@rota-ready/shared';
+import {
+  addDays,
+  daysBetween,
+  formatLocalDate,
+  specialDayListSchema,
+  weekStartOf,
+  yearlyDateIn,
+} from '@rota-ready/shared';
 import { answerGovUkWith, type StubBankHoliday } from './gov-uk-stub';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
@@ -92,6 +99,15 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
 
   function specialDayDialog() {
     return page.getByRole('dialog', { name: /a Special Day$/ });
+  }
+
+  async function removeSpecialDaysOn(dates: string[]) {
+    const response = await owner.api.get(`/api/venues/${venueId}/special-days`);
+    const specialDays = specialDayListSchema.parse(await response.json());
+    const found = specialDays.filter(({ date }) => dates.includes(date));
+    for (const { id } of found) {
+      await owner.api.delete(`/api/venues/${venueId}/special-days/${id}`);
+    }
   }
 
   async function openFromSettings(bankHoliday: StubBankHoliday) {
@@ -329,22 +345,23 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     });
 
     test('closes on Back and saves on a phone', async ({ browserName }, testInfo) => {
+      await removeSpecialDaysOn([spring().date, stAndrews().date]);
       await page.setViewportSize({ width: 390, height: 844 });
-      await openFromSettings(summer());
+      await openFromSettings(spring());
       await expect.poll(() => specialDayDialog().boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
       await screenshotCloseUp(specialDayDialog(), { name: 'phone-make-it-a-special-day', browserName, testInfo });
       await closeOnBack();
-      await saveFromTheOpenDialog(summer());
-      await expect(makeItASpecialDay(summer())).toHaveCount(0);
+      await saveFromTheOpenDialog(spring());
+      await expect(makeItASpecialDay(spring())).toHaveCount(0);
     });
 
     test('closes on Back and saves on a tablet', async () => {
       await page.setViewportSize({ width: 820, height: 1180 });
-      await openFromSettings(christmas());
+      await openFromSettings(stAndrews());
       await expect.poll(() => specialDayDialog().boundingBox()).toEqual({ x: 0, y: 0, width: 820, height: 1180 });
       await closeOnBack();
-      await saveFromTheOpenDialog(christmas());
-      await expect(makeItASpecialDay(christmas())).toHaveCount(0);
+      await saveFromTheOpenDialog(stAndrews());
+      await expect(makeItASpecialDay(stAndrews())).toHaveCount(0);
     });
   });
 });
