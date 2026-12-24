@@ -39,7 +39,7 @@ export function createConfirmShownShiftsService({ db, clock }: CreateConfirmShow
         const confirmed = await answerShiftShownToStartingAfter(
           tx,
           { staffMemberId, shiftId, shown, instant: now, onlyPending: true },
-          { response: ShiftResponse.confirmed, declineReason: null, respondedAt: now },
+          { response: ShiftResponse.confirmed, respondedAt: now },
         );
         if (!confirmed) {
           continue;

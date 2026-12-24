@@ -69,8 +69,8 @@ describe('GET /api/staff-links/:token for Until Close Shifts', () => {
 
   async function confirmAsSam() {
     const { startsAt, endsAt, untilClose } = (await samsShift()) ?? { startsAt: '', endsAt: '', untilClose: false };
-    await app.request('PUT', `/api/staff-links/${token}/shifts/${shift.id}/response`, {
-      body: { response: 'confirmed', shown: { startsAt, endsAt, untilClose } },
+    await app.request('PUT', `/api/staff-links/${token}/shifts/${shift.id}/cover-request`, {
+      body: { asking: false, shown: { startsAt, endsAt, untilClose } },
     });
   }
 

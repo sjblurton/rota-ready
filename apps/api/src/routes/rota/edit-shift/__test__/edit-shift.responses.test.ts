@@ -95,27 +95,32 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
     });
   });
 
-  describe('when Sam has Declined a Shift in a Published Rota, with a reason', () => {
+  describe('when Sam has asked for cover on a Shift in a Published Rota, with a reason', () => {
     const MONDAY_23_9_TO_5 = {
       startsAt: '2026-11-23T09:00:00.000Z',
       endsAt: '2026-11-23T17:00:00.000Z',
     };
     const RESPONDED_AT = new Date('2026-11-20T10:00:00.000Z');
-    let declined: { id: string };
+    let asked: { id: string };
 
     function storedResponse() {
       return app.db.shift.findUnique({
-        where: { id: declined.id },
-        select: { response: true, declineReason: true, respondedAt: true },
+        where: { id: asked.id },
+        select: { response: true, coverReason: true, respondedAt: true },
       });
     }
 
     beforeEach(async () => {
       const publishedRota = await createPublishedRotaFor(app.db, { venueId: ownVenue.id, weekStart: '2026-11-23' });
-      declined = await createShift(app.db, { rota: publishedRota, staffMemberId: sam.id, ...MONDAY_23_9_TO_5 });
+      asked = await createShift(app.db, { rota: publishedRota, staffMemberId: sam.id, ...MONDAY_23_9_TO_5 });
       await app.db.shift.update({
-        where: { id: declined.id },
-        data: { response: 'declined', declineReason: 'Dentist', respondedAt: RESPONDED_AT },
+        where: { id: asked.id },
+        data: {
+          response: 'confirmed',
+          coverReason: 'Dentist',
+          coverAskedAt: RESPONDED_AT,
+          respondedAt: RESPONDED_AT,
+        },
       });
     });
 
@@ -123,7 +128,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
       beforeEach(async () => {
         response = await app.request(
           'PATCH',
-          await shiftPath(app.db, { venueId: ownVenue.id, weekStart: '2026-11-23', shiftId: declined.id }),
+          await shiftPath(app.db, { venueId: ownVenue.id, weekStart: '2026-11-23', shiftId: asked.id }),
           {
             as: OWNER,
             body: { staffMemberId: jo.id, ...MONDAY_23_9_TO_5 },
@@ -131,14 +136,16 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
         );
       });
 
-      it('returns it as Pending with no Decline Reason', async () => {
-        expect(await response.json()).toMatchObject({ response: 'pending', declineReason: null });
+      it('returns it as Pending with no Cover Request', async () => {
+        const shift = (await response.json()) as object;
+        expect(shift).toMatchObject({ response: 'pending' });
+        expect(shift).not.toHaveProperty('coverRequest');
       });
 
       it("keeps Sam's stored answer until the update is sent", async () => {
         expect(await storedResponse()).toEqual({
-          response: 'declined',
-          declineReason: 'Dentist',
+          response: 'confirmed',
+          coverReason: 'Dentist',
           respondedAt: RESPONDED_AT,
         });
       });
@@ -153,7 +160,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
         it('clears the stored answer', async () => {
           expect(await storedResponse()).toEqual({
             response: 'pending',
-            declineReason: null,
+            coverReason: null,
             respondedAt: null,
           });
         });
@@ -164,7 +171,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
       beforeEach(async () => {
         response = await app.request(
           'PATCH',
-          await shiftPath(app.db, { venueId: ownVenue.id, weekStart: '2026-11-23', shiftId: declined.id }),
+          await shiftPath(app.db, { venueId: ownVenue.id, weekStart: '2026-11-23', shiftId: asked.id }),
           {
             as: OWNER,
             body: {
@@ -176,8 +183,8 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
         );
       });
 
-      it("keeps Sam's stored Decline until the update is sent", async () => {
-        expect(await storedResponse()).toMatchObject({ response: 'declined', declineReason: 'Dentist' });
+      it("keeps Sam's stored request until the update is sent", async () => {
+        expect(await storedResponse()).toMatchObject({ response: 'confirmed', coverReason: 'Dentist' });
       });
 
       describe('when the Owner sends updates', () => {
@@ -188,7 +195,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
         });
 
         it('resets it to Pending', async () => {
-          expect(await storedResponse()).toMatchObject({ response: 'pending', declineReason: null });
+          expect(await storedResponse()).toMatchObject({ response: 'pending', coverReason: null });
         });
       });
     });
@@ -197,7 +204,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
       beforeEach(async () => {
         response = await app.request(
           'PATCH',
-          await shiftPath(app.db, { venueId: ownVenue.id, weekStart: '2026-11-23', shiftId: declined.id }),
+          await shiftPath(app.db, { venueId: ownVenue.id, weekStart: '2026-11-23', shiftId: asked.id }),
           {
             as: OWNER,
             body: { staffMemberId: sam.id, ...MONDAY_23_9_TO_5 },
@@ -205,10 +212,10 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
         );
       });
 
-      it("keeps Sam's Decline and reason", async () => {
+      it("keeps Sam's request and reason", async () => {
         expect(await storedResponse()).toEqual({
-          response: 'declined',
-          declineReason: 'Dentist',
+          response: 'confirmed',
+          coverReason: 'Dentist',
           respondedAt: RESPONDED_AT,
         });
       });
@@ -218,7 +225,7 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
       beforeEach(async () => {
         response = await app.request(
           'PATCH',
-          await shiftPath(app.db, { venueId: ownVenue.id, weekStart: '2026-11-23', shiftId: declined.id }),
+          await shiftPath(app.db, { venueId: ownVenue.id, weekStart: '2026-11-23', shiftId: asked.id }),
           {
             as: OWNER,
             body: {
@@ -234,16 +241,16 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
       it('stores the new Role and notes', async () => {
         expect(
           await app.db.shift.findUnique({
-            where: { id: declined.id },
+            where: { id: asked.id },
             select: { role: { select: { name: true } }, notes: true },
           }),
         ).toEqual({ role: { name: 'Bar' }, notes: 'Cover for Jo' });
       });
 
-      it("keeps Sam's Decline and reason", async () => {
+      it("keeps Sam's request and reason", async () => {
         expect(await storedResponse()).toEqual({
-          response: 'declined',
-          declineReason: 'Dentist',
+          response: 'confirmed',
+          coverReason: 'Dentist',
           respondedAt: RESPONDED_AT,
         });
       });

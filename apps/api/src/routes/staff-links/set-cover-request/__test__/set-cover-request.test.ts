@@ -25,7 +25,7 @@ function coverRequestPath({ token, shiftId }: CoverRequestPathArguments) {
 function storedShift(app: TestApp, shiftId: string) {
   return app.db.shift.findUnique({
     where: { id: shiftId },
-    select: { staffMemberId: true, response: true, declineReason: true, coverAskedAt: true, coverReason: true },
+    select: { staffMemberId: true, response: true, coverAskedAt: true, coverReason: true },
   });
 }
 
@@ -89,9 +89,24 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/cover-request', () => {
     });
 
     it('responds with 200 and the Cover Request with the trimmed reason', async () => {
-      expect([response.status, await response.json()]).toMatchObject([
+      expect([response.status, await response.json()]).toEqual([
         200,
-        { id: thursday.id, coverRequest: { reason: 'Family wedding' } },
+        {
+          id: thursday.id,
+          ...THURSDAY_9_TO_5,
+          untilClose: false,
+          roleId: expect.any(String),
+          role: 'Kitchen',
+          departmentId: expect.any(String),
+          department: 'Main',
+          notes: null,
+          response: 'confirmed',
+          declineReason: null,
+          coverRequest: { reason: 'Family wedding' },
+          started: false,
+          changed: false,
+          previous: null,
+        },
       ]);
     });
 
@@ -99,10 +114,13 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/cover-request', () => {
       expect(await storedShift(app, thursday.id)).toEqual({
         staffMemberId: sam.id,
         response: 'confirmed',
-        declineReason: null,
         coverAskedAt: new Date(WEDNESDAY_NOON),
         coverReason: 'Family wedding',
       });
+    });
+
+    it('never writes the token to the logs', () => {
+      expect(app.logs()).not.toContain(token);
     });
 
     it("shows the Cover Request on the Owner's Rota", async () => {
@@ -151,57 +169,15 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/cover-request', () => {
     });
   });
 
-  describe.each([
-    {
-      scenario: 'Sam asks for cover',
-      answer: async (shown: object) => {
-        await ask({ asking: true, shown });
-      },
-    },
-    {
-      scenario: 'a Staff Link page opened before Ask for cover declines it',
-      answer: async (shown: object) => {
-        await app.request('PUT', `/api/staff-links/${token}/shifts/${thursday.id}/response`, {
-          body: { response: 'declined', shown },
-        });
-      },
-    },
-  ])('when the Shift changed, is Not seen, and $scenario', ({ answer }) => {
+  describe('when the Shift changed, is Not seen, and Sam asks for cover', () => {
     beforeEach(async () => {
       await editThursday({ startsAt: THURSDAY_10_AM });
       await sendUpdates();
-      await answer({ ...SHOWN, startsAt: THURSDAY_10_AM });
+      await ask({ asking: true, shown: { ...SHOWN, startsAt: THURSDAY_10_AM } });
     });
 
     it('stops telling Sam what the times were', async () => {
       expect(await staffLinkShift()).toMatchObject({ previous: null });
-    });
-  });
-
-  describe('when the Shift was Declined before Cover Requests', () => {
-    beforeEach(async () => {
-      await app.db.shift.update({
-        where: { id: thursday.id },
-        data: { response: 'declined', declineReason: 'Holiday' },
-      });
-    });
-
-    it('shows the Owner a Cover Request with the Decline Reason', async () => {
-      expect(await ownersShift()).toMatchObject({ coverRequest: { reason: 'Holiday' } });
-    });
-
-    describe('when Sam takes it back', () => {
-      beforeEach(async () => {
-        response = await ask({ asking: false, shown: SHOWN });
-      });
-
-      it('leaves the Shift Seen with no reason', async () => {
-        expect(await storedShift(app, thursday.id)).toMatchObject({
-          response: 'confirmed',
-          declineReason: null,
-          coverAskedAt: null,
-        });
-      });
     });
   });
 });
