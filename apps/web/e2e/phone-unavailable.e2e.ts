@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page, type Route } from '@playwright/test';
 import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
@@ -41,6 +41,14 @@ test.describe.serial('Unavailable lists on a phone', () => {
     await expect(form(title)).toBeHidden();
   }
 
+  async function holdRemovals() {
+    const held: Route[] = [];
+    await page.route('**/unavailable-dates/*', (route) => {
+      held.push(route);
+    });
+    return held;
+  }
+
   async function openUnavailableOf(name: string) {
     await page
       .getByRole('list', { name: 'Staff' })
@@ -65,6 +73,14 @@ test.describe.serial('Unavailable lists on a phone', () => {
       { firstDate: '2099-03-02', lastDate: '2099-03-02' },
     ]) {
       await addUnavailableDate(owner, { ...ref, dates });
+    }
+    const cy = await addStaffMember(owner, venueId, { name: 'Cy Cole', roleId: chef.id });
+    for (const firstDate of ['2099-04-06', '2099-05-04', '2099-06-01', '2099-07-06']) {
+      await addUnavailableDate(owner, {
+        venueId,
+        staffMemberId: cy.id,
+        dates: { firstDate, lastDate: firstDate },
+      });
     }
     await addUnavailableEveryWeek(owner, {
       ...ref,
@@ -134,5 +150,51 @@ test.describe.serial('Unavailable lists on a phone', () => {
     await row.getByRole('button', { name: /^Remove/ }).click();
     await expect(row).toHaveCount(0);
     await expect(form('Every week').getByRole('button', { name: 'Add every week' })).toBeFocused();
+  });
+
+  test('keeps focus on Remove when the removal fails', async () => {
+    await goBack('Every week');
+    await goBack('Unavailable');
+    await goBack('Bo Birch');
+    await openUnavailableOf('Cy Cole');
+    await open('On dates');
+    const held = await holdRemovals();
+    const first = datesList()
+      .getByRole('button', { name: /^Remove/ })
+      .first();
+    await first.click();
+    await expect.poll(() => held.length).toBe(1);
+    await expect(first).toBeDisabled();
+    await held.at(0)?.fulfill({ status: 400, json: { code: 'invalid_request' } });
+    await expect(first).toBeEnabled();
+    await expect(first).toBeFocused();
+    await page.unroute('**/unavailable-dates/*');
+  });
+
+  test('leaves focus where it has moved to while a removal was on its way', async () => {
+    const held = await holdRemovals();
+    const removes = datesList().getByRole('button', { name: /^Remove/ });
+    await removes.first().click();
+    await expect.poll(() => held.length).toBe(1);
+    const back = form('On dates').getByRole('button', { name: 'Back' });
+    await back.focus();
+    await held.at(0)?.continue();
+    await expect(removes).toHaveCount(3);
+    await expect(back).toBeFocused();
+    await page.unroute('**/unavailable-dates/*');
+  });
+
+  test('skips a row that is still being removed when it moves focus', async () => {
+    const held = await holdRemovals();
+    const removes = datesList().getByRole('button', { name: /^Remove/ });
+    await removes.nth(1).click();
+    await removes.nth(0).click();
+    await expect.poll(() => held.length).toBe(2);
+    await held.at(1)?.continue();
+    await expect(removes).toHaveCount(2);
+    await expect(removes.nth(1)).toBeFocused();
+    await held.at(0)?.continue();
+    await expect(removes).toHaveCount(1);
+    await expect(removes.first()).toBeFocused();
   });
 });

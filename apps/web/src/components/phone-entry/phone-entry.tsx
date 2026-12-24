@@ -29,10 +29,10 @@ export function PhoneEntry({ title, note, removeText, removeLabel, removeRef, is
         <Button
           ref={removeRef}
           variant="ghost"
-          className="-mr-2 h-11 px-2 text-base font-semibold"
+          className="-mr-2 h-11 px-2 text-base font-semibold aria-disabled:opacity-50"
           aria-label={removeLabel}
-          disabled={isRemoving}
-          onClick={onRemove}
+          aria-disabled={isRemoving}
+          onClick={isRemoving ? undefined : onRemove}
         >
           {removeText}
         </Button>

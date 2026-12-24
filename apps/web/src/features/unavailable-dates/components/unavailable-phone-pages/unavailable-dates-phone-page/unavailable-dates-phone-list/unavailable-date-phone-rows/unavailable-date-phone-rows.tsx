@@ -15,7 +15,7 @@ type UnavailableDatePhoneRowsProps = {
 export function UnavailableDatePhoneRows({ venueId, staffMember, openerRef }: UnavailableDatePhoneRowsProps) {
   const { t } = useTranslation();
   const unavailableDates = useUnavailableDatesOf({ venueId, staffMemberId: staffMember.id });
-  const { removeRef, focusAfterRemoving } = useFocusAfterRemoving(unavailableDates, openerRef);
+  const { buttonRef, focusAfterRemoving } = useFocusAfterRemoving(unavailableDates, openerRef);
 
   if (unavailableDates.length === 0) {
     return <p className="text-sm text-muted-foreground">{t('unavailableDates.none')}</p>;
@@ -27,7 +27,7 @@ export function UnavailableDatePhoneRows({ venueId, staffMember, openerRef }: Un
           key={unavailableDate.id}
           venueId={venueId}
           unavailableDate={unavailableDate}
-          removeRef={removeRef(unavailableDate.id)}
+          removeRef={buttonRef(unavailableDate.id)}
           onRemoved={() => focusAfterRemoving(unavailableDate.id)}
         />
       ))}

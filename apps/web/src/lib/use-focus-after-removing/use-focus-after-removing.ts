@@ -1,15 +1,24 @@
 import type { RefObject } from 'react';
-import { neighbourOf } from '@/lib/neighbour-of/neighbour-of';
 import { useElementReferences } from '@/lib/use-element-references/use-element-references';
 
 export function useFocusAfterRemoving(items: { id: string }[], whenNoneLeft: RefObject<HTMLElement | null>) {
   const rowButtons = useElementReferences();
 
-  function focusAfterRemoving(removedId: string) {
-    const neighbour = neighbourOf(items, removedId);
-    const target = neighbour ? rowButtons.find(neighbour.id) : whenNoneLeft.current;
-    target?.focus();
+  function nearestFreeButton(removedId: string) {
+    const index = items.findIndex((item) => item.id === removedId);
+    const nearestFirst = [...items.slice(index + 1), ...items.slice(0, index).toReversed()];
+    return nearestFirst
+      .map((item) => rowButtons.find(item.id))
+      .find((button) => button !== undefined && button.ariaDisabled !== 'true');
   }
 
-  return { removeRef: rowButtons.register, focusAfterRemoving };
+  function focusAfterRemoving(removedId: string) {
+    if (document.activeElement !== rowButtons.find(removedId)) {
+      return;
+    }
+    const target = nearestFreeButton(removedId) ?? whenNoneLeft.current;
+    target?.focus({ preventScroll: true });
+  }
+
+  return { buttonRef: rowButtons.register, focusAfterRemoving };
 }

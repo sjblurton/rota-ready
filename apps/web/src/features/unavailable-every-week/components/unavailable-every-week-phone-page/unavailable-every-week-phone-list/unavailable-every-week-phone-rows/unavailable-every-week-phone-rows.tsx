@@ -15,7 +15,7 @@ type UnavailableEveryWeekPhoneRowsProps = {
 export function UnavailableEveryWeekPhoneRows({ venueId, staffMember, openerRef }: UnavailableEveryWeekPhoneRowsProps) {
   const { t } = useTranslation();
   const entries = useUnavailableEveryWeekOf({ venueId, staffMemberId: staffMember.id });
-  const { removeRef, focusAfterRemoving } = useFocusAfterRemoving(entries, openerRef);
+  const { buttonRef, focusAfterRemoving } = useFocusAfterRemoving(entries, openerRef);
 
   if (entries.length === 0) {
     return <p className="text-sm text-muted-foreground">{t('unavailableEveryWeek.none')}</p>;
@@ -27,7 +27,7 @@ export function UnavailableEveryWeekPhoneRows({ venueId, staffMember, openerRef 
           key={entry.id}
           venueId={venueId}
           entry={entry}
-          removeRef={removeRef(entry.id)}
+          removeRef={buttonRef(entry.id)}
           onRemoved={() => focusAfterRemoving(entry.id)}
         />
       ))}
