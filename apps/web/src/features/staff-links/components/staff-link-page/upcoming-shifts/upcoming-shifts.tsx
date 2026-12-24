@@ -1,15 +1,13 @@
 import { formatDate, formatLocalDate } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import {
-  Item,
-  ItemContent,
-  ItemDescription,
-  ItemFooter,
-  ItemGroup,
-  ItemHeader,
-  ItemTitle,
-} from '@/shadcn/components/ui/item';
+import { Item } from '@/components/item/item';
+import { ItemContent } from '@/components/item-content/item-content';
+import { ItemDescription } from '@/components/item-description/item-description';
+import { ItemFooter } from '@/components/item-footer/item-footer';
+import { ItemGroup } from '@/components/item-group/item-group';
+import { ItemHeader } from '@/components/item-header/item-header';
+import { ItemTitle } from '@/components/item-title/item-title';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { SeenAllButton } from './seen-all-button/seen-all-button';
 import { SeenAllFooter } from './seen-all-footer/seen-all-footer';
@@ -43,40 +41,38 @@ export function UpcomingShifts({ token }: { token: string }) {
           <h3 id={`week-${weekStart}`} className="text-sm font-semibold text-muted-foreground">
             {t('staffLink.page.weekOf', { date: weekLabel(weekStart) })}
           </h3>
-          <ItemGroup aria-labelledby={`week-${weekStart}`} className="gap-2">
+          <ItemGroup aria-labelledby={`week-${weekStart}`} layout="cards">
             {weekShifts.map((shift) => {
               const day = formatDate(new Date(shift.startsAt), { timeZone });
               const times = shiftTimes.times(shift);
               const previousTimes = shift.previous && shiftTimes.previousTimes(shift.previous, shift.startsAt);
               return (
                 <Item key={shift.id} role="listitem" variant="outline" size="sm">
-                  <ItemHeader className="items-baseline gap-4">
-                    <ItemTitle className="line-clamp-none">{day}</ItemTitle>
+                  <ItemHeader>
+                    <ItemTitle showsAll>{day}</ItemTitle>
                     <span className="text-sm tabular-nums">{times}</span>
                   </ItemHeader>
                   {(showsDepartments || previousTimes) && (
-                    <ItemContent className="basis-full">
+                    <ItemContent layout="full-width">
                       {showsDepartments && (
-                        <ItemDescription className="line-clamp-none">
+                        <ItemDescription look="full">
                           {shift.role
                             ? t('staffLink.page.departmentRole', { department: shift.department, role: shift.role })
                             : shift.department}
                         </ItemDescription>
                       )}
                       {previousTimes && (
-                        <ItemDescription className="line-clamp-none text-right tabular-nums">
+                        <ItemDescription look="former-times">
                           {t('staffLink.page.previousTimes', { times: previousTimes })}
                         </ItemDescription>
                       )}
                     </ItemContent>
                   )}
-                  <ItemFooter className="flex-wrap">
+                  <ItemFooter>
                     <ShiftResponseBadge response={shift.response} started={shift.started} />
                     <RespondToShift token={token} shift={shift} day={day} times={times} />
                   </ItemFooter>
-                  {shift.declineReason && (
-                    <ItemDescription className="line-clamp-none basis-full">{shift.declineReason}</ItemDescription>
-                  )}
+                  {shift.declineReason && <ItemDescription look="own-line">{shift.declineReason}</ItemDescription>}
                 </Item>
               );
             })}

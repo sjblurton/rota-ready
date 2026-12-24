@@ -5,7 +5,11 @@ import { Button } from '@/shadcn/components/ui/button';
 import { useCopyStaffLink } from '@/features/staff-links/hooks/copy-staff-link/copy-staff-link';
 import { Alert, AlertDescription } from '@/shadcn/components/ui/alert';
 import { Badge } from '@/shadcn/components/ui/badge';
-import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from '@/shadcn/components/ui/item';
+import { Item } from '@/components/item/item';
+import { ItemActions } from '@/components/item-actions/item-actions';
+import { ItemContent } from '@/components/item-content/item-content';
+import { ItemGroup } from '@/components/item-group/item-group';
+import { ItemTitle } from '@/components/item-title/item-title';
 
 const variants = {
   sent: 'secondary',
@@ -28,10 +32,10 @@ export function StaffLinkEmailResults({ timeZone, emails }: StaffLinkEmailResult
 
   return (
     <>
-      <ItemGroup aria-label={t('rota.emails.label')} className="max-h-[50vh] gap-2 overflow-y-auto">
+      <ItemGroup aria-label={t('rota.emails.label')} layout="scrolling-cards">
         {emails.map(({ staffMemberId, name, status, staffLinkToken, updates = [] }) => (
-          <Item key={staffMemberId} role="listitem" variant="outline" size="sm" className="flex-wrap sm:flex-nowrap">
-            <ItemContent className="min-w-0 basis-full sm:basis-0">
+          <Item key={staffMemberId} role="listitem" variant="outline" size="sm" layout="one-line-on-computer">
+            <ItemContent layout="own-line-on-phone">
               <ItemTitle>{name}</ItemTitle>
               <ShiftUpdateLines timeZone={timeZone} updates={updates} />
             </ItemContent>

@@ -2,13 +2,13 @@ import type { Manager } from '@rota-ready/shared';
 import { ChevronRightIcon } from 'lucide-react';
 import type { Ref } from 'react';
 import { Button } from '@/shadcn/components/ui/button';
-import { Item } from '@/shadcn/components/ui/item';
+import { Item } from '@/components/item/item';
 
 type ManagerPhoneRowProps = { ref: Ref<HTMLButtonElement>; manager: Manager; onOpen: (managerId: string) => void };
 
 export function ManagerPhoneRow({ ref, manager, onOpen }: ManagerPhoneRowProps) {
   return (
-    <Item role="listitem" className="rounded-none border-0 p-0">
+    <Item role="listitem" layout="tap-row">
       <Button
         variant="ghost"
         className="h-auto min-h-14 w-full justify-between gap-3 rounded-none px-1 py-3 text-left font-normal whitespace-normal"

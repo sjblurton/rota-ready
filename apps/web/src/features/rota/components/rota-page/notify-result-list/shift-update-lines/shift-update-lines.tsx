@@ -1,6 +1,6 @@
 import { formatDate, shiftUpdateKind, type ShiftUpdate } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
-import { ItemDescription } from '@/shadcn/components/ui/item';
+import { ItemDescription } from '@/components/item-description/item-description';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 
 interface ShiftUpdateLinesProps {
@@ -23,7 +23,7 @@ export function ShiftUpdateLines({ timeZone, updates }: ShiftUpdateLinesProps) {
   }
 
   return updates.map((update) => (
-    <ItemDescription key={`${update.kind}-${update.startsAt}`} className="line-clamp-none tabular-nums">
+    <ItemDescription key={`${update.kind}-${update.startsAt}`} look="times">
       {describe(update)}
     </ItemDescription>
   ));

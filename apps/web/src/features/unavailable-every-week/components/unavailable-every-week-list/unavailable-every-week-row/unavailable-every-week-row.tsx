@@ -1,7 +1,10 @@
 import type { UnavailableEveryWeek } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import { Item, ItemActions, ItemContent, ItemTitle } from '@/shadcn/components/ui/item';
+import { Item } from '@/components/item/item';
+import { ItemActions } from '@/components/item-actions/item-actions';
+import { ItemContent } from '@/components/item-content/item-content';
+import { ItemTitle } from '@/components/item-title/item-title';
 import { useUnavailableEveryWeekText } from '@/features/unavailable-every-week/hooks/unavailable-every-week-text/unavailable-every-week-text';
 import { useRemoveUnavailableEveryWeek } from '@/features/unavailable-every-week/queries/unavailable-every-week-mutations/unavailable-every-week-mutations';
 
@@ -14,9 +17,9 @@ export function UnavailableEveryWeekRow({ venueId, entry }: UnavailableEveryWeek
   const summary = summaryOf(entry);
 
   return (
-    <Item role="listitem" variant="outline" size="sm" className="justify-between">
-      <ItemContent className="min-w-0">
-        <ItemTitle className="line-clamp-none">{summary}</ItemTitle>
+    <Item role="listitem" variant="outline" size="sm">
+      <ItemContent layout="shrinking">
+        <ItemTitle showsAll>{summary}</ItemTitle>
       </ItemContent>
       <ItemActions>
         <Button

@@ -1,7 +1,11 @@
 import type { StaffMemberToNotify, StaffMemberToUpdate } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from '@/shadcn/components/ui/item';
+import { Item } from '@/components/item/item';
+import { ItemActions } from '@/components/item-actions/item-actions';
+import { ItemContent } from '@/components/item-content/item-content';
+import { ItemGroup } from '@/components/item-group/item-group';
+import { ItemTitle } from '@/components/item-title/item-title';
 import { ShiftUpdateLines } from '../shift-update-lines/shift-update-lines';
 import { useCopyStaffLink } from '@/features/staff-links/hooks/copy-staff-link/copy-staff-link';
 
@@ -19,10 +23,10 @@ export function StaffToNotifyList({ timeZone, staffMembers }: StaffToNotifyListP
   }
 
   return (
-    <ItemGroup aria-label={t('rota.notify.label')} className="max-h-[50vh] gap-2 overflow-y-auto">
+    <ItemGroup aria-label={t('rota.notify.label')} layout="scrolling-cards">
       {staffMembers.map(({ staffMemberId, name, staffLinkToken, updates = [] }) => (
-        <Item key={staffMemberId} role="listitem" variant="outline" size="sm" className="flex-nowrap">
-          <ItemContent className="min-w-0">
+        <Item key={staffMemberId} role="listitem" variant="outline" size="sm" layout="one-line">
+          <ItemContent layout="shrinking">
             <ItemTitle>{name}</ItemTitle>
             <ShiftUpdateLines timeZone={timeZone} updates={updates} />
           </ItemContent>
