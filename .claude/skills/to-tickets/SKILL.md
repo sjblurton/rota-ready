@@ -68,6 +68,8 @@ Iterate until the user approves the breakdown.
 
 Publish the approved tickets as GitHub issues, one per ticket, in dependency order (blockers first) so each ticket's blocking edges can reference real issue numbers. Set the edges as native blocked-by dependencies. If the source was an existing issue, make each ticket its sub-issue. Add each ticket to the project board with its Status and Theme. Apply the `ready-for-agent` triage label unless instructed otherwise; the tickets are agent-grabbable by construction. The commands for each step are in `docs/agents/issue-tracker.md`.
 
+Also label `design-check` each ticket that builds mock-up screens or changes the look a lot.
+
 With a mock-up, screenshot each claimed screen. Once a ticket has its number, upload its screenshots with `pnpm pr:shot <ticket> <png>...` and add the image lines to its body.
 
 Work the **frontier**: any ticket whose blockers are all done. For a purely linear chain that means top to bottom.
