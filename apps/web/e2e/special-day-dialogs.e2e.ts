@@ -26,7 +26,7 @@ for (const { label, isPhoneLayout, size } of screens) {
     let specialDate: string;
 
     function dialog(name: string | RegExp) {
-      return page.getByRole('dialog', { name });
+      return page.getByRole('dialog', { name, exact: true });
     }
 
     async function openPart(name: 'Opening Hours' | 'Special Days and Bank Holidays') {
@@ -79,6 +79,16 @@ for (const { label, isPhoneLayout, size } of screens) {
       await owner.api.dispose();
     });
 
+    const newDayButtonName = isPhoneLayout ? 'Add a Special Day' : 'Add Special Day';
+    const editTitle = isPhoneLayout ? 'Special Day' : /^Special Day on /;
+
+    function openSpecialDay() {
+      if (isPhoneLayout) {
+        return page.getByRole('list', { name: 'Special Days' }).getByRole('button').click();
+      }
+      return page.getByRole('button', { name: /^Edit the Special Day on / }).click();
+    }
+
     const mondayDialogTitle = isPhoneLayout ? 'Monday' : "Monday's Opening Hours";
 
     function openMonday() {
@@ -119,14 +129,14 @@ for (const { label, isPhoneLayout, size } of screens) {
     test('closes Add Special Day on Back', async ({ browserName }, testInfo) => {
       const title = 'Add a Special Day';
       await openPart('Special Days and Bank Holidays');
-      await page.getByRole('button', { name: 'Add Special Day' }).click();
+      await page.getByRole('button', { name: newDayButtonName, exact: true }).click();
       await expectFullScreenOnSmallScreens(title);
       await screenshotCloseUp(dialog(title), { name: `add-special-day-${size.width}`, browserName, testInfo });
       await closeOnBack(title);
     });
 
     test('saves a new Special Day and closes the dialog', async () => {
-      await page.getByRole('button', { name: 'Add Special Day' }).click();
+      await page.getByRole('button', { name: newDayButtonName, exact: true }).click();
       const opened = dialog('Add a Special Day');
       await pickDate(opened.getByLabel('Date', { exact: true }), specialDate);
       await opened.getByRole('button', { name: 'Save' }).click();
@@ -137,16 +147,15 @@ for (const { label, isPhoneLayout, size } of screens) {
     });
 
     test('closes Edit Special Day on Back', async ({ browserName }, testInfo) => {
-      const title = /^Special Day on /;
-      await page.getByRole('button', { name: /^Edit the Special Day on / }).click();
-      await expectFullScreenOnSmallScreens(title);
-      await screenshotCloseUp(dialog(title), { name: `edit-special-day-${size.width}`, browserName, testInfo });
-      await closeOnBack(title);
+      await openSpecialDay();
+      await expectFullScreenOnSmallScreens(editTitle);
+      await screenshotCloseUp(dialog(editTitle), { name: `edit-special-day-${size.width}`, browserName, testInfo });
+      await closeOnBack(editTitle);
     });
 
     test('saves Edit Special Day and closes it', async () => {
-      await page.getByRole('button', { name: /^Edit the Special Day on / }).click();
-      const opened = dialog(/^Special Day on /);
+      await openSpecialDay();
+      const opened = dialog(editTitle);
       await opened.getByLabel('Note (optional)').fill('Stocktake');
       await opened.getByRole('button', { name: 'Save' }).click();
       await expect(opened).toHaveCount(0);

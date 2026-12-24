@@ -44,7 +44,10 @@ function useSpecialDayChanges({
 }) {
   const edit = useEditSpecialDay({ venueId, specialDayId: specialDay.id }, { form, onSuccess: onDone });
   const oneYearMutation = useAddSpecialDay(venueId, { form, onSuccess: onDone });
-  const remove = useRemoveSpecialDay({ venueId, specialDayId: specialDay.id }, { onSuccess: onDone });
+  const remove = useRemoveSpecialDay(
+    { venueId, specialDayId: specialDay.id },
+    { onSuccess: onDone, showsErrorToast: true },
+  );
   return {
     edit,
     oneYearMutation,

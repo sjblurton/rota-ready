@@ -4,6 +4,7 @@ import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { DatePicker } from '@/components/date-picker/date-picker';
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 
 export function DateField() {
@@ -11,9 +12,10 @@ export function DateField() {
   const id = useId();
   const { control, formState } = useFormContext<SpecialDayForm>();
   const { errors } = formState;
+  const isPhone = usePhoneLayout();
 
   return (
-    <Field data-invalid={!!errors.date}>
+    <Field data-invalid={!!errors.date} className={isPhone ? '[&>button]:h-12 [&>button]:text-base' : ''}>
       <FieldLabel id={`${id}-date-label`} htmlFor={`${id}-date`}>
         {t('specialDays.form.date')}
       </FieldLabel>

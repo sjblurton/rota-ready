@@ -8,7 +8,7 @@ import { ItemContent } from '@/components/item-content/item-content';
 import { ItemDescription } from '@/components/item-description/item-description';
 import { ItemTitle } from '@/components/item-title/item-title';
 import { periodsText } from '@/features/special-days/utils/special-day-hours-text/special-day-hours-text';
-import { shownDateOf } from './special-day-shown-date/special-day-shown-date';
+import { shownDateOf } from '@/features/special-days/utils/special-day-shown-date/special-day-shown-date';
 import { EditSpecialDayDialog } from './edit-special-day-dialog/edit-special-day-dialog';
 
 function departmentHoursText(t: TFunction, choice: SpecialDay['departments'][number], department: string): string {

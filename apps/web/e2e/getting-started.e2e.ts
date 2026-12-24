@@ -25,7 +25,7 @@ const venueSetUpSteps = [
   'On the Settings tab, go to Roles and add the Roles people work, such as Bar or Floor.',
   'If different people run different parts of your Venue, such as the kitchen and the bar, click Add a Department for each. Each Department has its own Opening Hours.',
   'Click Edit on a day to set its Opening Hours. On a phone, tap the day.',
-  "For a date you're closed or open different hours, such as Christmas Day, click Add Special Day. Tick Repeat every year if it comes round every year.",
+  "For a date you're closed or open different hours, such as Christmas Day, click Add Special Day. On a phone, tap the Special Days line, then Add a Special Day. Tick Repeat every year if it comes round every year.",
   "Under Bank Holidays, choose your part of the UK, then click Make it a Special Day next to one to close or change your hours that day every year, even when its date moves, as Easter Monday's does.",
 ];
 const staffAddingSteps = [

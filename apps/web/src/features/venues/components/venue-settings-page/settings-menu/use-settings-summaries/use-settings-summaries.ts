@@ -73,10 +73,12 @@ function useCountsSummaries(venueId: string) {
     managers: managersAllowed
       ? t('settings.onPhone.managers', { count: managers.length })
       : t('settings.onPhone.managersNotOnPlan'),
-    specialDays: t('settings.onPhone.specialDaysAndBankHolidays', {
-      specialDays: t('settings.onPhone.specialDays', { count: specialDays.length }),
-      area: t(`bankHolidays.areas.${bankHolidays.area}`),
-    }),
+    specialDays: [
+      t('settings.onPhone.specialDaysAndBankHolidays', {
+        specialDays: t('settings.onPhone.specialDays', { count: specialDays.length }),
+        area: t(`bankHolidays.areas.${bankHolidays.area}`),
+      }),
+    ],
   };
 }
 

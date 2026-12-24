@@ -11,8 +11,10 @@ import { useTranslation } from 'react-i18next';
 import { openingHoursQuery } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
 import {
   chosenPeriods,
+  openText,
   periodsText,
 } from '@/features/special-days/utils/special-day-hours-text/special-day-hours-text';
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { usualPeriodsOn } from './usual-periods-on';
 
 export type DepartmentHoursChoice = SpecialDayForm['departments'][number]['hours'];
@@ -36,18 +38,23 @@ export function useHoursOfEachChoice(venueId: string, department: Department, in
   const { date, everyDepartmentHours, everyDepartmentPeriods, ownPeriods } = useWatchedHours(index);
   const usualPeriods = useUsualPeriods({ venueId, departmentId: department.id, date });
   const closed = t('specialDays.closed');
+  const hoursText = usePhoneLayout() ? openText : periodsText;
+
+  function textOf(periods: OpeningPeriod[]) {
+    return periods.length > 0 ? hoursText(t, periods) : '';
+  }
 
   function openOrClosed(periods: OpeningPeriod[]) {
-    return periods.length > 0 ? periodsText(t, periods) : closed;
+    return textOf(periods) || closed;
   }
 
   const everyDepartment =
-    everyDepartmentHours === specialDayHours.closed ? closed : periodsText(t, chosenPeriods(everyDepartmentPeriods));
+    everyDepartmentHours === specialDayHours.closed ? closed : textOf(chosenPeriods(everyDepartmentPeriods));
 
   return {
     [departmentFormHours.sameAsEveryDepartment]: everyDepartment,
     [departmentFormHours.usual]: usualPeriods ? openOrClosed(usualPeriods) : '',
     [departmentFormHours.closed]: '',
-    [departmentFormHours.open]: periodsText(t, chosenPeriods(ownPeriods)),
+    [departmentFormHours.open]: textOf(chosenPeriods(ownPeriods)),
   } satisfies Record<DepartmentHoursChoice, string>;
 }

@@ -323,6 +323,18 @@
     "departmentOpen": "{{department}} {{periods}}",
     "everyYear": "every year",
     "everyYearOn": "every year on {{title}}",
+    "onPhone": {
+      "add": "Add a Special Day",
+      "title": "Special Day",
+      "everyYear": "{{date}}, every year",
+      "everyYearOn": "{{date}}, every year on {{title}}",
+      "open": "Open {{periods}}",
+      "departmentOpen": "{{department}} open {{periods}}",
+      "removeTitle": "Remove this Special Day?",
+      "removeOneDay": "That day goes back to its usual hours.",
+      "removeEveryYear": "It stops repeating, and those dates go back to their usual hours.",
+      "removeConfirm": "Remove"
+    },
     "add": "Add Special Day",
     "fromBankHoliday": {
       "button": "Make it a Special Day",
@@ -1351,7 +1363,7 @@
       "steps": {
         "roles": "On the **Settings** tab, go to **Roles** and add the Roles people work, such as Bar or Floor.",
         "openingHours": "Click **Edit** on a day to set its **Opening Hours**. On a phone, tap the day.",
-        "specialDays": "For a date you're closed or open different hours, such as Christmas Day, click **Add Special Day**. Tick **Repeat every year** if it comes round every year.",
+        "specialDays": "For a date you're closed or open different hours, such as Christmas Day, click **Add Special Day**. On a phone, tap the **Special Days** line, then **Add a Special Day**. Tick **Repeat every year** if it comes round every year.",
         "bankHolidays": "Under **Bank Holidays**, choose your part of the UK, then click **Make it a Special Day** next to one to close or change your hours that day every year, even when its date moves, as Easter Monday's does.",
         "departments": "If different people run different parts of your Venue, such as the kitchen and the bar, click **Add a Department** for each. Each Department has its own Opening Hours."
       }
