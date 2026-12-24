@@ -441,6 +441,7 @@
     "heading": "Every week",
     "explainer": "Times {{name}} can't work in any week, such as Monday to Friday before 12:00. Times are in the Venue's time zone.",
     "listLabel": "{{name}}'s Unavailable every week",
+    "none": "None",
     "remove": "Remove",
     "removeLabel": "Remove {{summary}}",
     "days": "Days",

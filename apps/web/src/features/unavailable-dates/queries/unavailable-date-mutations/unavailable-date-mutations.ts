@@ -35,7 +35,11 @@ export function useAddUnavailableDate(
   });
 }
 
-export function useRemoveUnavailableDate(venueId: string, unavailableDate: UnavailableDate) {
+export function useRemoveUnavailableDate(
+  venueId: string,
+  unavailableDate: UnavailableDate,
+  { onSuccess }: { onSuccess?: () => void } = {},
+) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
@@ -47,6 +51,7 @@ export function useRemoveUnavailableDate(venueId: string, unavailableDate: Unava
     onSuccess: () => {
       removeFromUnavailableDates(queryClient, { venueId, unavailableDateId: unavailableDate.id });
       forgetRotas(queryClient, venueId);
+      onSuccess?.();
     },
     onError: (error) => toastApiError(t, error),
   });

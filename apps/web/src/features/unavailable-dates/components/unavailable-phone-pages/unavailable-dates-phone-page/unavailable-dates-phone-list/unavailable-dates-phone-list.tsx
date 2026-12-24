@@ -1,4 +1,5 @@
 import type { StaffMember } from '@rota-ready/shared';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DialogDescription } from '@/components/dialog-description/dialog-description';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
@@ -11,9 +12,9 @@ import { LeaveGuardContext } from '@/lib/leave-guard-context/leave-guard-context
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { UnavailableClashList } from '@/features/unavailable-dates/components/unavailable-clash-list/unavailable-clash-list';
-import { UnavailableDateList } from '@/features/unavailable-dates/components/unavailable-date-list/unavailable-date-list';
 import { AddUnavailableDatePageForm } from './add-unavailable-date-page-form/add-unavailable-date-page-form';
 import { useAddUnavailableDatePage } from './use-add-unavailable-date-page';
+import { UnavailableDatePhoneRows } from './unavailable-date-phone-rows/unavailable-date-phone-rows';
 
 interface UnavailableDatesPhoneListProps {
   venueId: string;
@@ -24,11 +25,13 @@ export function UnavailableDatesPhoneList({ venueId, staffMember }: UnavailableD
   const { t } = useTranslation();
   const add = useAddUnavailableDatePage({ venueId, staffMemberId: staffMember.id });
 
+  const openerRef = useRef<HTMLButtonElement>(null);
+
   return (
     <>
       <DialogBody>
         <p className="text-sm text-muted-foreground">{t('unavailableDates.explainer', { name: staffMember.name })}</p>
-        <UnavailableDateList venueId={venueId} staffMember={staffMember} />
+        <UnavailableDatePhoneRows venueId={venueId} staffMember={staffMember} openerRef={openerRef} />
         <UnavailableClashList
           venueId={venueId}
           staffMemberName={staffMember.name}
@@ -38,7 +41,7 @@ export function UnavailableDatesPhoneList({ venueId, staffMember }: UnavailableD
       <DialogFooter>
         <Dialog open={add.isOpen} onOpenChange={add.changeOpen}>
           <DialogTrigger asChild>
-            <Button>{t('unavailableDates.add')}</Button>
+            <Button ref={openerRef}>{t('unavailableDates.add')}</Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
