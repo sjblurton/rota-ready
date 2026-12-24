@@ -1,4 +1,4 @@
-import { formatLocalDate } from '@rota-ready/shared';
+import { formatWeekRange } from '@rota-ready/shared';
 import { LoaderCircleIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
@@ -17,9 +17,10 @@ import { usePhoneMore } from './use-phone-more/use-phone-more';
 interface PhoneMoreProps {
   rotaRef: RotaRef;
   weekStarted: boolean;
+  today: string;
 }
 
-export function PhoneMore({ rotaRef, weekStarted }: PhoneMoreProps) {
+export function PhoneMore({ rotaRef, weekStarted, today }: PhoneMoreProps) {
   const { t } = useTranslation();
   const {
     moreButton,
@@ -55,7 +56,7 @@ export function PhoneMore({ rotaRef, weekStarted }: PhoneMoreProps) {
           <DialogHeader>
             <DialogTitle>{t('rota.phone.more')}</DialogTitle>
             <DialogDescription>
-              {t('rota.weekOf', { date: formatLocalDate(rotaRef.weekStart, { withYear: true }) })}
+              {t('rota.phone.weekRange', formatWeekRange(rotaRef.weekStart, { today }))}
             </DialogDescription>
           </DialogHeader>
           <DialogBody>

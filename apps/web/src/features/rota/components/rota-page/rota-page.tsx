@@ -86,7 +86,7 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
                   {!isPhone && <AddRowForm rotaRef={rotaRef} />}
                 </CardContent>
               </Card>
-              {isPhone && <PhoneRotaBar rotaRef={rotaRef} weekStarted={hasWeekStarted} />}
+              {isPhone && <PhoneRotaBar rotaRef={rotaRef} weekStarted={hasWeekStarted} today={today} />}
             </>
           </RotaDraft>
         </DepartmentTabs>

@@ -10,9 +10,10 @@ import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries'
 interface PhoneRotaBarProps {
   rotaRef: RotaRef;
   weekStarted: boolean;
+  today: string;
 }
 
-export function PhoneRotaBar({ rotaRef, weekStarted }: PhoneRotaBarProps) {
+export function PhoneRotaBar({ rotaRef, weekStarted, today }: PhoneRotaBarProps) {
   const { t } = useTranslation();
   const { controls } = useRotaDraft();
   const isDrafting = controls.state.status === draftStatus.drafting;
@@ -25,7 +26,7 @@ export function PhoneRotaBar({ rotaRef, weekStarted }: PhoneRotaBarProps) {
       ref={isDrafting ? holdSwipingOff : null}
       className="fixed inset-x-0 bottom-0 z-40 box-border flex h-(--bottom-bar-height) items-start gap-2.5 not-has-[button]:hidden border-t bg-background px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
     >
-      <PhoneMore rotaRef={rotaRef} weekStarted={weekStarted} />
+      <PhoneMore rotaRef={rotaRef} weekStarted={weekStarted} today={today} />
       <PublishRotaDialog rotaRef={rotaRef} />
       <SendUpdatesDialog rotaRef={rotaRef} />
     </section>
