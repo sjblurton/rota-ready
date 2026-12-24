@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -100,6 +101,39 @@ describe('pre-commit hook', { timeout: 30_000 }, () => {
     describe('when the file is fixed', () => {
       it('commits', () => {
         expect(commit({ 'a folder/limit [$(x)].js': clean }).status).toBe(0);
+      });
+    });
+  });
+
+  describe.each([
+    ['deleted', 'limit.js', (file) => rmSync(file)],
+    ['moved', 'limit.js', (file) => renameSync(file, `${file}.moved`)],
+    ['deleted and its name is also a pattern', '[ab].js', (file) => rmSync(file)],
+  ])('when a staged file is %s before the commit', (_change, file, change) => {
+    beforeEach(() => {
+      write(file, clean);
+      git('add', '--', file);
+      change(path.join(checkout, file));
+      write('a.js', unused);
+    });
+
+    it('commits', () => {
+      expect(git('commit', '-m', 'work').status).toBe(0);
+    });
+
+    describe('when another staged file has a lint error', () => {
+      let refusal;
+
+      beforeEach(() => {
+        refusal = commit({ 'other.js': unused });
+      });
+
+      it('refuses the commit', () => {
+        expect(refusal.status).toBe(1);
+      });
+
+      it('names that file', () => {
+        expect(refusal.stdout + refusal.stderr).toContain('other.js');
       });
     });
   });
