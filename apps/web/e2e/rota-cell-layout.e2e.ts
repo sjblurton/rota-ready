@@ -1,4 +1,4 @@
-import { addDays } from '@rota-ready/shared';
+import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openJourneyPage } from './journey-page';
 import {
@@ -27,6 +27,8 @@ test.describe.serial('Rota day cells grow with their Shifts', () => {
   let page: Page;
   let owner: Owner;
   let tuesday: string;
+  let venueId: string;
+  let nextWeek: string;
 
   function rotaRow(name: string | RegExp) {
     return page.getByRole('table', { name: 'Rota' }).getByRole('row', { name });
@@ -48,7 +50,8 @@ test.describe.serial('Rota day cells grow with their Shifts', () => {
     });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
-    const nextWeek = addDays(await thisWeekShownTo(page, venue.id), 7);
+    venueId = venue.id;
+    nextWeek = addDays(await thisWeekShownTo(page, venue.id), 7);
     tuesday = addDays(nextWeek, 1);
     await addShift(owner, venue, {
       staffMemberId: alex.id,
@@ -85,5 +88,18 @@ test.describe.serial('Rota day cells grow with their Shifts', () => {
     const cell = await boxOf(monday);
     const add = await boxOf(monday.getByRole('button', { name: /^Add Shift for Alex Smith/ }));
     expect(add.height).toBeGreaterThan(cell.height / 2);
+  });
+
+  test("on a phone, makes Alex's Monday box as tall as the two Shifts on Tuesday", async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/venues/${venueId}/rota/${nextWeek}`);
+    const grid = page.getByRole('table', { name: 'Rota' });
+    const monday = await boxOf(
+      grid.getByRole('button', { name: `Add Shift for Alex Smith, ${formatLocalDate(nextWeek)}` }),
+    );
+    const early = await boxOf(grid.getByRole('button', { name: /^Edit Alex Smith's Shift on .*09:00–12:00/ }));
+    const late = await boxOf(grid.getByRole('button', { name: /^Edit Alex Smith's Shift on .*17:00–22:00/ }));
+    expect(Math.abs(monday.y - early.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(monday.y + monday.height - (late.y + late.height))).toBeLessThanOrEqual(1);
   });
 });

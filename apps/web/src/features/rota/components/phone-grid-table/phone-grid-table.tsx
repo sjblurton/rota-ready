@@ -1,19 +1,18 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shadcn/lib/utils';
-import { rotaDayCellClassName, type RotaDay } from '@/features/rota/components/rota-days/rota-days';
+import type { RotaDay } from '@/features/rota/components/rota-days/rota-days';
 import { PhoneDayHead, type RenderDayHead } from './phone-day-head/phone-day-head';
 import { PhoneRowHeading } from './phone-row-heading/phone-row-heading';
 
 interface PhoneGridCell {
-  unavailableTint: string | null;
+  tint: string;
   content: ReactNode;
 }
 
 export interface PhoneGridRow {
   staffMember: { id: string; name: string };
   opener?: (details: ReactNode) => ReactNode;
-  action?: ReactNode;
   isRemoved: boolean;
   hours: ReactNode;
   badges: ReactNode;
@@ -29,7 +28,7 @@ interface PhoneGridTableProps {
 export function PhoneGridTable({ days, rows, renderDayHead }: PhoneGridTableProps) {
   const { t } = useTranslation();
   return (
-    <table aria-label={t('rota.title')} tabIndex={-1} className="w-full table-fixed border-collapse text-sm">
+    <table aria-label={t('rota.title')} tabIndex={-1} className="h-px w-full table-fixed border-collapse text-sm">
       <thead className="sticky top-0 z-10 bg-card">
         <tr>
           {days.map((day) => (
@@ -37,23 +36,29 @@ export function PhoneGridTable({ days, rows, renderDayHead }: PhoneGridTableProp
           ))}
         </tr>
       </thead>
-      {rows.map(({ staffMember, opener, action, isRemoved, hours, badges, cell }) => (
-        <tbody key={staffMember.id}>
+      {rows.map(({ staffMember, opener, isRemoved, hours, badges, cell }) => (
+        <tbody key={staffMember.id} className="border-b">
           <tr>
             <PhoneRowHeading
               staffMember={staffMember}
               opener={opener}
-              action={action}
               isRemoved={isRemoved}
               hours={hours}
               badges={badges}
             />
           </tr>
-          <tr>
+          <tr className="h-full">
             {days.map((day) => {
-              const { unavailableTint, content } = cell(day);
+              const { tint, content } = cell(day);
               return (
-                <td key={day.date} className={cn('p-px align-top', rotaDayCellClassName(day, unavailableTint))}>
+                <td
+                  key={day.date}
+                  className={cn(
+                    'h-full px-[1.5px] pt-[3px] pb-[5px] align-top',
+                    tint,
+                    day.isToday && 'border-x-[1.5px] border-x-today-border',
+                  )}
+                >
                   {content}
                 </td>
               );

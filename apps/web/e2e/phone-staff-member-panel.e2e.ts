@@ -114,7 +114,7 @@ test.describe.serial('The phone Staff Member panel', () => {
   test('names the header button by its details and says what it opens', async () => {
     await openWeek(publishedWeek);
     const details = page.getByRole('button', { name: /^Ana Ash/ });
-    await expect(details).toHaveAccessibleName(/Ana Ash.*4h.*10h.*max 20h/);
+    await expect(details).toHaveAccessibleName(/Ana Ash.*4h of 10h/);
     await expect(details).toHaveAccessibleDescription('Opens their weekends and Bank Holidays');
   });
 
@@ -171,29 +171,19 @@ test.describe.serial('The phone Staff Member panel', () => {
 
   test('opens from the details beside the name, not only the name', async () => {
     await openWeek(publishedWeek);
-    await page
-      .getByRole('table', { name: 'Rota' })
-      .getByText(/4h.*10h.*max 20h/)
-      .click();
+    await page.getByRole('table', { name: 'Rota' }).getByText('4h of 10h').click();
     await expect(panelOf('Ana Ash')).toBeVisible();
     await panelOf('Ana Ash').getByRole('button', { name: 'Back to the Rota' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
-  test('keeps the details button and the Remove icon button apart, at least 44 px each, at 360 px', async ({
-    browserName,
-  }, testInfo) => {
+  test('keeps the name row one 44 px line at 360 px, with no Remove icon', async ({ browserName }, testInfo) => {
     await openWeek(draftWeek);
     const details = page.getByRole('button', { name: /^Ana Ash/ });
-    const remove = page.getByRole('button', { name: 'Remove Ana Ash from this week' });
     const detailsBox = await details.boundingBox();
-    const iconBox = await remove.boundingBox();
-    expect(iconBox?.width ?? 0).toBeGreaterThanOrEqual(minimumTapHeight);
-    expect(iconBox?.height ?? 0).toBeGreaterThanOrEqual(minimumTapHeight);
     expect(detailsBox?.height ?? 0).toBeGreaterThanOrEqual(minimumTapHeight);
-    expect((detailsBox?.x ?? 0) + (detailsBox?.width ?? 0)).toBeLessThanOrEqual(iconBox?.x ?? 0);
-    expect((iconBox?.x ?? 0) + (iconBox?.width ?? 0)).toBeLessThanOrEqual(phone360.width);
-    await expect(page.getByRole('button', { name: 'Remove Ana Ash from the Rota' })).toHaveCount(0);
+    expect(detailsBox?.height ?? 0).toBeLessThan(minimumTapHeight * 1.5);
+    await expect(page.getByRole('button', { name: /^Remove .* from this week$/ })).toHaveCount(0);
     await screenshotStep(page, { browserName, testInfo });
     await screenshotCloseUp(page.getByRole('table', { name: 'Rota' }).locator('tbody').first(), {
       name: 'row-header',
@@ -204,7 +194,7 @@ test.describe.serial('The phone Staff Member panel', () => {
 
   for (const size of [phone360, { width: 384, height: 832 }, { width: 412, height: 915 }]) {
     for (const textSize of [100, 115, 130]) {
-      test(`lines every row header up the same at ${size.width} px and ${textSize}% text, with a long name and several badges`, async ({
+      test(`lines every row’s hours up on the right at ${size.width} px and ${textSize}% text, with a long name and several badges`, async ({
         browserName,
       }, testInfo) => {
         await page.setViewportSize(size);
@@ -215,28 +205,20 @@ test.describe.serial('The phone Staff Member panel', () => {
         await screenshotStep(page, { browserName, testInfo });
         const rows = await page.getByRole('table', { name: 'Rota' }).evaluate((table) =>
           [...table.querySelectorAll('tbody')].map((row) => {
-            const heading = row.querySelector(':scope th > span')?.getBoundingClientRect();
-            const icon = row.querySelector('button[aria-label^="Remove "]')?.getBoundingClientRect();
-            const opener = row.querySelector(':scope th button[aria-describedby]')?.getBoundingClientRect();
-            const name = row
-              .querySelector(':scope th button[aria-describedby] span span span')
-              ?.getBoundingClientRect();
-            return heading && icon && opener && name
-              ? {
-                  top: Math.round(icon.top - heading.top),
-                  nameTop: Math.round(icon.top - name.top),
-                  right: Math.round(heading.right - icon.right),
-                  clear: opener.right <= icon.left,
-                }
+            const opener = row.querySelector(':scope th button[aria-describedby]');
+            const [left, hours] = [...(opener?.querySelector(':scope > span')?.children ?? [])].map((part) =>
+              part.getBoundingClientRect(),
+            );
+            const box = opener?.getBoundingClientRect();
+            return left && hours && box
+              ? { right: Math.round(box.right - hours.right), clear: left.right <= hours.left }
               : null;
           }),
         );
-        const withIcon = rows.filter((row) => row !== null);
-        expect(withIcon.length).toBeGreaterThan(2);
-        expect(new Set(withIcon.map(({ top }) => top)).size).toBe(1);
-        expect(new Set(withIcon.map(({ right }) => right)).size).toBe(1);
-        expect(withIcon.every(({ clear }) => clear)).toBe(true);
-        expect(withIcon.every(({ nameTop }) => Math.abs(nameTop) <= 12)).toBe(true);
+        const withHours = rows.filter((row) => row !== null);
+        expect(withHours.length).toBeGreaterThan(2);
+        expect(new Set(withHours.map(({ right }) => right)).size).toBe(1);
+        expect(withHours.every(({ clear }) => clear)).toBe(true);
       });
     }
   }
@@ -285,14 +267,15 @@ test.describe.serial('The phone Staff Member panel', () => {
     await computerContext.close();
   });
 
-  test('removes a Staff Member from the week with the icon button, after the confirmation', async () => {
+  test('removes a Staff Member from the week from their panel, after the confirmation', async () => {
     await openWeek(draftWeek);
-    await page.getByRole('button', { name: 'Remove Cy Cole from this week' }).click();
+    await openPanelOf('Cy Cole');
+    await panelOf('Cy Cole').getByRole('button', { name: 'Remove Cy Cole from the Rota' }).click();
     const confirmation = page.getByRole('alertdialog');
     await expect(confirmation).toContainText('Remove Cy Cole and their 1 Shift?');
     await confirmation.getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.getByRole('table', { name: 'Rota' })).toContainText('Cy Cole');
-    await page.getByRole('button', { name: 'Remove Cy Cole from this week' }).click();
+    await expect(panelOf('Cy Cole')).toBeVisible();
+    await panelOf('Cy Cole').getByRole('button', { name: 'Remove Cy Cole from the Rota' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Remove', exact: true }).click();
     await expect(page.getByRole('table', { name: 'Rota' })).not.toContainText('Cy Cole');
   });

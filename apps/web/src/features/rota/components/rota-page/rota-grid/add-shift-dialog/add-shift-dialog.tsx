@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
+import type { RotaDay } from '@/features/rota/components/rota-days/rota-days';
 import { type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { AddShiftFormDialog } from '@/features/rota/components/rota-page/rota-grid/add-shift-form-dialog/add-shift-form-dialog';
 import type { UnavailableDay } from '@/features/rota/components/rota-page/rota-grid/unavailable-on-rota/unavailable-on-rota';
@@ -13,6 +14,7 @@ interface AddShiftDialogProps {
   staffMember: StaffMember;
   day: string;
   phone?: {
+    rotaDay: RotaDay;
     unavailable: UnavailableDay | null;
     open: boolean;
     onOpenChange: (isOpen: boolean) => void;
@@ -28,7 +30,11 @@ export function AddShiftDialog({ rotaRef, staffMember, day, phone }: AddShiftDia
   const where = { name: staffMember.name, day: formatLocalDate(day) };
 
   const trigger = phone ? (
-    <PhoneAddShiftTrigger label={t('rota.addShift.label', where)} unavailable={phone.unavailable} />
+    <PhoneAddShiftTrigger
+      label={t('rota.addShift.label', where)}
+      rotaDay={phone.rotaDay}
+      unavailable={phone.unavailable}
+    />
   ) : (
     <Button
       variant="ghost"

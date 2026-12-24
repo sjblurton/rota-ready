@@ -1,13 +1,11 @@
 import { formatLocalDate } from '@rota-ready/shared';
-import { CalendarX, Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { dayAddButtonId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/shadcn/components/ui/item';
-import { cn } from '@/shadcn/lib/utils';
-import { useUnavailableDayLabel } from '../../../unavailable-day-label/unavailable-day-label';
 import type { DayPerson } from '../../day-people/day-people';
 import { DayHours } from '../day-hours/day-hours';
+import { UnavailableDayBadge } from '../unavailable-day-badge/unavailable-day-badge';
 import { useFocusHeadingWhenRowLeaves } from '../use-focus-heading-when-row-leaves/use-focus-heading-when-row-leaves';
 import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
 
@@ -21,8 +19,6 @@ export function NotWorkingRow({ person: { staffMember, unavailable, hours }, dat
   const { t } = useTranslation();
   const focusTargets = useRotaFocusTargets();
   const focusHeadingWhenRowLeaves = useFocusHeadingWhenRowLeaves();
-  const unavailableLabel = useUnavailableDayLabel();
-  const UnavailableIcon = unavailable?.allDay ? CalendarX : Clock;
   return (
     <Item ref={focusHeadingWhenRowLeaves} role="listitem" size="sm" className="px-0">
       <ItemContent>
@@ -31,19 +27,7 @@ export function NotWorkingRow({ person: { staffMember, unavailable, hours }, dat
           <span>{staffMember.usualRole.name}</span>
           <DayHours hours={hours} />
         </ItemDescription>
-        {unavailable && (
-          <p
-            className={cn(
-              'flex w-fit items-center gap-1 rounded-sm border px-1 text-xs font-semibold',
-              unavailable.allDay
-                ? 'border-unavailable-border bg-unavailable text-unavailable-foreground'
-                : 'border-unavailable-part-border bg-unavailable text-unavailable-part-foreground',
-            )}
-          >
-            <UnavailableIcon aria-hidden="true" className="size-3.5 shrink-0" />
-            {unavailableLabel(unavailable)}
-          </p>
-        )}
+        {unavailable && <UnavailableDayBadge unavailable={unavailable} />}
       </ItemContent>
       <ItemActions>
         <Button

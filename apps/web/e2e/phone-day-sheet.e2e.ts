@@ -152,6 +152,11 @@ test.describe.serial('The day sheet', () => {
       staffMemberId: idOf('Tom Okafor'),
       entry: { days: 'tuesday', time: 'before', endsAt: '12:00' },
     });
+    await addUnavailableEveryWeek(owner, {
+      venueId,
+      staffMemberId: idOf('Priya Shah'),
+      entry: { days: 'tuesday', time: 'after', startsAt: '22:00' },
+    });
     await addUnavailableDate(owner, {
       venueId,
       staffMemberId: idOf('Kit Morgan'),
@@ -184,7 +189,8 @@ test.describe.serial('The day sheet', () => {
 
   test('shows the times someone is Unavailable', async () => {
     await openTuesday();
-    await expect(notWorking().filter({ hasText: 'Tom Okafor' })).toContainText('Unavailable before 12:00');
+    await expect(notWorking().filter({ hasText: 'Tom Okafor' })).toContainText('Unavailable until 12:00');
+    await expect(working().filter({ hasText: 'Priya Shah' })).toContainText('Unavailable from 22:00');
     await expect(notWorking().filter({ hasText: 'Kit Morgan' })).toContainText('Unavailable');
     await expect(notWorking().filter({ hasText: 'Leo Grant' })).not.toContainText('Unavailable');
   });
