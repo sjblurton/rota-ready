@@ -54,6 +54,7 @@ One either/or in a component's look stays inline. Past that, the states are name
 A component that looks or works differently on a phone asks `usePhoneLayout` itself. Its parent doesn't pass `phone` or `isInBar`, because each new place would add another prop, and every parent has to get it right.
 
 - **The same difference in two components** goes in one small component that both use.
+- **Different parts on a phone and a computer**, not one difference: ask once and render one of two components, as `RotaPage` renders `PhoneRota` or `ComputerRota`. What both show is a shared component that each places. Flag a component that repeats `isPhone &&` or `!isPhone &&` down its JSX.
 - **A difference the component can't find out**, such as whether it's in a dialog that already has a heading, can be one prop. Before adding a second, split the component, or let the parent pass the part that differs as `children`.
 - **A fact about what is shown**, such as `isRemoved` or `hasShiftNeeds`, is a normal prop.
 
