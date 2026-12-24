@@ -58,9 +58,17 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
     const read = await app.request('GET', rotaPath, { as: OWNER });
     return (await read.json()) as {
       rows: { staffMemberId: string }[];
-      shifts: { id: string; staffMemberId: string; startsAt: string; response: string; changed: boolean }[];
+      shifts: { id: string; staffMemberId: string; startsAt: string; changed: boolean }[];
       removedShifts: unknown[];
     };
+  }
+
+  function storedAnswers() {
+    return app.db.shift.findMany({
+      where: { id: { in: [samsMonday.id, josTuesday.id, alexsWednesday.id] } },
+      orderBy: { startsAt: 'asc' },
+      select: { response: true, respondedAt: true, coverAskedAt: true, coverReason: true },
+    });
   }
 
   async function shownShifts() {
@@ -98,6 +106,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
 
   describe('when the Owner has moved, deleted and added Shifts and removed Alex from the Rota', () => {
     let samsPageBefore: object;
+    let answersBefore: object;
     let added: { id: string };
     let listed: DiscardPreview;
 
@@ -110,6 +119,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
         body: { shifts: [{ shiftId: josTuesday.id, shown: TUESDAY }] },
       });
       ({ page: samsPageBefore } = await staffLinkPageOf(sam.id));
+      answersBefore = await storedAnswers();
       await editShift(samsMonday.id, { staffMemberId: jo.id, ...THURSDAY });
       await app.request('DELETE', `${rotaPath}/shifts/${josTuesday.id}`, { as: OWNER });
       const addition = await app.request('POST', `${rotaPath}/shifts`, {
@@ -157,12 +167,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
       });
 
       it('leaves Seen and the Cover Request as they were', async () => {
-        const answers = (await rotaNow()).shifts.map(({ id, response: answer }) => [id, answer]);
-        expect(answers).toEqual([
-          [samsMonday.id, 'declined'],
-          [josTuesday.id, 'confirmed'],
-          [alexsWednesday.id, 'pending'],
-        ]);
+        expect(await storedAnswers()).toEqual(answersBefore);
       });
 
       it("leaves Sam's Staff Link as it was", async () => {

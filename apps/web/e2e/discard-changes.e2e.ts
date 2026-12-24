@@ -28,18 +28,15 @@ const venueName = 'The Plough';
 
 test.describe.serial('Discarding the unsent changes to a Published Rota', () => {
   let page: Page;
-  let phoneContext: BrowserContext;
+  let phoneContext: BrowserContext | undefined;
   let phone: Page;
+  let screenshotted: Page;
   let owner: Owner;
   let venue: { id: string; timeZone: string };
   let computerWeek: string;
   let phoneWeek: string;
   const staff = new Map<string, string>();
   const shifts = new Map<string, Shift>();
-
-  function monday(week: string) {
-    return formatLocalDate(week);
-  }
 
   async function addPublishedWeek(week: string) {
     const planned = [
@@ -93,11 +90,12 @@ test.describe.serial('Discarding the unsent changes to a Published Rota', () => 
     venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     const floor = await addRole(owner, { venueId: venue.id, name: 'Floor' });
     for (const name of ['Sam Jones', 'Jo Bloggs', 'Kim Lee']) {
-      const email = `${name.split(' ', 1)[0]?.toLowerCase() ?? ''}@example.com`;
+      const email = `${name.split(' ', 1).join('').toLowerCase()}@example.com`;
       const added = await addStaffMember(owner, venue.id, { name, roleId: floor.id, email });
       staff.set(name, added.id);
     }
     page = await openJourneyPage(browser);
+    screenshotted = page;
     await logIn(page, owner, venueName);
     computerWeek = addDays(await thisWeekShownTo(page, venue.id), 14);
     phoneWeek = addDays(computerWeek, 7);
@@ -106,7 +104,7 @@ test.describe.serial('Discarding the unsent changes to a Published Rota', () => 
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(phone ?? page, { browserName, testInfo });
+    await screenshotStep(screenshotted, { browserName, testInfo });
   });
 
   test.afterAll(async () => {
@@ -126,7 +124,7 @@ test.describe.serial('Discarding the unsent changes to a Published Rota', () => 
     await page.reload();
     await expect(row('Sam Jones')).toContainText('12:00–17:00');
     await page.getByRole('button', { name: 'Discard changes' }).click();
-    const day = (offset: number) => monday(addDays(computerWeek, offset));
+    const day = (offset: number) => formatLocalDate(addDays(computerWeek, offset));
     await expect(question(page).getByRole('listitem')).toHaveText([
       `Put back: Sam Jones, ${day(0)}, 09:00–17:00 (now Sam Jones, ${day(0)}, 12:00–17:00)`,
       `Bring back: Jo Bloggs, ${day(1)}, 09:00–17:00`,
@@ -157,10 +155,28 @@ test.describe.serial('Discarding the unsent changes to a Published Rota', () => 
     await expect(page.getByRole('heading', { name: weekHeadingName(computerWeek) })).toBeFocused();
   });
 
+  test('says nothing can go back when every change is to a Shift that has started', async ({
+    browserName,
+  }, testInfo) => {
+    const lastWeek = addDays(computerWeek, -21);
+    await addPublishedWeek(lastWeek);
+    await deleteShift(owner, { venueId: venue.id, shift: shifts.get(`${lastWeek} Sam Jones`) as Shift });
+    await openWeek(page, lastWeek);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    const notice = page.getByRole('alertdialog', { name: 'Nothing can go back' });
+    await expect(notice).toContainText(`Can't go back, it has started: Sam Jones, ${formatLocalDate(lastWeek)}`);
+    await waitForAnimations(notice);
+    await screenshotCloseUp(notice, { name: 'nothing', browserName, testInfo });
+    await notice.getByRole('button', { name: 'Close' }).click();
+    await expect(notice).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Send Updates' })).toBeVisible();
+  });
+
   test('puts it in More on a phone, and asks the same question', async ({ browser, browserName }, testInfo) => {
     await changeEverything(phoneWeek);
     phoneContext = await browser.newContext({ ...phoneOptions(browser), reducedMotion: 'reduce' });
     phone = await openPageIn(phoneContext);
+    screenshotted = phone;
     await logIn(phone, owner, venueName);
     await openWeek(phone, phoneWeek);
     await phone.getByRole('region', { name: 'Rota actions' }).getByRole('button', { name: 'More' }).click();
