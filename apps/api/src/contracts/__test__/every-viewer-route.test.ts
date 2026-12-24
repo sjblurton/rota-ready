@@ -22,6 +22,9 @@ const MANAGER = { id: '5d9c7e1b-3a4f-4c28-b7d6-1e0f9a8b7c6d', email: 'manager@ex
 const OUTSIDER = { id: '7c0d9a54-1e2b-4f3a-8b6c-5d4e3f2a1b0c', email: 'outsider@example.com' };
 const WEEK_START = '2026-11-16';
 const PUBLISHED_ROTA_ROUTE = '/api/venues/:venueId/departments/:departmentId/published-rotas/:weekStart';
+const ID_HOLDING_THE_PRIVATE_DIGITS = '00001800-2400-4770-8770-000077000000';
+const IDS = /[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}/g;
+const DATES_AND_TIMES = /\d{4}-\d{2}-\d{2}(?:T[\d:.]+Z)?/g;
 
 interface OpenApiDocument {
   paths: Record<string, Record<string, { 'x-access'?: string }>>;
@@ -229,6 +232,7 @@ describe('when the app is running, every route open to a Manager who can view a 
       await app.db.shift.update({
         where: { id: askedFor.id },
         data: {
+          id: ID_HOLDING_THE_PRIVATE_DIGITS,
           coverAskedAt: new Date('2026-11-16T10:00:00Z'),
           respondedAt: new Date('2026-11-16T10:00:00Z'),
           coverReason: 'family wedding',
@@ -254,6 +258,8 @@ describe('when the app is running, every route open to a Manager who can view a 
 
     it('sends the name and the times, and no contact detail, note, reason, hours or Staff Link', () => {
       expect(body).toContain('Sam Jones');
+      expect(body).toContain(ID_HOLDING_THE_PRIVATE_DIGITS);
+      const wording = body.replaceAll(IDS, '').replaceAll(DATES_AND_TIMES, '');
       const forbidden = [
         'sam@example.com',
         '07700',
@@ -264,7 +270,7 @@ describe('when the app is running, every route open to a Manager who can view a 
         'bring keys',
         'family wedding',
       ];
-      expect(forbidden.filter((text) => body.includes(text))).toEqual([]);
+      expect(forbidden.filter((text) => wording.includes(text))).toEqual([]);
     });
   });
 });
