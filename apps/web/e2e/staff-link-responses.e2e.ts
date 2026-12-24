@@ -190,12 +190,13 @@ test.describe.serial('Staff Link responses', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
   });
 
-  test('puts Not seen back when Sam says they can work it', async ({ browserName }, testInfo) => {
+  test('puts Seen back when Sam says they can work it', async ({ browserName }, testInfo) => {
     const wednesday = addDays(plannedWeek, 9);
     await staffLinkPage
       .getByRole('button', { name: `I can work it: your Shift on ${formatLocalDate(wednesday)}` })
       .click();
-    await expect(staffLinkShift(wednesday)).toContainText('Not seen');
+    await expect(staffLinkShift(wednesday)).toContainText('Seen');
+    await expect(staffLinkShift(wednesday)).not.toContainText('Asked for cover');
     await expect(staffLinkShift(wednesday)).not.toContainText('Family wedding');
     await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
     await privateWindow.close();
