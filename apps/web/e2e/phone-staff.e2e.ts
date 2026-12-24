@@ -155,6 +155,7 @@ test.describe.serial('The phone Staff page', () => {
     await expect(person().getByRole('button', { name: 'Archive' })).toBeVisible();
     await expect(person().getByRole('button', { name: 'Staff Link' })).toBeVisible();
     await expectOneRowAtTheBottom(person(), { first: 'Archive', last: 'Staff Link' });
+    await expect(person().getByRole('button', { name: /^Hours/ })).toContainText('20 target, 30 max hours');
     await screenshotCloseUp(person(), { name: 'person', browserName, testInfo });
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
     await screenshotStep(page, { browserName, testInfo });

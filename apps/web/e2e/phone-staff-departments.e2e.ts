@@ -166,6 +166,16 @@ test.describe.serial('The phone Staff page with five Departments and long names'
     await expect(screenNamed(longName)).toBeHidden();
   });
 
+  test('words a person’s Hours and Unavailable lines as their row in the list does', async () => {
+    await list()
+      .getByRole('button', { name: new RegExp(longName) })
+      .click();
+    await expect(line(longName, 'Hours')).toContainText('No hours set');
+    await expect(line(longName, 'Unavailable')).toContainText(/5 Jan.*, Mondays/);
+    await page.goBack();
+    await expect(screenNamed(longName)).toBeHidden();
+  });
+
   for (const screen of screens) {
     test(`fits the filter and long names at ${screen.width} px and ${screen.textSize} text`, async ({
       browserName,

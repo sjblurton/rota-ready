@@ -4,9 +4,9 @@ import {
   staffMemberSection,
   type StaffMemberSection,
 } from '@/features/staff-members/components/staff-page/staff-member-section/staff-member-section';
-import { useStaffMemberHoursText } from '@/features/staff-members/components/staff-page/use-staff-member-hours-text/use-staff-member-hours-text';
+import { usePhoneHoursText } from '@/features/staff-members/components/staff-page/staff-table/staff-phone-list/staff-phone-row/use-phone-hours-text/use-phone-hours-text';
+import { usePhoneUnavailableDates } from '@/features/staff-members/components/staff-page/staff-table/staff-phone-list/staff-phone-row/use-phone-unavailable-dates/use-phone-unavailable-dates';
 import { usualRoleFirst } from '@/features/staff-members/components/staff-page/use-role-groups/use-role-groups';
-import { useUnavailableDatesSummaryText } from '@/features/unavailable-dates/hooks/use-unavailable-dates-summary-text/use-unavailable-dates-summary-text';
 import { useGuardedDialog } from '@/lib/use-guarded-dialog/use-guarded-dialog';
 
 interface UseStaffPersonLineArguments {
@@ -18,8 +18,8 @@ interface UseStaffPersonLineArguments {
 function useSectionLine({ venueId, staffMember, section }: UseStaffPersonLineArguments) {
   const { t } = useTranslation();
   const roleNames = usualRoleFirst(staffMember).map((role) => role.name);
-  const hoursText = useStaffMemberHoursText(staffMember).text;
-  const unavailableText = useUnavailableDatesSummaryText(venueId, staffMember).text;
+  const hoursText = usePhoneHoursText(staffMember);
+  const unavailableDates = usePhoneUnavailableDates({ venueId, staffMemberId: staffMember.id });
 
   const lines: Record<StaffMemberSection, { heading: string; summary: string | null }> = {
     [staffMemberSection.details]: {
@@ -35,7 +35,10 @@ function useSectionLine({ venueId, staffMember, section }: UseStaffPersonLineArg
       heading: t('staff.sections.note'),
       summary: staffMember.note ?? t('staff.note.none'),
     },
-    [staffMemberSection.unavailable]: { heading: t('unavailableDates.heading'), summary: unavailableText },
+    [staffMemberSection.unavailable]: {
+      heading: t('unavailableDates.heading'),
+      summary: unavailableDates ?? t('unavailableDates.none'),
+    },
   };
   return lines[section];
 }
