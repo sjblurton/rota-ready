@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { Menu } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog } from '@/components/dialog/dialog';
 import { useIsOperator } from '@/features/operator/hooks/use-is-operator/use-is-operator';
@@ -28,16 +28,28 @@ export function PhoneHeaderMenu({ email, onLogOut }: PhoneHeaderMenuProps) {
   const isManager = useIsManager(true);
   const isOperator = useIsOperator();
   const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+
+  function leaveFocusInTheDialog(event: Event) {
+    if (isUpgradeOpen) {
+      event.preventDefault();
+    }
+  }
+
+  function giveFocusBackToTheMenuButton(event: Event) {
+    event.preventDefault();
+    menuButton.current?.focus();
+  }
 
   return (
     <>
       <BackClosingMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="size-11" aria-label={t('app.menu')}>
+          <Button ref={menuButton} variant="ghost" className="size-11" aria-label={t('app.menu')}>
             <Menu aria-hidden className="size-5.5" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-62.5 p-1.5">
+        <DropdownMenuContent align="end" className="w-62.5 p-1.5" onCloseAutoFocus={leaveFocusInTheDialog}>
           {email && (
             <>
               <DropdownMenuLabel className="truncate px-2.5 py-2 text-sm font-normal">{email}</DropdownMenuLabel>
@@ -66,7 +78,7 @@ export function PhoneHeaderMenu({ email, onLogOut }: PhoneHeaderMenuProps) {
         </DropdownMenuContent>
       </BackClosingMenu>
       <Dialog open={isUpgradeOpen} onOpenChange={setIsUpgradeOpen}>
-        <UpgradeToProContent />
+        <UpgradeToProContent onCloseAutoFocus={giveFocusBackToTheMenuButton} />
       </Dialog>
     </>
   );
