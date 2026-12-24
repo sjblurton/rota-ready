@@ -1,4 +1,5 @@
 import type { StaffMember } from '@rota-ready/shared';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DialogDescription } from '@/components/dialog-description/dialog-description';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
@@ -11,9 +12,9 @@ import { LeaveGuardContext } from '@/lib/leave-guard-context/leave-guard-context
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { UnavailableClashList } from '@/features/unavailable-dates/components/unavailable-clash-list/unavailable-clash-list';
-import { UnavailableEveryWeekList } from '@/features/unavailable-every-week/components/unavailable-every-week-list/unavailable-every-week-list';
 import { AddUnavailableEveryWeekPageForm } from './add-unavailable-every-week-page-form/add-unavailable-every-week-page-form';
 import { useAddUnavailableEveryWeekPage } from './use-add-unavailable-every-week-page';
+import { UnavailableEveryWeekPhoneRows } from './unavailable-every-week-phone-rows/unavailable-every-week-phone-rows';
 
 interface UnavailableEveryWeekPhoneListProps {
   venueId: string;
@@ -24,13 +25,15 @@ export function UnavailableEveryWeekPhoneList({ venueId, staffMember }: Unavaila
   const { t } = useTranslation();
   const add = useAddUnavailableEveryWeekPage({ venueId, staffMemberId: staffMember.id });
 
+  const openerRef = useRef<HTMLButtonElement>(null);
+
   return (
     <>
       <DialogBody>
         <p className="text-sm text-muted-foreground">
           {t('unavailableEveryWeek.explainer', { name: staffMember.name })}
         </p>
-        <UnavailableEveryWeekList venueId={venueId} staffMember={staffMember} />
+        <UnavailableEveryWeekPhoneRows venueId={venueId} staffMember={staffMember} openerRef={openerRef} />
         <UnavailableClashList
           venueId={venueId}
           staffMemberName={staffMember.name}
@@ -40,7 +43,7 @@ export function UnavailableEveryWeekPhoneList({ venueId, staffMember }: Unavaila
       <DialogFooter>
         <Dialog open={add.isOpen} onOpenChange={add.changeOpen}>
           <DialogTrigger asChild>
-            <Button>{t('unavailableEveryWeek.add')}</Button>
+            <Button ref={openerRef}>{t('unavailableEveryWeek.add')}</Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>

@@ -39,7 +39,11 @@ export function useAddUnavailableEveryWeek(
   });
 }
 
-export function useRemoveUnavailableEveryWeek(venueId: string, entry: UnavailableEveryWeek) {
+export function useRemoveUnavailableEveryWeek(
+  venueId: string,
+  entry: UnavailableEveryWeek,
+  { onSuccess }: { onSuccess?: () => void } = {},
+) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
@@ -51,6 +55,7 @@ export function useRemoveUnavailableEveryWeek(venueId: string, entry: Unavailabl
     onSuccess: () => {
       removeFromUnavailableEveryWeek(queryClient, { venueId, entryId: entry.id });
       forgetRotas(queryClient, venueId);
+      onSuccess?.();
     },
     onError: (error) => toastApiError(t, error),
   });

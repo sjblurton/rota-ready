@@ -1,6 +1,6 @@
 import type { StaffMember } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
-import { UnavailableEveryWeekList } from '@/features/unavailable-every-week/components/unavailable-every-week-list/unavailable-every-week-list';
+import { UnavailableEveryWeekList } from './unavailable-every-week-list/unavailable-every-week-list';
 import { AddUnavailableEveryWeekForm } from './add-unavailable-every-week-form/add-unavailable-every-week-form';
 
 interface UnavailableEveryWeekEditorProps {
