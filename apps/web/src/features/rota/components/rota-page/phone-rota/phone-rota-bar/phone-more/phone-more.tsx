@@ -8,7 +8,7 @@ import { DialogHeader } from '@/components/dialog-header/dialog-header';
 import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Dialog } from '@/components/dialog/dialog';
 import { AddRowForm } from '@/features/rota/components/rota-page/add-row-form/add-row-form';
-import { BigButton } from '@/features/rota/components/rota-page/big-button/big-button';
+import { BigButton } from '@/features/rota/components/rota-page/phone-rota/big-button/big-button';
 import { RotaActionButton } from '@/features/rota/components/rota-page/rota-action-button/rota-action-button';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { DialogTrigger } from '@/shadcn/components/ui/dialog';

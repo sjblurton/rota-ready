@@ -86,6 +86,19 @@ test.describe.serial('The day sheet', () => {
     await waitForAnimations(sheet());
   }
 
+  async function resizeToComputer() {
+    await page.evaluate(() => {
+      matchMedia('(min-width: 1024px)').addEventListener(
+        'change',
+        () => (document.documentElement.dataset.breakpointCrossed = ''),
+        { once: true },
+      );
+    });
+    await page.setViewportSize(computer);
+    await expect(page.locator('html')).toHaveAttribute('data-breakpoint-crossed', '');
+    await page.clock.runFor(1000);
+  }
+
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone });
@@ -624,5 +637,27 @@ test.describe.serial('The day sheet', () => {
     await page.keyboard.press('Escape');
     await expect(add).toBeHidden();
     await expect(fridaySheet.getByRole('button', { name: /^Add Shift for Dan Price/ })).toBeFocused();
+  });
+
+  test('stays open while the window crosses 1024 px, and the computer Rota takes over once it closes', async () => {
+    const bar = page.locator('[data-slot="phone-rota-bar"]');
+    await page.setViewportSize(phone);
+    await page.clock.install();
+    await openTuesday();
+    await resizeToComputer();
+    await expect(sheet()).toBeVisible();
+    await expect(bar).toHaveCount(1);
+    await sheet().getByRole('button', { name: 'Back' }).click();
+    await expect(sheet()).toBeHidden();
+    await page.clock.runFor(1000);
+    await expect(bar).toHaveCount(0);
+    await grid()
+      .getByRole('columnheader')
+      .nth(TUESDAY + 1)
+      .getByRole('button')
+      .click();
+    await expect(sheet()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sheet()).toBeHidden();
   });
 });

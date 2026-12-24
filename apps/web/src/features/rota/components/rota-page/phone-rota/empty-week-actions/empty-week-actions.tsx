@@ -1,7 +1,7 @@
 import { LoaderCircleIcon } from 'lucide-react';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BigButton } from '@/features/rota/components/rota-page/big-button/big-button';
+import { BigButton } from '@/features/rota/components/rota-page/phone-rota/big-button/big-button';
 import { useCopyLastWeek } from '@/features/rota/components/rota-page/copy-last-week-mutation/copy-last-week-mutation';
 import { PublishBlockNote } from '@/features/rota/components/rota-page/publish-block-note/publish-block-note';
 import { useCanDraftWithAi } from '@/features/rota/components/rota-page/use-can-draft-with-ai/use-can-draft-with-ai';
