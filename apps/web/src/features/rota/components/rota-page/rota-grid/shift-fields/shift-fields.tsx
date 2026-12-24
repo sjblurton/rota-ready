@@ -13,7 +13,7 @@ import { NewShiftRoleDialog } from './new-shift-role-dialog/new-shift-role-dialo
 import { NoRoleHereDescription } from './no-role-here-description/no-role-here-description';
 import { ShiftEndField } from './shift-end-field/shift-end-field';
 import { FormUnavailableNotice } from './form-unavailable-notice/form-unavailable-notice';
-import { ShiftNotices } from './shift-notices/shift-notices';
+import { ShiftNotices } from '@/features/rota/components/rota-page/rota-grid/shift-notices/shift-notices';
 import { ShiftStartField } from './shift-start-field/shift-start-field';
 import { TakenTimesNote } from './taken-times-note/taken-times-note';
 import { NEW_ROLE, useShiftFields } from './use-shift-fields';
@@ -23,6 +23,7 @@ interface ShiftFieldsProps {
   closeOfShiftDepartment: CloseOfShiftDepartment;
   currentRole?: StaffMemberRole;
   showUnavailableDay: boolean;
+  noticesShownAbove?: boolean;
   ignoredShiftId?: string;
 }
 
@@ -31,6 +32,7 @@ export function ShiftFields({
   closeOfShiftDepartment,
   currentRole,
   showUnavailableDay,
+  noticesShownAbove,
   ignoredShiftId,
 }: ShiftFieldsProps) {
   const { t } = useTranslation();
@@ -127,7 +129,7 @@ export function ShiftFields({
         />
         <FieldError id={`${id}-notes-error`} errors={[errors.notes]} />
       </Field>
-      <ShiftNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
+      {!noticesShownAbove && <ShiftNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />}
     </div>
   );
 }
