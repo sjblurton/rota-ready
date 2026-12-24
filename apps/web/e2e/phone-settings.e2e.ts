@@ -574,7 +574,7 @@ test.describe.serial('Settings on a phone', () => {
   test('opens the other parts full screen and Back returns to the menu', async ({ browserName }, testInfo) => {
     for (const [name, content] of [
       ['Managers', 'Managers'],
-      ['Opening Hours', 'A usual week'],
+      ['Opening Hours', 'Close-down Time'],
       ['Special Days and Bank Holidays', 'Part of the UK'],
     ] as const) {
       await line(name).click();
@@ -650,7 +650,9 @@ test.describe.serial('Settings on a phone', () => {
       test('the dialogs opened from Opening Hours and Special Days fill the screen', async () => {
         const opened = page.getByRole('dialog');
         await line('Opening Hours').click();
-        await dialog('Opening Hours').getByRole('button', { name: "Edit Monday's Opening Hours" }).first().click();
+        await dialog('Opening Hours')
+          .getByRole('button', { name: /^Monday/ })
+          .click();
         await expect.poll(() => opened.boundingBox()).toMatchObject(everything(screen));
         await pressBack();
         await expect(dialog('Opening Hours')).toBeVisible();
@@ -671,9 +673,9 @@ test.describe.serial('Settings on a phone', () => {
 
       test('Opening Hours scrolls by touch to its last day', async () => {
         await line('Opening Hours').click();
-        const lastDay = dialog('Opening Hours').getByRole('heading', { name: 'Sunday' });
-        await scrollByTouchUntilInView(lastDay, screen.height);
-        await expect(lastDay).toBeInViewport();
+        const lastLine = dialog('Opening Hours').getByRole('button', { name: /^Close-down Time/ });
+        await scrollByTouchUntilInView(lastLine, screen.height);
+        await expect(lastLine).toBeInViewport();
         await pressBack();
       });
 

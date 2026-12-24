@@ -199,12 +199,13 @@ test.describe.serial('Saving with no signal, on a phone', () => {
 
   test('says a setting and a Staff Member were not saved, and keeps what was typed', async () => {
     await openSettingsPart('Opening Hours');
-    const closeDown = page.getByLabel('Close-down Time');
+    await page.getByRole('button', { name: /^Close-down Time/ }).click();
+    const closeDown = page.getByRole('dialog', { name: 'Close-down Time' }).getByLabel('Minutes after closing');
     await expect(closeDown).toBeVisible();
     await closeDown.fill('45');
     await goOffline();
 
-    await page.getByRole('button', { name: 'Save Close-down Time' }).click();
+    await page.getByRole('dialog', { name: 'Close-down Time' }).getByRole('button', { name: 'Save' }).click();
 
     await expect(notSavedToast()).toBeVisible();
     await expect(closeDown).toHaveValue('45');
@@ -316,8 +317,8 @@ test.describe.serial('Saving with no signal, on a phone', () => {
       .getByRole('list', { name: 'Settings' })
       .getByRole('button', { name: /^Opening Hours/ })
       .click();
-    await page.getByRole('tablist', { name: 'Departments' }).getByRole('tab', { name: 'Bar', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'A usual week' })).toBeVisible();
+    await page.getByRole('dialog', { name: 'Opening Hours' }).getByLabel('Department').selectOption({ label: 'Bar' });
+    await expect(page.getByRole('button', { name: /^Monday/ })).toBeVisible();
     await expect(page.getByText(/Something went wrong|Can't reach/)).toHaveCount(0);
   });
 
@@ -340,10 +341,10 @@ test.describe.serial('Saving with no signal, on a phone', () => {
       .getByRole('list', { name: 'Settings' })
       .getByRole('button', { name: /^Opening Hours/ })
       .click();
-    const tabs = page.getByRole('tablist', { name: 'Departments' });
-    await tabs.getByRole('tab', { name: 'Terrace', exact: true }).click();
-    await expect(tabs.getByRole('tab', { name: 'Terrace', exact: true })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('button', { name: "Edit Monday's Opening Hours" })).toBeVisible();
+    const department = page.getByRole('dialog', { name: 'Opening Hours' }).getByLabel('Department');
+    await department.selectOption({ label: 'Terrace' });
+    await expect(department.locator('option:checked')).toHaveText('Terrace');
+    await expect(page.getByRole('button', { name: /^Monday/ })).toBeVisible();
   });
 
   test('asks for the Rota when Publish opens with no signal, and fails rather than waiting', async () => {
@@ -405,8 +406,8 @@ test.describe.serial('Saving with no signal, on a phone', () => {
 
   test('shows the error, and still closes, when only the Shift Needs reload fails after Opening Hours saved', async () => {
     await openSettingsPart('Opening Hours');
-    await page.getByRole('button', { name: "Edit Monday's Opening Hours" }).click();
-    const dialog = page.getByRole('dialog', { name: "Monday's Opening Hours" });
+    await page.getByRole('button', { name: /^Monday/ }).click();
+    const dialog = page.getByRole('dialog', { name: /^Monday, / });
     await page.route(
       (url) => url.pathname.endsWith('/shift-needs'),
       (route) => route.fulfill({ status: 500, json: { code: 'internal_error' } }),

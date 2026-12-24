@@ -38,6 +38,10 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     return bar().getByRole('button', { name: 'More' });
   }
 
+  function inMore(name: string) {
+    return page.getByRole('dialog', { name: 'More' }).getByRole('button', { name });
+  }
+
   function draftDialog() {
     return page.getByRole('dialog', { name: 'Draft with AI' });
   }
@@ -119,7 +123,7 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
 
   test('offers Draft with AI in More and shows how the draft ended', async () => {
     await moreButton().click();
-    await page.getByRole('menuitem', { name: 'Draft with AI' }).click();
+    await inMore('Draft with AI').click();
     await expect(draftDialog().locator('p', { hasText: 'Finished: 3 Shifts added' })).toBeVisible();
     await draftDialog().getByRole('button', { name: 'Close' }).click();
     await expect(moreButton()).toBeFocused();
@@ -130,8 +134,8 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();
     await moreButton().click();
-    await expect(page.getByRole('menuitem', { name: 'Add a row' })).toBeVisible();
-    await expect(page.getByRole('menuitem', { name: 'Draft with AI' })).toHaveCount(0);
+    await expect(inMore('Add someone to the Rota')).toBeVisible();
+    await expect(inMore('Draft with AI')).toHaveCount(0);
     await page.keyboard.press('Escape');
   });
 
@@ -164,15 +168,15 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     expect((content?.y ?? 0) + (content?.height ?? 0)).toBeLessThanOrEqual((barBox?.y ?? 0) + 1);
   });
 
-  test('tells the Owner to use More, then Add a row, when nobody is on the Rota', async () => {
+  test('tells the Owner to use More, then Add someone to the Rota, when nobody is on the Rota', async () => {
     await openWeek(otherWeek);
     await page.getByRole('button', { name: /^Sam Jones/ }).click();
     await page.getByRole('button', { name: 'Remove Sam Jones from the Rota' }).click();
-    await expect(page.getByText('Nobody is on this Rota yet. Select More, then Add a row')).toBeVisible();
+    await expect(page.getByText('Nobody is on this Rota yet. Select More, then Add someone to the Rota')).toBeVisible();
     await expect(page.getByText(/Add a row below/)).toHaveCount(0);
   });
 
-  test('keeps another dialog open when a slow Add a row finishes after its own dialog was closed', async () => {
+  test('keeps another dialog open when a slow Add to the Rota finishes after its own dialog was closed', async () => {
     await openWeek(thirdWeek);
     await expect(page.getByText(/Nobody is on this Rota yet/)).toBeVisible();
     const { promise: rowHeld, resolve: releaseRow }: PromiseWithResolvers<void> = Promise.withResolvers();
@@ -185,14 +189,14 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
       await route.continue();
     });
     await moreButton().click();
-    await page.getByRole('menuitem', { name: 'Add a row' }).click();
-    const rowDialog = page.getByRole('dialog', { name: 'Add a row' });
-    await rowDialog.getByLabel('Add a row').selectOption({ label: 'Sam Jones' });
-    await rowDialog.getByRole('button', { name: 'Add row' }).click();
+    await inMore('Add someone to the Rota').click();
+    const rowDialog = page.getByRole('dialog', { name: 'Add someone to the Rota' });
+    await rowDialog.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
+    await rowDialog.getByRole('button', { name: 'Add to the Rota' }).click();
     await rowDialog.getByRole('button', { name: 'Close' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await moreButton().click();
-    await page.getByRole('menuitem', { name: 'Add a row' }).click();
+    await inMore('Add someone to the Rota').click();
     await expect(rowDialog).toBeVisible();
     releaseRow();
     await expect(page.getByRole('table', { name: 'Rota', includeHidden: true })).toContainText('Sam Jones');
@@ -220,7 +224,7 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     await page.setViewportSize(phone360);
     await expect(bar()).toBeVisible();
     await moreButton().click();
-    await page.getByRole('menuitem', { name: 'Draft with AI' }).click();
+    await inMore('Draft with AI').click();
     await expect(draftDialog().locator('p', { hasText: 'Finished: 3 Shifts added' })).toBeVisible();
     await draftDialog().getByRole('button', { name: 'Close' }).click();
   });

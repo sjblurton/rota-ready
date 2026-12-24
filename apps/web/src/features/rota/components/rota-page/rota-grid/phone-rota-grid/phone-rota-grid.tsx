@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { tintOf } from '@/features/rota/components/rota-days/rota-days';
 import { PhoneGridTable, type PhoneGridRow } from '@/features/rota/components/phone-grid-table/phone-grid-table';
@@ -16,9 +17,10 @@ import { PhoneStaffBadges } from './phone-staff-badges/phone-staff-badges';
 interface PhoneRotaGridProps {
   rotaRef: RotaRef;
   today: string;
+  notice?: ReactNode;
 }
 
-export function PhoneRotaGrid({ rotaRef, today }: PhoneRotaGridProps) {
+export function PhoneRotaGrid({ rotaRef, today, notice }: PhoneRotaGridProps) {
   const { another, addAnotherAfter, closeAnother } = useAddAnotherShift(rotaRef);
   const data = useRotaGridData({ rotaRef, today });
   const { days, rows, removedFromRota, weekEnded, shifts } = data;
@@ -69,6 +71,7 @@ export function PhoneRotaGrid({ rotaRef, today }: PhoneRotaGridProps) {
       <PhoneGridTable
         days={days}
         rows={gridRows}
+        notice={notice}
         renderDayHead={(day) => (
           <DaySheetTrigger date={day.date}>
             <DayHeadButton>

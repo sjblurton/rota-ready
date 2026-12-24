@@ -6,7 +6,7 @@ import {
   type NewDepartment,
   type RenameDepartment,
 } from '@rota-ready/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UseFormSetError } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -37,6 +37,8 @@ function useShowDepartmentError(form: DepartmentNameForm) {
     }
   };
 }
+
+type CloseDownOptions = { onSuccess?: () => void };
 
 type DepartmentNameOptions = { form: DepartmentNameForm; onSuccess: () => void };
 
@@ -77,15 +79,25 @@ export function useRenameDepartment(
   });
 }
 
-export function useSetCloseDownTime({ venueId, departmentId }: DepartmentRef) {
+function closeDownTimeMutationKey({ departmentId }: DepartmentRef) {
+  return ['close-down-time-change', departmentId];
+}
+
+export function useIsSavingCloseDownTime(department: DepartmentRef) {
+  return useIsMutating({ mutationKey: closeDownTimeMutationKey(department) }) > 0;
+}
+
+export function useSetCloseDownTime({ venueId, departmentId }: DepartmentRef, { onSuccess }: CloseDownOptions = {}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: closeDownTimeMutationKey({ venueId, departmentId }),
     mutationFn: (request: CloseDownTimeRequest) =>
       apiPatch(departmentPath({ venueId, departmentId }), request, departmentSchema),
     onSuccess: (updated) => {
       replaceDepartment(queryClient, venueId, updated);
       forgetRotas(queryClient, venueId);
+      onSuccess?.();
     },
     onError: (error) => toastApiError(t, error),
   });

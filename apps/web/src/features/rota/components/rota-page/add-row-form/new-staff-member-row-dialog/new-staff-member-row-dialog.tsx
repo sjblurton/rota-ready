@@ -1,4 +1,3 @@
-import { planAllows } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +11,7 @@ import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { useAddRow } from '@/features/rota/components/rota-page/add-row-mutation/add-row-mutation';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { AddStaffMemberForm } from '@/features/staff-members/components/add-staff-member-form/add-staff-member-form';
+import { isAtStaffMemberLimit } from '@/features/staff-members/utils/is-at-staff-member-limit/is-at-staff-member-limit';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 
 interface NewStaffMemberRowDialogProps {
@@ -31,7 +31,7 @@ export function NewStaffMemberRowDialog({ rotaRef, onAdded }: NewStaffMemberRowD
       onAdded?.();
     },
   });
-  const isAtLimit = staffMembers.length >= planAllows[venue.plan].staffMemberLimit;
+  const isAtLimit = isAtStaffMemberLimit(staffMembers, venue.plan);
 
   return (
     <div className="flex flex-col gap-1">

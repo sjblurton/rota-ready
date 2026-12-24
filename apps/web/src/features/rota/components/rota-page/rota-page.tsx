@@ -17,7 +17,8 @@ import { PublishRotaDialog } from './publish-rota-dialog/publish-rota-dialog';
 import { SendUpdatesDialog } from './send-updates-dialog/send-updates-dialog';
 import { SwipeWeeks } from '@/features/rota/components/swipe-weeks/swipe-weeks';
 import { RotaDraft } from './rota-draft/rota-draft';
-import { PhoneDraftButton } from './phone-draft-button/phone-draft-button';
+import { canCopyLastWeek } from './can-copy-last-week/can-copy-last-week';
+import { EmptyWeekActions } from './empty-week-actions/empty-week-actions';
 import { PhoneRotaBar } from './phone-rota-bar/phone-rota-bar';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { WeekLink } from '@/features/rota/components/week-link/week-link';
@@ -40,8 +41,11 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
   const { data: staffMembers } = useSuspenseQuery(staffMembersQuery(venueId));
   const isPhone = usePhoneLayout();
   const focusTargets = useElementReferences();
-  const isWeekEmpty = rota.shifts.length === 0;
   const hasWeekStarted = weekStart <= thisWeekStart;
+  const hasBigEmptyWeekButtons = isPhone && canCopyLastWeek(rota);
+  const emptyWeekActions = hasBigEmptyWeekButtons && (
+    <EmptyWeekActions rotaRef={rotaRef} weekStarted={hasWeekStarted} />
+  );
   const rotaKey = `${rotaRef.departmentId}-${weekStart}`;
 
   return (
@@ -75,11 +79,10 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
                 <RotaStatusBadge status={rota.status} />
                 {!isPhone && <PublishRotaDialog rotaRef={rotaRef} />}
                 {!isPhone && <SendUpdatesDialog rotaRef={rotaRef} />}
-                {(!isPhone || isWeekEmpty) && <CopyLastWeekButton rotaRef={rotaRef} />}
+                {!isPhone && <CopyLastWeekButton rotaRef={rotaRef} />}
                 {!isPhone && <DraftWithAi rotaRef={rotaRef} weekStarted={hasWeekStarted} />}
-                {isPhone && isWeekEmpty && <PhoneDraftButton rotaRef={rotaRef} weekStarted={hasWeekStarted} />}
               </div>
-              <PublishBlockNote rotaRef={rotaRef} />
+              {!hasBigEmptyWeekButtons && <PublishBlockNote rotaRef={rotaRef} />}
               <Card className="overflow-visible lg:overflow-hidden">
                 <CardContent className="flex flex-col gap-4">
                   <BankHolidaysThisWeekAlert rotaRef={rotaRef} today={today} />
@@ -89,7 +92,8 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
                   )}
                   {hasGridRows(rota) && <RotaDayKey shouldShowUnavailable />}
                   {hasGridRows(rota) && <WarningsSummary rotaRef={rotaRef} />}
-                  {hasGridRows(rota) && <RotaGrid rotaRef={rotaRef} today={today} />}
+                  {hasGridRows(rota) && <RotaGrid rotaRef={rotaRef} today={today} phoneNotice={emptyWeekActions} />}
+                  {!hasGridRows(rota) && emptyWeekActions}
                   {!isPhone && <AddRowForm rotaRef={rotaRef} />}
                 </CardContent>
               </Card>

@@ -1,5 +1,5 @@
 import { copyLastWeekResultSchema } from '@rota-ready/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
@@ -12,10 +12,16 @@ import {
 import { apiPost } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
+function copyLastWeekMutationKey({ venueId, departmentId, weekStart }: RotaRef) {
+  return ['copy-last-week', venueId, departmentId, weekStart];
+}
+
 export function useCopyLastWeek(rotaRef: RotaRef) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  return useMutation({
+  const isPending = useIsMutating({ mutationKey: copyLastWeekMutationKey(rotaRef) }) > 0;
+  const { mutate } = useMutation({
+    mutationKey: copyLastWeekMutationKey(rotaRef),
     mutationFn: () => apiPost(copyLastWeekPath(rotaRef), undefined, copyLastWeekResultSchema),
     onSuccess: ({ rota, skippedShifts }) => {
       queryClient.setQueryData(rotaQuery(rotaRef).queryKey, rota);
@@ -31,4 +37,5 @@ export function useCopyLastWeek(rotaRef: RotaRef) {
       toastApiError(t, error);
     },
   });
+  return { mutate, isPending };
 }
