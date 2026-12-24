@@ -18,7 +18,7 @@ export function useRoleGroups(venueId: string, staffMember: StaffMember): RoleGr
   return departmentsWorkedBy(staffMember, departments, roles);
 }
 
-function usualRoleFirst(staffMember: StaffMember): StaffMemberRole[] {
+export function usualRoleFirst(staffMember: StaffMember): StaffMemberRole[] {
   return [staffMember.usualRole, ...staffMember.roles.filter((role) => role.id !== staffMember.usualRole.id)];
 }
 

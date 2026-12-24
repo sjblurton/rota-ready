@@ -33,6 +33,7 @@ const screens = [
   { width: 360, textSize: '100%' },
   { width: 390, textSize: '100%' },
   { width: 320, textSize: '130%' },
+  { width: 360, textSize: '130%' },
   { width: 390, textSize: '130%' },
 ] as const;
 
@@ -146,6 +147,35 @@ test.describe.serial('The phone Staff page with five Departments and long names'
     await expect(row).not.toContainText(`${departments[1]}:`);
     await screenshotStep(page, { browserName, testInfo, name: 'list-one-department' });
     await filter().selectOption({ label: 'All Departments' });
+  });
+
+  test('leaves the Departments off a person’s Roles line, with the usual Role first', async ({
+    browserName,
+  }, testInfo) => {
+    await list()
+      .getByRole('button', { name: new RegExp(longName) })
+      .click();
+    await expect(line(longName, 'Roles')).toContainText('Waiter (usual), ');
+    await expect(line(longName, 'Roles')).toHaveText(/^Roles(?!.*\(usual\).*\(usual\))/);
+    for (const role of ['Chef', longRole, 'Porter']) {
+      await expect(line(longName, 'Roles')).toContainText(role);
+    }
+    for (const department of departments) {
+      await expect(line(longName, 'Roles')).not.toContainText(`${department}:`);
+    }
+    await screenshotCloseUp(screenNamed(longName), { name: 'person-roles', browserName, testInfo });
+    await page.goBack();
+    await expect(screenNamed(longName)).toBeHidden();
+  });
+
+  test('words a person’s Hours and Unavailable lines as their row in the list does', async () => {
+    await list()
+      .getByRole('button', { name: new RegExp(longName) })
+      .click();
+    await expect(line(longName, 'Hours')).toContainText('No hours set');
+    await expect(line(longName, 'Unavailable')).toContainText(/5 Jan.*, Mondays/);
+    await page.goBack();
+    await expect(screenNamed(longName)).toBeHidden();
   });
 
   for (const screen of screens) {
