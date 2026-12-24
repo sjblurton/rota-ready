@@ -2,7 +2,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { DepartmentsPhoneList } from '@/features/departments/components/departments-phone-list/departments-phone-list';
 import { ManagersPhoneList } from '@/features/managers/components/managers-phone-list/managers-phone-list';
-import { UsualWeekCard } from '@/features/opening-hours/components/usual-week-card/usual-week-card';
+import { OpeningHoursPhonePage } from '@/features/opening-hours/components/opening-hours-phone-page/opening-hours-phone-page';
 import { SpecialDaysCard } from '@/features/special-days/components/special-days-card/special-days-card';
 import { RolesPhoneList } from '@/features/staff-members/components/roles-phone-list/roles-phone-list';
 import { ItemGroup } from '@/components/item-group/item-group';
@@ -10,11 +10,13 @@ import { venueQuery } from '@/features/venues/queries/venue-queries/venue-querie
 import { RenameVenueForm } from '../rename-venue-form/rename-venue-form';
 import { SettingsCardBody } from './settings-card-body/settings-card-body';
 import { SettingsMenuLine } from './settings-menu-line/settings-menu-line';
+import { useKeepShiftNeedsLoaded } from './use-keep-shift-needs-loaded/use-keep-shift-needs-loaded';
 import { useSettingsSummaries } from './use-settings-summaries/use-settings-summaries';
 
 export function SettingsMenu({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
   const summaries = useSettingsSummaries(venueId);
+  useKeepShiftNeedsLoaded(venueId);
   const { data: venue } = useSuspenseQuery(venueQuery(venueId));
 
   return (
@@ -33,11 +35,7 @@ export function SettingsMenu({ venueId }: { venueId: string }) {
           {() => <ManagersPhoneList venueId={venueId} />}
         </SettingsMenuLine>
         <SettingsMenuLine heading={t('settings.onPhone.openingHours')} summary={summaries.openingHours}>
-          {() => (
-            <SettingsCardBody>
-              <UsualWeekCard venueId={venueId} />
-            </SettingsCardBody>
-          )}
+          {() => <OpeningHoursPhonePage venueId={venueId} />}
         </SettingsMenuLine>
         <SettingsMenuLine heading={t('specialDays.cardTitle')} summary={summaries.specialDays}>
           {() => (

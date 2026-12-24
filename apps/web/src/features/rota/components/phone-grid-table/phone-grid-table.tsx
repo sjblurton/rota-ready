@@ -23,9 +23,10 @@ interface PhoneGridTableProps {
   days: RotaDay[];
   rows: PhoneGridRow[];
   renderDayHead?: RenderDayHead;
+  notice?: ReactNode;
 }
 
-export function PhoneGridTable({ days, rows, renderDayHead }: PhoneGridTableProps) {
+export function PhoneGridTable({ days, rows, renderDayHead, notice }: PhoneGridTableProps) {
   const { t } = useTranslation();
   return (
     <table aria-label={t('rota.title')} tabIndex={-1} className="h-px w-full table-fixed border-collapse text-sm">
@@ -36,6 +37,13 @@ export function PhoneGridTable({ days, rows, renderDayHead }: PhoneGridTableProp
           ))}
         </tr>
       </thead>
+      {notice && (
+        <tbody>
+          <tr>
+            <td colSpan={days.length}>{notice}</td>
+          </tr>
+        </tbody>
+      )}
       {rows.map(({ staffMember, opener, isRemoved, hours, badges, cell }) => (
         <tbody key={staffMember.id} className="border-b">
           <tr>

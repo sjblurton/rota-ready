@@ -79,25 +79,40 @@ for (const { label, isPhoneLayout, size } of screens) {
       await owner.api.dispose();
     });
 
+    const mondayDialogTitle = isPhoneLayout ? 'Monday' : "Monday's Opening Hours";
+
+    function openMonday() {
+      const opener = isPhoneLayout ? /^Monday/ : "Edit Monday's Opening Hours";
+      return page.getByRole('button', { name: opener }).click();
+    }
+
+    async function expectMondayUntil23() {
+      if (isPhoneLayout) {
+        await expect(page.getByRole('button', { name: /^Monday/ })).toContainText('12:00 to 23:00');
+        return;
+      }
+      await expect(page.getByRole('listitem', { name: 'Monday' })).toContainText('12:00–23:00');
+    }
+
     test('closes Edit Opening Hours on Back', async ({ browserName }, testInfo) => {
-      const title = "Monday's Opening Hours";
+      const title = mondayDialogTitle;
       await openPart('Opening Hours');
-      await page.getByRole('button', { name: "Edit Monday's Opening Hours" }).click();
+      await openMonday();
       await expectFullScreenOnSmallScreens(title);
       await screenshotCloseUp(dialog(title), { name: `edit-opening-hours-${size.width}`, browserName, testInfo });
       await closeOnBack(title);
     });
 
     test('saves Edit Opening Hours and closes it', async ({ browserName }, testInfo) => {
-      await page.getByRole('button', { name: "Edit Monday's Opening Hours" }).click();
-      const opened = dialog("Monday's Opening Hours");
+      await openMonday();
+      const opened = dialog(mondayDialogTitle);
       await opened.getByRole('button', { name: 'Add opening period' }).click();
       await pickTime(opened, 'Opens', '12:00');
       await pickTime(opened, 'Closes', '23:00');
       await screenshotCloseUp(opened, { name: `opening-period-${size.width}`, browserName, testInfo });
       await opened.getByRole('button', { name: 'Save' }).click();
       await expect(opened).toHaveCount(0);
-      await expect(page.getByRole('listitem', { name: 'Monday' })).toContainText('12:00–23:00');
+      await expectMondayUntil23();
       await returnToTheSettingsMenu();
     });
 

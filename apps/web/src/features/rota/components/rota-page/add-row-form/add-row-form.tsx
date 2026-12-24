@@ -3,6 +3,7 @@ import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldDescription, FieldLabel } from '@/shadcn/components/ui/field';
 import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { NewStaffMemberRowDialog } from './new-staff-member-row-dialog/new-staff-member-row-dialog';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { SHOW_EVERYONE, useAddRowForm } from './use-add-row-form';
@@ -14,6 +15,7 @@ interface AddRowFormProps {
 
 export function AddRowForm({ rotaRef, onAdded }: AddRowFormProps) {
   const { t } = useTranslation();
+  const isPhone = usePhoneLayout();
   const {
     form,
     errors,
@@ -36,7 +38,9 @@ export function AddRowForm({ rotaRef, onAdded }: AddRowFormProps) {
         <form noValidate className="flex flex-col gap-3" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
           <div className="flex flex-wrap items-end gap-2">
             <Field data-invalid={!!errors.staffMemberId} className="w-auto">
-              <FieldLabel htmlFor="add-row-staff-member">{t('rota.addRow.label')}</FieldLabel>
+              <FieldLabel htmlFor="add-row-staff-member">
+                {t(isPhone ? 'rota.staffMember' : 'rota.addRow.label')}
+              </FieldLabel>
               <NativeSelect
                 id="add-row-staff-member"
                 aria-invalid={!!errors.staffMemberId}
@@ -84,7 +88,7 @@ export function AddRowForm({ rotaRef, onAdded }: AddRowFormProps) {
               </Field>
             )}
             <Button type="submit" variant="outline" disabled={isPending}>
-              {t('rota.addRow.submit')}
+              {t(isPhone ? 'rota.phone.addToRota' : 'rota.addRow.submit')}
             </Button>
           </div>
           {chosenFromElsewhere && (

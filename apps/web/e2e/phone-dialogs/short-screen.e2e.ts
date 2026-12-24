@@ -71,7 +71,7 @@ for (const width of phoneWidths) {
                 }
               }
             });
-            const last = await dialog().locator('[data-slot="card"]').boundingBox();
+            const last = await dialog().getByRole('list', { name: 'Opening Hours' }).boundingBox();
             const box = await dialog().boundingBox();
             return (box?.y ?? 0) + (box?.height ?? 0) - ((last?.y ?? 0) + (last?.height ?? 0));
           })

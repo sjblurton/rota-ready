@@ -1,7 +1,23 @@
 import { expect, test, type Page } from '@playwright/test';
 import { plan } from '@rota-ready/shared';
-import { openJourneyPage, phoneOptions, screenshotCloseUp, screenshotStep } from './journey-page';
-import { addRole, addShiftNeed, createVenue, logIn, putVenueOnPlan, signUpOwner, type Owner } from './seed';
+import {
+  fastForwardOnceApiIsIdle,
+  openJourneyPage,
+  phoneOptions,
+  pickTime,
+  screenshotCloseUp,
+  screenshotStep,
+} from './journey-page';
+import {
+  addDepartment,
+  addRole,
+  addShiftNeed,
+  createVenue,
+  logIn,
+  putVenueOnPlan,
+  signUpOwner,
+  type Owner,
+} from './seed';
 
 const venueName = 'The Rose & Crown';
 
@@ -13,16 +29,8 @@ test.describe.serial('A Shift Need on a phone', () => {
     return page.getByRole('dialog', { name: title, exact: true });
   }
 
-  function footerButton(name: string) {
-    return page
-      .getByRole('dialog')
-      .last()
-      .locator('[data-slot="dialog-footer"]')
-      .getByRole('button', { name, exact: true });
-  }
-
-  async function bottomOf(name: string) {
-    const box = await footerButton(name).boundingBox();
+  async function bottomOfSave() {
+    const box = await dialog('Friday').getByRole('button', { name: 'Save' }).boundingBox();
     return Math.round((box?.y ?? 0) + (box?.height ?? 0));
   }
 
@@ -56,27 +64,81 @@ test.describe.serial('A Shift Need on a phone', () => {
     await owner.api.dispose();
   });
 
-  test('pins Remove, Cancel and Save in one row at the bottom of the screen', async ({ browserName }, testInfo) => {
-    await page.getByRole('button', { name: 'Edit Shift Need: Bar staff, 18:00–23:00, 2 people' }).click();
+  test("lists the day's Shift Needs on its page, above Save at the bottom of the screen", async ({
+    browserName,
+  }, testInfo) => {
+    await page.getByRole('button', { name: /^Friday/ }).click();
+    await expect(dialog('Friday').getByRole('button', { name: /Bar staff, 18:00–23:00, 2 people/ })).toBeVisible();
     const screenHeight = page.viewportSize()?.height ?? 0;
-    await expect.poll(() => bottomOf('Save')).toBeGreaterThan(screenHeight - 40);
-    expect(await bottomOf('Remove')).toBe(await bottomOf('Save'));
-    expect(await bottomOf('Cancel')).toBe(await bottomOf('Save'));
-    await screenshotCloseUp(dialog("Friday's Shift Need"), { name: 'edit-shift-need', browserName, testInfo });
+    await expect.poll(bottomOfSave).toBeGreaterThan(screenHeight - 40);
+    await screenshotCloseUp(dialog('Friday'), { name: 'day-with-shift-need', browserName, testInfo });
   });
 
   test('closes on Back and stays on Opening Hours', async () => {
     const url = page.url();
     await page.goBack();
-    await expect(dialog("Friday's Shift Need")).toHaveCount(0);
+    await expect(dialog('Friday')).toHaveCount(0);
     await expect(dialog('Opening Hours')).toBeVisible();
     await expect(page).toHaveURL(url);
   });
 
-  test('puts the fields of a new Shift Need above Cancel and Save', async ({ browserName }, testInfo) => {
-    await page.getByRole('button', { name: 'Add a Shift Need on Friday' }).click();
-    await expect(dialog('Add a Shift Need on Friday').getByLabel('How many people')).toBeVisible();
-    expect(await bottomOf('Cancel')).toBe(await bottomOf('Save'));
-    await screenshotCloseUp(dialog('Add a Shift Need on Friday'), { name: 'add-shift-need', browserName, testInfo });
+  test('saves a Shift Need added on the day page', async ({ browserName }, testInfo) => {
+    await page.getByRole('button', { name: /^Friday/ }).click();
+    await dialog('Friday').getByRole('button', { name: 'Add Shift Need' }).click();
+    await expect(dialog('Friday').getByLabel('How many people')).toBeVisible();
+    await screenshotCloseUp(dialog('Friday'), { name: 'add-shift-need', browserName, testInfo });
+    await pickTime(dialog('Friday'), 'Start', '11:00');
+    await pickTime(dialog('Friday'), 'End', '15:00');
+    await dialog('Friday').getByRole('button', { name: 'Save' }).click();
+    await expect(dialog('Friday')).toBeHidden();
+    await page.getByRole('button', { name: /^Friday/ }).click();
+    await expect(dialog('Friday').getByRole('button', { name: /Bar staff, 11:00–15:00, 1 person/ })).toBeVisible();
+  });
+});
+
+test.describe('A day page opened long after Settings loaded', () => {
+  test('opens from what the menu kept, for either Department', async ({ browser, baseURL, browserName }, testInfo) => {
+    const owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    const role = await addRole(owner, { venueId: venue.id, name: 'Bar staff' });
+    await putVenueOnPlan(venue.id, plan.preview);
+    await addShiftNeed(owner, venue.id, {
+      roleId: role.id,
+      weekday: 5,
+      startTime: '18:00',
+      endTime: '23:00',
+      headcount: 2,
+    });
+    await addDepartment(owner, venue.id, { name: 'Kitchen', currentDepartmentName: 'Bar' });
+    const page = await openJourneyPage(browser, phoneOptions(browser));
+    await logIn(page, owner, venueName);
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    const openingHoursLine = page
+      .getByRole('list', { name: 'Settings' })
+      .getByRole('button', { name: /^Opening Hours/ });
+    await expect(openingHoursLine).toContainText('Bar has no Opening Hours');
+    await page.route(
+      (url) => /\/(departments|roles|opening-hours|shift-needs)$/.test(url.pathname),
+      (route) => route.fulfill({ status: 500, json: { code: 'internal_error' } }),
+    );
+    await fastForwardOnceApiIsIdle(page, 6 * 60_000);
+
+    await openingHoursLine.click();
+    const hours = page.getByRole('dialog', { name: 'Opening Hours', exact: true });
+    await hours.getByRole('button', { name: /^Friday/ }).click();
+    const barFriday = page.getByRole('dialog', { name: 'Friday, Bar', exact: true });
+    await expect(barFriday.getByRole('button', { name: /Bar staff, 18:00–23:00, 2 people/ })).toBeVisible();
+    await screenshotStep(page, { browserName, testInfo, name: 'bar' });
+    await page.goBack();
+    await expect(barFriday).toHaveCount(0);
+
+    await hours.getByLabel('Department').selectOption({ label: 'Kitchen' });
+    await hours.getByRole('button', { name: /^Friday/ }).click();
+    const kitchenFriday = page.getByRole('dialog', { name: 'Friday, Kitchen', exact: true });
+    await expect(kitchenFriday).toContainText('This Department has no Roles yet');
+    await screenshotStep(page, { browserName, testInfo, name: 'kitchen' });
+
+    await page.close();
+    await owner.api.dispose();
   });
 });

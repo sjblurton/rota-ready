@@ -1,5 +1,5 @@
 import { openingHoursSchema, type UsualDayRequest } from '@rota-ready/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   openingHoursPath,
@@ -13,6 +13,14 @@ import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 
 type UseSetOpeningHoursArguments = { withShiftNeeds: boolean; onSuccess: () => void };
 
+function openingHoursMutationKey({ departmentId }: DepartmentRef) {
+  return ['opening-hours-change', departmentId];
+}
+
+export function useIsSavingOpeningHours(department: DepartmentRef) {
+  return useIsMutating({ mutationKey: openingHoursMutationKey(department) }) > 0;
+}
+
 export function useSetOpeningHours(
   department: DepartmentRef,
   { withShiftNeeds, onSuccess }: UseSetOpeningHoursArguments,
@@ -20,6 +28,7 @@ export function useSetOpeningHours(
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: openingHoursMutationKey(department),
     mutationFn: (request: UsualDayRequest) => apiPut(openingHoursPath(department), request, openingHoursSchema),
     onSuccess: async (openingHours) => {
       queryClient.setQueryData(openingHoursQuery(department).queryKey, openingHours);

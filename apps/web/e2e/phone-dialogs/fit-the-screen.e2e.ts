@@ -79,7 +79,7 @@ for (const width of phoneWidths) {
     test('the new Staff Member dialog on the Rota keeps its button pinned at the bottom', async () => {
       await phone.page.goto(phone.rotaUrl);
       await phone.page.getByRole('button', { name: 'More' }).click();
-      await phone.page.getByRole('menuitem', { name: 'Add a row' }).click();
+      await phone.page.getByRole('button', { name: 'Add someone to the Rota' }).click();
       await phone.page.getByRole('button', { name: 'Add a new Staff Member' }).click();
       await expect(dialog()).toBeVisible();
       await expectFillsTheScreen();
@@ -97,14 +97,12 @@ for (const width of phoneWidths) {
       await phone.page.getByRole('tab', { name: 'Settings' }).click();
       await phone.page
         .getByRole('list', { name: 'Settings' })
-        .getByRole('button', { name: /^Opening Hours/ })
+        .getByRole('button', { name: /^Departments/ })
         .click();
-      await phone.page.getByRole('tab', { name: 'Kitchen' }).click();
-      await phone.page.getByRole('button', { name: 'Add a Shift Need on Friday' }).click();
-      await expect(dialog()).toContainText('This Department has no Roles yet');
+      await expect(dialog()).toContainText('Kitchen');
       await expect
         .poll(async () => {
-          const box = await dialog().getByRole('button', { name: 'Cancel' }).boundingBox();
+          const box = await footer().getByRole('button', { name: 'Add a Department' }).boundingBox();
           return (box?.y ?? 0) + (box?.height ?? 0);
         })
         .toBeGreaterThan(phoneHeight - 60);
