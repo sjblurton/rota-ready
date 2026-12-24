@@ -111,7 +111,8 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
   }
 
   async function openFromSettings(bankHoliday: StubBankHoliday) {
-    await page.goto(`/venues/${venueId}`);
+    await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
+    await page.getByRole('tab', { name: 'Settings' }).click();
     await page.getByRole('button', { name: /^Special Days and Bank Holidays/ }).click();
     await makeItASpecialDay(bankHoliday).click();
     await expect(specialDayDialog()).toBeVisible();
@@ -119,6 +120,14 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
 
   async function closeOnBack() {
     const url = page.url();
+    await expect
+      .poll(() =>
+        page
+          .locator('[role$="dialog"]')
+          .evaluateAll((dialogs) => dialogs.map((shown) => getComputedStyle(shown).pointerEvents).join(' ')),
+      )
+      .toMatch(/^(none )*auto$/);
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await page.goBack();
     await expect(specialDayDialog()).toHaveCount(0);
     await expect(page).toHaveURL(url);
