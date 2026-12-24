@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { TruncatedText } from '@/components/truncated-text/truncated-text';
 
 interface PhoneRowHeadingProps {
+  columns: number;
   staffMember: { id: string; name: string };
   opener?: ((details: ReactNode) => ReactNode) | undefined;
   isRemoved: boolean;
@@ -9,7 +10,7 @@ interface PhoneRowHeadingProps {
   badges: ReactNode;
 }
 
-export function PhoneRowHeading({ staffMember, opener, isRemoved, hours, badges }: PhoneRowHeadingProps) {
+export function PhoneRowHeading({ columns, staffMember, opener, isRemoved, hours, badges }: PhoneRowHeadingProps) {
   const details = (
     <span className="flex w-full min-w-0 items-center justify-between gap-2.5">
       <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -28,7 +29,7 @@ export function PhoneRowHeading({ staffMember, opener, isRemoved, hours, badges 
     </span>
   );
   return (
-    <th scope="rowgroup" colSpan={7} className="p-0 text-left align-top font-normal whitespace-normal">
+    <th scope="rowgroup" colSpan={columns} className="px-1.5 py-0 text-left align-top font-normal whitespace-normal">
       {opener ? opener(details) : <span className="flex min-h-11 items-center px-2 py-1">{details}</span>}
     </th>
   );

@@ -1,6 +1,7 @@
 import { formatDate, localDateOf } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
@@ -13,6 +14,7 @@ type ShiftLineText = { kind: string; text: string };
 
 export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
   const { t } = useTranslation();
+  const isPhone = usePhoneLayout();
   const {
     maximumHoursWarnings,
     unavailableWarnings,
@@ -42,7 +44,7 @@ export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
       key: `maximum-hours-${warning.staffMemberId}`,
       targetId: rotaRowNameId(warning.staffMemberId),
       order: [rowOrder(warning.staffMemberId), 0],
-      text: t('rota.maximumHoursWarning.line', {
+      text: t(isPhone ? 'rota.maximumHoursWarning.linePhone' : 'rota.maximumHoursWarning.line', {
         name: nameOf(warning.staffMemberId),
         worked: duration(warning.workedMinutes),
         maximum: duration(warning.maximumMinutes),

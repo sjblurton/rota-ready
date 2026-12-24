@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { addDays, formatLocalDate, weekStartOf } from '@rota-ready/shared';
-import { OWNER_PASSWORD, signUpOwner, type Credentials } from './seed';
+import { OWNER_PASSWORD, signUpOwner, type Credentials, weekHeadingName } from './seed';
 
 const SEEDED_OWNER = { email: 'dev@seeded.com', password: 'seeded' };
 const SEEDED_VENUE = 'The Red Lion';
@@ -158,9 +158,7 @@ test.describe.serial('when the Owner of the busy Venue is signed in', () => {
   async function openWeek({ weekStart, department = 'Kitchen' }: OpenWeekArguments) {
     await page.goto(`/venues/${venueId}/rota/${weekStart}`);
     await page.getByRole('tablist', { name: 'Departments' }).getByRole('tab', { name: department }).click();
-    await expect(
-      page.getByRole('heading', { name: `Week of ${formatLocalDate(weekStart, { withYear: true })}` }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: weekHeadingName(weekStart) })).toBeVisible();
     await expect(rotaGrid()).toBeVisible();
   }
 

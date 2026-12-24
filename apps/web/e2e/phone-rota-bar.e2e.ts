@@ -1,4 +1,4 @@
-import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { addDays } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { openPageIn, screenshotStep, pickTime } from './journey-page';
 import {
@@ -13,6 +13,7 @@ import {
   signUpOwner,
   thisWeekShownTo,
   type Owner,
+  weekHeadingName,
 } from './seed';
 
 const venueName = 'The Bell';
@@ -59,9 +60,7 @@ test.describe.serial('The phone Rota bar', () => {
 
   async function openWeek(week: string) {
     await page.goto(`/venues/${venueId}/rota/${week}`);
-    await expect(
-      page.getByRole('heading', { name: `Week of ${formatLocalDate(week, { withYear: true })}` }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: weekHeadingName(week) })).toBeVisible();
   }
 
   async function deleteAsAnotherManager(week: string) {

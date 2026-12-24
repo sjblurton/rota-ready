@@ -10,6 +10,7 @@ import {
   signUpOwner,
   thisWeekShownTo,
   type Owner,
+  weekHeadingName,
 } from './seed';
 
 const venueName = 'The Plough';
@@ -41,7 +42,7 @@ test.describe.serial('The day sheet beside the Rota on a computer', () => {
   }
 
   function weekHeading() {
-    return page.getByRole('heading', { name: `Week of ${formatLocalDate(week, { withYear: true })}` });
+    return page.getByRole('heading', { name: weekHeadingName(week) });
   }
 
   function nextDayOf(offset: number) {

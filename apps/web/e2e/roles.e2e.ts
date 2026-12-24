@@ -11,6 +11,7 @@ import {
   signUpOwner,
   thisWeekShownTo,
   type Owner,
+  weekHeadingName,
 } from './seed';
 
 const venueName = 'The Rose & Crown';
@@ -24,7 +25,7 @@ test.describe.serial('Managing Roles on the Settings tab', () => {
   let plannedWeek: string;
 
   function weekHeading(weekStart: string) {
-    return page.getByRole('heading', { name: `Week of ${formatLocalDate(weekStart, { withYear: true })}` });
+    return page.getByRole('heading', { name: weekHeadingName(weekStart) });
   }
 
   async function openRota(weekStart: string) {

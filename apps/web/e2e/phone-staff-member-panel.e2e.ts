@@ -1,4 +1,4 @@
-import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { addDays } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { openPageIn, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
 import {
@@ -14,6 +14,7 @@ import {
   signUpOwner,
   thisWeekShownTo,
   type Owner,
+  weekHeadingName,
 } from './seed';
 
 const venueName = 'The Bell';
@@ -34,9 +35,7 @@ test.describe.serial('The phone Staff Member panel', () => {
     const signedIn = page.waitForResponse('**/api/me');
     await page.goto(`/venues/${venueId}/rota/${week}`);
     await signedIn;
-    await expect(
-      page.getByRole('heading', { name: `Week of ${formatLocalDate(week, { withYear: true })}` }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: weekHeadingName(week) })).toBeVisible();
   }
 
   function panelOf(name: string) {
@@ -435,5 +434,19 @@ test.describe.serial('Remove from this Week, for the only person on the Rota', (
     held.resolve(undefined);
     await expect(name).toHaveCount(0);
     expect(removals).toBe(1);
+  });
+
+  test('leaves focus on the Week heading on a computer too', async () => {
+    await page.unroute('**/api/**');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const week = addDays(await thisWeekShownTo(page, venueId), 14);
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await expect(page.getByRole('link', { name: 'Today' })).toBeVisible();
+    await page.getByRole('combobox', { name: 'Add a row' }).selectOption({ label: 'Ana Ash' });
+    await page.getByRole('button', { name: 'Add row' }).click();
+    await page.getByRole('button', { name: /^Ana Ash/ }).click();
+    await page.getByRole('dialog', { name: 'Ana Ash' }).getByRole('button', { name: 'Remove from this Week' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: weekHeadingName(week) })).toBeFocused();
   });
 });
