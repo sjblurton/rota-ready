@@ -164,6 +164,17 @@ describe('ci-wait', () => {
     });
   });
 
+  describe('when only the last look at the head is refused', () => {
+    beforeEach(() => {
+      answer('pull.2', 'rate limited');
+      result = wait();
+    });
+
+    it('names the limit rather than saying the head moved', () => {
+      expect(result.stdout).toMatch(/^GitHub's REST rate limit is used up.*\nChecks on PR #7/);
+    });
+  });
+
   describe('when no run ever starts', () => {
     beforeEach(() => {
       answerRuns();

@@ -23,6 +23,7 @@ for argument; do
   [ "$argument" = POST ] && { echo "gh: Content already exists in this project (HTTP 422)" >&2; exit 1; }
   previous=$argument
 done
+if [ "$name" = "$REFUSED_READ" ]; then echo "gh: API rate limit already exceeded for user ID 1." >&2; exit 1; fi
 [ "$name" = patch ] && exit
 jq -r "\${filter:-.}" "$ROOT/$name.json"
 `;
@@ -163,6 +164,41 @@ describe('board', () => {
 
     it('names no item above it', () => {
       expect([result.status, calls().includes('after=')]).toEqual([0, false]);
+    });
+  });
+
+  const notice = "GitHub's REST rate limit is used up; it resets at 00:08 UTC.\n";
+
+  describe.each([
+    ['set', ['set', '12', 'Status', 'In Review']],
+    ['move', ['move', '12']],
+  ])('when only the items read is refused during %s', (_, boardArguments) => {
+    beforeEach(() => {
+      result = board(boardArguments, { REFUSED_READ: 'items' });
+    });
+
+    it('shows that error and nothing about the ticket missing', () => {
+      expect([result.status, result.stderr]).toEqual([1, notice]);
+    });
+  });
+
+  describe('when only the fields read is refused for one ticket', () => {
+    beforeEach(() => {
+      result = board(['12'], { REFUSED_READ: 'fields' });
+    });
+
+    it('fails without printing the ticket', () => {
+      expect([result.status, result.stdout, result.stderr]).toEqual([1, '', notice]);
+    });
+  });
+
+  describe('when every read is refused for one ticket', () => {
+    beforeEach(() => {
+      result = board(['12'], { REFUSED: 'yes' });
+    });
+
+    it('names the limit once', () => {
+      expect([result.status, result.stderr]).toEqual([1, notice]);
     });
   });
 

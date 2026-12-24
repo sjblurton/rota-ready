@@ -31,8 +31,8 @@ number() {
 
 items() {
   local query=$1 fields ids
-  fields=$(api "$project/fields")
-  ids=$(jq -r '[.[] | select(.name == "Status" or .name == "Theme") | .id] | join(",")' <<<"$fields")
+  fields=$(api "$project/fields") || return 1
+  ids=$(jq -r '[.[] | select(.name == "Status" or .name == "Theme") | .id] | join(",")' <<<"$fields") || return 1
   api --paginate -X GET "$project/items" -f per_page=100 -f "fields=$ids" ${query:+-f "q=$query"} \
     --jq "${2:-.[]}"' |
       def field($name): first(.fields[] | select(.name == $name) | .value.name.raw // empty) // "-";
@@ -46,7 +46,7 @@ only() {
 
 item_of() {
   local found
-  found=$(api --paginate "$project/items?per_page=100&q=$1" --jq "$(only "$1") | \"\(.id) \(.node_id)\"")
+  found=$(api --paginate "$project/items?per_page=100&q=$1" --jq "$(only "$1") | \"\(.id) \(.node_id)\"") || return 1
   [ -n "$found" ] || {
     echo "#$1 is not on the board. Add it with: pnpm board add $1" >&2
     return 1

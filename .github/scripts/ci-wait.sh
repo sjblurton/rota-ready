@@ -140,7 +140,9 @@ while :; do
       status="Run finished on $sha; waiting for its checks to report."
     elif cut -f1 <<<"$checks" | grep -qx pending; then
       status="Checks still pending on $sha."
-    elif [ "$(head_sha)" != "$sha" ]; then
+    elif ! latest=$(head_sha); then
+      status=$(unread "the head commit of $target")
+    elif [ "$latest" != "$sha" ]; then
       status="The head moved while reading checks; waiting again."
     else
       print_pr_result "$checks"
