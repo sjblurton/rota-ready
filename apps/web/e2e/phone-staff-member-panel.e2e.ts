@@ -153,10 +153,10 @@ test.describe.serial('The phone Staff Member panel', () => {
     await expect(edit).toBeFocused();
   });
 
-  test('closes with Back to the Rota', async () => {
+  test('closes with the back arrow, with no button to the Rota at the bottom', async () => {
     await openWeek(publishedWeek);
     await openPanelOf('Ana Ash');
-    await panelOf('Ana Ash').getByRole('button', { name: 'Back to the Rota' }).click();
+    await panelOf('Ana Ash').getByRole('button', { name: 'Back' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
@@ -179,7 +179,7 @@ test.describe.serial('The phone Staff Member panel', () => {
     await openWeek(publishedWeek);
     await page.getByRole('table', { name: 'Rota' }).getByText('4h of 10h').click();
     await expect(panelOf('Ana Ash')).toBeVisible();
-    await panelOf('Ana Ash').getByRole('button', { name: 'Back to the Rota' }).click();
+    await panelOf('Ana Ash').getByRole('button', { name: 'Back' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
@@ -240,7 +240,7 @@ test.describe.serial('The phone Staff Member panel', () => {
       expect(long?.height ?? 0).toBeLessThanOrEqual((short?.height ?? 0) + 2);
       await openPanelOf('Bartholomew');
       await expect(page.getByRole('dialog', { name: longName })).toBeVisible();
-      await page.getByRole('dialog', { name: longName }).getByRole('button', { name: 'Back to the Rota' }).click();
+      await page.getByRole('dialog', { name: longName }).getByRole('button', { name: 'Back' }).click();
     });
   }
 

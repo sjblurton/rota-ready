@@ -1,6 +1,7 @@
 import type { StaffMember } from '@rota-ready/shared';
 import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { DialogCancel } from '@/components/dialog-cancel/dialog-cancel';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { FieldError } from '@/components/field-error/field-error';
@@ -43,9 +44,7 @@ export function AddShiftForm({ rotaRef, staffMember, day, onDone, showUnavailabl
         </DialogBody>
         <DialogFooter>
           <DialogClose asChild>
-            <Button type="button" variant="outline">
-              {t('rota.addShift.cancel')}
-            </Button>
+            <DialogCancel>{t('rota.addShift.cancel')}</DialogCancel>
           </DialogClose>
           <Button type="submit" disabled={isPending}>
             {t('rota.addShift.submit')}

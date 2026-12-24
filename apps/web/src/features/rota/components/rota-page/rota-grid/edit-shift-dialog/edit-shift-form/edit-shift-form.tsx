@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type ReactNode } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { DialogCancel } from '@/components/dialog-cancel/dialog-cancel';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { FieldError } from '@/components/field-error/field-error';
@@ -161,9 +162,7 @@ export function EditShiftForm({
             onDone={onDone}
           />
           <DialogClose asChild>
-            <Button type="button" variant="outline">
-              {t('rota.editShift.cancel')}
-            </Button>
+            <DialogCancel>{t('rota.editShift.cancel')}</DialogCancel>
           </DialogClose>
           <Button type="submit" disabled={isSaving}>
             {t('rota.editShift.submit')}

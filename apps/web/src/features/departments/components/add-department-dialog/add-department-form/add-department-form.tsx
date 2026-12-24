@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { DialogCancel } from '@/components/dialog-cancel/dialog-cancel';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { FieldError } from '@/components/field-error/field-error';
@@ -82,9 +83,7 @@ export function AddDepartmentForm({ venueId, departments, onDone }: AddDepartmen
         </FieldGroup>
       </DialogBody>
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>
-          {t('departments.add.cancel')}
-        </Button>
+        <DialogCancel onClick={onDone}>{t('departments.add.cancel')}</DialogCancel>
         <Button type="submit" disabled={add.isPending}>
           {t('departments.add.submit')}
         </Button>

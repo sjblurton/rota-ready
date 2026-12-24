@@ -43,6 +43,20 @@ async function expectOneRowAtTheBottom(dialog: Locator, { first, last }: { first
   expect(firstBox?.width).toBeLessThan(lastBox?.width ?? 0);
 }
 
+async function expectAloneAtTheBottom(dialog: Locator, name: string) {
+  const { width = 0, height = 0 } = dialog.page().viewportSize() ?? {};
+  await expect
+    .poll(async () => {
+      const box = await dialog.getByRole('button', { name, exact: true }).boundingBox();
+      return (box?.y ?? 0) + (box?.height ?? 0);
+    })
+    .toBeGreaterThan(height - 20);
+  const box = await dialog.getByRole('button', { name, exact: true }).boundingBox();
+  expect(box?.width).toBeGreaterThan(width * 0.8);
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Back' })).toHaveCount(1);
+}
+
 async function expectFillsTheScreen(dialog: Locator) {
   const viewport = dialog.page().viewportSize();
   await expect.poll(async () => (await dialog.boundingBox())?.width).toBe(viewport?.width);
@@ -171,7 +185,7 @@ test.describe.serial('The phone Staff page', () => {
     await person()
       .getByRole('button', { name: /^Roles/ })
       .click();
-    await expectOneRowAtTheBottom(form('Roles'), { first: 'Cancel', last: 'Save Roles' });
+    await expectAloneAtTheBottom(form('Roles'), 'Save Roles');
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
     await form('Roles').getByRole('checkbox', { name: 'Waiter' }).check();
     await screenshotCloseUp(form('Roles'), { name: 'roles-form', browserName, testInfo });
@@ -193,7 +207,7 @@ test.describe.serial('The phone Staff page', () => {
       .getByRole('button', { name: /^Hours/ })
       .click();
     await expect(form('Hours').getByLabel('Target Hours (optional)')).toHaveValue('20');
-    await form('Hours').getByRole('button', { name: 'Cancel' }).click();
+    await form('Hours').getByRole('button', { name: 'Back' }).click();
     await page.getByRole('dialog', { name: 'Bo Birchall' }).getByRole('button', { name: /^Note/ }).click();
     await form('Note').getByLabel(/^Note/).fill('Prefers early shifts');
     await form('Note').getByRole('button', { name: 'Save note' }).click();
@@ -228,7 +242,7 @@ test.describe.serial('The phone Staff page', () => {
       .click();
     await expect(form('On dates').getByRole('list', { name: /Unavailable dates/ })).toContainText('Holiday');
     await expect(form('On dates').getByRole('textbox')).toHaveCount(0);
-    await expectOneRowAtTheBottom(form('On dates'), { first: 'Back', last: 'Add dates' });
+    await expectAloneAtTheBottom(form('On dates'), 'Add dates');
     await screenshotCloseUp(form('On dates'), { name: 'on-dates-list', browserName, testInfo });
   });
 
@@ -243,7 +257,7 @@ test.describe.serial('The phone Staff page', () => {
     await expectFillsTheScreen(add);
     await pickDate(add.getByLabel('First date'), dayOff);
     await add.getByLabel('Note (optional)').fill('Wedding');
-    await expectOneRowAtTheBottom(add, { first: 'Cancel', last: 'Save' });
+    await expectAloneAtTheBottom(add, 'Save');
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
     await screenshotCloseUp(add, { name: 'add-dates', browserName, testInfo });
     await add.getByRole('button', { name: 'Save' }).click();
@@ -264,7 +278,7 @@ test.describe.serial('The phone Staff page', () => {
       .click();
     await form('On dates').getByRole('button', { name: 'Add dates' }).click();
     await form('Add dates').getByLabel('Note (optional)').fill('Dentist');
-    await form('Add dates').getByRole('button', { name: 'Cancel' }).click();
+    await form('Add dates').getByRole('button', { name: 'Back' }).click();
     const ask = page.getByRole('alertdialog', { name: 'Leave without saving?' });
     await ask.getByRole('button', { name: 'Cancel' }).click();
     await expect(form('Add dates').getByLabel('Note (optional)')).toHaveValue('Dentist');
@@ -281,14 +295,14 @@ test.describe.serial('The phone Staff page', () => {
       .getByRole('button', { name: /^Every week/ })
       .click();
     const everyWeek = form('Every week');
-    await expectOneRowAtTheBottom(everyWeek, { first: 'Back', last: 'Add every week' });
+    await expectAloneAtTheBottom(everyWeek, 'Add every week');
     await everyWeek.getByRole('button', { name: 'Add every week' }).click();
     const add = form('Add every week');
     await add.getByLabel('Days').selectOption('monday_to_friday');
     await add.getByLabel('Time', { exact: true }).selectOption('between');
     await pickTime(add, 'From', '09:00');
     await pickTime(add, 'Until', '13:30');
-    await expectOneRowAtTheBottom(add, { first: 'Cancel', last: 'Save' });
+    await expectAloneAtTheBottom(add, 'Save');
     await screenshotCloseUp(add, { name: 'every-week-times', browserName, testInfo });
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
     await add.getByRole('button', { name: 'Save' }).click();
@@ -318,7 +332,7 @@ test.describe.serial('The phone Staff page', () => {
     const bo = page.getByRole('dialog', { name: 'Bo Birchall' });
     await bo.getByRole('button', { name: /^Note/ }).click();
     await form('Note').getByLabel(/^Note/).fill('Changed my mind');
-    await form('Note').getByRole('button', { name: 'Cancel' }).click();
+    await form('Note').getByRole('button', { name: 'Back' }).click();
     const ask = page.getByRole('alertdialog', { name: 'Leave without saving?' });
     await expect(ask).toBeVisible();
     await screenshotStep(page, { browserName, testInfo });
@@ -333,7 +347,7 @@ test.describe.serial('The phone Staff page', () => {
     await expect(bo).not.toContainText('Changed my mind');
     await expect(bo.getByRole('button', { name: /^Note/ })).toBeFocused();
     await bo.getByRole('button', { name: /^Note/ }).click();
-    await form('Note').getByRole('button', { name: 'Cancel' }).click();
+    await form('Note').getByRole('button', { name: 'Back' }).click();
     await expect(form('Note')).toBeHidden();
     await expect(ask).toBeHidden();
     await page.goBack();
@@ -389,11 +403,11 @@ test.describe.serial('The phone Staff page', () => {
           .click();
         const listPage = page.getByRole('dialog', { name: row });
         await expectFillsTheScreen(listPage);
-        await expectOneRowAtTheBottom(listPage, { first: 'Back', last: buttonLabel });
+        await expectAloneAtTheBottom(listPage, buttonLabel);
         await listPage.getByRole('button', { name: buttonLabel }).click();
         const formPage = page.getByRole('dialog', { name: buttonLabel });
         await expectFillsTheScreen(formPage);
-        await expectOneRowAtTheBottom(formPage, { first: 'Cancel', last: 'Save' });
+        await expectAloneAtTheBottom(formPage, 'Save');
         await page.goBack();
         await expect(formPage).toBeHidden();
         await page.goBack();

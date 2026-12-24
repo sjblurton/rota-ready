@@ -15,7 +15,6 @@ export function StaffMemberFormButtons({ layout, submitLabel, isSaving, onCancel
   if (layout === 'dialog') {
     return (
       <DialogFooter>
-        <CancelButton onCancel={onCancel} />
         <Button type="submit" disabled={isSaving}>
           {submitLabel}
         </Button>

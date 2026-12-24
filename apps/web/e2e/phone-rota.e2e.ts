@@ -726,7 +726,7 @@ test.describe.serial('The phone Rota', () => {
     const saved = page.waitForResponse((response) => response.request().method() === 'PATCH');
     const refetched = page.waitForResponse(isRotaRefetch);
     await edit.getByRole('button', { name: 'Add another Shift' }).click();
-    await edit.getByRole('button', { name: 'Cancel' }).click();
+    await edit.getByRole('button', { name: 'Back' }).click();
     await saved;
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await refetched;
@@ -1038,7 +1038,7 @@ test.describe.serial('The phone Rota', () => {
     await page.keyboard.press('Escape');
   });
 
-  test('does not open Add a Shift when Cancel is clicked and the save returns while the dialog closes', async () => {
+  test('does not open Add a Shift when Back is clicked and the save returns while the dialog closes', async () => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await openWeek(roleWeek);
     const { promise: released, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
@@ -1056,7 +1056,7 @@ test.describe.serial('The phone Rota', () => {
     const saved = page.waitForResponse((response) => response.request().method() === 'PATCH');
     const refetched = page.waitForResponse(isRotaRefetch);
     await edit.getByRole('button', { name: 'Add another Shift' }).click();
-    await edit.getByRole('button', { name: 'Cancel' }).click();
+    await edit.getByRole('button', { name: 'Back' }).click();
     release();
     await saved;
     await refetched;

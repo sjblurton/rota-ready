@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { NewStaffMemberFields } from './new-staff-member-fields/new-staff-member-fields';
+import { DialogCancel } from '@/components/dialog-cancel/dialog-cancel';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { useAddStaffMember } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
 import { Button } from '@/shadcn/components/ui/button';
@@ -70,9 +71,7 @@ export function AddStaffMemberForm({ venueId, departmentId, onAdded, layout = 'i
             <DialogFooter>
               {layout === 'dialog' && (
                 <DialogClose asChild>
-                  <Button type="button" variant="outline">
-                    {t('staff.add.cancel')}
-                  </Button>
+                  <DialogCancel>{t('staff.add.cancel')}</DialogCancel>
                 </DialogClose>
               )}
               <Button type="submit" disabled={add.isPending}>

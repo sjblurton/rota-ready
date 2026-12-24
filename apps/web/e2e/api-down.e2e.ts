@@ -162,7 +162,7 @@ async function failToAddOnPhone() {
   await expect(inForm).toBeInViewport({ ratio: 1 });
   await inForm.getByRole('button', { name: 'Try again now' }).click({ trial: true });
   await expect(form.getByLabel('Name', { exact: true })).toHaveValue('Kit Morgan');
-  await form.getByRole('button', { name: 'Close' }).click();
+  await form.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
   await expect(form).toBeHidden();
   await expect(banner()).toContainText(cantReach);

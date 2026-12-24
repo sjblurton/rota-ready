@@ -192,7 +192,7 @@ test.describe.serial('Settings on a phone', () => {
     await expect(line('Departments')).toContainText('Kitchen, Taproom');
   });
 
-  test('keeps the Archive button above the pinned Save and Cancel on a Department page', async () => {
+  test('keeps the Archive button above the pinned Save on a Department page', async () => {
     await line('Departments').click();
     await dialog('Departments').getByRole('button', { name: 'Kitchen' }).click();
     const archive = await dialog('Kitchen').getByRole('button', { name: 'Archive Kitchen' }).boundingBox();
@@ -293,7 +293,7 @@ test.describe.serial('Settings on a phone', () => {
     await openRole('Chef');
     const ask = page.getByRole('alertdialog', { name: 'Leave without saving?' });
     await dialog('Chef').getByLabel('New name for Chef').fill('Sous Chef');
-    await dialog('Chef').getByRole('button', { name: 'Close' }).click();
+    await dialog('Chef').getByRole('button', { name: 'Back' }).click();
     await ask.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog('Chef').getByLabel('New name for Chef')).toHaveValue('Sous Chef');
     await pressBack();
@@ -387,7 +387,7 @@ test.describe.serial('Settings on a phone', () => {
     await dialog('Cook').getByLabel('New name for Cook').fill('Head Cook');
     await dialog('Cook').getByLabel('Department', { exact: true }).selectOption('Kitchen');
     await dialog('Cook').getByRole('button', { name: 'Save', exact: true }).click();
-    await dialog('Cook').getByRole('button', { name: 'Close' }).click();
+    await dialog('Cook').getByRole('button', { name: 'Back' }).click();
     await nextFrame();
     await nextFrame();
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
@@ -488,7 +488,7 @@ test.describe.serial('Settings on a phone', () => {
         '@keyframes slow-close { to { opacity: 0.99 } } [role="dialog"][data-state="closed"] { animation: slow-close 3s !important }',
     });
     await dialog('Runner').getByLabel('New name for Runner').fill('Typed');
-    await dialog('Runner').getByRole('button', { name: 'Close' }).click();
+    await dialog('Runner').getByRole('button', { name: 'Back' }).click();
     await page
       .getByRole('alertdialog', { name: 'Leave without saving?' })
       .getByRole('button', { name: 'Discard changes' })
@@ -562,7 +562,7 @@ test.describe.serial('Settings on a phone', () => {
     await dialog('Add a Department').getByRole('button', { name: 'Add Department' }).click();
     await expect(dialog('Add a Department')).toBeHidden();
     await expect(dialog('Departments').getByRole('button', { name: 'Terrace' })).toBeVisible();
-    await dialog('Departments').getByRole('button', { name: 'Close' }).click();
+    await dialog('Departments').getByRole('button', { name: 'Back' }).click();
     await expect(line('Opening Hours')).toContainText('The usual week');
     await line('Roles').click();
     await expect(dialog('Roles')).toBeVisible();

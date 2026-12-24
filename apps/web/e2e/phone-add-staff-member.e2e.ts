@@ -91,7 +91,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await page.goBack();
     await leaveQuestion().getByRole('button', { name: 'Cancel' }).click();
     await expect(addScreen().getByLabel('Name')).toHaveValue('Ana Ash');
-    await addScreen().getByRole('button', { name: 'Close' }).click();
+    await addScreen().getByRole('button', { name: 'Back' }).click();
     await leaveQuestion().getByRole('button', { name: 'Discard changes' }).click();
     await expect(addScreen()).toBeHidden();
     await expect(addButton()).toBeFocused();
@@ -122,7 +122,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     const submit = addScreen().getByRole('button', { name: 'Add', exact: true });
     await submit.click();
     await expect(submit).toBeDisabled();
-    await addScreen().getByRole('button', { name: 'Close' }).click();
+    await addScreen().getByRole('button', { name: 'Back' }).click();
     await letTwoFramesPass();
     await expect(leaveQuestion()).toHaveCount(0);
     await page.goBack();
@@ -131,7 +131,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await expect(addScreen()).toBeVisible();
     held.resolve(undefined);
     await expect(submit).toBeEnabled();
-    await addScreen().getByRole('button', { name: 'Close' }).click();
+    await addScreen().getByRole('button', { name: 'Back' }).click();
     await leaveQuestion().getByRole('button', { name: 'Discard changes' }).click();
     await expect(addScreen()).toBeHidden();
     await page.unroute(staffMembersRequest);
@@ -163,7 +163,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.clock.runFor(longerThanTheLayoutTakesToSwitch);
     await expect(addScreen().getByLabel('Name')).toHaveValue('Una Upright');
-    await addScreen().getByRole('button', { name: 'Close' }).click();
+    await addScreen().getByRole('button', { name: 'Back' }).click();
     await leaveQuestion().getByRole('button', { name: 'Discard changes' }).click();
     await expect(inPage).toBeVisible();
     await page.setViewportSize(phone);

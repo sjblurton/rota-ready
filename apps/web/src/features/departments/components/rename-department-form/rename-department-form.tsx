@@ -31,9 +31,11 @@ export function RenameDepartmentForm({ venueId, department, layout, children, on
 
   const buttons = (
     <>
-      <Button type="button" variant="outline" onClick={onDone}>
-        {t('departments.rename.cancel')}
-      </Button>
+      {layout === 'row' && (
+        <Button type="button" variant="outline" onClick={onDone}>
+          {t('departments.rename.cancel')}
+        </Button>
+      )}
       <Button type="submit" disabled={rename.isPending}>
         {t('departments.rename.save')}
       </Button>
