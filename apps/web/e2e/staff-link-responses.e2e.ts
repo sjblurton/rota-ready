@@ -185,7 +185,7 @@ test.describe.serial('Staff Link responses', () => {
     await screenshotCloseUp(rotaGrid(), { name: 'rota-390-grid', browserName, testInfo });
     await shift.click();
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
-    await expect(dialog).toContainText('Needs cover: Family wedding');
+    await expect(dialog).toContainText('Needs cover: “Family wedding”');
     await screenshotStep(page, { browserName, testInfo, name: 'edit-shift-390' });
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();

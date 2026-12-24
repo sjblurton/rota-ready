@@ -524,7 +524,8 @@
       "nextDayEnd": "{{end}} +{{days}}",
       "removedShift": "Removed Shift, {{times}}",
       "departmentOption": "{{name}} ({{status}})",
-      "moreMarks": "+{{count}}"
+      "moreMarks": "+{{count}}",
+      "notSent": "Not sent to staff yet"
     },
     "staffMember": "Staff Member",
     "noStaff": "Add Staff Members to start building the Rota.",
@@ -698,7 +699,6 @@
       "marks": {
         "label": "About this Shift",
         "notSeen": "Not seen yet",
-        "changed": "Changed since you last sent it",
         "note": "Has a note, under Notes below"
       }
     },

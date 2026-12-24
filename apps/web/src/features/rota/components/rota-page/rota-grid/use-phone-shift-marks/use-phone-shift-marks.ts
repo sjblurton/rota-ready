@@ -20,7 +20,7 @@ export function usePhoneShiftMarks({ rotaRef, shift, warned }: UsePhoneShiftMark
     ...(shift.notFollowingClose ? [t('rota.notFollowingClose')] : []),
     ...(response ? [t(`shiftResponse.${response}`)] : []),
     ...(isClosed ? [t('rota.venueClosed')] : []),
-    ...(isChanged ? [t('rota.changed')] : []),
+    ...(isChanged ? [t('rota.phone.notSent')] : []),
     ...(shift.drafted ? [t('rota.draft.draftedBadge')] : []),
   ];
   const names = [

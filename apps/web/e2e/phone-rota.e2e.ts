@@ -965,23 +965,21 @@ test.describe.serial('The phone Rota', () => {
     ).toBeFocused();
   });
 
-  test('says in Edit Shift what Changed means, in words, on a phone', async () => {
+  test('says in Edit Shift that a change is not sent yet, in words, on a phone', async () => {
     await openWeek(publishedWeek);
     const second = longNames[1] ?? '';
     await grid()
       .getByRole('button', { name: new RegExp(`^Edit ${second}'s Shift on`) })
       .click();
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });
-    await expect(edit.getByText('Changed since you last sent it')).toHaveCount(0);
+    await expect(edit.getByText('Not sent to staff yet')).toHaveCount(0);
     await pickTime(edit, 'End', '17:00');
     await edit.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await grid()
       .getByRole('button', { name: new RegExp(`^Edit ${second}'s Shift on`) })
       .click();
-    await expect(
-      page.getByRole('dialog', { name: 'Edit Shift' }).getByText('Changed since you last sent it'),
-    ).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByText('Not sent to staff yet')).toBeVisible();
     await page.keyboard.press('Escape');
   });
 

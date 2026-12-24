@@ -22,7 +22,7 @@ export function PhoneShiftMarkList({ rotaRef, shift }: PhoneShiftMarkListProps) 
     marks.response === shiftResponse.pending && { icon: MessageSquareOff, words: t('rota.editShift.marks.notSeen') },
     marks.response === 'noReply' && { icon: MessageSquareOff, words: t('shiftResponse.noReply') },
     marks.response === shiftResponse.confirmed && { icon: Check, words: t('shiftResponse.confirmed') },
-    marks.changed && { icon: Pencil, words: t('rota.editShift.marks.changed') },
+    marks.changed && { icon: Pencil, words: t('rota.phone.notSent') },
     marks.note && { icon: FileText, words: t('rota.editShift.marks.note') },
     marks.drafted && { icon: Sparkles, words: t('rota.draft.draftedBadge') },
   ];

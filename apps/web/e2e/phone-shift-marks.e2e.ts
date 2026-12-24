@@ -75,6 +75,12 @@ test.describe.serial('Shift marks on the phone Rota', () => {
     const dan = await staffMemberWithShift('Dan Price', 2, '');
     await addClosedSpecialDay(owner, { venueId, date: addDays(week, 2) });
     await publishWeek(owner, { venueId, weekStart: week });
+    await staffMemberWithShift('Ellie Ward', 3, '');
+    await addUnavailableDate(owner, {
+      venueId,
+      staffMemberId: kit.staffMember.id,
+      dates: { firstDate: week },
+    });
     await askForCoverAsStaffMember(owner, {
       staffLink: await staffLinkOf(owner, { venueId, staffMemberId: kit.staffMember.id }),
       shiftId: kit.shift.id,
@@ -104,7 +110,7 @@ test.describe.serial('Shift marks on the phone Rota', () => {
   test('draws at most two icons on a Shift box, then +1, and names every mark', async ({ browserName }, testInfo) => {
     await page.goto(`/venues/${venueId}/rota/${week}`);
     const worst = shiftOf('Ivy Cole');
-    await expect(worst).toHaveAccessibleName(/has a warning, Not seen, Changed, has a note$/);
+    await expect(worst).toHaveAccessibleName(/has a warning, Not seen, Not sent to staff yet, has a note$/);
     await expect(worst.locator('svg')).toHaveCount(2);
     await expect(worst).toContainText('+1');
     await expect(worst).toHaveClass(/border-warning-border/);
@@ -114,9 +120,33 @@ test.describe.serial('Shift marks on the phone Rota', () => {
 
   test('colours a Shift that needs cover apart from Unavailable, with its own mark', async () => {
     const asked = shiftOf('Kit Morgan');
-    await expect(asked).toHaveAccessibleName(/Needs cover, has a note$/);
+    await expect(asked).toHaveAccessibleName(/has a warning, Needs cover, has a note$/);
     await expect(asked).toHaveClass(/bg-cover/);
+    await expect(asked).toHaveClass(/inset-ring-cover-foreground/);
     await expect(asked.locator('svg')).toHaveCount(2);
+  });
+
+  test('keeps the icons inside the boxes at 360 px', async ({ browserName }, testInfo) => {
+    await page.setViewportSize({ width: 360, height: 1000 });
+    const overflows = await page
+      .getByRole('table', { name: 'Rota' })
+      .getByRole('button', { name: /^Edit .*'s Shift on/ })
+      .evaluateAll((buttons) =>
+        buttons.map((button) => {
+          const box = button.getBoundingClientRect();
+          return Math.max(
+            ...[...button.querySelectorAll('span, svg')].map((inside) => {
+              const rect = inside.getBoundingClientRect();
+              return Math.max(box.left - rect.left, rect.right - box.right);
+            }),
+          );
+        }),
+      );
+    expect(overflows).toHaveLength(4);
+    expect(Math.max(...overflows)).toBeLessThanOrEqual(0);
+    await screenshotStep(page, { browserName, testInfo, name: 'boxes-360' });
+    await screenshotCloseUp(page.getByRole('table', { name: 'Rota' }), { name: 'grid-360', browserName, testInfo });
+    await page.setViewportSize(phone);
   });
 
   test('greys a Shift on a closed day, with no lock', async () => {
@@ -128,11 +158,7 @@ test.describe.serial('Shift marks on the phone Rota', () => {
 
   test('lists every mark and the warning in words at the top of Edit Shift', async ({ browserName }, testInfo) => {
     await shiftOf('Ivy Cole').click();
-    await expect(listedMarks()).toHaveText([
-      'Not seen yet',
-      'Changed since you last sent it',
-      'Has a note, under Notes below',
-    ]);
+    await expect(listedMarks()).toHaveText(['Not seen yet', 'Not sent to staff yet', 'Has a note, under Notes below']);
     await expect(editShift().getByText(/Ivy Cole is Unavailable/)).toHaveCount(1);
     await expect(editShift().getByText(/Ivy Cole is Unavailable/)).toBeInViewport();
     await screenshotStep(page, { browserName, testInfo, name: 'edit-warned', viewportOnly: true });
@@ -144,6 +170,13 @@ test.describe.serial('Shift marks on the phone Rota', () => {
     await expect(listedMarks()).toHaveText(['Needs cover: “Family wedding”', 'Has a note, under Notes below']);
     await expect(editShift().getByText('Needs cover')).toHaveCount(1);
     await screenshotStep(page, { browserName, testInfo, name: 'edit-needs-cover', viewportOnly: true });
+    await page.keyboard.press('Escape');
+  });
+
+  test('says a Shift added since the last send is not sent yet, not that it changed', async () => {
+    await expect(shiftOf('Ellie Ward')).toHaveAccessibleName(/Not seen, Not sent to staff yet$/);
+    await shiftOf('Ellie Ward').click();
+    await expect(listedMarks()).toHaveText(['Not seen yet', 'Not sent to staff yet']);
     await page.keyboard.press('Escape');
   });
 

@@ -55,6 +55,7 @@ export function PhoneShiftButton({ shift, label, marks, className, ...buttonProp
         isNeedingCover && 'bg-cover text-cover-foreground',
         marks.drafted && 'border-dashed border-primary',
         marks.warning && 'border-warning-border',
+        marks.warning && isNeedingCover && 'inset-ring-2 inset-ring-cover-foreground',
         className,
       )}
       {...buttonProps}

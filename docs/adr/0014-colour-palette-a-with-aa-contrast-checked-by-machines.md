@@ -10,6 +10,8 @@ The UI was monochrome shadcn, so today, past days, closed days, Unavailable, war
 
 **Needs cover on the phone is a solid purple.** #1000 added `cover` and `cover-foreground`. The box needed a colour of its own, apart from Unavailable's rose and the errors' red, and the Owner agreed the purple in the phone mock-up. It has no border token: an amber border on it still means a warning. A hand icon and the Shift's accessible name say it without colour.
 
+**A warning on a phone Shift box is an outline alone.** It is the one exception to "a label or an icon" below. The Owner agreed it in #988 (decision 20), because a box holds two icons at most. The box has an outline or it doesn't, which is a cue apart from its colour, and Edit Shift and the accessible name say the warning in words. Amber is hard to see against the Needs cover purple, so that box has a light gap between the two. The contrast test holds the outline to 3:1 on each fill, or on the gap.
+
 **The plus on an empty phone box has one token, `add-mark`.** The Owner asked for a faint plus (#988). It is the lightest neutral that reaches 3:1, the minimum for non-text contrast, on the darkest box it sits on, `closed`. It has no tint or border of its own, so it is a single token. The contrast test checks it on the empty, past and closed boxes, and checks the darker plus of a part-day box on both its halves.
 
 **Two exceptions on the phone Rota.** The Owner agreed the phone mock-up in #988. A closed day greys the box in each cell, not the whole cell. A part-day Unavailable box is split diagonally between the `unavailable` tint and `muted`: it holds only a plus, so there is no text over the gradient for axe to skip, and its shape and accessible name tell it apart from an all-day "Off".
