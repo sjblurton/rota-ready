@@ -54,7 +54,7 @@ export function DepartmentTabs({ rotaRef, status, refreshing = false, children }
   return (
     <Tabs value={departmentId} activationMode="manual">
       {isPhone ? (
-        <PhoneDepartmentLine status={status}>
+        <PhoneDepartmentLine status={statusOf(chosenId)}>
           <NativeSelect
             className="min-w-0 *:field-sizing-content *:truncate"
             aria-label={t('rota.departmentTabs')}

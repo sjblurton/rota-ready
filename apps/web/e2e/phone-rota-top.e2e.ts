@@ -239,6 +239,29 @@ test.describe.serial('The top of the phone Rota', () => {
     await expect(page).toHaveURL(new RegExp(String.raw`/rota/${thisWeek}\?department=${departmentId}`));
   });
 
+  test('shows the chosen Department its own status while its Rota is still loading', async () => {
+    await openWeek(thisWeek);
+    await expect(page.getByRole('main').getByText('Published', { exact: true })).toBeVisible();
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const isChosenRota = (url: URL) => url.pathname.includes(`/departments/${departmentId}/rotas/`);
+    await page.route(isChosenRota, async (route) => {
+      await held;
+      await route.continue();
+    });
+
+    await departmentDropdown().selectOption(departmentId);
+
+    await expect(departmentDropdown()).toHaveValue(departmentId);
+    await expect(page.getByRole('main').getByText('Draft', { exact: true })).toBeVisible();
+    await expect(page.getByRole('main').getByText('Published', { exact: true })).toHaveCount(0);
+    release();
+    await expect(warnings()).toHaveCount(0);
+    await page.unroute(isChosenRota);
+  });
+
   test('has the Key at the top of the help page for the Rota', async () => {
     await page.goto('/help/build-a-week');
     const key = page.getByRole('list', { name: 'Key' });
