@@ -5,7 +5,7 @@ import {
   type SpecialDayForm,
   type SpecialDayRequest,
 } from '@rota-ready/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -34,6 +34,14 @@ const dateMessages = [
   { code: apiErrorCode.special_day_not_bank_holiday, message: validationMessage.specialDayNotBankHoliday },
 ];
 
+function specialDayMutationKey(venueId: string) {
+  return ['special-day-change', venueId];
+}
+
+export function useIsSavingSpecialDay(venueId: string) {
+  return useIsMutating({ mutationKey: specialDayMutationKey(venueId) }) > 0;
+}
+
 function useShowSpecialDayError(form: SpecialDayFormReturn) {
   const { t } = useTranslation();
   return (error: Error) => {
@@ -50,6 +58,7 @@ export function useAddSpecialDay(venueId: string, { form, onSuccess }: UseSpecia
   const queryClient = useQueryClient();
   const showError = useShowSpecialDayError(form);
   return useMutation({
+    mutationKey: specialDayMutationKey(venueId),
     mutationFn: (request: SpecialDayRequest) => apiPost(specialDaysPath(venueId), request, specialDaySchema),
     onSuccess: (added) => {
       putInSpecialDays(queryClient, venueId, added);
@@ -68,6 +77,7 @@ export function useEditSpecialDay(
   const queryClient = useQueryClient();
   const showError = useShowSpecialDayError(form);
   return useMutation({
+    mutationKey: specialDayMutationKey(venueId),
     mutationFn: (request: SpecialDayRequest) =>
       apiPut(specialDayPath({ venueId, specialDayId }), request, specialDaySchema),
     onSuccess: (edited) => {
@@ -82,17 +92,22 @@ export function useEditSpecialDay(
 
 export function useRemoveSpecialDay(
   { venueId, specialDayId }: SpecialDayRef,
-  { onSuccess }: { onSuccess: () => void },
+  { onSuccess, showsErrorToast }: { onSuccess: () => void; showsErrorToast: boolean },
 ) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: specialDayMutationKey(venueId),
     mutationFn: () => apiDelete(specialDayPath({ venueId, specialDayId }), z.undefined()),
     onSuccess: () => {
       removeFromSpecialDays(queryClient, { venueId, specialDayId });
       forgetRotas(queryClient, venueId);
       onSuccess();
     },
-    onError: (error) => toastApiError(t, error),
+    onError: (error) => {
+      if (showsErrorToast) {
+        toastApiError(t, error);
+      }
+    },
   });
 }

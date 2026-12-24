@@ -1,6 +1,9 @@
 import type { BankHoliday, SpecialDayRequest } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { FormProvider } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
+import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
@@ -25,6 +28,9 @@ export function AddSpecialDayForm({ venueId, bankHoliday, onDone }: AddSpecialDa
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
   const form = useSpecialDayForm(newSpecialDayFormValues(bankHoliday, departments));
   const add = useAddSpecialDay(venueId, { form, onSuccess: onDone });
+  const { t } = useTranslation();
+  const isPhone = usePhoneLayout();
+  const formRef = useUnsavedChangesRef(form.formState.isDirty);
 
   function save(request: SpecialDayRequest) {
     add.mutate(withBankHoliday(request, bankHoliday));
@@ -32,8 +38,14 @@ export function AddSpecialDayForm({ venueId, bankHoliday, onDone }: AddSpecialDa
 
   return (
     <FormProvider {...form}>
-      <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(save)(event)}>
+      <form
+        ref={formRef}
+        noValidate
+        className="flex flex-col gap-6"
+        onSubmit={(event) => void form.handleSubmit(save)(event)}
+      >
         <DialogBody gap="loose">
+          {isPhone && <p className="text-sm text-muted-foreground">{t('specialDays.form.description')}</p>}
           <div className="grid gap-4 sm:grid-cols-2">
             <DateField />
             <NoteField />
@@ -42,7 +54,7 @@ export function AddSpecialDayForm({ venueId, bankHoliday, onDone }: AddSpecialDa
           <RepeatEveryYearField bankHoliday={bankHoliday} />
         </DialogBody>
         <DialogFooter>
-          <CancelButton />
+          {!isPhone && <CancelButton />}
           <SaveButton saving={add.isPending} />
         </DialogFooter>
       </form>

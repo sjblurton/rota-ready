@@ -1,7 +1,9 @@
 import type { SpecialDay } from '@rota-ready/shared';
 import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { CancelButton } from '@/features/special-days/components/cancel-button/cancel-button';
@@ -11,6 +13,7 @@ import { RepeatEveryYearField } from '@/features/special-days/components/repeat-
 import { SaveButton } from '@/features/special-days/components/save-button/save-button';
 import { SpecialDayHoursFields } from '@/features/special-days/components/special-day-hours-fields/special-day-hours-fields';
 import { ChangeScopeField } from './change-scope-field/change-scope-field';
+import { RemoveSpecialDayButton } from './remove-special-day-button/remove-special-day-button';
 import { useEditSpecialDayForm } from './use-edit-special-day-form';
 import { YearField } from './year-field/year-field';
 
@@ -24,11 +27,19 @@ export function EditSpecialDayForm({ venueId, specialDay, onDone }: EditSpecialD
   const { t } = useTranslation();
   const { form, departments, bankHoliday, scope, oneYearOnly, saving, chooseScope, save, remove } =
     useEditSpecialDayForm(venueId, specialDay, onDone);
+  const isPhone = usePhoneLayout();
+  const formRef = useUnsavedChangesRef(form.formState.isDirty);
 
   return (
     <FormProvider {...form}>
-      <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(save)(event)}>
+      <form
+        ref={formRef}
+        noValidate
+        className="flex flex-col gap-6"
+        onSubmit={(event) => void form.handleSubmit(save)(event)}
+      >
         <DialogBody gap="loose">
+          {isPhone && <p className="text-sm text-muted-foreground">{t('specialDays.form.description')}</p>}
           {specialDay.repeatsEveryYear && <ChangeScopeField scope={scope} onChange={chooseScope} />}
           <div className="grid gap-4 sm:grid-cols-2">
             {oneYearOnly ? <YearField specialDay={specialDay} /> : <DateField />}
@@ -36,14 +47,17 @@ export function EditSpecialDayForm({ venueId, specialDay, onDone }: EditSpecialD
           </div>
           <SpecialDayHoursFields venueId={venueId} departments={departments} />
           {!oneYearOnly && <RepeatEveryYearField bankHoliday={bankHoliday} />}
+          {isPhone && !oneYearOnly && (
+            <RemoveSpecialDayButton venueId={venueId} specialDay={specialDay} disabled={saving} onDone={onDone} />
+          )}
         </DialogBody>
         <DialogFooter>
-          {!oneYearOnly && (
+          {!isPhone && !oneYearOnly && (
             <Button type="button" variant="destructive" className="mr-auto" disabled={saving} onClick={() => remove()}>
               {t('specialDays.form.remove')}
             </Button>
           )}
-          <CancelButton />
+          {!isPhone && <CancelButton />}
           <SaveButton saving={saving} />
         </DialogFooter>
       </form>

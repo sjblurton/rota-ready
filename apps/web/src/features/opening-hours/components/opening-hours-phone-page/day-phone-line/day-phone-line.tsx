@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import { useIsSavingOpeningHours } from '@/features/opening-hours/queries/opening-hours-mutations/opening-hours-mutations';
 import { useOpeningDay } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
-import { PhoneLine } from '../phone-line/phone-line';
+import { PhoneLine } from '@/components/phone-line/phone-line';
 import { DayPhoneFormWithShiftNeeds } from './day-phone-form-with-shift-needs/day-phone-form-with-shift-needs';
 import { DayPhoneForm } from './day-phone-form/day-phone-form';
 
