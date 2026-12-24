@@ -1,3 +1,5 @@
+export const weekHeadingId = 'week-heading';
+
 export function shiftButtonId(shiftId: string) {
   return `shift-${shiftId}`;
 }

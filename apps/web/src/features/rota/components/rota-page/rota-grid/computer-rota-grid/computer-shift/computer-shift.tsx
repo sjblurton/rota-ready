@@ -4,7 +4,7 @@ import { Badge } from '@/shadcn/components/ui/badge';
 import { shiftButtonId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
 import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
 import { EditShiftDialog } from '../../edit-shift-dialog/edit-shift-dialog';
-import { ComputerShiftButton } from '../../computer-shift-button/computer-shift-button';
+import { ComputerShiftButton } from './computer-shift-button/computer-shift-button';
 import { ShiftWarningBadges } from '../../shift-warning-badges/shift-warning-badges';
 import { WarningBadge } from '@/features/rota/components/rota-page/warning-badge/warning-badge';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';

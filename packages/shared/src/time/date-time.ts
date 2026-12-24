@@ -122,6 +122,10 @@ export function formatShortWeekday(localDate: string): string {
   return formatLocalDateWith(localDate, { weekday: 'short' });
 }
 
+export function formatLongWeekday(localDate: string): string {
+  return formatLocalDateWith(localDate, { weekday: 'long' });
+}
+
 export function formatDayOfMonth(localDate: string): string {
   return formatLocalDateWith(localDate, { day: 'numeric' });
 }
