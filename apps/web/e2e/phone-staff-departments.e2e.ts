@@ -174,9 +174,8 @@ test.describe.serial('The phone Staff page with five Departments and long names'
       await expect(list().getByRole('button', { name: new RegExp(longName) })).toBeFocused();
       await page.getByRole('button', { name: 'Add a staff member' }).click();
       const add = screenNamed('Add a staff member');
-      await add.getByRole('combobox', { name: 'Role', exact: true }).click();
-      await page.getByRole('option', { name: longRole }).click();
-      await expect(page.getByRole('listbox')).toHaveCount(0);
+      await add.getByRole('checkbox', { name: longRole }).check();
+      await expect(add.getByRole('group', { name: departments[4], exact: true })).toContainText('No Roles yet.');
       await expectNothingOffTheSide(page, add);
       await screenshotCloseUp(add, { name: `add-${size}`, browserName, testInfo });
       await page.goBack();
@@ -190,8 +189,7 @@ test.describe.serial('The phone Staff page with five Departments and long names'
     await page.getByRole('button', { name: 'Add a staff member' }).click();
     const add = screenNamed('Add a staff member');
     await add.getByLabel('Name').fill(addedName);
-    await add.getByRole('combobox', { name: 'Role', exact: true }).click();
-    await page.getByRole('option', { name: 'Chef', exact: true }).click();
+    await add.getByRole('checkbox', { name: 'Chef', exact: true }).check();
     await add.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(add).toBeHidden();
     await list()

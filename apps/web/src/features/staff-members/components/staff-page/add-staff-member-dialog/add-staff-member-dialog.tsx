@@ -3,10 +3,10 @@ import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { DialogHeader } from '@/components/dialog-header/dialog-header';
 import { DialogTitle } from '@/components/dialog-title/dialog-title';
-import { AddStaffMemberForm } from '@/features/staff-members/components/add-staff-member-form/add-staff-member-form';
 import { LeaveGuardContext } from '@/lib/leave-guard-context/leave-guard-context';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { PhoneAddStaffMemberForm } from './phone-add-staff-member-form/phone-add-staff-member-form';
 import { useAddStaffMemberDialog } from './use-add-staff-member-dialog';
 
 interface AddStaffMemberDialogProps {
@@ -40,7 +40,7 @@ export function AddStaffMemberDialog({ venueId, canAdd, isLastPlace, onAdded, fo
           <DialogTitle>{t('staff.add.title')}</DialogTitle>
         </DialogHeader>
         <LeaveGuardContext value={dialog.leaveGuard}>
-          <AddStaffMemberForm venueId={venueId} layout="phoneDialog" onAdded={dialog.finish} />
+          <PhoneAddStaffMemberForm venueId={venueId} onAdded={dialog.finish} />
         </LeaveGuardContext>
       </DialogContent>
     </Dialog>

@@ -9,7 +9,8 @@ import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { Dialog } from '@/components/dialog/dialog';
 import { LeaveGuardContext } from '@/lib/leave-guard-context/leave-guard-context';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
-import { AddRoleDialog } from './add-role-dialog/add-role-dialog';
+import { AddRoleDialog } from '@/features/staff-members/components/add-role-dialog/add-role-dialog';
+import { Button } from '@/shadcn/components/ui/button';
 import { RolePhoneGroups } from './role-phone-groups/role-phone-groups';
 import { RolePhonePage } from './role-phone-page/role-phone-page';
 import { useRolesPhoneList } from './use-roles-phone-list/use-roles-phone-list';
@@ -32,7 +33,9 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
         </p>
       </DialogBody>
       <DialogFooter>
-        <AddRoleDialog venueId={venueId} ref={footerButton} onFull={list.focusRow} />
+        <AddRoleDialog venueId={venueId} onFull={list.focusRow}>
+          <Button ref={footerButton}>{t('roles.onPhone.addButton')}</Button>
+        </AddRoleDialog>
       </DialogFooter>
       <Dialog open={list.isOpen} onOpenChange={list.changeOpen}>
         <DialogContent onCloseAutoFocus={list.returnFocus}>

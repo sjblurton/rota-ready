@@ -4,8 +4,8 @@ import {
   usageEventName,
   validationMessage,
   type StaffMember,
+  type NewStaffMember,
   type StaffMemberContact,
-  type StaffMemberDetails,
   type StaffMemberHours,
   type StaffMemberNote,
   type StaffMemberRoles,
@@ -58,7 +58,8 @@ export function useAddStaffMember(venueId: string, { form, onSuccess }: UseAddSt
   const showError = useShowStaffMemberError(form);
   return useMutation({
     mutationKey: addStaffMemberMutationKey(venueId),
-    mutationFn: (details: StaffMemberDetails) => apiPost(staffMembersPath(venueId), details, staffMemberSchema),
+    mutationFn: (newStaffMember: NewStaffMember) =>
+      apiPost(staffMembersPath(venueId), newStaffMember, staffMemberSchema),
     onSuccess: (added) => {
       updateStaffMembers(queryClient, venueId, (current) => [...current, added]);
       forgetRotas(queryClient, venueId);
