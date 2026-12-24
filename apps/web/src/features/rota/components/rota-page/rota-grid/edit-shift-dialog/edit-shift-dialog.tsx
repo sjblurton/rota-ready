@@ -9,7 +9,7 @@ import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { type ShiftSummary } from './delete-shift-dialog/delete-shift-dialog';
 import { EditShiftForm } from './edit-shift-form/edit-shift-form';
-import { PhoneShiftStatusWords } from './phone-shift-status-words/phone-shift-status-words';
+import { PhoneShiftMarkList } from './phone-shift-mark-list/phone-shift-mark-list';
 import { ShiftWarningNotes } from './shift-warning-notes/shift-warning-notes';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { useDaySheetHeading } from '@/features/rota/components/rota-page/rota-grid/day-sheet-heading/day-sheet-heading';
@@ -34,6 +34,10 @@ export function EditShiftDialog({ rotaRef, shift, times, onAddAnother, children 
   const openForOwner = useRef(false);
   const daySheetHeading = useDaySheetHeading();
   const warnings = useShiftWarnings(rotaRef, shift);
+  const closeWarnings = [
+    ...(shift.noCloseTime ? [{ id: 'no-close-time', text: t('rota.noCloseTime') }] : []),
+    ...(shift.notFollowingClose ? [{ id: 'not-following-close', text: t('rota.notFollowingClose') }] : []),
+  ];
   const summary: ShiftSummary = useShiftSummary({ rotaRef, shift, times });
 
   function changeOpen(isNextOpen: boolean) {
@@ -70,7 +74,7 @@ export function EditShiftDialog({ rotaRef, shift, times, onAddAnother, children 
           summary={summary}
           isOpen={() => openForOwner.current}
           onDone={() => changeOpen(false)}
-          showUnavailable={isPhone}
+          isPhone={isPhone}
           onAddAnother={
             onAddAnother &&
             ((saved) => {
@@ -79,11 +83,8 @@ export function EditShiftDialog({ rotaRef, shift, times, onAddAnother, children 
             })
           }
         >
-          {isPhone && shift.coverRequest?.reason && (
-            <p className="text-sm">{t('rota.editShift.needsCover', { reason: shift.coverRequest.reason })}</p>
-          )}
-          {isPhone && <PhoneShiftStatusWords rotaRef={rotaRef} shift={shift} />}
-          <ShiftWarningNotes sentences={warnings.sentencesTheFormDoesNotShow} />
+          {isPhone && <PhoneShiftMarkList rotaRef={rotaRef} shift={shift} />}
+          <ShiftWarningNotes sentences={[...(isPhone ? closeWarnings : []), ...warnings.sentencesTheFormDoesNotShow]} />
         </EditShiftForm>
       </DialogContent>
     </Dialog>

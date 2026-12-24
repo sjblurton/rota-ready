@@ -36,7 +36,6 @@ export function usePhoneShiftMarks({ rotaRef, shift, warned }: UsePhoneShiftMark
     closed: isClosed,
     changed: isChanged,
     drafted: shift.drafted === true,
-    words,
     names,
     timeZone,
   };

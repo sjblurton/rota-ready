@@ -23,6 +23,7 @@ import {
 } from '@/features/rota/components/rota-page/rota-grid/edit-shift-dialog/delete-shift-dialog/delete-shift-dialog';
 import { useCloseOfRotaDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
+import { ShiftNotices } from '@/features/rota/components/rota-page/rota-grid/shift-notices/shift-notices';
 import { useShiftMutation } from '@/features/rota/components/rota-page/rota-grid/shift-mutation/shift-mutation';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { apiPatch } from '@/lib/api/api';
@@ -36,7 +37,7 @@ interface EditShiftFormProps {
   isOpen: () => boolean;
   onDone: () => void;
   onAddAnother: ((saved: Shift) => void) | undefined;
-  showUnavailable: boolean;
+  isPhone: boolean;
   children: ReactNode;
 }
 
@@ -47,7 +48,7 @@ export function EditShiftForm({
   isOpen,
   onDone,
   onAddAnother,
-  showUnavailable,
+  isPhone,
   children,
 }: EditShiftFormProps) {
   const { t } = useTranslation();
@@ -131,6 +132,7 @@ export function EditShiftForm({
         <DialogBody>
           {children}
           <FieldGroup>
+            {isPhone && <ShiftNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />}
             <ShiftPersonAndDayFields
               rotaRef={rotaRef}
               ignoredShiftId={shift.id}
@@ -140,7 +142,8 @@ export function EditShiftForm({
               rotaRef={rotaRef}
               closeOfShiftDepartment={closeOfShiftDepartment}
               currentRole={{ id: shift.roleId, name: shift.role }}
-              showUnavailableDay={showUnavailable}
+              showUnavailableDay={isPhone}
+              noticesShownAbove={isPhone}
               ignoredShiftId={shift.id}
             />
             <FieldError errors={[form.formState.errors.root]} />
