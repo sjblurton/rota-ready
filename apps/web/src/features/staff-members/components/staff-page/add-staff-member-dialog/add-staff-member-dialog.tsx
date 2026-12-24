@@ -19,7 +19,7 @@ interface AddStaffMemberDialogProps {
 
 export function AddStaffMemberDialog({ venueId, canAdd, isLastPlace, onAdded, focusList }: AddStaffMemberDialogProps) {
   const { t } = useTranslation();
-  const dialog = useAddStaffMemberDialog({ isLastPlace, onAdded, focusList });
+  const dialog = useAddStaffMemberDialog({ venueId, isLastPlace, onAdded, focusList });
 
   return (
     <Dialog open={dialog.isOpen} onOpenChange={dialog.changeOpen}>

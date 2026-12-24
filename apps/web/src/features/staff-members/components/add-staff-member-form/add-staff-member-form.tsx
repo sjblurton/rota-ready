@@ -52,6 +52,7 @@ export function AddStaffMemberForm({ venueId, departmentId, onAdded, layout = 'i
     <FormProvider {...form}>
       <form
         ref={unsavedChangesRef}
+        data-holds-layout={layout === 'inline' && form.formState.isDirty ? true : undefined}
         noValidate
         className="flex flex-col gap-6"
         onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}

@@ -1,7 +1,9 @@
 import { useRef } from 'react';
+import { useIsAddingStaffMember } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
 import { useGuardedDialog } from '@/lib/use-guarded-dialog/use-guarded-dialog';
 
 interface UseAddStaffMemberDialogArguments {
+  venueId: string;
   isLastPlace: boolean;
   onAdded: () => void;
   focusList: () => void;
@@ -26,8 +28,14 @@ function useFocusAfterLastPlace(focusList: () => void) {
   return { rememberLastPlace, focusListIfButtonGone };
 }
 
-export function useAddStaffMemberDialog({ isLastPlace, onAdded, focusList }: UseAddStaffMemberDialogArguments) {
+export function useAddStaffMemberDialog({
+  venueId,
+  isLastPlace,
+  onAdded,
+  focusList,
+}: UseAddStaffMemberDialogArguments) {
   const dialog = useGuardedDialog();
+  const isAdding = useIsAddingStaffMember(venueId);
   const { rememberLastPlace, focusListIfButtonGone } = useFocusAfterLastPlace(focusList);
 
   function finish() {
@@ -36,5 +44,12 @@ export function useAddStaffMemberDialog({ isLastPlace, onAdded, focusList }: Use
     dialog.close();
   }
 
-  return { ...dialog, finish, focusListIfButtonGone };
+  function changeOpen(isNextOpen: boolean) {
+    if (!isNextOpen && isAdding) {
+      return;
+    }
+    dialog.changeOpen(isNextOpen);
+  }
+
+  return { ...dialog, changeOpen, finish, focusListIfButtonGone };
 }

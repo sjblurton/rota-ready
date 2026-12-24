@@ -5,6 +5,7 @@ import { addDepartment, addRole, addRoleToDepartment, addStaffMember, createVenu
 const venueName = 'The Bell';
 const phone = { width: 390, height: 844 };
 const freeStaffMemberLimit = 15;
+const longerThanTheLayoutTakesToSwitch = 1000;
 
 test.describe.serial('Adding a Staff Member on a phone', () => {
   let context: BrowserContext;
@@ -96,6 +97,70 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await expect(list().getByRole('button', { name: /Ana Ash/ })).toBeVisible();
     await expect(addButton()).toBeFocused();
     await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test('stays open while it is saving, and lets them leave once the save fails', async () => {
+    const addRequest = '**/staff-members';
+    const held = Promise.withResolvers<undefined>();
+    await page.route(addRequest, async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.continue();
+        return;
+      }
+      await held.promise;
+      await route.fulfill({ status: 500, json: { code: 'internal_error' } });
+    });
+    await addButton().click();
+    await addScreen().getByLabel('Name').fill('Sid Slow');
+    await addScreen().getByRole('combobox', { name: 'Role', exact: true }).click();
+    await page.getByRole('option', { name: 'Chef', exact: true }).click();
+    const submit = addScreen().getByRole('button', { name: 'Add', exact: true });
+    await submit.click();
+    await expect(submit).toBeDisabled();
+    await addScreen().getByRole('button', { name: 'Close' }).click();
+    await page.goBack();
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await expect(leaveQuestion()).toHaveCount(0);
+    await expect(addScreen()).toBeVisible();
+    held.resolve(undefined);
+    await expect(submit).toBeEnabled();
+    await addScreen().getByRole('button', { name: 'Close' }).click();
+    await leaveQuestion().getByRole('button', { name: 'Discard changes' }).click();
+    await expect(addScreen()).toBeHidden();
+    await page.unroute(addRequest);
+  });
+
+  test('keeps what was typed in the form in the page when the window narrows', async ({ browserName }, testInfo) => {
+    const computer = { width: 1280, height: 800 };
+    const inPage = page.getByRole('button', { name: 'Add staff member' });
+    await page.setViewportSize(computer);
+    await expect(inPage).toBeVisible();
+    await page.getByLabel('Name').fill('Tia Typed');
+    await page.setViewportSize(phone);
+    await page.waitForTimeout(longerThanTheLayoutTakesToSwitch);
+    await expect(page.getByLabel('Name')).toHaveValue('Tia Typed');
+    await screenshotStep(page, { browserName, testInfo });
+    await page.getByLabel('Name').clear();
+    await expect(addButton()).toBeVisible();
+    await expect(inPage).toHaveCount(0);
+  });
+
+  test('switches an untouched page both ways, and keeps a full-screen form until it closes', async () => {
+    const inPage = page.getByRole('button', { name: 'Add staff member' });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(inPage).toBeVisible();
+    await page.setViewportSize(phone);
+    await expect(addButton()).toBeVisible();
+    await addButton().click();
+    await addScreen().getByLabel('Name').fill('Una Upright');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.waitForTimeout(longerThanTheLayoutTakesToSwitch);
+    await expect(addScreen().getByLabel('Name')).toHaveValue('Una Upright');
+    await addScreen().getByRole('button', { name: 'Close' }).click();
+    await leaveQuestion().getByRole('button', { name: 'Discard changes' }).click();
+    await expect(inPage).toBeVisible();
+    await page.setViewportSize(phone);
+    await expect(addButton()).toBeVisible();
   });
 
   test('shows all Departments after a save, so the new person is in the list', async () => {
