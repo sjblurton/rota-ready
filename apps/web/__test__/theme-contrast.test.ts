@@ -117,8 +117,8 @@ function plusChecks({ css, selector }: ThemeBlock): ContrastCheck[] {
 function coverChecks({ css, selector }: ThemeBlock): ContrastCheck[] {
   const check = checkerFor({ css, selector });
   return [
-    check({ foreground: 'cover-foreground', background: 'cover' }, 'text'),
-    check({ foreground: 'cover', background: 'background' }, 'text'),
+    check({ foreground: 'needs-cover-foreground', background: 'needs-cover' }, 'text'),
+    check({ foreground: 'needs-cover', background: 'background' }, 'text'),
   ];
 }
 
@@ -127,8 +127,8 @@ function warningOutlineChecks({ css, selector }: ThemeBlock): ContrastCheck[] {
   return [
     check({ foreground: 'warning-border', background: 'shift' }, 'nonText'),
     check({ foreground: 'warning-border', background: 'closed' }, 'nonText'),
-    check({ foreground: 'warning-border', background: 'cover-foreground' }, 'nonText'),
-    check({ foreground: 'cover-foreground', background: 'cover' }, 'nonText'),
+    check({ foreground: 'warning-border', background: 'needs-cover-foreground' }, 'nonText'),
+    check({ foreground: 'needs-cover-foreground', background: 'needs-cover' }, 'nonText'),
   ];
 }
 

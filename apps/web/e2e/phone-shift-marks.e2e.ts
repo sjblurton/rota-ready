@@ -121,8 +121,8 @@ test.describe.serial('Shift marks on the phone Rota', () => {
   test('colours a Shift that needs cover apart from Unavailable, with its own mark', async () => {
     const asked = shiftOf('Kit Morgan');
     await expect(asked).toHaveAccessibleName(/has a warning, Needs cover, has a note$/);
-    await expect(asked).toHaveClass(/bg-cover/);
-    await expect(asked).toHaveClass(/inset-ring-cover-foreground/);
+    await expect(asked).toHaveClass(/bg-needs-cover/);
+    await expect(asked).toHaveClass(/inset-ring-needs-cover-foreground/);
     await expect(asked.locator('svg')).toHaveCount(2);
   });
 
