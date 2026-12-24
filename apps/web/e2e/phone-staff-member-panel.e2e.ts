@@ -9,6 +9,7 @@ import {
   logIn,
   publishWeek,
   roleNamed,
+  setOpeningHours,
   setStaffMemberHours,
   signUpOwner,
   thisWeekShownTo,
@@ -323,6 +324,7 @@ test.describe.serial('The phone Staff Member panel', () => {
     const venue = { id: venueId, timeZone: 'Europe/London' };
     const chef = await roleNamed(owner, { venueId, name: 'Chef' });
     const di = await addStaffMember(owner, venueId, { name: 'Di Dunn', roleId: chef.id });
+    await setOpeningHours(owner, venueId, { weekdays: [3], periods: [{ opensAt: '12:00', closesAt: '23:00' }] });
     for (const [day, startTime, endTime, untilClose] of [
       [0, '17:00', '21:00', false],
       [0, '09:00', '12:30', false],
@@ -345,7 +347,7 @@ test.describe.serial('The phone Staff Member panel', () => {
       /^Mon 09:00–12:30, 3h 30m/,
       /^Mon 17:00–21:00, 4h/,
       /^Tue 18:00–02:00 \(\+1\), 8h/,
-      /^Wed 14:00–close, 9h/,
+      /^Wed 14:00–close, 10h/,
     ]);
     await screenshotCloseUp(panelOf('Di Dunn'), { name: 'this-week', browserName, testInfo });
     const edit = lines.first().getByRole('button', { name: /^Edit Di Dunn's Shift on .*09:00–12:30/ });
@@ -395,7 +397,7 @@ test.describe.serial('Remove from this Week, for the only person on the Rota', (
     await context.close();
   });
 
-  test('cannot be tapped again while it saves, and leaves focus on the Rota', async () => {
+  test('cannot be tapped again while it saves, and leaves focus on the Week heading', async () => {
     const held = Promise.withResolvers<undefined>();
     let removals = 0;
     await page.route('**/api/**', async (route) => {
@@ -410,13 +412,13 @@ test.describe.serial('Remove from this Week, for the only person on the Rota', (
     await name.click();
     await remove.click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: /^Week of / })).toBeFocused();
     await name.click();
     await expect(remove).toBeDisabled();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     held.resolve(undefined);
     await expect(name).toHaveCount(0);
-    await expect(page.getByRole('table', { name: 'Rota' })).toBeFocused();
     expect(removals).toBe(1);
   });
 });

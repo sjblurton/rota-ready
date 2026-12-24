@@ -23,6 +23,7 @@ import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { WeekLink } from '@/features/rota/components/week-link/week-link';
 import { hasGridRows, refreshingRotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useElementReferences } from '@/lib/use-element-references/use-element-references';
+import { weekHeadingId } from './focus-target-ids/focus-target-ids';
 import { RotaFocusTargetsContext } from './use-rota-focus-targets/use-rota-focus-targets';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 
@@ -49,7 +50,7 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
       <SwipeWeeks rotaRef={rotaRef}>
         <PageHelpLink task={rota.status === rotaStatus.published ? 'see-whos-confirmed' : 'build-a-week'} />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">
+          <h2 ref={focusTargets.register(weekHeadingId)} tabIndex={-1} className="text-lg font-semibold">
             {t('rota.weekOf', {
               date: formatLocalDate(rota.weekStart, { withYear: true }),
             })}
