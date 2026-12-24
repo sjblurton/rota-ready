@@ -8,6 +8,8 @@ The UI was monochrome shadcn, so today, past days, closed days, Unavailable, war
 
 **A Shift on the phone has its own pale tint.** #999 added `shift` (a pale teal behind near-black bold times), because `success` made every Shift box as strong as a confirmation. The contrast test checks it like the others.
 
+**The plus on an empty phone box has one token, `add-mark`.** The Owner asked for a faint plus (#988). It is the lightest neutral that reaches 3:1, the minimum for non-text contrast, on the darkest box it sits on, `closed`. It has no tint or border of its own, so it is a single token. The contrast test checks it on the empty, past and closed boxes, and checks the darker plus of a part-day box on both its halves.
+
 **Two exceptions on the phone Rota.** The Owner agreed the phone mock-up in #988. A closed day greys the box in each cell, not the whole cell. A part-day Unavailable box is split diagonally between the `unavailable` tint and `muted`: it holds only a plus, so there is no text over the gradient for axe to skip, and its shape and accessible name tell it apart from an all-day "Off".
 
 **Light mode only, for now.** The Owner decided on 2026-12-05 to leave dark mode for later. There are no `.dark` values for these tokens and no dark-mode switch. The prototype holds a dark set if it is wanted.

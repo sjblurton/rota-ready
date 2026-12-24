@@ -351,7 +351,7 @@ The theme has nine state colours (ADR-0014). Each has three tokens: `--x` for th
 | `shift` | A Shift box on the phone Rota, pale enough for bold black times |
 | `info` | Something worth knowing that needs no action, such as the Bank Holidays in a Week |
 
-Errors and destructive actions keep shadcn's `destructive` token.
+Errors and destructive actions keep shadcn's `destructive` token. `add-mark` is the faint plus on an empty, past or closed box of the phone Rota, a single token at 3:1 or more.
 
 - **Never colour alone.** Every state also shows a label or an icon, so it reads the same to someone who can't tell the colours apart, or on a black-and-white printout.
 - **Tints are flat.** Use `bg-x`, never a hatch, stripes or a gradient behind cells or text. A pattern breaks at each cell border, and axe skips text contrast over a background image, so the `accessibility` journey would no longer check it. A state that marks a column, such as a closed day, tints the heading and every cell of the column, and its heading carries the label and icon. On the phone Rota the box in a cell carries a closed day instead of the cell, and a part-day Unavailable box is split diagonally, tint and `muted`, with a plus and no text (#999).

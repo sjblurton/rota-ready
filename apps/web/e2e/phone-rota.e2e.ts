@@ -666,6 +666,46 @@ test.describe.serial('The phone Rota', () => {
     await page.keyboard.press('Escape');
   });
 
+  test('draws every plus at 3:1 or more on an empty, a past and a closed box', async () => {
+    async function faintestPlus() {
+      return grid()
+        .getByRole('button', { name: /^Add Shift/ })
+        .evaluateAll((buttons) => {
+          const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          function luminanceOf(...colours: string[]) {
+            if (!context) {
+              throw new Error('no canvas');
+            }
+            for (const colour of colours) {
+              context.fillStyle = colour;
+              context.fillRect(0, 0, 1, 1);
+            }
+            const [red = 0, green = 0, blue = 0] = [...context.getImageData(0, 0, 1, 1).data].map((channel) => {
+              const share = channel / 255;
+              return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+          }
+          return Math.min(
+            ...buttons.flatMap((button) => {
+              const plus = button.querySelector('svg');
+              const style = getComputedStyle(button);
+              if (!plus || style.backgroundImage !== 'none') {
+                return [];
+              }
+              const box = luminanceOf(style.backgroundColor);
+              const mark = luminanceOf(style.backgroundColor, getComputedStyle(plus).color);
+              return [(box + 0.05) / (mark + 0.05)];
+            }),
+          );
+        });
+    }
+    await openWeek(draftWeek);
+    expect(await faintestPlus()).toBeGreaterThanOrEqual(3);
+    await openWeek(pastWeek);
+    expect(await faintestPlus()).toBeGreaterThanOrEqual(3);
+  });
+
   test('clears Add another when the Rota changes, so going Back and Forward does not bring it back', async () => {
     await openWeek(draftWeek);
     await grid()

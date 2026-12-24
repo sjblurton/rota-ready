@@ -13,11 +13,11 @@ type PhoneAddShiftTriggerProps = ComponentProps<'button'> & {
 };
 
 const boxClassNames = {
-  closed: 'bg-closed text-closed-border/60',
+  closed: 'bg-closed text-add-mark',
   off: 'bg-unavailable text-lg font-semibold text-unavailable-foreground',
   partDay: 'bg-linear-to-br from-unavailable from-50% to-muted to-50% text-muted-foreground',
-  past: 'bg-background text-muted-foreground/60',
-  free: 'bg-muted text-muted-foreground/60',
+  past: 'bg-background text-add-mark',
+  free: 'bg-muted text-add-mark',
 };
 
 function boxOf({ isClosed, isPast }: RotaDay, unavailable: UnavailableDay | null): keyof typeof boxClassNames {

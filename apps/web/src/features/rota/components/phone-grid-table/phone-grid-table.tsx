@@ -28,7 +28,7 @@ interface PhoneGridTableProps {
 export function PhoneGridTable({ days, rows, renderDayHead }: PhoneGridTableProps) {
   const { t } = useTranslation();
   return (
-    <table aria-label={t('rota.title')} tabIndex={-1} className="w-full table-fixed border-collapse text-sm">
+    <table aria-label={t('rota.title')} tabIndex={-1} className="h-px w-full table-fixed border-collapse text-sm">
       <thead className="sticky top-0 z-10 bg-card">
         <tr>
           {days.map((day) => (
@@ -47,14 +47,14 @@ export function PhoneGridTable({ days, rows, renderDayHead }: PhoneGridTableProp
               badges={badges}
             />
           </tr>
-          <tr>
+          <tr className="h-full">
             {days.map((day) => {
               const { tint, content } = cell(day);
               return (
                 <td
                   key={day.date}
                   className={cn(
-                    'h-px px-[1.5px] pt-[3px] pb-[5px] align-top',
+                    'h-full px-[1.5px] pt-[3px] pb-[5px] align-top',
                     tint,
                     day.isToday && 'border-x-[1.5px] border-x-today-border',
                   )}

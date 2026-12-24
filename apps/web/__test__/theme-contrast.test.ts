@@ -103,6 +103,17 @@ function brandChecks({ css, selector }: ThemeBlock): ContrastCheck[] {
   ];
 }
 
+function plusChecks({ css, selector }: ThemeBlock): ContrastCheck[] {
+  const check = checkerFor({ css, selector });
+  return [
+    check({ foreground: 'add-mark', background: 'muted' }, 'nonText'),
+    check({ foreground: 'add-mark', background: 'background' }, 'nonText'),
+    check({ foreground: 'add-mark', background: 'closed' }, 'nonText'),
+    check({ foreground: 'muted-foreground', background: 'muted' }, 'nonText'),
+    check({ foreground: 'muted-foreground', background: 'unavailable' }, 'nonText'),
+  ];
+}
+
 function failing(checks: ContrastCheck[], kind: ContrastKind) {
   return checks
     .filter((check) => check.kind === kind && check.ratio < minimumRatio[kind])
@@ -154,6 +165,31 @@ describe('when a border is lightened below 3:1', () => {
       expect.stringMatching(/^today-border on today: /),
       expect.stringMatching(/^today-border on background: /),
     ]);
+  });
+});
+
+describe.each(tokenSets)('when the %s plus on an empty box of the phone Rota is checked', (selector) => {
+  let checks: ContrastCheck[];
+
+  beforeEach(() => {
+    checks = plusChecks({ css: themeCss, selector });
+  });
+
+  it('gives it at least 3:1 on every box it sits on', () => {
+    expect(failing(checks, 'nonText')).toEqual([]);
+  });
+});
+
+describe('when the plus is lightened below 3:1', () => {
+  let checks: ContrastCheck[];
+
+  beforeEach(() => {
+    const lightened = themeCss.replace(/--add-mark:[^;]+;/, '--add-mark: oklch(0.63 0 0);');
+    checks = plusChecks({ css: lightened, selector: ':root' });
+  });
+
+  it('names the box it can no longer be seen on', () => {
+    expect(failing(checks, 'nonText')).toEqual([expect.stringMatching(/^add-mark on closed: /)]);
   });
 });
 
