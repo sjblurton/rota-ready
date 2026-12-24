@@ -53,12 +53,13 @@ function startedShiftOf({ coverRequest, ...shift }: StaffLinkShift): StaffLinkSh
 
 interface UseSetCoverRequestOptions {
   onSuccess?: () => void;
+  onAnswered?: () => void;
 }
 
 export function useSetCoverRequest(
   token: string,
   shift: StaffLinkShift,
-  { onSuccess }: UseSetCoverRequestOptions = {},
+  { onSuccess, onAnswered }: UseSetCoverRequestOptions = {},
 ) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -72,6 +73,7 @@ export function useSetCoverRequest(
       ),
     onSuccess: (updated) => {
       replaceStaffLinkShift(queryClient, token, updated);
+      onAnswered?.();
       onSuccess?.();
     },
     onError: async (error) => {
@@ -96,6 +98,7 @@ export function useSetCoverRequest(
       }
 
       replaceStaffLinkShift(queryClient, token, startedShiftOf(shift));
+      onAnswered?.();
       onSuccess?.();
     },
   });

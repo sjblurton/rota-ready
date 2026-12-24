@@ -234,7 +234,12 @@ describe('when the app is running, every route open to a Manager who can view a 
       await app.db.shift.updateMany({ data: { notes: 'bring keys', declineReason: 'dentist' } });
       await app.db.shift.update({
         where: { id: askedFor.id },
-        data: { coverAskedAt: new Date('2026-11-16T10:00:00Z'), coverReason: 'family wedding', declineReason: null },
+        data: {
+          coverAskedAt: new Date('2026-11-16T10:00:00Z'),
+          respondedAt: new Date('2026-11-16T10:00:00Z'),
+          coverReason: 'family wedding',
+          declineReason: null,
+        },
       });
       await app.db.shift.update({
         where: { id: declinedBefore.id },

@@ -47,7 +47,7 @@ export function UpcomingShifts({ token }: { token: string }) {
               const times = shiftTimes.times(shift);
               const previousTimes = shift.previous && shiftTimes.previousTimes(shift.previous, shift.startsAt);
               return (
-                <Item key={shift.id} role="listitem" variant="outline" size="sm">
+                <Item key={shift.id} role="listitem" tabIndex={-1} variant="outline" size="sm">
                   <ItemHeader>
                     <ItemTitle showsAll>{day}</ItemTitle>
                     <span className="text-sm tabular-nums">{times}</span>

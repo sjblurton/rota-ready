@@ -139,7 +139,7 @@ test.describe.serial('Staff Link responses', () => {
   test("asks for cover on next Wednesday's Shift with a reason", async ({ browserName }, testInfo) => {
     const wednesday = addDays(plannedWeek, 9);
     const day = formatLocalDate(wednesday);
-    await staffLinkPage.getByRole('button', { name: `Ask for cover for your Shift on ${day}` }).click();
+    await staffLinkPage.getByRole('button', { name: `Ask for cover for your Shift on ${day}` }).press('Enter');
     const dialog = staffLinkPage.getByRole('dialog');
     await expect(dialog).toContainText(`Ask for cover on ${day}?`);
     await expect(dialog).toContainText('Leave out health details.');
@@ -148,8 +148,9 @@ test.describe.serial('Staff Link responses', () => {
     const submit = await dialog.getByRole('button', { name: 'Ask for cover' }).boundingBox();
     expect(cancel?.y).toBe(submit?.y);
     await dialog.getByLabel('Reason (optional)').fill('Family wedding');
-    await dialog.getByRole('button', { name: 'Ask for cover' }).click();
+    await dialog.getByRole('button', { name: 'Ask for cover' }).press('Enter');
     await expect(dialog).toBeHidden();
+    await expect(staffLinkPage.getByRole('button', { name: `I can work it: your Shift on ${day}` })).toBeFocused();
     await expect(staffLinkShift(wednesday)).toContainText('Asked for cover');
     await expect(staffLinkShift(wednesday)).toContainText('Family wedding');
     await expect(staffLinkShift(wednesday)).toContainText("It's still your Shift.");
@@ -196,8 +197,11 @@ test.describe.serial('Staff Link responses', () => {
     const day = addDays(plannedWeek, 9);
     const coverRequest = /\/cover-request$/;
     await staffLinkPage.route(coverRequest, (route) => route.fulfill({ status: 409, json: { code: 'shift_started' } }));
-    await staffLinkPage.getByRole('button', { name: `I can work it: your Shift on ${formatLocalDate(day)}` }).click();
+    await staffLinkPage
+      .getByRole('button', { name: `I can work it: your Shift on ${formatLocalDate(day)}` })
+      .press('Enter');
     await expect(staffLinkShift(day)).toContainText('This Shift has started.');
+    await expect(staffLinkShift(day)).toBeFocused();
     await expect(staffLinkShift(day)).toContainText('Seen');
     await expect(staffLinkShift(day)).not.toContainText('Asked for cover');
     await expect(staffLinkShift(day)).not.toContainText("It's still your Shift.");
@@ -210,7 +214,10 @@ test.describe.serial('Staff Link responses', () => {
     const wednesday = addDays(plannedWeek, 9);
     await staffLinkPage
       .getByRole('button', { name: `I can work it: your Shift on ${formatLocalDate(wednesday)}` })
-      .click();
+      .press('Enter');
+    await expect(
+      staffLinkPage.getByRole('button', { name: `Ask for cover for your Shift on ${formatLocalDate(wednesday)}` }),
+    ).toBeFocused();
     await expect(staffLinkShift(wednesday)).toContainText('Seen');
     await expect(staffLinkShift(wednesday)).not.toContainText('Asked for cover');
     await expect(staffLinkShift(wednesday)).not.toContainText('Family wedding');

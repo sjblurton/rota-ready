@@ -125,6 +125,32 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/cover-request', () => {
       expect(await view.json()).toMatchObject({ shifts: [{ id: thursday.id, coverRequest: {} }] });
     });
 
+    describe.each([
+      { scenario: 'the previous API version has sent the Shift again', respondedAt: null },
+      { scenario: 'it has then been marked Seen on the previous API version', respondedAt: new Date(THURSDAY_10_AM) },
+    ])('when $scenario, which leaves the request columns behind', ({ respondedAt }) => {
+      beforeEach(async () => {
+        await app.db.shift.update({
+          where: { id: thursday.id },
+          data: { response: respondedAt ? 'confirmed' : 'pending', declineReason: null, respondedAt },
+        });
+      });
+
+      it('shows no request or reason on the Staff Link', async () => {
+        expect(await staffLinkShift()).not.toHaveProperty('coverRequest');
+      });
+
+      it("shows no request or reason on the Owner's Rota", async () => {
+        expect(await ownersShift()).not.toHaveProperty('coverRequest');
+      });
+
+      it('shows no request on the Published Rota', async () => {
+        const view = await app.request('GET', rotaPath.replace('/rotas/', '/published-rotas/'), { as: OWNER });
+        const { shifts } = (await view.json()) as { shifts: object[] };
+        expect(shifts[0]).not.toHaveProperty('coverRequest');
+      });
+    });
+
     describe('when Sam takes it back', () => {
       beforeEach(async () => {
         response = await ask({ asking: false, shown: SHOWN });

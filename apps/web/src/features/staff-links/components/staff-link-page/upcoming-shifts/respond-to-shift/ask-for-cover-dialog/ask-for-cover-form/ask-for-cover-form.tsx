@@ -17,14 +17,15 @@ interface AskForCoverFormProps {
   token: string;
   shift: StaffLinkShift;
   onDone: () => void;
+  onAnswered: () => void;
 }
 
-export function AskForCoverForm({ token, shift, onDone }: AskForCoverFormProps) {
+export function AskForCoverForm({ token, shift, onDone, onAnswered }: AskForCoverFormProps) {
   const { t } = useTranslation();
   const id = useId();
   const form = useForm({ resolver: zodResolver(coverFormSchema), defaultValues: { reason: '' } });
   const { errors } = form.formState;
-  const ask = useSetCoverRequest(token, shift, { onSuccess: onDone });
+  const ask = useSetCoverRequest(token, shift, { onSuccess: onDone, onAnswered });
 
   function onSubmit({ reason }: z.output<typeof coverFormSchema>) {
     ask.mutate({ asking: true, reason });

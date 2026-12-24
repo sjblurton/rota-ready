@@ -1,5 +1,5 @@
 import type { StaffLinkShift } from '@rota-ready/shared';
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DialogDescription } from '@/components/dialog-description/dialog-description';
 import { DialogHeader } from '@/components/dialog-header/dialog-header';
@@ -15,16 +15,18 @@ interface AskForCoverDialogProps {
   shift: StaffLinkShift;
   day: string;
   times: string;
+  triggerRef: Ref<HTMLButtonElement>;
+  onAnswered: () => void;
 }
 
-export function AskForCoverDialog({ token, shift, day, times }: AskForCoverDialogProps) {
+export function AskForCoverDialog({ token, shift, day, times, triggerRef, onAnswered }: AskForCoverDialogProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" aria-label={t('staffLink.page.askForCoverLabel', { day })}>
+        <Button ref={triggerRef} variant="outline" size="sm" aria-label={t('staffLink.page.askForCoverLabel', { day })}>
           {t('staffLink.page.askForCover')}
         </Button>
       </DialogTrigger>
@@ -33,7 +35,7 @@ export function AskForCoverDialog({ token, shift, day, times }: AskForCoverDialo
           <DialogTitle>{t('staffLink.page.askForCoverTitle', { day })}</DialogTitle>
           <DialogDescription>{t('staffLink.page.askForCoverDescription', { times })}</DialogDescription>
         </DialogHeader>
-        <AskForCoverForm token={token} shift={shift} onDone={() => setOpen(false)} />
+        <AskForCoverForm token={token} shift={shift} onDone={() => setOpen(false)} onAnswered={onAnswered} />
       </DialogContent>
     </Dialog>
   );

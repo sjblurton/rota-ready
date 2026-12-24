@@ -5,21 +5,19 @@ import type { Refused } from '#src/lib/service-result.js';
 import type { NotifiedShiftTimes, ShiftWithRole } from './shift-data.js';
 import { notificationOf } from '#src/modules/shift-notifications/shift-notification.js';
 import type { SavedShiftResult } from './shift-check.js';
+import { isAskedForCover, isNeedingCover } from './cover-request.js';
 
-type AnswerColumns = Pick<ShiftWithRole, 'response' | 'declineReason' | 'coverAskedAt' | 'coverReason'>;
+type AnswerColumns = Pick<ShiftWithRole, 'response' | 'declineReason' | 'respondedAt' | 'coverAskedAt' | 'coverReason'>;
 
-export function answerFields(
-  { response, declineReason, coverAskedAt, coverReason }: AnswerColumns,
-  hasStarted: boolean,
-) {
-  const wasDeclined = response === shiftResponse.declined;
-  if (coverAskedAt === null && !wasDeclined) {
+export function answerFields(shift: AnswerColumns, hasStarted: boolean) {
+  const { response, declineReason, coverReason } = shift;
+  if (!isNeedingCover(shift)) {
     return { response, declineReason: null };
   }
   if (hasStarted) {
     return { response: shiftResponse.confirmed, declineReason: null };
   }
-  const reason = coverAskedAt === null ? declineReason : coverReason;
+  const reason = isAskedForCover(shift) ? coverReason : declineReason;
   return { response: shiftResponse.declined, declineReason: reason, coverRequest: { reason } };
 }
 
