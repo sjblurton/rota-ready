@@ -25,6 +25,37 @@ export interface PhoneShiftMarks {
   timeZone: string;
 }
 
+const fillClassNames = {
+  shift: 'bg-shift text-shift-foreground',
+  closed: 'bg-closed text-closed-foreground',
+  needsCover: 'bg-cover text-cover-foreground',
+  needsCoverWarned: 'bg-cover text-cover-foreground inset-ring-2 inset-ring-cover-foreground',
+};
+
+const outlineClassNames = {
+  none: 'border-transparent',
+  drafted: 'border-dashed border-primary',
+  warned: 'border-warning-border',
+  draftedAndWarned: 'border-dashed border-warning-border',
+};
+
+function fillOf({ response, warning, closed }: PhoneShiftMarks): keyof typeof fillClassNames {
+  if (response === 'needsCover') {
+    return warning ? 'needsCoverWarned' : 'needsCover';
+  }
+  return closed ? 'closed' : 'shift';
+}
+
+function outlineOf({ drafted, warning }: PhoneShiftMarks): keyof typeof outlineClassNames {
+  if (drafted && warning) {
+    return 'draftedAndWarned';
+  }
+  if (warning) {
+    return 'warned';
+  }
+  return drafted ? 'drafted' : 'none';
+}
+
 type PhoneShiftButtonProps = ComponentProps<'button'> & {
   shift: Pick<Shift, 'startsAt' | 'endsAt' | 'untilClose'>;
   label: string;
@@ -34,7 +65,6 @@ type PhoneShiftButtonProps = ComponentProps<'button'> & {
 export function PhoneShiftButton({ shift, label, marks, className, ...buttonProps }: PhoneShiftButtonProps) {
   const { t } = useTranslation();
   const times = shiftTimeParts(new Date(shift.startsAt), new Date(shift.endsAt), { timeZone: marks.timeZone });
-  const isNeedingCover = marks.response === 'needsCover';
   const shown = shiftBoxIcons(marks);
   let end = times.end;
   if (shift.untilClose) {
@@ -49,13 +79,8 @@ export function PhoneShiftButton({ shift, label, marks, className, ...buttonProp
       aria-label={marks.names.length > 0 ? t('rota.phone.shiftName', { label, marks: marks.names.join(', ') }) : label}
       className={cn(
         'flex min-h-13 w-full flex-1 flex-col items-center justify-center gap-0.5 rounded-md border-2 px-0 py-1 text-xs leading-tight font-bold tabular-nums min-[390px]:text-[0.8125rem]',
-        'border-transparent',
-        !isNeedingCover && !marks.closed && 'bg-shift text-shift-foreground',
-        !isNeedingCover && marks.closed && 'bg-closed text-closed-foreground',
-        isNeedingCover && 'bg-cover text-cover-foreground',
-        marks.drafted && 'border-dashed border-primary',
-        marks.warning && 'border-warning-border',
-        marks.warning && isNeedingCover && 'inset-ring-2 inset-ring-cover-foreground',
+        fillClassNames[fillOf(marks)],
+        outlineClassNames[outlineOf(marks)],
         className,
       )}
       {...buttonProps}
