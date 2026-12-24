@@ -67,9 +67,9 @@ export function RolePicker({
           aria-controls={`${id}-options`}
           aria-invalid={invalid}
           aria-describedby={describedBy}
-          className="w-full justify-between font-normal"
+          className="h-auto min-h-8 w-full justify-between py-1 text-left font-normal whitespace-normal"
         >
-          <span className={cn(!chosen && 'text-muted-foreground')}>
+          <span className={cn('min-w-0 wrap-anywhere', !chosen && 'text-muted-foreground')}>
             {chosen ? nameOf(chosen) : t('staff.rolePicker.placeholder')}
           </span>
           <ChevronsUpDown aria-hidden="true" className="opacity-50" />

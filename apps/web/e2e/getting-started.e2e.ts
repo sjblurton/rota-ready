@@ -30,7 +30,7 @@ const venueSetUpSteps = [
 ];
 const staffAddingSteps = [
   'On the Staff tab, fill in the Name and Role, add an Email if they have one, then click Add staff member. On a phone, tap Add a staff member first, then Add.',
-  "Click a Staff Member's Roles, tick every Role they can work and choose their usual Role.",
+  "Click a Staff Member's Roles, tick every Role they can work and choose their usual Role. On a phone, tap their name first. Their page has Roles, Hours, Note and Unavailable.",
   'Click their Hours to set their Target Hours and Maximum Hours.',
   'Open their Note to write down anything you want to remember about them.',
   "Open their Unavailable section to add dates they can't work. On a phone, tap On dates, then Add dates.",
