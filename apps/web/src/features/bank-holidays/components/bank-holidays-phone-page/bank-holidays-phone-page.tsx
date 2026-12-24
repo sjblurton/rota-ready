@@ -33,7 +33,6 @@ export function BankHolidaysPhonePage({ venueId, onDone }: BankHolidaysPhonePage
             className="w-full *:h-12 *:text-base"
             aria-describedby={`${id}-description`}
             value={area}
-            disabled={isSaving}
             onChange={(event) => chooseArea(event.target.value)}
           >
             {bankHolidayAreaSchema.options.map((option) => (

@@ -21,7 +21,7 @@ export function SettingsMenu({ venueId }: { venueId: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <ItemGroup aria-label={t('venue.nav.settings')} layout="lines">
+      <ItemGroup aria-label={t('venue.nav.settings')} layout="page-rows">
         <SettingsMenuLine heading={t('venue.name')} summary={summaries.venueName}>
           {(close) => <RenameVenueForm venueId={venueId} layout="dialog" onDone={close} />}
         </SettingsMenuLine>

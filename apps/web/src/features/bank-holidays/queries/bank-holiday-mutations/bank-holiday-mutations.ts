@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   bankHolidaysPath,
+  bankHolidaysQuery,
   replaceBankHolidays,
 } from '@/features/bank-holidays/queries/bank-holiday-queries/bank-holiday-queries';
 import { forgetRotas } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -14,11 +15,13 @@ export function useSetBankHolidayArea(venueId: string) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
+    scope: { id: `bank-holiday-area-${venueId}` },
     mutationFn: (request: BankHolidayAreaRequest) => apiPut(bankHolidaysPath(venueId), request, bankHolidaysSchema),
-    onSuccess: (bankHolidays) => {
+    onSuccess: async (bankHolidays) => {
+      await queryClient.cancelQueries({ queryKey: bankHolidaysQuery(venueId).queryKey, exact: true });
       replaceBankHolidays(queryClient, venueId, bankHolidays);
       forgetRotas(queryClient, venueId);
-      void refetchSpecialDays(queryClient, venueId);
+      await refetchSpecialDays(queryClient, venueId);
     },
     onError: (error) => toastApiError(t, error),
   });

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Request, type Response } from '@playwright/test';
 import {
   addDays,
   daysBetween,
@@ -127,6 +127,79 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
 
   function phoneRow({ date }: StubBankHoliday) {
     return phoneRows().filter({ hasText: formatLocalDate(date, { withYear: true }) });
+  }
+
+  function partOfTheUk() {
+    return bankHolidaysPage().getByLabel('Part of the UK');
+  }
+
+  function isSpecialDaysRead(request: Request) {
+    return request.method() === 'GET' && request.url().endsWith('/special-days');
+  }
+
+  async function answered(response: Promise<Response>) {
+    await (await response).finished();
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  }
+
+  async function holdSpecialDaysReads() {
+    const held = Promise.withResolvers<undefined>();
+    await page.route('**/special-days', async (route) => {
+      if (isSpecialDaysRead(route.request())) {
+        await held.promise;
+      }
+      await route.continue();
+    });
+    return async () => {
+      const response = page.waitForResponse((answer) => isSpecialDaysRead(answer.request()));
+      held.resolve(undefined);
+      await answered(response);
+      await page.unrouteAll({ behavior: 'wait' });
+    };
+  }
+
+  async function holdBankHolidaysRead() {
+    const read = Promise.withResolvers<undefined>();
+    const held = Promise.withResolvers<undefined>();
+    await page.route('**/bank-holidays', async (route) => {
+      if (route.request().method() !== 'GET') {
+        await route.continue();
+        return;
+      }
+      const response = await route.fetch();
+      read.resolve(undefined);
+      await held.promise;
+      await route.fulfill({ response });
+    });
+    return {
+      read: read.promise,
+      async release() {
+        const response = page.waitForResponse(
+          (answer) => answer.url().endsWith('/bank-holidays') && answer.request().method() === 'GET',
+        );
+        held.resolve(undefined);
+        await answered(response);
+        await page.unrouteAll({ behavior: 'wait' });
+      },
+    };
+  }
+
+  async function holdEachAreaSave() {
+    const held: (() => void)[] = [];
+    await page.route('**/bank-holidays', async (route) => {
+      if (route.request().method() === 'PUT') {
+        const gate = Promise.withResolvers<undefined>();
+        held.push(() => gate.resolve(undefined));
+        await gate.promise;
+      }
+      await route.continue();
+    });
+    return async function answerNewestSave() {
+      await expect.poll(() => held.length).toBeGreaterThan(0);
+      const response = page.waitForResponse((answer) => answer.request().method() === 'PUT');
+      held.pop()?.();
+      await answered(response);
+    };
   }
 
   async function removeSpecialDaysOn(dates: string[]) {
@@ -456,12 +529,70 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
       await expect(phoneRow(spring())).toHaveText(phoneRowText(spring()));
     });
 
+    test('reads the Special Days again after a removal, without swapping a form already open', async () => {
+      await phoneRow(spring()).click();
+      await specialDayDialog().getByRole('button', { name: 'Save' }).click();
+      await expect(specialDayDialog()).toHaveCount(0);
+      await expect(phoneRow(spring())).toHaveText(phoneRowSetText(spring()));
+      await addClosedSpecialDay(owner, { venueId, date: stAndrews().date });
+      const release = await holdSpecialDaysReads();
+      await phoneRow(spring()).click();
+      await phoneSpecialDay().getByRole('button', { name: 'Remove Special Day' }).click();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
+      await expect(page.getByRole('alertdialog')).toHaveCount(0);
+      await expect(phoneSpecialDay()).toHaveCount(0);
+      await phoneRow(stAndrews()).click();
+      await specialDayDialog().getByLabel('Note (optional)').fill('Fair');
+      await release();
+      await expect(specialDayDialog()).toHaveAccessibleName('Add a Special Day');
+      await expect(specialDayDialog().getByLabel('Note (optional)')).toHaveValue('Fair');
+      await waitUntilBackCloses();
+      await page.goBack();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
+      await expect(page.getByRole('alertdialog')).toHaveCount(0);
+      await expect(specialDayDialog()).toHaveCount(0);
+      await expect(phoneRow(stAndrews())).toHaveText(phoneRowSetText(stAndrews()));
+    });
+
     test('shows another part of the UK as soon as it is chosen, and keeps it after Done', async () => {
-      await bankHolidaysPage().getByLabel('Part of the UK').selectOption('England and Wales');
+      const release = await holdSpecialDaysReads();
+      await partOfTheUk().selectOption('England and Wales');
       await expect(phoneRows()).toHaveText([phoneRowText(spring()), phoneRowText(earlyMay()), phoneRowText(summer())]);
+      await expect(phoneRow(summer())).toBeDisabled();
+      await release();
+      await expect(phoneRow(summer())).toBeEnabled();
       await bankHolidaysPage().getByRole('button', { name: 'Done' }).click();
       await expect(bankHolidaysPage()).toHaveCount(0);
       await expect(settingsLine('Bank Holidays')).toContainText('England and Wales');
+    });
+
+    test('keeps the part chosen when an older read of it lands afterwards', async () => {
+      await page.clock.fastForward(2000);
+      const bankHolidaysRead = await holdBankHolidaysRead();
+      await settingsLine('Bank Holidays').click();
+      await bankHolidaysRead.read;
+      await partOfTheUk().selectOption('Scotland');
+      await expect(phoneRow(stAndrews())).toBeEnabled();
+      await bankHolidaysRead.release();
+      await expect(partOfTheUk()).toHaveValue('scotland');
+      await expect(phoneRow(stAndrews())).toBeVisible();
+    });
+
+    test('stays usable while saving, and saves the last part chosen', async () => {
+      const answerNewestSave = await holdEachAreaSave();
+      await partOfTheUk().focus();
+      await partOfTheUk().selectOption('England and Wales');
+      await expect(phoneRows().first()).toBeDisabled();
+      await expect(partOfTheUk()).toBeEnabled();
+      await expect(partOfTheUk()).toBeFocused();
+      await partOfTheUk().selectOption('Northern Ireland');
+      await expect(partOfTheUk()).toHaveValue('northern_ireland');
+      await answerNewestSave();
+      await answerNewestSave();
+      await expect(phoneRows().first()).toBeEnabled();
+      await expect(partOfTheUk()).toHaveValue('northern_ireland');
+      await expect(phoneRows()).toHaveText([phoneRowText(spring()), phoneRowText(summer()), phoneRowText(christmas())]);
+      await page.unrouteAll({ behavior: 'wait' });
     });
 
     test('closes on Back and saves on a tablet', async () => {

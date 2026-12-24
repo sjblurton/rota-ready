@@ -1,5 +1,4 @@
-import { specialDayOn, type BankHoliday } from '@rota-ready/shared';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import type { BankHoliday } from '@rota-ready/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
@@ -8,11 +7,9 @@ import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Dialog } from '@/components/dialog/dialog';
 import { AddSpecialDayForm } from '@/features/special-days/components/add-special-day-form/add-special-day-form';
 import { EditSpecialDayForm } from '@/features/special-days/components/edit-special-day-form/edit-special-day-form';
-import { useIsSavingSpecialDay } from '@/features/special-days/queries/special-day-mutations/special-day-mutations';
-import { specialDaysQuery } from '@/features/special-days/queries/special-day-queries/special-day-queries';
 import { LeaveGuardContext } from '@/lib/leave-guard-context/leave-guard-context';
-import { usePhoneLine } from '@/lib/use-phone-line/use-phone-line';
 import { DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { useBankHolidaySpecialDayDialog } from './use-bank-holiday-special-day-dialog';
 
 type BankHolidaySpecialDayDialogProps = {
   venueId: string;
@@ -22,22 +19,23 @@ type BankHolidaySpecialDayDialogProps = {
 
 export function BankHolidaySpecialDayDialog({ venueId, bankHoliday, children }: BankHolidaySpecialDayDialogProps) {
   const { t } = useTranslation();
-  const line = usePhoneLine(useIsSavingSpecialDay(venueId));
-  const { data: specialDays } = useSuspenseQuery(specialDaysQuery(venueId));
-  const specialDay = specialDayOn(bankHoliday.date, specialDays);
+  const { isOpen, changeOpen, close, leaveGuard, specialDay } = useBankHolidaySpecialDayDialog(
+    venueId,
+    bankHoliday.date,
+  );
 
   return (
-    <Dialog open={line.isOpen} onOpenChange={line.changeOpen}>
+    <Dialog open={isOpen} onOpenChange={changeOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{t(specialDay ? 'specialDays.onPhone.title' : 'specialDays.form.addTitle')}</DialogTitle>
         </DialogHeader>
-        <LeaveGuardContext value={line.leaveGuard}>
+        <LeaveGuardContext value={leaveGuard}>
           {specialDay ? (
-            <EditSpecialDayForm venueId={venueId} specialDay={specialDay} onDone={line.close} />
+            <EditSpecialDayForm venueId={venueId} specialDay={specialDay} onDone={close} />
           ) : (
-            <AddSpecialDayForm venueId={venueId} bankHoliday={bankHoliday} onDone={line.close} />
+            <AddSpecialDayForm venueId={venueId} bankHoliday={bankHoliday} onDone={close} />
           )}
         </LeaveGuardContext>
       </DialogContent>
