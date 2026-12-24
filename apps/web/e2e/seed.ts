@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { expect, request, type APIRequestContext, type APIResponse, type Page } from '@playwright/test';
 import {
+  confirmedShiftsSchema,
   departmentListSchema,
   departmentSchema,
   formatLocalDate,
@@ -399,38 +400,39 @@ export async function staffLinkOf(owner: Owner, { venueId, staffMemberId }: Staf
   return new URL(`/s/${token}`, owner.baseURL).href;
 }
 
-type AnswerAsStaffMemberArguments = {
-  staffLink: string;
-  shiftId: string;
-  path: 'response' | 'cover-request';
-  answer: object;
-};
+type AsStaffMemberArguments = { staffLink: string; shiftId: string };
 
-async function answerAsStaffMember(owner: Owner, { staffLink, shiftId, path, answer }: AnswerAsStaffMemberArguments) {
-  const token = new URL(staffLink).pathname.split('/').at(-1);
+type Times = { startsAt: string; endsAt: string; untilClose: boolean };
+
+async function asStaffMember(
+  owner: Owner,
+  { staffLink, shiftId }: AsStaffMemberArguments,
+  answer: (staffMember: APIRequestContext, api: string, shown: object) => Promise<APIResponse>,
+) {
+  const api = `/api/staff-links/${String(new URL(staffLink).pathname.split('/').at(-1))}`;
   const staffMember = await request.newContext({ baseURL: owner.baseURL });
-  const page = (await ok(await staffMember.get(`/api/staff-links/${String(token)}`))) as {
-    shifts: { id: string; startsAt: string; endsAt: string; untilClose: boolean }[];
-  };
+  const page = (await ok(await staffMember.get(api))) as { shifts: (Times & { id: string })[] };
   const { startsAt, endsAt, untilClose } = page.shifts.find(({ id }) => id === shiftId) ?? {};
-  await ok(
-    await staffMember.put(`/api/staff-links/${String(token)}/shifts/${shiftId}/${path}`, {
-      data: { ...answer, shown: { startsAt, endsAt, untilClose } },
-    }),
-  );
+  const answered = await ok(await answer(staffMember, api, { startsAt, endsAt, untilClose }));
   await staffMember.dispose();
+  return answered;
 }
 
-type MarkSeenAsStaffMemberArguments = { staffLink: string; shiftId: string };
-
-export async function markSeenAsStaffMember(owner: Owner, shift: MarkSeenAsStaffMemberArguments) {
-  await answerAsStaffMember(owner, { ...shift, path: 'response', answer: { response: 'confirmed' } });
+export async function markSeenAsStaffMember(owner: Owner, shift: AsStaffMemberArguments) {
+  const { confirmedShiftIds } = confirmedShiftsSchema.parse(
+    await asStaffMember(owner, shift, (staffMember, api, shown) =>
+      staffMember.post(`${api}/confirm-shifts`, { data: { shifts: [{ shiftId: shift.shiftId, shown }] } }),
+    ),
+  );
+  expect(confirmedShiftIds).toEqual([shift.shiftId]);
 }
 
-type AskForCoverAsStaffMemberArguments = { staffLink: string; shiftId: string; reason?: string };
+type AskForCoverAsStaffMemberArguments = AsStaffMemberArguments & { reason?: string };
 
 export async function askForCoverAsStaffMember(owner: Owner, { reason, ...shift }: AskForCoverAsStaffMemberArguments) {
-  await answerAsStaffMember(owner, { ...shift, path: 'cover-request', answer: { asking: true, reason } });
+  await asStaffMember(owner, shift, (staffMember, api, shown) =>
+    staffMember.put(`${api}/shifts/${shift.shiftId}/cover-request`, { data: { asking: true, reason, shown } }),
+  );
 }
 
 export async function putVenueOnPlan(venueId: string, plan: Plan) {

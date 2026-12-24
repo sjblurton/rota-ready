@@ -172,7 +172,7 @@ describe('a Staff Link request that names a Shift in its path and sends an inval
   afterEach(() => app.close());
 
   function respond(shiftId: string) {
-    return app.request('PUT', `/api/staff-links/${token}/shifts/${shiftId}/response`, { body: INVALID_BODY });
+    return app.request('PUT', `/api/staff-links/${token}/shifts/${shiftId}/cover-request`, { body: INVALID_BODY });
   }
 
   describe("when the Shift is Sam's own", () => {
