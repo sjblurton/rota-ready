@@ -45,6 +45,10 @@ When the next value depends on the current one, pass the setter a function: `set
 
 The function only works out the new value. If the handler also has to tell something else, look for a second copy of the same state and remove it.
 
+## Looks by state get names
+
+One either/or in a component's look stays inline. Past that, the states are named: a plain object for one state at a time, a layered `cva` for facts that affect each other, and one object when several elements ask the same question (`docs/building-ui.md`, **Looks by state**). Flag a question asked again on another element, or a chain of conditions moved into a variable or helper to get past lint.
+
 ## A component finds out where it is
 
 A component that looks or works differently on a phone asks `usePhoneLayout` itself. Its parent doesn't pass `phone` or `isInBar`, because each new place would add another prop, and every parent has to get it right.
