@@ -43,17 +43,17 @@ Where the build and the mock-up differ, the ticket says which one wins.
 
 A ticket with the `design-check` label, a mock-up or a large change to the look gets one on its PR. The agent that builds it runs it.
 
-1. **Before writing code,** open the mock-up with Playwright at the size it was drawn for (phone: 390 × 844). Screenshot each screen the ticket claims and list what it shows. `<file>.html#<state>` opens a state, read only at load, so use a new page or reload for each one.
-2. **After building,** screenshot the same screens from the build at the same size and compare them one by one.
-3. **In the PR body,** under Evidence: a `Mock-up | Build` table for each screen, its pictures `<img width="260">`, then a table of every difference left and why, naming the ticket that will fix it if there is one. The Owner decides each one on the PR.
+1. **Before writing code,** open the mock-up with Playwright at every size it was drawn for: its entry below lists them, and a new mock-up adds its own. If it lists none, work them out from the HTML and add them. Screenshot each screen the ticket claims and list what it shows. `<file>.html#<state>` opens a state, read only at load, so use a new page or reload for each one.
+2. **After building,** screenshot the same screens from the build at each of those sizes and compare them one by one.
+3. **In the PR body,** under Evidence: each screen at each size, the size named. Narrow pictures go in a `Mock-up | Build` table as `<img width="260">`, wide ones one above the other. Then a table of every difference left and why, naming the ticket that will fix it if there is one. The Owner decides each one on the PR.
 4. **A choice that is the Owner's** goes at the top of the body: what is built now, and the other option.
-5. **Computer:** a phone mock-up has nothing to compare there. Say the computer hasn't changed, or show it before and after.
+5. **A size the mock-up doesn't cover,** such as a computer for a phone mock-up: say it hasn't changed, or show it before and after.
 
 After a later push changes one of those screens, retake its picture.
 
 ## Phone
 
-- `phone/rota.html`: the phone Rota.
-- `phone/staff-and-settings.html`: Staff and Settings.
+- `phone/rota.html`: the phone Rota, 390 × 844.
+- `phone/staff-and-settings.html`: Staff and Settings, 390 × 844.
 
 In both, tap through it in a browser. On a phone, a full screen has a back arrow at the top left and no ✕ (#996).
