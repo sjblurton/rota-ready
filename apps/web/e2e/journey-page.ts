@@ -15,6 +15,7 @@ import { startJourneyCoverage } from './journey-coverage';
 const API_QUIET_FOR_MS = 500;
 const TOAST_SAMPLE_EVERY_MS = 250;
 const SCREENSHOT_TIMEOUT_MS = 5000;
+const SECOND_MS = 1000;
 
 type ApiTraffic = { inFlight: Set<Request>; lastActivityAt: number };
 
@@ -66,6 +67,17 @@ export async function mostToastsShownWhileTimePasses(page: Page, ms: number) {
 export async function fastForwardOnceApiIsIdle(page: Page, ms: number) {
   await expect.poll(() => isApiQuiet(page)).toBe(true);
   await page.clock.fastForward(ms);
+}
+
+export async function goBackOnline(page: Page) {
+  await page.context().setOffline(false);
+  const backOnline = page.locator('[data-sonner-toast]').filter({ hasText: 'Back online' });
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(SECOND_MS);
+      return backOnline.count();
+    })
+    .toBeGreaterThan(0);
 }
 
 export async function openPageIn(context: BrowserContext) {

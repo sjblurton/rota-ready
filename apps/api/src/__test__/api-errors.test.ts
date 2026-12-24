@@ -39,6 +39,12 @@ describe('API error responses', () => {
     it('carries only the internal_error code, with no message or stack', async () => {
       expect(await response.json()).toEqual({ code: 'internal_error' });
     });
+
+    it('logs the request at error level, with what failed', async () => {
+      await vi.waitFor(() =>
+        expect(app.logs()).toMatch(/"level":50,.*"statusCode":500.*"err":\{.*reach database server/),
+      );
+    });
   });
 
   describe('when a route throws while the database works', () => {

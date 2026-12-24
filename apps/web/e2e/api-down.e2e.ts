@@ -5,6 +5,7 @@ import { expect, test, type Locator, type Page, type Request, type Route } from 
 import pg from 'pg';
 import {
   fastForwardOnceApiIsIdle,
+  goBackOnline,
   openJourneyPage,
   screenshotCloseUp,
   screenshotStep,
@@ -572,7 +573,7 @@ test.describe.serial('When the API is down', () => {
     await expect(offlineBanner()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Try again now' })).toHaveCount(0);
     await screenshotCloseUp(offlineBanner(), { name: 'offline', browserName, testInfo });
-    await page.context().setOffline(false);
+    await goBackOnline(page);
     await expect(offlineBanner()).toHaveCount(0);
     await expect(toast().filter({ hasText: 'Back online' })).toBeVisible();
     await dismissToasts();
