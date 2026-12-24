@@ -5,7 +5,7 @@ import {
   type StaffMemberSection,
 } from '@/features/staff-members/components/staff-page/staff-member-section/staff-member-section';
 import { useStaffMemberHoursText } from '@/features/staff-members/components/staff-page/use-staff-member-hours-text/use-staff-member-hours-text';
-import { useStaffMemberRolesText } from '@/features/staff-members/components/staff-page/use-staff-member-roles-text/use-staff-member-roles-text';
+import { usualRoleFirst } from '@/features/staff-members/components/staff-page/use-role-groups/use-role-groups';
 import { useUnavailableDatesSummaryText } from '@/features/unavailable-dates/hooks/use-unavailable-dates-summary-text/use-unavailable-dates-summary-text';
 import { useGuardedDialog } from '@/lib/use-guarded-dialog/use-guarded-dialog';
 
@@ -17,7 +17,7 @@ interface UseStaffPersonLineArguments {
 
 function useSectionLine({ venueId, staffMember, section }: UseStaffPersonLineArguments) {
   const { t } = useTranslation();
-  const rolesText = useStaffMemberRolesText(venueId, staffMember);
+  const roleNames = usualRoleFirst(staffMember).map((role) => role.name);
   const hoursText = useStaffMemberHoursText(staffMember).text;
   const unavailableText = useUnavailableDatesSummaryText(venueId, staffMember).text;
 
@@ -29,7 +29,7 @@ function useSectionLine({ venueId, staffMember, section }: UseStaffPersonLineArg
           ? t('staff.sections.contactWithPhone', { email: staffMember.email, phone: staffMember.phone })
           : (staffMember.email ?? staffMember.phone),
     },
-    [staffMemberSection.roles]: { heading: t('staff.sections.roles'), summary: rolesText },
+    [staffMemberSection.roles]: { heading: t('staff.sections.roles'), summary: roleNames.join(', ') },
     [staffMemberSection.hours]: { heading: t('staff.sections.hours'), summary: hoursText },
     [staffMemberSection.note]: {
       heading: t('staff.sections.note'),

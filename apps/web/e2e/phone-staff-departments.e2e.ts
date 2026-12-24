@@ -148,6 +148,24 @@ test.describe.serial('The phone Staff page with five Departments and long names'
     await filter().selectOption({ label: 'All Departments' });
   });
 
+  test('leaves the Departments off a person’s Roles line, with the usual Role first', async ({
+    browserName,
+  }, testInfo) => {
+    await list()
+      .getByRole('button', { name: new RegExp(longName) })
+      .click();
+    await expect(line(longName, 'Roles')).toContainText(/Waiter, /);
+    for (const role of ['Chef', longRole, 'Porter']) {
+      await expect(line(longName, 'Roles')).toContainText(role);
+    }
+    for (const department of departments) {
+      await expect(line(longName, 'Roles')).not.toContainText(`${department}:`);
+    }
+    await screenshotCloseUp(screenNamed(longName), { name: 'person-roles', browserName, testInfo });
+    await page.goBack();
+    await expect(screenNamed(longName)).toBeHidden();
+  });
+
   for (const screen of screens) {
     test(`fits the filter and long names at ${screen.width} px and ${screen.textSize} text`, async ({
       browserName,
