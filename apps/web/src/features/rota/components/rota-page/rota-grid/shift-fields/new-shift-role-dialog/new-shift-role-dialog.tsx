@@ -4,6 +4,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId, type SubmitEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { DialogCancel } from '@/components/dialog-cancel/dialog-cancel';
 import { DialogDescription } from '@/components/dialog-description/dialog-description';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { DialogHeader } from '@/components/dialog-header/dialog-header';
@@ -69,9 +70,7 @@ export function NewShiftRoleDialog({ rotaRef, staffMember, onAdded, onCancel }: 
             </Field>
           </DialogBody>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onCancel}>
-              {t('rota.newShiftRole.cancel')}
-            </Button>
+            <DialogCancel onClick={onCancel}>{t('rota.newShiftRole.cancel')}</DialogCancel>
             <Button type="submit" disabled={add.isPending}>
               {t('rota.newShiftRole.submit')}
             </Button>

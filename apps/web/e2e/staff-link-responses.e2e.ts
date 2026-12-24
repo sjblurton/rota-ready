@@ -145,9 +145,8 @@ test.describe.serial('Staff Link responses', () => {
     await expect(dialog).toContainText(`Ask for cover on ${day}?`);
     await expect(dialog).toContainText('Leave out health details.');
     await screenshotCloseUp(dialog, { name: 'ask-for-cover', browserName, testInfo });
-    const cancel = await dialog.getByRole('button', { name: 'Cancel' }).boundingBox();
-    const submit = await dialog.getByRole('button', { name: 'Ask for cover' }).boundingBox();
-    expect(cancel?.y).toBe(submit?.y);
+    await expect(dialog.getByRole('button', { name: 'Back' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
     await dialog.getByLabel('Reason (optional)').fill('Family wedding');
     await dialog.getByRole('button', { name: 'Ask for cover' }).press('Enter');
     await expect(dialog).toBeHidden();

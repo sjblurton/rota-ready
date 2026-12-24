@@ -9,7 +9,7 @@ import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { LeaveGuardContext } from '@/lib/leave-guard-context/leave-guard-context';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogClose, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { UnavailableClashList } from '@/features/unavailable-dates/components/unavailable-clash-list/unavailable-clash-list';
 import { UnavailableEveryWeekList } from '@/features/unavailable-every-week/components/unavailable-every-week-list/unavailable-every-week-list';
 import { AddUnavailableEveryWeekPageForm } from './add-unavailable-every-week-page-form/add-unavailable-every-week-page-form';
@@ -38,9 +38,6 @@ export function UnavailableEveryWeekPhoneList({ venueId, staffMember }: Unavaila
         />
       </DialogBody>
       <DialogFooter>
-        <DialogClose asChild>
-          <Button variant="outline">{t('staff.sections.back')}</Button>
-        </DialogClose>
         <Dialog open={add.isOpen} onOpenChange={add.changeOpen}>
           <DialogTrigger asChild>
             <Button>{t('unavailableEveryWeek.add')}</Button>

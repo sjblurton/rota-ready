@@ -176,7 +176,7 @@ test.describe.serial('A Manager who can view a Department', () => {
     await expect(dialog.getByText('Seen', { exact: true })).toBeVisible();
     await expect(dialog.getByRole('button', { name: /Save|Delete|Add another/ })).toHaveCount(0);
     await expect(dialog.getByRole('textbox')).toHaveCount(0);
-    await dialog.getByRole('button', { name: 'Close' }).click();
+    await dialog.getByRole('button', { name: 'Back' }).click();
     await expect(dialog).toBeHidden();
   });
 

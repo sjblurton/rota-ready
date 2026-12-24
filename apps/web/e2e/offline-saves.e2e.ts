@@ -281,7 +281,7 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     expect(await page.locator('[data-sonner-toast]').allInnerTexts()).not.toContain(notSavedMessage);
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await comeBackOnline();
-    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await dialog.getByRole('button', { name: 'Back' }).click();
     await expect(
       grid().getByRole('button', { name: new RegExp(`^Edit Sam Jones's Shift on ${day}, 10:00–15:00`) }),
     ).toBeVisible();
@@ -312,7 +312,7 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await comeBackOnline();
     await expect(page.getByRole('list', { name: 'Departments' })).toContainText('Bar');
-    await page.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('button', { name: 'Back' }).click();
     await page
       .getByRole('list', { name: 'Settings' })
       .getByRole('button', { name: /^Opening Hours/ })
@@ -336,7 +336,7 @@ test.describe.serial('Saving with no signal, on a phone', () => {
 
     await expect(dialog).toHaveCount(0);
     await page.unrouteAll({ behavior: 'ignoreErrors' });
-    await page.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('button', { name: 'Back' }).click();
     await page
       .getByRole('list', { name: 'Settings' })
       .getByRole('button', { name: /^Opening Hours/ })

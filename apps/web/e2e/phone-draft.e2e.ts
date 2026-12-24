@@ -103,7 +103,7 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
       .fill(`${STUB_HOLD_UNTIL_RELEASED} ${release}`);
     await draftDialog().getByRole('button', { name: 'Draft', exact: true }).click();
     await expect(draftDialog().getByText('1 Shift added')).toBeVisible();
-    await draftDialog().getByRole('button', { name: 'Close' }).click();
+    await draftDialog().getByRole('button', { name: 'Back' }).click();
     await expect(draftDialog()).toBeHidden();
     await expect(moreButton()).toBeFocused();
     await expect(bar().getByRole('button', { name: 'Publish' })).toBeDisabled();
@@ -125,7 +125,7 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     await moreButton().click();
     await inMore('Draft with AI').click();
     await expect(draftDialog().locator('p', { hasText: 'Finished: 3 Shifts added' })).toBeVisible();
-    await draftDialog().getByRole('button', { name: 'Close' }).click();
+    await draftDialog().getByRole('button', { name: 'Back' }).click();
     await expect(moreButton()).toBeFocused();
   });
 
@@ -210,7 +210,7 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     const rowDialog = page.getByRole('dialog', { name: 'Add someone to the Rota' });
     await rowDialog.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
     await rowDialog.getByRole('button', { name: 'Add to the Rota' }).click();
-    await rowDialog.getByRole('button', { name: 'Close' }).click();
+    await rowDialog.getByRole('button', { name: 'Back' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await moreButton().click();
     await inMore('Add someone to the Rota').click();
@@ -229,7 +229,7 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
       .fill(`${STUB_HOLD_UNTIL_RELEASED} ${release}`);
     await draftDialog().getByRole('button', { name: 'Draft', exact: true }).click();
     await expect(draftDialog().getByText('1 Shift added')).toBeVisible();
-    await draftDialog().getByRole('button', { name: 'Close' }).click();
+    await draftDialog().getByRole('button', { name: 'Back' }).click();
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(bar()).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Publish' })).toBeDisabled();
@@ -243,7 +243,7 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     await moreButton().click();
     await inMore('Draft with AI').click();
     await expect(draftDialog().locator('p', { hasText: 'Finished: 3 Shifts added' })).toBeVisible();
-    await draftDialog().getByRole('button', { name: 'Close' }).click();
+    await draftDialog().getByRole('button', { name: 'Back' }).click();
   });
 
   test('puts toasts at the top while the phone layout is on, between 640 and 1023 px', async () => {
@@ -251,7 +251,7 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     await openWeek(fifthWeek);
     await page.getByRole('main').getByRole('button', { name: 'Draft with AI' }).click();
     await draftDialog().getByRole('button', { name: 'Draft', exact: true }).click();
-    await draftDialog().getByRole('button', { name: 'Close' }).click();
+    await draftDialog().getByRole('button', { name: 'Back' }).click();
     await expect(page.locator('[data-sonner-toast]')).toContainText('Finished', { timeout: 20_000 });
     await expect(page.locator('[data-sonner-toaster]')).toHaveAttribute('data-y-position', 'top');
     await page.setViewportSize(phone360);

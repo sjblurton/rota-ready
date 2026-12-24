@@ -1,4 +1,4 @@
-import { XIcon } from 'lucide-react';
+import { ArrowLeftIcon, XIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiStatusMessage } from '@/components/api-status-message/api-status-message';
@@ -31,7 +31,6 @@ export function DialogContent({ size = 'normal', children, ...props }: DialogCon
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
   const box = isPhone ? phoneBox : `${computerBox} ${computerWidth[size]}`;
-  const closeButton = isPhone ? 'absolute top-1.5 right-2 size-11 p-0' : 'absolute top-2 right-2';
 
   return (
     <ShadcnDialogContent showCloseButton={false} className={box} {...props}>
@@ -42,10 +41,17 @@ export function DialogContent({ size = 'normal', children, ...props }: DialogCon
         </div>
       )}
       <DialogClose asChild>
-        <Button variant="ghost" size={isPhone ? 'default' : 'icon-sm'} className={closeButton}>
-          <XIcon aria-hidden="true" className={isPhone ? 'size-6' : ''} />
-          <span className="sr-only">{t('dialog.close')}</span>
-        </Button>
+        {isPhone ? (
+          <Button variant="ghost" className="absolute top-1.5 left-1.5 size-11 p-0">
+            <ArrowLeftIcon aria-hidden="true" className="size-6" />
+            <span className="sr-only">{t('dialog.back')}</span>
+          </Button>
+        ) : (
+          <Button variant="ghost" size="icon-sm" className="absolute top-2 right-2">
+            <XIcon aria-hidden="true" />
+            <span className="sr-only">{t('dialog.close')}</span>
+          </Button>
+        )}
       </DialogClose>
     </ShadcnDialogContent>
   );

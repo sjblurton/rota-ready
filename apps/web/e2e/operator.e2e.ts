@@ -250,7 +250,7 @@ test.describe.serial('The Operator page', () => {
     const dialog = phone.getByRole('dialog', { name: 'Error details' });
     await expect(dialog.getByRole('heading', { name: 'Latest occurrences' })).toBeVisible();
     await expect.poll(() => dialog.boundingBox()).toEqual({ x: 0, y: 0, ...phone.viewportSize() });
-    expect((await dialog.getByRole('button', { name: 'Close' }).boundingBox())?.height).toBe(44);
+    expect((await dialog.getByRole('button', { name: 'Back' }).boundingBox())?.height).toBe(44);
     await screenshotCloseUp(dialog, { name: 'details-phone', browserName, testInfo });
     await phone.goBack();
     await expect(dialog).toHaveCount(0);

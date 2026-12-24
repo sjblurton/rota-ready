@@ -229,7 +229,7 @@ test.describe.serial('The day sheet', () => {
     await page.getByRole('button', { name: /^Next day/ }).click();
     await page.getByRole('button', { name: /^Previous day/ }).click();
     await expect(sheet()).toBeVisible();
-    await sheet().getByRole('button', { name: 'Close' }).click();
+    await sheet().getByRole('button', { name: 'Back' }).click();
     const leosShift = new RegExp(`^Edit Leo Grant's Shift on ${formatLocalDate(tuesday)}`);
     await expect(grid().getByRole('button', { name: leosShift })).toBeVisible();
     await expect(page.getByText('6h of 24h')).toBeVisible();

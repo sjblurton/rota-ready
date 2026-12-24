@@ -8,7 +8,8 @@
     "title": "Loading…"
   },
   "dialog": {
-    "close": "Close"
+    "close": "Close",
+    "back": "Back"
   },
   "leaveGuard": {
     "title": "Leave without saving?",
@@ -704,7 +705,6 @@
     },
     "staffPanel": {
       "open": "{{name}}: weekends and Bank Holidays",
-      "back": "Back to the Rota",
       "opensDescription": "Opens their weekends and Bank Holidays",
       "tryAgain": "Try again",
       "summary": {
@@ -984,7 +984,6 @@
       "contactWithPhone": "{{email}} · {{phone}}",
       "cancel": "Cancel",
       "save": "Save",
-      "back": "Back",
       "close": "Close",
       "closeLabel": "Close {{name}}",
       "hours": "Hours",
