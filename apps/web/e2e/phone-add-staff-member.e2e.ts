@@ -30,6 +30,10 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     return page.getByRole('alertdialog', { name: 'Leave without saving?' });
   }
 
+  async function letTwoFramesPass() {
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  }
+
   async function fillInAndAdd(name: string, role: string) {
     await addButton().click();
     await addScreen().getByLabel('Name').fill(name);
@@ -45,6 +49,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     chefId = (await addRole(owner, { venueId, name: 'Chef' })).id;
     context = await browser.newContext({ viewport: phone, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
     page = await openPageIn(context);
+    await page.clock.install();
     await logIn(page, owner, venueName);
     await page.getByRole('tab', { name: 'Staff' }).click();
     await expect(page).toHaveURL(/\/staff$/);
@@ -100,9 +105,9 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
   });
 
   test('stays open while it is saving, and lets them leave once the save fails', async () => {
-    const addRequest = '**/staff-members';
+    const staffMembersRequest = '**/staff-members';
     const held = Promise.withResolvers<undefined>();
-    await page.route(addRequest, async (route) => {
+    await page.route(staffMembersRequest, async (route) => {
       if (route.request().method() !== 'POST') {
         await route.continue();
         return;
@@ -118,8 +123,10 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await submit.click();
     await expect(submit).toBeDisabled();
     await addScreen().getByRole('button', { name: 'Close' }).click();
+    await letTwoFramesPass();
+    await expect(leaveQuestion()).toHaveCount(0);
     await page.goBack();
-    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await letTwoFramesPass();
     await expect(leaveQuestion()).toHaveCount(0);
     await expect(addScreen()).toBeVisible();
     held.resolve(undefined);
@@ -127,7 +134,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await addScreen().getByRole('button', { name: 'Close' }).click();
     await leaveQuestion().getByRole('button', { name: 'Discard changes' }).click();
     await expect(addScreen()).toBeHidden();
-    await page.unroute(addRequest);
+    await page.unroute(staffMembersRequest);
   });
 
   test('keeps what was typed in the form in the page when the window narrows', async ({ browserName }, testInfo) => {
@@ -137,7 +144,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await expect(inPage).toBeVisible();
     await page.getByLabel('Name').fill('Tia Typed');
     await page.setViewportSize(phone);
-    await page.waitForTimeout(longerThanTheLayoutTakesToSwitch);
+    await page.clock.runFor(longerThanTheLayoutTakesToSwitch);
     await expect(page.getByLabel('Name')).toHaveValue('Tia Typed');
     await screenshotStep(page, { browserName, testInfo });
     await page.getByLabel('Name').clear();
@@ -154,7 +161,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await addButton().click();
     await addScreen().getByLabel('Name').fill('Una Upright');
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.waitForTimeout(longerThanTheLayoutTakesToSwitch);
+    await page.clock.runFor(longerThanTheLayoutTakesToSwitch);
     await expect(addScreen().getByLabel('Name')).toHaveValue('Una Upright');
     await addScreen().getByRole('button', { name: 'Close' }).click();
     await leaveQuestion().getByRole('button', { name: 'Discard changes' }).click();
