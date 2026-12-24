@@ -161,7 +161,7 @@ The dialog bricks and `AlertDialog` (`components/alert-dialog/`) are built. `Dia
 
 ## List rows
 
-The Item parts are bricks too: `Item`, `ItemGroup`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`, `ItemHeader` and `ItemFooter`, each from its own folder in `components/`. `ItemGroup`'s `layout="lines"` is a list with a line between rows, and `Item`'s `layout="tap-row"` is a row whose button fills it. Lint fails an import of these names from shadcn's `item`, and a `className` on one of the bricks.
+The Item parts are bricks too: `Item`, `ItemGroup`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`, `ItemHeader` and `ItemFooter`, each from its own folder in `components/`. `ItemGroup`'s `layout="lines"` is the phone's edge-to-edge list, and `Item`'s `layout="tap-row"` is a row whose button fills it. A `tap-row` has no border, so today such a list shows a line above and below but none between rows. Lint fails an import of these names from shadcn's `item`, and a `className` on one of the bricks.
 
 ## Splitting a component
 
