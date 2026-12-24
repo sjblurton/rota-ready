@@ -16,7 +16,7 @@ export function PhoneDayHead({ day, renderDayHead }: PhoneDayHeadProps) {
     <th
       scope="col"
       className={cn(
-        'h-auto border-b px-0 py-1 text-center align-top text-xs font-normal',
+        'h-auto border-y px-0 py-1 text-center align-top text-xs font-normal',
         tintOf(day),
         day.isToday && cn(todayClassName, 'border-b-border [--muted-foreground:var(--today-foreground)]'),
       )}

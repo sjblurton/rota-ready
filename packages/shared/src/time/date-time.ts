@@ -118,6 +118,17 @@ export function formatLocalDateRange(
   };
 }
 
+export function formatWeekRange(weekStart: string, { today }: { today: string }): { first: string; last: string } {
+  const firstDate = Temporal.PlainDate.from(weekStart);
+  const lastDate = firstDate.add({ days: 6 });
+  const last = lastDate.toString();
+  const shouldShowYear = lastDate.year < Temporal.PlainDate.from(today).year || needsYear({ localDate: last, today });
+  return {
+    first: firstDate.month === lastDate.month ? formatDayOfMonth(weekStart) : formatYearlyDate(weekStart),
+    last: shouldShowYear ? `${formatYearlyDate(last)} ${formatYear(last)}` : formatYearlyDate(last),
+  };
+}
+
 export function formatShortWeekday(localDate: string): string {
   return formatLocalDateWith(localDate, { weekday: 'short' });
 }

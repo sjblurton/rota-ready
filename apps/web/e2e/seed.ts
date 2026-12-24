@@ -17,6 +17,7 @@ import {
   weekStartOf,
   type Plan,
   type Shift,
+  formatDayOfMonth,
 } from '@rota-ready/shared';
 import { createClient } from '@supabase/supabase-js';
 import pg from 'pg';
@@ -495,12 +496,15 @@ export async function logIn(page: Page, owner: Owner, venueName: string) {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName, { timeout: 15_000 });
 }
 
+export function weekHeadingName(weekStart: string) {
+  const onComputer = formatLocalDate(weekStart, { withYear: true });
+  return new RegExp(String.raw`^Week of (?:${onComputer}$|${formatDayOfMonth(weekStart)}(?: \S+)? to )`);
+}
+
 export async function thisWeekShownTo(page: Page, venueId: string) {
   await page.goto(`/venues/${venueId}/rota`);
   await page.waitForURL(/\/rota\/\d{4}-\d{2}-\d{2}$/);
   const thisWeek = page.url().slice(-10);
-  await expect(
-    page.getByRole('heading', { name: `Week of ${formatLocalDate(thisWeek, { withYear: true })}` }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: weekHeadingName(thisWeek) })).toBeVisible();
   return thisWeek;
 }

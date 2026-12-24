@@ -12,6 +12,7 @@ import {
   signUpOwner,
   thisWeekShownTo,
   type Owner,
+  weekHeadingName,
 } from './seed';
 
 const venueName = 'The Rose & Crown';
@@ -53,9 +54,7 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
 
   async function openWeek(weekStart: string) {
     await page.goto(`/venues/${venue.id}/rota/${weekStart}`);
-    await expect(
-      page.getByRole('heading', { name: `Week of ${formatLocalDate(weekStart, { withYear: true })}` }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: weekHeadingName(weekStart) })).toBeVisible();
   }
 
   async function addSamsShift({ day, startTime, endTime }: AddSamsShiftArguments) {

@@ -13,6 +13,7 @@ import {
   signUpOwner,
   thisWeekShownTo,
   type Owner,
+  weekHeadingName,
 } from '../seed';
 
 export const venueName = 'The Rose & Crown';
@@ -105,15 +106,11 @@ export function onAPhone(width: number) {
     await page.getByRole('link', { name: 'Next Week' }).click();
     await expect(page).toHaveURL(new RegExp(`/rota/${addDays(thisWeek, 7)}$`));
     const weekAfterThisWeek = addDays(thisWeek, 7);
-    await expect(
-      page.getByRole('heading', { name: `Week of ${formatLocalDate(weekAfterThisWeek, { withYear: true })}` }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: weekHeadingName(weekAfterThisWeek) })).toBeVisible();
     const pageBefore = page.url();
     await page.getByRole('link', { name: 'Next Week' }).click();
     await expect(page).toHaveURL(rotaUrl);
-    await expect(
-      page.getByRole('heading', { name: `Week of ${formatLocalDate(plannedWeek, { withYear: true })}` }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: weekHeadingName(plannedWeek) })).toBeVisible();
     return pageBefore;
   }
 

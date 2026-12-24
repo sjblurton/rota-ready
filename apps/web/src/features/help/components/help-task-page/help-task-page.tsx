@@ -5,6 +5,7 @@ import { helpTaskBySlug, paidExtraOf, type HelpTaskSlug } from '@/features/help/
 import { Button } from '@/shadcn/components/ui/button';
 import { NotFoundMessage } from '@/components/not-found-message/not-found-message';
 import { PaidExtraBadge } from '@/features/help/components/paid-extra-badge/paid-extra-badge';
+import { RotaHelpKey } from './rota-help-key/rota-help-key';
 import { PublicHeader } from '@/features/users/components/public-header/public-header';
 
 const pages: Record<HelpTaskSlug, LazyExoticComponent<ComponentType<{ loggedIn: boolean }>>> = {
@@ -51,6 +52,8 @@ const pages: Record<HelpTaskSlug, LazyExoticComponent<ComponentType<{ loggedIn: 
   ),
 };
 
+const slugsWithRotaKey = new Set<HelpTaskSlug>(['build-a-week', 'see-whos-confirmed']);
+
 type HelpTaskPageProps = { loggedIn: boolean; slug: string };
 
 export function HelpTaskPage({ loggedIn, slug }: HelpTaskPageProps) {
@@ -88,6 +91,7 @@ export function HelpTaskPage({ loggedIn, slug }: HelpTaskPageProps) {
             {paidExtra && <PaidExtraBadge loggedIn={loggedIn} feature={paidExtra} />}
           </div>
         </div>
+        {slugsWithRotaKey.has(task.slug) && <RotaHelpKey />}
         <Suspense fallback={null}>
           <Page loggedIn={loggedIn} />
         </Suspense>
