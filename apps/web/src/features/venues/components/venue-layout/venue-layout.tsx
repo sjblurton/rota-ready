@@ -32,7 +32,7 @@ export function VenueLayout({ venueId, children }: VenueLayoutProps) {
 
   if (venue.memberRole === memberRole.manager) {
     return (
-      <main className="mx-auto flex max-w-app flex-col gap-6 p-4 sm:p-10">
+      <main className="mx-auto flex max-w-app flex-col gap-6 p-4 [--page-gutter:--spacing(4)] sm:p-10 sm:[--page-gutter:--spacing(10)]">
         {heading}
         {children}
       </main>
@@ -40,7 +40,7 @@ export function VenueLayout({ venueId, children }: VenueLayoutProps) {
   }
 
   return (
-    <main className="mx-auto flex max-w-app flex-col gap-1.5 p-6 pt-1.5 sm:p-10 sm:pt-1.5 lg:gap-6 lg:pt-10">
+    <main className="mx-auto flex max-w-app flex-col gap-1.5 p-6 pt-1.5 [--page-gutter:--spacing(6)] sm:p-10 sm:pt-1.5 sm:[--page-gutter:--spacing(10)] lg:gap-6 lg:pt-10">
       {heading}
       <Tabs value={tab} activationMode="manual" className="relative">
         <TabsList

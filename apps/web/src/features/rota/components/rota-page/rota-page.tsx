@@ -83,8 +83,8 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
                 {!isPhone && <DraftWithAi rotaRef={rotaRef} weekStarted={hasWeekStarted} />}
               </div>
               {!hasBigEmptyWeekButtons && <PublishBlockNote rotaRef={rotaRef} />}
-              <Card className="overflow-visible lg:overflow-hidden">
-                <CardContent className="flex flex-col gap-4">
+              <Card className="overflow-visible max-lg:rounded-none max-lg:bg-transparent max-lg:py-0 max-lg:ring-0 lg:overflow-hidden">
+                <CardContent className="flex flex-col gap-4 max-lg:px-0">
                   <BankHolidaysThisWeekAlert rotaRef={rotaRef} today={today} />
                   {staffMembers.length === 0 && <p className="text-sm text-muted-foreground">{t('rota.noStaff')}</p>}
                   {staffMembers.length > 0 && !hasGridRows(rota) && (
