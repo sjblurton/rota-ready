@@ -50,6 +50,7 @@
     "rotaHasShifts": "This Week already has Shifts, so Copy Last Week can only fill an empty Week.",
     "rotaHasNoShifts": "This Week has no Shifts. Add a Shift before you Publish.",
     "rotaWeekEnded": "This Week has ended, so its Rota stays as a record of who worked.",
+    "rotaChangedSinceSeen": "The Rota has changed since you looked, so nothing was discarded. Close this and look again.",
     "rotaRowShiftStarted": "One of their Shifts on this Rota has started, so they stay on it.",
     "staffMemberLimitReached": "This Venue has reached its Staff Member limit. Archive someone who has left to add someone new.",
     "notInPlan": "Your plan doesn't include this.",
@@ -835,6 +836,25 @@
       },
       "done": "Done"
     },
+    "discard": {
+      "button": "Discard changes",
+      "title": "Discard unsent changes for the Week of {{date}}?",
+      "consequence": "The Rota goes back to what staff were last told, and nobody is notified. Notes and Roles you've edited stay as they are. You can't undo this.",
+      "confirm": "Discard changes",
+      "shift": "{{name}}, {{day}}, {{times}}",
+      "delete": "Delete: {{shift}}",
+      "bringBack": "Bring back: {{shift}}",
+      "putBack": "Put back: {{shift}} (now {{current}})",
+      "kept": {
+        "shift_started": "Can't go back, it has started: {{shift}}",
+        "person_archived": "Can't go back, {{name}} is archived: {{shift}}",
+        "shift_clash": "Can't go back, {{name}} has another Shift then: {{shift}}"
+      },
+      "nothing": {
+        "title": "Nothing can go back",
+        "consequence": "Each unsent change has to stay as it is."
+      }
+    },
     "emails": {
       "label": "Staff Link emails",
       "status": {
@@ -1478,6 +1498,7 @@
         "removed": "Delete a Shift, or give it to someone else, and it shows **Removed** for the person who had it. If someone else has it now, it shows **Changed** for them.",
         "notes": "Changing only a Shift's notes or Role doesn't mark it Changed, so Send Updates doesn't list it.",
         "live": "Staff keep seeing the old Shift on their Staff Link until you click **Send Updates**, so click it once you've made all your changes.",
+        "discard": "Changed your mind? Before you send, click **Discard changes** to put the Week back to what staff were last told. On a phone, it's under **More**.",
         "departments": "If you have Departments, click **Send Updates** on each Department's tab."
       }
     },

@@ -1,0 +1,188 @@
+import { addDays, formatLocalDate, type Shift } from '@rota-ready/shared';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import {
+  openJourneyPage,
+  openPageIn,
+  phoneOptions,
+  screenshotCloseUp,
+  screenshotStep,
+  waitForAnimations,
+} from './journey-page';
+import {
+  addRole,
+  addShift,
+  addStaffMember,
+  changeShift,
+  createVenue,
+  deleteShift,
+  firstDepartmentPath,
+  logIn,
+  publishWeek,
+  signUpOwner,
+  thisWeekShownTo,
+  weekHeadingName,
+  type Owner,
+} from './seed';
+
+const venueName = 'The Plough';
+
+test.describe.serial('Discarding the unsent changes to a Published Rota', () => {
+  let page: Page;
+  let phoneContext: BrowserContext;
+  let phone: Page;
+  let owner: Owner;
+  let venue: { id: string; timeZone: string };
+  let computerWeek: string;
+  let phoneWeek: string;
+  const staff = new Map<string, string>();
+  const shifts = new Map<string, Shift>();
+
+  function monday(week: string) {
+    return formatLocalDate(week);
+  }
+
+  async function addPublishedWeek(week: string) {
+    const planned = [
+      { name: 'Sam Jones', date: week },
+      { name: 'Jo Bloggs', date: addDays(week, 1) },
+      { name: 'Kim Lee', date: addDays(week, 2) },
+    ];
+    for (const { name, date } of planned) {
+      const staffMemberId = staff.get(name) ?? '';
+      const shift = await addShift(owner, venue, { staffMemberId, date, startTime: '09:00', endTime: '17:00' });
+      shifts.set(`${week} ${name}`, shift);
+    }
+    await publishWeek(owner, { venueId: venue.id, weekStart: week });
+  }
+
+  async function changeEverything(week: string) {
+    const shiftOf = (name: string) => shifts.get(`${week} ${name}`) as Shift;
+    const sams = shiftOf('Sam Jones');
+    await changeShift(owner, {
+      venueId: venue.id,
+      shift: sams,
+      changes: { startsAt: sams.startsAt.replace(/T\d\d/, 'T12') },
+    });
+    await deleteShift(owner, { venueId: venue.id, shift: shiftOf('Jo Bloggs') });
+    await addShift(owner, venue, {
+      staffMemberId: staff.get('Jo Bloggs') ?? '',
+      date: addDays(week, 4),
+      startTime: '18:00',
+      endTime: '23:00',
+    });
+    const rows = `${await firstDepartmentPath(owner, venue.id)}/rotas/${week}/rows`;
+    const removed = await owner.api.delete(`${rows}/${staff.get('Kim Lee') ?? ''}`);
+    expect(removed.ok()).toBe(true);
+  }
+
+  async function openWeek(shown: Page, week: string) {
+    await shown.goto(`/venues/${venue.id}/rota/${week}`);
+    await expect(shown.getByRole('heading', { name: weekHeadingName(week) })).toBeVisible();
+  }
+
+  function question(shown: Page) {
+    return shown.getByRole('alertdialog', { name: /^Discard unsent changes/ });
+  }
+
+  function row(name: string) {
+    return page.getByRole('table', { name: 'Rota' }).getByRole('row', { name });
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    const floor = await addRole(owner, { venueId: venue.id, name: 'Floor' });
+    for (const name of ['Sam Jones', 'Jo Bloggs', 'Kim Lee']) {
+      const email = `${name.split(' ', 1)[0]?.toLowerCase() ?? ''}@example.com`;
+      const added = await addStaffMember(owner, venue.id, { name, roleId: floor.id, email });
+      staff.set(name, added.id);
+    }
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+    computerWeek = addDays(await thisWeekShownTo(page, venue.id), 14);
+    phoneWeek = addDays(computerWeek, 7);
+    await addPublishedWeek(computerWeek);
+    await addPublishedWeek(phoneWeek);
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(phone ?? page, { browserName, testInfo });
+  });
+
+  test.afterAll(async () => {
+    await phoneContext?.close();
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test('offers nothing to discard straight after Publish', async () => {
+    await openWeek(page, computerWeek);
+    await expect(row('Sam Jones')).toContainText('09:00–17:00');
+    await expect(page.getByRole('button', { name: 'Discard changes' })).toHaveCount(0);
+  });
+
+  test('asks first, saying what will be lost, once Shifts have changed', async ({ browserName }, testInfo) => {
+    await changeEverything(computerWeek);
+    await page.reload();
+    await expect(row('Sam Jones')).toContainText('12:00–17:00');
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    const day = (offset: number) => monday(addDays(computerWeek, offset));
+    await expect(question(page).getByRole('listitem')).toHaveText([
+      `Put back: Sam Jones, ${day(0)}, 09:00–17:00 (now Sam Jones, ${day(0)}, 12:00–17:00)`,
+      `Bring back: Jo Bloggs, ${day(1)}, 09:00–17:00`,
+      `Bring back: Kim Lee, ${day(2)}, 09:00–17:00`,
+      `Delete: Jo Bloggs, ${day(4)}, 18:00–23:00`,
+    ]);
+    await waitForAnimations(question(page));
+    await screenshotCloseUp(question(page), { name: 'question', browserName, testInfo });
+  });
+
+  test('changes nothing when the Owner cancels', async () => {
+    await question(page).getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('alertdialog')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Discard changes' })).toBeFocused();
+    await expect(row('Sam Jones')).toContainText('12:00–17:00');
+  });
+
+  test('puts the Rota back to what staff were last told, with nothing left to send', async () => {
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await question(page).getByRole('button', { name: 'Discard changes' }).click();
+    await expect(page.getByRole('alertdialog')).toBeHidden();
+    await expect(row('Sam Jones')).toContainText('09:00–17:00');
+    await expect(row('Jo Bloggs')).toContainText('09:00–17:00');
+    await expect(row('Jo Bloggs')).not.toContainText('18:00');
+    await expect(row('Kim Lee')).toContainText('09:00–17:00');
+    await expect(page.getByRole('button', { name: 'Send Updates' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Discard changes' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: weekHeadingName(computerWeek) })).toBeFocused();
+  });
+
+  test('puts it in More on a phone, and asks the same question', async ({ browser, browserName }, testInfo) => {
+    await changeEverything(phoneWeek);
+    phoneContext = await browser.newContext({ ...phoneOptions(browser), reducedMotion: 'reduce' });
+    phone = await openPageIn(phoneContext);
+    await logIn(phone, owner, venueName);
+    await openWeek(phone, phoneWeek);
+    await phone.getByRole('region', { name: 'Rota actions' }).getByRole('button', { name: 'More' }).click();
+    const more = phone.getByRole('dialog', { name: 'More' });
+    await expect(more.getByRole('button', { name: 'Discard changes' })).toBeVisible();
+    await screenshotStep(phone, { browserName, testInfo, name: 'more', viewportOnly: true });
+    await more.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(question(phone).getByRole('listitem')).toHaveCount(4);
+    await expect(phone.getByRole('dialog', { includeHidden: true })).toHaveCount(0);
+    await waitForAnimations(question(phone));
+  });
+
+  test('clears the unsent changes on the phone too', async () => {
+    await question(phone).getByRole('button', { name: 'Discard changes' }).click();
+    await expect(phone.getByRole('alertdialog')).toBeHidden();
+    const bar = phone.getByRole('region', { name: 'Rota actions' });
+    await expect(bar.getByRole('button', { name: 'Send Updates' })).toHaveCount(0);
+    await bar.getByRole('button', { name: 'More' }).click();
+    const more = phone.getByRole('dialog', { name: 'More' });
+    await expect(more.getByRole('button', { name: 'Add someone to the Rota' })).toBeVisible();
+    await expect(more.getByRole('button', { name: 'Discard changes' })).toHaveCount(0);
+    await phone.keyboard.press('Escape');
+    await expect(more).toBeHidden();
+  });
+});

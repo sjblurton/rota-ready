@@ -9,6 +9,7 @@ import { RotaGrid } from './rota-grid/rota-grid';
 import { PageHelpLink } from '@/features/help/components/page-help-link/page-help-link';
 import { Card, CardContent } from '@/shadcn/components/ui/card';
 import { AddRowForm } from './add-row-form/add-row-form';
+import { DiscardChangesButton } from './discard-changes-button/discard-changes-button';
 import { CopyLastWeekButton } from './copy-last-week-button/copy-last-week-button';
 import { DraftWithAi } from './draft-with-ai/draft-with-ai';
 import { DepartmentTabs } from '@/features/rota/components/department-tabs/department-tabs';
@@ -68,6 +69,7 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
                 {!isPhone && <RotaStatusBadge status={rota.status} />}
                 {!isPhone && <PublishRotaDialog rotaRef={rotaRef} />}
                 {!isPhone && <SendUpdatesDialog rotaRef={rotaRef} />}
+                {!isPhone && <DiscardChangesButton rotaRef={rotaRef} />}
                 {!isPhone && <CopyLastWeekButton rotaRef={rotaRef} />}
                 {!isPhone && <DraftWithAi rotaRef={rotaRef} weekStarted={hasWeekStarted} />}
               </div>

@@ -17,6 +17,7 @@ const messageKeys = {
   rota_has_shifts: 'errors.rotaHasShifts',
   rota_has_no_shifts: 'errors.rotaHasNoShifts',
   rota_week_ended: 'errors.rotaWeekEnded',
+  rota_changed_since_seen: 'errors.rotaChangedSinceSeen',
   rota_row_shift_started: 'errors.rotaRowShiftStarted',
   shift_changed: 'errors.shiftChanged',
   shift_out_of_date: 'errors.shiftOutOfDate',
