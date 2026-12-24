@@ -2,7 +2,10 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { phoneTick } from '@/features/special-days/utils/phone-tick/phone-tick';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
-import { Field, FieldLabel, FieldLegend, FieldSet } from '@/shadcn/components/ui/field';
+import { Field } from '@/components/field/field';
+import { FieldLabel } from '@/components/field-label/field-label';
+import { FieldLegend } from '@/components/field-legend/field-legend';
+import { FieldSet } from '@/components/field-set/field-set';
 import { RadioGroup, RadioGroupItem } from '@/shadcn/components/ui/radio-group';
 import { changeScope, changeScopes, type ChangeScope } from '../change-scope';
 
@@ -12,11 +15,11 @@ export function ChangeScopeField({ scope, onChange }: ChangeScopeFieldProps) {
   const { t } = useTranslation();
   const id = useId();
   const isPhone = usePhoneLayout();
-  const tick = isPhone ? phoneTick : { field: '', control: '', label: 'font-normal' };
+  const tick = isPhone ? phoneTick : { row: 'normal' as const, control: '', label: 'plain' as const };
 
   return (
-    <FieldSet className={isPhone ? 'gap-1' : 'gap-3'}>
-      <FieldLegend variant="label" className={isPhone ? 'font-semibold data-[variant=label]:text-base' : ''}>
+    <FieldSet gap={isPhone ? 'tight' : 'small'}>
+      <FieldLegend variant="label" look={isPhone ? 'strong' : 'medium'}>
         {t('specialDays.form.change')}
       </FieldLegend>
       <RadioGroup
@@ -25,9 +28,9 @@ export function ChangeScopeField({ scope, onChange }: ChangeScopeFieldProps) {
         className={isPhone ? 'flex flex-col gap-0' : 'flex flex-col gap-3 sm:flex-row sm:gap-6'}
       >
         {changeScopes.map((option) => (
-          <Field key={option} orientation="horizontal" className={`w-auto ${tick.field}`}>
+          <Field key={option} orientation="horizontal" width="hug" row={tick.row}>
             <RadioGroupItem id={`${id}-${option}`} value={option} className={tick.control} />
-            <FieldLabel htmlFor={`${id}-${option}`} className={tick.label}>
+            <FieldLabel htmlFor={`${id}-${option}`} look={tick.label}>
               {t(`specialDays.form.${option}`)}
             </FieldLabel>
           </Field>

@@ -3,7 +3,9 @@ import { useFieldArray, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Accordion, AccordionContent, AccordionItem } from '@/shadcn/components/ui/accordion';
 import { Button } from '@/shadcn/components/ui/button';
-import { FieldDescription, FieldLegend, FieldSet } from '@/shadcn/components/ui/field';
+import { FieldDescription } from '@/components/field-description/field-description';
+import { FieldLegend } from '@/components/field-legend/field-legend';
+import { FieldSet } from '@/components/field-set/field-set';
 import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import { ShiftNeedFields } from '@/features/shift-needs/components/shift-need-fields/shift-need-fields';
 import { useDepartmentRoles } from '@/features/shift-needs/hooks/use-department-roles/use-department-roles';
@@ -18,7 +20,7 @@ export function DayShiftNeedsFields({ department }: { department: DepartmentRef 
   const { expanded, setExpanded } = useExpandedShiftNeeds(shiftNeedRows.fields);
 
   return (
-    <FieldSet className="gap-3">
+    <FieldSet gap="small">
       <FieldLegend>{t('shiftNeeds.day.legend')}</FieldLegend>
       <FieldDescription>{t('shiftNeeds.day.description')}</FieldDescription>
       {shiftNeedRows.fields.length > 0 && (
@@ -29,8 +31,8 @@ export function DayShiftNeedsFields({ department }: { department: DepartmentRef 
               <AccordionItem key={row.id} value={row.id} className="rounded-md border px-3">
                 <ShiftNeedSummary department={department} name={`shiftNeeds.${index}`} number={number} />
                 <AccordionContent className="flex flex-col gap-3 pt-1">
-                  <FieldSet className="gap-3">
-                    <FieldLegend className="sr-only">{t('shiftNeeds.day.shiftNeedLegend', { number })}</FieldLegend>
+                  <FieldSet gap="small">
+                    <FieldLegend look="hidden">{t('shiftNeeds.day.shiftNeedLegend', { number })}</FieldLegend>
                     <ShiftNeedFields department={department} name={`shiftNeeds.${index}`} />
                   </FieldSet>
                   <Button
