@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import '@/i18n/i18n';
 import { PhoneShiftButton, type PhoneShiftMarks } from './phone-shift-button';
 
+const LABEL = 'Sam Jones';
 const SHIFT = { startsAt: '2026-11-17T09:00:00.000Z', endsAt: '2026-11-17T17:00:00.000Z', untilClose: false };
 
 const PLAIN: PhoneShiftMarks = {
@@ -17,7 +18,7 @@ const PLAIN: PhoneShiftMarks = {
 };
 
 function classesOf(marks: PhoneShiftMarks) {
-  const html = renderToStaticMarkup(<PhoneShiftButton shift={SHIFT} label="Sam Jones" marks={marks} />);
+  const html = renderToStaticMarkup(<PhoneShiftButton shift={SHIFT} label={LABEL} marks={marks} />);
   return /class="([^"]*)"/.exec(html)?.[1]?.split(' ') ?? [];
 }
 
