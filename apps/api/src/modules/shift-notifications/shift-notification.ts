@@ -98,14 +98,6 @@ export function roleShownWith<S extends Shift & { role: { name: string } }>(show
   return shown.sameStaffMember ? shown.role.name : null;
 }
 
-export function liveMatchesNotified(shift: Shift): ShownShiftTimes | null {
-  const notified = notifiedOf(shift);
-  if (!notified || shift.deletedAt !== null || differsFromNotified(notified, liveTimesOf(shift))) {
-    return null;
-  }
-  return { startsAt: notified.startsAt, endsAt: notified.endsAt, untilClose: notified.untilClose };
-}
-
 export function notificationOf(shift: Shift, rotaStatus: RotaStatus): ShiftNotification {
   const notified = notifiedOf(shift);
   const isLive = shift.deletedAt === null;

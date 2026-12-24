@@ -5,20 +5,16 @@ import type { Refused } from '#src/lib/service-result.js';
 import type { NotifiedShiftTimes, ShiftWithRole } from './shift-data.js';
 import { notificationOf } from '#src/modules/shift-notifications/shift-notification.js';
 import type { SavedShiftResult } from './shift-check.js';
-import { isAskedForCover, isNeedingCover } from './cover-request.js';
+import { isAskedForCover } from './cover-request.js';
 
-type AnswerColumns = Pick<ShiftWithRole, 'response' | 'declineReason' | 'respondedAt' | 'coverAskedAt' | 'coverReason'>;
+type AnswerColumns = Pick<ShiftWithRole, 'response' | 'respondedAt' | 'coverAskedAt' | 'coverReason'>;
 
 export function answerFields(shift: AnswerColumns, hasStarted: boolean) {
-  const { response, declineReason, coverReason } = shift;
-  if (!isNeedingCover(shift)) {
+  const { response, coverReason } = shift;
+  if (hasStarted || !isAskedForCover(shift)) {
     return { response, declineReason: null };
   }
-  if (hasStarted) {
-    return { response: shiftResponse.confirmed, declineReason: null };
-  }
-  const reason = isAskedForCover(shift) ? coverReason : declineReason;
-  return { response: shiftResponse.declined, declineReason: reason, coverRequest: { reason } };
+  return { response, declineReason: null, coverRequest: { reason: coverReason } };
 }
 
 export function shiftFields(shift: ShiftWithRole, now: Date) {
@@ -56,7 +52,7 @@ export function toShift({
   const { changed } = notificationOf(shift, rotaStatus);
   return shiftSchema.parse({
     ...shiftFields(shift, now),
-    ...(changed && { response: shiftResponse.pending, declineReason: null, coverRequest: undefined }),
+    ...(changed && { response: shiftResponse.pending, coverRequest: undefined }),
     changed,
     noCloseTime,
     ...(notFollowingClose && { notFollowingClose }),

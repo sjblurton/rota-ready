@@ -12,7 +12,7 @@ import {
   type StaffMemberHours,
   type UnavailableEveryWeekRequest,
 } from '@rota-ready/shared';
-import { ShiftResponse, type Shift, type StaffMember, type Venue } from '#src/generated/prisma/client.js';
+import { type Shift, type StaffMember, type Venue } from '#src/generated/prisma/client.js';
 import { inParallel } from './in-parallel.js';
 import type { SeedDepartment, SeedOwner, Seeder } from './seeder.js';
 
@@ -366,13 +366,12 @@ function answerAt(seeder: Seeder, weekStart: string) {
 }
 
 const COVER_REASON = "Can't make it, sorry";
-const CONFIRMED = { response: ShiftResponse.confirmed } as const;
 
 async function seedLastWeek(seeder: Seeder, world: World, weekStart: string) {
   const shifts = await addShiftsOfWeek({ seeder, world, weekStart });
   await publishWeek(seeder, world, weekStart);
   answerAt(seeder, weekStart);
-  await inParallel(shifts.map((shift) => () => seeder.respond(shift, CONFIRMED)));
+  await inParallel(shifts.map((shift) => () => seeder.markSeen(shift)));
 }
 
 async function seedThisWeek(seeder: Seeder, world: World, weekStart: string) {
@@ -383,7 +382,7 @@ async function seedThisWeek(seeder: Seeder, world: World, weekStart: string) {
   const askedForCover = shifts.filter((_, index) => index % 3 !== 0 && index % 5 === 1);
   const unanswered = shifts.filter((shift) => !confirmed.includes(shift) && !askedForCover.includes(shift));
   await inParallel([
-    ...confirmed.map((shift) => () => seeder.respond(shift, CONFIRMED)),
+    ...confirmed.map((shift) => () => seeder.markSeen(shift)),
     ...askedForCover.map((shift) => () => seeder.askForCover(shift, COVER_REASON)),
   ]);
   const [changed, removed] = unanswered.filter(({ untilClose }) => !untilClose);

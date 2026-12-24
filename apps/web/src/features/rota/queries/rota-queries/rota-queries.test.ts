@@ -57,7 +57,6 @@ function shiftNumber(index: number): Shift {
     departmentId: rotaRef.departmentId,
     notes: null,
     response: 'pending',
-    declineReason: null,
     started: false,
     changed: false,
     noCloseTime: false,

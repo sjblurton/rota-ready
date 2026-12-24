@@ -113,11 +113,16 @@ describe('POST /api/staff-links/:token/confirm-shifts', () => {
     });
   });
 
-  describe('when Sam has Declined Thursday and sends it with Friday', () => {
+  describe('when Sam has asked for cover on Thursday and sends it with Friday', () => {
     beforeEach(async () => {
       await app.db.shift.update({
         where: { id: thursday.id },
-        data: { response: 'declined', declineReason: 'Dentist' },
+        data: {
+          response: 'confirmed',
+          respondedAt: new Date(WEDNESDAY_NOON),
+          coverAskedAt: new Date(WEDNESDAY_NOON),
+          coverReason: 'Dentist',
+        },
       });
       response = await confirm([
         { id: thursday.id, times: THURSDAY },
@@ -129,13 +134,13 @@ describe('POST /api/staff-links/:token/confirm-shifts', () => {
       expect(await response.json()).toEqual({ confirmedShiftIds: [friday.id] });
     });
 
-    it('leaves Thursday Declined with its reason', async () => {
+    it("keeps Thursday's Cover Request", async () => {
       expect(
         await app.db.shift.findUniqueOrThrow({
           where: { id: thursday.id },
-          select: { response: true, declineReason: true },
+          select: { response: true, coverReason: true },
         }),
-      ).toEqual({ response: 'declined', declineReason: 'Dentist' });
+      ).toEqual({ response: 'confirmed', coverReason: 'Dentist' });
     });
   });
 

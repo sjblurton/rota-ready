@@ -11,7 +11,7 @@ import {
   firstDepartmentPath,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
-import { createRespondToShiftService } from '#src/routes/staff-links/respond-to-shift/respond-to-shift-service.js';
+import { createSetCoverRequestService } from '#src/routes/staff-links/set-cover-request/set-cover-request-service.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const WEEK_START = '2026-11-16';
@@ -46,7 +46,7 @@ function afterEveryCommit(db: Db, action: () => Promise<void>): Db {
 
 describe('answering a Shift while the Owner reassigns it to a colleague and sends updates', () => {
   let app: TestApp;
-  let reply: Awaited<ReturnType<ReturnType<typeof createRespondToShiftService>>>;
+  let reply: Awaited<ReturnType<ReturnType<typeof createSetCoverRequestService>>>;
 
   beforeEach(async () => {
     app = await startTestApp();
@@ -81,11 +81,11 @@ describe('answering a Shift while the Owner reassigns it to a colleague and send
     if (!linked) {
       throw new Error('the Staff Link did not resolve');
     }
-    const service = createRespondToShiftService({
+    const service = createSetCoverRequestService({
       db: afterEveryCommit(app.db, reassignToJoAndSend),
       clock: { now: () => new Date(WEDNESDAY_NOON) },
     });
-    reply = await service(linked, shift.id, { response: 'confirmed', shown: NINE_TO_FIVE });
+    reply = await service(linked, shift.id, { asking: false, shown: NINE_TO_FIVE });
   });
 
   afterEach(() => app.close());

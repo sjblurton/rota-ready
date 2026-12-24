@@ -132,9 +132,9 @@ describe('GET /api/staff-links/:token', () => {
           beforeEach(async () => {
             const link = await app.request('GET', staffLinkPath(), { as: OWNER });
             const { token: samsToken } = (await link.json()) as { token: string };
-            await app.request('PUT', `/api/staff-links/${samsToken}/shifts/${thursday.id}/response`, {
+            await app.request('PUT', `/api/staff-links/${samsToken}/shifts/${thursday.id}/cover-request`, {
               body: {
-                response: 'confirmed',
+                asking: false,
                 shown: { startsAt: '2026-11-19T10:00:00.000Z', endsAt: '2026-11-19T18:00:00.000Z', untilClose: false },
               },
             });
