@@ -1237,6 +1237,7 @@
       "moveSubmit": "Move"
     },
     "onPhone": {
+      "staffCount": "{{count}} staff",
       "empty": "No Roles yet. Add the jobs at this Venue below.",
       "pageDescription": "Rename it, move it to another Department, merge it into another Role or archive it.",
       "addButton": "Add a Role",
