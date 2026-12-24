@@ -208,6 +208,10 @@
     @apply font-sans;
   }
 }
+:root:has([data-slot='add-staff-member-bar']) {
+  --bottom-bar-height: calc(3.9375rem + max(1rem, env(safe-area-inset-bottom)));
+}
+
 [data-sonner-toast][data-type='error'] [data-icon] {
   color: var(--destructive);
 }

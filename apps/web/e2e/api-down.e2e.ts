@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createServer, type AddressInfo } from 'node:net';
-import { expect, test, type Page, type Request, type Route } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Request, type Route } from '@playwright/test';
 import pg from 'pg';
 import {
   fastForwardOnceApiIsIdle,
@@ -141,11 +141,13 @@ async function expectAppHeader() {
   await expect(logOutButton()).toBeVisible();
 }
 
-type ExpectLogOutAtArguments = { x: number; y: number };
+function menuButton() {
+  return header().getByRole('button', { name: 'Menu' });
+}
 
-async function expectLogOutAt(box: ExpectLogOutAtArguments) {
-  await logOutButton().click({ trial: true });
-  expect(await logOutButton().boundingBox()).toMatchObject({ x: box.x, y: box.y });
+async function expectAt(button: Locator, box: { x: number; y: number }) {
+  await button.click({ trial: true });
+  expect(await button.boundingBox()).toMatchObject({ x: box.x, y: box.y });
 }
 
 async function failToAddOnPhone() {
@@ -322,16 +324,19 @@ test.describe.serial('When the API is down', () => {
     browserName,
   }, testInfo) => {
     const desktop = required(page.viewportSize(), 'The journey page has no viewport size');
-    for (const viewport of [{ width: 390, height: 844 }, desktop]) {
+    for (const { viewport, wayOut } of [
+      { viewport: { width: 390, height: 844 }, wayOut: menuButton() },
+      { viewport: desktop, wayOut: logOutButton() },
+    ]) {
       await page.setViewportSize(viewport);
       await page.clock.fastForward(300);
       await expect(staffTable()).toHaveCount(viewport.width < 1024 ? 0 : 1);
-      const before = required(await logOutButton().boundingBox(), 'Log out is not on the page');
+      const before = required(await wayOut.boundingBox(), 'The header has no way to log out');
       await failToSave();
-      await expectLogOutAt(before);
+      await expectAt(wayOut, before);
       await screenshotCloseUp(page.locator('body'), { name: `banner-${viewport.width}px`, browserName, testInfo });
       await comeBackWithTryAgainNow();
-      await expectLogOutAt(before);
+      await expectAt(wayOut, before);
     }
   });
 

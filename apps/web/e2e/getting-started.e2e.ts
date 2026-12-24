@@ -523,8 +523,10 @@ test.describe.serial('The Getting started page', () => {
   test('keeps Help, Pro and Log out in the logged-in header on a phone', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
     const header = page.getByRole('banner');
-    await expect(header.getByRole('link', { name: 'Help' })).toBeInViewport();
-    await expect(header.getByRole('button', { name: 'Upgrade to Pro' })).toBeInViewport();
-    await expect(header.getByRole('button', { name: 'Log out' })).toBeInViewport();
+    await header.getByRole('button', { name: 'Menu' }).click();
+    const menu = page.getByRole('menu');
+    await expect(menu.getByRole('menuitem', { name: 'Help' })).toBeInViewport();
+    await expect(menu.getByRole('menuitem', { name: 'Upgrade to Pro' })).toBeInViewport();
+    await expect(menu.getByRole('menuitem', { name: 'Log out' })).toBeInViewport();
   });
 });
