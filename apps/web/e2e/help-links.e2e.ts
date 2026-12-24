@@ -242,9 +242,8 @@ test.describe.serial('The How does this work? links', () => {
       await expect(page.getByRole('main').getByRole('link', { name: /Build a week/ })).toBeVisible();
       await expectNoSidewaysScroll();
       await page.goto('/help/build-a-week');
-      await expect(page.getByRole('main').getByRole('listitem').first()).toBeVisible();
       const pictures = page.getByRole('main').getByRole('img');
-      expect(await pictures.count()).toBeGreaterThan(1);
+      await expect(pictures.nth(1)).toBeVisible();
       const allPictures = await pictures.all();
       for (const picture of allPictures) {
         await picture.scrollIntoViewIfNeeded();

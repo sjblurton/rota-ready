@@ -1,4 +1,4 @@
-import { addDays, apiErrorCode, formatLocalDate, localDateOf, rotaStatus } from '@rota-ready/shared';
+import { apiErrorCode, localDateOf, rotaStatus } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Navigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -7,7 +7,7 @@ import { DepartmentTabs } from '@/features/rota/components/department-tabs/depar
 import { rotaDaysOf } from '@/features/rota/components/rota-days/rota-days';
 import { RotaStatusBadge } from '@/features/rota/components/rota-status-badge/rota-status-badge';
 import { SwipeWeeks } from '@/features/rota/components/swipe-weeks/swipe-weeks';
-import { WeekLink } from '@/features/rota/components/week-link/week-link';
+import { WeekHeader } from '@/features/rota/components/week-header/week-header';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { refreshingPublishedRotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
@@ -39,28 +39,19 @@ export function ViewerRotaPage({ rotaRef, thisWeekStart, today }: ViewerRotaPage
 
   return (
     <SwipeWeeks rotaRef={rotaRef}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">
-          {t('rota.weekOf', { date: formatLocalDate(rota.weekStart, { withYear: true }) })}
-        </h2>
-        <div className="flex flex-wrap gap-2">
-          <WeekLink venueId={venueId} weekStart={addDays(weekStart, -7)} department={departmentId}>
-            {t('rota.previousWeek')}
-          </WeekLink>
-          {weekStart !== thisWeekStart && (
-            <WeekLink venueId={venueId} weekStart={thisWeekStart} department={departmentId}>
-              {t('rota.today')}
-            </WeekLink>
-          )}
-          <WeekLink venueId={venueId} weekStart={addDays(weekStart, 7)} department={departmentId}>
-            {t('rota.nextWeek')}
-          </WeekLink>
-        </div>
-      </div>
-      <DepartmentTabs rotaRef={rotaRef} refreshing>
-        <div className="flex flex-wrap items-center gap-2">
-          <RotaStatusBadge status={rota.status} />
-        </div>
+      <WeekHeader
+        venueId={venueId}
+        weekStart={rota.weekStart}
+        thisWeekStart={thisWeekStart}
+        today={today}
+        department={departmentId}
+      />
+      <DepartmentTabs rotaRef={rotaRef} status={rota.status} refreshing>
+        {!isPhone && (
+          <div className="flex flex-wrap items-center gap-2">
+            <RotaStatusBadge status={rota.status} />
+          </div>
+        )}
         {rota.status === rotaStatus.draft && <p>{t('rota.viewer.notPublished')}</p>}
         {rota.status === rotaStatus.published && isPhone && (
           <div className="flex flex-col gap-4">

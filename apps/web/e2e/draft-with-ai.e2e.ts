@@ -19,6 +19,7 @@ import {
   signUpOwner,
   thisWeekShownTo,
   type Owner,
+  weekHeadingName,
 } from './seed';
 
 const venueName = 'The Draft Horse';
@@ -252,14 +253,10 @@ test.describe.serial('Draft with AI', () => {
     isTooOld = true;
     await page.getByRole('link', { name: 'Next Week' }).click();
     const weekAfterFarWeek = addDays(farWeek, 7);
-    await expect(
-      page.getByRole('heading', { name: `Week of ${formatLocalDate(weekAfterFarWeek, { withYear: true })}` }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: weekHeadingName(weekAfterFarWeek) })).toBeVisible();
     isTooOld = false;
     await page.getByRole('link', { name: 'Previous Week' }).click();
-    await expect(
-      page.getByRole('heading', { name: `Week of ${formatLocalDate(farWeek, { withYear: true })}` }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: weekHeadingName(farWeek) })).toBeVisible();
     await expect(samsShift({ day: farWeek })).toBeVisible();
     await expect(
       page

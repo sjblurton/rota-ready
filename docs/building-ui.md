@@ -167,7 +167,7 @@ The Item parts are bricks too: `Item`, `ItemGroup`, `ItemContent`, `ItemTitle`, 
 
 ## Form boxes
 
-`Input`, `Textarea` and `NativeSelect` are bricks, each from its own folder in `components/`. `Input`'s `look` covers its height and width, and `NativeSelect`'s `look` covers `full`, the taller phone boxes and the `TimeBox`'s hour and minute boxes. `NativeSelectOption` and `NativeSelectOptGroup` still come from shadcn. Lint fails an import of these three names from shadcn, and a `className` on one of the bricks.
+`Input`, `Textarea` and `NativeSelect` are bricks, each from its own folder in `components/`. `Input`'s `look` covers its height and width, and `NativeSelect`'s `look` covers `full`, the taller phone boxes, `fits-chosen` (the phone Rota's Department dropdown, as wide as the chosen name) and the `TimeBox`'s hour and minute boxes. `NativeSelectOption` and `NativeSelectOptGroup` still come from shadcn. Lint fails an import of these three names from shadcn, and a `className` on one of the bricks.
 
 ## Splitting a component
 

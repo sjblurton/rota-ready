@@ -15,7 +15,7 @@ export function SwipeWeeks({ rotaRef, children }: SwipeWeeksProps) {
   return (
     <SwipingOffContext value={holdSwipingOff}>
       <div
-        className={isPhone ? `flex min-h-[70svh] flex-col gap-4 ${touchActionClassName}` : 'flex flex-col gap-4'}
+        className={isPhone ? `flex min-h-[70svh] flex-col gap-1 ${touchActionClassName}` : 'flex flex-col gap-4'}
         {...(isPhone && handlers)}
       >
         {children}

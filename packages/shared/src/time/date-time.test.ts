@@ -9,6 +9,7 @@ import {
   formatShiftTimes,
   formatShortWeekday,
   formatShownShiftTimes,
+  formatWeekRange,
   formatTime,
   shiftTimeParts,
 } from './date-time.js';
@@ -361,6 +362,31 @@ describe('formatLocalDateRange', () => {
 
     it('leaves the year out', () => {
       expect(formatted).toEqual({ first: 'Mon 20 Dec', last: 'Mon 20 Dec' });
+    });
+  });
+});
+
+describe('formatWeekRange', () => {
+  const today = '2026-12-24';
+  let formatted: { first: string; last: string };
+
+  describe.each([
+    { scenario: 'a Week inside one month', weekStart: '2026-12-21', expected: { first: '21', last: '27 Dec' } },
+    { scenario: 'a Week across a year', weekStart: '2026-12-28', expected: { first: '28 Dec', last: '3 Jan' } },
+    { scenario: 'a Week across a month', weekStart: '2026-11-30', expected: { first: '30 Nov', last: '6 Dec' } },
+    { scenario: 'a Week in an earlier year', weekStart: '2025-12-01', expected: { first: '1', last: '7 Dec 2025' } },
+    {
+      scenario: 'a Week more than ten months ahead',
+      weekStart: '2027-11-08',
+      expected: { first: '8', last: '14 Nov 2027' },
+    },
+  ])('when given $scenario', ({ weekStart, expected }) => {
+    beforeEach(() => {
+      formatted = formatWeekRange(weekStart, { today });
+    });
+
+    it('names the month and year only where they are needed', () => {
+      expect(formatted).toEqual(expected);
     });
   });
 });

@@ -10,6 +10,7 @@ import {
   signUpOwner,
   thisWeekShownTo,
   type Owner,
+  weekHeadingName,
 } from './seed';
 
 const venueName = 'The Rose & Crown';
@@ -30,7 +31,7 @@ test.describe.serial('Publishing and Staff Links', () => {
 
   function weekHeading(weekStart: string) {
     return page.getByRole('heading', {
-      name: `Week of ${formatLocalDate(weekStart, { withYear: true })}`,
+      name: weekHeadingName(weekStart),
     });
   }
 

@@ -1,7 +1,7 @@
 import { DAILY_REST_HOURS, WEEKLY_REST_HOURS } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import type { useWarningLines } from '@/features/rota/components/rota-page/use-warning-lines/use-warning-lines';
-import { WarningList } from './warning-list/warning-list';
+import { WarningList } from '../warning-list/warning-list';
 
 interface WarningLinesProps {
   warnings: ReturnType<typeof useWarningLines>;
