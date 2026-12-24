@@ -15,9 +15,15 @@ type BankHolidaySpecialDayDialogProps = {
   venueId: string;
   bankHoliday: BankHoliday;
   children: ReactNode;
+  onCloseAutoFocus?: (event: Event) => void;
 };
 
-export function BankHolidaySpecialDayDialog({ venueId, bankHoliday, children }: BankHolidaySpecialDayDialogProps) {
+export function BankHolidaySpecialDayDialog({
+  venueId,
+  bankHoliday,
+  children,
+  onCloseAutoFocus,
+}: BankHolidaySpecialDayDialogProps) {
   const { t } = useTranslation();
   const { isOpen, changeOpen, close, leaveGuard, specialDay } = useBankHolidaySpecialDayDialog(
     venueId,
@@ -27,7 +33,7 @@ export function BankHolidaySpecialDayDialog({ venueId, bankHoliday, children }: 
   return (
     <Dialog open={isOpen} onOpenChange={changeOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent aria-describedby={undefined}>
+      <DialogContent aria-describedby={undefined} {...(onCloseAutoFocus && { onCloseAutoFocus })}>
         <DialogHeader>
           <DialogTitle>{t(specialDay ? 'specialDays.onPhone.title' : 'specialDays.form.addTitle')}</DialogTitle>
         </DialogHeader>
