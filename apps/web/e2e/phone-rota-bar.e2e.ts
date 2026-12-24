@@ -166,6 +166,16 @@ test.describe.serial('The phone Rota bar', () => {
     await expect(moreButton()).toBeFocused();
   });
 
+  test('names the Week in More the way the heading does, across two months and two years', async ({
+    browserName,
+  }, testInfo) => {
+    await openWeek('2024-12-30');
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText('30 Dec to 5 Jan 2025');
+    await moreButton().click();
+    await expect(moreScreen()).toHaveAccessibleDescription('30 Dec to 5 Jan 2025');
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
   test("closes More on the phone's Back button and returns focus to More", async () => {
     await openWeek(draftWeek);
     await page.getByRole('link', { name: 'Previous Week' }).click();
