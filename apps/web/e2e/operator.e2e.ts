@@ -39,7 +39,7 @@ async function logInAs(page: Page, owner: Owner) {
   await page.getByLabel('Email').fill(owner.email);
   await page.getByLabel('Password').fill(owner.password);
   await page.getByRole('button', { name: 'Log in' }).click();
-  await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: /^(Log out|Menu)$/ })).toBeVisible({ timeout: 15_000 });
 }
 
 type RecordedResponse = { url(): string; status(): number };
@@ -241,7 +241,8 @@ test.describe.serial('The Operator page', () => {
   }, testInfo) => {
     const phone = await openJourneyPage(browser, phoneOptions(browser));
     await logInAs(phone, await theOperator(baseURL));
-    await phone.getByRole('banner').getByRole('link', { name: 'Operator' }).click();
+    await phone.getByRole('banner').getByRole('button', { name: 'Menu' }).click();
+    await phone.getByRole('menuitem', { name: 'Operator' }).click();
     await phone
       .getByRole('row', { name: new RegExp(errorMessage) })
       .getByRole('button', { name: 'View' })

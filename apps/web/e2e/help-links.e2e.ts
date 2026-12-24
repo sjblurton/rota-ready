@@ -22,17 +22,6 @@ function helpLink(scope: Page | Locator, task: string) {
   return scope.getByRole('link', { name: `How does this work? ${task} (opens in a new tab)` });
 }
 
-function expectGapBesideTabs(
-  screen: 'desktop' | 'phone',
-  place: { gapAfterTabs: number; gapBelowTabs: number } | undefined,
-) {
-  if (screen === 'desktop') {
-    expect(place?.gapAfterTabs).toBeGreaterThan(0);
-  } else {
-    expect(place?.gapBelowTabs).toBeGreaterThanOrEqual(0);
-  }
-}
-
 test.describe.serial('The How does this work? links', () => {
   let page: Page;
   let owner: Owner;
@@ -54,17 +43,7 @@ test.describe.serial('The How does this work? links', () => {
     if (!tabs || !box) {
       throw new Error('The tabs and the help link must both be on the screen');
     }
-    return {
-      gapAfterTabs: box.x - (tabs.x + tabs.width),
-      gapBelowTabs: box.y - (tabs.y + tabs.height),
-      belowTopOfTabs: box.y - tabs.y,
-    };
-  }
-
-  async function waitForLayout(screen: 'desktop' | 'phone') {
-    await page.getByRole('tab', { name: 'Settings', exact: true }).click();
-    const phoneMenu = page.getByRole('list', { name: 'Settings' });
-    await expect(phoneMenu).toHaveCount(screen === 'phone' ? 1 : 0);
+    return { gapAfterTabs: box.x - (tabs.x + tabs.width), belowTopOfTabs: box.y - tabs.y };
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
@@ -121,35 +100,23 @@ test.describe.serial('The How does this work? links', () => {
     await opensInNewTab(helpLink(page, 'Add your staff'), '/help/add-your-staff');
   });
 
-  for (const [screen, viewport] of [
-    ['desktop', { width: 1280, height: 720 }],
-    ['phone', { width: 390, height: 844 }],
-  ] as const) {
-    test(`sits in the same place on the Rota, Settings and Staff tabs on a ${screen}, clear of the tabs`, async ({
-      browserName,
-    }, testInfo) => {
-      await page.setViewportSize(viewport);
-      await waitForLayout(screen);
-      const places = [];
-      for (const [tab, task] of [
-        ['Settings', 'Set up your Venue'],
-        ['Staff', 'Add your staff'],
-        ['Rota', 'Build a week'],
-      ] as const) {
-        await page.getByRole('tab', { name: tab, exact: true }).click();
-        await expect(helpLink(page, task)).toBeVisible();
-        await screenshotCloseUp(page.getByRole('main'), {
-          name: `${screen}-${tab.toLowerCase()}`,
-          browserName,
-          testInfo,
-        });
-        places.push(await placeBesideTabs(helpLink(page, task)));
-      }
-      expect(places).toEqual([places[0], places[0], places[0]]);
-      expectGapBesideTabs(screen, places[0]);
-      await page.setViewportSize({ width: 1280, height: 720 });
-    });
-  }
+  test('sits in the same place on the Rota, Settings and Staff tabs on a computer, clear of the tabs', async ({
+    browserName,
+  }, testInfo) => {
+    const places = [];
+    for (const [tab, task] of [
+      ['Settings', 'Set up your Venue'],
+      ['Staff', 'Add your staff'],
+      ['Rota', 'Build a week'],
+    ] as const) {
+      await page.getByRole('tab', { name: tab, exact: true }).click();
+      await expect(helpLink(page, task)).toBeVisible();
+      await screenshotCloseUp(page.getByRole('main'), { name: tab.toLowerCase(), browserName, testInfo });
+      places.push(await placeBesideTabs(helpLink(page, task)));
+    }
+    expect(places).toEqual([places[0], places[0], places[0]]);
+    expect(places[0]?.gapAfterTabs).toBeGreaterThan(0);
+  });
 
   test('offers Build a week, and only that, on a Draft Week', async ({ browserName }, testInfo) => {
     await page.goto(`/venues/${venueId}/rota/${draftWeek}`);
@@ -228,9 +195,7 @@ test.describe.serial('The How does this work? links', () => {
         );
         expect(scrollsSideways).toBe(false);
       }
-      async function expectBelowTabs(link: Locator) {
-        expect((await placeBesideTabs(link)).gapBelowTabs).toBeGreaterThanOrEqual(0);
-      }
+      const header = page.getByRole('banner');
       async function expectInsideScreen(dialog: Locator) {
         const box = await dialog.boundingBox();
         expect(box).not.toBeNull();
@@ -239,18 +204,16 @@ test.describe.serial('The How does this work? links', () => {
       }
       await page.goto(`/venues/${venueId}`);
       await page.getByRole('tab', { name: 'Settings' }).click();
-      await expect(helpLink(page, 'Set up your Venue')).toBeVisible();
-      await expectBelowTabs(helpLink(page, 'Set up your Venue'));
+      await expect(helpLink(header, 'Set up your Venue')).toBeInViewport();
       await screenshotCloseUp(page.getByRole('main'), { name: 'phone-settings', browserName, testInfo });
       await expectNoSidewaysScroll();
       await page.getByRole('tab', { name: 'Staff' }).click();
-      await expect(helpLink(page, 'Add your staff')).toBeVisible();
-      await expectBelowTabs(helpLink(page, 'Add your staff'));
+      await expect(helpLink(header, 'Add your staff')).toBeInViewport();
       await screenshotCloseUp(page.getByRole('main'), { name: 'phone-staff', browserName, testInfo });
       await expectNoSidewaysScroll();
       await page.goto(`/venues/${venueId}/rota/${addDays(draftWeek, 7)}`);
-      await expect(helpLink(page, 'Copy last week')).toBeVisible();
-      await expectBelowTabs(helpLink(page, 'Copy last week'));
+      await expect(helpLink(header, 'Build a week')).toBeInViewport();
+      await expect(helpLink(page, 'Copy last week')).toHaveCount(0);
       await page.getByRole('button', { name: 'Draft with AI' }).click();
       const draftDialog = page.getByRole('dialog', { name: 'Draft with AI' });
       await expectInsideScreen(draftDialog);
@@ -264,8 +227,7 @@ test.describe.serial('The How does this work? links', () => {
       await screenshotCloseUp(page.getByRole('alertdialog'), { name: 'phone-publish-dialog', browserName, testInfo });
       await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
       await page.goto(`/venues/${venueId}/rota/${publishedWeek}`);
-      await expect(helpLink(page, "See who's seen their Shifts")).toBeVisible();
-      await expectBelowTabs(helpLink(page, "See who's seen their Shifts"));
+      await expect(helpLink(header, "See who's seen their Shifts")).toBeInViewport();
       await screenshotCloseUp(page.getByRole('main'), { name: 'phone-published-week', browserName, testInfo });
       await expectNoSidewaysScroll();
       await page.getByRole('button', { name: 'Send Updates' }).click();
