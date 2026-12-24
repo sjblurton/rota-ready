@@ -351,6 +351,38 @@ Use the first option that works. Each one costs more at upgrade time than the on
 
 Never edit a file in `src/shadcn/`. The CLI overwrites it when a component is added again or upgraded, and CI fails a pull request that changes one. A pull request that upgrades components with the CLI carries the `shadcn-upgrade` label, which skips that check.
 
+## Looks by state
+
+A component's look often depends on what is true of the thing it shows. One either/or on an element stays inline: `isMidnight ? 'w-0.5' : 'w-px'`, or `isClosed && 'day-closed'`. A second condition means the states need names, and `code-style/one-class-condition` fails a `className` or `cn()` with two or more.
+
+Which tool names them depends on how the states relate.
+
+**One state at a time.** A box is closed, off, past or free, never two of them. Keep the classes in a plain object, and let a small function pick the key, as `phone-add-shift-trigger.tsx` does. Type the function's result `keyof typeof boxClassNames` (or the object with `satisfies Record<State, string>`), so a state missing from the object fails typecheck.
+
+**Several facts that affect each other.** A phone Shift box can be closed, need cover, be drafted and carry a warning, in combination. Write a layered `cva`, as `phone-shift-button.tsx` does:
+
+```ts
+const shiftBox = cva('border-2 border-transparent bg-shift text-shift-foreground', {
+  variants: {
+    closed: { true: 'bg-closed text-closed-foreground' },
+    needsCover: { true: 'bg-needs-cover text-needs-cover-foreground' },
+    drafted: { true: 'border-dashed border-primary' },
+    warning: { true: 'border-warning-border' },
+  },
+  compoundVariants: [{ needsCover: true, warning: true, class: 'inset-ring-2 inset-ring-needs-cover-foreground' }],
+});
+```
+
+- The ordinary look is the base, and each fact is one true/false variant.
+- Where two variants set the same thing, the later one wins. The order of the variants is their priority, so no function picks a state first.
+- `compoundVariants` is only for a look that belongs to a combination and to none of its facts alone.
+- The result goes through `cn`, which drops the class underneath: `cn(shiftBox({ ... }))`. Without it both `bg-shift` and `bg-closed` stay on the element.
+- A custom colour's name must not match a Tailwind class. `cover` did: `bg-cover` is `background-size`, so `cn` kept it and the colour under it.
+
+**The same question on several elements.** Ask it once, and pick one object that holds the classes and named props for each element, as `department-hours-fields.tsx` and `utils/radio-question-looks/` in Special Days do. Lint doesn't check this one, so review does.
+
+**Write class names out in full.** Never build one from pieces such as `` `bg-${tone}` ``: Tailwind reads the source as text and won't generate it.
+
 ## Colour
 
 The theme has nine state colours (ADR-0014). Each has three tokens: `--x` for the background tint, `--x-foreground` for text and icons on it, and `--x-border` for borders, stripes and rings. Use them through Tailwind classes, such as `bg-today text-today-foreground border-today-border`.

@@ -2,7 +2,7 @@ import { specialDayHoursSchema, type SpecialDayForm } from '@rota-ready/shared';
 import { useId } from 'react';
 import { useController, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { phoneTick } from '@/features/special-days/utils/phone-tick/phone-tick';
+import { radioQuestionLooks } from '@/features/special-days/utils/radio-question-looks/radio-question-looks';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { Field } from '@/components/field/field';
 import { FieldLabel } from '@/components/field-label/field-label';
@@ -14,24 +14,20 @@ export function SpecialDayHoursField({ forEveryDepartment }: { forEveryDepartmen
   const { t } = useTranslation();
   const id = useId();
   const isPhone = usePhoneLayout();
-  const tick = isPhone ? phoneTick : { row: 'normal' as const, control: '', label: 'plain' as const };
+  const looks = isPhone ? radioQuestionLooks.phone : radioQuestionLooks.computer;
   const { control } = useFormContext<SpecialDayForm>();
   const hours = useController({ control, name: 'hours' });
 
   return (
-    <FieldSet gap={isPhone ? 'tight' : 'small'}>
-      <FieldLegend variant="label" look={isPhone ? 'strong' : 'medium'}>
+    <FieldSet gap={looks.gap}>
+      <FieldLegend variant="label" look={looks.legend}>
         {forEveryDepartment ? t('specialDays.form.hoursForEveryDepartment') : t('specialDays.form.hours')}
       </FieldLegend>
-      <RadioGroup
-        value={hours.field.value}
-        onValueChange={hours.field.onChange}
-        className={isPhone ? 'flex flex-col gap-0' : 'flex flex-col gap-3 sm:flex-row sm:gap-6'}
-      >
+      <RadioGroup value={hours.field.value} onValueChange={hours.field.onChange} className={looks.options}>
         {specialDayHoursSchema.options.map((option) => (
-          <Field key={option} orientation="horizontal" width="hug" row={tick.row}>
-            <RadioGroupItem id={`${id}-${option}`} value={option} className={tick.control} />
-            <FieldLabel htmlFor={`${id}-${option}`} look={tick.label}>
+          <Field key={option} orientation="horizontal" width="hug" row={looks.tick.row}>
+            <RadioGroupItem id={`${id}-${option}`} value={option} className={looks.tick.control} />
+            <FieldLabel htmlFor={`${id}-${option}`} look={looks.tick.label}>
               {t(`specialDays.form.${option}`)}
             </FieldLabel>
           </Field>

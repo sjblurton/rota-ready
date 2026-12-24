@@ -11,6 +11,7 @@ import { noNativeDateInput } from './rules/no-native-date-input.ts';
 import { noOtherLayerUtilities } from './rules/no-other-layer-utils.ts';
 import { noRoutesInModules } from './rules/no-routes-in-modules.ts';
 import { noTryInServices } from './rules/no-try-in-services.ts';
+import { oneClassCondition } from './rules/one-class-condition.ts';
 import { oneComponentPerFile } from './rules/one-component-per-file.ts';
 import { privateChildren } from './rules/private-children.ts';
 import { stateUpdaterFunction } from './rules/state-updater-function.ts';
@@ -33,6 +34,7 @@ export function codeStylePlugin(root: string): ESLint.Plugin {
       'shared-source-layout': sharedSourceLayout(root),
       'no-routes-in-modules': noRoutesInModules(root),
       'one-component-per-file': oneComponentPerFile,
+      'one-class-condition': oneClassCondition,
       'no-direct-route': noDirectRoute,
       'no-hooks-in-tsx': noHooksInTsx,
       'no-try-in-services': noTryInServices,
