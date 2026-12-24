@@ -188,8 +188,8 @@ describe('the version of a Shift', () => {
         as: OWNER,
       });
       const { token } = (await link.json()) as { token: string };
-      answered = await app.request('PUT', `/api/staff-links/${token}/shifts/${monday.id}/response`, {
-        body: { response: 'confirmed', shown: MONDAY_9_TO_5_SHOWN },
+      answered = await app.request('PUT', `/api/staff-links/${token}/shifts/${monday.id}/cover-request`, {
+        body: { asking: false, shown: MONDAY_9_TO_5_SHOWN },
       });
       await app.request('POST', `${await rotaPath(THIS_WEEK)}/send-updates`, { as: OWNER });
     });

@@ -30,7 +30,6 @@ function shiftOf(record: Partial<Shift>): Shift {
     roleId: '00000000-0000-4000-8000-000000000005',
     notes: null,
     response: ShiftResponse.pending,
-    declineReason: null,
     respondedAt: null,
     coverAskedAt: null,
     coverReason: null,

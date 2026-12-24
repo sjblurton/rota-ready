@@ -28,7 +28,6 @@ function shift({ id, staffMemberId, startsAt, endsAt, untilClose = false }: Shif
     departmentId: '5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b',
     notes: null,
     response: 'pending',
-    declineReason: null,
     started: false,
     changed: false,
     noCloseTime: false,
