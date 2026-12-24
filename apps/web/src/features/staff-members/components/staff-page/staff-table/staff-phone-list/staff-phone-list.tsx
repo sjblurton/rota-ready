@@ -1,7 +1,7 @@
 import type { StaffMember } from '@rota-ready/shared';
 import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ItemGroup } from '@/shadcn/components/ui/item';
+import { ItemGroup } from '@/components/item-group/item-group';
 import { StaffPhoneRow } from './staff-phone-row/staff-phone-row';
 
 interface StaffPhoneListProps {
@@ -14,7 +14,7 @@ export function StaffPhoneList({ venueId, staffMembers, listRef }: StaffPhoneLis
   const { t } = useTranslation();
 
   return (
-    <ItemGroup ref={listRef} tabIndex={-1} aria-label={t('staff.title')} className="gap-0 divide-y border-y">
+    <ItemGroup ref={listRef} tabIndex={-1} aria-label={t('staff.title')} layout="lines">
       {staffMembers.map((staffMember) => (
         <StaffPhoneRow
           key={staffMember.id}

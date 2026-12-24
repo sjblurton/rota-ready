@@ -2,7 +2,11 @@ import { departmentHours, type Department, type SpecialDay } from '@rota-ready/s
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/shadcn/components/ui/badge';
-import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/shadcn/components/ui/item';
+import { Item } from '@/components/item/item';
+import { ItemActions } from '@/components/item-actions/item-actions';
+import { ItemContent } from '@/components/item-content/item-content';
+import { ItemDescription } from '@/components/item-description/item-description';
+import { ItemTitle } from '@/components/item-title/item-title';
 import { periodsText } from '@/features/special-days/utils/special-day-hours-text/special-day-hours-text';
 import { shownDateOf } from './special-day-shown-date/special-day-shown-date';
 import { EditSpecialDayDialog } from './edit-special-day-dialog/edit-special-day-dialog';
@@ -37,21 +41,19 @@ export function SpecialDayRow({ venueId, specialDay, departments }: SpecialDayRo
   const differingDepartments = departmentsThatDiffer(t, specialDay, departments);
 
   return (
-    <Item role="listitem" variant="outline" size="sm" className="justify-between">
-      <ItemContent className="min-w-0 flex-row flex-wrap items-baseline gap-x-2">
-        <ItemTitle className="line-clamp-none">{shownDateOf(specialDay)}</ItemTitle>
+    <Item role="listitem" variant="outline" size="sm">
+      <ItemContent layout="wrapping-line">
+        <ItemTitle showsAll>{shownDateOf(specialDay)}</ItemTitle>
         {specialDay.repeatsEveryYear && (
-          <ItemDescription className="line-clamp-none">
+          <ItemDescription look="full">
             {specialDay.followsBankHoliday
               ? t('specialDays.everyYearOn', { title: specialDay.followsBankHoliday.title })
               : t('specialDays.everyYear')}
           </ItemDescription>
         )}
-        {specialDay.note && (
-          <ItemDescription className="line-clamp-none break-words">{specialDay.note}</ItemDescription>
-        )}
+        {specialDay.note && <ItemDescription look="note">{specialDay.note}</ItemDescription>}
         {differingDepartments.length > 0 && (
-          <ItemDescription className="line-clamp-none basis-full">{differingDepartments.join(' · ')}</ItemDescription>
+          <ItemDescription look="own-line">{differingDepartments.join(' · ')}</ItemDescription>
         )}
       </ItemContent>
       <ItemActions>

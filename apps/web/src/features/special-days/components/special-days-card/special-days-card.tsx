@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
-import { ItemGroup } from '@/shadcn/components/ui/item';
+import { ItemGroup } from '@/components/item-group/item-group';
 import { Separator } from '@/shadcn/components/ui/separator';
 import { BankHolidaysSection } from '@/features/bank-holidays/components/bank-holidays-section/bank-holidays-section';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
@@ -26,7 +26,7 @@ export function SpecialDaysCard({ venueId }: { venueId: string }) {
         {specialDays.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('specialDays.empty')}</p>
         ) : (
-          <ItemGroup aria-label={t('specialDays.title')} className="gap-2">
+          <ItemGroup aria-label={t('specialDays.title')} layout="cards">
             {specialDays.map((specialDay) => (
               <SpecialDayRow key={specialDay.id} venueId={venueId} specialDay={specialDay} departments={departments} />
             ))}

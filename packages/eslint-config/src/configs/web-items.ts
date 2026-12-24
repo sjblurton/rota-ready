@@ -1,5 +1,5 @@
 import { defineConfig } from 'eslint/config';
-import { dialogBrickFiles, noShadcnBricksImports } from './dialog-imports.ts';
+import { brickFiles, noShadcnBricksImports } from './brick-imports.ts';
 import { noFeaturesImport } from './features-import.ts';
 
 const noRoutesImport = {
@@ -34,7 +34,7 @@ export const webItems = defineConfig([
     },
   },
   {
-    files: dialogBrickFiles,
+    files: brickFiles,
     rules: { 'no-restricted-imports': ['error', { patterns: [noRoutesImport, noFeaturesImport] }] },
   },
   {

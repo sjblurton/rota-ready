@@ -5,8 +5,8 @@ import { ManagersPhoneList } from '@/features/managers/components/managers-phone
 import { UsualWeekCard } from '@/features/opening-hours/components/usual-week-card/usual-week-card';
 import { SpecialDaysCard } from '@/features/special-days/components/special-days-card/special-days-card';
 import { RolesPhoneList } from '@/features/staff-members/components/roles-phone-list/roles-phone-list';
+import { ItemGroup } from '@/components/item-group/item-group';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
-import { ItemGroup } from '@/shadcn/components/ui/item';
 import { RenameVenueForm } from '../rename-venue-form/rename-venue-form';
 import { SettingsCardBody } from './settings-card-body/settings-card-body';
 import { SettingsMenuLine } from './settings-menu-line/settings-menu-line';
@@ -19,7 +19,7 @@ export function SettingsMenu({ venueId }: { venueId: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <ItemGroup aria-label={t('venue.nav.settings')} className="gap-0 divide-y border-y">
+      <ItemGroup aria-label={t('venue.nav.settings')} layout="lines">
         <SettingsMenuLine heading={t('venue.name')} summary={summaries.venueName}>
           {(close) => <RenameVenueForm venueId={venueId} layout="dialog" onDone={close} />}
         </SettingsMenuLine>
