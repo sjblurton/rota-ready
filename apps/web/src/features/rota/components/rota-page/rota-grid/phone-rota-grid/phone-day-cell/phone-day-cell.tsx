@@ -8,7 +8,7 @@ import { AddShiftDialog } from '../../add-shift-dialog/add-shift-dialog';
 import type { ShiftInCell } from '../../shift-layout/shift-layout';
 import type { UnavailableDay } from '../../unavailable-on-rota/unavailable-on-rota';
 import { EditShiftDialog } from '../../edit-shift-dialog/edit-shift-dialog';
-import { PhoneShiftCard } from '../../phone-shift-card/phone-shift-card';
+import { PhoneShiftCard } from './phone-shift-card/phone-shift-card';
 import { PhoneRemovedShift } from '../phone-removed-shift/phone-removed-shift';
 
 type RemovedShift = Pick<Shift, 'id' | 'staffMemberId' | 'startsAt' | 'endsAt' | 'untilClose'>;

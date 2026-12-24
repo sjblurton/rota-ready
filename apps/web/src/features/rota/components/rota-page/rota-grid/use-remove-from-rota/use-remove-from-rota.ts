@@ -12,7 +12,7 @@ export function useRemoveFromRota(
 ) {
   const { t } = useTranslation();
   const { status, shifts } = useRotaWeek(rotaRef);
-  const remove = useRemoveRow(rotaRef, staffMember.id);
+  const { remove, isRemoving } = useRemoveRow(rotaRef, staffMember.id);
   const shiftCount = shifts.filter(({ staffMemberId }) => staffMemberId === staffMember.id).length;
 
   function sayNotRemoved(error: unknown) {
@@ -44,7 +44,7 @@ export function useRemoveFromRota(
   }
 
   if (shiftCount === 0) {
-    return { onClick: removeAtOnce, isPending: remove.isPending, popup: undefined };
+    return { onClick: removeAtOnce, isPending: isRemoving, popup: undefined };
   }
 
   return { onClick: ask, isPending: false, popup: 'dialog' as const };

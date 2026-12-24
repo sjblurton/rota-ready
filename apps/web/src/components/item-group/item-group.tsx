@@ -1,13 +1,14 @@
 import type { ComponentProps } from 'react';
 import { ItemGroup as ShadcnItemGroup } from '@/shadcn/components/ui/item';
 
-type ItemGroupLayout = 'spaced' | 'cards' | 'scrolling-cards' | 'lines' | 'page-rows' | 'top-page-rows';
+type ItemGroupLayout = 'spaced' | 'cards' | 'scrolling-cards' | 'lines' | 'ruled' | 'page-rows' | 'top-page-rows';
 
 const layouts: Record<ItemGroupLayout, string> = {
   spaced: '',
   cards: 'gap-2',
   'scrolling-cards': 'max-h-[50vh] gap-2 overflow-y-auto',
   lines: 'shrink-0 gap-0 divide-y border-y',
+  ruled: 'gap-0',
   'page-rows': '-mx-4 w-auto shrink-0 gap-0 border-y',
   'top-page-rows': '-mx-4 -mt-4 w-auto shrink-0 gap-0 border-b',
 };

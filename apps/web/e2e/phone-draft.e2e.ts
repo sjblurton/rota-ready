@@ -171,7 +171,7 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
   test('tells the Owner to use More, then Add someone to the Rota, when nobody is on the Rota', async () => {
     await openWeek(otherWeek);
     await page.getByRole('button', { name: /^Sam Jones/ }).click();
-    await page.getByRole('button', { name: 'Remove Sam Jones from the Rota' }).click();
+    await page.getByRole('button', { name: 'Remove from this Week' }).click();
     await expect(page.getByText('Nobody is on this Rota yet. Select More, then Add someone to the Rota')).toBeVisible();
     await expect(page.getByText(/Add a row below/)).toHaveCount(0);
   });
