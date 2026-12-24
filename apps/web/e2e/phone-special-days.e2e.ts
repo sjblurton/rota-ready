@@ -1,6 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { answerGovUkWith } from './gov-uk-stub';
 import {
   openJourneyPage,
   phoneOptions,
@@ -41,14 +40,13 @@ test.describe.serial('Special Days on a phone', () => {
   let owner: Owner;
   let venueId: string;
   let date: string;
-  let holidayDate: string;
 
   function dialog(name: string) {
     return page.getByRole('dialog', { name, exact: true });
   }
 
   function listPage() {
-    return dialog('Special Days and Bank Holidays');
+    return dialog('Special Days');
   }
 
   function editPage() {
@@ -75,12 +73,8 @@ test.describe.serial('Special Days on a phone', () => {
       .getByRole('button', { name: /every year/ });
   }
 
-  async function openList() {
-    await page.getByRole('tab', { name: 'Settings' }).click();
-    await page
-      .getByRole('list', { name: 'Settings' })
-      .getByRole('button', { name: /^Special Days/ })
-      .click();
+  function menuLine() {
+    return page.getByRole('list', { name: 'Settings' }).getByRole('button', { name: /^Special Days/ });
   }
 
   async function holdRequests(method: 'PUT' | 'DELETE') {
@@ -135,12 +129,6 @@ test.describe.serial('Special Days on a phone', () => {
     venueId = venue.id;
     const thisWeek = await thisWeekShownTo(page, venue.id);
     date = addDays(thisWeek, 24);
-    holidayDate = addDays(thisWeek, 30);
-    await answerGovUkWith({
-      englandAndWales: [{ title: 'Founders Day', date: holidayDate }],
-      scotland: [],
-      northernIreland: [],
-    });
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
@@ -154,10 +142,8 @@ test.describe.serial('Special Days on a phone', () => {
 
   test('opens the list with Add a Special Day at the bottom', async () => {
     await page.getByRole('tab', { name: 'Settings' }).click();
-    await page
-      .getByRole('list', { name: 'Settings' })
-      .getByRole('button', { name: /^Special Days/ })
-      .click();
+    await expect(menuLine()).toContainText('None coming up');
+    await menuLine().click();
     await expect(listPage().getByText('No Special Days coming up.')).toBeVisible();
     const add = await listPage().getByRole('button', { name: 'Add a Special Day' }).boundingBox();
     expect(phoneSize.height - (add as Box).y - (add as Box).height).toBeLessThan(24);
@@ -250,24 +236,12 @@ test.describe.serial('Special Days on a phone', () => {
     await expect(listPage()).toBeVisible();
   });
 
-  test('asks before closing a Bank Holiday made into a Special Day and then changed', async () => {
-    await listPage()
-      .getByRole('button', { name: /^Make it a Special Day: / })
-      .first()
-      .click();
-    const form = page.getByRole('dialog', { name: /a Special Day$/ });
-    await form.getByLabel('Note (optional)').fill('Fair');
-    await page.goBack();
-    await expect(question()).toContainText('Leave without saving?');
-    await question().getByRole('button', { name: 'Discard changes' }).click();
-    await expect(question()).toHaveCount(0);
-    await expect(form).toHaveCount(0);
-  });
-
   test('asks before dropping a choice of one year only, and not once back on every year', async () => {
     await addSpecialDay(owner, { venueId, date, note: 'Founders night', periods: [], repeatsEveryYear: true });
     await page.reload();
-    await openList();
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await expect(menuLine()).toContainText(`Next: ${formatLocalDate(date)}, Founders night`);
+    await menuLine().click();
     await yearlyRow().click();
     await editPage().getByRole('radio', { name: 'One year only' }).check();
     await page.goBack();

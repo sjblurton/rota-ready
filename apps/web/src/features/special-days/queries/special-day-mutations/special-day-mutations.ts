@@ -101,6 +101,7 @@ export function useRemoveSpecialDay(
     mutationFn: () => apiDelete(specialDayPath({ venueId, specialDayId }), z.undefined()),
     onSuccess: () => {
       removeFromSpecialDays(queryClient, { venueId, specialDayId });
+      void refetchSpecialDays(queryClient, venueId);
       forgetRotas(queryClient, venueId);
       onSuccess();
     },

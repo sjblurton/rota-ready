@@ -30,8 +30,10 @@ export function putInSpecialDays(queryClient: QueryClient, venueId: string, save
   );
 }
 
-export function refetchSpecialDays(queryClient: QueryClient, venueId: string) {
-  return queryClient.refetchQueries({ queryKey: specialDaysQuery(venueId).queryKey, exact: true });
+export async function refetchSpecialDays(queryClient: QueryClient, venueId: string) {
+  const options = specialDaysQuery(venueId);
+  await queryClient.cancelQueries({ queryKey: options.queryKey, exact: true });
+  await queryClient.query({ ...options, staleTime: 0 }).catch(() => undefined);
 }
 
 export function removeFromSpecialDays(queryClient: QueryClient, { venueId, specialDayId }: SpecialDayRef) {
