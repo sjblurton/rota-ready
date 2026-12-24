@@ -3,7 +3,8 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRoleGroups } from '@/features/staff-members/components/staff-page/use-role-groups/use-role-groups';
 import { useStaffMemberRolesText } from '@/features/staff-members/components/staff-page/use-staff-member-roles-text/use-staff-member-roles-text';
-import { useUnavailableLines } from '@/features/unavailable-dates/hooks/use-unavailable-lines/use-unavailable-lines';
+import { usePhoneHoursText } from './use-phone-hours-text/use-phone-hours-text';
+import { usePhoneUnavailableDates } from './use-phone-unavailable-dates/use-phone-unavailable-dates';
 
 interface RowArguments {
   venueId: string;
@@ -45,36 +46,20 @@ function useRowRolesText({ venueId, departmentId, staffMember }: RowArguments) {
   return picked.roles.map((role) => role.name).join(', ');
 }
 
-function useRowHoursText({ targetHours: target, maximumHours: maximum }: StaffMember) {
-  const { t } = useTranslation();
-
-  if (target !== null && maximum !== null) {
-    return t('staff.onPhone.hours.targetAndMaximum', { target, maximum });
-  }
-  if (target !== null) {
-    return t('staff.onPhone.hours.targetOnly', { target });
-  }
-  if (maximum !== null) {
-    return t('staff.onPhone.hours.maximumOnly', { maximum });
-  }
-  return t('staff.onPhone.hours.none');
-}
-
 function useRowUnavailableText({ venueId, staffMember }: Pick<RowArguments, 'venueId' | 'staffMember'>) {
   const { t } = useTranslation();
-  const lines = useUnavailableLines({ venueId, staffMemberId: staffMember.id });
-  const datesFirst = lines.toSorted((a, b) => Number(a.isEveryWeek) - Number(b.isEveryWeek));
+  const dates = usePhoneUnavailableDates({ venueId, staffMemberId: staffMember.id });
 
-  if (datesFirst.length === 0) {
+  if (dates === null) {
     return null;
   }
-  return t('staff.onPhone.unavailable', { dates: datesFirst.map(({ short }) => short).join(', ') });
+  return t('staff.onPhone.unavailable', { dates });
 }
 
 export function useStaffPhoneRow({ focusList, ...row }: UseStaffPhoneRowArguments) {
   const dialog = usePersonDialog(focusList);
   const rolesText = useRowRolesText(row);
-  const hoursText = useRowHoursText(row.staffMember);
+  const hoursText = usePhoneHoursText(row.staffMember);
   const unavailableText = useRowUnavailableText(row);
   return { ...dialog, rolesText, hoursText, unavailableText };
 }
