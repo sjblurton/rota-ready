@@ -41,6 +41,7 @@ pnpm refuses to install a version that is too new. Never add a `minimumReleaseAg
 | `cross-spawn` to `^7.1.1` | critical and high advisories, Windows only | ESLint, Prisma's tools |
 | `effect` to `^3.22.1` | high advisory | Prisma's config loader |
 | `minimatch` 11.0.x to `^11.0.10` | low advisory | typescript-eslint |
+| `mysql2` to `3.25.0` | high advisory, needs a MySQL server, so it can't reach us | the Prisma CLI (7.10.1 pins 3.24.4) |
 
 `pnpm why` shows versions after overrides, so it can't tell you whether one is still needed. To test one: delete its line from `pnpm-workspace.yaml`, run `pnpm install`, then `pnpm audit`. If the audit is clean, keep the line out and run lint, typecheck and build; if it reports that package again, put the line back.
 
