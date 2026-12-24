@@ -332,6 +332,7 @@
       "departmentOpen": "{{department}} open {{periods}}",
       "removeTitle": "Remove this Special Day?",
       "removeOneDay": "That day goes back to its usual hours.",
+      "removeOneOfYearly": "The yearly Special Day applies to that date again.",
       "removeEveryYear": "It stops repeating, and those dates go back to their usual hours.",
       "removeConfirm": "Remove"
     },

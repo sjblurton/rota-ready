@@ -264,6 +264,7 @@ export async function addClosedSpecialDay(owner: Owner, { venueId, date }: AddCl
 type AddSpecialDayArguments = AddClosedSpecialDayArguments & {
   note: string | null;
   periods: { opensAt: string; closesAt: string }[];
+  repeatsEveryYear?: boolean;
 };
 
 export async function addSpecialDay(owner: Owner, { venueId, ...specialDay }: AddSpecialDayArguments) {

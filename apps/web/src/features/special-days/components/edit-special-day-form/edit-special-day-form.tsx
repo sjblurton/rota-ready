@@ -48,7 +48,7 @@ export function EditSpecialDayForm({ venueId, specialDay, onDone }: EditSpecialD
           <SpecialDayHoursFields venueId={venueId} departments={departments} />
           {!oneYearOnly && <RepeatEveryYearField bankHoliday={bankHoliday} />}
           {isPhone && !oneYearOnly && (
-            <RemoveSpecialDayButton venueId={venueId} specialDay={specialDay} onDone={onDone} />
+            <RemoveSpecialDayButton venueId={venueId} specialDay={specialDay} disabled={saving} onDone={onDone} />
           )}
         </DialogBody>
         <DialogFooter>
