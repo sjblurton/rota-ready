@@ -28,6 +28,12 @@ import { createDeleteShiftService } from '#src/routes/rota/delete-shift/delete-s
 import { editShiftContract } from '#src/routes/rota/edit-shift/edit-shift-contract.js';
 import { editShiftController } from '#src/routes/rota/edit-shift/edit-shift-controller.js';
 import { createEditShiftService } from '#src/routes/rota/edit-shift/edit-shift-service.js';
+import { discardChangesContract } from '#src/routes/rota/discard-changes/discard-changes-contract.js';
+import { discardChangesController } from '#src/routes/rota/discard-changes/discard-changes-controller.js';
+import { createDiscardChangesService } from '#src/routes/rota/discard-changes/discard-changes-service.js';
+import { previewDiscardContract } from '#src/routes/rota/preview-discard/preview-discard-contract.js';
+import { previewDiscardController } from '#src/routes/rota/preview-discard/preview-discard-controller.js';
+import { createPreviewDiscardService } from '#src/routes/rota/preview-discard/preview-discard-service.js';
 import { getRotaContract } from '#src/routes/rota/get-rota/get-rota-contract.js';
 import { getRotaController } from '#src/routes/rota/get-rota/get-rota-controller.js';
 import { createGetRotaService } from '#src/routes/rota/get-rota/get-rota-service.js';
@@ -98,6 +104,8 @@ export function rotaEndpoints(dependencies: RotaEndpointsDependencies): Endpoint
   const sendUpdates = sendUpdatesController(
     createSendUpdatesService({ db, clock, staffLinkKey, emailSender, webUrl, logger }),
   );
+  const previewDiscard = previewDiscardController(createPreviewDiscardService({ db, clock }));
+  const discardChanges = discardChangesController(createDiscardChangesService({ db, clock }));
   const copyLastWeek = copyLastWeekController(createCopyLastWeekService({ db, clock }), rotaView.rotaOf);
   const draft = draftController(
     createDraftService({ db, clock, logger, answerModel, isAvailableFor: isDraftAvailableFor, draftSettings }),
@@ -115,6 +123,8 @@ export function rotaEndpoints(dependencies: RotaEndpointsDependencies): Endpoint
       endpoint(removeRowContract, rowRemoval.inDepartment),
       endpoint(publishContract, publish.inDepartment),
       endpoint(sendUpdatesContract, sendUpdates.inDepartment),
+      endpoint(previewDiscardContract, previewDiscard.inDepartment),
+      endpoint(discardChangesContract, discardChanges.inDepartment),
       endpoint(copyLastWeekContract, copyLastWeek.inDepartment),
       endpoint(draftContract, draft.inDepartment),
       endpoint(draftAllowanceContract, draftAllowance.inDepartment),

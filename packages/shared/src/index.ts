@@ -18,6 +18,7 @@ export * from './rota/shift-times.js';
 export * from './rota/shift-form.js';
 export * from './rota/rota.js';
 export * from './rota/notify-staff.js';
+export * from './rota/discard-changes.js';
 export * from './rota/rota-view.js';
 export * from './venue/opening-hours.js';
 export * from './venue/special-day.js';

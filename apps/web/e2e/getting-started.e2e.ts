@@ -357,7 +357,7 @@ test.describe.serial('The Getting started page', () => {
     await screenshotCloseUp(steps.first(), { name: 'first-step', browserName, testInfo });
   });
 
-  test('ends Change a published Week with Tips on Removed Shifts, notes, Staff Links and Departments', async ({
+  test('ends Change a published Week with Tips on Removed Shifts, notes, Staff Links, Discard changes and Departments', async ({
     browserName,
   }, testInfo) => {
     const tipItems = page.getByRole('main').locator('ul > li');
@@ -365,6 +365,7 @@ test.describe.serial('The Getting started page', () => {
       /and it shows Removed for the person who had it/,
       /only a Shift's notes or Role/,
       /Staff keep seeing the old Shift on their Staff Link until you click Send Updates/,
+      /click Discard changes to put the Week back to what staff were last told/,
       /click Send Updates on each Department's tab/,
     ]);
     await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), {

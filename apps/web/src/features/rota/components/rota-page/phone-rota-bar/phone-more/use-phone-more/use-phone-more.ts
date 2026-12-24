@@ -6,7 +6,13 @@ import { useCanDraftWithAi } from '@/features/rota/components/rota-page/use-can-
 import { useRotaDraft } from '@/features/rota/components/rota-page/use-rota-draft/use-rota-draft';
 import { rotaRowNameId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
 import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
-import { rotaQuery, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { useDiscardChanges } from '@/features/rota/components/rota-page/use-discard-changes/use-discard-changes';
+import {
+  rotaQuery,
+  useHasUnsentChanges,
+  useRotaWeek,
+  type RotaRef,
+} from '@/features/rota/queries/rota-queries/rota-queries';
 import { useCanAddSomeone } from './use-can-add-someone/use-can-add-someone';
 
 interface UsePhoneMoreArguments {
@@ -79,6 +85,8 @@ export function usePhoneMore({ rotaRef, weekStarted }: UsePhoneMoreArguments) {
   const canCopy = canCopyLastWeek(rota);
   const canDraft = useCanDraftWithAi({ rotaRef, weekStarted });
   const canAdd = useCanAddSomeone(rotaRef);
+  const canDiscard = useHasUnsentChanges(rotaRef);
+  const discardChanges = useDiscardChanges(rotaRef);
   const { open: openDraft, moreButton } = useRotaDraft();
   const copyLastWeek = useCopyLastWeek(rotaRef);
   const focusRota = useFocusRota(rotaRef);
@@ -98,6 +106,12 @@ export function usePhoneMore({ rotaRef, weekStarted }: UsePhoneMoreArguments) {
     closeMoreThenFocus('next-dialog');
     openAddRow();
   }
+  function discard() {
+    discardChanges.ask({
+      beforeAsking: () => closeMoreThenFocus('next-dialog'),
+      focusAfter: () => moreButton.current,
+    });
+  }
   function giveFocusBackToMore(event: Event) {
     event.preventDefault();
     if (moreButton.current) {
@@ -112,7 +126,10 @@ export function usePhoneMore({ rotaRef, weekStarted }: UsePhoneMoreArguments) {
     canCopy,
     canDraft,
     canAdd,
-    hasActions: canCopy || canDraft || canAdd,
+    canDiscard,
+    hasActions: canCopy || canDraft || canAdd || canDiscard,
+    isAskingToDiscard: discardChanges.isAsking,
+    discard,
     isCopying: copyLastWeek.isPending,
     copy,
     draft,
