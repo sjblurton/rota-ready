@@ -37,11 +37,11 @@ Done when the ticket fits one PR, or the user has chosen a split and you're ship
 The user may be working in the main checkout, so leave its branch and files as they are: every edit, merge and checkout happens in a worktree.
 
 ```bash
-pnpm wt <scratchpad>/<slug>-wt
-cd <scratchpad>/<slug>-wt
+pnpm wt <scratchpad>/<issue>-wt
+cd <scratchpad>/<issue>-wt
 ```
 
-`pnpm wt` fetches, adds a worktree detached on `origin/main` (local `main` is often stale), copies the git-ignored `.env` that tests and dev need, and installs. Detached, the worktree never holds a branch, so the user can always check out the PR branch; you name the branch when you push (step 5). Use the session's scratchpad directory for the worktree.
+`pnpm wt` fetches, adds a worktree detached on `origin/main` (local `main` is often stale), copies the git-ignored `.env` that tests and dev need, and installs. Detached, the worktree never holds a branch, so the user can always check out the PR branch; you name the branch when you push (step 5). Other agents share the session's scratchpad, so put every other temporary file in your own `<scratchpad>/<issue>/` folder and delete only what is inside it.
 
 Tests and the journey need local Supabase (`pnpm db:start`), which needs Docker Desktop. Start it from the main checkout, never from a worktree: Studio mounts a folder from where it starts, and Docker Desktop can't mount one under `/tmp`. When `supabase start` can't reach Docker, run `systemctl --user start docker-desktop` and prefix the command with `DOCKER_HOST=unix://$HOME/.docker/desktop/docker.sock`.
 
@@ -49,14 +49,14 @@ Done when `pnpm typecheck` passes in the worktree.
 
 ## 4. Build it
 
-Read the ticket, its parent spec (#1), and every ADR and glossary term it touches. A UI ticket builds towards the mock-up it or its parent links. When `docs/mockups/README.md`, **Design check**, covers the ticket, start it before writing code. Follow `AGENTS.md` and `.claude/skills/scenario-tests/SKILL.md`. Write each test so it fails without the change. For any test that could pass by accident, prove it: break the code, watch the test go red, then restore the code. `pnpm prove-red <file> <old> <new> -- <test command>`, with paths from the repo root, does all three and restores the file even on Ctrl-C or a crash.
+Read the ticket, its parent spec (#1), and every ADR and glossary term it touches. A UI ticket builds towards the mock-up it or its parent links. When `docs/mockups/README.md`, **Design check**, covers the ticket, start it before writing code. Before writing code, also settle where the tests go: follow the ticket's **Tests** section, or when it has none, choose by *Rota Ready specifics* in the scenario-tests skill and say which you chose in the PR body. Follow `AGENTS.md` and `.claude/skills/scenario-tests/SKILL.md`. Write each test so it fails without the change. For any test that could pass by accident, prove it: break the code, watch the test go red, then restore the code. `pnpm prove-red <file> <old> <new> -- <test command>`, with paths from the repo root, does all three and restores the file even on Ctrl-C or a crash.
 
 - **Test databases:** each API test run creates and drops its own databases, so two checkouts never share test data.
 - **New tests here, the rest in CI:** on this machine, run only the test files you add or change, Vitest and Playwright alike. CI runs every existing one on the PR, so the only existing file to run here is one that shows a screen you changed (**Look at the screens**). When CI fails, run the failing file here while you fix it.
 - **Heavy tests run in turn:** put `pnpm in-turn` in front of every Playwright run (the journey, `screens`, `pnpm screenshots`) and every Vitest run of a whole package or more (`pnpm test`, `pnpm test:coverage`, `pnpm test:migrations`), as in `pnpm in-turn pnpm --filter @rota-ready/web e2e:isolated <file>`. It refuses a whole e2e run; `pnpm in-turn --full <command>` runs one on purpose. It waits until no other checkout is running one, and leaves two threads free for the user. Typecheck and single Vitest files are light: run them directly.
 - **The journey:** run your files with `pnpm in-turn pnpm --filter @rota-ready/web e2e:isolated <file>`. It picks its own free ports and its own database migrated from this worktree, so it never tests the user's dev servers on `:3000` and `:5173` or changes the dev database (the README's *Getting started* section explains how). Never run `e2e:dev-servers`: it tests the dev servers and leaves Venues in the dev database. Never apply a branch's migrations to the dev database by hand. Leave `pnpm install` until the journey has finished: it regenerates Prisma, which kills the journey's API mid-run.
-- **Extend the dev seed:** when the PR adds or changes something a user can see, extend `apps/api/src/dev-seed/busy-venue.ts` through the app's services, so the Owner sees it after `pnpm dev:seed` on this branch. Check it in its own area's dev-seed test file, as `.claude/skills/scenario-tests/SKILL.md` (*Rota Ready specifics*) describes. When the shared Venue can't hold the state the PR needs, add a ticket seed instead (the README's *Getting started* explains the pattern). Don't run the seed against the dev database yourself: it applies this branch's migrations.
-- **Look at the screens:** run the journey files you add or change, and one existing file for each changed screen they don't show, with `E2E_SCREENSHOTS=<scratchpad>/<slug>-shots`, which saves a full-page screenshot after every step, named `<journey>-<line>-chromium-<step title>.png`. Other agents share the scratchpad, so delete only inside your own `<slug>-wt` and `<slug>-shots` folders. Read the screenshots of every step that shows a screen the ticket changed. Fix anything a person would notice in the browser: squashed or overflowing layout, missing labels or empty states, defaults that make them do extra work.
+- **Extend the dev seed:** when the PR adds or changes something a user can see, extend `apps/api/src/ready-made-venue/red-lion.ts` through the app's services, so the Owner sees it after `pnpm dev:seed` on this branch. Check it in its own area's dev-seed test file, as `.claude/skills/scenario-tests/SKILL.md` (*Rota Ready specifics*) describes. When the shared Venue can't hold the state the PR needs, add a ticket seed instead (the README's *Getting started* explains the pattern). Don't run the seed against the dev database yourself: it applies this branch's migrations.
+- **Look at the screens:** run the journey files you add or change, and one existing file for each changed screen they don't show, with `E2E_SCREENSHOTS=<scratchpad>/<issue>/shots`, which saves a full-page screenshot after every step, named `<journey>-<line>-chromium-<step title>.png`. Read the screenshots of every step that shows a screen the ticket changed. Fix anything a person would notice in the browser: squashed or overflowing layout, missing labels or empty states, defaults that make them do extra work.
 - **Close-ups:** a full-page screenshot shrinks a misaligned stripe to a few pixels, so take a close-up of each component the ticket changed. In the journey step that shows it, call `screenshotCloseUp(<locator>, '<name>', browserName, testInfo)` from `e2e/journey-page.ts` at the moment it shows, such as an open Date Picker mid-step or the Rota grid with a closed day. It saves the element alone as `<journey>-<line>-chromium-<step title>-close-up-<name>.png` and does nothing without `E2E_SCREENSHOTS`, so keep the call. Read each close-up and check that:
   - edges and patterns line up across cells and rows
   - every piece of text shows in full, clear of other elements
@@ -66,7 +66,7 @@ Read the ticket, its parent spec (#1), and every ADR and glossary term it touche
 - **README images:** when the ticket changes a screen the README shows (`docs/images/`), run `pnpm screenshots` and commit the retaken images in the same PR.
 - **Docs-only changes:** when every changed file is documentation (once committed, `.github/scripts/docs-only.sh origin/main` prints `docs_only=true`), CI skips the test and build jobs, so the checks are `pnpm format:check` and opening every link you added or changed. Skip `pnpm test` and the journey.
 
-Long runs (the API suite, the journey, `pnpm screens`) take minutes: give the shell tool its longest timeout (`600000` ms) so the run stays in the foreground. When another sub-agent is building, run `pnpm in-turn` in the background instead: the wait for its turn counts towards the timeout.
+Long runs (the API suite, the journey, `pnpm screens`) take minutes, and the shell tool moves a command over about 3 minutes to the background whatever its timeout, so start them there (`run_in_background`). The wait for a turn counts too. Start `pnpm in-turn` from the repo root, the only place it exists, and name journey files `e2e/<file>.e2e.ts`.
 
 Done when every acceptance criterion in the ticket is met, the design check's screens are compared, every changed screen and close-up passes the checks above, and `pnpm format`, typecheck, build and every test file you added or changed pass (for a docs-only change, `pnpm format:check` and the links you changed).
 
@@ -94,21 +94,26 @@ Done when every finding is fixed or listed with the reason it stays, and the PR 
 
 ## 7. Hand back
 
-Remove the worktree with `pnpm wt:done <path>`, which refuses while anything in it is uncommitted or unpushed, and delete your `<slug>-shots` folder. Report:
+Remove the worktree with `pnpm wt:done <path>`, which refuses while anything in it is uncommitted or unpushed, and delete your `<scratchpad>/<issue>/` folder. Report:
 - the PR link
 - what was built
 - what the review found, and what was fixed versus left
 - anything not run, and why
 
-Done when the worktree and shots folder are gone and the report covers each of those points.
+Done when the worktree and your folder are gone and the report covers each of those points.
 
 ## Update an open PR
 
-For merging `main` into an open PR, fixing conflicts or answering review comments. When the user reports something missing or broken in the browser and the comment doesn't say where, ask which screen and which steps before anyone starts on it. Set up with the branch named (detached, so it works even when the user has the branch checked out), then merge:
+For merging `main` into an open PR, fixing conflicts or answering review comments. When the user reports something missing or broken in the browser and the comment doesn't say where, ask which screen and which steps before anyone starts on it. Set up with the branch named (detached, so it works even when the user has the branch checked out):
 
 ```bash
-pnpm wt <scratchpad>/<slug>-wt <branch>
-git -C <scratchpad>/<slug>-wt merge --no-edit origin/main
+pnpm wt <scratchpad>/<issue>-wt <branch>
+```
+
+Then merge in a separate command, because the checkout hook reads a command before it runs, when the worktree doesn't exist yet:
+
+```bash
+git -C <scratchpad>/<issue>-wt merge --no-edit origin/main
 ```
 
 Fix conflicts, address each review comment, and run the checks from step 4. Then `git push origin HEAD:refs/heads/<branch>`, republish any HTML mock-up it changed (`docs/mockups/README.md`, **Links in PRs**), wait for CI as in step 5, reply to each review comment with what changed, and remove the worktree with `pnpm wt:done`. Tell the user their local copy of the branch is behind if they have it checked out.
