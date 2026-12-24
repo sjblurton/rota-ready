@@ -179,7 +179,7 @@ Numbered steps the user follows by hand to see the change working, in the browse
 
 ### Evidence
 
-Concrete evidence that the change works. Show a before and after.
+Concrete evidence that the change works. Show a before and after. A design check (`docs/mockups/README.md`, **Design check**) has its own layout here.
 
 Screenshots are S-tier - when the environment is set up for it and the change is visual. Upload each with `pnpm pr:shot <pr> <png>...` and paste the image lines it prints: they are pinned to a commit on the permanent `pr-screenshots` branch, so they outlive the PR. Open the PR first, since the script needs its number. Screenshot only the app running on seeded dev data: the repo is public.
 

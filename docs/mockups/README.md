@@ -8,6 +8,7 @@ An agreed mock-up of a screen lives here, in `docs/mockups/<feature>/`, as HTML 
 - **Light mode only.** The app only has light mode, so mock-ups do too.
 - **In the app** only when the question needs the real app, such as real data, focus, or how a panel behaves while the rest of the page works, or when the Owner asks for it, for example to try it on their phone link.
 - **Before tickets that change how a screen looks**, agree an HTML mock-up with the Owner first, unless the change is trivial, such as one button. A picture settles a look faster than a description does.
+- **In an unattended `/go` run** nobody is there to agree it. A `design-check` ticket gets one first when neither it nor its parent links one: the agent opens it as its own PR (**Links in PRs**, `Part of #<ticket>`) and comments the PR link and the mock-up's path on the ticket. The build waits until that PR merges.
 
 ## Links in PRs
 
@@ -32,15 +33,27 @@ Without the tools, or if publishing is refused, say so in the PR body and give `
 ## Lifecycle
 
 1. A parent ticket links its mock-up.
-2. Its child tickets build towards the mock-up.
-3. The last child is a design review. It compares the built screens side by side with the mock-up, and the Owner agrees any design changes there.
+2. Its child tickets build towards the mock-up, each with a **Design check** on its PR.
+3. The last child is a design review, a last sweep that should find little. It compares all the built screens side by side with the mock-up, and the Owner agrees any design changes there.
 4. Once the Owner agrees the build meets the standard, delete the mock-up. Its artifacts stay until the Owner deletes them: an agent doesn't. A key screen in `e2e/key-screens.screens.ts` becomes the contract from then on.
 
 Where the build and the mock-up differ, the ticket says which one wins.
 
+## Design check
+
+A ticket with the `design-check` label, a mock-up or a large change to the look gets one on its PR. The agent that builds it runs it.
+
+1. **Before writing code,** open the mock-up with Playwright at every size it was drawn for: its entry below lists them, and a new mock-up adds its own. If it lists none, work them out from the HTML and add them. Screenshot each screen the ticket claims and list what it shows. `<file>.html#<state>` opens a state, read only at load, so use a new page or reload for each one.
+2. **After building,** screenshot the same screens from the build at each of those sizes and compare them one by one.
+3. **In the PR body,** under Evidence: each screen at each size, the size named. Narrow pictures go in a `Mock-up | Build` table as `<img width="260">`, wide ones one above the other. Then a table of every difference left and why, naming the ticket that will fix it if there is one. The Owner decides each one on the PR.
+4. **A choice that is the Owner's** goes at the top of the body: what is built now, and the other option.
+5. **A size the mock-up doesn't cover,** such as a computer for a phone mock-up: say it hasn't changed, or show it before and after.
+
+After a later push changes one of those screens, retake its picture.
+
 ## Phone
 
-- `phone/rota.html`: the phone Rota.
-- `phone/staff-and-settings.html`: Staff and Settings.
+- `phone/rota.html`: the phone Rota, 390 × 844.
+- `phone/staff-and-settings.html`: Staff and Settings, 390 × 844.
 
 In both, tap through it in a browser. On a phone, a full screen has a back arrow at the top left and no ✕ (#996).
