@@ -16,7 +16,7 @@ The Owner is often on their phone, so PRs, the board and phone notifications car
 - **`/go <theme>`**: that Theme's tickets come first, in board order, until each is done or blocked. Then the other Themes, by the same rules.
 - **`/go` alone**: ask which, listing each Theme with its count of open Todo tickets. The first option is "carry on with the last goal", which is the board as it stands.
 
-The board (project 2, `docs/agents/issue-tracker.md`) is the only queue: `gh project item-list 2 --owner sjblurton --limit 600 --format json` lists items in board order. Move one with the GraphQL mutation `updateProjectV2ItemPosition` (`afterId` is the item above it), then read the order back.
+The board (project 2) is the only queue, and `pnpm board` reads and edits it (`docs/agents/issue-tracker.md`, **Project board**). Read it whole once a session, here. After that read only what you need: `pnpm board Todo`, or `pnpm board <n>` for one ticket. After moving a ticket, read Todo back.
 
 Done when the top of Todo matches the goal.
 

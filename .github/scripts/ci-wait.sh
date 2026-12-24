@@ -3,11 +3,14 @@
 # Waits for CI on a PR's head commit, or on main's latest commit, then prints every check and exits non-zero if any failed.
 # It waits through "no checks reported" and a run GitHub creates late, and follows the head if a new commit lands.
 # Exits 1 when CI failed, 2 when no run starts within 10 minutes of the head commit, and 3 when CI is still running after 90.
-# gh's stderr is dropped, so its "gh event listen" hint stays out of the output.
+# It reads GitHub over REST only, so it keeps working when the account's GraphQL limit is used up.
+# gh's stderr is kept out of the output, along with its "gh event listen" hint.
 set -euo pipefail
 
-interval=20
-no_run_limit=600
+. "$(dirname -- "${BASH_SOURCE[0]}")/gh-limit.sh"
+
+interval="${CI_WAIT_INTERVAL:-20}"
+no_run_limit="${CI_WAIT_NO_RUN_LIMIT:-600}"
 timeout=5400
 
 usage() {
@@ -15,27 +18,49 @@ usage() {
   exit 64
 }
 
+errors=$(mktemp)
+trap 'rm -f -- "$errors"' EXIT
+
 quiet_gh() {
-  gh "$@" 2>/dev/null
+  gh "$@" 2>"$errors"
+}
+
+unread() {
+  limit_notice core "$errors" || echo "Could not read $1 from GitHub; retrying."
 }
 
 head_sha() {
   if [ "$target" = main ]; then
     quiet_gh api 'repos/{owner}/{repo}/commits/main' --jq .sha
   else
-    quiet_gh pr view "$target" --json headRefOid --jq .headRefOid
+    quiet_gh api "repos/{owner}/{repo}/pulls/$target" --jq .head.sha
   fi
 }
 
 runs_for() {
-  local branch_filter=()
-  [ "$target" = main ] && branch_filter=(--branch main)
-  quiet_gh run list --commit "$1" "${branch_filter[@]}" --json databaseId,status,conclusion,workflowName \
-    --jq '.[] | "\(.databaseId) \(.status) \(.conclusion) \(.workflowName)"' || true
+  local branch_filter=""
+  [ "$target" = main ] && branch_filter="&branch=main"
+  quiet_gh api --paginate "repos/{owner}/{repo}/actions/runs?head_sha=$1$branch_filter&per_page=100" \
+    --jq '.workflow_runs[] | [.id, .status, .check_suite_id, "\(.workflow_id)/\(.event)", .name] | @tsv'
 }
 
+# Prints "bucket, state, name" for each check run and commit status, as `gh pr checks` does:
+# a re-run of a workflow on the same commit replaces its earlier checks.
 pr_checks() {
-  quiet_gh pr checks "$target" --json bucket,state,name --jq '.[] | "\(.bucket)\t\(.state)\t\(.name)"' || true
+  local found
+  found=$(quiet_gh api --paginate "repos/{owner}/{repo}/commits/$sha/check-runs?per_page=100" \
+    --jq '.check_runs[] | {name, suite: .check_suite.id, at: .started_at, state: (if .status == "completed" then .conclusion else .status end)}') || return 1
+  found+=$'\n'$(quiet_gh api --paginate "repos/{owner}/{repo}/commits/$sha/status?per_page=100" \
+    --jq '.statuses[] | {name: .context, state}') || return 1
+  jq -rs --arg runs "$runs" '
+    ($runs | split("\n") | map(split("\t") | {key: .[2], value: .[3]}) | from_entries) as $workflows
+    | group_by([.name, $workflows[.suite | tostring] // .suite])
+    | map(max_by(.at))
+    | .[]
+    | (.state | ascii_upcase) as $state
+    | ({SUCCESS: "pass", SKIPPED: "skipping", NEUTRAL: "skipping", CANCELLED: "cancel",
+        ERROR: "fail", FAILURE: "fail", TIMED_OUT: "fail", ACTION_REQUIRED: "fail"}[$state] // "pending") as $bucket
+    | "\($bucket)\t\($state)\t\(.name)"' <<<"$found"
 }
 
 print_pr_result() {
@@ -49,18 +74,20 @@ print_pr_result() {
   echo "CI passed."
 }
 
-print_main_result() {
-  local run_ids=$1 failed=0 id run
-  echo "Runs on main ($sha):"
-  for id in $run_ids; do
-    run=$(quiet_gh run view "$id" --json workflowName,conclusion,url,jobs)
-    jq -r '"  \(.workflowName): \(.conclusion) \(.url)",
-      (.jobs | sort_by(.name)[] | "    \(.conclusion // .status) \(.name)"),
-      "  Deploy jobs:",
-      (.jobs[] | select(.name | test("deploy"; "i")) | "    \(.conclusion // .status) \(.name)")' <<<"$run"
-    [ "$(jq -r .conclusion <<<"$run")" = success ] || failed=1
+view_runs() {
+  local id
+  for id in $1; do
+    quiet_gh run view "$id" --json workflowName,conclusion,url,jobs || return 1
   done
-  if [ "$failed" = 1 ]; then
+}
+
+print_main_result() {
+  echo "Runs on main ($sha):"
+  jq -r '"  \(.workflowName): \(.conclusion) \(.url)",
+    (.jobs | sort_by(.name)[] | "    \(.conclusion // .status) \(.name)"),
+    "  Deploy jobs:",
+    (.jobs[] | select(.name | test("deploy"; "i")) | "    \(.conclusion // .status) \(.name)")' <<<"$1"
+  if jq -es 'any(.conclusion != "success")' <<<"$1" >/dev/null; then
     echo "CI failed on main."
     return 1
   fi
@@ -79,41 +106,43 @@ waiting_since=$SECONDS
 sha=""
 last_status=""
 while :; do
-  current=$(head_sha) || current=""
-  if [ -z "$current" ]; then
-    status="Could not read the head commit of $target from GitHub; retrying."
-  elif [ "$current" != "$sha" ]; then
-    [ -n "$sha" ] && echo "New head commit $current; waiting for its run."
-    sha=$current
-    waiting_since=$SECONDS
-  fi
-
-  runs=""
-  [ -n "$current" ] && runs=$(runs_for "$sha")
-  if [ -z "$current" ]; then
-    :
-  elif [ -z "$runs" ]; then
-    status="No run on $sha yet."
-    if ((SECONDS - waiting_since >= no_run_limit)); then
-      if [ "$target" = main ]; then
-        echo "No CI run started on main's $sha in ${no_run_limit}s." >&2
-      else
-        echo "No CI run started on $sha in ${no_run_limit}s. Push an empty commit to start one." >&2
-      fi
-      exit 2
-    fi
-  elif grep -qv ' completed ' <<<"$runs"; then
-    status="Run in progress on $sha."
-  elif [ "$target" = main ]; then
-    print_main_result "$(cut -d' ' -f1 <<<"$runs")"
-    exit
+  if ! current=$(head_sha) || [ -z "$current" ]; then
+    status=$(unread "the head commit of $target")
   else
-    checks=$(pr_checks)
-    if [ -z "$checks" ]; then
+    if [ "$current" != "$sha" ]; then
+      [ -n "$sha" ] && echo "New head commit $current; waiting for its run."
+      sha=$current
+      waiting_since=$SECONDS
+    fi
+    if ! runs=$(runs_for "$sha"); then
+      status=$(unread "the runs on $sha")
+    elif [ -z "$runs" ]; then
+      status="No run on $sha yet."
+      if ((SECONDS - waiting_since >= no_run_limit)); then
+        if [ "$target" = main ]; then
+          echo "No CI run started on main's $sha in ${no_run_limit}s." >&2
+        else
+          echo "No CI run started on $sha in ${no_run_limit}s. Push an empty commit to start one." >&2
+        fi
+        exit 2
+      fi
+    elif cut -f2 <<<"$runs" | grep -qvx completed; then
+      status="Run in progress on $sha."
+    elif [ "$target" = main ]; then
+      if viewed=$(view_runs "$(cut -f1 <<<"$runs")"); then
+        print_main_result "$viewed"
+        exit
+      fi
+      status=$(unread "the runs on $sha")
+    elif ! checks=$(pr_checks); then
+      status=$(unread "the checks on $sha")
+    elif [ -z "$checks" ]; then
       status="Run finished on $sha; waiting for its checks to report."
     elif cut -f1 <<<"$checks" | grep -qx pending; then
       status="Checks still pending on $sha."
-    elif [ "$(head_sha)" != "$sha" ]; then
+    elif ! latest=$(head_sha); then
+      status=$(unread "the head commit of $target")
+    elif [ "$latest" != "$sha" ]; then
       status="The head moved while reading checks; waiting again."
     else
       print_pr_result "$checks"

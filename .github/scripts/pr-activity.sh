@@ -3,8 +3,11 @@
 # Waits until, at or after <since>, a PR is merged or closed, or the person signed in to gh leaves a comment or a review,
 # then prints what happened. The last line, "NEXT <time>", is the <since> for the next run, so nothing falls between two runs.
 # Skips comments whose first line is only "*Written by Claude Code.*", quoted or not. A quote reply to one still counts.
-# Exits 2 when GitHub can't be read ten times in a row.
+# Exits 2 when GitHub can't be read ten times in a row. A rate limit doesn't count: it names the limit and waits it out.
+# It reads GitHub over REST only.
 set -euo pipefail
+
+. "$(dirname -- "${BASH_SOURCE[0]}")/gh-limit.sh"
 
 interval="${PR_ACTIVITY_INTERVAL:-60}"
 max_failures=10
@@ -26,7 +29,7 @@ poll() {
   next=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   ME=$(gh api user --jq .login 2>"$errors") || return 1
   export ME
-  open=$(gh pr list --limit 100 --json number --jq '.[].number' 2>"$errors") || return 1
+  open=$(gh api --paginate 'repos/{owner}/{repo}/pulls?state=open&per_page=100' --jq '.[].number' 2>"$errors") || return 1
   closed=$(gh api 'repos/{owner}/{repo}/pulls?state=closed&sort=updated&direction=desc&per_page=50' \
     --jq '.[] | select(.closed_at >= env.SINCE) | "\(if .merged_at then "MERGED" else "CLOSED" end) #\(.number) \(.title)"' 2>"$errors") || return 1
   comments=$(gh api --paginate "repos/{owner}/{repo}/issues/comments?since=$SINCE&per_page=100" \
@@ -46,10 +49,14 @@ poll() {
 }
 
 failures=0
+last_notice=""
 while :; do
   if poll; then
     failures=0
     [ -z "$found" ] || break
+  elif notice=$(limit_notice core "$errors"); then
+    [ "$notice" = "$last_notice" ] || echo "$notice" >&2
+    last_notice=$notice
   else
     failures=$((failures + 1))
     if [ "$failures" -ge "$max_failures" ]; then
