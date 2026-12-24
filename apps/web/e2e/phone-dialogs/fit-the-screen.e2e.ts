@@ -26,14 +26,17 @@ for (const width of phoneWidths) {
       openAddShift,
     } = phone;
 
-    test('Add Shift fills the screen, with its title and Close at the top and its buttons at the bottom', async () => {
+    test('Add Shift fills the screen, with its title and the back arrow at the top and its buttons at the bottom', async () => {
       await openAddShift();
       await expectFillsTheScreen();
       await expectInsideTheScreen(dialog().getByRole('heading', { name: 'Add a Shift' }), phoneHeight);
-      await expectInsideTheScreen(dialog().getByRole('button', { name: 'Close' }), phoneHeight);
+      await expectInsideTheScreen(dialog().getByRole('button', { name: 'Back' }), phoneHeight);
+      const back = await dialog().getByRole('button', { name: 'Back' }).boundingBox();
+      expect(back?.x).toBeLessThan(16);
+      expect(back?.y).toBeLessThan(16);
       const save = await dialog().getByRole('button', { name: 'Add Shift' }).boundingBox();
       expect(save?.y).toBeGreaterThan(phoneHeight / 2);
-      await expect(dialog().getByRole('button', { name: 'Close' })).toBeVisible();
+      await expect(dialog().getByRole('button', { name: 'Back' })).toBeVisible();
     });
 
     test('Edit Shift fills the screen', async () => {
@@ -176,7 +179,7 @@ test.describe('Edit Shift on a tablet', () => {
     const newRole = page.getByRole('dialog', { name: 'New Role' });
     await expect.poll(() => newRole.boundingBox()).toEqual(fullScreen);
     await screenshotStep(page, { browserName, testInfo, name: 'new-role' });
-    await newRole.getByRole('button', { name: 'Cancel' }).click();
+    await newRole.getByRole('button', { name: 'Back' }).click();
     await expect(newRole).toBeHidden();
     await expect.poll(() => edit.boundingBox()).toEqual(fullScreen);
   });

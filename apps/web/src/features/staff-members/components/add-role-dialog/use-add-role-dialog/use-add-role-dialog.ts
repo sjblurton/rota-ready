@@ -15,7 +15,6 @@ export function useAddRoleDialog(venueId: string, { onFull, onAdded }: UseAddRol
     isFull,
     open,
     setOpen,
-    close: () => setOpen(false),
     finish: (role: Role) => {
       addedRoleId.current = role.id;
       setOpen(false);

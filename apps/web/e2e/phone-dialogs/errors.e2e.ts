@@ -33,9 +33,9 @@ for (const width of phoneWidths) {
         await expect(apiMessage()).toContainText("Can't reach Rota Ready. Trying again…");
       });
 
-      test('keeps the buttons clear of the message', async () => {
+      test('keeps the button clear of the message', async () => {
         await expect(apiMessage()).toBeVisible();
-        await expectAbove(footer().getByRole('button', { name: 'Cancel' }), apiMessage());
+        await expectAbove(footer().getByRole('button', { name: 'Add Shift' }), apiMessage());
       });
 
       test('keeps the dialog open, so nothing typed is lost', async () => {
@@ -81,25 +81,23 @@ for (const width of phoneWidths) {
         await phone.page.unrouteAll({ behavior: 'ignoreErrors' });
       });
 
-      test('shows the message wholly on screen, clear of the Close button, the title and the buttons', async () => {
+      test('shows the message wholly on screen, clear of the back arrow, the title and the button', async () => {
         const toast = phone.page.locator('[data-sonner-toast][data-type="error"]');
         await expect(toast).toBeVisible();
         const toastBox = await settledBox(toast);
         expect(toastBox.y).toBeGreaterThanOrEqual(0);
         expect(toastBox.y + toastBox.height).toBeLessThanOrEqual(phoneHeight);
-        const closeBox = await dialog().getByRole('button', { name: 'Close' }).boundingBox();
+        const backBox = await dialog().getByRole('button', { name: 'Back' }).boundingBox();
         const titleBox = await dialog().getByRole('heading', { name: 'Add a Shift' }).boundingBox();
         const submitBox = await dialog().getByRole('button', { name: 'Add Shift' }).boundingBox();
-        const cancelBox = await footer().getByRole('button', { name: 'Cancel' }).boundingBox();
-        expect(closeBox).not.toBeNull();
+        expect(backBox).not.toBeNull();
         expect(titleBox).not.toBeNull();
         expect(submitBox).not.toBeNull();
-        expect(cancelBox).not.toBeNull();
         const toastTop = toastBox.y;
         const toastBottom = toastBox.y + toastBox.height;
-        expect(toastTop).toBeGreaterThanOrEqual((closeBox?.y ?? 0) + (closeBox?.height ?? 0));
+        expect(toastTop).toBeGreaterThanOrEqual((backBox?.y ?? 0) + (backBox?.height ?? 0));
         expect(toastTop).toBeGreaterThanOrEqual((titleBox?.y ?? 0) + (titleBox?.height ?? 0));
-        expect(toastBottom).toBeLessThanOrEqual(Math.min(submitBox?.y ?? 0, cancelBox?.y ?? 0));
+        expect(toastBottom).toBeLessThanOrEqual(submitBox?.y ?? 0);
       });
 
       test('lets the person tap the button again straight away', async () => {

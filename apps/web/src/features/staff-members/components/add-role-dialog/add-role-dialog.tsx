@@ -31,7 +31,7 @@ export function AddRoleDialog({ venueId, children, onFull, onAdded }: AddRoleDia
           <DialogTitle>{t('roles.onPhone.addButton')}</DialogTitle>
           <DialogDescription>{t('roles.onPhone.addDescription')}</DialogDescription>
         </DialogHeader>
-        <AddRoleDialogForm venueId={venueId} onCancel={dialog.close} onAdded={dialog.finish} />
+        <AddRoleDialogForm venueId={venueId} onAdded={dialog.finish} />
       </DialogContent>
     </Dialog>
   );
