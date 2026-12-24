@@ -289,6 +289,17 @@ test.describe.serial('when the Owner of the busy Venue is signed in', () => {
     await screenshotAndClose(page.getByRole('dialog'), 'manage-roles.png');
   });
 
+  test("this Week's Rota on a phone", async ({ browser }) => {
+    const phonePage = await openFixedClockPage(browser, PHONE);
+    await logInAs(phonePage, SEEDED_OWNER);
+    await expect(phonePage.getByRole('heading', { level: 1 })).toHaveText(SEEDED_VENUE, { timeout: 15_000 });
+    await phonePage.goto(`/venues/${venueId}/rota/${thisWeek}`);
+    await expect(phonePage.getByRole('table', { name: 'Rota' })).toBeVisible();
+    await readyForScreenshot(phonePage);
+    await expect(phonePage).toHaveScreenshot('rota-phone-week.png', { fullPage: true });
+    await phonePage.close();
+  });
+
   test.describe('when Sam opens their Staff Link', () => {
     for (const [device, screen, options] of [
       ['on a desktop', 'staff-link.png', {}],

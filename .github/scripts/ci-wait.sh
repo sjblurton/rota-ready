@@ -12,6 +12,7 @@ set -euo pipefail
 interval="${CI_WAIT_INTERVAL:-20}"
 no_run_limit="${CI_WAIT_NO_RUN_LIMIT:-600}"
 timeout=5400
+ci_workflow=.github/workflows/ci.yml
 
 usage() {
   echo "Usage: pnpm ci:wait <pr> | pnpm ci:wait --main" >&2
@@ -38,10 +39,13 @@ head_sha() {
 }
 
 runs_for() {
-  local branch_filter=""
-  [ "$target" = main ] && branch_filter="&branch=main"
+  local branch_filter="" workflow_filter=""
+  if [ "$target" = main ]; then
+    branch_filter="&branch=main"
+    workflow_filter="| select(.path == \"$ci_workflow\")"
+  fi
   quiet_gh api --paginate "repos/{owner}/{repo}/actions/runs?head_sha=$1$branch_filter&per_page=100" \
-    --jq '.workflow_runs[] | [.id, .status, .check_suite_id, "\(.workflow_id)/\(.event)", .name] | @tsv'
+    --jq ".workflow_runs[] $workflow_filter"' | [.id, .status, .check_suite_id, "\(.workflow_id)/\(.event)", .name] | @tsv'
 }
 
 # Prints "bucket, state, name" for each check run and commit status, as `gh pr checks` does:

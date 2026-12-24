@@ -7,7 +7,7 @@ export function PhoneRemovedShift({ times }: { times: string }) {
     <div
       role="img"
       aria-label={t('rota.phone.removedShift', { times })}
-      className="flex min-h-11 w-full flex-col items-center justify-center rounded-md border border-dashed border-muted-foreground text-xs text-muted-foreground line-through"
+      className="flex min-h-13 w-full flex-1 flex-col items-center justify-center rounded-md border border-dashed border-muted-foreground text-xs text-muted-foreground line-through"
     >
       <span>{start}</span>
       <span>{end}</span>

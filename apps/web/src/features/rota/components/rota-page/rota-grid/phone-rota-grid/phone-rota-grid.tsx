@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { tintOf } from '@/features/rota/components/rota-days/rota-days';
 import { PhoneGridTable, type PhoneGridRow } from '@/features/rota/components/phone-grid-table/phone-grid-table';
 import { AddAnotherShiftDialog } from '../add-another-shift-dialog/add-another-shift-dialog';
 import { useAddAnotherShift } from '../use-add-another-shift/use-add-another-shift';
-import { PhoneRemoveFromRotaButton } from './phone-remove-from-rota-button/phone-remove-from-rota-button';
 import { canRemoveFromRota } from '../can-remove-from-rota/can-remove-from-rota';
-import { unavailableDayCellClassName } from '../unavailable-on-rota/unavailable-on-rota';
 import { useRotaGridData } from '../use-rota-grid-data/use-rota-grid-data';
 import { PhoneDayHeadLabel } from '@/features/rota/components/phone-day-head-label/phone-day-head-label';
 import { DayHeadButton } from '../day-head-button/day-head-button';
@@ -40,7 +39,6 @@ export function PhoneRotaGrid({ rotaRef, today, notice }: PhoneRotaGridProps) {
           details={details}
         />
       ),
-      action: canRemove && <PhoneRemoveFromRotaButton rotaRef={rotaRef} staffMember={staffMember} />,
       isRemoved,
       hours: <PhoneHours hours={data.hours.find(({ staffMemberId }) => staffMemberId === staffMember.id)} />,
       badges: (
@@ -50,7 +48,7 @@ export function PhoneRotaGrid({ rotaRef, today, notice }: PhoneRotaGridProps) {
         const shiftsOfDay = data.shiftsIn({ staffMemberId: staffMember.id, day: day.date });
         const unavailable = data.unavailableOn({ staffMemberId: staffMember.id, localDate: day.date });
         return {
-          unavailableTint: unavailableDayCellClassName(shiftsOfDay.length === 0 ? unavailable : null),
+          tint: tintOf({ ...day, isClosed: false }),
           content: (
             <PhoneDayCell
               rotaRef={rotaRef}
