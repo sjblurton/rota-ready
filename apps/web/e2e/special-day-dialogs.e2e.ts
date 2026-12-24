@@ -29,7 +29,7 @@ for (const { label, isPhoneLayout, size } of screens) {
       return page.getByRole('dialog', { name, exact: true });
     }
 
-    async function openPart(name: 'Opening Hours' | 'Special Days and Bank Holidays') {
+    async function openPart(name: 'Opening Hours' | 'Special Days') {
       await page.getByRole('tab', { name: 'Settings' }).click();
       if (isPhoneLayout) {
         await page
@@ -128,7 +128,7 @@ for (const { label, isPhoneLayout, size } of screens) {
 
     test('closes Add Special Day on Back', async ({ browserName }, testInfo) => {
       const title = 'Add a Special Day';
-      await openPart('Special Days and Bank Holidays');
+      await openPart('Special Days');
       await page.getByRole('button', { name: newDayButtonName, exact: true }).click();
       await expectFullScreenOnSmallScreens(title);
       await screenshotCloseUp(dialog(title), { name: `add-special-day-${size.width}`, browserName, testInfo });

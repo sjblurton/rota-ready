@@ -18,7 +18,7 @@ function everything(screen: { width: number; height: number }) {
 
 const venueName = 'The Bell';
 const phone390 = { width: 390, height: 844 };
-const menuLines = ['Venue name', 'Departments', 'Roles', 'Managers', 'Opening Hours', 'Special Days and Bank Holidays'];
+const menuLines = ['Venue name', 'Departments', 'Roles', 'Managers', 'Opening Hours', 'Special Days', 'Bank Holidays'];
 
 test.describe.serial('Settings on a phone', () => {
   let context: BrowserContext;
@@ -102,9 +102,8 @@ test.describe.serial('Settings on a phone', () => {
     await expect(line('Departments')).toContainText('Kitchen, Bar');
     await expect(line('Roles')).toContainText('1 Role');
     await expect(line('Opening Hours')).toContainText('Kitchen closed Monday');
-    await expect(line('Special Days and Bank Holidays')).toContainText(
-      '8 Special Days · Bank Holidays: England and Wales',
-    );
+    await expect(line('Special Days')).toContainText(/Next: \w{3},? \d{1,2} \w{3}/);
+    await expect(line('Bank Holidays')).toContainText('England and Wales');
     expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(
       0,
     );
@@ -575,7 +574,8 @@ test.describe.serial('Settings on a phone', () => {
     for (const [name, content] of [
       ['Managers', 'Managers'],
       ['Opening Hours', 'Close-down Time'],
-      ['Special Days and Bank Holidays', 'Part of the UK'],
+      ['Special Days', 'Add a Special Day'],
+      ['Bank Holidays', 'Part of the UK'],
     ] as const) {
       await line(name).click();
       await expect(dialog(name)).toBeVisible();
@@ -658,19 +658,15 @@ test.describe.serial('Settings on a phone', () => {
         await expect(dialog('Opening Hours')).toBeVisible();
         await pressBack();
         await expect(menu()).toBeVisible();
-        await line('Special Days and Bank Holidays').click();
-        await dialog('Special Days and Bank Holidays').getByRole('button', { name: 'Add a Special Day' }).click();
+        await line('Special Days').click();
+        await dialog('Special Days').getByRole('button', { name: 'Add a Special Day' }).click();
         await expect.poll(() => opened.boundingBox()).toMatchObject(everything(screen));
         await pressBack();
-        await expect(dialog('Special Days and Bank Holidays')).toBeVisible();
-        await dialog('Special Days and Bank Holidays')
-          .getByRole('list', { name: 'Special Days' })
-          .getByRole('button')
-          .first()
-          .click();
+        await expect(dialog('Special Days')).toBeVisible();
+        await dialog('Special Days').getByRole('list', { name: 'Special Days' }).getByRole('button').first().click();
         await expect.poll(() => opened.boundingBox()).toMatchObject(everything(screen));
         await pressBack();
-        await expect(dialog('Special Days and Bank Holidays')).toBeVisible();
+        await expect(dialog('Special Days')).toBeVisible();
         await pressBack();
         await expect(menu()).toBeVisible();
       });
@@ -684,9 +680,9 @@ test.describe.serial('Settings on a phone', () => {
       });
 
       test('Special Days scrolls by touch to the last item', async () => {
-        await line('Special Days and Bank Holidays').click();
-        const lastItem = dialog('Special Days and Bank Holidays').getByText('Part of the UK');
-        const footer = await dialog('Special Days and Bank Holidays').locator('[data-dialog-footer]').boundingBox();
+        await line('Special Days').click();
+        const lastItem = dialog('Special Days').getByRole('list', { name: 'Special Days' }).getByRole('button').last();
+        const footer = await dialog('Special Days').locator('[data-dialog-footer]').boundingBox();
         await scrollByTouchUntilInView(lastItem, footer?.y ?? screen.height);
         await expect(lastItem).toBeInViewport();
         await pressBack();
