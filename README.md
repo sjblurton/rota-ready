@@ -290,7 +290,7 @@ The journey is the Playwright suite in `apps/web/e2e/`. It runs against the real
    pnpm --filter @rota-ready/web e2e
    ```
 
-`e2e` never tests dev servers already running from another branch, and it never changes the dev database. A bare `pnpm exec playwright test` does the same, and `e2e:isolated` is another name for it. Two worktrees can run it at the same time, but on an 8-core machine they slow each other down until tests time out. Put `pnpm in-turn` in front of each run, and the second waits for the first to finish.
+`e2e` never tests dev servers already running from another branch, and it never changes the dev database. A bare `pnpm exec playwright test` does the same, and `e2e:isolated` is another name for it. Two worktrees can run it at the same time, but on an 8-core machine they slow each other down until tests time out. Put `pnpm in-turn` in front of each run, and the second waits for the first to finish. `in-turn` refuses a run that names no test file, because CI runs the whole suite. `pnpm in-turn --full <command>` runs it anyway.
 
 To use the dev ports and the dev database on purpose, run `pnpm --filter @rota-ready/web e2e:dev-servers`. Outside CI, it reuses dev servers that are already running, and the journey's Venues stay in the dev database.
 
@@ -460,7 +460,7 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | `pnpm typecheck` | TypeScript in every package. |
 | `pnpm build` | Production builds of the web app and the API. |
 | `pnpm --filter @rota-ready/api start` | Runs the built API, after `pnpm build`. |
-| `pnpm in-turn <command>` | Runs a heavy test command, such as the journey, once no other checkout on this computer is running one, and leaves two processor threads free. |
+| `pnpm in-turn <command>` | Runs a heavy test command, such as the journey, once no other checkout on this computer is running one, and leaves two processor threads free. It refuses a whole e2e run unless `--full` comes before the command. |
 | `pnpm wt <dir> [<branch>]` | Adds a worktree at `<dir>`, detached on `origin/<branch>` (default `main`), copies `.env` into it and installs. |
 | `pnpm wt:done <dir>` | Removes the worktree once everything in it is committed and pushed. |
 | `pnpm phone-test <pr> [--wifi]` | Opens a PR's dev app on a link for your phone, through a Cloudflare Tunnel behind Cloudflare Access, or on the home Wi-Fi with `--wifi`. See [Test a PR on your phone](#test-a-pr-on-your-phone). |
