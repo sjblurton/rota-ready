@@ -1,11 +1,13 @@
 import { formatLocalDate, type Shift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { Button } from '@/shadcn/components/ui/button';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/shadcn/components/ui/item';
 import { dayEditButtonId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { EditShiftDialog } from '../../../edit-shift-dialog/edit-shift-dialog';
 import type { DayPerson } from '../../day-people/day-people';
+import { UnavailableDayBadge } from '../unavailable-day-badge/unavailable-day-badge';
 import { useFocusHeadingWhenRowLeaves } from '../use-focus-heading-when-row-leaves/use-focus-heading-when-row-leaves';
 import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
 
@@ -16,8 +18,14 @@ interface WorkingRowProps {
   onAddAnother: (saved: Shift) => void;
 }
 
-export function WorkingRow({ rotaRef, person: { staffMember, shifts }, date, onAddAnother }: WorkingRowProps) {
+export function WorkingRow({
+  rotaRef,
+  person: { staffMember, shifts, unavailable },
+  date,
+  onAddAnother,
+}: WorkingRowProps) {
   const { t } = useTranslation();
+  const isPhone = usePhoneLayout();
   const focusTargets = useRotaFocusTargets();
   const focusHeadingWhenRowLeaves = useFocusHeadingWhenRowLeaves();
   return (
@@ -29,6 +37,7 @@ export function WorkingRow({ rotaRef, person: { staffMember, shifts }, date, onA
             {shift.role}, {times}
           </ItemDescription>
         ))}
+        {isPhone && unavailable && !unavailable.allDay && <UnavailableDayBadge unavailable={unavailable} />}
       </ItemContent>
       <ItemActions className="flex-col">
         {shifts.map(({ shift, times }) => (

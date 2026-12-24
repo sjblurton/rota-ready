@@ -355,7 +355,7 @@ test.describe.serial('The phone Rota', () => {
     const fridayShown = formatLocalDate(day(draftWeek, 4));
     await expect(
       grid().getByRole('button', {
-        name: new RegExp(String.raw`^Add Shift for ${longNames[4] ?? ''}, ${fridayShown}\. Unavailable before 12:00`),
+        name: new RegExp(String.raw`^Add Shift for ${longNames[4] ?? ''}, ${fridayShown}\. Unavailable until 12:00`),
       }),
     ).toBeVisible();
     await expect(grid().getByRole('columnheader').nth(6).getByRole('img', { name: 'Closed' })).toBeVisible();
@@ -633,7 +633,7 @@ test.describe.serial('The phone Rota', () => {
         name: new RegExp(`^Add Shift for ${longNames[4] ?? ''}, ${formatLocalDate(fridayDate)}`),
       })
       .click();
-    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toContainText(/before 12:00/i);
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toContainText('Unavailable until 12:00');
     await page.keyboard.press('Escape');
   });
 
@@ -644,13 +644,26 @@ test.describe.serial('The phone Rota', () => {
     ).toBeVisible();
   });
 
-  test('says when a number is a maximum, and shows the target and the maximum together', async () => {
+  test('shows the hours against the target, on the line of the name, with no separate maximum', async () => {
     await openWeek(draftWeek);
-    await expect(
-      grid()
-        .getByText(/of \S+, max \S+/)
-        .first(),
-    ).toBeVisible();
+    const first = grid().getByRole('button', { name: new RegExp(`^${longNames[0] ?? ''}`) });
+    await expect(first).toHaveAccessibleName(/56h of 40h$/);
+    await expect(first).not.toContainText('max');
+  });
+
+  test('keeps every box in a row the same height, and opens Add a Shift from a closed day', async () => {
+    await openWeek(draftWeek);
+    const third = longNames[2] ?? '';
+    const row = grid()
+      .getByRole('row')
+      .filter({ has: page.getByRole('button', { name: new RegExp(third) }) });
+    const boxes = row.last().getByRole('button');
+    await expect(boxes).toHaveCount(7);
+    const heights = await boxes.evaluateAll((all) => all.map((box) => Math.round(box.getBoundingClientRect().height)));
+    expect(new Set(heights).size).toBe(1);
+    await boxes.nth(6).click();
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toBeVisible();
+    await page.keyboard.press('Escape');
   });
 
   test('clears Add another when the Rota changes, so going Back and Forward does not bring it back', async () => {
@@ -822,9 +835,16 @@ test.describe.serial('The phone Rota', () => {
     await page.setViewportSize(phone390);
   });
 
-  test('keeps Remove from this Rota reachable on a row with no Shifts', async () => {
+  test('keeps Remove from this Rota reachable from the name, on a row with no Shifts', async () => {
     await openWeek(draftWeek);
-    await expect(grid().getByRole('button', { name: `Remove ${longNames[3] ?? ''} from this week` })).toBeVisible();
+    const fourth = longNames[3] ?? '';
+    await expect(grid().getByRole('button', { name: `Remove ${fourth} from this week` })).toHaveCount(0);
+    await grid()
+      .getByRole('button', { name: new RegExp(`^${fourth}`) })
+      .click();
+    const panel = page.getByRole('dialog', { name: fourth });
+    await expect(panel.getByRole('button', { name: `Remove ${fourth} from the Rota` })).toBeVisible();
+    await page.keyboard.press('Escape');
   });
 
   test('has no serious colour or other accessibility violations at 360 px', async () => {
@@ -849,42 +869,39 @@ test.describe.serial('The phone Rota', () => {
     await page.setViewportSize({ width: 800, height: 900 });
     await openWeek(draftWeek);
     await grid()
-      .getByRole('button', { name: `Remove ${longNames[2] ?? ''} from this week` })
+      .getByRole('button', { name: new RegExp(`^${longNames[2] ?? ''}`) })
       .click();
+    await page.getByRole('button', { name: `Remove ${longNames[2] ?? ''} from the Rota` }).click();
     const confirmation = page.getByRole('alertdialog');
     await expect(confirmation).toBeVisible();
     await resizeAcrossTheBreakpoint({ width: 1280, height: 900 });
     await expect(confirmation).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(confirmation).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('tablist', { name: 'Departments' })).toBeVisible();
     await page.setViewportSize(phone390);
     await expect(page.getByRole('combobox', { name: 'Departments' })).toBeVisible();
   });
 
-  test('wraps the hours under a long name at 360 px, with quarter-hour limits and no sideways scroll', async () => {
+  test('keeps a long name and its hours on one line at 360 px, and opens the panel from the hours', async () => {
     await page.setViewportSize(phone360);
     await openWeek(draftWeek);
     const name = grid().getByText(longNames[5] ?? '', { exact: true });
-    const hours = grid().getByText(/of 37.*30.*max 47.*30/);
+    const hours = grid().getByText(/of 37h 30m$/);
     await expect(hours).toBeVisible();
     const nameBox = await name.boundingBox();
     const hoursBox = await hours.boundingBox();
-    expect(nameBox?.width).toBeGreaterThan(150);
+    expect((nameBox?.x ?? 0) + (nameBox?.width ?? 0)).toBeLessThanOrEqual(hoursBox?.x ?? 0);
+    expect(hoursBox?.y).toBeLessThan((nameBox?.y ?? 0) + (nameBox?.height ?? 0));
     expect((hoursBox?.x ?? 0) + (hoursBox?.width ?? 0)).toBeLessThanOrEqual(phone360.width);
-    expect(hoursBox?.y).toBeGreaterThanOrEqual((nameBox?.y ?? 0) + (nameBox?.height ?? 0) - 1);
+    expect(await hours.evaluate((line) => line.scrollWidth > line.clientWidth)).toBe(false);
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
-  });
-
-  test('cuts a long hours line to one line and opens the panel when it is tapped', async () => {
-    await page.setViewportSize({ width: 280, height: 740 });
-    await openWeek(draftWeek);
-    const hours = grid().getByText(/of 37.*30.*max 47.*30/);
-    const box = await hours.boundingBox();
-    expect(box?.height ?? 0).toBeLessThan(24);
-    expect(await hours.evaluate((line) => line.scrollWidth > line.clientWidth)).toBe(true);
     await hours.tap();
     await expect(page.getByRole('dialog', { name: longNames[5] ?? '' })).toBeVisible();
     await expect(page.locator('[data-slot="popover-content"]')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await page.setViewportSize(phone390);
   });
 
   test('puts focus on the new Shift after a Shift is added to an empty day', async () => {

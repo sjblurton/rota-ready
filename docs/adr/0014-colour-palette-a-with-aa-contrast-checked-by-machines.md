@@ -6,6 +6,10 @@ The UI was monochrome shadcn, so today, past days, closed days, Unavailable, war
 
 **Unavailable part of a day gets its own lighter tint.** #202 added `unavailable-part` (rose-50 behind the same rose text and border) so the Rota tells a part-day Unavailable from an all-day one at a glance, with a clock icon and the times as the cue that isn't colour. The contrast test checks it like the others.
 
+**A Shift on the phone has its own pale tint.** #999 added `shift` (a pale teal behind near-black bold times), because `success` made every Shift box as strong as a confirmation. The contrast test checks it like the others.
+
+**Two exceptions on the phone Rota.** The Owner agreed the phone mock-up in #988. A closed day greys the box in each cell, not the whole cell. A part-day Unavailable box is split diagonally between the `unavailable` tint and `muted`: it holds only a plus, so there is no text over the gradient for axe to skip, and its shape and accessible name tell it apart from an all-day "Off".
+
 **Light mode only, for now.** The Owner decided on 2026-12-05 to leave dark mode for later. There are no `.dark` values for these tokens and no dark-mode switch. The prototype holds a dark set if it is wanted.
 
 **Meaning never depends on colour alone.** Every state these colours mark must also have a label or an icon: "Today" on the day heading, a lock and "Closed" on a closed day, "Unavailable" with its icon. Nothing uses the colours yet; #258 and #202 apply them. Someone who can't tell rose from amber, or who prints the Rota in black and white, loses nothing. The colours only make the state quicker to see.
