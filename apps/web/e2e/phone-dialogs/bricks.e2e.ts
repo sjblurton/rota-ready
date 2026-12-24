@@ -24,11 +24,11 @@ for (const width of phoneWidths) {
       await nextWeek.click();
       await expect(phone.page).toHaveURL(phone.rotaUrl);
       await expect(phone.page.getByRole('table', { name: 'Rota' })).toBeVisible();
-      const rowMenuItem = phone.page.getByRole('menuitem', { name: 'Add a row' });
+      const someoneButton = phone.page.getByRole('button', { name: 'Add someone to the Rota' });
       await expect(async () => {
         await phone.page.keyboard.press('Escape');
         await phone.page.getByRole('region', { name: 'Rota actions' }).getByRole('button', { name: 'More' }).click();
-        await rowMenuItem.click({ timeout: 2000 });
+        await someoneButton.click({ timeout: 2000 });
       }).toPass();
       await phone.page.getByRole('button', { name: 'Add a new Staff Member' }).click();
       await expect(newStaffMemberDialog()).toBeVisible();

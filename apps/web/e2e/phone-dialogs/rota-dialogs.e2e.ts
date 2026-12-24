@@ -24,7 +24,7 @@ test.describe.serial('The Rota dialogs on a phone', () => {
 
   async function openFromMore(item: string) {
     await more().click();
-    await phone.page.getByRole('menuitem', { name: item }).click();
+    await phone.page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: item }).click();
   }
 
   const openedFromTheRota = [
@@ -33,7 +33,11 @@ test.describe.serial('The Rota dialogs on a phone', () => {
       title: 'Sam Jones',
       open: () => phone.page.getByRole('button', { name: /^Sam Jones/ }).click(),
     },
-    { name: 'Add a row from More', title: 'Add a row', open: () => openFromMore('Add a row') },
+    {
+      name: 'Add someone to the Rota from More',
+      title: 'Add someone to the Rota',
+      open: () => openFromMore('Add someone to the Rota'),
+    },
     { name: 'Draft with AI from More', title: 'Draft with AI', open: () => openFromMore('Draft with AI') },
   ];
 
@@ -74,7 +78,7 @@ test.describe.serial('The Rota dialogs on a phone', () => {
     });
 
     test('keeps the end of a dialog with no footer clear of it', async () => {
-      await openFromMore('Add a row');
+      await openFromMore('Add someone to the Rota');
       await expect.poll(() => paddingUnder(phone.dialog())).toBe(homeIndicator);
     });
 
