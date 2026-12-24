@@ -10,7 +10,8 @@ import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { AccordionContent, AccordionTrigger } from '@/shadcn/components/ui/accordion';
 import { Field, FieldLabel, FieldLegend, FieldSet } from '@/shadcn/components/ui/field';
-import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { NativeSelect } from '@/components/native-select/native-select';
+import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { OpeningPeriodsFields } from '@/features/opening-hours/components/opening-periods-fields/opening-periods-fields';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { choiceHoursShown, type ChoiceStyle } from './choice-hours-shown';
@@ -50,14 +51,14 @@ export function DepartmentHoursFields({ venueId, department, index }: Department
         trigger: 'min-h-16',
         text: 'flex min-w-0 flex-1 flex-col gap-0.5 wrap-anywhere',
         name: 'text-base font-semibold',
-        select: '[&_select]:h-12 [&_select]:text-base',
+        selectLook: 'full-tall' as const,
         ownHours: 'gap-3',
       }
     : {
         trigger: '',
         text: 'flex flex-1 flex-wrap items-baseline justify-between gap-x-3',
         name: 'font-medium',
-        select: '',
+        selectLook: 'full' as const,
         ownHours: 'gap-4 rounded-md border p-3',
       };
 
@@ -73,11 +74,11 @@ export function DepartmentHoursFields({ venueId, department, index }: Department
         </span>
       </AccordionTrigger>
       <AccordionContent className="flex h-auto flex-col gap-4 pt-1">
-        <Field className={looks.select}>
+        <Field>
           <FieldLabel htmlFor={id} className="sr-only">
             {department.name}
           </FieldLabel>
-          <NativeSelect id={id} className="w-full" {...hours.field}>
+          <NativeSelect id={id} look={looks.selectLook} {...hours.field}>
             {departmentFormHoursSchema.options.map((option) => (
               <NativeSelectOption key={option} value={option}>
                 {isPhone ? t(`specialDays.form.departmentHours.${option}`) : choiceText(option, 'option')}

@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldDescription, FieldLabel } from '@/shadcn/components/ui/field';
-import { Input } from '@/shadcn/components/ui/input';
+import { Input } from '@/components/input/input';
 import { useSetCloseDownTime } from '@/features/departments/queries/department-mutations/department-mutations';
 
 type CloseDownTimeFormProps = { venueId: string; department: Department };
@@ -38,7 +38,7 @@ export function CloseDownTimeForm({ venueId, department }: CloseDownTimeFormProp
             id={`${id}-minutes`}
             type="number"
             inputMode="numeric"
-            className="w-24"
+            look="short"
             aria-invalid={!!error}
             aria-describedby={`${id}-unit ${id}-description ${id}-error`}
             {...form.register('closeDownMinutes', { valueAsNumber: true })}

@@ -9,7 +9,7 @@ import { Alert, AlertDescription } from '@/shadcn/components/ui/alert';
 import { Button } from '@/shadcn/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
 import { Field, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
-import { Input } from '@/shadcn/components/ui/input';
+import { Input } from '@/components/input/input';
 import { formMessageOrToast } from '@/features/users/utils/auth-error-message/auth-error-message';
 import { resendConfirmationEmail } from '@/features/users/utils/confirmation-email/confirmation-email';
 

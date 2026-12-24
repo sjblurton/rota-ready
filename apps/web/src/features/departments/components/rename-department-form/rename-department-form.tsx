@@ -8,7 +8,7 @@ import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
-import { Input } from '@/shadcn/components/ui/input';
+import { Input } from '@/components/input/input';
 import { useRenameDepartment } from '@/features/departments/queries/department-mutations/department-mutations';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 

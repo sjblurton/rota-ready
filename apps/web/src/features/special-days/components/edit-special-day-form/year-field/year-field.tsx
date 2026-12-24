@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
-import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { NativeSelect } from '@/components/native-select/native-select';
+import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 
 const YEARS_TO_CHOOSE_FROM = 5;
 
@@ -21,11 +22,11 @@ export function YearField({ specialDay }: { specialDay: SpecialDay }) {
     yearlyDatesFrom({ localDate: specialDay.date, fromDate: specialDay.date, count: YEARS_TO_CHOOSE_FROM });
 
   return (
-    <Field data-invalid={!!errors.date} className={isPhone ? '[&_select]:h-12 [&_select]:text-base' : ''}>
+    <Field data-invalid={!!errors.date}>
       <FieldLabel htmlFor={`${id}-year`}>{t('specialDays.form.year')}</FieldLabel>
       <NativeSelect
         id={`${id}-year`}
-        className="w-full"
+        look={isPhone ? 'full-tall' : 'full'}
         aria-invalid={!!errors.date}
         aria-describedby={`${id}-year-error`}
         {...date.field}

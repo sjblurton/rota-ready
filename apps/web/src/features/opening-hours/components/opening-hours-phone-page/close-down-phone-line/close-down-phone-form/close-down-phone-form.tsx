@@ -6,7 +6,7 @@ import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldDescription, FieldLabel } from '@/shadcn/components/ui/field';
-import { Input } from '@/shadcn/components/ui/input';
+import { Input } from '@/components/input/input';
 import { useCloseDownPhoneForm } from './use-close-down-phone-form';
 
 type CloseDownPhoneFormProps = { venueId: string; department: Department; onDone: () => void };
@@ -25,7 +25,7 @@ export function CloseDownPhoneForm({ venueId, department, onDone }: CloseDownPho
             id={id}
             type="number"
             inputMode="numeric"
-            className="h-12"
+            look="tall"
             aria-invalid={!!error}
             aria-describedby={`${id}-description ${id}-error`}
             {...register('closeDownMinutes', { valueAsNumber: true })}

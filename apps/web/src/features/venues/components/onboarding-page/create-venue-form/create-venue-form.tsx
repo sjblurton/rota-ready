@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
-import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { NativeSelect } from '@/components/native-select/native-select';
+import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { VenueNameField } from '@/features/venues/components/venue-name-field/venue-name-field';
 import { useCreateVenue } from '@/features/venues/queries/venue-mutations/venue-mutations';
 
@@ -33,7 +34,7 @@ export function CreateVenueForm() {
             <FieldLabel htmlFor="timeZone">{t('venue.timeZone')}</FieldLabel>
             <NativeSelect
               id="timeZone"
-              className="w-full"
+              look="full"
               aria-invalid={!!errors.timeZone}
               aria-describedby="timeZone-error"
               {...form.register('timeZone')}

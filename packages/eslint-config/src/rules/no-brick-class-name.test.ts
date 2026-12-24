@@ -40,6 +40,9 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('no-brick-c
       ['a side sheet brick', '@/components/side-sheet-footer/side-sheet-footer'],
       ['the Item brick', '@/components/item/item'],
       ['an Item part brick', '@/components/item-title/item-title'],
+      ['the Input brick', '@/components/input/input'],
+      ['the Textarea brick', '@/components/textarea/textarea'],
+      ['the NativeSelect brick', '@/components/native-select/native-select'],
     ] as const
   ).map(([name, path]) => ({
     name: `a className on ${name}`,

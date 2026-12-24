@@ -3,7 +3,7 @@ import { useId } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { FieldError } from '@/components/field-error/field-error';
 import { Field, FieldDescription, FieldLabel } from '@/shadcn/components/ui/field';
-import { Input } from '@/shadcn/components/ui/input';
+import { Input } from '@/components/input/input';
 
 interface WeeklyHoursFieldProps {
   name: keyof StaffMemberHours;
@@ -29,7 +29,7 @@ export function WeeklyHoursField({ name, label, description }: WeeklyHoursFieldP
         inputMode="decimal"
         min={0.25}
         step={0.25}
-        className="sm:w-32"
+        look="short-on-computer"
         aria-invalid={!!error}
         aria-describedby={`${id}-description ${id}-error`}
         {...register(name, { setValueAs: hoursOrNull })}

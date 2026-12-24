@@ -32,11 +32,22 @@ const noShadcnItemBricksImport = {
   message: 'Use our brick of the same name, from its own folder in @/components (ADR-0028).',
 };
 
+const noShadcnNativeFieldBricksImports = [
+  { brick: 'Input', module: 'input' },
+  { brick: 'Textarea', module: 'textarea' },
+  { brick: 'NativeSelect', module: 'native-select' },
+].map(({ brick, module }) => ({
+  name: `@/shadcn/components/ui/${module}`,
+  importNames: [brick],
+  message: `Use our ${brick} brick, from @/components/${module} (ADR-0028).`,
+}));
+
 export const noShadcnBricksImports = [
   noShadcnDialogBricksImport,
   noShadcnAlertDialogBricksImport,
   noShadcnSheetBricksImport,
   noShadcnItemBricksImport,
+  ...noShadcnNativeFieldBricksImports,
 ];
 
 export const brickFiles = [
@@ -60,4 +71,7 @@ export const brickFiles = [
   'apps/web/src/components/item-group/**/*.{ts,tsx}',
   'apps/web/src/components/item-header/**/*.{ts,tsx}',
   'apps/web/src/components/item-title/**/*.{ts,tsx}',
+  'apps/web/src/components/input/**/*.{ts,tsx}',
+  'apps/web/src/components/textarea/**/*.{ts,tsx}',
+  'apps/web/src/components/native-select/**/*.{ts,tsx}',
 ];

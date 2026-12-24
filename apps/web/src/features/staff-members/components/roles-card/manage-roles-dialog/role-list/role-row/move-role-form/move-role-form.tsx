@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
-import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { NativeSelect } from '@/components/native-select/native-select';
+import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { useMoveRole } from '@/features/staff-members/queries/role-mutations/role-mutations';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 
@@ -36,7 +37,7 @@ export function MoveRoleForm({ venueId, role, others, onDone }: MoveRoleFormProp
         <FieldLabel htmlFor={id}>{t('roles.manage.moveTo', { name: role.name })}</FieldLabel>
         <NativeSelect
           id={id}
-          className="w-full"
+          look="full"
           aria-invalid={!!error}
           aria-describedby={`${id}-hint ${id}-error`}
           {...form.register('departmentId')}

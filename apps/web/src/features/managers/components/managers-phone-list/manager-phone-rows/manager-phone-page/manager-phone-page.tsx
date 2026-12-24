@@ -22,7 +22,7 @@ export function ManagerPhonePage({ venueId, manager, departments, ...props }: Ma
   return (
     <>
       <DialogBody>
-        <div className="flex shrink-0 flex-col gap-4 **:data-[slot=native-select]:h-11 **:data-[slot=native-select]:text-base">
+        <div className="flex shrink-0 flex-col gap-4">
           {departments.map((department) => (
             <DepartmentAccessField
               key={department.id}
@@ -30,6 +30,7 @@ export function ManagerPhonePage({ venueId, manager, departments, ...props }: Ma
               manager={manager}
               department={department}
               labelledBy={hasOneDepartment ? null : department.name}
+              selectLook="tall"
             />
           ))}
         </div>
