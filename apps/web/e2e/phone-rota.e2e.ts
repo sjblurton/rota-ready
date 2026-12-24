@@ -871,7 +871,7 @@ test.describe.serial('The phone Rota', () => {
       .getByRole('button', { name: new RegExp(`^${fourth}`) })
       .click();
     const panel = page.getByRole('dialog', { name: fourth });
-    await expect(panel.getByRole('button', { name: `Remove ${fourth} from the Rota` })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Remove from this Week' })).toBeVisible();
     await page.keyboard.press('Escape');
   });
 
@@ -899,7 +899,7 @@ test.describe.serial('The phone Rota', () => {
     await grid()
       .getByRole('button', { name: new RegExp(`^${longNames[2] ?? ''}`) })
       .click();
-    await page.getByRole('button', { name: `Remove ${longNames[2] ?? ''} from the Rota` }).click();
+    await page.getByRole('button', { name: 'Remove from this Week' }).click();
     const confirmation = page.getByRole('alertdialog');
     await expect(confirmation).toBeVisible();
     await resizeAcrossTheBreakpoint({ width: 1280, height: 900 });

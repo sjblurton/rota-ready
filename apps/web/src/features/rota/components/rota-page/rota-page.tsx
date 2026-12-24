@@ -24,6 +24,7 @@ import { PhoneRotaBar } from './phone-rota-bar/phone-rota-bar';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { hasGridRows, refreshingRotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useElementReferences } from '@/lib/use-element-references/use-element-references';
+import { weekHeadingId } from './focus-target-ids/focus-target-ids';
 import { RotaFocusTargetsContext } from './use-rota-focus-targets/use-rota-focus-targets';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 
@@ -58,6 +59,7 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
           thisWeekStart={thisWeekStart}
           today={today}
           department={department}
+          headingRef={focusTargets.register(weekHeadingId)}
         />
         <DepartmentTabs rotaRef={rotaRef} status={rota.status}>
           <RotaDraft key={rotaKey} rotaRef={rotaRef}>

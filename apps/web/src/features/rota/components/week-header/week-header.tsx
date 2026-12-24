@@ -1,4 +1,5 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
+import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { WeekLink } from './week-link/week-link';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
@@ -10,9 +11,10 @@ interface WeekHeaderProps {
   thisWeekStart: string;
   today: string;
   department: string | undefined;
+  headingRef?: Ref<HTMLHeadingElement>;
 }
 
-export function WeekHeader({ venueId, weekStart, thisWeekStart, today, department }: WeekHeaderProps) {
+export function WeekHeader({ venueId, weekStart, thisWeekStart, today, department, headingRef }: WeekHeaderProps) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
 
@@ -24,13 +26,14 @@ export function WeekHeader({ venueId, weekStart, thisWeekStart, today, departmen
         thisWeekStart={thisWeekStart}
         today={today}
         department={department}
+        headingRef={headingRef}
       />
     );
   }
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-lg font-semibold">
+      <h2 ref={headingRef} tabIndex={-1} className="text-lg font-semibold">
         {t('rota.weekOf', { date: formatLocalDate(weekStart, { withYear: true }) })}
       </h2>
       <div className="flex flex-wrap gap-2">

@@ -31,7 +31,7 @@ export function DaySheetBody({ rotaRef, today, date, headingRef }: DaySheetBodyP
           </h3>
           {working.length === 0 && <p className="text-sm text-muted-foreground">{t('rota.daySheet.nobodyWorking')}</p>}
           {working.length > 0 && (
-            <ItemGroup aria-label={t('rota.daySheet.workingList')}>
+            <ItemGroup layout="ruled" aria-label={t('rota.daySheet.workingList')}>
               {working.map((each) => (
                 <WorkingRow
                   key={each.staffMember.id}
@@ -52,7 +52,7 @@ export function DaySheetBody({ rotaRef, today, date, headingRef }: DaySheetBodyP
             <p className="text-sm text-muted-foreground">{t('rota.daySheet.everyoneWorking')}</p>
           )}
           {notWorking.length > 0 && (
-            <ItemGroup aria-label={t('rota.daySheet.notWorkingList')}>
+            <ItemGroup layout="ruled" aria-label={t('rota.daySheet.notWorkingList')}>
               {notWorking.map((person) => (
                 <NotWorkingRow
                   key={person.staffMember.id}

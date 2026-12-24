@@ -1,6 +1,7 @@
 import { addDays, formatWeekRange } from '@rota-ready/shared';
 import { Link } from '@tanstack/react-router';
 import { CalendarCheck, ChevronLeft, ChevronRight } from 'lucide-react';
+import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { WeekArrow } from './week-arrow/week-arrow';
 
@@ -10,9 +11,17 @@ interface PhoneWeekHeadingProps {
   thisWeekStart: string;
   today: string;
   department: string | undefined;
+  headingRef: Ref<HTMLHeadingElement> | undefined;
 }
 
-export function PhoneWeekHeading({ venueId, weekStart, thisWeekStart, today, department }: PhoneWeekHeadingProps) {
+export function PhoneWeekHeading({
+  venueId,
+  weekStart,
+  thisWeekStart,
+  today,
+  department,
+  headingRef,
+}: PhoneWeekHeadingProps) {
   const { t } = useTranslation();
   const range = t('rota.phone.weekRange', formatWeekRange(weekStart, { today }));
   const isThisWeek = weekStart === thisWeekStart;
@@ -27,6 +36,8 @@ export function PhoneWeekHeading({ venueId, weekStart, thisWeekStart, today, dep
         icon={ChevronLeft}
       />
       <h2
+        ref={headingRef}
+        tabIndex={-1}
         aria-label={isThisWeek ? t('rota.weekOf', { date: range }) : undefined}
         className="min-w-0 text-center text-2xl leading-tight font-bold text-balance"
       >
