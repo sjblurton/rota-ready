@@ -21,16 +21,24 @@ export function RoleTickList({ venueId, isTicked, onTick, invalid, describedBy, 
   const id = useId();
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
   const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
-  const groups = departments.length > 1 ? rolesByDepartment(departments, roles) : [{ department: null, roles }];
+  const listedIds = new Set(departments.map((department) => department.id));
+  const unlisted = roles.filter((role) => !listedIds.has(role.departmentId));
+  const byDepartment = [
+    ...rolesByDepartment(departments, roles).map((group) => ({
+      key: group.department.id,
+      heading: group.department.name,
+      roles: group.roles,
+    })),
+    ...(unlisted.length > 0 ? [{ key: 'unlisted', heading: t('staff.roles.other'), roles: unlisted }] : []),
+  ];
+  const groups = departments.length > 1 ? byDepartment : [{ key: 'all', heading: null, roles }];
   const firstRoleId = groups.flatMap((group) => group.roles)[0]?.id;
 
   return (
     <div className="flex flex-col gap-4">
       {groups.map((group) => (
-        <FieldSet key={group.department?.id ?? ''} className="min-w-0 gap-0">
-          {group.department && (
-            <FieldLegend className="mb-1 font-semibold wrap-anywhere">{group.department.name}</FieldLegend>
-          )}
+        <FieldSet key={group.key} className="min-w-0 gap-0">
+          {group.heading && <FieldLegend className="mb-1 font-semibold wrap-anywhere">{group.heading}</FieldLegend>}
           {group.roles.length === 0 && (
             <p className="text-sm text-muted-foreground">{t('staff.roles.noneInDepartment')}</p>
           )}

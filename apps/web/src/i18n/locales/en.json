@@ -950,7 +950,8 @@
       "chooseUsualRole": "Choose a usual Role",
       "submit": "Save Roles",
       "department": "{{department}}:",
-      "noneInDepartment": "No Roles yet."
+      "noneInDepartment": "No Roles yet.",
+      "other": "Other Roles"
     },
     "archive": {
       "button": "Archive",

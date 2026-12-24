@@ -9,6 +9,7 @@ import {
   logIn,
   setStaffMemberRoles,
   signUpOwner,
+  staffMemberNamed,
   thisWeekShownTo,
   type Owner,
 } from './seed';
@@ -54,6 +55,7 @@ test.describe.serial('The phone Staff page with five Departments and long names'
   let context: BrowserContext;
   let page: Page;
   let owner: Owner;
+  let venueId: string;
   let dayOff: string;
 
   function list() {
@@ -83,7 +85,7 @@ test.describe.serial('The phone Staff page with five Departments and long names'
 
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
-    const venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
+    venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
     const [first, second, ...others] = departments;
     await addDepartment(owner, venueId, { name: second, currentDepartmentName: first });
     for (const name of others) {
@@ -222,5 +224,34 @@ test.describe.serial('The phone Staff page with five Departments and long names'
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(list().getByRole('button', { name: new RegExp(addedName) })).toHaveCount(0);
     await expect(list()).toBeFocused();
+  });
+
+  test('keeps a ticked Role on the form when its Department was added somewhere else', async ({
+    browserName,
+  }, testInfo) => {
+    const departmentsBefore = (await (await owner.api.get(`/api/venues/${venueId}/departments`)).json()) as unknown;
+    await addDepartment(owner, venueId, { name: 'Rooftop' });
+    const runner = await addRoleToDepartment(owner, { venueId, departmentName: 'Rooftop', name: 'Runner' });
+    const { id, roles: held, usualRole } = await staffMemberNamed(owner, { venueId, name: longName });
+    await setStaffMemberRoles(owner, {
+      venueId,
+      staffMemberId: id,
+      roles: { roleIds: [...held.map((role) => role.id), runner.id], usualRoleId: usualRole.id },
+    });
+    await page.route('**/departments', (route) => route.fulfill({ json: departmentsBefore }));
+    await page.reload();
+    await list()
+      .getByRole('button', { name: new RegExp(longName) })
+      .click();
+    await line(longName, 'Roles').click();
+    const other = roles().getByRole('group', { name: 'Other Roles' });
+    await expect(other.getByRole('checkbox', { name: 'Runner' })).toBeChecked();
+    await screenshotCloseUp(roles(), { name: 'roles-other', browserName, testInfo });
+    await other.getByRole('checkbox', { name: 'Runner' }).uncheck();
+    await roles().getByRole('button', { name: 'Save Roles' }).click();
+    await expect(roles()).toBeHidden();
+    const saved = await staffMemberNamed(owner, { venueId, name: longName });
+    expect(saved.roles.map((role) => role.name)).not.toContain('Runner');
+    await page.unroute('**/departments');
   });
 });
