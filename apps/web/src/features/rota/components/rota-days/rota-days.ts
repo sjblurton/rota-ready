@@ -37,5 +37,6 @@ export function tintOf(day: RotaDay) {
 }
 
 export function rotaDayCellClassName(day: RotaDay, unavailableTint: string | null) {
-  return cn(unavailableTint ?? tintOf(day), day.isToday && 'border-x-2 border-x-today-border');
+  const tint = unavailableTint ?? tintOf(day);
+  return cn(tint, day.isToday && 'border-x-2 border-x-today-border');
 }

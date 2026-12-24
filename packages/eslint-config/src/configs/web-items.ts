@@ -38,6 +38,10 @@ export const webItems = defineConfig([
     rules: { 'no-restricted-imports': ['error', { patterns: [noRoutesImport, noFeaturesImport] }] },
   },
   {
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    rules: { 'code-style/one-class-condition': 'error' },
+  },
+  {
     files: ['apps/web/src/**/*.tsx'],
     rules: { 'code-style/icon-button-has-name': 'error', 'code-style/no-native-date-input': 'error' },
   },
