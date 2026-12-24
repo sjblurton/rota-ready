@@ -1,4 +1,4 @@
-import { RotaStatus, ShiftResponse } from '#src/generated/prisma/client.js';
+import { RotaStatus } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 import { localDateColumn, localDateOfColumn } from '#src/lib/local-date-column.js';
 import { activeStaffMember, type StaffMemberKey } from '#src/modules/staff-members/staff-member-data.js';
@@ -62,7 +62,6 @@ export async function findStartsOfShiftsWorked(
       staffMemberId: key.id,
       venueId: key.venueId,
       deletedAt: null,
-      response: { not: ShiftResponse.declined },
       rota: { status: RotaStatus.published },
       startsAt: { gte: startingBetween.from, lt: startingBetween.to },
     },

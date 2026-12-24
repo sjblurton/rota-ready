@@ -1,7 +1,10 @@
-import type { Shift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/shadcn/components/ui/badge';
-import { shownResponse, type ShownResponse } from '@/features/staff-links/utils/shown-response/shown-response';
+import {
+  shownResponse,
+  type AnsweredShift,
+  type ShownResponse,
+} from '@/features/staff-links/utils/shown-response/shown-response';
 
 const variants = {
   pending: 'outline',
@@ -13,7 +16,7 @@ const variants = {
 const successClassName = 'border-success-border bg-success text-success-foreground';
 
 interface ShiftResponseBadgeProps {
-  shift: Pick<Shift, 'response' | 'started' | 'coverRequest'>;
+  shift: AnsweredShift;
   isOwnShift?: boolean;
 }
 

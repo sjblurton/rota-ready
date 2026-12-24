@@ -122,9 +122,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/cover-request', () => {
 
     it('shows the Cover Request on the Rota a Manager with Can view reads', async () => {
       const view = await app.request('GET', rotaPath.replace('/rotas/', '/published-rotas/'), { as: OWNER });
-      expect(await view.json()).toMatchObject({
-        shifts: [{ id: thursday.id, coverRequest: { reason: 'Family wedding' } }],
-      });
+      expect(await view.json()).toMatchObject({ shifts: [{ id: thursday.id, coverRequest: {} }] });
     });
 
     describe('when Sam takes it back', () => {
@@ -232,6 +230,34 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/cover-request', () => {
     it('puts Not seen back when Sam takes it back', async () => {
       response = await ask({ asking: false, shown: SHOWN });
       expect(await response.json()).toMatchObject({ response: 'pending' });
+    });
+  });
+
+  describe.each([
+    {
+      scenario: 'Sam asks for cover and takes it back',
+      answer: async (shown: object) => {
+        await ask({ asking: true, shown });
+        await ask({ asking: false, shown });
+      },
+    },
+    {
+      scenario: 'a Staff Link page opened before Ask for cover declines it',
+      answer: async (shown: object) => {
+        await app.request('PUT', `/api/staff-links/${token}/shifts/${thursday.id}/response`, {
+          body: { response: 'declined', shown },
+        });
+      },
+    },
+  ])('when the Shift changed, is Not seen, and $scenario', ({ answer }) => {
+    beforeEach(async () => {
+      await editThursday({ startsAt: THURSDAY_10_AM });
+      await sendUpdates();
+      await answer({ ...SHOWN, startsAt: THURSDAY_10_AM });
+    });
+
+    it('still tells Sam what the times were', async () => {
+      expect(await staffLinkShift()).toMatchObject({ previous: SHOWN });
     });
   });
 

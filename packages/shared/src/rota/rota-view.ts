@@ -12,9 +12,8 @@ export const viewedShiftSchema = shiftSchema
     endsAt: true,
     untilClose: true,
     started: true,
-    coverRequest: true,
   })
-  .extend({ role: z.string().nullable(), response: shiftResponseSchema });
+  .extend({ role: z.string().nullable(), response: shiftResponseSchema, coverRequest: z.object({}).optional() });
 
 export type ViewedShift = z.infer<typeof viewedShiftSchema>;
 

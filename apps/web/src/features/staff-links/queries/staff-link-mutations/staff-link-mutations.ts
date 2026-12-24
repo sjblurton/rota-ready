@@ -4,6 +4,7 @@ import {
   confirmedShiftsSchema,
   staffLinkSchema,
   staffLinkShiftSchema,
+  shiftResponse,
   type CoverAnswer,
   type StaffLinkShift,
 } from '@rota-ready/shared';
@@ -40,6 +41,14 @@ function answerShiftMutationKey(token: string) {
 
 export function useIsAnsweringShift(token: string) {
   return useIsMutating({ mutationKey: answerShiftMutationKey(token) }) > 0;
+}
+
+function startedShiftOf({ coverRequest, ...shift }: StaffLinkShift): StaffLinkShift {
+  return {
+    ...shift,
+    started: true,
+    ...(coverRequest && { response: shiftResponse.confirmed, declineReason: null }),
+  };
 }
 
 interface UseSetCoverRequestOptions {
@@ -86,7 +95,7 @@ export function useSetCoverRequest(
         return;
       }
 
-      replaceStaffLinkShift(queryClient, token, { ...shift, started: true });
+      replaceStaffLinkShift(queryClient, token, startedShiftOf(shift));
       onSuccess?.();
     },
   });

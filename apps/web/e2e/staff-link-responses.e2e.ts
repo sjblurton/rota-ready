@@ -190,6 +190,22 @@ test.describe.serial('Staff Link responses', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
   });
 
+  test('closes the request on the card when Sam takes it back just after the Shift starts', async ({
+    browserName,
+  }, testInfo) => {
+    const day = addDays(plannedWeek, 9);
+    const coverRequest = /\/cover-request$/;
+    await staffLinkPage.route(coverRequest, (route) => route.fulfill({ status: 409, json: { code: 'shift_started' } }));
+    await staffLinkPage.getByRole('button', { name: `I can work it: your Shift on ${formatLocalDate(day)}` }).click();
+    await expect(staffLinkShift(day)).toContainText('This Shift has started.');
+    await expect(staffLinkShift(day)).toContainText('Seen');
+    await expect(staffLinkShift(day)).not.toContainText('Asked for cover');
+    await expect(staffLinkShift(day)).not.toContainText("It's still your Shift.");
+    await screenshotCloseUp(staffLinkShift(day), { name: 'started-meanwhile', browserName, testInfo });
+    await staffLinkPage.unroute(coverRequest);
+    await staffLinkPage.reload();
+  });
+
   test('puts Seen back when Sam says they can work it', async ({ browserName }, testInfo) => {
     const wednesday = addDays(plannedWeek, 9);
     await staffLinkPage

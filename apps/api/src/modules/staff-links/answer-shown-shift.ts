@@ -1,4 +1,5 @@
 import { apiErrorCode, type ShiftTimesResponse } from '@rota-ready/shared';
+import { ShiftResponse } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import {
@@ -32,7 +33,9 @@ export async function answerShownShift(
       return null;
     }
     await markDeclinedShiftSeen(tx, shiftId);
-    await clearPreviousTimesShownTo(tx, { staffMemberId, shiftId });
+    if (data.response === ShiftResponse.confirmed) {
+      await clearPreviousTimesShownTo(tx, { staffMemberId, shiftId });
+    }
     return findPublishedShiftShownToWithDetails(tx, { staffMemberId, shiftId });
   });
   if (!answered) {
