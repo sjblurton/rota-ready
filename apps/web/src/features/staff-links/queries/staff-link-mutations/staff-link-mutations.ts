@@ -4,7 +4,8 @@ import {
   confirmedShiftsSchema,
   staffLinkSchema,
   staffLinkShiftSchema,
-  type ShiftAnswer,
+  shiftResponse,
+  type CoverAnswer,
   type StaffLinkShift,
 } from '@rota-ready/shared';
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -17,7 +18,7 @@ import {
   refetchStaffLinkPage,
   refetchStaffLinkPageInTime,
   resetStaffLinkPage,
-  shiftResponsePath,
+  coverRequestPath,
   staffLinkPath,
 } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 import { toast } from 'sonner';
@@ -42,23 +43,37 @@ export function useIsAnsweringShift(token: string) {
   return useIsMutating({ mutationKey: answerShiftMutationKey(token) }) > 0;
 }
 
-interface UseRespondToShiftOptions {
-  onSuccess?: () => void;
+function startedShiftOf({ coverRequest, ...shift }: StaffLinkShift): StaffLinkShift {
+  return {
+    ...shift,
+    started: true,
+    ...(coverRequest && { response: shiftResponse.confirmed, declineReason: null }),
+  };
 }
 
-export function useRespondToShift(token: string, shift: StaffLinkShift, { onSuccess }: UseRespondToShiftOptions = {}) {
+interface UseSetCoverRequestOptions {
+  onSuccess?: () => void;
+  onAnswered?: () => void;
+}
+
+export function useSetCoverRequest(
+  token: string,
+  shift: StaffLinkShift,
+  { onSuccess, onAnswered }: UseSetCoverRequestOptions = {},
+) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: answerShiftMutationKey(token),
-    mutationFn: (answer: ShiftAnswer) =>
+    mutationFn: (answer: CoverAnswer) =>
       apiPut(
-        shiftResponsePath({ token, shiftId: shift.id }),
+        coverRequestPath({ token, shiftId: shift.id }),
         { ...answer, shown: { startsAt: shift.startsAt, endsAt: shift.endsAt, untilClose: shift.untilClose } },
         staffLinkShiftSchema,
       ),
     onSuccess: (updated) => {
       replaceStaffLinkShift(queryClient, token, updated);
+      onAnswered?.();
       onSuccess?.();
     },
     onError: async (error) => {
@@ -82,7 +97,8 @@ export function useRespondToShift(token: string, shift: StaffLinkShift, { onSucc
         return;
       }
 
-      replaceStaffLinkShift(queryClient, token, { ...shift, started: true });
+      replaceStaffLinkShift(queryClient, token, startedShiftOf(shift));
+      onAnswered?.();
       onSuccess?.();
     },
   });

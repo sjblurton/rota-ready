@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { rotaRowNameId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
+import { rotaRowNameId, weekHeadingId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
 import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { neighbourOf } from '@/lib/neighbour-of/neighbour-of';
@@ -12,10 +12,9 @@ export function useFocusAfterRemoval({ rotaRef, staffMemberId }: UseFocusAfterRe
   const target = useRef<HTMLElement | null>(null);
 
   function rememberWhereFocusGoes() {
-    const table = focusTargets.find(rotaRowNameId(staffMemberId))?.closest('table');
     const neighbour = neighbourOf(rows, staffMemberId);
     const neighbourName = neighbour && focusTargets.find(rotaRowNameId(neighbour.id));
-    target.current = neighbourName ?? table ?? null;
+    target.current = neighbourName ?? focusTargets.find(weekHeadingId) ?? null;
     return target.current;
   }
 

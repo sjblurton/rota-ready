@@ -1,6 +1,6 @@
 import type { StaffMember, StaffMemberWeekHours } from '@rota-ready/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { maximumMarkOf, notWorkingOnDay, workingOnDay, type DayPerson } from './day-people';
+import { notWorkingOnDay, workingOnDay, type DayPerson } from './day-people';
 
 type PersonArguments = {
   name: string;
@@ -114,27 +114,5 @@ describe('notWorkingOnDay', () => {
     it('lists them after people with a target, and ties by name', () => {
       expect(names(notWorking)).toEqual(['Amy', 'Zed', 'No target']);
     });
-  });
-});
-
-function hoursOf(worked: number, maximum: number | null): StaffMemberWeekHours {
-  return { staffMemberId: 'a', workedMinutes: worked, targetMinutes: null, maximumMinutes: maximum };
-}
-
-describe('maximumMarkOf', () => {
-  it('marks nothing below the maximum', () => {
-    expect(maximumMarkOf(hoursOf(100, 200))).toBeNull();
-  });
-
-  it('marks nothing without a maximum', () => {
-    expect(maximumMarkOf(hoursOf(100, null))).toBeNull();
-  });
-
-  it('marks someone exactly at it', () => {
-    expect(maximumMarkOf(hoursOf(200, 200))).toEqual({ kind: 'at' });
-  });
-
-  it('marks someone over it, by how much', () => {
-    expect(maximumMarkOf(hoursOf(250, 200))).toEqual({ kind: 'over', overMinutes: 50 });
   });
 });

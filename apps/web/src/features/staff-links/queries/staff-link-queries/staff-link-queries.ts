@@ -52,10 +52,10 @@ export function staffLinkPageQuery(token: string) {
   });
 }
 
-export type ShiftResponseRef = { token: string; shiftId: string };
+export type ShiftRef = { token: string; shiftId: string };
 
-export function shiftResponsePath({ token, shiftId }: ShiftResponseRef) {
-  return `${staffLinkPagePath(token)}/shifts/${shiftId}/response`;
+export function coverRequestPath({ token, shiftId }: ShiftRef) {
+  return `${staffLinkPagePath(token)}/shifts/${shiftId}/cover-request`;
 }
 
 export function seenShiftsPath(token: string) {

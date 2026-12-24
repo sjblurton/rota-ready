@@ -72,7 +72,13 @@ export async function writeSentUpdate(
     data: {
       ...previousColumns(notifiedBefore),
       ...notifiedColumns(nowNotified),
-      ...(nowNotified && { response: ShiftResponse.pending, declineReason: null, respondedAt: null }),
+      ...(nowNotified && {
+        response: ShiftResponse.pending,
+        declineReason: null,
+        respondedAt: null,
+        coverAskedAt: null,
+        coverReason: null,
+      }),
     },
   });
 }
@@ -180,7 +186,10 @@ export async function answerShiftShownToStartingAfter(
     instant,
     onlyPending,
   }: AnswerShiftShownToStartingAfterArguments,
-  data: Pick<Prisma.ShiftUpdateManyMutationInput, 'response' | 'declineReason' | 'respondedAt'>,
+  data: Pick<
+    Prisma.ShiftUpdateManyMutationInput,
+    'response' | 'declineReason' | 'respondedAt' | 'coverAskedAt' | 'coverReason'
+  >,
 ) {
   const { count } = await db.shift.updateMany({
     where: {

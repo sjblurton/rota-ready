@@ -10,7 +10,8 @@ import {
   createVenue,
   logIn,
   publishWeek,
-  respondAsStaffMember,
+  askForCoverAsStaffMember,
+  markSeenAsStaffMember,
   setOpeningHours,
   signUpOwner,
   staffLinkOf,
@@ -102,20 +103,14 @@ test.describe.serial('Accessibility of the main screens', () => {
       endTime: '23:00',
     });
     await publishWeek(owner, { venueId: venue.id, weekStart: plannedWeek });
-    await respondAsStaffMember(owner, {
+    await markSeenAsStaffMember(owner, {
       staffLink: await staffLinkOf(owner, { venueId: venue.id, staffMemberId: sam.id }),
       shiftId: samsShift.id,
-      response: {
-        response: 'confirmed',
-      },
     });
-    await respondAsStaffMember(owner, {
+    await askForCoverAsStaffMember(owner, {
       staffLink: await staffLinkOf(owner, { venueId: venue.id, staffMemberId: jo.id }),
       shiftId: josShift.id,
-      response: {
-        response: 'declined',
-        declineReason: 'Dentist appointment',
-      },
+      reason: 'Dentist appointment',
     });
     await addShift(owner, venue, {
       staffMemberId: sam.id,

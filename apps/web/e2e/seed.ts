@@ -397,16 +397,14 @@ export async function staffLinkOf(owner: Owner, { venueId, staffMemberId }: Staf
   return new URL(`/s/${token}`, owner.baseURL).href;
 }
 
-type RespondAsStaffMemberArguments = {
+type AnswerAsStaffMemberArguments = {
   staffLink: string;
   shiftId: string;
-  response: { response: 'confirmed' } | { response: 'declined'; declineReason?: string };
+  path: 'response' | 'cover-request';
+  answer: object;
 };
 
-export async function respondAsStaffMember(
-  owner: Owner,
-  { staffLink, shiftId, response }: RespondAsStaffMemberArguments,
-) {
+async function answerAsStaffMember(owner: Owner, { staffLink, shiftId, path, answer }: AnswerAsStaffMemberArguments) {
   const token = new URL(staffLink).pathname.split('/').at(-1);
   const staffMember = await request.newContext({ baseURL: owner.baseURL });
   const page = (await ok(await staffMember.get(`/api/staff-links/${String(token)}`))) as {
@@ -414,11 +412,23 @@ export async function respondAsStaffMember(
   };
   const { startsAt, endsAt, untilClose } = page.shifts.find(({ id }) => id === shiftId) ?? {};
   await ok(
-    await staffMember.put(`/api/staff-links/${String(token)}/shifts/${shiftId}/response`, {
-      data: { ...response, shown: { startsAt, endsAt, untilClose } },
+    await staffMember.put(`/api/staff-links/${String(token)}/shifts/${shiftId}/${path}`, {
+      data: { ...answer, shown: { startsAt, endsAt, untilClose } },
     }),
   );
   await staffMember.dispose();
+}
+
+type MarkSeenAsStaffMemberArguments = { staffLink: string; shiftId: string };
+
+export async function markSeenAsStaffMember(owner: Owner, shift: MarkSeenAsStaffMemberArguments) {
+  await answerAsStaffMember(owner, { ...shift, path: 'response', answer: { response: 'confirmed' } });
+}
+
+type AskForCoverAsStaffMemberArguments = { staffLink: string; shiftId: string; reason?: string };
+
+export async function askForCoverAsStaffMember(owner: Owner, { reason, ...shift }: AskForCoverAsStaffMemberArguments) {
+  await answerAsStaffMember(owner, { ...shift, path: 'cover-request', answer: { asking: true, reason } });
 }
 
 export async function putVenueOnPlan(venueId: string, plan: Plan) {

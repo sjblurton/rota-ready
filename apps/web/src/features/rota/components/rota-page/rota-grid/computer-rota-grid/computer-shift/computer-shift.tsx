@@ -4,7 +4,7 @@ import { Badge } from '@/shadcn/components/ui/badge';
 import { shiftButtonId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
 import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
 import { EditShiftDialog } from '../../edit-shift-dialog/edit-shift-dialog';
-import { ComputerShiftButton } from '../../computer-shift-button/computer-shift-button';
+import { ComputerShiftButton } from './computer-shift-button/computer-shift-button';
 import { ShiftWarningBadges } from '../../shift-warning-badges/shift-warning-badges';
 import { WarningBadge } from '@/features/rota/components/rota-page/warning-badge/warning-badge';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -50,11 +50,7 @@ export function ComputerShift({
       {shift.notes && <p className="text-xs whitespace-pre-line text-muted-foreground">{shift.notes}</p>}
       {showResponses && (
         <div className="flex flex-wrap items-center gap-1">
-          <ShiftResponseWithReason
-            response={shift.response}
-            started={shift.started}
-            declineReason={shift.declineReason}
-          />
+          <ShiftResponseWithReason shift={shift} />
           {shift.changed && <Badge variant="secondary">{t('rota.changed')}</Badge>}
         </div>
       )}

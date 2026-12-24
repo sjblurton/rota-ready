@@ -200,6 +200,8 @@ model Shift {
   response              ShiftResponse  @default(pending)
   declineReason         String?        @map("decline_reason")
   respondedAt           DateTime?      @map("responded_at") @db.Timestamptz
+  coverAskedAt          DateTime?      @map("cover_asked_at") @db.Timestamptz
+  coverReason           String?        @map("cover_reason")
   notifiedStaffMemberId String?        @map("notified_staff_member_id") @db.Uuid
   notifiedStartsAt      DateTime?      @map("notified_starts_at") @db.Timestamptz
   notifiedEndsAt        DateTime?      @map("notified_ends_at") @db.Timestamptz

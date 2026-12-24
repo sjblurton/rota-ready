@@ -15,7 +15,8 @@ import {
   createVenue,
   logIn,
   publishWeek,
-  respondAsStaffMember,
+  askForCoverAsStaffMember,
+  markSeenAsStaffMember,
   signUpOwner,
   thisWeekShownTo,
   staffLinkOf,
@@ -128,18 +129,14 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await publishWeek(owner, { venueId: venue.id, weekStart: plannedWeek });
     await publishWeek(owner, { venueId: venue.id, weekStart: nextWeek });
     samsNewLink = await staffLinkOf(owner, { venueId: venue.id, staffMemberId: sam.id });
-    await respondAsStaffMember(owner, {
+    await markSeenAsStaffMember(owner, {
       staffLink: samsNewLink,
       shiftId: sunday.id,
-      response: { response: 'confirmed' },
     });
-    await respondAsStaffMember(owner, {
+    await askForCoverAsStaffMember(owner, {
       staffLink: samsNewLink,
       shiftId: wednesday.id,
-      response: {
-        response: 'declined',
-        declineReason: 'Dentist appointment',
-      },
+      reason: 'Dentist appointment',
     });
     await addStaffMember(owner, venue.id, { name: 'Jo Bloggs', roleId: floor.id, email: 'jo@example.com' });
     await page.goto(`/venues/${venue.id}`);
@@ -217,7 +214,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await privateWindow.close();
   });
 
-  test("marks Sam's Declined Wednesday Shift Changed and Not seen when its time changes", async () => {
+  test("marks Sam's asked-for Wednesday Shift Changed and Not seen when its time changes", async () => {
     const wednesday = addDays(nextWeek, 2);
     await openRota(nextWeek);
     await editShiftButton({ staffMemberName: 'Sam Jones', day: wednesday }, '12:00–18:00').click();
@@ -238,7 +235,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     staffLinkPage = await openPageIn(privateWindow);
     await staffLinkPage.goto(samsNewLink);
     await expect(staffLinkShift(wednesday)).toContainText('12:00–18:00');
-    await expect(staffLinkShift(wednesday)).toContainText('Declined');
+    await expect(staffLinkShift(wednesday)).toContainText('Asked for cover');
     await expect(staffLinkShift(wednesday)).not.toContainText('13:00');
     await privateWindow.close();
   });
@@ -367,10 +364,10 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();
   }
 
-  async function declineWednesday() {
-    const wednesday = addDays(nextWeek, 2);
-    await staffLinkPage.getByRole('button', { name: `Decline your Shift on ${formatLocalDate(wednesday)}` }).click();
-    await staffLinkPage.getByRole('dialog').getByRole('button', { name: 'Decline Shift' }).click();
+  async function askForCoverOnWednesday() {
+    const day = formatLocalDate(addDays(nextWeek, 2));
+    await staffLinkPage.getByRole('button', { name: `Ask for cover for your Shift on ${day}` }).click();
+    await staffLinkPage.getByRole('dialog').getByRole('button', { name: 'Ask for cover' }).click();
   }
 
   function samsPageRequest(url: URL) {
@@ -395,7 +392,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
       return route.fallback();
     });
     const refused = staffLinkPage.waitForResponse((response) => response.request().method() === 'PUT');
-    await declineWednesday();
+    await askForCoverOnWednesday();
     expect((await refused).status()).toBe(409);
     await expect(staffLinkPage.getByText('This Shift was just updated')).toHaveCount(0);
     await expect(staffLinkPage.getByRole('dialog')).toContainText('14:00–18:00');
@@ -413,7 +410,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
         ? route.fulfill({ status: 500, json: { code: 'internal' } })
         : route.fallback(),
     );
-    await declineWednesday();
+    await askForCoverOnWednesday();
     await expect(staffLinkPage.getByText("the new version didn't load")).toBeVisible();
     await expect(staffLinkPage.getByRole('button', { name: 'Seen all' })).toHaveCount(0);
     await staffLinkPage.unroute(samsPageRequest);

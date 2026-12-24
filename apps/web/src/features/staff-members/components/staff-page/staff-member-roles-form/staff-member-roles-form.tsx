@@ -13,6 +13,7 @@ import {
   type StaffMemberFormLayout,
 } from '../staff-member-form-buttons/staff-member-form-buttons';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
+import { RoleTickList } from './role-tick-list/role-tick-list';
 import { useRoleChoice } from './use-role-choice';
 import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 
@@ -44,23 +45,34 @@ export function StaffMemberRolesForm({ venueId, staffMember, layout, onDone }: S
         <FieldSet className="gap-3" data-invalid={!!errors.roleIds}>
           <FieldLegend variant="label">{t('staff.roles.legend')}</FieldLegend>
           <FieldDescription id={`${id}-roles-cover`}>{t('staff.roles.cover')}</FieldDescription>
-          <div className={layout === 'dialog' ? 'grid gap-4' : 'grid grid-cols-2 gap-3 sm:grid-cols-4'}>
-            {roles.map((role, index) => (
-              <Field key={role.id} orientation="horizontal">
-                <Checkbox
-                  id={`${id}-${role.id}`}
-                  ref={index === 0 ? roleIdsRef : undefined}
-                  checked={isTicked(role.id)}
-                  aria-invalid={!!errors.roleIds}
-                  aria-describedby={`${id}-roles-cover ${id}-roles-error`}
-                  onCheckedChange={(checked) => tick(role.id, checked === true)}
-                />
-                <FieldLabel htmlFor={`${id}-${role.id}`} className="font-normal">
-                  {role.name}
-                </FieldLabel>
-              </Field>
-            ))}
-          </div>
+          {layout === 'dialog' ? (
+            <RoleTickList
+              venueId={venueId}
+              isTicked={isTicked}
+              onTick={tick}
+              invalid={!!errors.roleIds}
+              describedBy={`${id}-roles-cover ${id}-roles-error`}
+              firstTickRef={roleIdsRef}
+            />
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {roles.map((role, index) => (
+                <Field key={role.id} orientation="horizontal">
+                  <Checkbox
+                    id={`${id}-${role.id}`}
+                    ref={index === 0 ? roleIdsRef : undefined}
+                    checked={isTicked(role.id)}
+                    aria-invalid={!!errors.roleIds}
+                    aria-describedby={`${id}-roles-cover ${id}-roles-error`}
+                    onCheckedChange={(checked) => tick(role.id, checked === true)}
+                  />
+                  <FieldLabel htmlFor={`${id}-${role.id}`} className="font-normal">
+                    {role.name}
+                  </FieldLabel>
+                </Field>
+              ))}
+            </div>
+          )}
           <FieldError id={`${id}-roles-error`} errors={[errors.roleIds]} />
         </FieldSet>
         <Field data-invalid={!!errors.usualRoleId} className="sm:max-w-xs">

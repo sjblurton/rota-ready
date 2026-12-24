@@ -17,15 +17,13 @@ export function PanelRemoveFromRotaButton({ rotaRef, staffMember, beforeRemoving
   return (
     <Button
       type="button"
-      variant="ghost"
-      size="xs"
-      className="min-h-11 self-start px-3"
-      aria-label={t('rota.removeRow.label', { name: staffMember.name })}
+      variant="destructive"
+      className="h-[50px] w-full shrink-0 bg-destructive bg-clip-border text-base font-semibold text-white hover:bg-destructive/90"
       aria-haspopup={popup}
       disabled={isPending}
       onClick={onClick}
     >
-      {t('rota.removeRow.button')}
+      {t('rota.removeRow.fromThisWeek')}
     </Button>
   );
 }

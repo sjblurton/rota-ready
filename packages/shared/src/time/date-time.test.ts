@@ -4,6 +4,7 @@ import {
   formatPreviousShiftTimes,
   formatLocalDate,
   formatDayOfMonth,
+  formatLongWeekday,
   formatLocalDateRange,
   formatShiftTimes,
   formatShortWeekday,
@@ -192,6 +193,12 @@ describe('shiftTimeParts', () => {
 describe('formatShortWeekday and formatDayOfMonth', () => {
   it('give the weekday and the day of the month on their own', () => {
     expect([formatShortWeekday('2026-11-16'), formatDayOfMonth('2026-11-16')]).toEqual(['Mon', '16']);
+  });
+});
+
+describe('formatLongWeekday', () => {
+  it('gives the weekday in full', () => {
+    expect(formatLongWeekday('2026-11-18')).toBe('Wednesday');
   });
 });
 

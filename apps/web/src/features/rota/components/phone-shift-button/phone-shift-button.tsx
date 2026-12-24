@@ -25,13 +25,13 @@ type PhoneShiftButtonProps = ComponentProps<'button'> & {
 export function PhoneShiftButton({ shift, label, marks, className, ...buttonProps }: PhoneShiftButtonProps) {
   const { t } = useTranslation();
   const times = shiftTimeParts(new Date(shift.startsAt), new Date(shift.endsAt), { timeZone: marks.timeZone });
-  const isDeclined = marks.response === shiftResponse.declined;
+  const isNeedingCover = marks.response === 'needsCover';
   const isSeen = marks.response === shiftResponse.confirmed;
   const hasIcons =
     marks.warning ||
     marks.note ||
     isSeen ||
-    isDeclined ||
+    isNeedingCover ||
     marks.response === 'noReply' ||
     marks.closed ||
     marks.changed ||
@@ -49,8 +49,8 @@ export function PhoneShiftButton({ shift, label, marks, className, ...buttonProp
       aria-label={marks.names.length > 0 ? t('rota.phone.shiftName', { label, marks: marks.names.join(', ') }) : label}
       className={cn(
         'flex min-h-13 w-full flex-1 flex-col items-center justify-center gap-0.5 rounded-md border-2 px-0 py-1 text-xs leading-tight font-bold tabular-nums min-[390px]:text-[0.8125rem]',
-        isDeclined && 'border-transparent bg-destructive text-white',
-        !isDeclined && 'border-transparent bg-shift text-shift-foreground',
+        isNeedingCover && 'border-transparent bg-destructive text-white',
+        !isNeedingCover && 'border-transparent bg-shift text-shift-foreground',
         marks.warning && 'border-warning-border',
         className,
       )}
@@ -63,7 +63,7 @@ export function PhoneShiftButton({ shift, label, marks, className, ...buttonProp
           {marks.warning && <TriangleAlert className="size-3" />}
           {marks.note && <FileText className="size-3" />}
           {isSeen && <Check className="size-3" />}
-          {isDeclined && <X className="size-3" />}
+          {isNeedingCover && <X className="size-3" />}
           {marks.response === 'noReply' && <MessageSquareOff className="size-3" />}
           {marks.closed && <Lock className="size-3" />}
           {marks.changed && <Pencil className="size-3" />}

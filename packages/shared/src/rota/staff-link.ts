@@ -50,6 +50,17 @@ const declineReasonSchema = optionalText(DECLINE_REASON_MAX_LENGTH, validationMe
 
 export const declineFormSchema = z.object({ declineReason: declineReasonSchema });
 
+export const coverFormSchema = z.object({ reason: declineReasonSchema });
+
+export const coverRequestBodySchema = z.discriminatedUnion('asking', [
+  z.object({ asking: z.literal(true), reason: declineReasonSchema, shown: shiftTimesResponseSchema }),
+  z.object({ asking: z.literal(false), shown: shiftTimesResponseSchema }),
+]);
+
+export type CoverRequestBody = z.output<typeof coverRequestBodySchema>;
+
+export type CoverAnswer = { asking: true; reason: string | null } | { asking: false };
+
 export const shiftAnswerSchema = z.discriminatedUnion('response', [
   z.object({ response: z.literal('confirmed') }),
   z.object({ response: z.literal('declined'), declineReason: declineReasonSchema }),

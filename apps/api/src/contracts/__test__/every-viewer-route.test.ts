@@ -53,6 +53,7 @@ const FIELDS_A_MANAGER_MAY_GET = new Set([
   'role',
   'response',
   'started',
+  'coverRequest',
   'closedDates',
   'bankHolidays',
   'date',
@@ -218,7 +219,33 @@ describe('when the app is running, every route open to a Manager who can view a 
         startsAt: '2026-11-17T09:00:00Z',
         endsAt: '2026-11-17T17:00:00Z',
       });
+      const askedFor = await createShift(app.db, {
+        rota,
+        staffMemberId: sam.id,
+        startsAt: '2026-11-18T09:00:00Z',
+        endsAt: '2026-11-18T17:00:00Z',
+      });
+      const declinedBefore = await createShift(app.db, {
+        rota,
+        staffMemberId: sam.id,
+        startsAt: '2026-11-19T09:00:00Z',
+        endsAt: '2026-11-19T17:00:00Z',
+      });
       await app.db.shift.updateMany({ data: { notes: 'bring keys', declineReason: 'dentist' } });
+      await app.db.shift.update({
+        where: { id: askedFor.id },
+        data: {
+          coverAskedAt: new Date('2026-11-16T10:00:00Z'),
+          respondedAt: new Date('2026-11-16T10:00:00Z'),
+          coverReason: 'family wedding',
+          declineReason: null,
+        },
+      });
+      await app.db.shift.update({
+        where: { id: declinedBefore.id },
+        data: { response: 'declined', declineReason: 'custody hearing' },
+      });
+      app.setClock('2026-11-16T12:00:00.000Z');
       const route = { method: 'GET', route: PUBLISHED_ROTA_ROUTE, access: 'departmentViewer' } as const;
       body = (await answerTo(MANAGER, route, floor.id)).body;
     });
@@ -231,9 +258,25 @@ describe('when the app is running, every route open to a Manager who can view a 
       expect([...sent].filter((key) => !FIELDS_A_MANAGER_MAY_GET.has(key))).toEqual([]);
     });
 
-    it('sends the name and the times, and no contact detail, note, hours or Staff Link', () => {
+    it('says which Shifts need cover', () => {
+      const { shifts } = JSON.parse(body) as { shifts: { coverRequest?: object }[] };
+      expect(shifts.map(({ coverRequest }) => coverRequest)).toEqual([undefined, {}, {}]);
+    });
+
+    it('sends the name and the times, and no contact detail, note, reason, hours or Staff Link', () => {
       expect(body).toContain('Sam Jones');
-      const forbidden = ['sam@example.com', '07700', 'allergic', 'staffLink', '1800', '2400', 'bring keys', 'dentist'];
+      const forbidden = [
+        'sam@example.com',
+        '07700',
+        'allergic',
+        'staffLink',
+        '1800',
+        '2400',
+        'bring keys',
+        'dentist',
+        'family wedding',
+        'custody',
+      ];
       expect(forbidden.filter((text) => body.includes(text))).toEqual([]);
     });
   });

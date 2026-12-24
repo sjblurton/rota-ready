@@ -16,7 +16,8 @@ import {
   createVenue,
   logIn,
   publishWeek,
-  respondAsStaffMember,
+  askForCoverAsStaffMember,
+  markSeenAsStaffMember,
   setStaffMemberHours,
   signUpOwner,
   staffLinkOf,
@@ -231,7 +232,7 @@ test.describe.serial('The phone Rota', () => {
       startTime: '11:00',
       endTime: '19:00',
     });
-    const declinedShift = await addShift(owner, venue2, {
+    const askedShift = await addShift(owner, venue2, {
       staffMemberId: sixth,
       date: day(publishedWeek, 1),
       startTime: '10:00',
@@ -260,7 +261,7 @@ test.describe.serial('The phone Rota', () => {
       startTime: '10:00',
       endTime: '12:00',
     });
-    const declinedWithoutReason = await addShift(owner, venue2, {
+    const askedWithoutReason = await addShift(owner, venue2, {
       staffMemberId: fifth,
       date: day(publishedWeek, 3),
       startTime: '11:00',
@@ -268,20 +269,18 @@ test.describe.serial('The phone Rota', () => {
     });
     await publishWeek(owner, { venueId, weekStart: pastWeek });
     await publishWeek(owner, { venueId, weekStart: publishedWeek });
-    await respondAsStaffMember(owner, {
+    await markSeenAsStaffMember(owner, {
       staffLink: await staffLinkOf(owner, { venueId, staffMemberId: first }),
       shiftId: confirmedShift.id,
-      response: { response: 'confirmed' },
     });
-    await respondAsStaffMember(owner, {
+    await askForCoverAsStaffMember(owner, {
       staffLink: await staffLinkOf(owner, { venueId, staffMemberId: fifth }),
-      shiftId: declinedWithoutReason.id,
-      response: { response: 'declined' },
+      shiftId: askedWithoutReason.id,
     });
-    await respondAsStaffMember(owner, {
+    await askForCoverAsStaffMember(owner, {
       staffLink: await staffLinkOf(owner, { venueId, staffMemberId: sixth }),
-      shiftId: declinedShift.id,
-      response: { response: 'declined', declineReason: 'Away' },
+      shiftId: askedShift.id,
+      reason: 'Away',
     });
   });
 
@@ -374,7 +373,7 @@ test.describe.serial('The phone Rota', () => {
     ).toBeVisible();
     await expect(
       grid().getByRole('button', {
-        name: new RegExp(String.raw`^Edit ${longNames[5] ?? ''}'s Shift on .*\. Declined`),
+        name: new RegExp(String.raw`^Edit ${longNames[5] ?? ''}'s Shift on .*\. Needs cover`),
       }),
     ).toBeVisible();
     await screenshotStep(page, { browserName, testInfo, name: 'published' });
@@ -650,12 +649,12 @@ test.describe.serial('The phone Rota', () => {
     await page.keyboard.press('Escape');
   });
 
-  test('shows the Decline Reason in Edit Shift', async () => {
+  test('shows the cover reason in Edit Shift', async () => {
     await openWeek(publishedWeek);
     await grid()
-      .getByRole('button', { name: new RegExp(String.raw`^Edit ${longNames[5] ?? ''}'s Shift on .*\. Declined`) })
+      .getByRole('button', { name: new RegExp(String.raw`^Edit ${longNames[5] ?? ''}'s Shift on .*\. Needs cover`) })
       .click();
-    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toContainText('Declined: Away');
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toContainText('Needs cover: Away');
     await page.keyboard.press('Escape');
   });
 
@@ -884,7 +883,7 @@ test.describe.serial('The phone Rota', () => {
       .getByRole('button', { name: new RegExp(`^${fourth}`) })
       .click();
     const panel = page.getByRole('dialog', { name: fourth });
-    await expect(panel.getByRole('button', { name: `Remove ${fourth} from the Rota` })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Remove from this Week' })).toBeVisible();
     await page.keyboard.press('Escape');
   });
 
@@ -912,7 +911,7 @@ test.describe.serial('The phone Rota', () => {
     await grid()
       .getByRole('button', { name: new RegExp(`^${longNames[2] ?? ''}`) })
       .click();
-    await page.getByRole('button', { name: `Remove ${longNames[2] ?? ''} from the Rota` }).click();
+    await page.getByRole('button', { name: 'Remove from this Week' }).click();
     const confirmation = page.getByRole('alertdialog');
     await expect(confirmation).toBeVisible();
     await resizeAcrossTheBreakpoint({ width: 1280, height: 900 });
@@ -1121,14 +1120,14 @@ test.describe.serial('The phone Rota', () => {
     await page.setViewportSize(size);
   });
 
-  test('says Declined in Edit Shift when there is no reason', async () => {
+  test('says Needs cover in Edit Shift when there is no reason', async () => {
     await openWeek(publishedWeek);
     await grid()
-      .getByRole('button', { name: new RegExp(String.raw`^Edit ${longNames[4] ?? ''}'s Shift on .*\. Declined`) })
+      .getByRole('button', { name: new RegExp(String.raw`^Edit ${longNames[4] ?? ''}'s Shift on .*\. Needs cover`) })
       .click();
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });
-    await expect(edit.getByText('Declined', { exact: true })).toBeVisible();
-    await expect(edit).not.toContainText('Declined:');
+    await expect(edit.getByText('Needs cover', { exact: true })).toBeVisible();
+    await expect(edit).not.toContainText('Needs cover:');
     await page.keyboard.press('Escape');
   });
 

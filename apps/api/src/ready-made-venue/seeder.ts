@@ -38,6 +38,7 @@ import { createEditShiftService } from '#src/routes/rota/edit-shift/edit-shift-s
 import { createAddShiftNeedService } from '#src/routes/shift-needs/add-shift-need/add-shift-need-service.js';
 import { createAddSpecialDayService } from '#src/routes/special-days/add-special-day/add-special-day-service.js';
 import { createRespondToShiftService } from '#src/routes/staff-links/respond-to-shift/respond-to-shift-service.js';
+import { createSetCoverRequestService } from '#src/routes/staff-links/set-cover-request/set-cover-request-service.js';
 import { createStaffLinkService } from '#src/modules/staff-links/staff-link-service.js';
 import { createAddStaffMemberService } from '#src/routes/staff-members/add-staff-member/add-staff-member-service.js';
 import { createArchiveStaffMemberService } from '#src/routes/staff-members/archive-staff-member/archive-staff-member-service.js';
@@ -96,6 +97,10 @@ type RoleToMove = { id: string; name: string };
 type EditShiftArguments = { venue: Venue; weekStart: string; shift: Shift; request: ShiftRequest };
 type AddRowArguments = { venue: Venue; department: SeedDepartment; weekStart: string; row: NewRotaRow };
 
+function shownTimesOf({ startsAt, endsAt, untilClose }: Shift) {
+  return { startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), untilClose };
+}
+
 export function createSeeder({ db, staffLinkKey }: CreateSeederArguments) {
   let now = new Date(0);
   let actingUserId = '';
@@ -125,6 +130,7 @@ export function createSeeder({ db, staffLinkKey }: CreateSeederArguments) {
   const deleteShiftService = createDeleteShiftService({ db, clock });
   const staffLinks = createStaffLinkService({ db });
   const respondToShiftService = createRespondToShiftService({ db, clock });
+  const setCoverRequestService = createSetCoverRequestService({ db, clock });
   const addRow = createAddRowService({ db, clock });
   const publishService = createPublishService({
     db,
@@ -135,6 +141,12 @@ export function createSeeder({ db, staffLinkKey }: CreateSeederArguments) {
     logger,
   });
   const copyLastWeekService = createCopyLastWeekService({ db, clock });
+
+  async function staffLinkHolderOf(shift: Shift) {
+    const key = { id: shift.staffMemberId, venueId: shift.venueId };
+    const { token } = succeeded('find the Staff Link', await getStaffLinkService(key));
+    return succeeded('open the Staff Link', await staffLinks.staffMemberFor(token)).staffMember;
+  }
 
   return {
     venueBuilt() {
@@ -300,18 +312,22 @@ export function createSeeder({ db, staffLinkKey }: CreateSeederArguments) {
     },
 
     async respond(shift: Shift, answer: ShiftAnswer) {
-      const key = { id: shift.staffMemberId, venueId: shift.venueId };
-      const { token } = succeeded('find the Staff Link', await getStaffLinkService(key));
-      const { staffMember } = succeeded('open the Staff Link', await staffLinks.staffMemberFor(token));
       succeeded(
         `answer the Shift ${shift.id}`,
-        await respondToShiftService(staffMember, shift.id, {
+        await respondToShiftService(await staffLinkHolderOf(shift), shift.id, {
           ...answer,
-          shown: {
-            startsAt: shift.startsAt.toISOString(),
-            endsAt: shift.endsAt.toISOString(),
-            untilClose: shift.untilClose,
-          },
+          shown: shownTimesOf(shift),
+        }),
+      );
+    },
+
+    async askForCover(shift: Shift, reason: string) {
+      succeeded(
+        `ask for cover on the Shift ${shift.id}`,
+        await setCoverRequestService(await staffLinkHolderOf(shift), shift.id, {
+          asking: true,
+          reason,
+          shown: shownTimesOf(shift),
         }),
       );
     },

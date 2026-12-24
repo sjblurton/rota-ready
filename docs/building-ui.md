@@ -42,7 +42,7 @@ apps/web/src/
 │   │                      Publish, Copy Last Week, Changed Shift, Removed Shift,
 │   │                      Send Updates
 │   ├── shift-needs/       Shift Need
-│   ├── staff-links/       the Staff Link page, Shift Response, Decline Reason
+│   ├── staff-links/       the Staff Link page, Shift Response, Cover Request
 │   ├── plans/             Plan, Free, Pro and the landing page that shows them
 │   ├── help/              the help pages: a card per task, a page for each, and the link to it from each screen
 │   └── users/             logging in, signing up, the current User and the header
@@ -117,6 +117,8 @@ Dialogs are the worked example of three layers. Other shadcn parts we reshape fo
 
 **Side sheet.** On a computer, a panel the Owner reads while still using the page, such as the Staff Member panel or the day sheet, is a side sheet (ADR-0026, decision 9). Its bricks compose shadcn's Sheet: `SideSheet` (`components/side-sheet/`), `SideSheetContent` (`components/side-sheet-content/`), `SideSheetBody` (`components/side-sheet-body/`), which scrolls, and `SideSheetFooter` (`components/side-sheet-footer/`), which stays at the bottom and puts its buttons in two columns. `SheetHeader` (`components/sheet-header/`) leaves room for the ✕ and `SheetDescription` (`components/sheet-description/`) wraps long words. `SheetTitle` and `SheetTrigger` come from shadcn. Put `SheetHeader`, then `SideSheetBody`, then a `SideSheetFooter` if there are buttons, in the content, with `SheetTrigger` beside it. `SideSheet` takes `sheetId`, `open` and `onOpenChange`, all from `useSideSheet` (`lib/side-sheets/`), so only one sheet is open. `AppShell` provides `SideSheetsContext` for the whole app, so any page can compose a side sheet. It is for a computer only, so the product component picks between it and `Dialog` with `usePhoneLayout`. `useSideSheet` holds the open state at every width. A question or a form to finish stays a `Dialog`.
 
+**Phone layout.** `usePhoneLayout` switches 250 ms after the window crosses 1024 px, but keeps the old layout while a dialog, sheet or `[data-holds-layout]` element is on the page, so turning a tablet can't unmount an open form and lose what was typed.
+
 **Open state.** A dialog with one opener owns its open state, so its parent never sees `open`. Don't write a component that only holds a dialog's open state, as `PhoneShift` did for `EditShiftDialog`. Dialogs don't use URL search params.
 
 **Triggers.** A dialog with one fixed button renders that button itself. A dialog opened from content the caller chooses takes that content as children and wraps it in the trigger:
@@ -161,7 +163,7 @@ The dialog bricks and `AlertDialog` (`components/alert-dialog/`) are built. `Dia
 
 ## List rows
 
-The Item parts are bricks too: `Item`, `ItemGroup`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`, `ItemHeader` and `ItemFooter`, each from its own folder in `components/`. `ItemGroup`'s `layout="lines"` is the phone's edge-to-edge list, and `Item`'s `layout="tap-row"` is a row whose button fills it. A `tap-row` has no border, so today such a list shows a line above and below but none between rows. Lint fails an import of these names from shadcn's `item`, and a `className` on one of the bricks.
+The Item parts are bricks too: `Item`, `ItemGroup`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`, `ItemHeader` and `ItemFooter`, each from its own folder in `components/`. `ItemGroup`'s `layout="lines"` is the phone's edge-to-edge list, and `Item`'s `layout="tap-row"` is a row whose button fills it. `layout="ruled"`, on both `ItemGroup` and `Item`, is a sheet's list with a line under each row and the list's own side padding kept. A `tap-row` has no border, so today such a list shows a line above and below but none between rows. Lint fails an import of these names from shadcn's `item`, and a `className` on one of the bricks.
 
 ## Form boxes
 

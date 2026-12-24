@@ -48,7 +48,7 @@ export function ViewerPhoneShift({ shift, staffMemberName, timeZone }: ViewerPho
             <div className="flex flex-col gap-1">
               <dt className="text-muted-foreground">{t('rota.viewer.reply')}</dt>
               <dd>
-                <ShiftResponseBadge response={shift.response} started={shift.started} />
+                <ShiftResponseBadge shift={shift} />
               </dd>
             </div>
           </dl>

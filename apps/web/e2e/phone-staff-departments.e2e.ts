@@ -1,0 +1,257 @@
+import { addDays } from '@rota-ready/shared';
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { openPageIn, pickDate, screenshotCloseUp, screenshotStep } from './journey-page';
+import {
+  addDepartment,
+  addRoleToDepartment,
+  addStaffMember,
+  createVenue,
+  logIn,
+  setStaffMemberRoles,
+  signUpOwner,
+  staffMemberNamed,
+  thisWeekShownTo,
+  type Owner,
+} from './seed';
+
+const venueName = 'The Bell';
+const phone = { width: 390, height: 844 };
+const departments = [
+  'Front of House and Table Service',
+  'Kitchen and Cellar Preparation',
+  'Cocktail and Wine Bar Upstairs',
+  'Supercalifragilisticexpialidocious',
+  'Events',
+] as const;
+const longRole = 'Senior Extraordinarilyoverqualified Head Sommelier';
+const longName = 'Alexandrina Featherstonehaugh-Cholmondeley';
+const addedName = 'Bartholomew Wolfeschlegelsteinhausen';
+const screens = [
+  { width: 320, textSize: '100%' },
+  { width: 360, textSize: '100%' },
+  { width: 390, textSize: '100%' },
+  { width: 320, textSize: '130%' },
+  { width: 390, textSize: '130%' },
+] as const;
+
+async function expectNothingOffTheSide(page: Page, scope: Locator) {
+  await expect
+    .poll(() =>
+      scope.evaluate((root) =>
+        [root, ...root.querySelectorAll('*')]
+          .filter((element) => !element.closest('select, .sr-only, input[aria-hidden]'))
+          .filter((element) => {
+            const box = element.getBoundingClientRect();
+            return box.width > 1 && (box.left < -0.5 || box.right > window.innerWidth + 0.5);
+          })
+          .map((element) => `${element.tagName} ${element.textContent.slice(0, 40)}`),
+      ),
+    )
+    .toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+}
+
+test.describe.serial('The phone Staff page with five Departments and long names', () => {
+  let context: BrowserContext;
+  let page: Page;
+  let owner: Owner;
+  let venueId: string;
+  let dayOff: string;
+
+  function list() {
+    return page.getByRole('list', { name: 'Staff' });
+  }
+
+  function filter() {
+    return page.getByRole('combobox', { name: 'Department' });
+  }
+
+  function screenNamed(name: string | RegExp) {
+    return page.getByRole('dialog', { name });
+  }
+
+  function roles() {
+    return screenNamed('Roles');
+  }
+
+  function line(person: string, heading: string) {
+    return screenNamed(person).getByRole('button', { name: new RegExp(`^${heading}`) });
+  }
+
+  async function setScreen({ width, textSize }: (typeof screens)[number]) {
+    await page.setViewportSize({ width, height: phone.height });
+    await page.evaluate((size) => (document.documentElement.style.fontSize = size), textSize);
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
+    const [first, second, ...others] = departments;
+    await addDepartment(owner, venueId, { name: second, currentDepartmentName: first });
+    for (const name of others) {
+      await addDepartment(owner, venueId, { name });
+    }
+    const waiter = await addRoleToDepartment(owner, { venueId, departmentName: departments[0], name: 'Waiter' });
+    const chef = await addRoleToDepartment(owner, { venueId, departmentName: departments[1], name: 'Chef' });
+    const sommelier = await addRoleToDepartment(owner, { venueId, departmentName: departments[2], name: longRole });
+    const porter = await addRoleToDepartment(owner, { venueId, departmentName: departments[3], name: 'Porter' });
+    const staffMember = await addStaffMember(owner, venueId, {
+      name: longName,
+      roleId: waiter.id,
+      email: 'alexandrina.featherstonehaugh.cholmondeley@example.com',
+      phone: '07700 900123',
+    });
+    const all = [waiter.id, chef.id, sommelier.id, porter.id];
+    await setStaffMemberRoles(owner, {
+      venueId,
+      staffMemberId: staffMember.id,
+      roles: { roleIds: all, usualRoleId: waiter.id },
+    });
+    context = await browser.newContext({ viewport: phone, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    page = await openPageIn(context);
+    await logIn(page, owner, venueName);
+    dayOff = addDays(await thisWeekShownTo(page, venueId), 9);
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await expect(page).toHaveURL(/\/staff$/);
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+    await owner.api.dispose();
+  });
+
+  for (const screen of screens) {
+    test(`fits the filter and long names at ${screen.width} px and ${screen.textSize} text`, async ({
+      browserName,
+    }, testInfo) => {
+      const size = `${screen.width}-${screen.textSize.replace('%', '')}`;
+      await setScreen(screen);
+      await expect(filter().getByRole('option')).toHaveCount(departments.length + 1);
+      await filter().focus();
+      await filter().selectOption({ label: departments[3] });
+      await expect(filter()).toBeFocused();
+      await expect(list().getByRole('button', { name: new RegExp(longName) })).toBeVisible();
+      await expectNothingOffTheSide(page, page.getByRole('main'));
+      await screenshotStep(page, { browserName, testInfo, name: `list-${size}` });
+      await filter().selectOption({ label: departments[4] });
+      await expect(page.getByText(`No Staff Members work in ${departments[4]} yet.`)).toBeVisible();
+      await filter().selectOption({ label: 'All Departments' });
+      await list()
+        .getByRole('button', { name: new RegExp(longName) })
+        .click();
+      const person = screenNamed(longName);
+      await expect(person).toBeVisible();
+      await expectNothingOffTheSide(page, person);
+      await screenshotCloseUp(person, { name: `person-${size}`, browserName, testInfo });
+      await line(longName, 'Roles').click();
+      for (const department of departments) {
+        await expect(roles().getByRole('group', { name: department, exact: true })).toBeVisible();
+      }
+      await expect(
+        roles().getByRole('group', { name: departments[2], exact: true }).getByRole('checkbox', { name: longRole }),
+      ).toBeChecked();
+      await expect(roles().getByRole('group', { name: departments[4], exact: true })).toContainText('No Roles yet.');
+      await expect(roles().getByRole('checkbox', { name: 'Waiter' })).toBeFocused();
+      await expectNothingOffTheSide(page, roles());
+      await screenshotCloseUp(roles(), { name: `roles-${size}`, browserName, testInfo });
+      await page.goBack();
+      await expect(line(longName, 'Roles')).toBeFocused();
+      for (const heading of ['Details', 'Hours', 'Note', 'Unavailable']) {
+        await line(longName, heading).click();
+        await expectNothingOffTheSide(page, screenNamed(heading));
+        await page.goBack();
+        await expect(line(longName, heading)).toBeFocused();
+      }
+      const staffLinkButton = person.getByRole('button', { name: `Staff Link for ${longName}` });
+      await staffLinkButton.click();
+      const staffLink = screenNamed(`${longName}'s Staff Link`);
+      await expect(staffLink.getByRole('button', { name: 'Copy link' })).toBeVisible();
+      await expectNothingOffTheSide(page, staffLink);
+      await screenshotCloseUp(staffLink, { name: `staff-link-${size}`, browserName, testInfo });
+      await page.goBack();
+      await expect(staffLinkButton).toBeFocused();
+      await page.goBack();
+      await expect(list().getByRole('button', { name: new RegExp(longName) })).toBeFocused();
+      await page.getByRole('button', { name: 'Add a staff member' }).click();
+      const add = screenNamed('Add a staff member');
+      await add.getByRole('combobox', { name: 'Role', exact: true }).click();
+      await page.getByRole('option', { name: longRole }).click();
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+      await expectNothingOffTheSide(page, add);
+      await screenshotCloseUp(add, { name: `add-${size}`, browserName, testInfo });
+      await page.goBack();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await setScreen({ width: 390, textSize: '100%' });
+    });
+  }
+
+  test('adds someone, changes their Roles, adds a day off and archives them', async ({ browserName }, testInfo) => {
+    await page.getByRole('button', { name: 'Add a staff member' }).click();
+    const add = screenNamed('Add a staff member');
+    await add.getByLabel('Name').fill(addedName);
+    await add.getByRole('combobox', { name: 'Role', exact: true }).click();
+    await page.getByRole('option', { name: 'Chef', exact: true }).click();
+    await add.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(add).toBeHidden();
+    await list()
+      .getByRole('button', { name: new RegExp(addedName) })
+      .click();
+    await line(addedName, 'Roles').click();
+    await roles().getByRole('checkbox', { name: 'Porter' }).check();
+    await roles().getByRole('button', { name: 'Save Roles' }).click();
+    await expect(roles()).toBeHidden();
+    await expect(line(addedName, 'Roles')).toContainText('Porter');
+    await expect(line(addedName, 'Roles')).toBeFocused();
+    await line(addedName, 'Unavailable').click();
+    await screenNamed('Unavailable')
+      .getByRole('button', { name: /^On dates/ })
+      .click();
+    await screenNamed('On dates').getByRole('button', { name: 'Add dates' }).click();
+    await pickDate(screenNamed('Add dates').getByLabel('First date'), dayOff);
+    await screenNamed('Add dates').getByRole('button', { name: 'Save' }).click();
+    await expect(screenNamed('Add dates')).toBeHidden();
+    await expect(screenNamed('On dates').getByRole('button', { name: 'Add dates' })).toBeFocused();
+    await page.goBack();
+    await expect(screenNamed('On dates')).toBeHidden();
+    await page.goBack();
+    await expect(screenNamed('Unavailable')).toBeHidden();
+    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+    await screenNamed(addedName)
+      .getByRole('button', { name: `Archive ${addedName}` })
+      .click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Archive' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(list().getByRole('button', { name: new RegExp(addedName) })).toHaveCount(0);
+    await expect(list()).toBeFocused();
+  });
+
+  test('keeps a ticked Role on the form when its Department was added somewhere else', async ({
+    browserName,
+  }, testInfo) => {
+    const departmentsBefore = (await (await owner.api.get(`/api/venues/${venueId}/departments`)).json()) as unknown;
+    await addDepartment(owner, venueId, { name: 'Rooftop' });
+    const runner = await addRoleToDepartment(owner, { venueId, departmentName: 'Rooftop', name: 'Runner' });
+    const { id, roles: held, usualRole } = await staffMemberNamed(owner, { venueId, name: longName });
+    await setStaffMemberRoles(owner, {
+      venueId,
+      staffMemberId: id,
+      roles: { roleIds: [...held.map((role) => role.id), runner.id], usualRoleId: usualRole.id },
+    });
+    await page.route('**/departments', (route) => route.fulfill({ json: departmentsBefore }));
+    await page.reload();
+    await list()
+      .getByRole('button', { name: new RegExp(longName) })
+      .click();
+    await line(longName, 'Roles').click();
+    const other = roles().getByRole('group', { name: 'Other Roles' });
+    await expect(other.getByRole('checkbox', { name: 'Runner' })).toBeChecked();
+    await screenshotCloseUp(roles(), { name: 'roles-other', browserName, testInfo });
+    await other.getByRole('checkbox', { name: 'Runner' }).uncheck();
+    await roles().getByRole('button', { name: 'Save Roles' }).click();
+    await expect(roles()).toBeHidden();
+    const saved = await staffMemberNamed(owner, { venueId, name: longName });
+    expect(saved.roles.map((role) => role.name)).not.toContain('Runner');
+    await page.unroute('**/departments');
+  });
+});

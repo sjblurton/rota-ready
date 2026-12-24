@@ -5,24 +5,25 @@ import type { Refused } from '#src/lib/service-result.js';
 import type { NotifiedShiftTimes, ShiftWithRole } from './shift-data.js';
 import { notificationOf } from '#src/modules/shift-notifications/shift-notification.js';
 import type { SavedShiftResult } from './shift-check.js';
+import { isAskedForCover, isNeedingCover } from './cover-request.js';
 
-export function shiftFields(
-  {
-    id,
-    version,
-    staffMemberId,
-    startsAt,
-    endsAt,
-    untilClose,
-    roleId,
-    role,
-    departmentId,
-    notes,
-    response,
-    declineReason,
-  }: ShiftWithRole,
-  now: Date,
-) {
+type AnswerColumns = Pick<ShiftWithRole, 'response' | 'declineReason' | 'respondedAt' | 'coverAskedAt' | 'coverReason'>;
+
+export function answerFields(shift: AnswerColumns, hasStarted: boolean) {
+  const { response, declineReason, coverReason } = shift;
+  if (!isNeedingCover(shift)) {
+    return { response, declineReason: null };
+  }
+  if (hasStarted) {
+    return { response: shiftResponse.confirmed, declineReason: null };
+  }
+  const reason = isAskedForCover(shift) ? coverReason : declineReason;
+  return { response: shiftResponse.declined, declineReason: reason, coverRequest: { reason } };
+}
+
+export function shiftFields(shift: ShiftWithRole, now: Date) {
+  const { id, version, staffMemberId, startsAt, endsAt, untilClose, roleId, role, departmentId, notes } = shift;
+  const hasStarted = startsAt <= now;
   return {
     id,
     version,
@@ -34,9 +35,8 @@ export function shiftFields(
     role: role.name,
     departmentId,
     notes,
-    response,
-    declineReason,
-    started: startsAt <= now,
+    ...answerFields(shift, hasStarted),
+    started: hasStarted,
   };
 }
 
@@ -56,7 +56,7 @@ export function toShift({
   const { changed } = notificationOf(shift, rotaStatus);
   return shiftSchema.parse({
     ...shiftFields(shift, now),
-    ...(changed && { response: shiftResponse.pending, declineReason: null }),
+    ...(changed && { response: shiftResponse.pending, declineReason: null, coverRequest: undefined }),
     changed,
     noCloseTime,
     ...(notFollowingClose && { notFollowingClose }),

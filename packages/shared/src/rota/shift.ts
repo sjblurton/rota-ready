@@ -6,6 +6,8 @@ export const shiftResponse = shiftResponseSchema.enum;
 
 export type ShiftResponse = z.infer<typeof shiftResponseSchema>;
 
+export const coverRequestSchema = z.object({ reason: z.string().nullable() });
+
 export const shiftSchema = z.object({
   id: z.uuid(),
   version: z.int().positive(),
@@ -19,6 +21,7 @@ export const shiftSchema = z.object({
   notes: z.string().nullable(),
   response: shiftResponseSchema,
   declineReason: z.string().nullable(),
+  coverRequest: coverRequestSchema.optional(),
   started: z.boolean(),
   changed: z.boolean(),
   noCloseTime: z.boolean(),

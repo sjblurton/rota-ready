@@ -52,15 +52,3 @@ function byFreeThenFurthestBelowTarget(a: DayPerson, b: DayPerson) {
 export function notWorkingOnDay(people: DayPerson[]): DayPerson[] {
   return people.filter(({ shifts }) => shifts.length === 0).toSorted(byFreeThenFurthestBelowTarget);
 }
-
-export type MaximumMark = { kind: 'at' } | { kind: 'over'; overMinutes: number };
-
-export function maximumMarkOf(hours: StaffMemberWeekHours | undefined): MaximumMark | null {
-  if (!hours || hours.maximumMinutes === null || hours.workedMinutes < hours.maximumMinutes) {
-    return null;
-  }
-  if (hours.workedMinutes === hours.maximumMinutes) {
-    return { kind: 'at' };
-  }
-  return { kind: 'over', overMinutes: hours.workedMinutes - hours.maximumMinutes };
-}

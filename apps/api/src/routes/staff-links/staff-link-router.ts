@@ -20,6 +20,10 @@ import { respondToShiftContract } from '#src/routes/staff-links/respond-to-shift
 import { respondToShiftController } from '#src/routes/staff-links/respond-to-shift/respond-to-shift-controller.js';
 import { createRespondToShiftService } from '#src/routes/staff-links/respond-to-shift/respond-to-shift-service.js';
 
+import { setCoverRequestContract } from '#src/routes/staff-links/set-cover-request/set-cover-request-contract.js';
+import { setCoverRequestController } from '#src/routes/staff-links/set-cover-request/set-cover-request-controller.js';
+import { createSetCoverRequestService } from '#src/routes/staff-links/set-cover-request/set-cover-request-service.js';
+
 type StaffLinkEndpointsArguments = {
   db: Db;
   clock: Clock;
@@ -42,6 +46,7 @@ export function staffLinkEndpoints({
         getStaffLinkPageController(createGetStaffLinkPageService({ db, clock }), clock),
       ),
       endpoint(respondToShiftContract, respondToShiftController(createRespondToShiftService({ db, clock }), clock)),
+      endpoint(setCoverRequestContract, setCoverRequestController(createSetCoverRequestService({ db, clock }), clock)),
       endpoint(
         confirmShownShiftsContract,
         confirmShownShiftsController(createConfirmShownShiftsService({ db, clock })),

@@ -14,6 +14,10 @@ When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the 
 
 Edit the "Label in our tracker" column to match whatever vocabulary you actually use.
 
+## `design-check`
+
+Not a triage state: it goes beside one. The ticket's PR gets a design check (`docs/mockups/README.md`, **Design check**).
+
 ## Backlog: the `future:` labels
 
 A low-priority ticket goes to the backlog. It gets one `future:` label for its theme in place of a triage label, and no `ready-for-agent`, so no agent picks it up.

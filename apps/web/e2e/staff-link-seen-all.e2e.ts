@@ -17,7 +17,7 @@ import {
   createVenue,
   logIn,
   publishWeek,
-  respondAsStaffMember,
+  markSeenAsStaffMember,
   signUpOwner,
   staffLinkOf,
   thisWeekShownTo,
@@ -210,15 +210,17 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
     await page.setViewportSize({ width: 1280, height: 800 });
   });
 
-  test('declines Monday, which leaves five Shifts to see', async () => {
-    await staffLinkPage.getByRole('button', { name: `Decline your Shift on ${formatLocalDate(plannedWeek)}` }).click();
-    await staffLinkPage.getByRole('dialog').getByLabel('Reason (optional)').fill('Dentist appointment');
-    await staffLinkPage.getByRole('dialog').getByRole('button', { name: 'Decline Shift' }).click();
-    await expect(staffLinkShift(plannedWeek)).toContainText('Declined');
+  test('asks for cover on Monday, which leaves five Shifts to see', async () => {
+    await staffLinkPage
+      .getByRole('button', { name: `Ask for cover for your Shift on ${formatLocalDate(plannedWeek)}` })
+      .click();
+    await staffLinkPage.getByRole('dialog').getByLabel('Reason (optional)').fill('Family wedding');
+    await staffLinkPage.getByRole('dialog').getByRole('button', { name: 'Ask for cover' }).click();
+    await expect(staffLinkShift(plannedWeek)).toContainText('Asked for cover');
     await expect(staffLinkPage.getByText('5 new or changed')).toBeVisible();
   });
 
-  test('disables Decline while Seen all runs, and enables it again if it fails', async () => {
+  test('disables Ask for cover while Seen all runs, and enables it again if it fails', async () => {
     const tuesdayDay = formatLocalDate(addDays(plannedWeek, 1));
     let finish!: () => void;
     const held = new Promise<void>((resolve) => (finish = resolve));
@@ -234,7 +236,9 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
     await expect(markingMessage()).toBeAttached();
     await expect(tappedButton).toHaveAttribute('aria-disabled', 'true');
     await expect(tappedButton).toHaveCSS('opacity', '0.5');
-    await expect(staffLinkPage.getByRole('button', { name: `Decline your Shift on ${tuesdayDay}` })).toBeDisabled();
+    await expect(
+      staffLinkPage.getByRole('button', { name: `Ask for cover for your Shift on ${tuesdayDay}` }),
+    ).toBeDisabled();
     const { violations } = await new AxeBuilder({ page: staffLinkPage }).withRules(['color-contrast']).analyze();
     expect(violations.map(({ id }) => id)).toEqual([]);
 
@@ -242,7 +246,9 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
 
     await expect(markingMessage()).toBeHidden();
     await expect(seenAll()).toHaveCSS('opacity', '1');
-    await expect(staffLinkPage.getByRole('button', { name: `Decline your Shift on ${tuesdayDay}` })).toBeEnabled();
+    await expect(
+      staffLinkPage.getByRole('button', { name: `Ask for cover for your Shift on ${tuesdayDay}` }),
+    ).toBeEnabled();
     await expect(failureToast()).toBeHidden();
     await staffLinkPage.unroute(seenShiftsRequest);
   });
@@ -275,7 +281,7 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
     await expect(staffLinkShift(addDays(plannedWeek, 3))).toContainText('Seen');
     await expect(staffLinkShift(nextWeek)).toContainText('Seen');
     await expect(staffLinkShift(addDays(nextWeek, 1))).toContainText('Seen');
-    await expect(staffLinkShift(plannedWeek)).toContainText('Declined');
+    await expect(staffLinkShift(plannedWeek)).toContainText('Asked for cover');
     await expect(staffLinkPage.getByText('1 new or changed')).toBeVisible();
     await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
   });
@@ -286,7 +292,7 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
     await expect(seenAll()).toHaveCount(0);
     await staffLinkPage.reload();
     await expect(staffLinkShift(addDays(plannedWeek, 1))).toContainText('Seen');
-    await expect(staffLinkShift(plannedWeek)).toContainText('Declined');
+    await expect(staffLinkShift(plannedWeek)).toContainText('Asked for cover');
     await expect(seenAll()).toHaveCount(0);
     await expect(staffLinkPage.locator('[data-slot=seen-all-footer]')).toHaveCount(0);
   });
@@ -298,22 +304,23 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
     await fastForwardOnceApiIsIdle(page, 30_000);
     await expect(ownersCell(addDays(plannedWeek, 2))).toContainText('Seen');
     await expect(ownersCell(addDays(plannedWeek, 2))).not.toContainText('Not seen');
-    await expect(ownersCell(plannedWeek)).toContainText('Declined');
+    await expect(ownersCell(plannedWeek)).toContainText('Needs cover');
     await page.setViewportSize({ width: 360, height: 800 });
     await expect(ownersPhoneShifts('Seen')).toHaveCount(3);
     await expect(ownersPhoneShifts('Not seen')).toHaveCount(0);
     await screenshotStep(page, { browserName, testInfo, name: 'rota-360-seen' });
   });
 
-  test('lets Sam take back a Decline with Mark Seen, which a Shift that was never Declined does not offer', async () => {
+  test('shows Monday as Seen when Sam takes it back, with nothing more to tap', async () => {
     const monday = formatLocalDate(plannedWeek);
-    await expect(staffLinkShift(addDays(plannedWeek, 2)).getByRole('button', { name: /^Mark your Shift/ })).toHaveCount(
+    await expect(staffLinkShift(addDays(plannedWeek, 2)).getByRole('button', { name: /^I can work it/ })).toHaveCount(
       0,
     );
-    await staffLinkPage.getByRole('button', { name: `Mark your Shift on ${monday} Seen` }).click();
+    await staffLinkPage.getByRole('button', { name: `I can work it: your Shift on ${monday}` }).click();
     await expect(staffLinkShift(plannedWeek)).toContainText('Seen');
-    await expect(staffLinkShift(plannedWeek)).not.toContainText('Declined');
-    await expect(staffLinkPage.getByRole('button', { name: /^Mark your Shift/ })).toHaveCount(0);
+    await expect(staffLinkShift(plannedWeek)).not.toContainText('Not seen');
+    await expect(seenAll()).toHaveCount(0);
+    await expect(staffLinkPage.getByRole('button', { name: /^I can work it/ })).toHaveCount(0);
   });
 
   type Colleague = { staffLink: string; shifts: Shift[] };
@@ -425,10 +432,9 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
     const { context, colleaguePage } = await openColleague(browser, colleagues.lee);
     await expect(seenAllOf(colleaguePage)).toBeVisible();
     for (const { id } of colleagues.lee.shifts) {
-      await respondAsStaffMember(owner, {
+      await markSeenAsStaffMember(owner, {
         staffLink: colleagues.lee.staffLink,
         shiftId: id,
-        response: { response: 'confirmed' },
       });
     }
 
@@ -465,10 +471,9 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
     const { context, colleaguePage } = await openColleague(browser, colleagues.ray);
     await expect(seenAllOf(colleaguePage)).toBeVisible();
     for (const { id } of colleagues.ray.shifts) {
-      await respondAsStaffMember(owner, {
+      await markSeenAsStaffMember(owner, {
         staffLink: colleagues.ray.staffLink,
         shiftId: id,
-        response: { response: 'confirmed' },
       });
     }
     await colleaguePage.route(/\/api\/staff-links\/[^/]+$/, (route) => route.abort());
@@ -496,16 +501,18 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
     await expect(statusOf(colleaguePage, 'Reload')).toHaveText(
       '2 Shifts marked Seen. Reload the page to see the latest Shifts.',
     );
-    await expect(colleaguePage.getByRole('button', { name: /^Decline your Shift/ }).first()).toBeEnabled();
+    await expect(colleaguePage.getByRole('button', { name: /^Ask for cover for your Shift/ }).first()).toBeEnabled();
     await expect(seenAllOf(colleaguePage)).toHaveCount(0);
     await context.close();
   });
 
-  test('keeps the list when a Decline finds the Shift changed and the phone then goes offline', async ({ browser }) => {
+  test('keeps the list when asking for cover finds the Shift changed and the phone then goes offline', async ({
+    browser,
+  }) => {
     const { context, colleaguePage } = await openColleague(browser, colleagues.dee);
-    const declineDay = formatLocalDate(laterWeek());
-    const decline = colleaguePage.getByRole('button', { name: `Decline your Shift on ${declineDay}` });
-    await expect(decline).toBeVisible();
+    const askDay = formatLocalDate(laterWeek());
+    const ask = colleaguePage.getByRole('button', { name: `Ask for cover for your Shift on ${askDay}` });
+    await expect(ask).toBeVisible();
     const first = required(colleagues.dee.shifts[0], 'Dee has no Shift');
     expect(
       (
@@ -521,7 +528,7 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
       ).ok(),
     ).toBe(true);
     await ownerSendsUpdates(laterWeek());
-    const answerRequest = /\/shifts\/[^/]+\/response$/;
+    const answerRequest = /\/shifts\/[^/]+\/cover-request$/;
     await colleaguePage.route(answerRequest, async (route) => {
       const response = await route.fetch();
       await context.setOffline(true);
@@ -530,8 +537,8 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
 
     await colleaguePage.clock.install();
     const answered = colleaguePage.waitForResponse((response) => answerRequest.test(response.url()));
-    await decline.click();
-    await colleaguePage.getByRole('dialog').getByRole('button', { name: 'Decline Shift' }).click();
+    await ask.click();
+    await colleaguePage.getByRole('dialog').getByRole('button', { name: 'Ask for cover' }).click();
     await answered;
     await expect(colleaguePage.getByText("That Shift changed, so your answer wasn't saved.")).toBeVisible();
     await fastForwardOnceApiIsIdle(colleaguePage, 1000);
@@ -556,7 +563,7 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
 
     await expect(colleaguePage.getByText(apiDownLine).first()).toBeVisible();
     await expect(statusOf(colleaguePage, 'Marking')).toBeHidden();
-    await expect(colleaguePage.getByRole('button', { name: /^Decline your Shift/ }).first()).toBeEnabled();
+    await expect(colleaguePage.getByRole('button', { name: /^Ask for cover for your Shift/ }).first()).toBeEnabled();
     await expect(colleaguePage.getByText('Seen', { exact: true })).toHaveCount(0);
 
     await context.setOffline(false);
@@ -578,7 +585,7 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
     await seenAllOf(colleaguePage).click();
 
     await expect(statusOf(colleaguePage, 'Marking')).toBeHidden();
-    await expect(colleaguePage.getByRole('button', { name: /^Decline your Shift/ }).first()).toBeEnabled();
+    await expect(colleaguePage.getByRole('button', { name: /^Ask for cover for your Shift/ }).first()).toBeEnabled();
     await expect(colleaguePage.getByText('Seen', { exact: true })).toHaveCount(0);
 
     await colleaguePage.unroute(seenShiftsRequest);

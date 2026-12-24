@@ -47,7 +47,7 @@ export function UpcomingShifts({ token }: { token: string }) {
               const times = shiftTimes.times(shift);
               const previousTimes = shift.previous && shiftTimes.previousTimes(shift.previous, shift.startsAt);
               return (
-                <Item key={shift.id} role="listitem" variant="outline" size="sm">
+                <Item key={shift.id} role="listitem" tabIndex={-1} variant="outline" size="sm">
                   <ItemHeader>
                     <ItemTitle showsAll>{day}</ItemTitle>
                     <span className="text-sm tabular-nums">{times}</span>
@@ -69,10 +69,15 @@ export function UpcomingShifts({ token }: { token: string }) {
                     </ItemContent>
                   )}
                   <ItemFooter>
-                    <ShiftResponseBadge response={shift.response} started={shift.started} />
+                    <ShiftResponseBadge shift={shift} isOwnShift />
                     <RespondToShift token={token} shift={shift} day={day} times={times} />
                   </ItemFooter>
-                  {shift.declineReason && <ItemDescription look="own-line">{shift.declineReason}</ItemDescription>}
+                  {shift.coverRequest?.reason && (
+                    <ItemDescription look="own-line">{shift.coverRequest.reason}</ItemDescription>
+                  )}
+                  {shift.coverRequest && (
+                    <ItemDescription look="own-line">{t('staffLink.page.stillYours')}</ItemDescription>
+                  )}
                 </Item>
               );
             })}
