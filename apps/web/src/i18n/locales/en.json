@@ -843,7 +843,7 @@
     "discard": {
       "button": "Discard changes",
       "title": "Discard unsent changes for the Week of {{date}}?",
-      "consequence": "The Rota goes back to what staff were last told, and nobody is notified. Notes stay, as do Roles unless a Shift changed hands. You can't undo this.",
+      "consequence": "The Rota goes back to what staff were last told, and nobody is notified. Your changes to notes and Roles stay, but a Shift that changed hands gets its old Role back. You can't undo this.",
       "confirm": "Discard changes",
       "shift": "{{name}}, {{day}}, {{times}}",
       "delete": "Delete: {{shift}}",
