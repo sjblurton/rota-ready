@@ -480,9 +480,11 @@
     },
     "phone": {
       "actionsBar": "Rota actions",
-      "noRows": "Nobody is on this Rota yet. Select More, then Add a row, then select the + in a day to give them a Shift.",
+      "noRows": "Nobody is on this Rota yet. Select More, then Add someone to the Rota, then select the + in a day to give them a Shift.",
       "more": "More",
       "addRowDescription": "Choose a Staff Member to put on this Rota.",
+      "addSomeone": "Add someone to the Rota",
+      "addToRota": "Add to the Rota",
       "hoursOf": "{{worked}} of {{limit}}",
       "hoursOfMaximum": "{{worked}}, max {{limit}}",
       "hoursOfTargetAndMaximum": "{{worked}} of {{target}}, max {{maximum}}",

@@ -249,8 +249,9 @@ test.describe.serial('The How does this work? links', () => {
       await screenshotCloseUp(page.getByRole('main'), { name: 'phone-staff', browserName, testInfo });
       await expectNoSidewaysScroll();
       await page.goto(`/venues/${venueId}/rota/${addDays(draftWeek, 7)}`);
-      await expect(helpLink(page, 'Copy last week')).toBeVisible();
-      await expectBelowTabs(helpLink(page, 'Copy last week'));
+      await expect(helpLink(page, 'Build a week')).toBeVisible();
+      await expectBelowTabs(helpLink(page, 'Build a week'));
+      await expect(helpLink(page, 'Copy last week')).toHaveCount(0);
       await page.getByRole('button', { name: 'Draft with AI' }).click();
       const draftDialog = page.getByRole('dialog', { name: 'Draft with AI' });
       await expectInsideScreen(draftDialog);

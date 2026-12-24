@@ -1,4 +1,3 @@
-import { planAllows } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AddStaffMemberForm } from '@/features/staff-members/components/add-staff-member-form/add-staff-member-form';
@@ -6,6 +5,7 @@ import { StaffMemberLimitCard } from './staff-member-limit-card/staff-member-lim
 import { StaffTable } from './staff-table/staff-table';
 import { PageHelpLink } from '@/features/help/components/page-help-link/page-help-link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
+import { isAtStaffMemberLimit } from '@/features/staff-members/utils/is-at-staff-member-limit/is-at-staff-member-limit';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 
@@ -27,7 +27,7 @@ export function StaffPage({ venueId }: { venueId: string }) {
           <StaffTable venueId={venueId} />
         </CardContent>
       </Card>
-      {staffMembers.length >= planAllows[venue.plan].staffMemberLimit ? (
+      {isAtStaffMemberLimit(staffMembers, venue.plan) ? (
         <StaffMemberLimitCard venueId={venueId} />
       ) : (
         <Card>

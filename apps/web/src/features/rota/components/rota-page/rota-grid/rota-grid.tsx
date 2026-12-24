@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { DaySheet } from './day-sheet/day-sheet';
@@ -7,14 +8,15 @@ import { PhoneRotaGrid } from './phone-rota-grid/phone-rota-grid';
 interface RotaGridProps {
   rotaRef: RotaRef;
   today: string;
+  phoneNotice?: ReactNode;
 }
 
-export function RotaGrid({ rotaRef, today }: RotaGridProps) {
+export function RotaGrid({ rotaRef, today, phoneNotice }: RotaGridProps) {
   const isPhone = usePhoneLayout();
   return (
     <DaySheet rotaRef={rotaRef} today={today}>
       {isPhone ? (
-        <PhoneRotaGrid rotaRef={rotaRef} today={today} />
+        <PhoneRotaGrid rotaRef={rotaRef} today={today} notice={phoneNotice} />
       ) : (
         <ComputerRotaGrid rotaRef={rotaRef} today={today} />
       )}

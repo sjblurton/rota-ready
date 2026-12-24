@@ -79,7 +79,7 @@ for (const width of phoneWidths) {
     test('the new Staff Member dialog on the Rota keeps its button pinned at the bottom', async () => {
       await phone.page.goto(phone.rotaUrl);
       await phone.page.getByRole('button', { name: 'More' }).click();
-      await phone.page.getByRole('menuitem', { name: 'Add a row' }).click();
+      await phone.page.getByRole('button', { name: 'Add someone to the Rota' }).click();
       await phone.page.getByRole('button', { name: 'Add a new Staff Member' }).click();
       await expect(dialog()).toBeVisible();
       await expectFillsTheScreen();
