@@ -231,6 +231,22 @@ test.describe.serial('when the Owner of the busy Venue is signed in', () => {
     await expect(page).toHaveScreenshot('staff.png', { fullPage: true });
   });
 
+  test('the header, tabs and Settings on a phone', async () => {
+    await page.setViewportSize(PHONE.viewport);
+    await page.goto(`/venues/${venueId}`);
+    await expect(page.getByRole('list', { name: 'Settings' })).toBeVisible();
+    await readyForScreenshot(page);
+    await expect(page).toHaveScreenshot('phone-settings.png');
+    await page.getByRole('banner').getByRole('button', { name: 'Menu' }).click();
+    await expect(page.getByRole('menu')).toBeVisible();
+    await readyForScreenshot(page);
+    await expect(page).toHaveScreenshot('phone-header-menu.png');
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await expect(page.getByRole('table', { name: 'Staff' })).toBeVisible();
+  });
+
   test("a Staff Member's sections, with Hours open", async () => {
     await page.getByRole('button', { name: "edit Aisha Khan's hours" }).click();
     await expect(page.getByRole('region', { name: 'Aisha Khan' })).toBeVisible();

@@ -1,10 +1,11 @@
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { PageHelpLink } from '@/features/help/components/page-help-link/page-help-link';
 import { DepartmentsPhoneList } from '@/features/departments/components/departments-phone-list/departments-phone-list';
 import { ManagersPhoneList } from '@/features/managers/components/managers-phone-list/managers-phone-list';
 import { UsualWeekCard } from '@/features/opening-hours/components/usual-week-card/usual-week-card';
 import { SpecialDaysCard } from '@/features/special-days/components/special-days-card/special-days-card';
 import { RolesPhoneList } from '@/features/staff-members/components/roles-phone-list/roles-phone-list';
+import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 import { ItemGroup } from '@/shadcn/components/ui/item';
 import { RenameVenueForm } from '../rename-venue-form/rename-venue-form';
 import { SettingsCardBody } from './settings-card-body/settings-card-body';
@@ -14,10 +15,10 @@ import { useSettingsSummaries } from './use-settings-summaries/use-settings-summ
 export function SettingsMenu({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
   const summaries = useSettingsSummaries(venueId);
+  const { data: venue } = useSuspenseQuery(venueQuery(venueId));
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHelpLink task="set-up-your-venue" />
       <ItemGroup aria-label={t('venue.nav.settings')} className="gap-0 divide-y border-y">
         <SettingsMenuLine heading={t('venue.name')} summary={summaries.venueName}>
           {(close) => <RenameVenueForm venueId={venueId} layout="dialog" onDone={close} />}
@@ -46,6 +47,7 @@ export function SettingsMenu({ venueId }: { venueId: string }) {
           )}
         </SettingsMenuLine>
       </ItemGroup>
+      <p className="text-sm text-muted-foreground">{t('venue.timeZoneValue', { timeZone: venue.timeZone })}</p>
     </div>
   );
 }
