@@ -8,23 +8,27 @@ import { useAddStaffMember } from '@/features/staff-members/queries/staff-member
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogClose } from '@/shadcn/components/ui/dialog';
+import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 import { FieldGroup } from '@/shadcn/components/ui/field';
 
 const emptyStaffMember = { name: '', roleId: '', email: '', phone: '' };
+
+type AddStaffMemberFormLayout = 'inline' | 'dialog' | 'phoneDialog';
 
 interface AddStaffMemberFormProps {
   venueId: string;
   departmentId?: string;
   onAdded?: (added: StaffMember) => void;
-  inDialog?: boolean;
+  layout?: AddStaffMemberFormLayout;
 }
 
-export function AddStaffMemberForm({ venueId, departmentId, onAdded, inDialog = false }: AddStaffMemberFormProps) {
+export function AddStaffMemberForm({ venueId, departmentId, onAdded, layout = 'inline' }: AddStaffMemberFormProps) {
   const { t } = useTranslation();
   const form = useForm({
     resolver: zodResolver(staffMemberDetailsSchema),
     defaultValues: emptyStaffMember,
   });
+  const unsavedChangesRef = useUnsavedChangesRef(form.formState.isDirty);
   const add = useAddStaffMember(venueId, {
     form,
     onSuccess: (added) => {
@@ -46,27 +50,35 @@ export function AddStaffMemberForm({ venueId, departmentId, onAdded, inDialog = 
 
   return (
     <FormProvider {...form}>
-      <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
-        {inDialog ? (
-          <>
-            <DialogBody>{fields}</DialogBody>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button type="button" variant="outline">
-                  {t('staff.add.cancel')}
-                </Button>
-              </DialogClose>
-              <Button type="submit" disabled={add.isPending}>
-                {t('staff.add.submit')}
-              </Button>
-            </DialogFooter>
-          </>
-        ) : (
+      <form
+        ref={unsavedChangesRef}
+        data-holds-layout={layout === 'inline' && form.formState.isDirty ? true : undefined}
+        noValidate
+        className="flex flex-col gap-6"
+        onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
+      >
+        {layout === 'inline' ? (
           <>
             {fields}
             <Button type="submit" className="self-start" disabled={add.isPending}>
               {t('staff.add.submit')}
             </Button>
+          </>
+        ) : (
+          <>
+            <DialogBody>{fields}</DialogBody>
+            <DialogFooter>
+              {layout === 'dialog' && (
+                <DialogClose asChild>
+                  <Button type="button" variant="outline">
+                    {t('staff.add.cancel')}
+                  </Button>
+                </DialogClose>
+              )}
+              <Button type="submit" disabled={add.isPending}>
+                {layout === 'phoneDialog' ? t('staff.add.submitOnPhone') : t('staff.add.submit')}
+              </Button>
+            </DialogFooter>
           </>
         )}
       </form>

@@ -4,13 +4,15 @@ const COMPUTER_LAYOUT_MIN_WIDTH_PX = 1024;
 const SETTLE_MS = 250;
 const computerLayoutQuery = `(min-width: ${COMPUTER_LAYOUT_MIN_WIDTH_PX}px)`;
 
+const holdsLayoutSelector = '[role="dialog"], [role="alertdialog"], [data-holds-layout]';
+
 const listeners = new Set<() => void>();
 let phone: boolean | undefined;
 let settling: ReturnType<typeof setTimeout> | undefined;
 
-function commitWhenNoDialogIsOpen(isNextPhone: boolean) {
-  if (document.querySelector('[role="dialog"], [role="alertdialog"]')) {
-    settling = setTimeout(() => commitWhenNoDialogIsOpen(isNextPhone), SETTLE_MS);
+function commitWhenNothingHoldsLayout(isNextPhone: boolean) {
+  if (document.querySelector(holdsLayoutSelector)) {
+    settling = setTimeout(() => commitWhenNothingHoldsLayout(isNextPhone), SETTLE_MS);
     return;
   }
   phone = isNextPhone;
@@ -22,7 +24,7 @@ function settleOn(isNextPhone: boolean) {
   if (isNextPhone === phone) {
     return;
   }
-  settling = setTimeout(() => commitWhenNoDialogIsOpen(isNextPhone), SETTLE_MS);
+  settling = setTimeout(() => commitWhenNothingHoldsLayout(isNextPhone), SETTLE_MS);
 }
 
 function startWatching() {
