@@ -1,6 +1,6 @@
 import { expectTime, pickTime } from '../journey-page';
 import { expect, test } from '@playwright/test';
-import { onAPhone, phoneWidths } from './setup';
+import { keyboardOpenHeight, onAPhone, phoneWidths } from './setup';
 
 for (const width of phoneWidths) {
   test.describe.serial(`The Back button with dialogs on a ${width} px wide phone`, () => {
@@ -51,6 +51,7 @@ for (const width of phoneWidths) {
       let scrolledTo: number;
 
       test.beforeEach(async () => {
+        await phone.setScreen({ width, height: keyboardOpenHeight });
         await reachTheRotaByLinks();
         await expect(addShiftButton()).toBeVisible();
         await phone.page.evaluate(() => window.scrollTo(0, 300));

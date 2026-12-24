@@ -1,5 +1,6 @@
 {
   "app": {
+    "menu": "Menu",
     "name": "Rota Ready",
     "homeLink": "Rota Ready home"
   },

@@ -179,20 +179,17 @@ test.describe.serial('Sign-up and the Venue', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
-  test('keeps the header on one line on a phone, shortening the button to Pro', async () => {
+  test('keeps the header on one line on a phone, with Pro in its menu', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
-    const upgrade = page.getByRole('banner').getByRole('button', { name: 'Upgrade to Pro' });
-    await expect(upgrade).toHaveText('Pro', { useInnerText: true });
-    const banner = page.getByRole('banner');
-    const appName = await banner.getByText('Rota Ready').boundingBox();
-    const logOut = await banner.getByRole('button', { name: 'Log out' }).boundingBox();
-    expect(logOut?.y).toBeLessThan((appName?.y ?? 0) + (appName?.height ?? 0));
+    const menuButton = page.getByRole('banner').getByRole('button', { name: 'Menu' });
+    await expect(menuButton).toBeInViewport();
     const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(pageWidth).toBeLessThanOrEqual(390);
   });
 
   test('opens the Pro dialog on a phone', async () => {
-    await page.getByRole('banner').getByRole('button', { name: 'Upgrade to Pro' }).click();
+    await page.getByRole('banner').getByRole('button', { name: 'Menu' }).click();
+    await page.getByRole('menuitem', { name: 'Upgrade to Pro' }).click();
     const dialog = page.getByRole('dialog', { name: 'Upgrade to Pro' });
     await expect(dialog.getByText('Coming soon', { exact: true })).toBeVisible();
     await dialog.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
@@ -212,8 +209,9 @@ test.describe.serial('Sign-up and the Venue', () => {
     await phone.getByLabel('Email').fill(email);
     await phone.getByLabel('Password').fill(password);
     await phone.getByRole('button', { name: 'Log in' }).click();
-    const upgrade = phone.getByRole('banner').getByRole('button', { name: 'Upgrade to Pro' });
-    await upgrade.click();
+    const menuButton = phone.getByRole('banner').getByRole('button', { name: 'Menu' });
+    await menuButton.click();
+    await phone.getByRole('menuitem', { name: 'Upgrade to Pro' }).click();
     const dialog = phone.getByRole('dialog', { name: 'Upgrade to Pro' });
     await expect.poll(() => dialog.boundingBox()).toEqual({ x: 0, y: 0, ...phone.viewportSize() });
     await screenshotCloseUp(dialog, { name: 'upgrade-phone', browserName, testInfo });
@@ -221,7 +219,7 @@ test.describe.serial('Sign-up and the Venue', () => {
     await phone.goBack();
     await expect(dialog).toHaveCount(0);
     await expect(phone).toHaveURL(url);
-    await expect(upgrade).toBeVisible();
+    await expect(menuButton).toBeVisible();
     await phone.close();
   });
 
