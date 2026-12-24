@@ -1,5 +1,5 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { expectTime, openPageIn, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
@@ -15,6 +15,45 @@ import {
 const venueName = 'The Mill';
 const staffName = 'Sam Early';
 const phone390 = { width: 390, height: 844 };
+const phone360 = { width: 360, height: 740 };
+const computer = { width: 1280, height: 800 };
+
+async function gapsBesideColon(box: Locator) {
+  const png = await box.screenshot({ scale: 'css', animations: 'disabled' });
+  return box.evaluate(async (element, source) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${source}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d') as CanvasRenderingContext2D;
+    context.drawImage(image, 0, 0);
+    const clearOfBorder = 6;
+    const { data, width, height } = context.getImageData(
+      clearOfBorder,
+      clearOfBorder,
+      image.width - 2 * clearOfBorder,
+      image.height - 2 * clearOfBorder,
+    );
+    const inked = Array.from({ length: width }, (_, x) => x).filter((x) =>
+      Array.from({ length: height }, (_, y) => (y * width + x) * 4).some((pixel) => (data[pixel] ?? 255) < 200),
+    );
+    const colon = (element.querySelector(':scope > [aria-hidden]') as Element).getBoundingClientRect();
+    const left = colon.left - element.getBoundingClientRect().left - clearOfBorder;
+    const right = left + colon.width;
+    const colonInk = inked.filter((x) => x >= Math.floor(left) && x < Math.ceil(right));
+    return {
+      before: Math.min(...colonInk) - Math.max(...inked.filter((x) => x < Math.floor(left))),
+      after: Math.min(...inked.filter((x) => x >= Math.ceil(right))) - Math.max(...colonInk),
+    };
+  }, png.toString('base64'));
+}
+
+async function expectColonCentred(box: Locator) {
+  const { before, after } = await gapsBesideColon(box);
+  expect(Math.abs(before - after)).toBeLessThanOrEqual(5);
+}
 
 test.describe.serial('Picking a Shift’s times by hour and minutes on a phone', () => {
   let context: BrowserContext;
@@ -137,10 +176,13 @@ test.describe.serial('Picking a Shift’s times by hour and minutes on a phone',
     await expect(dialog.getByRole('combobox', { name: 'End minutes' })).toHaveAccessibleDescription(/next day/);
   });
 
-  test('looks like the prototype: no chevron, a 44 px box, 20 px semibold digits', async () => {
+  test('looks like the mock-up: no chevron, a 48 px box a tap fills, 20 px semibold digits', async () => {
     const dialog = await openAddShift();
     const box = dialog.getByRole('group', { name: 'Start' });
-    expect((await box.boundingBox())?.height).toBeCloseTo(44, 0);
+    expect((await box.boundingBox())?.height).toBeCloseTo(48, 0);
+    for (const name of ['Start hour', 'Start minutes']) {
+      expect((await dialog.getByLabel(name).boundingBox())?.height).toBeCloseTo(46, 0);
+    }
     await expect(box.locator('[data-slot=native-select-icon]').first()).toBeHidden();
     const hour = dialog.getByLabel('Start hour');
     await expect(hour).toHaveCSS('font-size', '20px');
@@ -149,6 +191,19 @@ test.describe.serial('Picking a Shift’s times by hour and minutes on a phone',
     await hour.focus();
     expect(await hour.evaluate((element) => getComputedStyle(element).boxShadow)).not.toMatch(/[1-9]\d*px/);
     await expect(box).toHaveCSS('box-shadow', /rgb/);
+  });
+
+  test('sits the numbers evenly either side of the colon, chosen or not, on a phone and a computer', async () => {
+    const dialog = await openAddShift();
+    const start = dialog.getByRole('group', { name: 'Start' });
+    for (const viewport of [phone390, phone360, computer]) {
+      await page.setViewportSize(viewport);
+      await dialog.getByLabel('Start hour').selectOption('');
+      await expectColonCentred(start);
+      await pickTime(dialog, 'Start', '09:00');
+      await expectColonCentred(start);
+    }
+    await page.setViewportSize(phone390);
   });
 
   test('picks a Shift on the hour with one choice of hour, and adds it', async () => {

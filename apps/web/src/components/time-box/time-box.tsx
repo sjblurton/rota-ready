@@ -30,7 +30,7 @@ export function TimeBox({ label, field, markOf, runsFrom, invalid, describedBy }
       <div
         role="group"
         aria-label={label}
-        className="flex h-11 w-fit max-w-full items-center rounded-lg border border-input px-1 tabular-nums focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-[select[aria-invalid=true]]:border-destructive"
+        className="flex h-11 max-lg:h-12 w-fit max-w-full items-center rounded-lg border border-input px-1 tabular-nums focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-[select[aria-invalid=true]]:border-destructive"
       >
         <TimeBoxSelect
           selectRef={field.ref}
