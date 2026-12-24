@@ -158,7 +158,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
         });
       });
 
-      it('stores a Cover Request and keeps the Confirm underneath', async () => {
+      it('stores a Cover Request and keeps it Seen underneath', async () => {
         expect(await storedResponse(app, thursday.id)).toMatchObject({
           response: 'confirmed',
           coverAskedAt: new Date(WEDNESDAY_NOON),
@@ -235,9 +235,9 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
       });
     });
 
-    it('stores a Cover Request with no reason', async () => {
+    it('stores a Cover Request with no reason, Seen underneath', async () => {
       expect(await storedResponse(app, thursday.id)).toMatchObject({
-        response: 'pending',
+        response: 'confirmed',
         coverAskedAt: new Date(WEDNESDAY_NOON),
         coverReason: null,
       });

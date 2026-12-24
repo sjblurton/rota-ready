@@ -13,11 +13,8 @@ type CreateRespondToShiftServiceArguments = { db: Db; clock: Clock };
 
 type ShownBeforeDeployArguments = { staffMemberId: string; shiftId: string };
 
-function answerOf(request: ShiftResponseRequest, now: Date) {
-  if (request.response === ShiftResponse.declined) {
-    return { coverAskedAt: now, coverReason: request.declineReason, declineReason: null };
-  }
-  return { response: request.response, declineReason: null, respondedAt: now, coverAskedAt: null, coverReason: null };
+function coverRequestOf(request: ShiftResponseRequest) {
+  return request.response === ShiftResponse.declined ? { reason: request.declineReason } : null;
 }
 
 export function createRespondToShiftService({ db, clock }: CreateRespondToShiftServiceArguments) {
@@ -42,7 +39,7 @@ export function createRespondToShiftService({ db, clock }: CreateRespondToShiftS
       shiftId,
       shown: shown ?? NEVER_SHOWN,
       instant: now,
-      data: answerOf(request, now),
+      coverRequest: coverRequestOf(request),
     });
   };
 }

@@ -103,7 +103,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/cover-request', () => {
       ]);
     });
 
-    it('leaves the Shift with Sam, still Seen underneath', async () => {
+    it('leaves the Shift with Sam, Seen underneath', async () => {
       expect(await storedShift(app, thursday.id)).toEqual({
         staffMemberId: sam.id,
         response: 'confirmed',
@@ -214,31 +214,29 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/cover-request', () => {
     });
   });
 
-  describe('when Sam asks for cover on a Not seen Shift and then taps Seen all', () => {
+  describe('when Sam asks for cover on a Not seen Shift', () => {
     beforeEach(async () => {
       await ask({ asking: true, shown: SHOWN });
-      await markSeen();
     });
 
-    it('leaves the Shift asked for and Not seen underneath', async () => {
+    it('marks it Seen underneath', async () => {
       expect(await storedShift(app, thursday.id)).toMatchObject({
-        response: 'pending',
+        response: 'confirmed',
         coverAskedAt: new Date(WEDNESDAY_NOON),
       });
     });
 
-    it('puts Not seen back when Sam takes it back', async () => {
+    it('shows Seen when Sam takes it back', async () => {
       response = await ask({ asking: false, shown: SHOWN });
-      expect(await response.json()).toMatchObject({ response: 'pending' });
+      expect(await response.json()).toMatchObject({ response: 'confirmed' });
     });
   });
 
   describe.each([
     {
-      scenario: 'Sam asks for cover and takes it back',
+      scenario: 'Sam asks for cover',
       answer: async (shown: object) => {
         await ask({ asking: true, shown });
-        await ask({ asking: false, shown });
       },
     },
     {
@@ -256,8 +254,8 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/cover-request', () => {
       await answer({ ...SHOWN, startsAt: THURSDAY_10_AM });
     });
 
-    it('still tells Sam what the times were', async () => {
-      expect(await staffLinkShift()).toMatchObject({ previous: SHOWN });
+    it('stops telling Sam what the times were', async () => {
+      expect(await staffLinkShift()).toMatchObject({ previous: null });
     });
   });
 

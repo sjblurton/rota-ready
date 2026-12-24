@@ -146,11 +146,11 @@ A Staff Member's private, stable URL showing their own upcoming Shifts in Publis
 _Avoid_: Magic link, invite, login link
 
 **Shift Response**:
-A Staff Member's answer to a Shift: Not seen or Seen. Seen only says they have looked at it, so asking for cover later breaks no promise. A Staff Member marks Shifts Seen with one **Seen all** button on their Staff Link, which marks only the Shifts the page shows, as it shows them. Opening the page never counts. Shifts answered Confirmed before Seen existed show as Seen.
+A Staff Member's answer to a Shift: Not seen or Seen. Seen only says they have looked at it, so asking for cover later breaks no promise. Asking for cover on a Shift marks it Seen too. A Staff Member marks Shifts Seen with one **Seen all** button on their Staff Link, which marks only the Shifts the page shows, as it shows them. Opening the page never counts. Shifts answered Confirmed before Seen existed show as Seen.
 _Avoid_: Status (too broad), RSVP, acceptance
 
 **Cover Request**:
-A Staff Member saying they need someone else to work one of their Shifts, from their Staff Link, with a reason if they want to give one. The Shift stays theirs, and their Shift Response stays as it was underneath, until someone else is approved to work it. Their Staff Link shows it as "Asked for cover" and the Rota as "Needs cover". They can take it back ("I can work it"), which shows the answer they had before. It closes when the Shift starts, and the Shift then shows as Seen. Shifts Declined before Cover Requests existed count as Cover Requests.
+A Staff Member saying they need someone else to work one of their Shifts, from their Staff Link, with a reason if they want to give one. The Shift stays theirs until someone else is approved to work it, and asking marks it Seen. Their Staff Link shows it as "Asked for cover" and the Rota as "Needs cover". They can take it back ("I can work it"), and the Shift then shows as Seen. It closes when the Shift starts, and the Shift then shows as Seen. Shifts Declined before Cover Requests existed count as Cover Requests. A Shift they asked for cover on does not count as a day they worked, even once the request has closed.
 _Avoid_: Decline, Decline Reason (what this replaced), swap (a swap is two covers agreed between the people)
 
 **No Reply**:

@@ -18,11 +18,7 @@ export function createSetCoverRequestService({ db, clock }: CreateSetCoverReques
       shiftId,
       shown: request.shown,
       instant: now,
-      data: {
-        coverAskedAt: request.asking ? now : null,
-        coverReason: request.asking ? request.reason : null,
-        declineReason: null,
-      },
+      coverRequest: request.asking ? { reason: request.reason } : null,
     });
   };
 }

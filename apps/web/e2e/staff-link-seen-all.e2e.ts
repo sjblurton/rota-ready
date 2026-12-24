@@ -311,14 +311,15 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
     await screenshotStep(page, { browserName, testInfo, name: 'rota-360-seen' });
   });
 
-  test('lets Sam take Monday back, which leaves it Not seen for Seen all', async () => {
+  test('shows Monday as Seen when Sam takes it back, with nothing more to tap', async () => {
     const monday = formatLocalDate(plannedWeek);
     await expect(staffLinkShift(addDays(plannedWeek, 2)).getByRole('button', { name: /^I can work it/ })).toHaveCount(
       0,
     );
     await staffLinkPage.getByRole('button', { name: `I can work it: your Shift on ${monday}` }).click();
-    await expect(staffLinkShift(plannedWeek)).toContainText('Not seen');
-    await expect(staffLinkPage.getByText('1 new or changed')).toBeVisible();
+    await expect(staffLinkShift(plannedWeek)).toContainText('Seen');
+    await expect(staffLinkShift(plannedWeek)).not.toContainText('Not seen');
+    await expect(seenAll()).toHaveCount(0);
     await expect(staffLinkPage.getByRole('button', { name: /^I can work it/ })).toHaveCount(0);
   });
 

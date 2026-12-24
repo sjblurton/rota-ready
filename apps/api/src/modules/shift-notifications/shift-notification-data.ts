@@ -194,7 +194,7 @@ export async function answerShiftShownToStartingAfter(
   const { count } = await db.shift.updateMany({
     where: {
       ...publishedShiftShownTo({ staffMemberId, shiftId }),
-      ...(onlyPending && { response: ShiftResponse.pending, coverAskedAt: null }),
+      ...(onlyPending && { response: ShiftResponse.pending }),
       notifiedStartsAt: { equals: new Date(startsAt), gt: instant },
       notifiedUntilClose: untilClose,
       ...(!untilClose && { notifiedEndsAt: new Date(endsAt) }),
@@ -202,13 +202,6 @@ export async function answerShiftShownToStartingAfter(
     data,
   });
   return count === 1;
-}
-
-export function markDeclinedShiftSeen(db: DbClient, shiftId: string) {
-  return db.shift.updateMany({
-    where: { id: shiftId, response: ShiftResponse.declined },
-    data: { response: ShiftResponse.confirmed },
-  });
 }
 
 export function findShiftsOfPublishedRotasOfDepartment(db: DbClient, departmentId: string) {

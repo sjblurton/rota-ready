@@ -7,7 +7,6 @@ import {
   clearPreviousTimesShownTo,
   findPublishedShiftShownTo,
   findPublishedShiftShownToWithDetails,
-  markDeclinedShiftSeen,
 } from '#src/modules/shift-notifications/shift-notification-data.js';
 import { shownToStaff, type ShownToStaff } from '#src/modules/shift-notifications/shift-notification.js';
 import type { StaffLinkShift } from './staff-link-data.js';
@@ -17,7 +16,7 @@ type AnswerShownShiftArguments = {
   shiftId: string;
   shown: ShiftTimesResponse;
   instant: Date;
-  data: Parameters<typeof answerShiftShownToStartingAfter>[2];
+  coverRequest: { reason: string | null } | null;
 };
 
 export type AnsweredShift =
@@ -25,17 +24,21 @@ export type AnsweredShift =
 
 export async function answerShownShift(
   db: Db,
-  { staffMemberId, shiftId, shown, instant, data }: AnswerShownShiftArguments,
+  { staffMemberId, shiftId, shown, instant, coverRequest }: AnswerShownShiftArguments,
 ): Promise<AnsweredShift> {
+  const answer = {
+    response: ShiftResponse.confirmed,
+    declineReason: null,
+    respondedAt: instant,
+    coverAskedAt: coverRequest && instant,
+    coverReason: coverRequest && coverRequest.reason,
+  };
   const answered = await db.$transaction(async (tx) => {
-    const updated = await answerShiftShownToStartingAfter(tx, { staffMemberId, shiftId, shown, instant }, data);
+    const updated = await answerShiftShownToStartingAfter(tx, { staffMemberId, shiftId, shown, instant }, answer);
     if (!updated) {
       return null;
     }
-    await markDeclinedShiftSeen(tx, shiftId);
-    if (data.response === ShiftResponse.confirmed) {
-      await clearPreviousTimesShownTo(tx, { staffMemberId, shiftId });
-    }
+    await clearPreviousTimesShownTo(tx, { staffMemberId, shiftId });
     return findPublishedShiftShownToWithDetails(tx, { staffMemberId, shiftId });
   });
   if (!answered) {

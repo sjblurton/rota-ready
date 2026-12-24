@@ -117,18 +117,18 @@ describe('GET /api/venues/:venueId/staff-members/:staffMemberId/days-worked/:wee
       ({ body } = await daysWorkedIn(THIS_WEEK));
     });
 
-    it('counts a Shift with a Cover Request or an old Decline as worked, a Published Rota with no Shift as off, and a Draft as no record', () => {
+    it('says a Shift with a Cover Request or an old Decline is off, so is a Published Rota with no Shift, and a Draft is no record', () => {
       expect(body.weekends.map(({ saturday, sunday }) => [saturday.date, saturday.state, sunday.state])).toEqual([
         ['2027-01-02', 'no_record', 'no_record'],
         ['2026-12-26', 'no_record', 'no_record'],
-        ['2026-12-19', 'off', 'worked'],
-        ['2026-12-12', 'worked', 'off'],
+        ['2026-12-19', 'off', 'off'],
+        ['2026-12-12', 'off', 'off'],
         ['2026-12-05', 'off', 'worked'],
       ]);
     });
 
     it('counts the worked days of the four weekends before, among those with a record', () => {
-      expect(body.lastWeekendDays).toEqual({ worked: 3, recorded: 6 });
+      expect(body.lastWeekendDays).toEqual({ worked: 1, recorded: 6 });
     });
   });
 
