@@ -2,7 +2,7 @@ import { defineConfig } from 'eslint/config';
 
 const fixedSetValuesByField = {
   status: 'draft|published|sent|no_email|failed',
-  response: 'pending|confirmed|declined',
+  response: 'pending|confirmed',
 };
 const noLiteralFixedSetValue = Object.entries(fixedSetValuesByField)
   .flatMap(([field, values]) => {
