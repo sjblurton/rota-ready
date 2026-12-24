@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ItemGroup } from '@/shadcn/components/ui/item';
+import { ItemGroup } from '@/components/item-group/item-group';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useDayPeople } from '../use-day-people/use-day-people';
 import { AddShiftFormDialog } from '../../add-shift-form-dialog/add-shift-form-dialog';

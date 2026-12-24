@@ -1,6 +1,6 @@
 import type { StaffMember } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
-import { ItemGroup } from '@/shadcn/components/ui/item';
+import { ItemGroup } from '@/components/item-group/item-group';
 import { useUnavailableEveryWeekOf } from '@/features/unavailable-every-week/queries/unavailable-every-week-queries/unavailable-every-week-queries';
 import { UnavailableEveryWeekRow } from './unavailable-every-week-row/unavailable-every-week-row';
 
@@ -17,7 +17,7 @@ export function UnavailableEveryWeekList({ venueId, staffMember }: UnavailableEv
     return null;
   }
   return (
-    <ItemGroup aria-label={t('unavailableEveryWeek.listLabel', { name: staffMember.name })} className="gap-2">
+    <ItemGroup aria-label={t('unavailableEveryWeek.listLabel', { name: staffMember.name })} layout="cards">
       {entries.map((entry) => (
         <UnavailableEveryWeekRow key={entry.id} venueId={venueId} entry={entry} />
       ))}

@@ -1,6 +1,6 @@
 import type { StaffMember } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
-import { ItemGroup } from '@/shadcn/components/ui/item';
+import { ItemGroup } from '@/components/item-group/item-group';
 import { useUnavailableDatesOf } from '@/features/unavailable-dates/queries/unavailable-date-queries/unavailable-date-queries';
 import { UnavailableDateRow } from './unavailable-date-row/unavailable-date-row';
 
@@ -17,7 +17,7 @@ export function UnavailableDateList({ venueId, staffMember }: UnavailableDateLis
     return null;
   }
   return (
-    <ItemGroup aria-label={t('unavailableDates.listLabel', { name: staffMember.name })} className="gap-2">
+    <ItemGroup aria-label={t('unavailableDates.listLabel', { name: staffMember.name })} layout="cards">
       {unavailableDates.map((unavailableDate) => (
         <UnavailableDateRow key={unavailableDate.id} venueId={venueId} unavailableDate={unavailableDate} />
       ))}

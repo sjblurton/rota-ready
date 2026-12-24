@@ -7,7 +7,7 @@ import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogTrigger } from '@/shadcn/components/ui/dialog';
-import { Item } from '@/shadcn/components/ui/item';
+import { Item } from '@/components/item/item';
 
 type SettingsMenuLineProps = {
   heading: string;
@@ -19,7 +19,7 @@ export function SettingsMenuLine({ heading, summary, children }: SettingsMenuLin
   const [open, setOpen] = useState(false);
 
   return (
-    <Item role="listitem" className="rounded-none border-0 p-0">
+    <Item role="listitem" layout="tap-row">
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
           <Button

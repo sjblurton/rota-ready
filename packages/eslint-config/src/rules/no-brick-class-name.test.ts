@@ -38,6 +38,8 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('no-brick-c
       ['the Dialog brick', '@/components/dialog/dialog'],
       ['a sheet brick', '@/components/sheet-header/sheet-header'],
       ['a side sheet brick', '@/components/side-sheet-footer/side-sheet-footer'],
+      ['the Item brick', '@/components/item/item'],
+      ['an Item part brick', '@/components/item-title/item-title'],
     ] as const
   ).map(([name, path]) => ({
     name: `a className on ${name}`,

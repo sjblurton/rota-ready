@@ -5,7 +5,7 @@ import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
-import { ItemGroup } from '@/shadcn/components/ui/item';
+import { ItemGroup } from '@/components/item-group/item-group';
 import { ManagerPhonePage } from './manager-phone-page/manager-phone-page';
 import { ManagerPhoneRow } from './manager-phone-row/manager-phone-row';
 import { useManagerPage } from './use-manager-page/use-manager-page';
@@ -33,7 +33,7 @@ export function ManagerPhoneRows({ venueId }: { venueId: string }) {
         {managers.length > 0 && (
           <>
             <p className="text-sm text-muted-foreground">{t('managers.card.description')}</p>
-            <ItemGroup aria-label={t('managers.card.title')} className="shrink-0 gap-0 divide-y border-y">
+            <ItemGroup aria-label={t('managers.card.title')} layout="lines">
               {managers.map((manager) => (
                 <ManagerPhoneRow key={manager.id} ref={rowRef(manager.id)} manager={manager} onOpen={open} />
               ))}

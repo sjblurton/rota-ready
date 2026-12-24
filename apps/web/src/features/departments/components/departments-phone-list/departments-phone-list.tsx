@@ -9,7 +9,7 @@ import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
-import { ItemGroup } from '@/shadcn/components/ui/item';
+import { ItemGroup } from '@/components/item-group/item-group';
 import { AddDepartmentDialog } from '@/features/departments/components/add-department-dialog/add-department-dialog';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { DepartmentPhonePage } from './department-phone-page/department-phone-page';
@@ -32,7 +32,7 @@ export function DepartmentsPhoneList({ venueId }: { venueId: string }) {
     <>
       <DialogBody>
         {departments.length > 1 && (
-          <ItemGroup aria-label={t('departments.card.title')} className="shrink-0 gap-0 divide-y border-y">
+          <ItemGroup aria-label={t('departments.card.title')} layout="lines">
             {departments.map((department) => (
               <DepartmentPhoneRow key={department.id} department={department} onOpen={open} />
             ))}

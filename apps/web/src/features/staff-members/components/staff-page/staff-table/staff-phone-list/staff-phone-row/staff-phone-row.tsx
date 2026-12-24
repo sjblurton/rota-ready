@@ -8,7 +8,7 @@ import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogTrigger } from '@/shadcn/components/ui/dialog';
-import { Item } from '@/shadcn/components/ui/item';
+import { Item } from '@/components/item/item';
 import { StaffPhonePerson } from './staff-phone-person/staff-phone-person';
 import { useStaffPhoneRow } from './use-staff-phone-row';
 
@@ -23,7 +23,7 @@ export function StaffPhoneRow({ venueId, staffMember, focusList }: StaffPhoneRow
   const row = useStaffPhoneRow({ venueId, staffMember, focusList });
 
   return (
-    <Item role="listitem" className="rounded-none border-0 p-0">
+    <Item role="listitem" layout="tap-row">
       <Dialog open={row.isOpen} onOpenChange={row.setIsOpen}>
         <DialogTrigger asChild>
           <Button

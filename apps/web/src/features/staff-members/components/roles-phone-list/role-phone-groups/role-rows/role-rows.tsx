@@ -1,6 +1,6 @@
 import type { Role } from '@rota-ready/shared';
 import type { Ref } from 'react';
-import { ItemGroup } from '@/shadcn/components/ui/item';
+import { ItemGroup } from '@/components/item-group/item-group';
 import { RolePhoneRow } from './role-phone-row/role-phone-row';
 
 type RoleRowsProps = {
@@ -12,7 +12,7 @@ type RoleRowsProps = {
 
 export function RoleRows({ label, roles, registerRow, onOpen }: RoleRowsProps) {
   return (
-    <ItemGroup aria-label={label} className="shrink-0 gap-0 divide-y border-y">
+    <ItemGroup aria-label={label} layout="lines">
       {roles.map((role) => (
         <RolePhoneRow key={role.id} ref={registerRow(role.id)} role={role} onOpen={onOpen} />
       ))}

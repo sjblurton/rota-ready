@@ -3,7 +3,11 @@ import { CalendarX, Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { dayAddButtonId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
-import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/shadcn/components/ui/item';
+import { Item } from '@/components/item/item';
+import { ItemActions } from '@/components/item-actions/item-actions';
+import { ItemContent } from '@/components/item-content/item-content';
+import { ItemDescription } from '@/components/item-description/item-description';
+import { ItemTitle } from '@/components/item-title/item-title';
 import { cn } from '@/shadcn/lib/utils';
 import { useUnavailableDayLabel } from '../../../unavailable-day-label/unavailable-day-label';
 import type { DayPerson } from '../../day-people/day-people';
@@ -24,10 +28,10 @@ export function NotWorkingRow({ person: { staffMember, unavailable, hours }, dat
   const unavailableLabel = useUnavailableDayLabel();
   const UnavailableIcon = unavailable?.allDay ? CalendarX : Clock;
   return (
-    <Item ref={focusHeadingWhenRowLeaves} role="listitem" size="sm" className="px-0">
+    <Item ref={focusHeadingWhenRowLeaves} role="listitem" size="sm" layout="flush">
       <ItemContent>
         <ItemTitle>{staffMember.name}</ItemTitle>
-        <ItemDescription className="flex flex-col">
+        <ItemDescription look="stacked">
           <span>{staffMember.usualRole.name}</span>
           <DayHours hours={hours} />
         </ItemDescription>

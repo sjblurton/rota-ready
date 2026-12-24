@@ -623,3 +623,39 @@ describe('the shadcn dialog parts rotaReady forbids importing', () => {
     });
   });
 });
+
+describe('the shadcn item parts rotaReady forbids importing', () => {
+  const brickNames = [
+    'Item',
+    'ItemActions',
+    'ItemContent',
+    'ItemDescription',
+    'ItemFooter',
+    'ItemGroup',
+    'ItemHeader',
+    'ItemTitle',
+  ];
+  let forbiddenNames: string[];
+
+  describe.each([
+    {
+      kind: 'a new feature file',
+      file: 'apps/web/src/features/rota/components/new-row/new-row.tsx',
+      names: brickNames,
+    },
+    { kind: 'the Item brick', file: 'apps/web/src/components/item/item.tsx', names: [] },
+    { kind: 'the ItemTitle brick', file: 'apps/web/src/components/item-title/item-title.tsx', names: [] },
+  ])('when it lints $kind', ({ file, names }) => {
+    beforeEach(async () => {
+      const [, options] = (await rulesFor(file))['no-restricted-imports'] ?? [];
+      const paths = (options as { paths?: { name: string; importNames?: string[] }[] }).paths ?? [];
+      forbiddenNames = paths
+        .filter(({ name }) => name === '@/shadcn/components/ui/item')
+        .flatMap(({ importNames = [] }) => importNames);
+    });
+
+    it('forbids exactly the names a brick replaces', () => {
+      expect(forbiddenNames).toEqual(names);
+    });
+  });
+});

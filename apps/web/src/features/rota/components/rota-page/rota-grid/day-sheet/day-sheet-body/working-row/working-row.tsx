@@ -1,7 +1,11 @@
 import { formatLocalDate, type Shift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/shadcn/components/ui/item';
+import { Item } from '@/components/item/item';
+import { ItemActions } from '@/components/item-actions/item-actions';
+import { ItemContent } from '@/components/item-content/item-content';
+import { ItemDescription } from '@/components/item-description/item-description';
+import { ItemTitle } from '@/components/item-title/item-title';
 import { dayEditButtonId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { EditShiftDialog } from '../../../edit-shift-dialog/edit-shift-dialog';
@@ -21,7 +25,7 @@ export function WorkingRow({ rotaRef, person: { staffMember, shifts }, date, onA
   const focusTargets = useRotaFocusTargets();
   const focusHeadingWhenRowLeaves = useFocusHeadingWhenRowLeaves();
   return (
-    <Item ref={focusHeadingWhenRowLeaves} role="listitem" size="sm" className="px-0">
+    <Item ref={focusHeadingWhenRowLeaves} role="listitem" size="sm" layout="flush">
       <ItemContent>
         <ItemTitle>{staffMember.name}</ItemTitle>
         {shifts.map(({ shift, times }) => (
@@ -30,7 +34,7 @@ export function WorkingRow({ rotaRef, person: { staffMember, shifts }, date, onA
           </ItemDescription>
         ))}
       </ItemContent>
-      <ItemActions className="flex-col">
+      <ItemActions direction="column">
         {shifts.map(({ shift, times }) => (
           <EditShiftDialog key={shift.id} rotaRef={rotaRef} shift={shift} times={times} onAddAnother={onAddAnother}>
             <Button
