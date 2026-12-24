@@ -246,6 +246,18 @@
       "copyToDescriptionWithShiftNeeds": "Gives the days you tick these opening periods and Shift Needs, in place of their own.",
       "cancel": "Cancel",
       "submit": "Save"
+    },
+    "onPhone": {
+      "department": "Department",
+      "period": "{{opensAt}} to {{closesAt}}",
+      "closed": "Closed",
+      "dayTitle": "{{weekday}}, {{department}}",
+      "copyDescription": "These days get the same hours instead of their own.",
+      "copyDescriptionWithShiftNeeds": "These days get the same hours and Shift Needs instead of their own.",
+      "closeDownSummary_one": "{{count}} minute after closing",
+      "closeDownSummary_other": "{{count}} minutes after closing",
+      "closeDownLabel": "Minutes after closing",
+      "closeDownHelp": "For cashing up and cleaning. A Shift that runs until close ends this long after closing."
     }
   },
   "closeDownTime": {
@@ -1338,7 +1350,7 @@
       "title": "Set up your Venue",
       "steps": {
         "roles": "On the **Settings** tab, go to **Roles** and add the Roles people work, such as Bar or Floor.",
-        "openingHours": "Click **Edit** on a day to set its **Opening Hours**.",
+        "openingHours": "Click **Edit** on a day to set its **Opening Hours**. On a phone, tap the day.",
         "specialDays": "For a date you're closed or open different hours, such as Christmas Day, click **Add Special Day**. Tick **Repeat every year** if it comes round every year.",
         "bankHolidays": "Under **Bank Holidays**, choose your part of the UK, then click **Make it a Special Day** next to one to close or change your hours that day every year, even when its date moves, as Easter Monday's does.",
         "departments": "If different people run different parts of your Venue, such as the kitchen and the bar, click **Add a Department** for each. Each Department has its own Opening Hours."
@@ -1562,7 +1574,9 @@
       "openEveryDay": "Open every day",
       "noOpeningHours": "{{department}} has no Opening Hours",
       "specialDaysAndBankHolidays": "{{specialDays}} · Bank Holidays: {{area}}",
-      "openingHoursUnknown": "The usual week"
+      "openingHoursUnknown": "The usual week",
+      "departmentOpenEveryDay": "{{department}} open every day",
+      "moreDepartments": "…"
     }
   }
 }
