@@ -1,5 +1,5 @@
 import type { Role } from '@rota-ready/shared';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useState, type RefObject } from 'react';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { useIsChangingRole } from '@/features/staff-members/queries/role-mutations/role-mutations';
@@ -47,10 +47,10 @@ export function useRolesPhoneList({ venueId, footerButton }: UseRolesPhoneListAr
 }
 
 function useStaffCounts(venueId: string) {
-  const { data: staffMembers } = useSuspenseQuery(staffMembersQuery(venueId));
+  const { data: staffMembers } = useQuery(staffMembersQuery(venueId));
 
   return (roleId: string) =>
-    staffMembers.filter((staffMember) => staffMember.roles.some(({ id }) => id === roleId)).length;
+    staffMembers?.filter((staffMember) => staffMember.roles.some(({ id }) => id === roleId)).length;
 }
 
 function useOpenedRole(roles: Role[]) {

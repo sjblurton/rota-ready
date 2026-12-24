@@ -7,7 +7,7 @@ import { RoleRows } from './role-rows/role-rows';
 type RolePhoneGroupsProps = {
   departments: Department[];
   roles: Role[];
-  countStaff: (roleId: string) => number;
+  countStaff: (roleId: string) => number | undefined;
   registerRow: (roleId: string) => Ref<HTMLButtonElement>;
   onOpen: (role: Role) => void;
 };

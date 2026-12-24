@@ -768,6 +768,38 @@ test.describe('The phone Settings menu and lists', () => {
   });
 });
 
+test.describe('Roles on a phone when the staff list cannot be fetched', () => {
+  test('still open, and count the staff once the list is asked for again', async ({ browser, baseURL }) => {
+    const owner = await signUpOwner(baseURL);
+    const venueId = (await createVenue(owner, { name: 'The Plough', timeZone: 'Europe/London' })).id;
+    const chef = await addRole(owner, { venueId, name: 'Chef' });
+    await addStaffMember(owner, venueId, { name: 'Sam', roleId: chef.id });
+    const context = await browser.newContext({ viewport: phone390, hasTouch: true, isMobile: true });
+    const page = await openPageIn(context);
+    await logIn(page, owner, 'The Plough');
+    const staffList = '**/api/venues/*/staff-members';
+    await page.route(staffList, (route) => route.fulfill({ status: 500, json: { code: 'internal_error' } }));
+    await page.goto(`/venues/${venueId}`);
+
+    const menu = page.getByRole('list', { name: 'Settings' });
+    const roles = page.getByRole('dialog', { name: 'Roles', exact: true });
+    await menu.getByRole('button', { name: /^Roles/ }).click();
+    await expect(roles.getByRole('button', { name: 'Chef' })).toHaveText('Chef');
+    await roles.getByRole('button', { name: 'Chef' }).click();
+    const chefPage = page.getByRole('dialog', { name: 'Chef', exact: true });
+    await expect(chefPage.getByLabel('New name for Chef')).toBeVisible();
+    await chefPage.getByRole('button', { name: 'Back' }).click();
+    await expect(chefPage).toBeHidden();
+    await roles.getByRole('button', { name: 'Back' }).click();
+    await expect(roles).toBeHidden();
+
+    await page.unroute(staffList);
+    await menu.getByRole('button', { name: /^Roles/ }).click();
+    await expect(roles.getByRole('button', { name: 'Chef' })).toContainText('1 staff');
+    await context.close();
+  });
+});
+
 test.describe('Settings on a tablet', () => {
   test('opens each part over the whole screen', async ({ browser, baseURL }) => {
     const owner = await signUpOwner(baseURL);

@@ -7,7 +7,7 @@ import { PageRowButton } from '@/components/page-row-button/page-row-button';
 type RolePhoneRowProps = {
   ref: Ref<HTMLButtonElement>;
   role: Role;
-  staffCount: number;
+  staffCount: number | undefined;
   onOpen: (role: Role) => void;
 };
 
@@ -19,7 +19,7 @@ export function RolePhoneRow({ ref, role, staffCount, onOpen }: RolePhoneRowProp
       <PageRowButton
         ref={ref}
         heading={role.name}
-        summary={t('roles.onPhone.staffCount', { count: staffCount })}
+        summary={staffCount === undefined ? null : t('roles.onPhone.staffCount', { count: staffCount })}
         onClick={() => onOpen(role)}
       />
     </Item>

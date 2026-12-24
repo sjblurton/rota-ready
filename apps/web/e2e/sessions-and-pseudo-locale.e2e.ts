@@ -132,6 +132,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     await page.goto('/');
     await expect(page).toHaveURL(settingsUrl);
     await expect(page.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('button', { name: 'Manage Roles' })).toBeVisible();
     await page.unroute('**/api/venues/*/staff-members');
   });
 

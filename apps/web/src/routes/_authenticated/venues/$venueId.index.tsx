@@ -26,11 +26,11 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/')({
 
 async function loadSettings(queryClient: QueryClient, venueId: string) {
   {
+    void queryClient.query(staffMembersQuery(venueId)).catch(() => []);
     const [departments, venue] = await Promise.all([
       queryClient.query(departmentsQuery(venueId)),
       queryClient.query(venueQuery(venueId)),
       queryClient.query(rolesQuery(venueId)),
-      queryClient.query(staffMembersQuery(venueId)),
       queryClient
         .query(venueQuery(venueId))
         .then(({ plan, memberRole: role }) =>
