@@ -3,7 +3,8 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { NativeSelect } from '@/components/native-select/native-select';
+import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shadcn/components/ui/tabs';
 import {
@@ -56,7 +57,7 @@ export function DepartmentTabs({ rotaRef, status, refreshing = false, children }
       {isPhone ? (
         <PhoneDepartmentLine status={statusOf(chosenId)}>
           <NativeSelect
-            className="min-w-0 *:field-sizing-content *:truncate"
+            look="fits-chosen"
             aria-label={t('rota.departmentTabs')}
             value={chosenId}
             onChange={(event) =>

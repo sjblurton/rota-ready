@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
-import { Input } from '@/shadcn/components/ui/input';
+import { Input } from '@/components/input/input';
 
 export function NoteField() {
   const { t } = useTranslation();
@@ -15,9 +15,10 @@ export function NoteField() {
   const isPhone = usePhoneLayout();
 
   return (
-    <Field data-invalid={!!errors.note} className={isPhone ? '[&>input]:h-12' : ''}>
+    <Field data-invalid={!!errors.note}>
       <FieldLabel htmlFor={`${id}-note`}>{t('specialDays.form.note')}</FieldLabel>
       <Input
+        look={isPhone ? 'tall' : 'full'}
         id={`${id}-note`}
         placeholder={t('specialDays.form.notePlaceholder')}
         aria-invalid={!!errors.note}

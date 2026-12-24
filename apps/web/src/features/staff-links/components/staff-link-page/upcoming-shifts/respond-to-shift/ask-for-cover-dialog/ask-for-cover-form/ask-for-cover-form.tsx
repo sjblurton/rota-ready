@@ -10,7 +10,7 @@ import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogClose } from '@/shadcn/components/ui/dialog';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
-import { Input } from '@/shadcn/components/ui/input';
+import { Input } from '@/components/input/input';
 import { useSetCoverRequest } from '@/features/staff-links/queries/staff-link-mutations/staff-link-mutations';
 
 interface AskForCoverFormProps {

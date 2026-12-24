@@ -1,7 +1,7 @@
 import { AST_NODE_TYPES, type TSESTree } from '@typescript-eslint/utils';
 import type { Rule } from 'eslint';
 
-const brickPath = /^@\/components\/(?:dialog|item|side-sheet|sheet(?=-))(?:-[a-z]+)?\//;
+const brickPath = /^@\/components\/(?:dialog|input|item|native-select|side-sheet|sheet(?=-)|textarea)(?:-[a-z]+)?\//;
 
 function isImport(node: object): node is TSESTree.ImportDeclaration {
   return 'type' in node && node.type === AST_NODE_TYPES.ImportDeclaration;

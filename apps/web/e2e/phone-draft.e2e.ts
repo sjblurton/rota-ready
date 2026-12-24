@@ -1,7 +1,7 @@
 import { addDays } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { STUB_HOLD_UNTIL_RELEASED, releaseHeldStub } from './anthropic-stub';
-import { openPageIn, screenshotStep } from './journey-page';
+import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
   addShiftNeed,
@@ -127,6 +127,23 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     await expect(draftDialog().locator('p', { hasText: 'Finished: 3 Shifts added' })).toBeVisible();
     await draftDialog().getByRole('button', { name: 'Close' }).click();
     await expect(moreButton()).toBeFocused();
+  });
+
+  test('draws a drafted Shift with a dashed border and no icon, and says Drafted by AI in Edit Shift', async ({
+    browserName,
+  }, testInfo) => {
+    const drafted = samsShifts().first();
+    await expect(drafted).toHaveAccessibleName(/Drafted by AI$/);
+    await expect(drafted).toHaveClass(/border-dashed/);
+    await expect(drafted.locator('svg')).toHaveCount(0);
+    await screenshotCloseUp(page.getByRole('table', { name: 'Rota' }), { name: 'drafted', browserName, testInfo });
+    await drafted.click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(edit.getByRole('list', { name: 'About this Shift' }).getByRole('listitem')).toHaveText([
+      'Drafted by AI',
+    ]);
+    await page.keyboard.press('Escape');
+    await expect(edit).toBeHidden();
   });
 
   test('does not offer Draft with AI in More once the Week is Published, even after a draft ran there', async () => {

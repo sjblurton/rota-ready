@@ -8,8 +8,9 @@ import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
-import { Input } from '@/shadcn/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { Input } from '@/components/input/input';
+import { NativeSelect } from '@/components/native-select/native-select';
+import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { useAddDepartment } from '@/features/departments/queries/department-mutations/department-mutations';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 
@@ -70,7 +71,7 @@ export function AddDepartmentForm({ venueId, departments, onDone }: AddDepartmen
           {!onlyDepartment && (
             <Field>
               <FieldLabel htmlFor={`${id}-copy`}>{t('departments.add.copyHoursFrom')}</FieldLabel>
-              <NativeSelect id={`${id}-copy`} className="w-full" {...form.register('copyHoursFrom')}>
+              <NativeSelect id={`${id}-copy`} look="full" {...form.register('copyHoursFrom')}>
                 {departments.map((department) => (
                   <NativeSelectOption key={department.id} value={department.id}>
                     {department.name}

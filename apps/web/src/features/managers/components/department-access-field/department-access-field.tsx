@@ -5,9 +5,10 @@ import {
   type Department,
   type Manager,
 } from '@rota-ready/shared';
-import { useId } from 'react';
+import { useId, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { NativeSelect } from '@/components/native-select/native-select';
+import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { useSetManagerAccess } from '@/features/managers/queries/manager-mutations/manager-mutations';
 
 type DepartmentAccessFieldProps = {
@@ -15,9 +16,16 @@ type DepartmentAccessFieldProps = {
   manager: Manager;
   department: Department;
   labelledBy: string | null;
+  selectLook?: ComponentProps<typeof NativeSelect>['look'];
 };
 
-export function DepartmentAccessField({ venueId, manager, department, labelledBy }: DepartmentAccessFieldProps) {
+export function DepartmentAccessField({
+  venueId,
+  manager,
+  department,
+  labelledBy,
+  selectLook = 'fit',
+}: DepartmentAccessFieldProps) {
   const { t } = useTranslation();
   const id = useId();
   const accessMutation = useSetManagerAccess({ venueId, managerId: manager.id, departmentId: department.id });
@@ -35,6 +43,7 @@ export function DepartmentAccessField({ venueId, manager, department, labelledBy
       </label>
       <NativeSelect
         id={id}
+        look={selectLook}
         value={accessMutation.isPending ? accessMutation.variables.level : accessChoiceOf(manager, department.id)}
         onChange={(event) => accessMutation.mutate({ level: departmentAccessChoiceSchema.parse(event.target.value) })}
       >

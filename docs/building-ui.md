@@ -165,6 +165,10 @@ The dialog bricks and `AlertDialog` (`components/alert-dialog/`) are built. `Dia
 
 The Item parts are bricks too: `Item`, `ItemGroup`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`, `ItemHeader` and `ItemFooter`, each from its own folder in `components/`. `ItemGroup`'s `layout="lines"` is the phone's edge-to-edge list, and `Item`'s `layout="tap-row"` is a row whose button fills it. `layout="ruled"`, on both `ItemGroup` and `Item`, is a sheet's list with a line under each row and the list's own side padding kept. A `tap-row` has no border, so today such a list shows a line above and below but none between rows. Lint fails an import of these names from shadcn's `item`, and a `className` on one of the bricks.
 
+## Form boxes
+
+`Input`, `Textarea` and `NativeSelect` are bricks, each from its own folder in `components/`. `Input`'s `look` covers its height and width, and `NativeSelect`'s `look` covers `full`, the taller phone boxes, `fits-chosen` (the phone Rota's Department dropdown, as wide as the chosen name) and the `TimeBox`'s hour and minute boxes. `NativeSelectOption` and `NativeSelectOptGroup` still come from shadcn. Lint fails an import of these three names from shadcn, and a `className` on one of the bricks.
+
 ## Splitting a component
 
 A `.tsx` file holds one component and no hooks (ADR-0018). Each item has its own folder, in a folder for its kind, and the folder holds the item's main file, its tests and its private parts:
@@ -335,7 +339,7 @@ Show a success toast (`toast.success`) only when nothing on the page changes to 
 Use the first option that works. Each one costs more at upgrade time than the one before.
 
 1. **The theme.** Colours, radius, fonts and spacing are design tokens in `apps/web/src/index.css`. Changing a token changes every component, and costs nothing at upgrade time.
-2. **`className` where it is used.** Every component merges `className` with its own classes using `cn` (tailwind-merge), so a conflicting class wins. Use this for anything contextual, such as a width in one layout. A part with a brick is the exception: the brick takes no `className`, so give it a named prop instead (ADR-0028). The dialog, sheet and Item parts work this way, and the other families follow in their own tickets.
+2. **`className` where it is used.** Every component merges `className` with its own classes using `cn` (tailwind-merge), so a conflicting class wins. Use this for anything contextual, such as a width in one layout. A part with a brick is the exception: the brick takes no `className`, so give it a named prop instead (ADR-0028). The dialog, sheet, Item and form box (`Input`, `Textarea`, `NativeSelect`) parts work this way, and the other families follow in their own tickets.
 3. **Composition.** Build the behaviour from the component's parts where it is needed, for example `Field`, `FieldLabel`, `Input` and `FieldError` for a form field. See [Composing instead of wrapping](#composing-instead-of-wrapping).
 4. **Our own component.** When the first three aren't enough, build a product component in `components/` that uses the shadcn one. `components/field-error/field-error.tsx` is the example: it translates each message, then hands it to shadcn's `FieldError`.
 
@@ -357,9 +361,9 @@ The theme has nine state colours (ADR-0014). Each has three tokens: `--x` for th
 | `shift` | A Shift box on the phone Rota, pale enough for bold black times |
 | `info` | Something worth knowing that needs no action, such as the Bank Holidays in a Week |
 
-Errors and destructive actions keep shadcn's `destructive` token. `add-mark` is the faint plus on an empty, past or closed box of the phone Rota, a single token at 3:1 or more.
+Errors and destructive actions keep shadcn's `destructive` token. `add-mark` is the faint plus on an empty, past or closed box of the phone Rota, a single token at 3:1 or more. `cover` is a Shift that needs cover on the phone Rota: a solid purple box, so it is never taken for Unavailable, with `cover-foreground` on it and no border of its own (#1000).
 
-- **Never colour alone.** Every state also shows a label or an icon, so it reads the same to someone who can't tell the colours apart, or on a black-and-white printout.
+- **Never colour alone.** Every state also shows a label or an icon, so it reads the same to someone who can't tell the colours apart, or on a black-and-white printout. The one agreed exception is a warning on a phone Shift box (#988, decision 20): an amber outline with no triangle, with a light gap inside it on a purple Needs cover box. The words are in Edit Shift and in the box's accessible name.
 - **Tints are flat.** Use `bg-x`, never a hatch, stripes or a gradient behind cells or text. A pattern breaks at each cell border, and axe skips text contrast over a background image, so the `accessibility` journey would no longer check it. A state that marks a column, such as a closed day, tints the heading and every cell of the column, and its heading carries the label and icon. On the phone Rota the box in a cell carries a closed day instead of the cell, and a part-day Unavailable box is split diagonally, tint and `muted`, with a plus and no text (#999).
 - **Text on a tint uses its own foreground**, `text-x-foreground` on `bg-x`, never `text-muted-foreground` or another state's colour.
 - **Don't use Tailwind's palette classes** (`bg-blue-100`) in product code. If no token fits, add one to `index.css` with all three parts.

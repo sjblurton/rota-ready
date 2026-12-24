@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { ItemGroup } from '@/components/item-group/item-group';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
-import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { NativeSelect } from '@/components/native-select/native-select';
+import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { CloseDownPhoneLine } from './close-down-phone-line/close-down-phone-line';
 import { DayPhoneLine } from './day-phone-line/day-phone-line';
 import { useOpeningHoursPhonePage } from './use-opening-hours-phone-page';
@@ -26,12 +27,7 @@ export function OpeningHoursPhonePage({ venueId }: { venueId: string }) {
       {departments.length > 1 && (
         <Field>
           <FieldLabel htmlFor={id}>{t('openingHours.onPhone.department')}</FieldLabel>
-          <NativeSelect
-            id={id}
-            className="w-full *:h-12 *:text-base"
-            value={shown.id}
-            onChange={(event) => choose(event.target.value)}
-          >
+          <NativeSelect id={id} look="full-tall" value={shown.id} onChange={(event) => choose(event.target.value)}>
             {departments.map(({ id: departmentId, name }) => (
               <NativeSelectOption key={departmentId} value={departmentId}>
                 {name}

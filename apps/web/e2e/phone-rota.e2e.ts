@@ -606,13 +606,13 @@ test.describe.serial('The phone Rota', () => {
     await expect(grid().getByRole('button', { name: `Add Shift for ${fifth}, ${tuesday}` })).toHaveCount(0);
   });
 
-  test('names Not seen without drawing a mark, and does not show it as Seen', async () => {
+  test('draws the Not seen mark, and does not name it as Seen', async () => {
     await openWeek(publishedWeek);
     const pending = grid().getByRole('button', {
       name: new RegExp(String.raw`^Edit ${longNames[1] ?? ''}'s Shift on .*\. Not seen`),
     });
     await expect(pending).toBeVisible();
-    await expect(pending.locator('svg')).toHaveCount(0);
+    await expect(pending.locator('svg')).toHaveCount(1);
     await expect(
       grid().getByRole('button', { name: new RegExp(`^Edit ${longNames[1] ?? ''}'s Shift on .*Seen`) }),
     ).toHaveCount(0);
@@ -640,7 +640,7 @@ test.describe.serial('The phone Rota', () => {
     await grid()
       .getByRole('button', { name: new RegExp(String.raw`^Edit ${longNames[5] ?? ''}'s Shift on .*\. Needs cover`) })
       .click();
-    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toContainText('Needs cover: Away');
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toContainText('Needs cover: “Away”');
     await page.keyboard.press('Escape');
   });
 
@@ -965,21 +965,21 @@ test.describe.serial('The phone Rota', () => {
     ).toBeFocused();
   });
 
-  test('says in Edit Shift what Changed means, in words, on a phone', async () => {
+  test('says in Edit Shift that a change is not sent yet, in words, on a phone', async () => {
     await openWeek(publishedWeek);
     const second = longNames[1] ?? '';
     await grid()
       .getByRole('button', { name: new RegExp(`^Edit ${second}'s Shift on`) })
       .click();
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });
-    await expect(edit.getByText('Changed', { exact: true })).toHaveCount(0);
+    await expect(edit.getByText('Not sent to staff yet')).toHaveCount(0);
     await pickTime(edit, 'End', '17:00');
     await edit.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await grid()
       .getByRole('button', { name: new RegExp(`^Edit ${second}'s Shift on`) })
       .click();
-    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByText('Changed', { exact: true })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByText('Not sent to staff yet')).toBeVisible();
     await page.keyboard.press('Escape');
   });
 
@@ -993,7 +993,9 @@ test.describe.serial('The phone Rota', () => {
     await grid()
       .getByRole('button', { name: new RegExp(`^Edit ${longNames[1] ?? ''}'s Shift on`) })
       .click();
-    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByText('Not seen', { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('dialog', { name: 'Edit Shift' }).getByText('Not seen yet', { exact: true }),
+    ).toBeVisible();
     await page.keyboard.press('Escape');
   });
 

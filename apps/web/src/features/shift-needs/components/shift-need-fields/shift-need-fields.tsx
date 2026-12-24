@@ -4,8 +4,9 @@ import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { Field, FieldDescription, FieldLabel } from '@/shadcn/components/ui/field';
-import { Input } from '@/shadcn/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { Input } from '@/components/input/input';
+import { NativeSelect } from '@/components/native-select/native-select';
+import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import { useDepartmentRoles } from '@/features/shift-needs/hooks/use-department-roles/use-department-roles';
 import { EndFields } from './end-fields/end-fields';
@@ -32,7 +33,7 @@ export function ShiftNeedFields({ department, name }: ShiftNeedFieldsProps) {
         <FieldLabel htmlFor={`${id}-role`}>{t('shiftNeeds.form.role')}</FieldLabel>
         <NativeSelect
           id={`${id}-role`}
-          className="w-full"
+          look="full"
           aria-invalid={!!roleError}
           aria-describedby={`${id}-role-cover ${id}-role-error`}
           {...register(`${name}.roleId`)}

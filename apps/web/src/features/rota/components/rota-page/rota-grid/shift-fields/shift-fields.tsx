@@ -5,15 +5,16 @@ import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 import { FieldError } from '@/components/field-error/field-error';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
-import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from '@/shadcn/components/ui/native-select';
-import { Textarea } from '@/shadcn/components/ui/textarea';
+import { NativeSelect } from '@/components/native-select/native-select';
+import { NativeSelectOptGroup, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { Textarea } from '@/components/textarea/textarea';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { NewShiftRoleDialog } from './new-shift-role-dialog/new-shift-role-dialog';
 import { NoRoleHereDescription } from './no-role-here-description/no-role-here-description';
 import { ShiftEndField } from './shift-end-field/shift-end-field';
 import { FormUnavailableNotice } from './form-unavailable-notice/form-unavailable-notice';
-import { ShiftNotices } from './shift-notices/shift-notices';
+import { ShiftNotices } from '@/features/rota/components/rota-page/rota-grid/shift-notices/shift-notices';
 import { ShiftStartField } from './shift-start-field/shift-start-field';
 import { TakenTimesNote } from './taken-times-note/taken-times-note';
 import { NEW_ROLE, useShiftFields } from './use-shift-fields';
@@ -23,6 +24,7 @@ interface ShiftFieldsProps {
   closeOfShiftDepartment: CloseOfShiftDepartment;
   currentRole?: StaffMemberRole;
   showUnavailableDay: boolean;
+  noticesShownAbove?: boolean;
   ignoredShiftId?: string;
 }
 
@@ -31,6 +33,7 @@ export function ShiftFields({
   closeOfShiftDepartment,
   currentRole,
   showUnavailableDay,
+  noticesShownAbove,
   ignoredShiftId,
 }: ShiftFieldsProps) {
   const { t } = useTranslation();
@@ -61,7 +64,7 @@ export function ShiftFields({
         <FieldLabel htmlFor={`${id}-role`}>{t('rota.shift.role')}</FieldLabel>
         <NativeSelect
           id={`${id}-role`}
-          className="w-full"
+          look="full"
           aria-invalid={!!errors.roleId}
           aria-describedby={hasNoRoleHere ? `${id}-role-description ${id}-role-error` : `${id}-role-error`}
           {...roleField}
@@ -127,7 +130,7 @@ export function ShiftFields({
         />
         <FieldError id={`${id}-notes-error`} errors={[errors.notes]} />
       </Field>
-      <ShiftNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
+      {!noticesShownAbove && <ShiftNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />}
     </div>
   );
 }

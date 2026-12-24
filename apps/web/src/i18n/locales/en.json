@@ -528,7 +528,9 @@
       "off": "Off",
       "nextDayEnd": "{{end}} +{{days}}",
       "removedShift": "Removed Shift, {{times}}",
-      "departmentOption": "{{name}} ({{status}})"
+      "departmentOption": "{{name}} ({{status}})",
+      "moreMarks": "+{{count}}",
+      "notSent": "Not sent to staff yet"
     },
     "staffMember": "Staff Member",
     "noStaff": "Add Staff Members to start building the Rota.",
@@ -692,13 +694,18 @@
       "cancel": "Cancel"
     },
     "editShift": {
-      "needsCover": "Needs cover: {{reason}}",
+      "needsCover": "Needs cover: “{{reason}}”",
       "label": "Edit {{name}}'s Shift on {{day}}, {{times}}",
       "title": "Edit Shift",
       "description": "{{name}}, {{day}}, {{times}}",
       "submit": "Save changes",
       "addAnother": "Add another Shift",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "marks": {
+        "label": "About this Shift",
+        "notSeen": "Not seen yet",
+        "note": "Has a note, under Notes below"
+      }
     },
     "staffPanel": {
       "open": "{{name}}: weekends and Bank Holidays",
@@ -1452,8 +1459,8 @@
       "title": "See who's seen their Shifts",
       "steps": {
         "open": "Open a **Published** Week on the Rota.",
-        "answer": "Read the badge under each Shift: **Not seen** or **Seen**. On a phone, a tick means Seen and no mark means Not seen: open the Shift to read it.",
-        "needsCover": "Click a **Needs cover** badge to read the reason, if they gave one. On a phone, open the Shift to read it.",
+        "answer": "Read the badge under each Shift: **Not seen** or **Seen**. On a phone, a tick means Seen and a crossed-out speech bubble means Not seen. Open the Shift to read it in words.",
+        "needsCover": "Click a **Needs cover** badge to read the reason, if they gave one. On a phone, the Shift is purple with a hand: open it to read the reason.",
         "noReply": "**No reply** means the Shift has started and they never answered."
       },
       "tips": {

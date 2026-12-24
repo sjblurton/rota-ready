@@ -5,10 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { ItemGroup } from '@/components/item-group/item-group';
+import { NativeSelect } from '@/components/native-select/native-select';
 import { specialDaysQuery } from '@/features/special-days/queries/special-day-queries/special-day-queries';
 import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
-import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { BankHolidayPhoneRow } from './bank-holiday-phone-row/bank-holiday-phone-row';
 import { useChooseBankHolidayArea } from './use-choose-bank-holiday-area';
 
@@ -30,7 +31,7 @@ export function BankHolidaysPhonePage({ venueId, onDone }: BankHolidaysPhonePage
           <FieldLabel htmlFor={id}>{t('bankHolidays.area')}</FieldLabel>
           <NativeSelect
             id={id}
-            className="w-full *:h-12 *:text-base"
+            look="full-tall"
             aria-describedby={`${id}-description`}
             value={area}
             onChange={(event) => chooseArea(event.target.value)}

@@ -3,7 +3,8 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
-import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { NativeSelect } from '@/components/native-select/native-select';
+import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import type { UnavailableEveryWeekFormController } from '@/features/unavailable-every-week/hooks/use-unavailable-every-week-form/use-unavailable-every-week-form';
 import { EndsAtField } from './ends-at-field/ends-at-field';
 import { StartsAtField } from './starts-at-field/starts-at-field';
@@ -20,7 +21,7 @@ export function UnavailableEveryWeekFields({ form }: { form: UnavailableEveryWee
         <FieldLabel htmlFor={`${id}-days`}>{t('unavailableEveryWeek.days')}</FieldLabel>
         <NativeSelect
           id={`${id}-days`}
-          className="w-full"
+          look="full"
           aria-invalid={!!errors.days}
           aria-describedby={`${id}-days-error`}
           {...form.register('days')}
@@ -36,11 +37,7 @@ export function UnavailableEveryWeekFields({ form }: { form: UnavailableEveryWee
       </Field>
       <Field>
         <FieldLabel htmlFor={`${id}-time`}>{t('unavailableEveryWeek.time')}</FieldLabel>
-        <NativeSelect
-          id={`${id}-time`}
-          className="w-full"
-          {...form.register('time', { onChange: clearMidnightNotOffered })}
-        >
+        <NativeSelect id={`${id}-time`} look="full" {...form.register('time', { onChange: clearMidnightNotOffered })}>
           {UNAVAILABLE_TIMES.map((option) => (
             <NativeSelectOption key={option} value={option}>
               {t(`unavailableEveryWeek.timeOption.${option}`)}

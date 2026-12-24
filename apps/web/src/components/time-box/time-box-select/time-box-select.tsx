@@ -1,5 +1,6 @@
 import type { Ref } from 'react';
-import { NativeSelect, NativeSelectOption } from '@/shadcn/components/ui/native-select';
+import { NativeSelect } from '@/components/native-select/native-select';
+import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import type { TimeBoxChoice } from '../time-box-choices/time-box-choices';
 
 type TimeBoxSelectProps = {
@@ -28,7 +29,7 @@ export function TimeBoxSelect({
   return (
     <NativeSelect
       ref={selectRef}
-      className="w-16 shrink-0 [&_[data-slot=native-select-icon]]:hidden [&_select]:h-10 [&_select]:border-0 [&_select]:bg-transparent [&_select]:px-2 [&_select]:pr-2 [&_select]:text-xl [&_select]:font-semibold [&_select]:tabular-nums [&_select]:ring-0 [&_select]:focus-visible:border-0 [&_select]:focus-visible:ring-0 [&_select]:aria-invalid:ring-0 dark:[&_select]:bg-transparent"
+      look="time-box"
       aria-label={label}
       aria-invalid={invalid}
       aria-describedby={describedBy}
