@@ -132,6 +132,33 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await expect(list().getByRole('button', { name: /Rae Role/ })).toHaveCount(0);
   });
 
+  test('leaves the ticks alone when a new Role saves after they cancelled it', async () => {
+    const rolesRequest = '**/roles';
+    const held = Promise.withResolvers<undefined>();
+    await page.route(rolesRequest, async (route) => {
+      if (route.request().method() === 'POST') {
+        await held.promise;
+      }
+      await route.continue();
+    });
+    await addButton().click();
+    await addScreen().getByLabel('Name').fill('Lou Late');
+    await addScreen().getByRole('button', { name: 'Add a Role' }).click();
+    await addRoleScreen().getByLabel('New Role').fill('Runner');
+    await addRoleScreen().getByRole('button', { name: 'Add Role' }).click();
+    await addRoleScreen().getByRole('button', { name: 'Cancel' }).click();
+    await expect(addRoleScreen()).toBeHidden();
+    await tick('Chef').check();
+    held.resolve(undefined);
+    await expect(tick('Runner')).toBeVisible();
+    await expect(tick('Runner')).not.toBeChecked();
+    await expect(tick('Chef')).toBeChecked();
+    await page.unroute(rolesRequest);
+    await addScreen().getByRole('button', { name: 'Close' }).click();
+    await leaveQuestion().getByRole('button', { name: 'Discard changes' }).click();
+    await expect(addScreen()).toBeHidden();
+  });
+
   test('saves and goes back to the list, with focus on the button', async ({ browserName }, testInfo) => {
     await fillInAndAdd('Ana Ash', 'Chef');
     await expect(list().getByRole('button', { name: /Ana Ash/ })).toBeVisible();
