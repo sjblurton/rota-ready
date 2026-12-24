@@ -1,21 +1,24 @@
 import type { Department } from '@rota-ready/shared';
-import { ChevronRightIcon } from 'lucide-react';
-import { Button } from '@/shadcn/components/ui/button';
+import { useTranslation } from 'react-i18next';
 import { Item } from '@/components/item/item';
+import { PageRowButton } from '@/components/page-row-button/page-row-button';
 
-type DepartmentPhoneRowProps = { department: Department; onOpen: (department: Department, row: HTMLElement) => void };
+type DepartmentPhoneRowProps = {
+  department: Department;
+  roleCount: number;
+  onOpen: (department: Department, row: HTMLElement) => void;
+};
 
-export function DepartmentPhoneRow({ department, onOpen }: DepartmentPhoneRowProps) {
+export function DepartmentPhoneRow({ department, roleCount, onOpen }: DepartmentPhoneRowProps) {
+  const { t } = useTranslation();
+
   return (
-    <Item role="listitem" layout="tap-row">
-      <Button
-        variant="ghost"
-        className="h-auto min-h-14 w-full justify-between gap-3 rounded-none px-1 py-3 text-left font-normal whitespace-normal"
+    <Item role="listitem" layout="page-row">
+      <PageRowButton
+        heading={department.name}
+        summary={t('settings.onPhone.roles', { count: roleCount })}
         onClick={(event) => onOpen(department, event.currentTarget)}
-      >
-        <span className="font-medium wrap-anywhere">{department.name}</span>
-        <ChevronRightIcon aria-hidden="true" className="shrink-0 text-muted-foreground" />
-      </Button>
+      />
     </Item>
   );
 }

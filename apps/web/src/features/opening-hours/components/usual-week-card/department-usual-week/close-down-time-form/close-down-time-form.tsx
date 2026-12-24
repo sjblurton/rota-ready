@@ -5,7 +5,9 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
-import { Field, FieldDescription, FieldLabel } from '@/shadcn/components/ui/field';
+import { Field } from '@/components/field/field';
+import { FieldDescription } from '@/components/field-description/field-description';
+import { FieldLabel } from '@/components/field-label/field-label';
 import { Input } from '@/components/input/input';
 import { useSetCloseDownTime } from '@/features/departments/queries/department-mutations/department-mutations';
 

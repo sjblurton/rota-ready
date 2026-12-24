@@ -12,12 +12,15 @@ import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { ItemGroup } from '@/components/item-group/item-group';
 import { AddDepartmentDialog } from '@/features/departments/components/add-department-dialog/add-department-dialog';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
+import { rolesByDepartment } from '@/features/departments/utils/roles-by-department/roles-by-department';
+import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { DepartmentPhonePage } from './department-phone-page/department-phone-page';
 import { DepartmentPhoneRow } from './department-phone-row/department-phone-row';
 
 export function DepartmentsPhoneList({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
+  const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
   const [opened, setOpened] = useState<Department | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const rowThatOpened = useRef<HTMLElement | null>(null);
@@ -32,9 +35,14 @@ export function DepartmentsPhoneList({ venueId }: { venueId: string }) {
     <>
       <DialogBody>
         {departments.length > 1 && (
-          <ItemGroup aria-label={t('departments.card.title')} layout="lines">
-            {departments.map((department) => (
-              <DepartmentPhoneRow key={department.id} department={department} onOpen={open} />
+          <ItemGroup aria-label={t('departments.card.title')} layout="top-page-rows">
+            {rolesByDepartment(departments, roles).map(({ department, roles: departmentRoles }) => (
+              <DepartmentPhoneRow
+                key={department.id}
+                department={department}
+                roleCount={departmentRoles.length}
+                onOpen={open}
+              />
             ))}
           </ItemGroup>
         )}

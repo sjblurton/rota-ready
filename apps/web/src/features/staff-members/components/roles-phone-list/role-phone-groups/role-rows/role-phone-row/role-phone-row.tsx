@@ -1,23 +1,27 @@
 import type { Role } from '@rota-ready/shared';
-import { ChevronRightIcon } from 'lucide-react';
 import type { Ref } from 'react';
-import { Button } from '@/shadcn/components/ui/button';
+import { useTranslation } from 'react-i18next';
 import { Item } from '@/components/item/item';
+import { PageRowButton } from '@/components/page-row-button/page-row-button';
 
-type RolePhoneRowProps = { ref: Ref<HTMLButtonElement>; role: Role; onOpen: (role: Role) => void };
+type RolePhoneRowProps = {
+  ref: Ref<HTMLButtonElement>;
+  role: Role;
+  staffCount: number | undefined;
+  onOpen: (role: Role) => void;
+};
 
-export function RolePhoneRow({ ref, role, onOpen }: RolePhoneRowProps) {
+export function RolePhoneRow({ ref, role, staffCount, onOpen }: RolePhoneRowProps) {
+  const { t } = useTranslation();
+
   return (
-    <Item role="listitem" layout="tap-row">
-      <Button
-        variant="ghost"
-        className="h-auto min-h-14 w-full justify-between gap-3 rounded-none px-1 py-3 text-left font-normal whitespace-normal"
+    <Item role="listitem" layout="page-row">
+      <PageRowButton
         ref={ref}
+        heading={role.name}
+        summary={staffCount === undefined ? null : t('roles.onPhone.staffCount', { count: staffCount })}
         onClick={() => onOpen(role)}
-      >
-        <span className="font-medium wrap-anywhere">{role.name}</span>
-        <ChevronRightIcon aria-hidden="true" className="shrink-0 text-muted-foreground" />
-      </Button>
+      />
     </Item>
   );
 }

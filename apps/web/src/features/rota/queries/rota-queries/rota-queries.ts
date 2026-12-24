@@ -340,6 +340,10 @@ export function sendUpdatesPath(rotaRef: RotaRef) {
   return `${rotaPath(rotaRef)}/send-updates`;
 }
 
+export function discardChangesPath(rotaRef: RotaRef) {
+  return `${rotaPath(rotaRef)}/discard-changes`;
+}
+
 export function useHasUnsentChanges(rotaRef: RotaRef) {
   const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
   return (

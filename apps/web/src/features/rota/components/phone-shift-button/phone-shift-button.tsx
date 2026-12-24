@@ -1,4 +1,5 @@
 import { shiftTimeParts, type Shift } from '@rota-ready/shared';
+import { cva } from 'class-variance-authority';
 import { Check, FileText, Hand, MessageSquareOff, Pencil, type LucideIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +26,19 @@ export interface PhoneShiftMarks {
   timeZone: string;
 }
 
+const shiftBox = cva(
+  'flex min-h-13 w-full flex-1 flex-col items-center justify-center gap-0.5 rounded-md border-2 border-transparent bg-shift px-0 py-1 text-xs leading-tight font-bold text-shift-foreground tabular-nums min-[390px]:text-[0.8125rem]',
+  {
+    variants: {
+      closed: { true: 'bg-closed text-closed-foreground' },
+      needsCover: { true: 'bg-needs-cover text-needs-cover-foreground' },
+      drafted: { true: 'border-dashed border-primary' },
+      warning: { true: 'border-warning-border' },
+    },
+    compoundVariants: [{ needsCover: true, warning: true, class: 'inset-ring-2 inset-ring-needs-cover-foreground' }],
+  },
+);
+
 type PhoneShiftButtonProps = ComponentProps<'button'> & {
   shift: Pick<Shift, 'startsAt' | 'endsAt' | 'untilClose'>;
   label: string;
@@ -34,7 +48,6 @@ type PhoneShiftButtonProps = ComponentProps<'button'> & {
 export function PhoneShiftButton({ shift, label, marks, className, ...buttonProps }: PhoneShiftButtonProps) {
   const { t } = useTranslation();
   const times = shiftTimeParts(new Date(shift.startsAt), new Date(shift.endsAt), { timeZone: marks.timeZone });
-  const isNeedingCover = marks.response === 'needsCover';
   const shown = shiftBoxIcons(marks);
   let end = times.end;
   if (shift.untilClose) {
@@ -48,15 +61,13 @@ export function PhoneShiftButton({ shift, label, marks, className, ...buttonProp
       type="button"
       aria-label={marks.names.length > 0 ? t('rota.phone.shiftName', { label, marks: marks.names.join(', ') }) : label}
       className={cn(
-        'flex min-h-13 w-full flex-1 flex-col items-center justify-center gap-0.5 rounded-md border-2 px-0 py-1 text-xs leading-tight font-bold tabular-nums min-[390px]:text-[0.8125rem]',
-        'border-transparent',
-        !isNeedingCover && !marks.closed && 'bg-shift text-shift-foreground',
-        !isNeedingCover && marks.closed && 'bg-closed text-closed-foreground',
-        isNeedingCover && 'bg-cover text-cover-foreground',
-        marks.drafted && 'border-dashed border-primary',
-        marks.warning && 'border-warning-border',
-        marks.warning && isNeedingCover && 'inset-ring-2 inset-ring-cover-foreground',
-        className,
+        shiftBox({
+          closed: marks.closed,
+          needsCover: marks.response === 'needsCover',
+          drafted: marks.drafted,
+          warning: marks.warning,
+          className,
+        }),
       )}
       {...buttonProps}
     >

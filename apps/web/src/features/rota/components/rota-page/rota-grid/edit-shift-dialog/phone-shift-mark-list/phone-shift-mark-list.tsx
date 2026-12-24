@@ -17,7 +17,7 @@ export function PhoneShiftMarkList({ rotaRef, shift }: PhoneShiftMarkListProps) 
     marks.response === 'needsCover' && {
       icon: Hand,
       words: reason ? t('rota.editShift.needsCover', { reason }) : t('shiftResponse.needsCover'),
-      className: 'text-cover',
+      className: 'text-needs-cover',
     },
     marks.response === shiftResponse.pending && { icon: MessageSquareOff, words: t('rota.editShift.marks.notSeen') },
     marks.response === 'noReply' && { icon: MessageSquareOff, words: t('shiftResponse.noReply') },

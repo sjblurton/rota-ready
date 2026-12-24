@@ -3,7 +3,9 @@ import { useId } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
-import { Field, FieldDescription, FieldLabel } from '@/shadcn/components/ui/field';
+import { Field } from '@/components/field/field';
+import { FieldDescription } from '@/components/field-description/field-description';
+import { FieldLabel } from '@/components/field-label/field-label';
 import { Input } from '@/components/input/input';
 import { NativeSelect } from '@/components/native-select/native-select';
 import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
@@ -29,7 +31,7 @@ export function ShiftNeedFields({ department, name }: ShiftNeedFieldsProps) {
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <Field data-invalid={!!roleError} className="sm:col-span-2">
+      <Field data-invalid={!!roleError} width="both-columns">
         <FieldLabel htmlFor={`${id}-role`}>{t('shiftNeeds.form.role')}</FieldLabel>
         <NativeSelect
           id={`${id}-role`}
