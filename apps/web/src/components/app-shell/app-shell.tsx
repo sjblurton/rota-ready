@@ -19,7 +19,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
     >
       <SideSheetsContext value={sideSheets}>
-        <div className="flex-1">{children}</div>
+        <div className="flex-1 has-[[data-slot=add-staff-member-bar]]:pb-(--bottom-bar-height)">{children}</div>
       </SideSheetsContext>
       <AppFooter />
       <ApiStatusAlert />

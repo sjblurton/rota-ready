@@ -29,7 +29,7 @@ const venueSetUpSteps = [
   "Under Bank Holidays, choose your part of the UK, then click Make it a Special Day next to one to close or change your hours that day every year, even when its date moves, as Easter Monday's does.",
 ];
 const staffAddingSteps = [
-  'On the Staff tab, fill in the Name and Role, add an Email if they have one, then click Add staff member.',
+  'On the Staff tab, fill in the Name and Role, add an Email if they have one, then click Add staff member. On a phone, tap Add a staff member first, then Add.',
   "Click a Staff Member's Roles, tick every Role they can work and choose their usual Role.",
   'Click their Hours to set their Target Hours and Maximum Hours.',
   'Open their Note to write down anything you want to remember about them.',

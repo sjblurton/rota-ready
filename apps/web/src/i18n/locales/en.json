@@ -899,7 +899,8 @@
     "add": {
       "title": "Add a staff member",
       "cancel": "Cancel",
-      "submit": "Add staff member"
+      "submit": "Add staff member",
+      "submitOnPhone": "Add"
     },
     "limit": {
       "title": "This Venue's Plan allows up to {{staffMemberLimit}} Staff Members",
@@ -1346,7 +1347,7 @@
     "addYourStaff": {
       "title": "Add your staff",
       "steps": {
-        "add": "On the **Staff** tab, fill in the **Name** and **Role**, add an **Email** if they have one, then click **Add staff member**.",
+        "add": "On the **Staff** tab, fill in the **Name** and **Role**, add an **Email** if they have one, then click **Add staff member**. On a phone, tap **Add a staff member** first, then **Add**.",
         "roles": "Click a Staff Member's **Roles**, tick every Role they can work and choose their usual Role.",
         "hours": "Click their **Hours** to set their **Target Hours** and **Maximum Hours**.",
         "note": "Open their **Note** to tell the AI anything it should know.",
