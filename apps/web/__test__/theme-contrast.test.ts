@@ -114,6 +114,24 @@ function plusChecks({ css, selector }: ThemeBlock): ContrastCheck[] {
   ];
 }
 
+function coverChecks({ css, selector }: ThemeBlock): ContrastCheck[] {
+  const check = checkerFor({ css, selector });
+  return [
+    check({ foreground: 'cover-foreground', background: 'cover' }, 'text'),
+    check({ foreground: 'cover', background: 'background' }, 'text'),
+  ];
+}
+
+function warningOutlineChecks({ css, selector }: ThemeBlock): ContrastCheck[] {
+  const check = checkerFor({ css, selector });
+  return [
+    check({ foreground: 'warning-border', background: 'shift' }, 'nonText'),
+    check({ foreground: 'warning-border', background: 'closed' }, 'nonText'),
+    check({ foreground: 'warning-border', background: 'cover-foreground' }, 'nonText'),
+    check({ foreground: 'cover-foreground', background: 'cover' }, 'nonText'),
+  ];
+}
+
 function failing(checks: ContrastCheck[], kind: ContrastKind) {
   return checks
     .filter((check) => check.kind === kind && check.ratio < minimumRatio[kind])
@@ -190,6 +208,30 @@ describe('when the plus is lightened below 3:1', () => {
 
   it('names the box it can no longer be seen on', () => {
     expect(failing(checks, 'nonText')).toEqual([expect.stringMatching(/^add-mark on closed: /)]);
+  });
+});
+
+describe.each(tokenSets)('when the %s Needs cover colour is checked', (selector) => {
+  let checks: ContrastCheck[];
+
+  beforeEach(() => {
+    checks = coverChecks({ css: themeCss, selector });
+  });
+
+  it('gives it at least 4.5:1 behind the times and as text on the page', () => {
+    expect(failing(checks, 'text')).toEqual([]);
+  });
+});
+
+describe.each(tokenSets)('when the %s warning outline on a phone Shift box is checked', (selector) => {
+  let checks: ContrastCheck[];
+
+  beforeEach(() => {
+    checks = warningOutlineChecks({ css: themeCss, selector });
+  });
+
+  it('gives it at least 3:1 on every fill, or on the gap inside it on Needs cover', () => {
+    expect(failing(checks, 'nonText')).toEqual([]);
   });
 });
 

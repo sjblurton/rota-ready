@@ -1,7 +1,7 @@
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
-import { useUnavailableClashesOfShift } from '../use-unavailable-clashes-of-shift/use-unavailable-clashes-of-shift';
+import { useUnavailableClashesOfShift } from '@/features/rota/components/rota-page/rota-grid/use-unavailable-clashes-of-shift/use-unavailable-clashes-of-shift';
 import { UnavailableDayNotice } from './unavailable-day-notice/unavailable-day-notice';
 import { useUnavailableOnRota } from '@/features/rota/components/rota-page/rota-grid/unavailable-on-rota/unavailable-on-rota';
 
