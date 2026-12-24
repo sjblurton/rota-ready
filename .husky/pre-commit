@@ -1,0 +1,5 @@
+base=$(git rev-parse -q --verify MERGE_HEAD) || base=HEAD
+git diff --cached --name-only -z --diff-filter=ACMR -- '*.js' '*.mjs' '*.cjs' '*.ts' '*.tsx' '*.mts' '*.cts' |
+  xargs -0 -r git --literal-pathspecs diff --cached --name-only -z --diff-filter=ACMR "$base" -- |
+  xargs -0 -r sh -c 'for file; do shift; if [ -e "$file" ]; then set -- "$@" "$file"; fi; done
+    if [ $# -gt 0 ]; then eslint --max-warnings 0 --no-warn-ignored -- "$@"; fi' sh

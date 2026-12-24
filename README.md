@@ -154,7 +154,7 @@ The Supabase CLI is a dev dependency, so `pnpm install` installs it.
    mise trust && mise install
    ```
 
-2. Install the dependencies. This step also generates the Prisma client.
+2. Install the dependencies. This step also generates the Prisma client, and sets up a commit hook that lints the files you stage and refuses the commit on a lint problem.
 
    ```sh
    pnpm install
