@@ -1,7 +1,12 @@
-import { shiftResponseSchema, type ShiftResponse } from '@rota-ready/shared';
+import { shiftResponseSchema, type Shift } from '@rota-ready/shared';
 
-export type ShownResponse = ShiftResponse | 'noReply';
+export type ShownResponse = 'pending' | 'confirmed' | 'needsCover' | 'noReply';
 
-export function shownResponse(response: ShiftResponse, hasStarted: boolean): ShownResponse {
-  return hasStarted && response === shiftResponseSchema.enum.pending ? 'noReply' : response;
+type AnsweredShift = Pick<Shift, 'response' | 'started' | 'coverRequest'>;
+
+export function shownResponse({ response, started, coverRequest }: AnsweredShift): ShownResponse {
+  if (coverRequest || response === shiftResponseSchema.enum.declined) {
+    return 'needsCover';
+  }
+  return started && response === shiftResponseSchema.enum.pending ? 'noReply' : response;
 }

@@ -156,8 +156,11 @@ describe('POST /api/staff-links/:token/confirm-shifts at the same time as anothe
       expect(await response.json()).toEqual({ confirmedShiftIds: [friday.id] });
     });
 
-    it('leaves Thursday Declined', async () => {
-      expect(await storedResponse(thursday.id)).toEqual({ response: 'declined' });
+    it('leaves Thursday Not seen under its Cover Request', async () => {
+      expect(await app.db.shift.findUnique({ where: { id: thursday.id } })).toMatchObject({
+        response: 'pending',
+        coverReason: 'Dentist',
+      });
     });
   });
 });

@@ -1,0 +1,26 @@
+import type { StaffLinkShift } from '@rota-ready/shared';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/shadcn/components/ui/button';
+import { useSetCoverRequest } from '@/features/staff-links/queries/staff-link-mutations/staff-link-mutations';
+
+interface CanWorkItButtonProps {
+  token: string;
+  shift: StaffLinkShift;
+  day: string;
+}
+
+export function CanWorkItButton({ token, shift, day }: CanWorkItButtonProps) {
+  const { t } = useTranslation();
+  const takeBack = useSetCoverRequest(token, shift);
+
+  return (
+    <Button
+      size="sm"
+      disabled={takeBack.isPending}
+      aria-label={t('staffLink.page.canWorkItLabel', { day })}
+      onClick={() => takeBack.mutate({ asking: false })}
+    >
+      {t('staffLink.page.canWorkIt')}
+    </Button>
+  );
+}

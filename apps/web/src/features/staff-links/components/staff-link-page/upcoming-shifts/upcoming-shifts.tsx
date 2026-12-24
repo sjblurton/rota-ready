@@ -69,10 +69,15 @@ export function UpcomingShifts({ token }: { token: string }) {
                     </ItemContent>
                   )}
                   <ItemFooter>
-                    <ShiftResponseBadge response={shift.response} started={shift.started} />
+                    <ShiftResponseBadge shift={shift} isOwnShift />
                     <RespondToShift token={token} shift={shift} day={day} times={times} />
                   </ItemFooter>
-                  {shift.declineReason && <ItemDescription look="own-line">{shift.declineReason}</ItemDescription>}
+                  {shift.coverRequest?.reason && (
+                    <ItemDescription look="own-line">{shift.coverRequest.reason}</ItemDescription>
+                  )}
+                  {shift.coverRequest && (
+                    <ItemDescription look="own-line">{t('staffLink.page.stillYours')}</ItemDescription>
+                  )}
                 </Item>
               );
             })}

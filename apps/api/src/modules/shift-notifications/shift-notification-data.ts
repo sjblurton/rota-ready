@@ -72,7 +72,13 @@ export async function writeSentUpdate(
     data: {
       ...previousColumns(notifiedBefore),
       ...notifiedColumns(nowNotified),
-      ...(nowNotified && { response: ShiftResponse.pending, declineReason: null, respondedAt: null }),
+      ...(nowNotified && {
+        response: ShiftResponse.pending,
+        declineReason: null,
+        respondedAt: null,
+        coverAskedAt: null,
+        coverReason: null,
+      }),
     },
   });
 }
@@ -180,12 +186,15 @@ export async function answerShiftShownToStartingAfter(
     instant,
     onlyPending,
   }: AnswerShiftShownToStartingAfterArguments,
-  data: Pick<Prisma.ShiftUpdateManyMutationInput, 'response' | 'declineReason' | 'respondedAt'>,
+  data: Pick<
+    Prisma.ShiftUpdateManyMutationInput,
+    'response' | 'declineReason' | 'respondedAt' | 'coverAskedAt' | 'coverReason'
+  >,
 ) {
   const { count } = await db.shift.updateMany({
     where: {
       ...publishedShiftShownTo({ staffMemberId, shiftId }),
-      ...(onlyPending && { response: ShiftResponse.pending }),
+      ...(onlyPending && { response: ShiftResponse.pending, coverAskedAt: null }),
       notifiedStartsAt: { equals: new Date(startsAt), gt: instant },
       notifiedUntilClose: untilClose,
       ...(!untilClose && { notifiedEndsAt: new Date(endsAt) }),
@@ -193,6 +202,13 @@ export async function answerShiftShownToStartingAfter(
     data,
   });
   return count === 1;
+}
+
+export function markDeclinedShiftSeen(db: DbClient, shiftId: string) {
+  return db.shift.updateMany({
+    where: { id: shiftId, response: ShiftResponse.declined },
+    data: { response: ShiftResponse.confirmed },
+  });
 }
 
 export function findShiftsOfPublishedRotasOfDepartment(db: DbClient, departmentId: string) {

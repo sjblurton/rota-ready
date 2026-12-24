@@ -35,7 +35,7 @@ function responsePath({ token, shiftId }: ResponsePathArguments) {
 function storedResponse(app: TestApp, shiftId: string) {
   return app.db.shift.findUnique({
     where: { id: shiftId },
-    select: { response: true, declineReason: true, respondedAt: true },
+    select: { response: true, declineReason: true, respondedAt: true, coverAskedAt: true, coverReason: true },
   });
 }
 
@@ -142,6 +142,8 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
         response: 'confirmed',
         declineReason: null,
         respondedAt: new Date(WEDNESDAY_NOON),
+        coverAskedAt: null,
+        coverReason: null,
       });
     });
 
@@ -156,10 +158,11 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
         });
       });
 
-      it('stores the Decline in place of the Confirm', async () => {
+      it('stores a Cover Request and keeps the Confirm underneath', async () => {
         expect(await storedResponse(app, thursday.id)).toMatchObject({
-          response: 'declined',
-          declineReason: 'Dentist',
+          response: 'confirmed',
+          coverAskedAt: new Date(WEDNESDAY_NOON),
+          coverReason: 'Dentist',
         });
       });
     });
@@ -186,6 +189,7 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
           notes: null,
           response: 'declined',
           declineReason: 'Dentist appointment',
+          coverRequest: { reason: 'Dentist appointment' },
           started: false,
           changed: false,
           previous: null,
@@ -214,10 +218,11 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
         });
       });
 
-      it('stores the Confirm and clears the Decline Reason', async () => {
+      it('stores the Confirm and ends the Cover Request', async () => {
         expect(await storedResponse(app, thursday.id)).toMatchObject({
           response: 'confirmed',
-          declineReason: null,
+          coverAskedAt: null,
+          coverReason: null,
         });
       });
     });
@@ -230,10 +235,11 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
       });
     });
 
-    it('stores the Decline with no Decline Reason', async () => {
+    it('stores a Cover Request with no reason', async () => {
       expect(await storedResponse(app, thursday.id)).toMatchObject({
-        response: 'declined',
-        declineReason: null,
+        response: 'pending',
+        coverAskedAt: new Date(WEDNESDAY_NOON),
+        coverReason: null,
       });
     });
   });
@@ -258,6 +264,8 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/response', () => {
         response: 'pending',
         declineReason: null,
         respondedAt: null,
+        coverAskedAt: null,
+        coverReason: null,
       });
     });
   });

@@ -50,11 +50,7 @@ export function ComputerShift({
       {shift.notes && <p className="text-xs whitespace-pre-line text-muted-foreground">{shift.notes}</p>}
       {showResponses && (
         <div className="flex flex-wrap items-center gap-1">
-          <ShiftResponseWithReason
-            response={shift.response}
-            started={shift.started}
-            declineReason={shift.declineReason}
-          />
+          <ShiftResponseWithReason shift={shift} />
           {shift.changed && <Badge variant="secondary">{t('rota.changed')}</Badge>}
         </div>
       )}

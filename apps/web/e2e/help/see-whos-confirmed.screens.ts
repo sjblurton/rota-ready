@@ -37,8 +37,8 @@ test.describe.serial("See who's seen their Shifts", () => {
       .getByText('Seen', { exact: true });
   }
 
-  function declined() {
-    return rota().getByRole('button', { name: 'Declined: see the Decline Reason' }).first();
+  function needsCover() {
+    return rota().getByRole('button', { name: 'Needs cover: see the reason' }).first();
   }
 
   function noReply() {
@@ -54,9 +54,14 @@ test.describe.serial("See who's seen their Shifts", () => {
     await expectHelpScreenshot(page, { task: TASK, stepNumber: 2, targets: [confirmed()], padding: { x: 200, y: 90 } });
   });
 
-  test('3. click Declined to read the reason', async () => {
-    await inMiddleOfScreen(declined());
-    await expectHelpScreenshot(page, { task: TASK, stepNumber: 3, targets: [declined()], padding: { x: 200, y: 90 } });
+  test('3. click Needs cover to read the reason', async () => {
+    await inMiddleOfScreen(needsCover());
+    await expectHelpScreenshot(page, {
+      task: TASK,
+      stepNumber: 3,
+      targets: [needsCover()],
+      padding: { x: 200, y: 90 },
+    });
   });
 
   test('4. find No reply on a Shift that has started', async () => {
@@ -70,7 +75,7 @@ test.describe.serial("See who's seen their Shifts", () => {
       steps: [
         { stepNumber: 1, target: published() },
         { stepNumber: 2, target: confirmed() },
-        { stepNumber: 3, target: declined() },
+        { stepNumber: 3, target: needsCover() },
         { stepNumber: 4, target: noReply() },
       ],
     });

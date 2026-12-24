@@ -421,7 +421,7 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 
-  test('keeps the Decline open with its reason, and says why it was not saved, when the Shift changed and the signal drops', async ({
+  test('keeps Ask for cover open with its reason, and says why it was not saved, when the Shift changed and the signal drops', async ({
     browser,
   }) => {
     const [department] = departmentListSchema.parse(
@@ -431,8 +431,8 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     const colleagueContext = await browser.newContext(phone390);
     const colleaguePage = await openPageIn(colleagueContext);
     await colleaguePage.goto(staffLink);
-    const decline = colleaguePage.getByRole('button', { name: /^Decline your Shift/ });
-    await expect(decline).toBeVisible();
+    const ask = colleaguePage.getByRole('button', { name: /^Ask for cover for your Shift/ });
+    await expect(ask).toBeVisible();
     const patched = await owner.api.patch(`${departmentPath}/rotas/${publishedWeek}/shifts/${publishedShift.id}`, {
       data: {
         staffMemberId: publishedShift.staffMemberId,
@@ -444,16 +444,16 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     });
     expect(patched.ok()).toBe(true);
     expect((await owner.api.post(`${departmentPath}/rotas/${publishedWeek}/send-updates`)).ok()).toBe(true);
-    await decline.click();
+    await ask.click();
     const dialog = colleaguePage.getByRole('dialog');
-    await dialog.getByLabel('Reason (optional)').fill('Dentist appointment');
-    await colleaguePage.route(/\/shifts\/[^/]+\/response$/, async (route) => {
+    await dialog.getByLabel('Reason (optional)').fill('Family wedding');
+    await colleaguePage.route(/\/shifts\/[^/]+\/cover-request$/, async (route) => {
       const response = await route.fetch();
       await colleagueContext.setOffline(true);
       await route.fulfill({ response });
     });
 
-    await dialog.getByRole('button', { name: 'Decline Shift' }).click();
+    await dialog.getByRole('button', { name: 'Ask for cover' }).click();
 
     await expect(
       colleaguePage
@@ -461,7 +461,7 @@ test.describe.serial('Saving with no signal, on a phone', () => {
         .filter({ hasText: "That Shift changed, so your answer wasn't saved." }),
     ).toBeVisible();
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByLabel('Reason (optional)')).toHaveValue('Dentist appointment');
+    await expect(dialog.getByLabel('Reason (optional)')).toHaveValue('Family wedding');
     await colleagueContext.close();
   });
 });

@@ -7,6 +7,7 @@ import { findRotaOfWeek, type RotaDepartment } from '#src/modules/rotas/rota-dat
 import { findLiveAndNotifiedShiftsOfRota } from '#src/modules/shift-notifications/shift-notification-data.js';
 import { lastSentVersionOf, roleShownWith } from '#src/modules/shift-notifications/shift-notification.js';
 import { findStaffMemberNames } from '#src/modules/staff-members/staff-member-data.js';
+import { answerFields } from '#src/modules/shifts/shift-response.js';
 import { closedDatesIn, closesOf } from '#src/modules/until-close/until-close.js';
 
 interface GetPublishedRotaServiceDependencies {
@@ -43,7 +44,9 @@ export function createGetPublishedRotaService({ db, clock, bankHolidays }: GetPu
       status: rotaStatus.published,
       staff,
       shifts: lastSent.map((shown) => {
-        const { id, staffMemberId, startsAt, endsAt, untilClose, response } = shown;
+        const { id, staffMemberId, startsAt, endsAt, untilClose } = shown;
+        const hasStarted = startsAt <= now;
+        const { response, coverRequest } = answerFields(shown, hasStarted);
         return {
           id,
           staffMemberId,
@@ -52,7 +55,8 @@ export function createGetPublishedRotaService({ db, clock, bankHolidays }: GetPu
           untilClose,
           role: roleShownWith(shown),
           response,
-          started: startsAt <= now,
+          coverRequest,
+          started: hasStarted,
         };
       }),
       closedDates: closedDatesIn(weekStart, departmentClose),

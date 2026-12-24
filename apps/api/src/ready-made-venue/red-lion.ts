@@ -365,14 +365,14 @@ function answerAt(seeder: Seeder, weekStart: string) {
   seeder.setClock(instantAt({ date: addDays(weekStart, -2), time: '12:00' }));
 }
 
-const DECLINED = { response: ShiftResponse.declined, declineReason: "Can't make it, sorry" } as const;
+const COVER_REASON = "Can't make it, sorry";
 const CONFIRMED = { response: ShiftResponse.confirmed } as const;
 
 async function seedLastWeek(seeder: Seeder, world: World, weekStart: string) {
   const shifts = await addShiftsOfWeek({ seeder, world, weekStart });
   await publishWeek(seeder, world, weekStart);
   answerAt(seeder, weekStart);
-  await inParallel(shifts.map((shift, index) => () => seeder.respond(shift, index % 8 === 3 ? DECLINED : CONFIRMED)));
+  await inParallel(shifts.map((shift) => () => seeder.respond(shift, CONFIRMED)));
 }
 
 async function seedThisWeek(seeder: Seeder, world: World, weekStart: string) {
@@ -380,11 +380,11 @@ async function seedThisWeek(seeder: Seeder, world: World, weekStart: string) {
   await publishWeek(seeder, world, weekStart);
   answerAt(seeder, weekStart);
   const confirmed = shifts.filter((_, index) => index % 3 === 0);
-  const declined = shifts.filter((_, index) => index % 3 !== 0 && index % 5 === 1);
-  const unanswered = shifts.filter((shift) => !confirmed.includes(shift) && !declined.includes(shift));
+  const askedForCover = shifts.filter((_, index) => index % 3 !== 0 && index % 5 === 1);
+  const unanswered = shifts.filter((shift) => !confirmed.includes(shift) && !askedForCover.includes(shift));
   await inParallel([
     ...confirmed.map((shift) => () => seeder.respond(shift, CONFIRMED)),
-    ...declined.map((shift) => () => seeder.respond(shift, DECLINED)),
+    ...askedForCover.map((shift) => () => seeder.askForCover(shift, COVER_REASON)),
   ]);
   const [changed, removed] = unanswered.filter(({ untilClose }) => !untilClose);
   if (!changed || !removed) {

@@ -32,6 +32,8 @@ function shiftOf(record: Partial<Shift>): Shift {
     response: ShiftResponse.pending,
     declineReason: null,
     respondedAt: null,
+    coverAskedAt: null,
+    coverReason: null,
     createdAt: new Date('2026-06-01T12:00:00Z'),
     draftRunId: null,
     ...NINE_TO_FIVE_FOR_ALEX,

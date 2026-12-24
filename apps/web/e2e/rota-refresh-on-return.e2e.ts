@@ -10,7 +10,7 @@ import {
   createVenue,
   logIn,
   publishWeek,
-  respondAsStaffMember,
+  markSeenAsStaffMember,
   signUpOwner,
   staffLinkOf,
   staffMemberNamed,
@@ -85,10 +85,9 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
   test('shows an answer given while the tab was hidden as soon as the Owner returns, without the 30-second timer', async () => {
     await fastForwardOnceApiIsIdle(page, 5000);
     await setTabVisibility('hidden');
-    await respondAsStaffMember(owner, {
+    await markSeenAsStaffMember(owner, {
       staffLink: samsLink,
       shiftId: tuesdayShiftId,
-      response: { response: 'confirmed' },
     });
     await expect(rotaCell(addDays(week, 1))).not.toContainText('Seen');
     await setTabVisibility('visible');
@@ -98,10 +97,9 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
   test('shows an answer given while the Owner was on the Staff page when they come back, keeping the saved Rota on screen meanwhile', async () => {
     await page.getByRole('tab', { name: 'Staff' }).click();
     await expect(page.getByRole('heading', { name: 'Staff', exact: true })).toBeVisible();
-    await respondAsStaffMember(owner, {
+    await markSeenAsStaffMember(owner, {
       staffLink: samsLink,
       shiftId: wednesdayShiftId,
-      response: { response: 'confirmed' },
     });
     await fastForwardOnceApiIsIdle(page, 5000);
     let release: (() => void) | undefined;
@@ -134,10 +132,9 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
     await dialog.getByLabel('Notes (optional)').fill('Bring the keys');
     await fastForwardOnceApiIsIdle(page, 5000);
     await setTabVisibility('hidden');
-    await respondAsStaffMember(owner, {
+    await markSeenAsStaffMember(owner, {
       staffLink: samsLink,
       shiftId: thursdayShiftId,
-      response: { response: 'confirmed' },
     });
     const refreshed = page.waitForResponse((response) => isRotaRequest(new URL(response.url())));
     await setTabVisibility('visible');

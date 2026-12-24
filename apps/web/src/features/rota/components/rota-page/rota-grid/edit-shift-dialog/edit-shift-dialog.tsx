@@ -79,8 +79,8 @@ export function EditShiftDialog({ rotaRef, shift, times, onAddAnother, children 
             })
           }
         >
-          {isPhone && shift.declineReason && (
-            <p className="text-sm">{t('rota.editShift.declineReason', { reason: shift.declineReason })}</p>
+          {isPhone && shift.coverRequest?.reason && (
+            <p className="text-sm">{t('rota.editShift.needsCover', { reason: shift.coverRequest.reason })}</p>
           )}
           {isPhone && <PhoneShiftStatusWords rotaRef={rotaRef} shift={shift} />}
           <ShiftWarningNotes sentences={warnings.sentencesTheFormDoesNotShow} />

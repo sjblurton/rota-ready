@@ -1,8 +1,8 @@
-import { shiftResponse, type StaffLinkShift } from '@rota-ready/shared';
+import type { StaffLinkShift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { useIsMarkingSeen } from '@/features/staff-links/queries/staff-link-mutations/staff-link-mutations';
-import { MarkSeenButton } from './mark-seen-button/mark-seen-button';
-import { DeclineShiftDialog } from './decline-shift-dialog/decline-shift-dialog';
+import { AskForCoverDialog } from './ask-for-cover-dialog/ask-for-cover-dialog';
+import { CanWorkItButton } from './can-work-it-button/can-work-it-button';
 
 interface RespondToShiftProps {
   token: string;
@@ -21,8 +21,11 @@ export function RespondToShift({ token, shift, day, times }: RespondToShiftProps
 
   return (
     <fieldset disabled={isMarkingSeen} className="m-0 flex min-w-0 gap-2 border-0 p-0">
-      {shift.response === shiftResponse.declined && <MarkSeenButton token={token} shift={shift} day={day} />}
-      <DeclineShiftDialog token={token} shift={shift} day={day} times={times} />
+      {shift.coverRequest ? (
+        <CanWorkItButton token={token} shift={shift} day={day} />
+      ) : (
+        <AskForCoverDialog token={token} shift={shift} day={day} times={times} />
+      )}
     </fieldset>
   );
 }

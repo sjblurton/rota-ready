@@ -4,7 +4,7 @@ import {
   confirmedShiftsSchema,
   staffLinkSchema,
   staffLinkShiftSchema,
-  type ShiftAnswer,
+  type CoverAnswer,
   type StaffLinkShift,
 } from '@rota-ready/shared';
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -17,7 +17,7 @@ import {
   refetchStaffLinkPage,
   refetchStaffLinkPageInTime,
   resetStaffLinkPage,
-  shiftResponsePath,
+  coverRequestPath,
   staffLinkPath,
 } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 import { toast } from 'sonner';
@@ -42,18 +42,22 @@ export function useIsAnsweringShift(token: string) {
   return useIsMutating({ mutationKey: answerShiftMutationKey(token) }) > 0;
 }
 
-interface UseRespondToShiftOptions {
+interface UseSetCoverRequestOptions {
   onSuccess?: () => void;
 }
 
-export function useRespondToShift(token: string, shift: StaffLinkShift, { onSuccess }: UseRespondToShiftOptions = {}) {
+export function useSetCoverRequest(
+  token: string,
+  shift: StaffLinkShift,
+  { onSuccess }: UseSetCoverRequestOptions = {},
+) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: answerShiftMutationKey(token),
-    mutationFn: (answer: ShiftAnswer) =>
+    mutationFn: (answer: CoverAnswer) =>
       apiPut(
-        shiftResponsePath({ token, shiftId: shift.id }),
+        coverRequestPath({ token, shiftId: shift.id }),
         { ...answer, shown: { startsAt: shift.startsAt, endsAt: shift.endsAt, untilClose: shift.untilClose } },
         staffLinkShiftSchema,
       ),
