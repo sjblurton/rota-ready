@@ -466,7 +466,7 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | `pnpm phone-test <pr> [--wifi]` | Opens a PR's dev app on a link for your phone, through a Cloudflare Tunnel behind Cloudflare Access, or on the home Wi-Fi with `--wifi`. See [Test a PR on your phone](#test-a-pr-on-your-phone). |
 | `pnpm phone-test:stop <pr> [--forget]` | Stops what `pnpm phone-test` started for the PR, removes its copy and drops its database. |
 | `pnpm phone-test:setup` | Walks you through the one-off Cloudflare setup for the tunnel. |
-| `pnpm ci:wait <pr>` | Waits for CI on a PR's head commit (or `--main` for `main`), then prints every check and fails if any failed. |
+| `pnpm ci:wait <pr>` | Waits for CI on a PR's head commit (or `--main` for `main`), then prints every check and fails if any failed. With `--main` it reads only the runs of `ci.yml`, which includes the deploys, so Dependabot's update runs don't count. |
 | `pnpm pr:shot <pr> <png>...` | Commits screenshots to the permanent `pr-screenshots` branch and prints an image line for each, for a PR body. |
 | `pnpm board [<issue>]` | Reads and edits the project board over REST: one ticket, one Status (`pnpm board Todo`) or everything; `set`, `add` and `move` change it. |
 | `pnpm pr:wait [<pr>]` | Waits until a PR is merged, or any open PR when none is named, then lists the PRs still open. |
