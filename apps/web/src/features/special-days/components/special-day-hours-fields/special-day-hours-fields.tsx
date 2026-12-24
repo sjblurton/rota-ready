@@ -2,6 +2,7 @@ import { specialDayHours, type Department, type SpecialDayForm } from '@rota-rea
 import { useFormContext, useWatch } from 'react-hook-form';
 import { FieldError } from '@/components/field-error/field-error';
 import { OpeningPeriodsFields } from '@/features/opening-hours/components/opening-periods-fields/opening-periods-fields';
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { DepartmentsHoursFields } from './departments-hours-fields/departments-hours-fields';
 import { SpecialDayHoursField } from './special-day-hours-field/special-day-hours-field';
 
@@ -12,13 +13,14 @@ export function SpecialDayHoursFields({ venueId, departments }: SpecialDayHoursF
   const { errors } = formState;
   const hours = useWatch({ control, name: 'hours' });
   const hasSeveralDepartments = departments.length > 1;
+  const periodsLook = usePhoneLayout() ? 'card' : 'compact';
 
   return (
     <>
       <SpecialDayHoursField forEveryDepartment={hasSeveralDepartments} />
       {hours === specialDayHours.open && (
         <div className="flex flex-col gap-4">
-          <OpeningPeriodsFields />
+          <OpeningPeriodsFields look={periodsLook} />
           <FieldError errors={[errors.periods?.root ?? errors.periods]} />
         </div>
       )}

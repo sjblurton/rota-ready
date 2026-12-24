@@ -6,6 +6,7 @@ import { useSpecialDayForm } from '@/features/special-days/hooks/use-special-day
 import {
   useAddSpecialDay,
   useEditSpecialDay,
+  useIsSavingSpecialDay,
   useRemoveSpecialDay,
 } from '@/features/special-days/queries/special-day-mutations/special-day-mutations';
 import { specialDayFormValues } from '@/features/special-days/utils/special-day-form-values/special-day-form-values';
@@ -24,8 +25,8 @@ function useChangeScope(form: SpecialDayFormReturn, specialDay: SpecialDay) {
   function chooseScope(nextScope: ChangeScope) {
     setScope(nextScope);
     form.clearErrors('date');
-    form.setValue('date', specialDay.date);
-    form.setValue('repeatsEveryYear', nextScope === changeScope.everyYear);
+    form.setValue('date', specialDay.date, { shouldDirty: true });
+    form.setValue('repeatsEveryYear', nextScope === changeScope.everyYear, { shouldDirty: true });
   }
 
   return { scope, isOneYearOnly: scope === changeScope.oneYear, chooseScope };
@@ -44,13 +45,11 @@ function useSpecialDayChanges({
 }) {
   const edit = useEditSpecialDay({ venueId, specialDayId: specialDay.id }, { form, onSuccess: onDone });
   const oneYearMutation = useAddSpecialDay(venueId, { form, onSuccess: onDone });
-  const remove = useRemoveSpecialDay({ venueId, specialDayId: specialDay.id }, { onSuccess: onDone });
-  return {
-    edit,
-    oneYearMutation,
-    remove,
-    isSaving: edit.isPending || oneYearMutation.isPending || remove.isPending,
-  };
+  const remove = useRemoveSpecialDay(
+    { venueId, specialDayId: specialDay.id },
+    { onSuccess: onDone, showsErrorToast: true },
+  );
+  return { edit, oneYearMutation, remove };
 }
 
 export function useEditSpecialDayForm(venueId: string, specialDay: SpecialDay, onDone: () => void) {
@@ -58,7 +57,8 @@ export function useEditSpecialDayForm(venueId: string, specialDay: SpecialDay, o
   const form = useSpecialDayForm(specialDayFormValues(specialDay, departments));
   const bankHoliday = bankHolidayFollowedBy(specialDay);
   const { scope, isOneYearOnly, chooseScope } = useChangeScope(form, specialDay);
-  const { edit, oneYearMutation, remove, isSaving } = useSpecialDayChanges({ venueId, specialDay, form, onDone });
+  const { edit, oneYearMutation, remove } = useSpecialDayChanges({ venueId, specialDay, form, onDone });
+  const isSaving = useIsSavingSpecialDay(venueId);
 
   function save(request: SpecialDayRequest) {
     if (isOneYearOnly) {
