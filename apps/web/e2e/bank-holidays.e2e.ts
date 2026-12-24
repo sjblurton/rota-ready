@@ -53,6 +53,10 @@ function phoneRowSetText(bankHoliday: StubBankHoliday) {
   return `${phoneRowText(bankHoliday)}. Special Day set`;
 }
 
+function isSpecialDaysRead(request: Request) {
+  return request.method() === 'GET' && request.url().endsWith('/special-days');
+}
+
 test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
   let page: Page;
   let owner: Owner;
@@ -131,10 +135,6 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
 
   function partOfTheUk() {
     return bankHolidaysPage().getByLabel('Part of the UK');
-  }
-
-  function isSpecialDaysRead(request: Request) {
-    return request.method() === 'GET' && request.url().endsWith('/special-days');
   }
 
   async function answered(response: Promise<Response>) {
