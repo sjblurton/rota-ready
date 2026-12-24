@@ -18,7 +18,14 @@ export function AddRoleDialogForm({ venueId, onAdded }: AddRoleDialogFormProps) 
   useFocusOnMount(add.setFocus, 'name');
 
   return (
-    <form noValidate className="flex flex-col gap-2" onSubmit={add.submit}>
+    <form
+      noValidate
+      className="flex flex-col gap-2"
+      onSubmit={(event) => {
+        event.stopPropagation();
+        add.submit(event);
+      }}
+    >
       <DialogBody>
         <FieldGroup>
           <NewRoleNameField field={add.register('name')} error={add.nameError} isFull={add.isFull} />

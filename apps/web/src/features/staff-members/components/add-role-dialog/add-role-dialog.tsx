@@ -1,27 +1,30 @@
-import type { Ref } from 'react';
+import type { Role } from '@rota-ready/shared';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DialogDescription } from '@/components/dialog-description/dialog-description';
 import { DialogHeader } from '@/components/dialog-header/dialog-header';
 import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
-import { Button } from '@/shadcn/components/ui/button';
 import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { AddRoleDialogForm } from './add-role-dialog-form/add-role-dialog-form';
 import { useAddRoleDialog } from './use-add-role-dialog/use-add-role-dialog';
 
-type AddRoleDialogProps = { venueId: string; ref: Ref<HTMLButtonElement>; onFull: (addedRoleId: string) => void };
+type AddRoleDialogProps = {
+  venueId: string;
+  children: ReactNode;
+  onFull: (addedRoleId: string) => void;
+  onAdded?: (role: Role) => void;
+};
 
-export function AddRoleDialog({ venueId, ref, onFull }: AddRoleDialogProps) {
+export function AddRoleDialog({ venueId, children, onFull, onAdded }: AddRoleDialogProps) {
   const { t } = useTranslation();
-  const dialog = useAddRoleDialog(venueId, { onFull });
+  const dialog = useAddRoleDialog(venueId, { onFull, ...(onAdded && { onAdded }) });
 
   return (
     <Dialog open={dialog.open} onOpenChange={dialog.setOpen}>
-      <DialogTrigger asChild>
-        <Button ref={ref} disabled={dialog.isFull}>
-          {t('roles.onPhone.addButton')}
-        </Button>
+      <DialogTrigger asChild disabled={dialog.isFull}>
+        {children}
       </DialogTrigger>
       <DialogContent onCloseAutoFocus={dialog.moveFocusIfFull}>
         <DialogHeader>

@@ -14,7 +14,7 @@ import { FieldGroup } from '@/shadcn/components/ui/field';
 
 const emptyStaffMember = { name: '', roleId: '', email: '', phone: '' };
 
-type AddStaffMemberFormLayout = 'inline' | 'dialog' | 'phoneDialog';
+type AddStaffMemberFormLayout = 'inline' | 'dialog';
 
 interface AddStaffMemberFormProps {
   venueId: string;
@@ -69,13 +69,11 @@ export function AddStaffMemberForm({ venueId, departmentId, onAdded, layout = 'i
           <>
             <DialogBody>{fields}</DialogBody>
             <DialogFooter>
-              {layout === 'dialog' && (
-                <DialogClose asChild>
-                  <DialogCancel>{t('staff.add.cancel')}</DialogCancel>
-                </DialogClose>
-              )}
+              <DialogClose asChild>
+                <DialogCancel>{t('staff.add.cancel')}</DialogCancel>
+              </DialogClose>
               <Button type="submit" disabled={add.isPending}>
-                {layout === 'phoneDialog' ? t('staff.add.submitOnPhone') : t('staff.add.submit')}
+                {t('staff.add.submit')}
               </Button>
             </DialogFooter>
           </>

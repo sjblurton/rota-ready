@@ -12,7 +12,7 @@ import {
   type StaffMemberFormLayout,
 } from '../staff-member-form-buttons/staff-member-form-buttons';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
-import { RoleTickList } from './role-tick-list/role-tick-list';
+import { RoleTickList } from '../role-tick-list/role-tick-list';
 import { useRoleChoice } from './use-role-choice';
 import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 

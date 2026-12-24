@@ -3,7 +3,9 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 
-export function useAddRoleDialog(venueId: string, { onFull }: { onFull: (addedRoleId: string) => void }) {
+type UseAddRoleDialogArguments = { onFull: (addedRoleId: string) => void; onAdded?: (role: Role) => void };
+
+export function useAddRoleDialog(venueId: string, { onFull, onAdded }: UseAddRoleDialogArguments) {
   const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
   const isFull = roles.length >= ROLE_LIMIT;
   const [open, setOpen] = useState(false);
@@ -16,6 +18,7 @@ export function useAddRoleDialog(venueId: string, { onFull }: { onFull: (addedRo
     finish: (role: Role) => {
       addedRoleId.current = role.id;
       setOpen(false);
+      onAdded?.(role);
     },
     moveFocusIfFull: (event: Event) => {
       if (!isFull || !addedRoleId.current) {

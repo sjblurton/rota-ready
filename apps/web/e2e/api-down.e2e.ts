@@ -154,8 +154,7 @@ async function failToAddOnPhone() {
   await page.getByRole('button', { name: 'Add a staff member' }).click();
   const form = page.getByRole('dialog', { name: 'Add a staff member' });
   await form.getByLabel('Name', { exact: true }).fill('Kit Morgan');
-  await form.getByRole('combobox', { name: 'Role' }).click();
-  await page.getByRole('option', { name: /Chef/ }).click();
+  await form.getByRole('checkbox', { name: /Chef/ }).check();
   await cutOffApi();
   await form.getByRole('button', { name: 'Add', exact: true }).click();
   const inForm = form.getByRole('alert').filter({ hasText: cantReach });
