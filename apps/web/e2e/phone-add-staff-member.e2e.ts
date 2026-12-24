@@ -98,7 +98,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await page.goBack();
     await leaveQuestion().getByRole('button', { name: 'Cancel' }).click();
     await expect(addScreen().getByLabel('Name')).toHaveValue('Ana Ash');
-    await addScreen().getByRole('button', { name: 'Close' }).click();
+    await addScreen().getByRole('button', { name: 'Back' }).click();
     await leaveQuestion().getByRole('button', { name: 'Discard changes' }).click();
     await expect(addScreen()).toBeHidden();
     await expect(addButton()).toBeFocused();
@@ -111,7 +111,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await expect(addScreen().getByText('Tick at least one Role.')).toBeVisible();
     await expect(tick('Chef')).toBeFocused();
     await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
-    await addScreen().getByRole('button', { name: 'Close' }).click();
+    await addScreen().getByRole('button', { name: 'Back' }).click();
     await leaveQuestion().getByRole('button', { name: 'Discard changes' }).click();
     await expect(addScreen()).toBeHidden();
   });
@@ -121,18 +121,23 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await addScreen().getByLabel('Name').fill('Rae Role');
     await tick('Chef').check();
     await addScreen().getByRole('button', { name: 'Add a Role' }).click();
+    await addRoleScreen().getByRole('button', { name: 'Back' }).click();
+    await expect(addRoleScreen()).toBeHidden();
+    await expect(addScreen().getByLabel('Name')).toHaveValue('Rae Role');
+    await expect(tick('Chef')).toBeChecked();
+    await addScreen().getByRole('button', { name: 'Add a Role' }).click();
     await addRoleScreen().getByLabel('New Role').fill('Porter');
     await addRoleScreen().getByRole('button', { name: 'Add Role' }).click();
     await expect(addRoleScreen()).toBeHidden();
     await expect(tick('Porter')).toBeChecked();
     await expect(addScreen().getByLabel('Name')).toHaveValue('Rae Role');
     await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
-    await addScreen().getByRole('button', { name: 'Close' }).click();
+    await addScreen().getByRole('button', { name: 'Back' }).click();
     await leaveQuestion().getByRole('button', { name: 'Discard changes' }).click();
     await expect(list().getByRole('button', { name: /Rae Role/ })).toHaveCount(0);
   });
 
-  test('leaves the ticks alone when a new Role saves after they cancelled it', async () => {
+  test('leaves the ticks alone when a new Role saves after they went back from it', async () => {
     const rolesRequest = '**/roles';
     const held = Promise.withResolvers<undefined>();
     await page.route(rolesRequest, async (route) => {
@@ -146,7 +151,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await addScreen().getByRole('button', { name: 'Add a Role' }).click();
     await addRoleScreen().getByLabel('New Role').fill('Runner');
     await addRoleScreen().getByRole('button', { name: 'Add Role' }).click();
-    await addRoleScreen().getByRole('button', { name: 'Cancel' }).click();
+    await addRoleScreen().getByRole('button', { name: 'Back' }).click();
     await expect(addRoleScreen()).toBeHidden();
     await tick('Chef').check();
     held.resolve(undefined);
@@ -154,7 +159,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await expect(tick('Runner')).not.toBeChecked();
     await expect(tick('Chef')).toBeChecked();
     await page.unroute(rolesRequest);
-    await addScreen().getByRole('button', { name: 'Close' }).click();
+    await addScreen().getByRole('button', { name: 'Back' }).click();
     await leaveQuestion().getByRole('button', { name: 'Discard changes' }).click();
     await expect(addScreen()).toBeHidden();
   });
@@ -183,7 +188,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     const submit = addScreen().getByRole('button', { name: 'Add', exact: true });
     await submit.click();
     await expect(submit).toBeDisabled();
-    await addScreen().getByRole('button', { name: 'Close' }).click();
+    await addScreen().getByRole('button', { name: 'Back' }).click();
     await letTwoFramesPass();
     await expect(leaveQuestion()).toHaveCount(0);
     await page.goBack();
@@ -192,7 +197,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await expect(addScreen()).toBeVisible();
     held.resolve(undefined);
     await expect(submit).toBeEnabled();
-    await addScreen().getByRole('button', { name: 'Close' }).click();
+    await addScreen().getByRole('button', { name: 'Back' }).click();
     await leaveQuestion().getByRole('button', { name: 'Discard changes' }).click();
     await expect(addScreen()).toBeHidden();
     await page.unroute(staffMembersRequest);
@@ -224,7 +229,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.clock.runFor(longerThanTheLayoutTakesToSwitch);
     await expect(addScreen().getByLabel('Name')).toHaveValue('Una Upright');
-    await addScreen().getByRole('button', { name: 'Close' }).click();
+    await addScreen().getByRole('button', { name: 'Back' }).click();
     await leaveQuestion().getByRole('button', { name: 'Discard changes' }).click();
     await expect(inPage).toBeVisible();
     await page.setViewportSize(phone);

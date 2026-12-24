@@ -14,7 +14,6 @@ const SEEN: Shift = {
   departmentId: '9d4c7e10-1a6b-4f3e-8b25-2c9e0a5f7d33',
   notes: null,
   response: 'pending',
-  declineReason: null,
   started: false,
   changed: false,
   noCloseTime: false,

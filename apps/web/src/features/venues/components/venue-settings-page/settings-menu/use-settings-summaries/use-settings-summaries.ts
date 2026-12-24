@@ -1,4 +1,4 @@
-import { planAllows, WEEKDAYS } from '@rota-ready/shared';
+import { formatLocalDateRange, planAllows, WEEKDAYS } from '@rota-ready/shared';
 import { useQueries, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { bankHolidaysQuery } from '@/features/bank-holidays/queries/bank-holiday-queries/bank-holiday-queries';
@@ -7,7 +7,7 @@ import { managersQuery } from '@/features/managers/queries/manager-queries/manag
 import { openingHoursQuery } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
 import { specialDaysQuery } from '@/features/special-days/queries/special-day-queries/special-day-queries';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
-import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
+import { useVenueToday, venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 import { closedWeekdays } from './closed-weekdays';
 
 function useVenueAndDepartmentsSummaries(venueId: string) {
@@ -59,11 +59,27 @@ function useOpeningHoursSummary(venueId: string) {
   return [...lines.slice(0, DEPARTMENT_LINES_SHOWN), t('settings.onPhone.moreDepartments')];
 }
 
+function useNextSpecialDaySummary(venueId: string) {
+  const { t } = useTranslation();
+  const { data: specialDays } = useSuspenseQuery(specialDaysQuery(venueId));
+  const today = useVenueToday(venueId);
+
+  const next = specialDays.find((specialDay) => specialDay.date >= today);
+  if (!next) {
+    return [t('settings.onPhone.noSpecialDayComing')];
+  }
+  const date = formatLocalDateRange({ firstDate: next.date, lastDate: next.date }, { today }).first;
+  return [
+    next.note
+      ? t('settings.onPhone.nextSpecialDayWithNote', { date, note: next.note })
+      : t('settings.onPhone.nextSpecialDay', { date }),
+  ];
+}
+
 function useCountsSummaries(venueId: string) {
   const { t } = useTranslation();
   const { data: venue } = useSuspenseQuery(venueQuery(venueId));
   const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
-  const { data: specialDays } = useSuspenseQuery(specialDaysQuery(venueId));
   const { data: bankHolidays } = useSuspenseQuery(bankHolidaysQuery(venueId));
   const managersAllowed = planAllows[venue.plan].managersAllowed;
   const { data: managers = [] } = useQuery({ ...managersQuery(venueId), enabled: managersAllowed });
@@ -73,12 +89,7 @@ function useCountsSummaries(venueId: string) {
     managers: managersAllowed
       ? t('settings.onPhone.managers', { count: managers.length })
       : t('settings.onPhone.managersNotOnPlan'),
-    specialDays: [
-      t('settings.onPhone.specialDaysAndBankHolidays', {
-        specialDays: t('settings.onPhone.specialDays', { count: specialDays.length }),
-        area: t(`bankHolidays.areas.${bankHolidays.area}`),
-      }),
-    ],
+    bankHolidays: [t(`bankHolidays.areas.${bankHolidays.area}`)],
   };
 }
 
@@ -87,5 +98,6 @@ export function useSettingsSummaries(venueId: string) {
     ...useVenueAndDepartmentsSummaries(venueId),
     ...useCountsSummaries(venueId),
     openingHours: useOpeningHoursSummary(venueId),
+    specialDays: useNextSpecialDaySummary(venueId),
   };
 }

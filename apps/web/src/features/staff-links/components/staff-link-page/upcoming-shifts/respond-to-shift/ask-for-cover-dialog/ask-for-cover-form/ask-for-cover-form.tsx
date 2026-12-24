@@ -4,6 +4,7 @@ import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
+import { DialogCancel } from '@/components/dialog-cancel/dialog-cancel';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { FieldError } from '@/components/field-error/field-error';
@@ -50,9 +51,7 @@ export function AskForCoverForm({ token, shift, onDone, onAnswered }: AskForCove
       </DialogBody>
       <DialogFooter>
         <DialogClose asChild>
-          <Button type="button" variant="outline">
-            {t('staffLink.page.coverCancel')}
-          </Button>
+          <DialogCancel>{t('staffLink.page.coverCancel')}</DialogCancel>
         </DialogClose>
         <Button type="submit" disabled={ask.isPending}>
           {t('staffLink.page.coverSubmit')}

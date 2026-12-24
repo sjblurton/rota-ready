@@ -24,7 +24,7 @@ test.describe.serial('Adding Shifts and a Role from the form on a phone', () => 
   async function expectPinnedButtons(dialog: Locator, submit: string) {
     const screenHeight = page.viewportSize()?.height ?? 0;
     await expect.poll(() => bottomOf(dialog, submit)).toBeGreaterThan(screenHeight - 40);
-    expect(await bottomOf(dialog, 'Cancel')).toBe(await bottomOf(dialog, submit));
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
   }
 
   function shiftButton(times: string) {
@@ -52,7 +52,7 @@ test.describe.serial('Adding Shifts and a Role from the form on a phone', () => 
     await owner.api.dispose();
   });
 
-  test('pins Cancel and Add Shift in one row at the bottom of the screen', async ({ browserName }, testInfo) => {
+  test('pins Add Shift at the bottom of the screen, with no Cancel', async ({ browserName }, testInfo) => {
     const day = formatLocalDate(week);
     await page.getByRole('button', { name: new RegExp(`^Add Shift for ${staffName}, ${day}`) }).click();
     await expectPinnedButtons(addShiftDialog(), 'Add Shift');

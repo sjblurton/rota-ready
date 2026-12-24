@@ -10,8 +10,7 @@ for (const width of phoneWidths) {
     const waysToClose = [
       { way: 'the Back button', close: () => phone.page.goBack() },
       { way: 'Escape', close: () => phone.page.keyboard.press('Escape') },
-      { way: 'Close', close: () => dialog().getByRole('button', { name: 'Close' }).click() },
-      { way: 'Cancel', close: () => dialog().getByRole('button', { name: 'Cancel' }).click() },
+      { way: 'the back arrow', close: () => dialog().getByRole('button', { name: 'Back' }).click() },
       {
         way: 'a saved Shift',
         close: async () => {

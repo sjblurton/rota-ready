@@ -157,7 +157,7 @@ test.describe.serial('Swiping the phone Rota to change Week', () => {
     await swipeAcross(page, { from: middle, sideways: -160 });
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`/rota/${thisWeek}`));
-    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Back' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
@@ -204,7 +204,7 @@ test.describe.serial('Swiping the phone Rota to change Week', () => {
     await shift.focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('dialog')).toBeVisible();
-    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Back' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 

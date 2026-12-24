@@ -161,7 +161,7 @@ test.describe.serial('The phone Rota bar', () => {
     await expect(page.getByRole('menu')).toHaveCount(0);
     await expectTapTarget(inMore('Add someone to the Rota'));
     await screenshotStep(page, { browserName, testInfo });
-    await inMore('Close').click();
+    await inMore('Back').click();
     await expect(moreScreen()).toBeHidden();
     await expect(moreButton()).toBeFocused();
   });

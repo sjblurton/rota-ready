@@ -226,7 +226,7 @@ test.describe.serial('The day sheet beside the Rota on a computer', () => {
     await openSheetOf(MONDAY);
     await page.setViewportSize(computer);
     await expect(sheetOf(MONDAY)).toBeVisible();
-    await close.click();
+    await sheetOf(MONDAY).getByRole('button', { name: 'Back' }).click();
     await expect(phoneLayoutBar).toBeHidden();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });

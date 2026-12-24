@@ -16,10 +16,6 @@ import { createRecordStaffLinkErrorService } from '#src/routes/staff-links/recor
 import { recordStaffLinkPageViewContract } from '#src/routes/staff-links/record-staff-link-page-view/record-staff-link-page-view-contract.js';
 import { recordStaffLinkPageViewController } from '#src/routes/staff-links/record-staff-link-page-view/record-staff-link-page-view-controller.js';
 import { createRecordStaffLinkPageViewService } from '#src/routes/staff-links/record-staff-link-page-view/record-staff-link-page-view-service.js';
-import { respondToShiftContract } from '#src/routes/staff-links/respond-to-shift/respond-to-shift-contract.js';
-import { respondToShiftController } from '#src/routes/staff-links/respond-to-shift/respond-to-shift-controller.js';
-import { createRespondToShiftService } from '#src/routes/staff-links/respond-to-shift/respond-to-shift-service.js';
-
 import { setCoverRequestContract } from '#src/routes/staff-links/set-cover-request/set-cover-request-contract.js';
 import { setCoverRequestController } from '#src/routes/staff-links/set-cover-request/set-cover-request-controller.js';
 import { createSetCoverRequestService } from '#src/routes/staff-links/set-cover-request/set-cover-request-service.js';
@@ -45,7 +41,6 @@ export function staffLinkEndpoints({
         getStaffLinkPageContract,
         getStaffLinkPageController(createGetStaffLinkPageService({ db, clock }), clock),
       ),
-      endpoint(respondToShiftContract, respondToShiftController(createRespondToShiftService({ db, clock }), clock)),
       endpoint(setCoverRequestContract, setCoverRequestController(createSetCoverRequestService({ db, clock }), clock)),
       endpoint(
         confirmShownShiftsContract,

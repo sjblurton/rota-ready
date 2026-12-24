@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Request, type Response } from '@playwright/test';
 import {
   addDays,
   daysBetween,
@@ -43,6 +43,18 @@ function inAlertWithoutOffer({ title, date }: StubBankHoliday) {
 
 function weekOf(date: string) {
   return weekStartOf(new Date(`${date}T12:00:00Z`), 'UTC');
+}
+
+function phoneRowText({ title, date }: StubBankHoliday) {
+  return `${formatLocalDate(date, { withYear: true })}${title}`;
+}
+
+function phoneRowSetText(bankHoliday: StubBankHoliday) {
+  return `${phoneRowText(bankHoliday)}. Special Day set`;
+}
+
+function isSpecialDaysRead(request: Request) {
+  return request.method() === 'GET' && request.url().endsWith('/special-days');
 }
 
 test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
@@ -101,6 +113,95 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     return page.getByRole('dialog', { name: /a Special Day$/ });
   }
 
+  function settingsLine(name: 'Special Days' | 'Bank Holidays') {
+    return page.getByRole('list', { name: 'Settings' }).getByRole('button', { name: new RegExp(`^${name}`) });
+  }
+
+  function bankHolidaysPage() {
+    return page.getByRole('dialog', { name: 'Bank Holidays', exact: true });
+  }
+
+  function phoneSpecialDay() {
+    return page.getByRole('dialog', { name: 'Special Day', exact: true });
+  }
+
+  function phoneRows() {
+    return bankHolidaysPage().getByRole('list', { name: 'Upcoming Bank Holidays' }).getByRole('button');
+  }
+
+  function phoneRow({ date }: StubBankHoliday) {
+    return phoneRows().filter({ hasText: formatLocalDate(date, { withYear: true }) });
+  }
+
+  function partOfTheUk() {
+    return bankHolidaysPage().getByLabel('Part of the UK');
+  }
+
+  async function answered(response: Promise<Response>) {
+    await (await response).finished();
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  }
+
+  async function holdSpecialDaysReads() {
+    const held = Promise.withResolvers<undefined>();
+    await page.route('**/special-days', async (route) => {
+      if (isSpecialDaysRead(route.request())) {
+        await held.promise;
+      }
+      await route.continue();
+    });
+    return async () => {
+      const response = page.waitForResponse((answer) => isSpecialDaysRead(answer.request()));
+      held.resolve(undefined);
+      await answered(response);
+      await page.unrouteAll({ behavior: 'wait' });
+    };
+  }
+
+  async function holdBankHolidaysRead() {
+    const read = Promise.withResolvers<undefined>();
+    const held = Promise.withResolvers<undefined>();
+    await page.route('**/bank-holidays', async (route) => {
+      if (route.request().method() !== 'GET') {
+        await route.continue();
+        return;
+      }
+      const response = await route.fetch();
+      read.resolve(undefined);
+      await held.promise;
+      await route.fulfill({ response });
+    });
+    return {
+      read: read.promise,
+      async release() {
+        const response = page.waitForResponse(
+          (answer) => answer.url().endsWith('/bank-holidays') && answer.request().method() === 'GET',
+        );
+        held.resolve(undefined);
+        await answered(response);
+        await page.unrouteAll({ behavior: 'wait' });
+      },
+    };
+  }
+
+  async function holdEachAreaSave() {
+    const held: (() => void)[] = [];
+    await page.route('**/bank-holidays', async (route) => {
+      if (route.request().method() === 'PUT') {
+        const gate = Promise.withResolvers<undefined>();
+        held.push(() => gate.resolve(undefined));
+        await gate.promise;
+      }
+      await route.continue();
+    });
+    return async function answerNewestSave() {
+      await expect.poll(() => held.length).toBeGreaterThan(0);
+      const response = page.waitForResponse((answer) => answer.request().method() === 'PUT');
+      held.pop()?.();
+      await answered(response);
+    };
+  }
+
   async function removeSpecialDaysOn(dates: string[]) {
     const response = await owner.api.get(`/api/venues/${venueId}/special-days`);
     const specialDays = specialDayListSchema.parse(await response.json());
@@ -110,16 +211,14 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     }
   }
 
-  async function openFromSettings(bankHoliday: StubBankHoliday) {
+  async function openBankHolidaysPage() {
     await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
     await page.getByRole('tab', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: /^Special Days and Bank Holidays/ }).click();
-    await makeItASpecialDay(bankHoliday).click();
-    await expect(specialDayDialog()).toBeVisible();
+    await settingsLine('Bank Holidays').click();
+    await expect(bankHolidaysPage()).toBeVisible();
   }
 
-  async function closeOnBack() {
-    const url = page.url();
+  async function waitUntilBackCloses() {
     await expect
       .poll(() =>
         page
@@ -128,15 +227,14 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
       )
       .toMatch(/^(none )*auto$/);
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  }
+
+  async function closeOnBack() {
+    const url = page.url();
+    await waitUntilBackCloses();
     await page.goBack();
     await expect(specialDayDialog()).toHaveCount(0);
     await expect(page).toHaveURL(url);
-  }
-
-  async function saveFromTheOpenDialog(bankHoliday: StubBankHoliday) {
-    await makeItASpecialDay(bankHoliday).click();
-    await specialDayDialog().getByRole('button', { name: 'Save' }).click();
-    await expect(specialDayDialog()).toHaveCount(0);
   }
 
   const lastEaster = () => holiday('Easter Monday', -30);
@@ -352,25 +450,162 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
       await closeOnBack();
       await expect(makeItASpecialDay(summer())).toBeVisible();
     });
+  });
 
-    test('closes on Back and saves on a phone', async ({ browserName }, testInfo) => {
+  test.describe('the Bank Holidays page on a phone', () => {
+    const phoneScreen = { width: 390, height: 844 };
+
+    test.beforeAll(async () => {
       await removeSpecialDaysOn([spring().date, stAndrews().date]);
-      await page.setViewportSize({ width: 390, height: 844 });
-      await openFromSettings(spring());
-      await expect.poll(() => specialDayDialog().boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+      await page.setViewportSize(phoneScreen);
+      await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
+      await page.getByRole('tab', { name: 'Settings' }).click();
+    });
+
+    test.afterAll(async () => {
+      await page.setViewportSize({ width: 1280, height: 720 });
+    });
+
+    test('has a Settings line of its own, and one for the next Special Day', async ({ browserName }, testInfo) => {
+      await expect(settingsLine('Special Days')).toContainText(
+        `Next: ${formatLocalDate(easter().date)}, Easter Monday`,
+      );
+      await expect(settingsLine('Bank Holidays')).toContainText('Scotland');
+      await screenshotCloseUp(page.getByRole('main'), { name: 'phone-settings-menu', browserName, testInfo });
+    });
+
+    test('lists the part of the UK, then each Bank Holiday, with Done at the bottom', async ({
+      browserName,
+    }, testInfo) => {
+      await settingsLine('Bank Holidays').click();
+      await expect(bankHolidaysPage().getByLabel('Part of the UK')).toHaveValue('scotland');
+      await expect(phoneRows()).toHaveText([
+        phoneRowText(stAndrews()),
+        phoneRowText(spring()),
+        phoneRowSetText(easter()),
+      ]);
+      await expect
+        .poll(async () => {
+          const done = await bankHolidaysPage().getByRole('button', { name: 'Done' }).boundingBox();
+          return phoneScreen.height - (done?.y ?? 0) - (done?.height ?? 0);
+        })
+        .toBeLessThan(24);
+      await screenshotCloseUp(bankHolidaysPage(), { name: 'phone-bank-holidays', browserName, testInfo });
+    });
+
+    test('asks before closing a new Special Day with something typed in it', async ({ browserName }, testInfo) => {
+      await phoneRow(spring()).click();
+      await expect.poll(() => specialDayDialog().boundingBox()).toEqual({ x: 0, y: 0, ...phoneScreen });
+      await expect(specialDayDialog().getByLabel('Note (optional)')).toHaveValue(spring().title);
       await screenshotCloseUp(specialDayDialog(), { name: 'phone-make-it-a-special-day', browserName, testInfo });
-      await closeOnBack();
-      await saveFromTheOpenDialog(spring());
-      await expect(makeItASpecialDay(spring())).toHaveCount(0);
+      await specialDayDialog().getByLabel('Note (optional)').fill('Fair');
+      await waitUntilBackCloses();
+      await page.goBack();
+      const question = page.getByRole('alertdialog');
+      await expect(question).toContainText('Leave without saving?');
+      await question.getByRole('button', { name: 'Discard changes' }).click();
+      await expect(question).toHaveCount(0);
+      await expect(specialDayDialog()).toHaveCount(0);
+      await expect(bankHolidaysPage()).toBeVisible();
+    });
+
+    test('closes on a Bank Holiday, whose row then says a Special Day is set', async () => {
+      await phoneRow(spring()).click();
+      await expect(specialDayDialog().getByRole('radio', { name: 'Closed all day' })).toBeChecked();
+      await specialDayDialog().getByRole('button', { name: 'Save' }).click();
+      await expect(specialDayDialog()).toHaveCount(0);
+      await expect(phoneRow(spring())).toHaveText(phoneRowSetText(spring()));
+    });
+
+    test('opens the Special Day a Bank Holiday has, and removes it', async ({ browserName }, testInfo) => {
+      await phoneRow(spring()).click();
+      await expect(phoneSpecialDay().getByLabel('Note (optional)')).toHaveValue(spring().title);
+      await screenshotCloseUp(phoneSpecialDay(), { name: 'phone-bank-holiday-special-day', browserName, testInfo });
+      await phoneSpecialDay().getByRole('button', { name: 'Remove Special Day' }).click();
+      const question = page.getByRole('alertdialog');
+      await question.getByRole('button', { name: 'Remove' }).click();
+      await expect(question).toHaveCount(0);
+      await expect(phoneSpecialDay()).toHaveCount(0);
+      await expect(phoneRow(spring())).toHaveText(phoneRowText(spring()));
+    });
+
+    test('reads the Special Days again after a removal, without swapping a form already open', async () => {
+      await phoneRow(spring()).click();
+      await specialDayDialog().getByRole('button', { name: 'Save' }).click();
+      await expect(specialDayDialog()).toHaveCount(0);
+      await expect(phoneRow(spring())).toHaveText(phoneRowSetText(spring()));
+      await addClosedSpecialDay(owner, { venueId, date: stAndrews().date });
+      const release = await holdSpecialDaysReads();
+      await phoneRow(spring()).click();
+      await phoneSpecialDay().getByRole('button', { name: 'Remove Special Day' }).click();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
+      await expect(page.getByRole('alertdialog')).toHaveCount(0);
+      await expect(phoneSpecialDay()).toHaveCount(0);
+      await phoneRow(stAndrews()).click();
+      await specialDayDialog().getByLabel('Note (optional)').fill('Fair');
+      await release();
+      await expect(specialDayDialog()).toHaveAccessibleName('Add a Special Day');
+      await expect(specialDayDialog().getByLabel('Note (optional)')).toHaveValue('Fair');
+      await waitUntilBackCloses();
+      await page.goBack();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
+      await expect(page.getByRole('alertdialog')).toHaveCount(0);
+      await expect(specialDayDialog()).toHaveCount(0);
+      await expect(phoneRow(stAndrews())).toHaveText(phoneRowSetText(stAndrews()));
+    });
+
+    test('shows another part of the UK as soon as it is chosen, and keeps it after Done', async () => {
+      const release = await holdSpecialDaysReads();
+      await partOfTheUk().selectOption('England and Wales');
+      await expect(phoneRows()).toHaveText([phoneRowText(spring()), phoneRowText(earlyMay()), phoneRowText(summer())]);
+      await expect(phoneRow(summer())).toBeDisabled();
+      await release();
+      await expect(phoneRow(summer())).toBeEnabled();
+      await bankHolidaysPage().getByRole('button', { name: 'Done' }).click();
+      await expect(bankHolidaysPage()).toHaveCount(0);
+      await expect(settingsLine('Bank Holidays')).toContainText('England and Wales');
+    });
+
+    test('keeps the part chosen when an older read of it lands afterwards', async () => {
+      await page.clock.fastForward(2000);
+      const bankHolidaysRead = await holdBankHolidaysRead();
+      await settingsLine('Bank Holidays').click();
+      await bankHolidaysRead.read;
+      await partOfTheUk().selectOption('Scotland');
+      await expect(phoneRow(stAndrews())).toBeEnabled();
+      await bankHolidaysRead.release();
+      await expect(partOfTheUk()).toHaveValue('scotland');
+      await expect(phoneRow(stAndrews())).toBeVisible();
+    });
+
+    test('stays usable while saving, and saves the last part chosen', async () => {
+      const answerNewestSave = await holdEachAreaSave();
+      await partOfTheUk().focus();
+      await partOfTheUk().selectOption('England and Wales');
+      await expect(phoneRows().first()).toBeDisabled();
+      await expect(partOfTheUk()).toBeEnabled();
+      await expect(partOfTheUk()).toBeFocused();
+      await partOfTheUk().selectOption('Northern Ireland');
+      await expect(partOfTheUk()).toHaveValue('northern_ireland');
+      await answerNewestSave();
+      await answerNewestSave();
+      await expect(phoneRows().first()).toBeEnabled();
+      await expect(partOfTheUk()).toHaveValue('northern_ireland');
+      await expect(phoneRows()).toHaveText([phoneRowText(spring()), phoneRowText(summer()), phoneRowText(christmas())]);
+      await page.unrouteAll({ behavior: 'wait' });
     });
 
     test('closes on Back and saves on a tablet', async () => {
-      await page.setViewportSize({ width: 820, height: 1180 });
-      await openFromSettings(stAndrews());
-      await expect.poll(() => specialDayDialog().boundingBox()).toEqual({ x: 0, y: 0, width: 820, height: 1180 });
+      const tablet = { width: 820, height: 1180 };
+      await page.setViewportSize(tablet);
+      await openBankHolidaysPage();
+      await phoneRow(summer()).click();
+      await expect.poll(() => specialDayDialog().boundingBox()).toEqual({ x: 0, y: 0, ...tablet });
       await closeOnBack();
-      await saveFromTheOpenDialog(stAndrews());
-      await expect(makeItASpecialDay(stAndrews())).toHaveCount(0);
+      await phoneRow(summer()).click();
+      await specialDayDialog().getByRole('button', { name: 'Save' }).click();
+      await expect(specialDayDialog()).toHaveCount(0);
+      await expect(phoneRow(summer())).toHaveText(phoneRowSetText(summer()));
     });
   });
 });

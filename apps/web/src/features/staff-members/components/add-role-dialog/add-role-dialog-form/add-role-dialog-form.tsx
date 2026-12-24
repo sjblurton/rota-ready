@@ -9,9 +9,9 @@ import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 import { Button } from '@/shadcn/components/ui/button';
 import { FieldGroup } from '@/shadcn/components/ui/field';
 
-type AddRoleDialogFormProps = { venueId: string; onAdded: (role: Role) => void; onCancel: () => void };
+type AddRoleDialogFormProps = { venueId: string; onAdded: (role: Role) => void };
 
-export function AddRoleDialogForm({ venueId, onAdded, onCancel }: AddRoleDialogFormProps) {
+export function AddRoleDialogForm({ venueId, onAdded }: AddRoleDialogFormProps) {
   const { t } = useTranslation();
   const add = useAddRoleForm(venueId, { onAdded: ({ role }) => onAdded(role) });
 
@@ -39,9 +39,6 @@ export function AddRoleDialogForm({ venueId, onAdded, onCancel }: AddRoleDialogF
         </FieldGroup>
       </DialogBody>
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onCancel}>
-          {t('roles.manage.cancel')}
-        </Button>
         <Button type="submit" disabled={add.isAddDisabled}>
           {t('roles.manage.addSubmit')}
         </Button>

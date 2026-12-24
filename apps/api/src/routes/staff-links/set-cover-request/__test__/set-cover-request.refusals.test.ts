@@ -4,7 +4,9 @@ import {
   createPublishedRotaFor,
   createShift,
   createUser,
+  createRotaFor,
   createVenueFor,
+  firstDepartmentPath,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
@@ -25,7 +27,7 @@ function coverRequestPath({ token, shiftId }: CoverRequestPathArguments) {
 function storedShift(app: TestApp, shiftId: string) {
   return app.db.shift.findUnique({
     where: { id: shiftId },
-    select: { staffMemberId: true, response: true, declineReason: true, coverAskedAt: true, coverReason: true },
+    select: { staffMemberId: true, response: true, coverAskedAt: true, coverReason: true },
   });
 }
 
@@ -128,13 +130,111 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/cover-request', () => {
     });
   });
 
-  describe('when the reason is over 200 characters', () => {
+  describe.each([
+    { scenario: 'the reason is over 200 characters', body: { asking: true, reason: 'x'.repeat(201), shown: SHOWN } },
+    { scenario: "the body doesn't say whether cover is asked for", body: { shown: SHOWN } },
+    { scenario: "the body doesn't say what the page showed", body: { asking: true } },
+  ])('when $scenario', ({ body }) => {
     beforeEach(async () => {
-      response = await ask({ asking: true, reason: 'x'.repeat(201), shown: SHOWN });
+      response = await ask(body);
     });
 
     it('responds with 400 and the invalid_request code', async () => {
       expect([response.status, await response.json()]).toEqual([400, { code: 'invalid_request' }]);
+    });
+
+    it('leaves the Shift as it was', async () => {
+      expect(await storedShift(app, thursday.id)).toMatchObject({ response: 'pending', coverAskedAt: null });
+    });
+  });
+
+  describe('when Sam asks for cover on a Shift that Send Updates has removed', () => {
+    let deleted: { id: string };
+
+    beforeEach(async () => {
+      const draft = await createRotaFor(app.db, { venueId: venue.id, weekStart: '2026-11-23' });
+      deleted = await createShift(app.db, {
+        rota: draft,
+        staffMemberId: sam.id,
+        startsAt: '2026-11-23T09:00:00.000Z',
+        endsAt: '2026-11-23T17:00:00.000Z',
+      });
+      const nextWeek = `${await firstDepartmentPath(app.db, venue.id)}/rotas/2026-11-23`;
+      await app.request('POST', `${nextWeek}/publish`, { as: OWNER });
+      await app.request('DELETE', `${nextWeek}/shifts/${deleted.id}`, { as: OWNER });
+      await app.request('POST', `${nextWeek}/send-updates`, { as: OWNER });
+      response = await ask({ asking: true, shown: SHOWN }, deleted.id);
+    });
+
+    it('responds with 404 and the not_found code', async () => {
+      expect([response.status, await response.json()]).toEqual([404, { code: 'not_found' }]);
+    });
+  });
+
+  describe("when Sam asks for cover on a Shift in next Week's Draft Rota", () => {
+    let draftShift: { id: string };
+
+    beforeEach(async () => {
+      const draft = await createRotaFor(app.db, { venueId: venue.id, weekStart: '2026-11-23' });
+      draftShift = await createShift(app.db, {
+        rota: draft,
+        staffMemberId: sam.id,
+        startsAt: '2026-11-23T09:00:00.000Z',
+        endsAt: '2026-11-23T17:00:00.000Z',
+      });
+      response = await ask({ asking: true, shown: SHOWN }, draftShift.id);
+    });
+
+    it('responds with 404 and the not_found code', async () => {
+      expect([response.status, await response.json()]).toEqual([404, { code: 'not_found' }]);
+    });
+
+    it('records no request on the Draft Shift', async () => {
+      expect(await storedShift(app, draftShift.id)).toMatchObject({ coverAskedAt: null });
+    });
+  });
+
+  describe.each([
+    {
+      scenario: 'the token is unknown',
+      unknownToken: true,
+      shiftId: () => thursday.id,
+      body: { asking: false, shown: SHOWN },
+    },
+    {
+      scenario: 'the token is unknown and the body is not valid',
+      unknownToken: true,
+      shiftId: () => thursday.id,
+      body: {},
+    },
+    {
+      scenario: 'the Shift ID is not a UUID',
+      unknownToken: false,
+      shiftId: () => 'abc',
+      body: { asking: false, shown: SHOWN },
+    },
+  ])('when $scenario', ({ unknownToken, shiftId, body }) => {
+    beforeEach(async () => {
+      const path = coverRequestPath({ token: unknownToken ? 'not-a-real-token' : token, shiftId: shiftId() });
+      response = await app.request('PUT', path, { body });
+    });
+
+    it('responds with 404 and the not_found code', async () => {
+      expect([response.status, await response.json()]).toEqual([404, { code: 'not_found' }]);
+    });
+  });
+
+  describe('when Sam has been archived', () => {
+    beforeEach(async () => {
+      await app.db.staffMember.update({
+        where: { id: sam.id },
+        data: { archivedAt: new Date(WEDNESDAY_NOON), email: null },
+      });
+      response = await ask({ asking: true, shown: SHOWN });
+    });
+
+    it('responds with 404 and the not_found code', async () => {
+      expect([response.status, await response.json()]).toEqual([404, { code: 'not_found' }]);
     });
   });
 });

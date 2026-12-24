@@ -9,7 +9,7 @@ import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { LeaveGuardContext } from '@/lib/leave-guard-context/leave-guard-context';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogClose, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { UnavailableClashList } from '@/features/unavailable-dates/components/unavailable-clash-list/unavailable-clash-list';
 import { UnavailableDateList } from '@/features/unavailable-dates/components/unavailable-date-list/unavailable-date-list';
 import { AddUnavailableDatePageForm } from './add-unavailable-date-page-form/add-unavailable-date-page-form';
@@ -36,9 +36,6 @@ export function UnavailableDatesPhoneList({ venueId, staffMember }: UnavailableD
         />
       </DialogBody>
       <DialogFooter>
-        <DialogClose asChild>
-          <Button variant="outline">{t('staff.sections.back')}</Button>
-        </DialogClose>
         <Dialog open={add.isOpen} onOpenChange={add.changeOpen}>
           <DialogTrigger asChild>
             <Button>{t('unavailableDates.add')}</Button>

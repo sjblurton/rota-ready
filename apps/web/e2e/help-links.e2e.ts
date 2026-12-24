@@ -219,7 +219,7 @@ test.describe.serial('The How does this work? links', () => {
       await expectInsideScreen(draftDialog);
       await screenshotCloseUp(draftDialog, { name: 'phone-draft-dialog', browserName, testInfo });
       await expectNoSidewaysScroll();
-      await draftDialog.getByRole('button', { name: 'Close' }).click();
+      await draftDialog.getByRole('button', { name: 'Back' }).click();
       await screenshotCloseUp(page.getByRole('main'), { name: 'phone-empty-week', browserName, testInfo });
       await page.goto(`/venues/${venueId}/rota/${draftWeek}`);
       await page.getByRole('button', { name: 'Publish' }).click();

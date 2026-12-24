@@ -54,7 +54,7 @@ At every form and every new screen, try to **break** it before you move on. Work
 
 Done when at least two Staff Members have answered Shifts and you have read every Changed, Removed and No Reply state from their side.
 
-Open Staff Links in a second tab as the staff would: confirm, decline with a reason, look at a Week after Send Updates, open an old or archived link. If the area sends email, read it in Mailpit (http://localhost:54324) as the staff member's inbox.
+Open Staff Links in a second tab as the staff would: press Seen all, ask for cover with a reason, look at a Week after Send Updates, open an old or archived link. If the area sends email, read it in Mailpit (http://localhost:54324) as the staff member's inbox.
 
 ### 5. Take the screenshots
 

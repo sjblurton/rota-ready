@@ -176,8 +176,8 @@ test.describe.serial('The header and tabs on a phone', () => {
     const dialog = page.getByRole('dialog', { name: 'Upgrade to Pro' });
     await expect(dialog).toBeVisible();
     await expect(page.getByRole('menu')).toHaveCount(0);
-    await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
-    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(dialog.getByRole('button', { name: 'Back' })).toBeFocused();
+    await dialog.getByRole('button', { name: 'Back' }).click();
     await expect(dialog).toHaveCount(0);
     await expect(menuButton()).toBeFocused();
   });
