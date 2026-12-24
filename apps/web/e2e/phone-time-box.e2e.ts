@@ -175,10 +175,13 @@ test.describe.serial('Picking a Shift’s times by hour and minutes on a phone',
     await expect(dialog.getByRole('combobox', { name: 'End minutes' })).toHaveAccessibleDescription(/next day/);
   });
 
-  test('looks like the prototype: no chevron, a 44 px box, 20 px semibold digits', async () => {
+  test('looks like the mock-up: no chevron, a 48 px box a tap fills, 20 px semibold digits', async () => {
     const dialog = await openAddShift();
     const box = dialog.getByRole('group', { name: 'Start' });
-    expect((await box.boundingBox())?.height).toBeCloseTo(44, 0);
+    expect((await box.boundingBox())?.height).toBeCloseTo(48, 0);
+    for (const name of ['Start hour', 'Start minutes']) {
+      expect((await dialog.getByLabel(name).boundingBox())?.height).toBeCloseTo(46, 0);
+    }
     await expect(box.locator('[data-slot=native-select-icon]').first()).toBeHidden();
     const hour = dialog.getByLabel('Start hour');
     await expect(hour).toHaveCSS('font-size', '20px');
