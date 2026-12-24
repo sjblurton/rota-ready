@@ -163,6 +163,10 @@ Place each visual next to the short text it supports. Keep only the calls, files
 
 You may use one of these, you may use several, it is unlikely you will use all of them. Use your judgement and don't overwhelm the user.
 
+### Mock-up
+
+A PR that adds or changes an HTML file in `docs/mockups/` links it as a private artifact page: follow `docs/mockups/README.md`, **Links in PRs**.
+
 ### Test it yourself
 
 Numbered steps the user follows by hand to see the change working, in the browser or the terminal. Every PR has this section: the user tests each one before merging.
