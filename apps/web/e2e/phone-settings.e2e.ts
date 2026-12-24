@@ -5,9 +5,11 @@ import {
   addClosedSpecialDay,
   addDepartment,
   addRole,
+  addStaffMember,
   createVenue,
   logIn,
   setDepartmentHours,
+  setStaffMemberRoles,
   signUpOwner,
   type Owner,
 } from './seed';
@@ -324,7 +326,7 @@ test.describe.serial('Settings on a phone', () => {
   function roleRow(department: string, name: string) {
     return dialog('Roles')
       .getByRole('list', { name: `Roles in ${department}` })
-      .getByRole('button', { name, exact: true });
+      .getByRole('button', { name: new RegExp(String.raw`^${name} \d+ staff$`) });
   }
 
   test('renames a Role without moving it', async () => {
@@ -492,7 +494,7 @@ test.describe.serial('Settings on a phone', () => {
       .getByRole('alertdialog', { name: 'Leave without saving?' })
       .getByRole('button', { name: 'Discard changes' })
       .click();
-    await page.getByRole('button', { name: 'Server', exact: true, includeHidden: true }).dispatchEvent('click');
+    await page.getByRole('button', { name: /^Server \d+ staff$/, includeHidden: true }).dispatchEvent('click');
     await expect(dialog('Server').getByRole('textbox')).toHaveValue('Server');
     await slowClose.evaluate((style) => (style as HTMLStyleElement).remove());
     await pressBack();
@@ -714,6 +716,54 @@ test.describe('Adding the last Role on a phone', () => {
     await expect(add).toBeHidden();
     await expect(roles.getByRole('button', { name: 'Cellar Hand' })).toBeFocused();
     await expect(roles.getByRole('button', { name: 'Add a Role' })).toBeDisabled();
+    await context.close();
+  });
+});
+
+test.describe('The phone Settings menu and lists', () => {
+  test('reach both edges and count each Department and Role', async ({ browser, baseURL, browserName }, testInfo) => {
+    const owner = await signUpOwner(baseURL);
+    const venueId = (await createVenue(owner, { name: 'The Swan', timeZone: 'Europe/London' })).id;
+    await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
+    const chef = await addRole(owner, { venueId, name: 'Chef' });
+    const porter = await addRole(owner, { venueId, name: 'Porter' });
+    const sam = await addStaffMember(owner, venueId, { name: 'Sam', roleId: chef.id });
+    await setStaffMemberRoles(owner, {
+      venueId,
+      staffMemberId: sam.id,
+      roles: { roleIds: [chef.id, porter.id], usualRoleId: chef.id },
+    });
+    const context = await browser.newContext({ viewport: phone390, hasTouch: true, isMobile: true });
+    const page = await openPageIn(context);
+    await logIn(page, owner, 'The Swan');
+    await page.getByRole('tab', { name: 'Settings' }).click();
+
+    const menu = page.getByRole('list', { name: 'Settings' });
+    await expect.poll(() => menu.boundingBox()).toMatchObject({ x: 0, width: phone390.width });
+    await screenshotStep(page, { browserName, testInfo, name: 'menu' });
+
+    const requests: string[] = [];
+    page.on('request', (request) => {
+      requests.push(new URL(request.url()).pathname);
+    });
+
+    await menu.getByRole('button', { name: /^Departments/ }).click();
+    const departments = page.getByRole('dialog', { name: 'Departments', exact: true });
+    await expect(departments.getByRole('button', { name: 'Kitchen' })).toContainText('2 Roles');
+    await expect(departments.getByRole('button', { name: 'Bar' })).toContainText('0 Roles');
+    await expect(departments).toContainText('2 of 20 Departments');
+    await expect(departments).toHaveAccessibleDescription('');
+    await screenshotStep(page, { browserName, testInfo, name: 'departments' });
+    await departments.getByRole('button', { name: 'Back' }).click();
+
+    await menu.getByRole('button', { name: /^Roles/ }).click();
+    const roles = page.getByRole('dialog', { name: 'Roles', exact: true });
+    await expect(roles.getByRole('button', { name: 'Chef' })).toContainText('1 staff');
+    await expect(roles.getByRole('button', { name: 'Porter' })).toContainText('1 staff');
+    await expect(roles).toContainText('2 of 50 Roles');
+    await expect(roles).toHaveAccessibleDescription('');
+    await screenshotStep(page, { browserName, testInfo, name: 'roles' });
+    expect(requests.filter((path) => path.startsWith('/api/venues/'))).toEqual([]);
     await context.close();
   });
 });

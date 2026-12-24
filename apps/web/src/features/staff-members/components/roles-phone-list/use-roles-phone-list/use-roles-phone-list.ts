@@ -4,6 +4,7 @@ import { useState, type RefObject } from 'react';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { useIsChangingRole } from '@/features/staff-members/queries/role-mutations/role-mutations';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
+import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { useElementReferences } from '@/lib/use-element-references/use-element-references';
 import { useLeaveGuard } from '@/lib/use-leave-guard/use-leave-guard';
 
@@ -12,6 +13,7 @@ type UseRolesPhoneListArguments = { venueId: string; footerButton: RefObject<HTM
 export function useRolesPhoneList({ venueId, footerButton }: UseRolesPhoneListArguments) {
   const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
+  const countStaff = useStaffCounts(venueId);
   const opened = useOpenedRole(roles);
   const leaveGuard = useLeaveGuard({ onLeave: opened.close });
   const isSaving = useIsChangingRole(opened.role?.id ?? '');
@@ -31,6 +33,7 @@ export function useRolesPhoneList({ venueId, footerButton }: UseRolesPhoneListAr
   return {
     roles,
     departments,
+    countStaff,
     openedRole: opened.role,
     isOpen: opened.isOpen,
     open: opened.open,
@@ -41,6 +44,13 @@ export function useRolesPhoneList({ venueId, footerButton }: UseRolesPhoneListAr
     registerRow: focus.register,
     focusRow: focus.row,
   };
+}
+
+function useStaffCounts(venueId: string) {
+  const { data: staffMembers } = useSuspenseQuery(staffMembersQuery(venueId));
+
+  return (roleId: string) =>
+    staffMembers.filter((staffMember) => staffMember.roles.some(({ id }) => id === roleId)).length;
 }
 
 function useOpenedRole(roles: Role[]) {

@@ -13,6 +13,7 @@ import {
 } from '@/features/shift-needs/queries/shift-need-queries/shift-need-queries';
 import { specialDaysQuery } from '@/features/special-days/queries/special-day-queries/special-day-queries';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
+import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { VenueSettingsPage } from '@/features/venues/components/venue-settings-page/venue-settings-page';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 
@@ -29,6 +30,7 @@ async function loadSettings(queryClient: QueryClient, venueId: string) {
       queryClient.query(departmentsQuery(venueId)),
       queryClient.query(venueQuery(venueId)),
       queryClient.query(rolesQuery(venueId)),
+      queryClient.query(staffMembersQuery(venueId)),
       queryClient
         .query(venueQuery(venueId))
         .then(({ plan, memberRole: role }) =>

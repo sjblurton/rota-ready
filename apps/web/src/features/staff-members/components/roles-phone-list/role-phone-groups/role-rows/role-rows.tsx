@@ -6,15 +6,23 @@ import { RolePhoneRow } from './role-phone-row/role-phone-row';
 type RoleRowsProps = {
   label: string;
   roles: Role[];
+  isUnderHeading?: boolean;
+  countStaff: (roleId: string) => number;
   registerRow: (roleId: string) => Ref<HTMLButtonElement>;
   onOpen: (role: Role) => void;
 };
 
-export function RoleRows({ label, roles, registerRow, onOpen }: RoleRowsProps) {
+export function RoleRows({ label, roles, isUnderHeading = false, countStaff, registerRow, onOpen }: RoleRowsProps) {
   return (
-    <ItemGroup aria-label={label} layout="lines">
+    <ItemGroup aria-label={label} layout={isUnderHeading ? 'page-rows' : 'top-page-rows'}>
       {roles.map((role) => (
-        <RolePhoneRow key={role.id} ref={registerRow(role.id)} role={role} onOpen={onOpen} />
+        <RolePhoneRow
+          key={role.id}
+          ref={registerRow(role.id)}
+          role={role}
+          staffCount={countStaff(role.id)}
+          onOpen={onOpen}
+        />
       ))}
     </ItemGroup>
   );
