@@ -3,6 +3,7 @@ import {
   MAX_SHIFTS_CONFIRMED_AT_ONCE,
   confirmedShiftsSchema,
   staffLinkSchema,
+  shiftResponse,
   staffLinkShiftSchema,
   type CoverAnswer,
   type StaffLinkShift,
@@ -42,8 +43,8 @@ export function useIsAnsweringShift(token: string) {
   return useIsMutating({ mutationKey: answerShiftMutationKey(token) }) > 0;
 }
 
-function startedShiftOf(shift: StaffLinkShift): StaffLinkShift {
-  return { ...shift, coverRequest: undefined, started: true };
+function startedShiftOf({ coverRequest, ...shift }: StaffLinkShift): StaffLinkShift {
+  return { ...shift, started: true, ...(coverRequest && { response: shiftResponse.confirmed }) };
 }
 
 interface UseSetCoverRequestOptions {
