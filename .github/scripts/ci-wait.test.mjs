@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 const script = path.join(import.meta.dirname, 'ci-wait.sh');
 
 const fakeGh = String.raw`#!/usr/bin/env bash
-if [ "$1 $2" = "run view" ]; then cat "$ANSWERS/view.json"; exit; fi
+if [ "$1 $2" = "run view" ]; then cat "$ANSWERS/view.$3.json" 2>/dev/null || cat "$ANSWERS/view.json"; exit; fi
 if [ "$1" != api ] || [ "$2" = graphql ]; then echo "gh: GraphQL call" >&2; exit 1; fi
 if [ "$2" = -i ]; then printf 'X-Ratelimit-Remaining: 0\r\nX-Ratelimit-Reset: 1798070880\r\n'; exit 1; fi
 for argument; do
@@ -30,9 +30,11 @@ if grep -qx '"rate limited"' "$answer"; then echo "gh: API rate limit exceeded f
 jq -r "$filter" "$answer"
 `;
 
-function run(id, { status = 'completed', workflow = 1 } = {}) {
-  return { id, status, check_suite_id: id, workflow_id: workflow, event: 'pull_request', name: 'CI' };
+function run(id, { status = 'completed', workflow = 1, path = '.github/workflows/ci.yml' } = {}) {
+  return { id, status, path, check_suite_id: id, workflow_id: workflow, event: 'pull_request', name: 'CI' };
 }
+
+const dependabotRun = run(11, { workflow: 2, path: 'dynamic/dependabot/dependabot-updates' });
 
 function checkRun(name, conclusion, { suite = 10, at = '2026-12-24T00:00:00Z' } = {}) {
   return { name, status: 'completed', conclusion, check_suite: { id: suite }, started_at: at };
@@ -217,6 +219,46 @@ describe('ci-wait', () => {
 
     it('says so in its last line and exit code', () => {
       expect([result.status, result.stdout.trimEnd().split('\n').at(-1)]).toEqual([status, verdict]);
+    });
+  });
+
+  describe("when a Dependabot update failed on main's commit beside a passing CI run", () => {
+    beforeEach(() => {
+      answer('main', { sha: 'abc' });
+      answerRuns(run(10), dependabotRun);
+      answer('view', { workflowName: 'CI', conclusion: 'success', url: 'https://example.test/ci', jobs: [] });
+      answer('view.11', {
+        workflowName: 'Dependabot Updates',
+        conclusion: 'failure',
+        url: 'https://example.test/dependabot',
+        jobs: [],
+      });
+      result = wait({ target: '--main' });
+    });
+
+    it('reports only CI and passes', () => {
+      expect([result.status, result.stdout]).toEqual([
+        0,
+        'Runs on main (abc):\n  CI: success https://example.test/ci\n  Deploy jobs:\nCI passed on main.\n',
+      ]);
+    });
+  });
+
+  describe("when the only run on main's commit is a Dependabot update", () => {
+    beforeEach(() => {
+      answer('main', { sha: 'abc' });
+      answerRuns(dependabotRun);
+      answer('view', {
+        workflowName: 'Dependabot Updates',
+        conclusion: 'success',
+        url: 'https://example.test/dependabot',
+        jobs: [],
+      });
+      result = wait({ target: '--main', env: { CI_WAIT_NO_RUN_LIMIT: '0' } });
+    });
+
+    it('exits 2 rather than passing without a CI run', () => {
+      expect([result.status, result.stdout]).toEqual([2, expect.not.stringContaining('CI passed')]);
     });
   });
 });

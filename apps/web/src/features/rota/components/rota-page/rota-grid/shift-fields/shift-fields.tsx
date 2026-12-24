@@ -54,6 +54,9 @@ export function ShiftFields({
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
+      {showUnavailableDay && (
+        <FormUnavailableNotice rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
+      )}
       <Field data-invalid={!!errors.roleId} className="sm:col-span-2">
         <FieldLabel htmlFor={`${id}-role`}>{t('rota.shift.role')}</FieldLabel>
         <NativeSelect
@@ -124,9 +127,6 @@ export function ShiftFields({
         />
         <FieldError id={`${id}-notes-error`} errors={[errors.notes]} />
       </Field>
-      {showUnavailableDay && (
-        <FormUnavailableNotice rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
-      )}
       <ShiftNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
     </div>
   );

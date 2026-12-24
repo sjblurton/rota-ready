@@ -341,7 +341,7 @@ Never edit a file in `src/shadcn/`. The CLI overwrites it when a component is ad
 
 ## Colour
 
-The theme has eight state colours (ADR-0014). Each has three tokens: `--x` for the background tint, `--x-foreground` for text and icons on it, and `--x-border` for borders, stripes and rings. Use them through Tailwind classes, such as `bg-today text-today-foreground border-today-border`.
+The theme has nine state colours (ADR-0014). Each has three tokens: `--x` for the background tint, `--x-foreground` for text and icons on it, and `--x-border` for borders, stripes and rings. Use them through Tailwind classes, such as `bg-today text-today-foreground border-today-border`.
 
 | Token | Use it for |
 |---|---|
@@ -352,12 +352,13 @@ The theme has eight state colours (ADR-0014). Each has three tokens: `--x` for t
 | `unavailable-part` | A Staff Member Unavailable for part of a day on the Rota, such as before 12:00 |
 | `warning` | Something to check before Publishing, such as a Shift on an Unavailable date |
 | `success` | A good outcome, such as a confirmed Shift |
+| `shift` | A Shift box on the phone Rota, pale enough for bold black times |
 | `info` | Something worth knowing that needs no action, such as the Bank Holidays in a Week |
 
-Errors and destructive actions keep shadcn's `destructive` token.
+Errors and destructive actions keep shadcn's `destructive` token. `add-mark` is the faint plus on an empty, past or closed box of the phone Rota, a single token at 3:1 or more.
 
 - **Never colour alone.** Every state also shows a label or an icon, so it reads the same to someone who can't tell the colours apart, or on a black-and-white printout.
-- **Tints are flat.** Use `bg-x`, never a hatch, stripes or a gradient behind cells or text. A pattern breaks at each cell border, and axe skips text contrast over a background image, so the `accessibility` journey would no longer check it. A state that marks a column, such as a closed day, tints the heading and every cell of the column, and its heading carries the label and icon.
+- **Tints are flat.** Use `bg-x`, never a hatch, stripes or a gradient behind cells or text. A pattern breaks at each cell border, and axe skips text contrast over a background image, so the `accessibility` journey would no longer check it. A state that marks a column, such as a closed day, tints the heading and every cell of the column, and its heading carries the label and icon. On the phone Rota the box in a cell carries a closed day instead of the cell, and a part-day Unavailable box is split diagonally, tint and `muted`, with a plus and no text (#999).
 - **Text on a tint uses its own foreground**, `text-x-foreground` on `bg-x`, never `text-muted-foreground` or another state's colour.
 - **Don't use Tailwind's palette classes** (`bg-blue-100`) in product code. If no token fits, add one to `index.css` with all three parts.
 - **Changing a token.** `apps/web/__test__/theme-contrast.test.ts` fails if text drops below 4.5:1 on its tint, or a border below 3:1 on its tint or the page. The `accessibility` journey runs axe on the main screens.

@@ -4,21 +4,20 @@ import { TruncatedText } from '@/components/truncated-text/truncated-text';
 interface PhoneRowHeadingProps {
   staffMember: { id: string; name: string };
   opener?: ((details: ReactNode) => ReactNode) | undefined;
-  action?: ReactNode;
   isRemoved: boolean;
   hours: ReactNode;
   badges: ReactNode;
 }
 
-export function PhoneRowHeading({ staffMember, opener, action, isRemoved, hours, badges }: PhoneRowHeadingProps) {
+export function PhoneRowHeading({ staffMember, opener, isRemoved, hours, badges }: PhoneRowHeadingProps) {
   const details = (
-    <span className="flex min-w-0 flex-col gap-0.5">
-      <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+    <span className="flex w-full min-w-0 items-center justify-between gap-2.5">
+      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <span
           className={
             isRemoved
-              ? 'max-w-full min-w-0 font-semibold text-muted-foreground line-through'
-              : 'max-w-full min-w-0 font-semibold'
+              ? 'max-w-full min-w-0 text-base font-semibold text-muted-foreground line-through'
+              : 'max-w-full min-w-0 text-base font-semibold'
           }
         >
           <TruncatedText text={staffMember.name} />
@@ -29,11 +28,8 @@ export function PhoneRowHeading({ staffMember, opener, action, isRemoved, hours,
     </span>
   );
   return (
-    <th scope="rowgroup" colSpan={7} className="px-1 pt-3 pb-1 text-left align-top font-normal whitespace-normal">
-      <span className={action ? 'relative block pr-12' : 'block'}>
-        {opener ? opener(details) : details}
-        {action && <span className="absolute top-0 right-0">{action}</span>}
-      </span>
+    <th scope="rowgroup" colSpan={7} className="p-0 text-left align-top font-normal whitespace-normal">
+      {opener ? opener(details) : <span className="flex min-h-11 items-center px-2 py-1">{details}</span>}
     </th>
   );
 }

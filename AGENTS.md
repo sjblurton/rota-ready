@@ -21,6 +21,7 @@ Write prose other people read through the `unslop` skill.
 - The React Compiler is on (ADR-0004). Don't add `useMemo`, `useCallback` or `React.memo` by default. Only add one when the compiler isn't enough, and say why in the PR description.
 - Follow the Rules of React: components and hooks are pure, so never mutate props, state or values used in render while rendering. `eslint-plugin-react-hooks` enforces this as errors; fix the code rather than disabling the rule.
 - Before adding or changing a component, read `docs/building-ui.md`: compose shadcn components rather than wrapping them, and give product components a closed API.
+- Before prototyping a screen or changing how one looks, read `docs/mockups/README.md`.
 - Before writing or changing a hook, or a component that holds state, effects, handlers, queries or mutations, read `.claude/skills/writing-hooks/SKILL.md`: one concern per hook, composed by one exported hook.
 - One component per `.tsx` file and hooks in `.ts` files. In `apps/web`, each item has its own folder inside a kind folder (`components/`, `hooks/`, `queries/`, `utils/`, `schemas/`), and the rest of that folder is private to its main file. An item only one other item uses lives inside that item's folder (ADR-0018). `src/shadcn/` is the shadcn CLI's: never edit it by hand.
 

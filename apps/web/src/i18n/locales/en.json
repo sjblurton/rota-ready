@@ -498,7 +498,6 @@
       "addRowDescription": "Choose a Staff Member to put on this Rota.",
       "hoursOf": "{{worked}} of {{limit}}",
       "hoursOfMaximum": "{{worked}}, max {{limit}}",
-      "hoursOfTargetAndMaximum": "{{worked}} of {{target}}, max {{maximum}}",
       "role": "{{role}}",
       "unavailableNotice": "Unavailable: {{name}}",
       "hasWarning": "has a warning",
@@ -722,7 +721,6 @@
     "removeRow": {
       "button": "Remove",
       "label": "Remove {{name}} from the Rota",
-      "fromWeek": "Remove {{name}} from this week",
       "removedFromRota": "Removed from Rota",
       "title_one": "Remove {{name}} and their {{count}} Shift?",
       "title_other": "Remove {{name}} and their {{count}} Shifts?",
@@ -881,6 +879,8 @@
       "allDay": "Unavailable",
       "before": "before {{endsAt}}",
       "after": "after {{startsAt}}",
+      "until": "until {{endsAt}}",
+      "from": "from {{startsAt}}",
       "between": "{{startsAt}}–{{endsAt}}",
       "partDayLabel": "Unavailable {{times}}"
     },
@@ -909,7 +909,8 @@
     "add": {
       "title": "Add a staff member",
       "cancel": "Cancel",
-      "submit": "Add staff member"
+      "submit": "Add staff member",
+      "submitOnPhone": "Add"
     },
     "limit": {
       "title": "This Venue's Plan allows up to {{staffMemberLimit}} Staff Members",
@@ -1356,7 +1357,7 @@
     "addYourStaff": {
       "title": "Add your staff",
       "steps": {
-        "add": "On the **Staff** tab, fill in the **Name** and **Role**, add an **Email** if they have one, then click **Add staff member**.",
+        "add": "On the **Staff** tab, fill in the **Name** and **Role**, add an **Email** if they have one, then click **Add staff member**. On a phone, tap **Add a staff member** first, then **Add**.",
         "roles": "Click a Staff Member's **Roles**, tick every Role they can work and choose their usual Role.",
         "hours": "Click their **Hours** to set their **Target Hours** and **Maximum Hours**.",
         "note": "Open their **Note** to tell the AI anything it should know.",

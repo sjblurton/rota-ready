@@ -39,6 +39,8 @@ Break the work into **tracer bullet** tickets.
 
 **A UI parent links its mock-up** (`docs/mockups/`, see its README) and ends with a design review child. That child compares the built screens side by side with the mock-up and blocks on every other child.
 
+**With a mock-up, each ticket claims its screens.** List every screen the mock-up can show (pages, tabs, sheets, dialogs), then give each ticket the ones it builds.
+
 Give each ticket its **blocking edges**: the other tickets that must complete before it can start. A ticket with no blockers can start immediately.
 
 **Wide refactors are the exception to vertical slicing.** A **wide refactor** is one mechanical change (rename a column, retype a shared symbol) whose **blast radius** fans across the whole codebase, so a single edit breaks thousands of call sites at once and no vertical slice can land green. Don't force it into a tracer bullet; sequence it as **expand–contract**. First expand: add the new form beside the old so nothing breaks. Then migrate the call sites over in batches sized by blast radius (per package, per directory), each batch its own ticket blocked by the expand, keeping CI green batch to batch because the old form still exists. Finally contract: delete the old form once no caller remains, in a ticket blocked by every migrate batch. When even the batches can't stay green alone, keep the sequence but let them share an integration branch that all block a final integrate-and-verify ticket; green is promised only there.
@@ -50,6 +52,9 @@ Present the proposed breakdown as a numbered list. For each ticket, show:
 - **Title**: short descriptive name
 - **Blocked by**: which other tickets (if any) must complete first
 - **What it delivers**: the end-to-end behaviour this ticket makes work
+- **Mock-up screens**, when there is a mock-up: the ones it builds
+
+Under the list, name every mock-up screen that no ticket claims.
 
 Ask the user:
 
@@ -62,6 +67,8 @@ Iterate until the user approves the breakdown.
 ### 5. Publish the tickets
 
 Publish the approved tickets as GitHub issues, one per ticket, in dependency order (blockers first) so each ticket's blocking edges can reference real issue numbers. Set the edges as native blocked-by dependencies. If the source was an existing issue, make each ticket its sub-issue. Add each ticket to the project board with its Status and Theme. Apply the `ready-for-agent` triage label unless instructed otherwise; the tickets are agent-grabbable by construction. The commands for each step are in `docs/agents/issue-tracker.md`.
+
+With a mock-up, screenshot each claimed screen. Once a ticket has its number, upload its screenshots with `pnpm pr:shot <ticket> <png>...` and add the image lines to its body.
 
 Work the **frontier**: any ticket whose blockers are all done. For a purely linear chain that means top to bottom.
 
@@ -76,6 +83,10 @@ The parent issue's title followed by its reference on the tracker.
 ## What to build
 
 The end-to-end behaviour this ticket makes work, from the user's perspective, not layer-by-layer implementation.
+
+## Mock-up screens (only with a mock-up)
+
+Each screen's name, then its screenshot.
 
 ## Acceptance criteria
 

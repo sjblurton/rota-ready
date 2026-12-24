@@ -10,7 +10,7 @@ import {
   type StaffMemberNote,
   type StaffMemberRoles,
 } from '@rota-ready/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -45,10 +45,19 @@ function useShowStaffMemberError(form: FormWithEmail) {
 
 type UseAddStaffMemberArguments = { form: FormWithEmail; onSuccess: (added: StaffMember) => void };
 
+function addStaffMemberMutationKey(venueId: string) {
+  return ['add-staff-member', venueId];
+}
+
+export function useIsAddingStaffMember(venueId: string) {
+  return useIsMutating({ mutationKey: addStaffMemberMutationKey(venueId) }) > 0;
+}
+
 export function useAddStaffMember(venueId: string, { form, onSuccess }: UseAddStaffMemberArguments) {
   const queryClient = useQueryClient();
   const showError = useShowStaffMemberError(form);
   return useMutation({
+    mutationKey: addStaffMemberMutationKey(venueId),
     mutationFn: (details: StaffMemberDetails) => apiPost(staffMembersPath(venueId), details, staffMemberSchema),
     onSuccess: (added) => {
       updateStaffMembers(queryClient, venueId, (current) => [...current, added]);

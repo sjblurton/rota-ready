@@ -150,14 +150,27 @@ async function expectAt(button: Locator, box: { x: number; y: number }) {
   expect(await button.boundingBox()).toMatchObject({ x: box.x, y: box.y });
 }
 
+async function failToAddOnPhone() {
+  await page.getByRole('button', { name: 'Add a staff member' }).click();
+  const form = page.getByRole('dialog', { name: 'Add a staff member' });
+  await form.getByLabel('Name', { exact: true }).fill('Kit Morgan');
+  await form.getByRole('combobox', { name: 'Role' }).click();
+  await page.getByRole('option', { name: /Chef/ }).click();
+  await cutOffApi();
+  await form.getByRole('button', { name: 'Add', exact: true }).click();
+  const inForm = form.getByRole('alert').filter({ hasText: cantReach });
+  await expect(inForm).toBeInViewport({ ratio: 1 });
+  await inForm.getByRole('button', { name: 'Try again now' }).click({ trial: true });
+  await expect(form.getByLabel('Name', { exact: true })).toHaveValue('Kit Morgan');
+  await form.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
+  await expect(form).toBeHidden();
+  await expect(banner()).toContainText(cantReach);
+}
+
 async function failToSave() {
   if ((await staffTable().count()) === 0) {
-    await page.getByLabel('Name', { exact: true }).fill('Kit Morgan');
-    await page.getByRole('combobox', { name: 'Role' }).click();
-    await page.getByRole('option', { name: /Chef/ }).click();
-    await cutOffApi();
-    await page.getByRole('button', { name: 'Add staff member' }).click();
-    await expect(banner()).toContainText(cantReach);
+    await failToAddOnPhone();
     return;
   }
   await openSamsDetails();

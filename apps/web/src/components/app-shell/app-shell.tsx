@@ -11,7 +11,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground has-data-[slot=phone-header]:[&>footer]:hidden has-[[data-slot=phone-rota-bar]]:pb-(--bottom-bar-height) has-[[data-slot=phone-rota-bar]]:[--bottom-bar-height:calc(3.25rem+max(0.5rem,env(safe-area-inset-bottom)))]">
       <SideSheetsContext value={sideSheets}>
-        <div className="flex-1">{children}</div>
+        <div className="flex-1 has-[[data-slot=add-staff-member-bar]]:pb-(--bottom-bar-height)">{children}</div>
       </SideSheetsContext>
       <AppFooter />
       <ApiStatusAlert />
