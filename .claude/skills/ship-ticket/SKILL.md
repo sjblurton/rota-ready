@@ -49,7 +49,7 @@ Done when `pnpm typecheck` passes in the worktree.
 
 ## 4. Build it
 
-Read the ticket, its parent spec (#1), and every ADR and glossary term it touches. A UI ticket also opens the mock-up its parent links and builds towards it. Follow `AGENTS.md` and `.claude/skills/scenario-tests/SKILL.md`. Write each test so it fails without the change. For any test that could pass by accident, prove it: break the code, watch the test go red, then restore the code. `pnpm prove-red <file> <old> <new> -- <test command>`, with paths from the repo root, does all three and restores the file even on Ctrl-C or a crash.
+Read the ticket, its parent spec (#1), and every ADR and glossary term it touches. A UI ticket builds towards the mock-up it or its parent links. When `docs/mockups/README.md`, **Design check**, covers the ticket, start it before writing code. Follow `AGENTS.md` and `.claude/skills/scenario-tests/SKILL.md`. Write each test so it fails without the change. For any test that could pass by accident, prove it: break the code, watch the test go red, then restore the code. `pnpm prove-red <file> <old> <new> -- <test command>`, with paths from the repo root, does all three and restores the file even on Ctrl-C or a crash.
 
 - **Test databases:** each API test run creates and drops its own databases, so two checkouts never share test data.
 - **New tests here, the rest in CI:** on this machine, run only the test files you add or change, Vitest and Playwright alike. CI runs every existing one on the PR, so the only existing file to run here is one that shows a screen you changed (**Look at the screens**). When CI fails, run the failing file here while you fix it.
@@ -68,14 +68,14 @@ Read the ticket, its parent spec (#1), and every ADR and glossary term it touche
 
 Long runs (the API suite, the journey, `pnpm screens`) take minutes: give the shell tool its longest timeout (`600000` ms) so the run stays in the foreground. When another sub-agent is building, run `pnpm in-turn` in the background instead: the wait for its turn counts towards the timeout.
 
-Done when every acceptance criterion in the ticket is met, every changed screen and close-up passes the checks above, and `pnpm format`, lint, typecheck, build and every test file you added or changed pass (for a docs-only change, `pnpm format:check` and the links you changed).
+Done when every acceptance criterion in the ticket is met, the design check's screens are compared, every changed screen and close-up passes the checks above, and `pnpm format`, lint, typecheck, build and every test file you added or changed pass (for a docs-only change, `pnpm format:check` and the links you changed).
 
 ## 5. Commit, push, draft PR
 
 - **Commit** with a conventional message ending `(#<issue>)` and the attribution trailer.
 - **Push** with `git push origin HEAD:refs/heads/<type>/<issue>-<slug>`, and open the PR with `gh pr create --draft --head <type>/<issue>-<slug>`. A hook refuses a PR that isn't a draft.
 - **Write the PR body** with the `rota-pr` skill. Start it with `Closes #<issue>`, fill its *Test it yourself* steps, covering every browser check the ticket asks for, and say which screens you checked in screenshots. CI posts a "CI report" comment on the PR that links its `journey-screenshots` artifact, named by journey step, so the reviewer can see the same screens; leave the screenshots link to that comment. Its coverage figures are information only, so never chase them to get CI green.
-- **Screenshots in the body:** a PR that changes what a screen looks like carries its screenshot under Evidence, before and after when there was a before. Open the PR, then upload with `pnpm pr:shot` as the `rota-pr` skill's Evidence section says, and edit the image lines into the body.
+- **Screenshots in the body:** a PR that changes what a screen looks like carries its screenshot under Evidence, before and after when there was a before, or the design check's pictures. Open the PR, then upload with `pnpm pr:shot` as the `rota-pr` skill's Evidence section says, and edit the image lines into the body.
 - **Check every claim in the body against the code or a command's output before publishing it.** Edit the body afterwards if one turns out wrong.
 - **CI's screens commit:** when a screen changed, CI's **Key screens** job pushes a commit by `github-actions[bot]` to the branch ("test(screens): update the key screens CI took") and the new commit gets its own run. Before your next push, `git fetch`, then `git merge --no-edit origin/<branch>`, so your push keeps that commit. A merge conflict on a PNG in `e2e/__screens__/` resolves the same way: take `main`'s copy, and CI takes the screen again. Its CI report lists the screens the PR changes; read the changed PNGs in **Files changed** like any other change.
 - **Name any conflict with other open PRs** that touch the same files (`gh pr list`, then `gh pr diff <n> --name-only`). Say which PR needs the follow-up edit.

@@ -33,7 +33,7 @@ Done when all six are done and you can name the next ticket.
 
 ## 3. Pick tickets
 
-Take the highest ticket in Todo that can start. Use Backlog only when nothing in Todo can. A ticket can start when it is labelled `ready-for-agent`, has no open blocker, isn't a parent or a spec, and would change few of the files an open PR or a running agent changes.
+Take the highest ticket in Todo that can start. Use Backlog only when nothing in Todo can. A ticket can start when it is labelled `ready-for-agent`, has no open blocker or unmerged mock-up PR, isn't a parent or a spec, and would change few of the files an open PR or a running agent changes.
 
 A PR is **big** when any of these is true. Everything else is **small**.
 
@@ -69,7 +69,7 @@ Move the ticket to In Progress.
 1. Stop the sub-agent's leftover background work.
 2. **Review**: run the `code-review` skill with the PR number. Send the findings to the same sub-agent, with your reason for any you leave, and have it fill the PR's `## Review` section. Review again when the fixes are big.
 3. **Watch CI**: `pnpm ci:wait <n>` in the background. Read its output, because a pipe hides its exit code. On a failure, read the job's log (`gh api --allow-escape-sequences repos/{owner}/{repo}/actions/jobs/<id>/logs`) and send the cause to the sub-agent. A slow test file is only a warning until it fails CI.
-4. **Take it out of draft** with `gh pr ready <n>` once the findings are dealt with, CI is green, no comment is unanswered and no PR under it is open. Move the ticket to In Review.
+4. **Take it out of draft** with `gh pr ready <n>` once the findings are dealt with, any design check is in the body and you have looked at its pictures yourself for differences it doesn't list, CI is green, no comment is unanswered and no PR under it is open. Move the ticket to In Review.
 5. **Notify the Owner's phone** straight away: what it does, and whether to test it or just read it.
 
 Done when the PR is out of draft, or you can name what it waits for.
