@@ -4,12 +4,20 @@ import { AppFooter } from './app-footer/app-footer';
 import { ApiStatusAlert } from './api-status-alert/api-status-alert';
 import { useToasterPosition } from './use-toaster-position/use-toaster-position';
 import { Toaster } from '@/shadcn/components/ui/sonner';
+import { cn } from '@/shadcn/lib/utils';
 
 export function AppShell({ children }: { children: ReactNode }) {
   const toasterPosition = useToasterPosition();
   const sideSheets = useSideSheets();
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground has-[[data-slot=phone-rota-bar]_button]:pb-(--bottom-bar-height) has-[[data-slot=phone-rota-bar]_button]:[--bottom-bar-height:calc(3.75rem+max(0.5rem,env(safe-area-inset-bottom)))]">
+    <div
+      className={cn(
+        'flex min-h-dvh flex-col bg-background text-foreground',
+        'has-data-[slot=phone-header]:[&>footer]:hidden',
+        'has-[[data-slot=phone-rota-bar]_button]:pb-(--bottom-bar-height)',
+        'has-[[data-slot=phone-rota-bar]_button]:[--bottom-bar-height:calc(3.75rem+max(0.5rem,env(safe-area-inset-bottom)))]',
+      )}
+    >
       <SideSheetsContext value={sideSheets}>
         <div className="flex-1">{children}</div>
       </SideSheetsContext>

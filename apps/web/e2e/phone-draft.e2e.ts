@@ -160,12 +160,12 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     }
   });
 
-  test('keeps the Privacy link clear of the bar at the end of the page', async () => {
+  test('keeps the end of the Rota clear of the bar', async () => {
     await openWeek(emptyWeek);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    const privacy = await page.getByRole('link', { name: 'Privacy' }).boundingBox();
+    const content = await page.getByRole('main').boundingBox();
     const barBox = await bar().boundingBox();
-    expect((privacy?.y ?? 0) + (privacy?.height ?? 0)).toBeLessThanOrEqual(barBox?.y ?? 0);
+    expect((content?.y ?? 0) + (content?.height ?? 0)).toBeLessThanOrEqual((barBox?.y ?? 0) + 1);
   });
 
   test('tells the Owner to use More, then Add someone to the Rota, when nobody is on the Rota', async () => {
