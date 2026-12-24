@@ -142,8 +142,21 @@ test.describe.serial('Discarding the unsent changes to a Published Rota', () => 
     await expect(row('Sam Jones')).toContainText('12:00–17:00');
   });
 
-  test('puts the Rota back to what staff were last told, with nothing left to send', async () => {
+  test('asks again, discarding nothing, when the Rota has changed since the question', async () => {
     await page.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(question(page).getByRole('listitem')).toHaveCount(4);
+    await addShift(owner, venue, {
+      staffMemberId: staff.get('Sam Jones') ?? '',
+      date: addDays(computerWeek, 3),
+      startTime: '10:00',
+      endTime: '14:00',
+    });
+    await question(page).getByRole('button', { name: 'Discard changes' }).click();
+    await expect(question(page)).toContainText('The Rota changed since you looked, so nothing was discarded.');
+    await expect(question(page).getByRole('listitem')).toHaveCount(5);
+  });
+
+  test('puts the Rota back to what staff were last told, with nothing left to send', async () => {
     await question(page).getByRole('button', { name: 'Discard changes' }).click();
     await expect(page.getByRole('alertdialog')).toBeHidden();
     await expect(row('Sam Jones')).toContainText('09:00–17:00');

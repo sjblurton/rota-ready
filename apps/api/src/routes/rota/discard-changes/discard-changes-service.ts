@@ -53,7 +53,7 @@ export function createDiscardChangesService({ db, clock }: CreateDiscardChangesS
     department,
     weekStart,
     seen,
-  }: DiscardChangesArguments): Promise<Refused<'rota_not_published' | 'rota_changed_since_seen'> | { ok: true }> {
+  }: DiscardChangesArguments): Promise<Refused<'rota_not_published' | 'shift_out_of_date'> | { ok: true }> {
     const rota = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
     if (rota?.status !== RotaStatus.published) {
       return refuse(apiErrorCode.rota_not_published);
@@ -63,7 +63,7 @@ export function createDiscardChangesService({ db, clock }: CreateDiscardChangesS
       const now = clock.now();
       const plan = await readDiscardPlan(tx, { venue, department, rotaId: rota.id, now });
       if (plan.seen !== seen) {
-        return refuse(apiErrorCode.rota_changed_since_seen);
+        return refuse(apiErrorCode.shift_out_of_date);
       }
       const discarded = plan.changes.filter(({ keptReason }) => keptReason === null);
       if (discarded.length === 0) {

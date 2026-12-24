@@ -29,7 +29,7 @@ describe("the discard changes contract's errors", () => {
         ContractWithErrors<{
           not_found: 404;
           rota_not_published: 409;
-          rota_changed_since_seen: 409;
+          shift_out_of_date: 409;
           staff_member_email_taken: 409;
         }>,
         Handler

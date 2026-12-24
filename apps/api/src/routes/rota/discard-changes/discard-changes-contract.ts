@@ -12,5 +12,5 @@ export const discardChangesContract = contract({
   body: discardChangesRequestSchema,
   records: ['activeDepartmentInPath'],
   response: { status: 204 },
-  errors: { not_found: 404, rota_not_published: 409, rota_changed_since_seen: 409 },
+  errors: { not_found: 404, rota_not_published: 409, shift_out_of_date: 409 },
 });

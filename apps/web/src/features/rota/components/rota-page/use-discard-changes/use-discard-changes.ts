@@ -1,4 +1,4 @@
-import { formatLocalDate, type DiscardPreview } from '@rota-ready/shared';
+import { apiErrorCode, formatLocalDate, type DiscardPreview } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { askToConfirm } from '@/components/confirm-dialog/confirm-dialog';
 import { weekHeadingId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
@@ -7,10 +7,16 @@ import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/sh
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useDiscardSeenChanges, usePreviewDiscard } from './discard-changes-mutations/discard-changes-mutations';
 import { discardLines } from './discard-lines/discard-lines';
+import { hasErrorCode } from '@/lib/api/api';
 
 interface AskOptions {
   beforeAsking?: () => void;
   focusAfter?: () => HTMLElement | null;
+}
+
+interface QuestionOptions {
+  focusAfter: AskOptions['focusAfter'];
+  isAskedAgain: boolean;
 }
 
 function useDiscardQuestion(rotaRef: RotaRef) {
@@ -18,39 +24,53 @@ function useDiscardQuestion(rotaRef: RotaRef) {
   const { timeZone } = useRotaWeek(rotaRef);
   const { times } = useShiftTimesFormat(timeZone);
   const focusTargets = useRotaFocusTargets();
+  const preview = usePreviewDiscard(rotaRef);
   const discard = useDiscardSeenChanges(rotaRef);
 
-  return function askAbout({ seen, changes }: DiscardPreview, focusAfter: AskOptions['focusAfter']) {
+  function askAbout({ seen, changes }: DiscardPreview, { focusAfter, isAskedAgain }: QuestionOptions) {
     const question = {
-      actionKey: `discard-changes:${rotaRef.departmentId}:${rotaRef.weekStart}`,
+      actionKey: `discard-changes:${rotaRef.departmentId}:${rotaRef.weekStart}:${seen}`,
       lines: discardLines(changes, { t, timeZone, times }),
       focusIfOpenerGone: () => focusAfter?.() ?? focusTargets.find(weekHeadingId) ?? null,
     };
+    const notice = { ...question, confirmLabel: t('dialog.close'), kind: 'notice' as const, onOk: () => undefined };
+    if (changes.length === 0) {
+      askToConfirm({
+        ...notice,
+        title: t('rota.discard.nothingLeft.title'),
+        consequence: t('rota.discard.nothingLeft.consequence'),
+      });
+      return;
+    }
     if (changes.every(({ keptReason }) => keptReason !== null)) {
       askToConfirm({
-        ...question,
+        ...notice,
         title: t('rota.discard.nothing.title'),
         consequence: t('rota.discard.nothing.consequence'),
-        confirmLabel: t('dialog.close'),
-        kind: 'notice',
-        onOk: () => undefined,
       });
       return;
     }
     askToConfirm({
       ...question,
       title: t('rota.discard.title', { date: formatLocalDate(rotaRef.weekStart, { withYear: true }) }),
-      consequence: t('rota.discard.consequence'),
+      consequence: isAskedAgain ? t('rota.discard.changedSince') : t('rota.discard.consequence'),
       confirmLabel: t('rota.discard.confirm'),
       kind: 'destructive',
-      onConfirm: () => discard.mutateAsync(seen),
+      onConfirm: () =>
+        discard.mutateAsync(seen).catch(async (error: unknown) => {
+          if (!hasErrorCode(error, apiErrorCode.shift_out_of_date)) {
+            throw error;
+          }
+          askAbout(await preview.mutateAsync(), { focusAfter, isAskedAgain: true });
+        }),
     });
-  };
+  }
+
+  return { preview, askAbout };
 }
 
 export function useDiscardChanges(rotaRef: RotaRef) {
-  const preview = usePreviewDiscard(rotaRef);
-  const askAbout = useDiscardQuestion(rotaRef);
+  const { preview, askAbout } = useDiscardQuestion(rotaRef);
 
   function ask({ beforeAsking, focusAfter }: AskOptions = {}) {
     if (preview.isPending) {
@@ -60,7 +80,7 @@ export function useDiscardChanges(rotaRef: RotaRef) {
       onSuccess: (listed) => {
         beforeAsking?.();
         if (listed.changes.length > 0) {
-          askAbout(listed, focusAfter);
+          askAbout(listed, { focusAfter, isAskedAgain: false });
         }
       },
     });

@@ -50,7 +50,6 @@
     "rotaHasShifts": "This Week already has Shifts, so Copy Last Week can only fill an empty Week.",
     "rotaHasNoShifts": "This Week has no Shifts. Add a Shift before you Publish.",
     "rotaWeekEnded": "This Week has ended, so its Rota stays as a record of who worked.",
-    "rotaChangedSinceSeen": "The Rota has changed since you looked, so nothing was discarded. Close this and look again.",
     "rotaRowShiftStarted": "One of their Shifts on this Rota has started, so they stay on it.",
     "staffMemberLimitReached": "This Venue has reached its Staff Member limit. Archive someone who has left to add someone new.",
     "notInPlan": "Your plan doesn't include this.",
@@ -849,6 +848,11 @@
         "shift_started": "Can't go back, it has started: {{shift}}",
         "person_archived": "Can't go back, {{name}} is archived: {{shift}}",
         "shift_clash": "Can't go back, {{name}} has another Shift then: {{shift}}"
+      },
+      "changedSince": "The Rota changed since you looked, so nothing was discarded. Check the list again.",
+      "nothingLeft": {
+        "title": "Nothing was discarded",
+        "consequence": "The Rota changed since you looked, and there's nothing left to discard."
       },
       "nothing": {
         "title": "Nothing can go back",

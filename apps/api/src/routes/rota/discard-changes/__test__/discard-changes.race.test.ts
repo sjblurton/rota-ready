@@ -50,8 +50,8 @@ describe('POST discard changes while another tab changes a Shift of the Rota', (
 
   afterEach(() => app.close());
 
-  it('refuses the discard with 409 and the rota_changed_since_seen code', async () => {
-    expect([responses[1]?.status, await responses[1]?.json()]).toEqual([409, { code: 'rota_changed_since_seen' }]);
+  it('refuses the discard with 409 and the shift_out_of_date code', async () => {
+    expect([responses[1]?.status, await responses[1]?.json()]).toEqual([409, { code: 'shift_out_of_date' }]);
   });
 
   it('keeps the change made in the other tab', async () => {

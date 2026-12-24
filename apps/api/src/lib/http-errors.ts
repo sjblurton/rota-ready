@@ -17,7 +17,6 @@ export const apiErrorStatus = {
   rota_has_shifts: 409,
   rota_has_no_shifts: 409,
   rota_week_ended: 409,
-  rota_changed_since_seen: 409,
   rota_row_shift_started: 409,
   shift_changed: 409,
   shift_out_of_date: 409,

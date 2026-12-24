@@ -195,8 +195,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
         await discard(listed.seen);
       });
 
-      it('refuses with 409 and the rota_changed_since_seen code', async () => {
-        expect([response.status, await response.json()]).toEqual([409, { code: 'rota_changed_since_seen' }]);
+      it('refuses with 409 and the shift_out_of_date code', async () => {
+        expect([response.status, await response.json()]).toEqual([409, { code: 'shift_out_of_date' }]);
       });
 
       it('changes nothing', async () => {
