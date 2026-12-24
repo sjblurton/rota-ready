@@ -4,6 +4,7 @@ import {
   staffMemberSection,
   type StaffMemberSection,
 } from '@/features/staff-members/components/staff-page/staff-member-section/staff-member-section';
+import { roleLabel } from '@/features/staff-members/utils/role-label/role-label';
 import { usePhoneHoursText } from '@/features/staff-members/components/staff-page/staff-table/staff-phone-list/staff-phone-row/use-phone-hours-text/use-phone-hours-text';
 import { usePhoneUnavailableDates } from '@/features/staff-members/components/staff-page/staff-table/staff-phone-list/staff-phone-row/use-phone-unavailable-dates/use-phone-unavailable-dates';
 import { usualRoleFirst } from '@/features/staff-members/components/staff-page/use-role-groups/use-role-groups';
@@ -17,7 +18,8 @@ interface UseStaffPersonLineArguments {
 
 function useSectionLine({ venueId, staffMember, section }: UseStaffPersonLineArguments) {
   const { t } = useTranslation();
-  const roleNames = usualRoleFirst(staffMember).map((role) => role.name);
+  const markedRole = staffMember.roles.length > 1 ? staffMember.usualRole : undefined;
+  const roleNames = usualRoleFirst(staffMember).map((role) => roleLabel(t, role, markedRole));
   const hoursText = usePhoneHoursText(staffMember);
   const unavailableDates = usePhoneUnavailableDates({ venueId, staffMemberId: staffMember.id });
 

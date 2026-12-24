@@ -33,6 +33,7 @@ const screens = [
   { width: 360, textSize: '100%' },
   { width: 390, textSize: '100%' },
   { width: 320, textSize: '130%' },
+  { width: 360, textSize: '130%' },
   { width: 390, textSize: '130%' },
 ] as const;
 
@@ -154,7 +155,8 @@ test.describe.serial('The phone Staff page with five Departments and long names'
     await list()
       .getByRole('button', { name: new RegExp(longName) })
       .click();
-    await expect(line(longName, 'Roles')).toContainText(/Waiter, /);
+    await expect(line(longName, 'Roles')).toContainText('Waiter (usual), ');
+    await expect(line(longName, 'Roles')).toHaveText(/^Roles(?!.*\(usual\).*\(usual\))/);
     for (const role of ['Chef', longRole, 'Porter']) {
       await expect(line(longName, 'Roles')).toContainText(role);
     }

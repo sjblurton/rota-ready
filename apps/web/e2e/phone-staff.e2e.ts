@@ -155,6 +155,8 @@ test.describe.serial('The phone Staff page', () => {
     await expect(person().getByRole('button', { name: 'Archive' })).toBeVisible();
     await expect(person().getByRole('button', { name: 'Staff Link' })).toBeVisible();
     await expectOneRowAtTheBottom(person(), { first: 'Archive', last: 'Staff Link' });
+    await expect(person().getByRole('button', { name: /^Roles/ })).toContainText('Chef');
+    await expect(person().getByRole('button', { name: /^Roles/ })).not.toContainText('(usual)');
     await expect(person().getByRole('button', { name: /^Hours/ })).toContainText('20 target, 30 max hours');
     await screenshotCloseUp(person(), { name: 'person', browserName, testInfo });
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
@@ -194,7 +196,7 @@ test.describe.serial('The phone Staff page', () => {
     await screenshotStep(page, { browserName, testInfo });
     await form('Roles').getByRole('button', { name: 'Save Roles' }).click();
     await expect(form('Roles')).toBeHidden();
-    await expect(person().getByRole('button', { name: /^Roles/ })).toContainText('Waiter');
+    await expect(person().getByRole('button', { name: /^Roles/ })).toContainText('Chef (usual), Waiter');
   });
 
   test('edits Details, Hours and Note, and shows Unavailable, each in its own form', async () => {
