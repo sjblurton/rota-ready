@@ -38,7 +38,6 @@ describe('when a Manager with Can view opens a day in British Summer Time', () =
         ],
         closedDates: [],
         bankHolidays: [],
-        specialDays: [],
       },
       date: '2027-06-15',
       timeZone: 'Europe/London',

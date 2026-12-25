@@ -30,7 +30,7 @@ export function ViewerDayContent({
       <DaySheetHeader
         date={date}
         day={days.find((each) => each.date === date)}
-        specialDay={rota.specialDays.find((each) => each.date === date)}
+        specialDay={rota.specialDays?.find((each) => each.date === date)}
         workingCount={working.length}
       />
       <PanelBody>

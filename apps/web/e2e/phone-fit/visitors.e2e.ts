@@ -82,7 +82,7 @@ async function openViewerRota(page: Page, seeded: Seeded) {
 async function openViewerDaySheet(page: Page, seeded: Seeded) {
   await openViewerRota(page, seeded);
   const specialDay = formatLocalDate(addDays(seeded.publishedWeek, 1));
-  await page.getByRole('button', { name: specialDay, exact: true }).click();
+  await page.getByRole('button', { name: new RegExp(`^${specialDay}`) }).click();
   await expect(page.getByRole('dialog', { name: specialDay }).getByText(/harvest supper/)).toBeVisible();
 }
 

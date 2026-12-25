@@ -28,7 +28,7 @@ export const rotaViewSchema = z.object({
   shifts: z.array(viewedShiftSchema),
   closedDates: z.array(z.string()),
   bankHolidays: z.array(bankHolidaySchema),
-  specialDays: z.array(rotaSpecialDaySchema).default([]),
+  specialDays: z.array(rotaSpecialDaySchema).optional(),
 });
 
 export type RotaView = z.infer<typeof rotaViewSchema>;
