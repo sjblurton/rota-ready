@@ -75,19 +75,23 @@ async function findRestWarnings(
   return [...daily, ...weekly];
 }
 
+function shiftsInOtherDepartments(rota: Rota, shifts: ShiftWithDepartment[]) {
+  return shifts.filter(({ departmentId }) => departmentId !== rota.departmentId);
+}
+
 function minutesInOtherDepartments(rota: Rota, shifts: ShiftWithDepartment[]) {
-  const others = shifts.filter(({ departmentId }) => departmentId !== rota.departmentId);
+  const others = shiftsInOtherDepartments(rota, shifts);
   return [...new Set(others.map(({ department }) => department.name))].map((department) => ({
     department,
     minutes: minutesWorked(others.filter((shift) => shift.department.name === department)),
   }));
 }
 
-type FindHoursAndMaximumHoursWarningsArguments = { rota: Rota; weekStart: string; staffMemberIds: string[] };
+type FindWeekAcrossDepartmentsArguments = { rota: Rota; weekStart: string; staffMemberIds: string[] };
 
-async function findHoursAndMaximumHoursWarnings(
+async function findWeekAcrossDepartments(
   db: DbClient,
-  { rota, weekStart, staffMemberIds }: FindHoursAndMaximumHoursWarningsArguments,
+  { rota, weekStart, staffMemberIds }: FindWeekAcrossDepartmentsArguments,
 ) {
   const [staff, shifts] = await Promise.all([
     findStaffMembers(db, staffMemberIds),
@@ -117,7 +121,7 @@ async function findHoursAndMaximumHoursWarnings(
         : [];
     },
   );
-  return { hours, maximumHoursWarnings };
+  return { hours, maximumHoursWarnings, otherDepartmentShifts: shiftsInOtherDepartments(rota, shifts) };
 }
 
 function unavailableWarningsOf(
@@ -147,15 +151,16 @@ export async function findShiftWarnings(
   db: DbClient,
   { venue, rota, weekStart, staffMemberIdsOnRota, shifts }: RotaWeek,
 ) {
-  const [restWarnings, { hours, maximumHoursWarnings }, unavailable] = await Promise.all([
+  const [restWarnings, { hours, maximumHoursWarnings, otherDepartmentShifts }, unavailable] = await Promise.all([
     findRestWarnings(db, { rota, weekStart, staffMemberIds: staffMemberIdsOnRota, timeZone: venue.timeZone }),
-    findHoursAndMaximumHoursWarnings(db, { rota, weekStart, staffMemberIds: staffMemberIdsOnRota }),
+    findWeekAcrossDepartments(db, { rota, weekStart, staffMemberIds: staffMemberIdsOnRota }),
     findUnavailableOfVenueInWeek(db, { venueId: venue.id, weekStart }),
   ]);
   return {
     restWarnings,
     hours,
     maximumHoursWarnings,
+    otherDepartmentShifts,
     unavailableWarnings: unavailableWarningsOf(shifts, unavailable, venue.timeZone),
     unavailable,
   };
