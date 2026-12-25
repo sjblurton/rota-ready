@@ -3,6 +3,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { screenshotStep } from '../journey-page';
 import { type Owner } from '../seed';
 import { setUpPhoneRota, type PhoneRota, minimumTapHeight, phone360, phone390, longNames } from './setup';
+import { resizeWindow } from '../resize-window';
 
 const phones = [phone360, phone390];
 
@@ -65,7 +66,7 @@ test.describe.serial('The phone Rota', () => {
     test(`fits ${phone.width} px with a full Week, long names and five Departments, and shows each Shift once`, async ({
       browserName,
     }, testInfo) => {
-      await page.setViewportSize(phone);
+      await resizeWindow(page, phone);
       await openWeek(draftWeek);
       expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
       const table = await grid().boundingBox();
@@ -79,7 +80,7 @@ test.describe.serial('The phone Rota', () => {
   }
 
   test('makes every tap target at least 44 px high', async () => {
-    await page.setViewportSize(phone360);
+    await resizeWindow(page, phone360);
     await openWeek(draftWeek);
     const heights = await grid()
       .getByRole('button')
@@ -92,7 +93,7 @@ test.describe.serial('The phone Rota', () => {
     test
       .info()
       .annotations.push({ type: 'narrowest tap target at 360 px', description: `${Math.min(...widths)} px wide` });
-    await page.setViewportSize(phone390);
+    await resizeWindow(page, phone390);
   });
 
   test('keeps the days in view while scrolling down', async () => {
@@ -146,7 +147,7 @@ test.describe.serial('The phone Rota', () => {
   });
 
   test('has no serious colour or other accessibility violations at 360 px', async () => {
-    await page.setViewportSize(phone360);
+    await resizeWindow(page, phone360);
     await openWeek(draftWeek);
     const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     expect(
@@ -164,7 +165,7 @@ test.describe.serial('The phone Rota', () => {
   });
 
   test('keeps a long name and its hours on one line at 360 px, and opens the panel from the hours', async () => {
-    await page.setViewportSize(phone360);
+    await resizeWindow(page, phone360);
     await openWeek(draftWeek);
     const name = grid().getByText(longNames[5] ?? '', { exact: true });
     const hours = grid().getByText(/of 37h 30m$/);
@@ -180,6 +181,6 @@ test.describe.serial('The phone Rota', () => {
     await expect(page.getByRole('dialog', { name: longNames[5] ?? '' })).toBeVisible();
     await expect(page.locator('[data-slot="popover-content"]')).toHaveCount(0);
     await page.keyboard.press('Escape');
-    await page.setViewportSize(phone390);
+    await resizeWindow(page, phone390);
   });
 });

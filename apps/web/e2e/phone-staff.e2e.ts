@@ -14,6 +14,7 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Bell';
 const phone360 = { width: 360, height: 740 };
@@ -381,7 +382,7 @@ test.describe.serial('The phone Staff page', () => {
     test(`fills ${screen.name} (${screen.width} x ${screen.height}) with the person, each form and Staff Link`, async ({
       browserName,
     }, testInfo) => {
-      await page.setViewportSize({ width: screen.width, height: screen.height });
+      await resizeWindow(page, { width: screen.width, height: screen.height });
       await expect(list()).toBeVisible();
       await list()
         .getByRole('button', { name: /Ana Ash/ })

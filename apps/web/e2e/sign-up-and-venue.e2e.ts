@@ -9,6 +9,7 @@ import {
   phoneOptions,
   screenshotCloseUp,
 } from './journey-page';
+import { resizeWindow } from './resize-window';
 
 const email = `e2e-${randomUUID()}@example.com`;
 const password = 'correct-horse-battery-staple';
@@ -86,14 +87,14 @@ test.describe.serial('Sign-up and the Venue', () => {
   });
 
   test('stacks the plans on a phone, Free above Pro', async () => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await resizeWindow(page, { width: 390, height: 844 });
     const free = await page.getByRole('heading', { name: 'Free' }).boundingBox();
     const pro = await page.getByRole('heading', { name: 'Pro' }).boundingBox();
     expect(pro?.y).toBeGreaterThan((free?.y ?? 0) + (free?.height ?? 0));
   });
 
   test("opens the login page from the landing page's header", async () => {
-    await page.setViewportSize({ width: 1280, height: 720 });
+    await resizeWindow(page, { width: 1280, height: 720 });
     await page.getByRole('banner').getByRole('link', { name: 'Log in' }).click();
     await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
   });
@@ -180,7 +181,7 @@ test.describe.serial('Sign-up and the Venue', () => {
   });
 
   test('keeps the header on one line on a phone, with Pro in its menu', async () => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await resizeWindow(page, { width: 390, height: 844 });
     const menuButton = page.getByRole('banner').getByRole('button', { name: 'Menu' });
     await expect(menuButton).toBeInViewport();
     const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -224,7 +225,7 @@ test.describe.serial('Sign-up and the Venue', () => {
   });
 
   test('renames the Venue', async () => {
-    await page.setViewportSize({ width: 1280, height: 720 });
+    await resizeWindow(page, { width: 1280, height: 720 });
     await page.getByLabel('Venue name').fill(renamedVenue);
     await page.getByRole('button', { name: 'Save name' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(renamedVenue);

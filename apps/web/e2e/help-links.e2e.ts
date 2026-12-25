@@ -15,6 +15,7 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Rose & Crown';
 
@@ -188,7 +189,7 @@ test.describe.serial('The How does this work? links', () => {
     test(`fits a ${width} px wide screen without scrolling sideways in every place it shows`, async ({
       browserName,
     }, testInfo) => {
-      await page.setViewportSize({ width, height: 844 });
+      await resizeWindow(page, { width, height: 844 });
       async function expectNoSidewaysScroll() {
         const scrollsSideways = await page.evaluate(
           () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -260,7 +261,7 @@ test.describe('The header on a computer with a long email', () => {
     await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     const page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
-    await page.setViewportSize({ width: 1024, height: 844 });
+    await resizeWindow(page, { width: 1024, height: 844 });
     const header = page.getByRole('banner');
     async function logOutAboveEmailBottom() {
       const email = required(await header.getByText(owner.email).boundingBox(), 'The header must show the email');

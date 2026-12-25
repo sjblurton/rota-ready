@@ -3,6 +3,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { fastForwardOnceApiIsIdle, openPageIn, pickTime } from '../journey-page';
 import { addShift, type Owner } from '../seed';
 import { setUpPhoneRota, type PhoneRota, day, phone390, longNames, timeZone } from './setup';
+import { resizeWindow } from '../resize-window';
 
 test.describe.serial('The phone Rota', () => {
   let context: BrowserContext;
@@ -90,7 +91,7 @@ test.describe.serial('The phone Rota', () => {
   });
 
   test('opens Add a Shift for the new person when Add another Shift follows moving the Shift to them', async () => {
-    await page.setViewportSize(phone390);
+    await resizeWindow(page, phone390);
     await openWeek(draftWeek);
     const fifth = longNames[4] ?? '';
     const sixth = longNames[5] ?? '';
@@ -110,7 +111,7 @@ test.describe.serial('The phone Rota', () => {
   });
 
   test('puts focus on the new Shift after a Shift is added to an empty day', async () => {
-    await page.setViewportSize(phone390);
+    await resizeWindow(page, phone390);
     await openWeek(draftWeek);
     const wednesday = formatLocalDate(day(draftWeek, 2));
     const fifth = longNames[4] ?? '';
@@ -147,7 +148,7 @@ test.describe.serial('The phone Rota', () => {
     const other = await openPageIn(context);
     await other.clock.install();
     await other.goto(`/venues/${venueId}/rota/${publishedWeek}`);
-    await other.setViewportSize(phone390);
+    await resizeWindow(other, phone390);
     const fifth = longNames[4] ?? '';
     const saturday = formatLocalDate(day(publishedWeek, 5));
     await other.getByRole('button', { name: `Add Shift for ${fifth}, ${saturday}` }).click();

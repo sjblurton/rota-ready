@@ -18,6 +18,7 @@ import {
   weekHeadingName,
   type Owner,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Kestrel';
 const timeZone = 'Europe/London';
@@ -146,7 +147,7 @@ test.describe.serial('The top of the phone Rota', () => {
 
   test('runs the grid from one edge of the screen to the other, with seven equal days', async () => {
     for (const size of [phone360, phone390]) {
-      await page.setViewportSize(size);
+      await resizeWindow(page, size);
       await openWeek(thisWeek);
       const table = await boxOf(grid());
       expect(table.x).toBe(0);
@@ -200,7 +201,7 @@ test.describe.serial('The top of the phone Rota', () => {
   });
 
   test('fits a Week across a year at 360 px with 130% text', async ({ browserName }, testInfo) => {
-    await page.setViewportSize(phone360);
+    await resizeWindow(page, phone360);
     const week = nextWeekCrossingAYear(thisWeek);
     await openWeek(week);
     await page.addStyleTag({ content: 'html { font-size: 130%; }' });
