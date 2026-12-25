@@ -197,7 +197,7 @@ test.describe.serial('Shift marks on the phone Rota', () => {
     await expect(key.getByRole('listitem')).toHaveText([
       'Needs cover',
       'Not seen yet',
-      'No reply',
+      "No reply: the Shift has started and it isn't marked Seen",
       'Not sent to staff yet',
       'Has a note',
       'Seen',

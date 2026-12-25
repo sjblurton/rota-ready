@@ -177,7 +177,7 @@ test.describe.serial('A Manager who can view a Department', () => {
     await expect(page.getByRole('list', { name: 'Marks on Shift boxes' }).getByRole('listitem')).toHaveText([
       'Needs cover',
       'Not seen yet',
-      'No reply',
+      "No reply: the Shift has started and it isn't marked Seen",
       'Seen',
     ]);
     await waitForAnimations(page.getByRole('main'));

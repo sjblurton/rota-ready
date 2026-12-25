@@ -628,6 +628,7 @@
       "label": "Marks on Shift boxes",
       "more": "More marks: tap the Shift to see them all",
       "moreMark": "+1",
+      "noReply": "$t(shiftResponse.noReply): the Shift has started and it isn't marked $t(shiftResponse.confirmed)",
       "warning": "Has a warning"
     },
     "shiftNotice": {

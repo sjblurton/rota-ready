@@ -1,3 +1,4 @@
+import type { ParseKeys } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shadcn/lib/utils';
 import { KeySwatch } from '@/features/rota/components/key-swatch/key-swatch';
@@ -19,6 +20,18 @@ const swatches = {
 
 type KeyedMark = keyof typeof swatches;
 
+const keyWords = {
+  needsCover: shiftMarks.needsCover.words,
+  notSeen: shiftMarks.notSeen.words,
+  noReply: 'rota.shiftMarkKey.noReply',
+  changed: shiftMarks.changed.words,
+  note: shiftMarks.note.words,
+  seen: shiftMarks.seen.words,
+  more: 'rota.shiftMarkKey.more',
+  warning: shiftMarks.warning.words,
+  drafted: shiftMarks.drafted.words,
+} as const satisfies Record<KeyedMark, ParseKeys>;
+
 const marksShownTo = {
   owner: ['needsCover', 'notSeen', 'noReply', 'changed', 'note', 'seen', 'more', 'warning', 'drafted'],
   viewer: ['needsCover', 'notSeen', 'noReply', 'seen'],
@@ -35,7 +48,7 @@ export function ShiftMarkKey({ shownTo }: { shownTo: keyof typeof marksShownTo }
           ) : (
             <KeySwatch className={swatches[mark]} icon={shiftMarks[mark].icon} />
           )}
-          {t(mark === 'more' ? 'rota.shiftMarkKey.more' : shiftMarks[mark].words)}
+          {t(keyWords[mark])}
         </li>
       ))}
     </ul>
