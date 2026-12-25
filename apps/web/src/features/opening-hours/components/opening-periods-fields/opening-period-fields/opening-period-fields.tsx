@@ -19,7 +19,7 @@ const looks = {
     frame: 'card',
     legend: 'hidden',
     grid: 'grid grid-cols-[repeat(auto-fit,minmax(max(9rem,calc(50%-0.375rem)),1fr))] items-start gap-3',
-    remove: 'col-span-full h-11 w-full text-base font-semibold text-destructive',
+    remove: 'col-span-full h-11 w-full text-base font-semibold text-destructive hover:text-destructive',
     removeVariant: 'outline',
   },
 } as const;
