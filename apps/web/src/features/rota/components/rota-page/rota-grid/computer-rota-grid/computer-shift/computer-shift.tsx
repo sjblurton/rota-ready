@@ -45,7 +45,11 @@ export function ComputerShift({
       {shift.drafted && <Badge variant="outline">{t('rota.draft.draftedBadge')}</Badge>}
       {shift.roleId !== usualRoleId && <span className="text-xs font-medium">{shift.role}</span>}
       {isClosed && <Badge variant="outline">{t('rota.venueClosed')}</Badge>}
-      {shift.noCloseTime && <Badge variant="destructive">{t('rota.noCloseTime')}</Badge>}
+      {shift.noCloseTime && (
+        <Badge variant="destructive" className="h-auto min-h-5 whitespace-normal">
+          {t('rota.noCloseTime')}
+        </Badge>
+      )}
       {shift.notFollowingClose && <WarningBadge label={t('rota.notFollowingClose')} />}
       {shift.notes && <p className="text-xs whitespace-pre-line text-muted-foreground">{shift.notes}</p>}
       {showResponses && (
