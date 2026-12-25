@@ -231,6 +231,7 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
     await dialog().getByRole('button', { name: 'Publish', exact: true }).click();
     const sending = dialog().getByRole('button', { name: 'Publishing…' });
     await expect(sending).toBeDisabled();
+    await expect(back()).toHaveCSS('opacity', '0.5');
     await screenshotStep(page, { browserName, testInfo });
     await tryEveryWayOutOnAPhone();
     await expect(dialog()).toHaveAccessibleName('Publish this Rota?');
