@@ -24,10 +24,16 @@ export function usualRoleFirst(staffMember: StaffMember): StaffMemberRole[] {
 
 function departmentsWorkedBy(staffMember: StaffMember, departments: Department[], roles: Role[]): RoleGroup[] {
   const departmentIdOf = new Map(roles.map((role) => [role.id, role.departmentId]));
-  return departments
+  const worked = departments
     .map((department) => ({
       department,
       roles: usualRoleFirst(staffMember).filter((role) => departmentIdOf.get(role.id) === department.id),
     }))
-    .filter(({ roles: worked }) => worked.length > 0);
+    .filter(({ roles: held }) => held.length > 0);
+  return usualDepartmentFirst(worked, staffMember.usualRole.id);
+}
+
+function usualDepartmentFirst(groups: RoleGroup[], usualRoleId: string): RoleGroup[] {
+  const hasUsualRole = ({ roles }: RoleGroup) => roles.some((role) => role.id === usualRoleId);
+  return [...groups.filter(hasUsualRole), ...groups.filter((group) => !hasUsualRole(group))];
 }
