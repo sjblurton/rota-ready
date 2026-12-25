@@ -29,21 +29,27 @@ This README has these sections, in the order a new reader needs them:
 ## What it is
 
 <p align="center">
-  <img src="docs/images/rota-grid.webp" alt="The Owner's Rota grid for The Red Lion's Kitchen: this Week's Shifts by Staff Member and day, each with its response (Seen, Not seen or No reply), a Changed and a Removed Shift, Today highlighted and Monday closed" width="860">
+  <img src="docs/images/rota-grid.webp" alt="The Owner's Rota grid for The Red Lion's Kitchen on a computer: this Week's Shifts by Staff Member and day, each marked Seen, Not seen or No reply, one Shift marked Removed, Today highlighted and Monday closed" width="600">
+  <img src="docs/images/rota-phone.webp" alt="The same Rota on a phone: all seven days across the screen, each Staff Member's name and Hours above their Shifts, a tick or a crossed-out speech bubble on each Shift, a removed Shift struck through, and More and Send Updates at the bottom" width="200">
   <br>
-  <em>The Owner builds and Publishes the Week, one Department at a time, and sees each Staff Member's answer</em>
+  <em>The Owner builds and Publishes the Week, one Department at a time, on a computer or a phone, and sees each Staff Member's answer</em>
 </p>
 
-<table>
-  <tr>
-    <td><img src="docs/images/staff-tab.webp" alt="The Staff tab: each Staff Member with their Roles by Department, their target and maximum weekly Hours, and the dates they're Unavailable" width="620"></td>
-    <td><img src="docs/images/staff-link-phone.webp" alt="Sam's Staff Link on a phone: their upcoming Shifts, each with an Ask for cover button, and a Seen all button pinned to the bottom of the screen" width="220"></td>
-  </tr>
-  <tr>
-    <td align="center"><em>The Staff tab: Roles, Hours and Unavailable dates</em></td>
-    <td align="center"><em>Sam marks Shifts Seen from their Staff Link</em></td>
-  </tr>
-</table>
+On a phone the whole Week still fits across the screen. A small mark on each Shift replaces the words Seen, Not seen and No reply, and tapping a Shift or a name opens it full screen.
+
+<p align="center">
+  <img src="docs/images/edit-shift-phone.webp" alt="Edit Shift filling a phone screen, with a back arrow: whether the Shift has been seen, then Staff Member, Day, Role, Start and End, with Add another Shift, Delete Shift and Save changes at the bottom" width="260">
+  <img src="docs/images/tapped-name-phone.webp" alt="A Staff Member's details filling a phone screen after tapping their name: which recent weekends and big days they worked, and their Shifts that Week, each with an Edit button" width="260">
+  <br>
+  <em>Tap a Shift to edit it, or a name to see the weekends and big days that person has worked</em>
+</p>
+
+<p align="center">
+  <img src="docs/images/staff-tab.webp" alt="The Staff tab: each Staff Member with their Roles by Department, their target and maximum weekly Hours, and the dates they're Unavailable" width="600">
+  <img src="docs/images/staff-link-phone.webp" alt="Sam's Staff Link on a phone: their upcoming Shifts, each with an Ask for cover button, and a Seen all button pinned to the bottom of the screen" width="200">
+  <br>
+  <em>The Staff tab holds Roles, Hours and Unavailable dates, and Sam marks Shifts Seen from their Staff Link</em>
+</p>
 
 <p align="center">
   <img src="docs/images/settings-department-hours.webp" alt="A usual week in Settings: the Kitchen's Opening Hours for each weekday, closed on Mondays, and its Close-down Time" width="860">
@@ -335,7 +341,7 @@ Run this in the same PR as any change to a screen shown in this README:
 pnpm screenshots
 ```
 
-It seeds the busy Venue into a database of its own, on its own servers, so the dev database stays as it is. It saves each screen to `docs/images/` as WebP, and records Draft with AI filling an empty Draft Week as a GIF, answered by the journey's Anthropic stub, so it costs nothing. It fails if any image is 200 KB or more.
+It seeds the busy Venue into a database of its own, on its own servers, so the dev database stays as it is. It saves each screen to `docs/images/` as WebP, and records Draft with AI filling an empty Draft Week as a GIF, answered by the journey's Anthropic stub, so it costs nothing. The phone pictures come from the same run, in a 390 by 844 pixel window. It fails if any image is 200 KB or more.
 
 ### Change the database schema
 

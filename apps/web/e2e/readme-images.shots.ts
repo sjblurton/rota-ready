@@ -146,6 +146,33 @@ test.describe.serial('README and landing page images', () => {
     await shoot(browser, page, { name: 'rota-grid' });
   });
 
+  test('the Rota, Edit Shift and a tapped name on a phone', async () => {
+    const phone = await browser.newPage({ ...PHONE, reducedMotion: 'reduce' });
+    await logIn(phone, owner, SEEDED_VENUE);
+    await phone.goto(`/venues/${venueId}/rota`);
+    const grid = phone.getByRole('table', { name: 'Rota' });
+    await expect(grid).toBeVisible();
+    await shoot(browser, phone, { name: 'rota-phone' });
+
+    await grid
+      .getByRole('button', { name: /^Edit Ellie Ward's Shift on/ })
+      .last()
+      .click();
+    const editShift = phone.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(editShift.getByRole('button', { name: 'Save changes' })).toBeVisible();
+    await shoot(browser, phone, { name: 'edit-shift-phone' });
+    await phone.keyboard.press('Escape');
+    await expect(editShift).toHaveCount(0);
+
+    const nextWeek = addDays(await thisWeekShownTo(page, venueId), 7);
+    await phone.goto(`/venues/${venueId}/rota/${nextWeek}`);
+    await grid.getByRole('button', { name: /^Ellie Ward/ }).click();
+    const staffMember = phone.getByRole('dialog', { name: 'Ellie Ward' });
+    await expect(staffMember.getByRole('heading', { name: 'Bank Holidays and big days' })).toBeVisible();
+    await shoot(browser, phone, { name: 'tapped-name-phone' });
+    await phone.close();
+  });
+
   test('Send Updates listing who to tell, with what changed', async () => {
     await test.step('put the Venue on Free, which lists who to tell instead of emailing', async () => {
       await putVenueOnPlan(venueId, 'free');
