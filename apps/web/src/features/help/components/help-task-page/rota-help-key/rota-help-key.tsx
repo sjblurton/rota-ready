@@ -12,7 +12,7 @@ export function RotaHelpKey() {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-lg font-semibold">{t('rota.dayKey.label')}</h2>
-      <DayKeyList shouldShowUnavailable />
+      <DayKeyList shownTo="owner" />
       <ShiftMarkKey shownTo="owner" />
     </section>
   );

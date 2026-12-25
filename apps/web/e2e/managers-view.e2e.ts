@@ -196,8 +196,12 @@ test.describe.serial('A Manager who can view a Department', () => {
     await expect(grid.getByText('Opens their weekends and Bank Holidays')).toHaveCount(0);
     await expect(grid.getByText(/hours|warning|max/i)).toHaveCount(0);
     await page.getByRole('button', { name: 'Key' }).click();
-    await expect(page.getByRole('list', { name: 'Key' }).getByText(/Unavailable|Off/)).toHaveCount(0);
-    await expect(page.getByRole('list', { name: 'Key' }).getByText('Bank holiday')).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Key' }).getByRole('listitem')).toHaveText([
+      'Today',
+      'Past day',
+      'Closed: no Opening Hours that weekday, or a closed Special Day',
+      'Bank Holiday',
+    ]);
     await expect(page.getByRole('list', { name: 'Marks on Shift boxes' }).getByRole('listitem')).toHaveText([
       'Needs cover',
       'Not seen yet',
