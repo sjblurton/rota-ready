@@ -40,7 +40,7 @@ export function FormUnavailableNotice({ rotaRef, closeOfShiftDepartment }: FormU
       venueId={rotaRef.venueId}
       name={name}
       unavailable={unavailable}
-      clashShown={clashes.length > 0}
+      clashShown={clashes.some((clash) => clash.date === date)}
     />
   );
 }

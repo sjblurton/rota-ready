@@ -2,7 +2,8 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { TimeBox } from '@/components/time-box/time-box';
-import { Field, FieldTitle } from '@/shadcn/components/ui/field';
+import { Field } from '@/components/field/field';
+import { FieldTitle } from '@/shadcn/components/ui/field';
 import { useStartsAtField, type StartsAtArguments } from './use-starts-at-field';
 
 export function StartsAtField({ time, control, onPick }: StartsAtArguments) {
@@ -12,7 +13,7 @@ export function StartsAtField({ time, control, onPick }: StartsAtArguments) {
   const label = t(time === 'after' ? 'unavailableEveryWeek.after' : 'unavailableEveryWeek.from');
 
   return (
-    <Field data-invalid={!!error}>
+    <Field data-invalid={!!error} width="pair">
       <FieldTitle>{label}</FieldTitle>
       <TimeBox label={label} field={field} markOf={markOf} invalid={!!error} describedBy={`${id}-error`} />
       <FieldError id={`${id}-error`} errors={[error]} />

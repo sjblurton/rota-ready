@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 import { FieldError } from '@/components/field-error/field-error';
 import { Checkbox } from '@/shadcn/components/ui/checkbox';
-import { Field, FieldDescription, FieldLabel, FieldTitle } from '@/shadcn/components/ui/field';
+import { Field } from '@/components/field/field';
+import { FieldDescription, FieldLabel, FieldTitle } from '@/shadcn/components/ui/field';
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import {
   isStartAfterClose,
@@ -42,9 +43,9 @@ export function ShiftEndField({ rotaRef, closeOfShiftDepartment, ignoredShiftId 
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <>
       {untilClose.field.value ? (
-        <Field data-invalid={!!error}>
+        <Field data-invalid={!!error} width="pair">
           <FieldTitle>{t('rota.shift.endTime')}</FieldTitle>
           {closesAt && !error && (
             <FieldDescription>
@@ -62,19 +63,20 @@ export function ShiftEndField({ rotaRef, closeOfShiftDepartment, ignoredShiftId 
       <Field orientation="horizontal">
         <Checkbox
           id={id}
+          className="max-lg:size-6 max-lg:[&_span>svg]:size-4.5"
           checked={untilClose.field.value ?? false}
           onCheckedChange={onCheckedChange}
           disabled={isDisabled}
           aria-invalid={!!error}
           aria-describedby={isDisabled ? `${id}-after-close` : `${id}-error`}
         />
-        <FieldLabel htmlFor={id} className="font-normal">
+        <FieldLabel htmlFor={id} className="flex-none! font-normal">
           {t('rota.shift.untilClose')}
         </FieldLabel>
         {isDisabled && (
           <FieldDescription id={`${id}-after-close`}>{t('rota.shift.untilCloseStartsAfterClose')}</FieldDescription>
         )}
       </Field>
-    </div>
+    </>
   );
 }

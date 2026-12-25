@@ -5,7 +5,8 @@ import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 import { FieldError } from '@/components/field-error/field-error';
-import { Field, FieldLabel } from '@/shadcn/components/ui/field';
+import { Field } from '@/components/field/field';
+import { FieldLabel } from '@/shadcn/components/ui/field';
 import { NativeSelect } from '@/components/native-select/native-select';
 import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -59,12 +60,12 @@ export function ShiftPersonAndDayFields({
   }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <Field data-invalid={!!errors.staffMemberId}>
+    <div className="flex flex-wrap items-start gap-x-3 gap-y-4">
+      <Field data-invalid={!!errors.staffMemberId} width="pair">
         <FieldLabel htmlFor={`${id}-staffMember`}>{t('rota.staffMember')}</FieldLabel>
         <NativeSelect
           id={`${id}-staffMember`}
-          look="full"
+          look="full-fits-chosen"
           aria-invalid={!!errors.staffMemberId}
           aria-describedby={`${id}-staffMember-error`}
           {...register('staffMemberId', { onChange: onStaffMemberChange })}
@@ -78,11 +79,11 @@ export function ShiftPersonAndDayFields({
         </NativeSelect>
         <FieldError id={`${id}-staffMember-error`} errors={[errors.staffMemberId]} />
       </Field>
-      <Field data-invalid={!!errors.date}>
+      <Field data-invalid={!!errors.date} width="pair">
         <FieldLabel htmlFor={`${id}-date`}>{t('rota.shift.day')}</FieldLabel>
         <NativeSelect
           id={`${id}-date`}
-          look="full"
+          look="full-fits-chosen"
           aria-invalid={!!errors.date}
           aria-describedby={`${id}-date-error`}
           {...register('date', { onChange: onDayChange })}

@@ -2,11 +2,12 @@ import type { ComponentProps } from 'react';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { DialogFooter as ShadcnDialogFooter } from '@/shadcn/components/ui/dialog';
 
-type DialogFooterLayout = 'row' | 'columns';
+type DialogFooterLayout = 'row' | 'columns' | 'first-on-own-row';
 
 const layouts: Record<DialogFooterLayout, string> = {
   row: '',
   columns: 'grid grid-cols-2',
+  'first-on-own-row': 'max-lg:[&>button:first-child]:basis-full',
 };
 
 const phoneLayout = [
