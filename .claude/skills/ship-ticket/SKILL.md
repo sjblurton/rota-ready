@@ -69,7 +69,7 @@ Also before writing code, settle where the tests go: follow the ticket's **Tests
 - **Formatting:** run `pnpm format` from the repo root. Inside a package, Prettier misses the root `.prettierignore` and rewrites `src/shadcn/`.
 - **Docs only:** when every changed file is documentation (once committed, `.github/scripts/docs-only.sh origin/main` prints `docs_only=true`), CI skips the tests and build. The checks are `pnpm format:check` and opening every link you added or changed.
 
-Done when every acceptance criterion is met, and `pnpm format`, typecheck, build and every test file you added or changed pass, as do the checks in `screens.md` if it applied. For a docs-only change, the two checks above replace the commands.
+Done when every acceptance criterion is met, and `pnpm format`, typecheck, `pnpm knip` (unused exports and files, seconds from the repo root), build and every test file you added or changed pass, as do the checks in `screens.md` if it applied. For a docs-only change, the two checks above replace the commands.
 
 ## 4. Commit, push, draft PR
 
