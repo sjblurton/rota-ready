@@ -189,4 +189,24 @@ test.describe.serial('Shift marks on the phone Rota', () => {
     ).toBeInViewport();
     await expect(editShift()).toContainText(formatLocalDate(addDays(week, 2)));
   });
+
+  test("explains every mark at the top of the Rota's help page, in Edit Shift's words", async ({
+    browserName,
+  }, testInfo) => {
+    await page.goto('/help/build-a-week');
+    const key = page.getByRole('list', { name: 'Marks on Shift boxes' });
+    await expect(key.getByRole('listitem')).toHaveText([
+      'Needs cover',
+      'Not seen yet',
+      "No reply: the Shift has started and it isn't marked Seen",
+      'Not sent to staff yet',
+      'Has a note',
+      'Seen',
+      '+1More marks: tap the Shift to see them all',
+      'Has a warning',
+      'Drafted by AI',
+    ]);
+    await screenshotStep(page, { browserName, testInfo, name: 'help-key' });
+    await screenshotCloseUp(key, { name: 'mark-key', browserName, testInfo });
+  });
 });

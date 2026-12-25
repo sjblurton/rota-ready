@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/shadcn/lib/utils';
 import { markerIcon, todayClassName } from '@/features/rota/components/rota-day-markers/rota-day-markers';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
-import { KeySwatch } from './key-swatch/key-swatch';
+import { KeySwatch } from '@/features/rota/components/key-swatch/key-swatch';
 
 export function DayKeyList({ shouldShowUnavailable }: { shouldShowUnavailable: boolean }) {
   const { t } = useTranslation();
