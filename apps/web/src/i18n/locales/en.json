@@ -619,11 +619,20 @@
       "label": "Key",
       "today": "Today",
       "past": "Past day: Shifts can still be added and edited",
+      "pastForViewer": "Past day",
       "closed": "Closed: no Opening Hours that weekday, or a closed Special Day",
       "bankHoliday": "Bank Holiday: hours stay the same unless you add a Special Day",
+      "bankHolidayForViewer": "Bank Holiday",
       "unavailableAllDay": "Unavailable all day: dates off, or all day every week",
       "unavailablePartDay": "Unavailable part of the day: the times show in the cell",
       "unavailablePartDayPhone": "Unavailable part of the day: tap the day to see the times"
+    },
+    "shiftMarkKey": {
+      "label": "Marks on Shift boxes",
+      "more": "More marks: tap the Shift to see them all",
+      "moreMark": "+1",
+      "noReply": "$t(shiftResponse.noReply): the Shift has started and it isn't marked $t(shiftResponse.confirmed)",
+      "warning": "Has a warning"
     },
     "shiftNotice": {
       "closedUsualWeek": "Closed on {{weekdays}} in the usual week. You can still save this Shift.",
@@ -707,7 +716,8 @@
       "marks": {
         "label": "About this Shift",
         "notSeen": "Not seen yet",
-        "note": "Has a note, under Notes below"
+        "note": "Has a note",
+        "noteBelow": "$t(rota.editShift.marks.note), under Notes below"
       }
     },
     "staffPanel": {
@@ -1493,7 +1503,7 @@
         "open": "Open a **Published** Week on the Rota.",
         "answer": "Read the badge under each Shift: **Not seen** or **Seen**. On a phone, a tick means Seen and a crossed-out speech bubble means Not seen. Open the Shift to read it in words.",
         "needsCover": "Click a **Needs cover** badge to read the reason, if they gave one. On a phone, the Shift is purple with a hand: open it to read the reason.",
-        "noReply": "**No reply** means the Shift has started and they never answered."
+        "noReply": "**No reply** means the Shift has started and it isn't marked **Seen**."
       },
       "tips": {
         "pending": "Not seen means they haven't tapped Seen all yet. On Free, Rota Ready doesn't remind them, so message anyone still Not seen.",

@@ -40,7 +40,7 @@ export function ComputerRota({ rotaRef, weekStarted, today }: ComputerRotaProps)
       <RotaCard>
         <BankHolidaysThisWeekAlert rotaRef={rotaRef} today={today} />
         <RotaRowsNote rotaRef={rotaRef} noRows={t('rota.noRows')} />
-        {hasGridRows(rota) && <RotaDayKey shouldShowUnavailable />}
+        {hasGridRows(rota) && <RotaDayKey shownTo="owner" />}
         {hasGridRows(rota) && <WarningsSummary rotaRef={rotaRef} />}
         {hasGridRows(rota) && <RotaGrid rotaRef={rotaRef} today={today} />}
         <AddRowForm rotaRef={rotaRef} />

@@ -16,7 +16,7 @@ export function PhoneViewerRota({ rota, days, timeZone }: PhoneViewerRotaProps) 
 
   return (
     <div className="flex flex-col gap-4">
-      {rota.staff.length > 0 && <RotaDayKey shouldShowUnavailable={false} />}
+      {rota.staff.length > 0 && <RotaDayKey shownTo="viewer" />}
       <ViewerPhoneGrid rota={rota} days={days} timeZone={timeZone} />
     </div>
   );
