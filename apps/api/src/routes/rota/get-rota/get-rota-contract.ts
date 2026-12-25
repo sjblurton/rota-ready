@@ -7,7 +7,7 @@ export const getRotaContract = contract({
   access: 'venueOwner',
   summary: "Get a Department's Rota for a Week",
   description:
-    "Opens the Week's Rota if it was never opened, then lists its rows, Shifts, warnings, closed days, Bank Holidays and every Department's closing times. An archived Department's Rota can still be read.",
+    "Opens the Week's Rota if it was never opened, then lists its rows, Shifts, warnings, closed days, Bank Holidays every Department's closing times, and the times of the rows' Shifts in other Departments, with each Department's name and nothing else from its Rota. An archived Department's Rota can still be read.",
   params: departmentWeekPathSchema,
   records: ['departmentInPathEvenIfArchived'],
   response: { status: 200, schema: rotaSchema },
