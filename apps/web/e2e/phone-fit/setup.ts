@@ -23,8 +23,8 @@ import {
 } from '../seed';
 import { expectFitsThePhone } from './check';
 
-export const venueName = 'The Old Coach House';
-export const timeZone = 'Europe/London';
+const venueName = 'The Old Coach House';
+const timeZone = 'Europe/London';
 export const longName = 'Bartholomew Featherstonehaugh-Montgomery';
 export const firstName = 'Alexandrina Wolstenholme';
 const departmentNames = [

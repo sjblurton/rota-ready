@@ -1,7 +1,7 @@
 import { expect, type Page, type ViewportSize } from '@playwright/test';
 import { waitForAnimations } from '../journey-page';
 
-export const minimumMainButtonHeight = 44;
+const minimumMainButtonHeight = 44;
 
 type Phone = ViewportSize & { minimumHeight: number };
 
