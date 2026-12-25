@@ -55,7 +55,7 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
                 role={openedRole}
                 roles={roles}
                 departments={departments}
-                onDone={list.close}
+                onDone={() => list.closeIfOpened(openedRole.id)}
               />
             )}
           </LeaveGuardContext>

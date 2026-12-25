@@ -529,6 +529,7 @@ test.describe.serial('Settings on a phone', () => {
     browserName,
   }, testInfo) => {
     await dialog('Roles').getByRole('button', { name: 'Runner' }).click();
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 10_000 });
     await screenshotStep(page, { browserName, testInfo, name: 'role-with-merge' });
     await mergeButton('Runner').click();
     await expectFillsTheScreen('Merge Runner', phone390);
