@@ -7,6 +7,7 @@ import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
+import { DialogClose } from '@/shadcn/components/ui/dialog';
 import { FieldGroup } from '@/shadcn/components/ui/field';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import {
@@ -85,7 +86,9 @@ export function EditShiftForm({
             isDisabled={isSaving}
             onDone={onDone}
           />
-          <DialogCancel onClick={onDone}>{t('rota.editShift.cancel')}</DialogCancel>
+          <DialogClose asChild>
+            <DialogCancel>{t('rota.editShift.cancel')}</DialogCancel>
+          </DialogClose>
           <Button type="submit" disabled={isSaving}>
             {t('rota.editShift.submit')}
           </Button>

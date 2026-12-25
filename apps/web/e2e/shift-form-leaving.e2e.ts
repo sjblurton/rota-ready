@@ -24,11 +24,11 @@ const venueName = 'The Fox';
 const timeZone = 'Europe/London';
 
 const devices = [
-  { device: 'phone', closeButton: 'Back', weeksAhead: 1 },
-  { device: 'computer', closeButton: 'Close', weeksAhead: 2 },
+  { device: 'phone', closeButton: 'Back', addFormCloser: 'Back', weeksAhead: 1 },
+  { device: 'computer', closeButton: 'Close', addFormCloser: 'Cancel', weeksAhead: 2 },
 ] as const;
 
-for (const { device, closeButton, weeksAhead } of devices) {
+for (const { device, closeButton, addFormCloser, weeksAhead } of devices) {
   test.describe.serial(`Leaving a Shift form on a ${device}`, () => {
     let page: Page;
     let owner: Owner;
@@ -119,11 +119,25 @@ for (const { device, closeButton, weeksAhead } of devices) {
       await page.keyboard.press('Escape');
       await discard();
       await expect(editForm()).toBeHidden();
+      await expect(editButton('09:00–12:00')).toBeFocused();
       await editButton('09:00–12:00').click();
       await expect(editForm().getByLabel('Notes (optional)')).toHaveValue('');
       await page.keyboard.press('Escape');
       await expect(editForm()).toBeHidden();
     });
+
+    if (device === 'computer') {
+      test('asks on Cancel in Edit Shift', async () => {
+        await editButton('09:00–12:00').click();
+        await editForm().getByLabel('Notes (optional)').fill('Cellar first');
+        await editForm().getByRole('button', { name: 'Cancel' }).click();
+        await keepEditing();
+        await expect(editForm().getByLabel('Notes (optional)')).toHaveValue('Cellar first');
+        await editForm().getByRole('button', { name: 'Cancel' }).click();
+        await discard();
+        await expect(editForm()).toBeHidden();
+      });
+    }
 
     test('saves a changed Shift without asking', async () => {
       await editButton('09:00–12:00').click();
@@ -142,9 +156,10 @@ for (const { device, closeButton, weeksAhead } of devices) {
       await page.goBack();
       await keepEditing();
       await expectTime(addForm(), 'Start', '17:00');
-      await addForm().getByRole('button', { name: closeButton, exact: true }).click();
+      await addForm().getByRole('button', { name: addFormCloser, exact: true }).click();
       await discard();
       await expect(addForm()).toBeHidden();
+      await expect(editButton('09:00–13:00')).toBeFocused();
     });
 
     test('asks in Add a Shift, then adds the Shift without asking', async () => {
@@ -152,6 +167,11 @@ for (const { device, closeButton, weeksAhead } of devices) {
       await page.keyboard.press('Escape');
       await expect(addForm()).toBeHidden();
       await expect(question()).toBeHidden();
+      await page.getByRole('button', { name: `Add Shift for Ben Birch, ${day()}` }).click();
+      await pickTime(addForm(), 'Start', '10:00');
+      await page.keyboard.press('Escape');
+      await discard();
+      await expect(page.getByRole('button', { name: `Add Shift for Ben Birch, ${day()}` })).toBeFocused();
       await page.getByRole('button', { name: `Add Shift for Ben Birch, ${day()}` }).click();
       await pickTime(addForm(), 'Start', '10:00');
       await pickTime(addForm(), 'End', '14:00');
@@ -176,6 +196,7 @@ for (const { device, closeButton, weeksAhead } of devices) {
       await discard();
       await expect(editForm()).toBeHidden();
       await expect(daySheet).toBeVisible();
+      await expect(daySheet.getByRole('button', { name: /^Edit Ana Ash/ })).toBeFocused();
       await page.keyboard.press('Escape');
       await expect(daySheet).toBeHidden();
     });
@@ -193,6 +214,7 @@ for (const { device, closeButton, weeksAhead } of devices) {
       await expect(editForm()).toBeHidden();
       await expect(panel).toBeVisible();
       await expect(question()).toBeHidden();
+      await expect(panel.getByRole('button', { name: /^Edit Ana Ash/ })).toBeFocused();
     });
   });
 }
