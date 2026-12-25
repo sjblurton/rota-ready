@@ -41,6 +41,20 @@ for (const width of phoneWidths) {
       await screenshotCloseUp(question('Delete this Shift?'), { name: 'delete-shift', browserName, testInfo });
     });
 
+    test('keeps the red button red under a mouse pointer', async () => {
+      await phone.page.goto(phone.rotaUrl);
+      await phone.editShiftButton().click();
+      await phone.page.getByRole('button', { name: 'Delete Shift' }).click();
+      await waitForAnimations(question('Delete this Shift?'));
+      const confirm = question('Delete this Shift?').getByRole('button', { name: 'Delete' });
+      const red = await confirm.evaluate((button) => getComputedStyle(button).color);
+
+      await confirm.hover();
+      await waitForAnimations(confirm);
+
+      await expect(confirm).toHaveCSS('color', red);
+    });
+
     test('keeps a long label inside the box with text twice the size', async ({ browserName }, testInfo) => {
       await phone.page.goto(`/venues/${phone.venue.id}`);
       await phone.page.getByRole('tab', { name: 'Staff' }).click();

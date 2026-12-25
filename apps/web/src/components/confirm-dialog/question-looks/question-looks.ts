@@ -5,7 +5,7 @@ export const phoneQuestionLooks = {
   lines: 'mt-3 text-[0.9375rem]',
   failure: 'mt-3 text-base',
   confirm: { variant: 'default', className: '' },
-  destructive: { variant: 'outline', className: 'text-destructive' },
+  destructive: { variant: 'outline', className: 'text-destructive hover:text-destructive!' },
 } as const;
 
 export const computerQuestionLooks = {
