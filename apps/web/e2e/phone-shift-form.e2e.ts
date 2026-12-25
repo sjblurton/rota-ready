@@ -173,4 +173,38 @@ test.describe.serial('The Shift forms on a phone', () => {
     );
     await screenshotStep(page, { browserName, testInfo, name: 'from-until', viewportOnly: true });
   });
+
+  test('keeps the footer of the layout it opened with when the window is resized', async ({
+    browser,
+    browserName,
+  }, testInfo) => {
+    const computer = await browser.newContext({ viewport: { width: 1100, height: 800 }, reducedMotion: 'reduce' });
+    const desk = await openPageIn(computer);
+    await logIn(desk, owner, 'The Fitting Room');
+    await desk.goto(`/venues/${venueId}/rota/${week}`);
+    const shift = desk.getByRole('button', {
+      name: new RegExp(`^Edit ${shortName}'s Shift on ${formatLocalDate(week)}`),
+    });
+    const edit = desk.getByRole('dialog', { name: 'Edit Shift' });
+    const another = edit.getByRole('button', { name: 'Add another Shift' });
+    const save = edit.getByRole('button', { name: 'Save changes' });
+
+    await shift.click();
+    await resizeWindow(desk, { width: 800, height: 800 });
+    const dialog = await boxOf(edit);
+    for (const name of ['Add another Shift', 'Delete Shift', 'Cancel', 'Save changes']) {
+      const button = await boxOf(edit.getByRole('button', { name }));
+      expect(button.x, name).toBeGreaterThanOrEqual(dialog.x);
+      expect(button.x + button.width, name).toBeLessThanOrEqual(dialog.x + dialog.width);
+    }
+    await screenshotStep(desk, { browserName, testInfo, name: 'narrowed', viewportOnly: true });
+
+    await desk.keyboard.press('Escape');
+    await expect(edit).toBeHidden();
+    await expect(desk.locator(':root[data-layout="phone"]')).toBeAttached();
+    await shift.click();
+    await resizeWindow(desk, { width: 1100, height: 800 });
+    expect((await boxOf(another)).y + (await boxOf(another)).height).toBeLessThan((await boxOf(save)).y);
+    await computer.close();
+  });
 });
