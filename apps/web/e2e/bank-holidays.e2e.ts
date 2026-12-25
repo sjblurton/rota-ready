@@ -356,6 +356,22 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     await expect(bankHolidaysThisWeekListed()).toHaveText([inAlert(summer())]);
   });
 
+  test('keeps the Week on screen while the Special Days behind its Bank Holiday are still loading', async () => {
+    const { promise: answered, resolve: answer }: PromiseWithResolvers<void> = Promise.withResolvers();
+    await page.route(/\/special-days$/, async (route) => {
+      await answered;
+      await route.continue();
+    });
+    const requested = page.waitForRequest(isSpecialDaysRead);
+    await page.goto(`/venues/${venueId}/rota/${addDays(thisWeek, 42)}`);
+    await requested;
+    await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
+    await expect(bankHolidaysThisWeekListed()).toContainText(summer().title);
+    answer();
+    await expect(makeItASpecialDay(summer())).toBeVisible();
+    await page.unrouteAll({ behavior: 'wait' });
+  });
+
   test('shows no Bank Holiday note on a Week without one', async () => {
     await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
     await expect(page.getByRole('heading', { name: weekHeadingName(thisWeek) })).toBeVisible();
