@@ -36,6 +36,7 @@ export function SendUpdatesDialog({ rotaRef, today }: SendUpdatesDialogProps) {
       </DialogTrigger>
       {result && notified ? (
         <NotifyDialogContent
+          isResult
           title={{
             phone: t(`rota.sendUpdates.phoneResultTitle.${result.notifiedBy}`),
             computer: t(`rota.sendUpdates.resultTitle.${result.notifiedBy}`, { date }),

@@ -15,6 +15,7 @@ interface NotifyDialogContentProps {
   today: string;
   description: string;
   isSending?: boolean;
+  isResult?: boolean;
   children: ReactNode;
   buttons: ReactNode;
 }
@@ -30,12 +31,20 @@ function focusTheDialog(event: Event) {
   }
 }
 
+function scrollToTheTop(body: HTMLDivElement | null) {
+  const dialog = body?.closest('[role="alertdialog"]');
+  if (dialog) {
+    dialog.scrollTop = 0;
+  }
+}
+
 export function NotifyDialogContent({
   title,
   weekStart,
   today,
   description,
   isSending = false,
+  isResult = false,
   children,
   buttons,
 }: NotifyDialogContentProps) {
@@ -58,7 +67,7 @@ export function NotifyDialogContent({
           </p>
         )}
       </DialogHeader>
-      <DialogBody space="roomy">
+      <DialogBody key={String(isResult)} ref={isResult ? scrollToTheTop : undefined} space="roomy">
         <DialogDescription look="lead">{description}</DialogDescription>
         {children}
       </DialogBody>

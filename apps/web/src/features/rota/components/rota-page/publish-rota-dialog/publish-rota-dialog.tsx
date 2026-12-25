@@ -58,6 +58,7 @@ export function PublishRotaDialog({ rotaRef, today }: PublishRotaDialogProps) {
       )}
       {result && notified ? (
         <NotifyDialogContent
+          isResult
           title={{
             phone: t('rota.publish.phonePublishedTitle'),
             computer: t('rota.publish.publishedTitle', { date }),
