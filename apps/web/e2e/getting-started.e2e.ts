@@ -29,7 +29,7 @@ const venueSetUpSteps = [
   "Under Bank Holidays, choose your part of the UK, then click Make it a Special Day next to one to close or change your hours that day every year, even when its date moves, as Easter Monday's does. You can also open its day on the Rota and click Make it a Special Day. On a phone, tap the Bank Holidays line, then tap one.",
 ];
 const staffAddingSteps = [
-  'On the Staff tab, fill in the Name and Role, add an Email if they have one, then click Add staff member. On a phone, tap Add a staff member, tick every Role they can work, the usual one first, then tap Add.',
+  'On the Staff tab, fill in the Name and Role, add an Email if they have one, then click Add staff member. On a phone, tap Add a staff member, tick every Role they can work, the usual one first or picked under Usual Role, then tap Add.',
   "Click a Staff Member's Roles, tick every Role they can work and choose their usual Role. On a phone, tap their name first. Their page has Roles, Hours, Note and Unavailable.",
   'Click their Hours to set their Target Hours and Maximum Hours.',
   'Open their Note to write down anything you want to remember about them.',
