@@ -22,6 +22,7 @@ import {
   type Owner,
   weekHeadingName,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Rose & Crown';
 const rotaWeekUrl = /\/rota\/\d{4}-\d{2}-\d{2}$/;
@@ -177,7 +178,7 @@ test.describe.serial('Staff Link responses', () => {
   });
 
   test("shows Needs cover on the Owner's Rota at phone width", async ({ browserName }, testInfo) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await resizeWindow(page, { width: 390, height: 844 });
     const shift = rotaGrid().getByRole('button', { name: /^Edit Sam Jones's Shift on .*\. Needs cover/ });
     await expect(shift).toBeVisible();
     await screenshotStep(page, { browserName, testInfo, name: 'rota-390-needs-cover' });
@@ -188,7 +189,7 @@ test.describe.serial('Staff Link responses', () => {
     await screenshotStep(page, { browserName, testInfo, name: 'edit-shift-390' });
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await resizeWindow(page, { width: 1280, height: 800 });
   });
 
   test('closes the request on the card when Sam takes it back just after the Shift starts', async ({

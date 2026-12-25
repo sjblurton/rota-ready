@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
 import { addDepartment, addRole, addRoleToDepartment, addStaffMember, createVenue, logIn, signUpOwner } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Bell';
 const phone = { width: 390, height: 844 };
@@ -206,10 +207,10 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
   test('keeps what was typed in the form in the page when the window narrows', async ({ browserName }, testInfo) => {
     const computer = { width: 1280, height: 800 };
     const inPage = page.getByRole('button', { name: 'Add staff member' });
-    await page.setViewportSize(computer);
+    await resizeWindow(page, computer);
     await expect(inPage).toBeVisible();
     await page.getByLabel('Name').fill('Tia Typed');
-    await page.setViewportSize(phone);
+    await resizeWindow(page, phone);
     await page.clock.runFor(longerThanTheLayoutTakesToSwitch);
     await expect(page.getByLabel('Name')).toHaveValue('Tia Typed');
     await screenshotStep(page, { browserName, testInfo });
@@ -220,19 +221,19 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
 
   test('switches an untouched page both ways, and keeps a full-screen form until it closes', async () => {
     const inPage = page.getByRole('button', { name: 'Add staff member' });
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await resizeWindow(page, { width: 1280, height: 800 });
     await expect(inPage).toBeVisible();
-    await page.setViewportSize(phone);
+    await resizeWindow(page, phone);
     await expect(addButton()).toBeVisible();
     await addButton().click();
     await addScreen().getByLabel('Name').fill('Una Upright');
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await resizeWindow(page, { width: 1280, height: 800 });
     await page.clock.runFor(longerThanTheLayoutTakesToSwitch);
     await expect(addScreen().getByLabel('Name')).toHaveValue('Una Upright');
     await addScreen().getByRole('button', { name: 'Back' }).click();
     await leaveQuestion().getByRole('button', { name: 'Discard changes' }).click();
     await expect(inPage).toBeVisible();
-    await page.setViewportSize(phone);
+    await resizeWindow(page, phone);
     await expect(addButton()).toBeVisible();
   });
 

@@ -2,6 +2,7 @@ import { expect, test, type BrowserContext, type Page, type Response } from '@pl
 import { fastForwardOnceApiIsIdle } from '../journey-page';
 import { type Owner } from '../seed';
 import { setUpPhoneRota, type PhoneRota, phone390, longNames } from './setup';
+import { resizeWindow } from '../resize-window';
 
 function isRotaRefetch(response: Response) {
   return response.url().includes('/rotas/') && response.request().method() === 'GET';
@@ -103,7 +104,7 @@ test.describe.serial('The phone Rota', () => {
   test('does not open Add a Shift when Edit Shift is reopened while closing and the earlier save returns', async () => {
     const size = page.viewportSize() ?? phone390;
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.setViewportSize(phone390);
+    await resizeWindow(page, phone390);
     await openWeek(roleWeek);
     const slowClose = await page.addStyleTag({
       content:
@@ -138,6 +139,6 @@ test.describe.serial('The phone Rota', () => {
     await page.unroute('**/shifts/*');
     await slowClose.evaluate((style: Element) => style.remove());
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.setViewportSize(size);
+    await resizeWindow(page, size);
   });
 });

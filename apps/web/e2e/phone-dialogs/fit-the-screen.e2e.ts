@@ -12,6 +12,7 @@ import {
   type Owner,
 } from '../seed';
 import { onAPhone, phoneWidths, venueName, expectAbove, phoneHeight } from './setup';
+import { resizeWindow } from '../resize-window';
 
 for (const width of phoneWidths) {
   test.describe.serial(`Dialogs on a ${width} px wide phone fill the screen`, () => {
@@ -123,7 +124,7 @@ test.describe('Dialogs on a computer', () => {
     await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await resizeWindow(page, { width: 1280, height: 800 });
     const thisWeek = await thisWeekShownTo(page, venue.id);
     await page.goto(`/venues/${venue.id}/rota/${addDays(thisWeek, 14)}`);
   });
@@ -158,7 +159,7 @@ test.describe('Edit Shift on a tablet', () => {
     const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: floor.id });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
-    await page.setViewportSize(tablet);
+    await resizeWindow(page, tablet);
     const week = addDays(await thisWeekShownTo(page, venue.id), 14);
     await addShift(owner, venue, { staffMemberId: sam.id, date: week, startTime: '12:00', endTime: '18:00' });
     await page.goto(`/venues/${venue.id}/rota/${week}`);

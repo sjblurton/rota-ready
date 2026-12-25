@@ -13,6 +13,7 @@ import {
   signUpOwner,
   type Owner,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 function everything(screen: { width: number; height: number }) {
   return { x: 0, y: 0, width: screen.width, height: screen.height };
@@ -246,9 +247,9 @@ test.describe.serial('Settings on a phone', () => {
     await dialog('Chef').getByLabel('Department', { exact: true }).selectOption('Kitchen');
     await dialog('Chef').getByLabel('New name for Chef').fill('Chef');
     await screenshotStep(page, { browserName, testInfo, name: 'role' });
-    await page.setViewportSize({ width: 844, height: 390 });
+    await resizeWindow(page, { width: 844, height: 390 });
     await expectFillsTheScreen('Chef', { width: 844, height: 390 });
-    await page.setViewportSize(phone390);
+    await resizeWindow(page, phone390);
     await expectFillsTheScreen('Chef', phone390);
     await pressBack();
     await expect(dialog('Chef')).toBeHidden();
@@ -633,11 +634,11 @@ test.describe.serial('Settings on a phone', () => {
   for (const screen of screens) {
     test.describe(`on a ${screen.label} screen`, () => {
       test.beforeAll(async () => {
-        await page.setViewportSize(screen);
+        await resizeWindow(page, screen);
       });
 
       test.afterAll(async () => {
-        await page.setViewportSize(phone390);
+        await resizeWindow(page, phone390);
       });
 
       for (const name of menuLines) {

@@ -15,6 +15,7 @@ import {
   type Owner,
   weekHeadingName,
 } from '../seed';
+import { resizeWindow } from '../resize-window';
 
 export const venueName = 'The Rose & Crown';
 export const phoneWidths = [360, 390];
@@ -82,7 +83,7 @@ export function onAPhone(width: number) {
   }
 
   async function setScreen({ width: screenWidth, height }: Screen) {
-    await page.setViewportSize({ width: screenWidth, height });
+    await resizeWindow(page, { width: screenWidth, height });
   }
 
   async function expectFillsTheScreen() {

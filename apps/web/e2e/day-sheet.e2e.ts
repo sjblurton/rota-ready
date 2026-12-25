@@ -12,6 +12,7 @@ import {
   type Owner,
   weekHeadingName,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Plough';
 const timeZone = 'Europe/London';
@@ -121,7 +122,7 @@ test.describe.serial('The day sheet beside the Rota on a computer', () => {
   });
 
   test('keeps the day buttons at the bottom while the list scrolls', async () => {
-    await page.setViewportSize(short);
+    await resizeWindow(page, short);
     const previous = sheetOf(SUNDAY).getByRole('button', { name: /^Previous day/ });
     const notWorking = sheetOf(SUNDAY).getByRole('list', { name: 'Not working', exact: true });
     await expect(notWorking).not.toBeInViewport({ ratio: 1 });
@@ -129,7 +130,7 @@ test.describe.serial('The day sheet beside the Rota on a computer', () => {
     await expect(notWorking).toBeInViewport();
     const box = await previous.boundingBox();
     expect((box?.y ?? 0) + (box?.height ?? 0)).toBe(short.height - SHEET_PADDING_PX);
-    await page.setViewportSize(computer);
+    await resizeWindow(page, computer);
   });
 
   test('shows Monday again from its heading after the buttons moved away from it', async () => {
@@ -218,13 +219,13 @@ test.describe.serial('The day sheet beside the Rota on a computer', () => {
     const phoneLayoutBar = page.locator('[data-slot="phone-rota-bar"]');
     const close = sheetOf(MONDAY).getByRole('button', { name: 'Close' });
     await openSheetOf(MONDAY);
-    await page.setViewportSize(tablet);
+    await resizeWindow(page, tablet);
     await expect(sheetOf(MONDAY)).toBeVisible();
     await close.click();
     await expect(phoneLayoutBar).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await openSheetOf(MONDAY);
-    await page.setViewportSize(computer);
+    await resizeWindow(page, computer);
     await expect(sheetOf(MONDAY)).toBeVisible();
     await sheetOf(MONDAY).getByRole('button', { name: 'Back' }).click();
     await expect(phoneLayoutBar).toBeHidden();

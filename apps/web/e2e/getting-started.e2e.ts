@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { planAllows } from '@rota-ready/shared';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import { createVenue, logIn, signUpOwner, type Owner } from './seed';
+import { resizeWindow } from './resize-window';
 
 async function scrollEveryImageIntoView(images: Locator) {
   const all = await images.all();
@@ -486,7 +487,7 @@ test.describe.serial('The Getting started page', () => {
   });
 
   test('fits a phone screen without scrolling sideways', async () => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await resizeWindow(page, { width: 390, height: 844 });
     await page.goto('/help');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting started');
     const scrollsSideways = await page.evaluate(
@@ -496,7 +497,7 @@ test.describe.serial('The Getting started page', () => {
   });
 
   test('shows every string as pseudo-text with ?lng=pseudo', async () => {
-    await page.setViewportSize({ width: 1280, height: 720 });
+    await resizeWindow(page, { width: 1280, height: 720 });
     await page.goto('/help?lng=pseudo');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^\[.*\]$/);
     expect(await textLeftInPlainEnglish(page.locator('body'))).toEqual([]);
@@ -522,7 +523,7 @@ test.describe.serial('The Getting started page', () => {
   });
 
   test('keeps Help, Pro and Log out in the logged-in header on a phone', async () => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await resizeWindow(page, { width: 390, height: 844 });
     const header = page.getByRole('banner');
     await header.getByRole('button', { name: 'Menu' }).click();
     const menu = page.getByRole('menu');

@@ -11,6 +11,7 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Mill';
 const staffName = 'Sam Early';
@@ -197,13 +198,13 @@ test.describe.serial('Picking a Shift’s times by hour and minutes on a phone',
     const dialog = await openAddShift();
     const start = dialog.getByRole('group', { name: 'Start' });
     for (const viewport of [phone390, phone360, computer]) {
-      await page.setViewportSize(viewport);
+      await resizeWindow(page, viewport);
       await dialog.getByLabel('Start hour').selectOption('');
       await expectColonCentred(start);
       await pickTime(dialog, 'Start', '09:00');
       await expectColonCentred(start);
     }
-    await page.setViewportSize(phone390);
+    await resizeWindow(page, phone390);
   });
 
   test('picks a Shift on the hour with one choice of hour, and adds it', async () => {
