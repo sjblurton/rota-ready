@@ -53,7 +53,7 @@ After a later push changes one of those screens, retake its picture.
 
 ## Phone
 
-- `phone/rota.html`: the phone Rota, 390 × 844. Edit Shift and Add a Shift (`#edit-shift`, `#edit-shift-warnings`, `#add-shift`, `#add-shift-unavailable`) also at 360 × 800.
+- `phone/rota.html`: the phone Rota, 390 × 844. Edit Shift and Add a Shift (`#edit-shift`, `#edit-shift-warnings`, `#edit-shift-next-day`, `#add-shift`, `#add-shift-unavailable`) also at 360 × 800.
 - `phone/staff-and-settings.html`: Staff and Settings, 390 × 844.
 
 In both, tap through it in a browser. Each screen's `#<state>` is the key of its entry in the file's `STATES`. On a phone, a full screen has a back arrow at the top left and no ✕ (#996).

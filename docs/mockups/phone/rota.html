@@ -86,7 +86,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:start;
 .notice{display:flex;gap:8px}.notice svg{width:16px;height:16px;margin-top:3px}.alert.notice{border:1px solid var(--warnline)}
 .about{display:block;font-weight:550;color:var(--ink)}
 .dates{font-size:14px;color:var(--soft);margin-top:2px}.lines{margin:12px 0 0;padding-left:20px;font-size:15px}.lines li{margin-bottom:4px}
-#ask{max-height:calc(100% - 32px);overflow-y:auto}#ask .acts button{padding-inline:8px;line-height:1.25}
+#ask{max-height:calc(100% - 32px);overflow-y:auto}#ask .acts button{flex:1 1 auto;padding-inline:8px;line-height:1.25}
 .helplink{display:flex;align-items:center;gap:6px;border:0;background:none;padding:0;margin-top:8px;font-size:14px;color:var(--soft)}.helplink svg{width:16px;height:16px}
 #helppage[hidden]{display:none}#helppage{max-width:620px;margin:auto;padding-bottom:32px}.pubhead{display:flex;align-items:center;gap:8px;min-height:52px;padding:6px 24px;border-bottom:1px solid var(--line)}.pubhead strong{flex:1;font-weight:650}.pubhead button{min-height:32px;padding:2px 10px;font-size:14px}
 .article{padding:32px 24px 0}.article h1{font-size:30px;line-height:1.2;margin:8px 0 28px}.article h2{font-size:18px;margin:0 0 12px}.article .all{border:0;background:none;padding:0;min-height:32px;font-size:14px;font-weight:550;color:var(--green)}
@@ -96,7 +96,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:start;
 .calm .top{padding:18px 20px 18px 8px;gap:8px}.calm .body{padding:22px 24px 32px;line-height:1.55}.calm .acts{padding:16px 24px max(24px,env(safe-area-inset-bottom))}
 .calm h3{margin:28px 0 4px}.calm .alert{margin:0 0 12px;padding:14px 16px;line-height:1.5}.calm .helplink{margin-top:20px}
 .who-warn{border-top:1px solid var(--line);padding:16px 0 4px}.who-warn h4{margin:0 0 8px;font-size:16px}.who-warn ul{list-style:none;margin:0;padding:0}.who-warn li{display:flex;gap:10px;margin-bottom:12px;font-size:15px;line-height:1.5}.who-warn svg{width:16px;height:16px;margin-top:3px;color:var(--warnline)}
-.sent{list-style:none;margin:0;padding:0}.sent li{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);min-height:60px;padding:8px 0}.sent b{font-weight:550}.sent div{display:flex;align-items:center;gap:8px}
+.sent{list-style:none;margin:0;padding:0}.sent li{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);min-height:60px;padding:8px 0}.sent b{display:block;font-weight:550}.sent small{display:block;font-size:14px;color:var(--soft)}.sent li>span{flex:1}.sent div{display:flex;flex:none;align-items:center;gap:8px;white-space:nowrap}
 @media(min-width:700px){dialog{width:480px;height:min(760px,92vh);margin:auto;border-radius:14px}dialog::backdrop{background:#0008}}
 </style></head><body>
 <header class="apphead"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 7h10M5 12h14M5 17h7"/></svg></span><strong>The Red Lion</strong><button class="icon" data-help aria-label="How does this work?"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></button><button class="icon" id="menubtn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
@@ -141,18 +141,18 @@ const seen={a:'yes'},unseen={a:'none'};
 const PUBLISHED=make([
  [0,1,660,960,seen],[0,3,720,0,unseen],[0,5,660,1140,seen],
  [1,1,840,0,unseen],[1,6,660,1140,seen],
- [2,2,660,1140,seen],[2,4,660,960,{a:'yes'}],[2,5,660,1140,{a:'none',changed:true,note:'New menu starts today'}],
- [3,2,1020,1350,unseen],[3,3,1020,0,{a:'cover',reason:'Family wedding that evening',changed:true,note:'Ask about the late bus'}],[3,6,600,900,seen],
- [4,3,480,840,seen],[4,3,960,1380,{a:'none',changed:true}],[4,6,840,0,seen],
+ [2,2,660,1140,seen],[2,4,660,960,{a:'yes'}],[2,5,660,1140,{a:'none',was:{s:600},note:'New menu starts today'}],
+ [3,2,1020,1350,unseen],[3,3,1020,0,{a:'cover',reason:'Family wedding that evening',was:{s:960},note:'Ask about the late bus'}],[3,6,600,900,seen],
+ [4,3,480,840,seen],[4,3,960,1380,{a:'none',was:{s:900}}],[4,6,840,0,seen],
  [5,1,1020,0,unseen],[5,2,1020,0,{a:'cover'}],[5,3,1020,0,seen],[5,5,1020,0,unseen],
- [6,1,660,1140,seen],[6,2,720,1200,{a:'yes',changed:true,note:'Stock count first'}],[6,3,660,1140,seen],[6,5,660,1140,seen],
+ [6,1,660,1140,seen],[6,2,720,1200,{a:'yes',was:{s:660},note:'Stock count first'}],[6,3,660,1140,seen],[6,5,660,1140,seen],
  [7,2,840,0,unseen],[7,3,840,0,seen],[7,5,840,0,seen],[7,6,840,0,seen]],0);
 const DRAFT=make([[0,5,660,960],[0,6,720,0],[1,1,840,0],[1,6,660,1140],[2,2,660,1140],[2,4,840,0],[2,5,660,1140,{note:'New menu starts today'}],[3,2,1020,1350],[3,5,1020,0],[3,6,600,900],[4,3,480,840],[4,3,960,1380],[4,4,660,1140],[4,6,840,0],[5,1,1020,0],[5,2,1020,0],[5,3,1020,0],[5,5,1020,0],[6,1,660,1140],[6,2,660,1140],[6,3,660,1140],[6,5,660,1140],[7,2,840,0],[7,3,840,0],[7,5,840,0],[7,6,840,0]],100);
 const fresh=()=>[structuredClone(PUBLISHED),structuredClone(DRAFT),[]];
-const GONE=()=>[[{p:1,d:3,s:660,e:1140,c:false}],[],[]];
+const sentBefore=()=>[[...PUBLISHED.map(({was,...x})=>({...x,...was})),{id:90,p:1,d:3,s:660,e:1140,c:false,a:'yes',note:''}],[],[]];
 const BIG=[['Christmas Eve','24 Dec 2025',[0]],['Christmas Day','25 Dec 2025',[0]],['Boxing Day','26 Dec 2025',[1]],['New Year’s Eve','31 Dec 2025',[1]],['New Year’s Day','1 Jan 2026',[1]],['Easter Sunday','5 Apr 2026',[]],['Spring bank holiday','25 May 2026',[]],['Summer bank holiday','31 Aug 2026',[]]];
 const HOL=['ox-ox-xx','xo-x-oxo','xx-oxx-o','oox-o-xo','oxx-ox-x','xoxxo-ox','xoo-xx-o','xxx-oxox','--------'];
-let weeks=fresh(),shifts=weeks[0],wk=0,gone=GONE(),next=200,off=new Set(),before=null,timer;
+let weeks=fresh(),shifts=weeks[0],wk=0,last=sentBefore(),next=200,off=new Set(),before=null,timer;
 const hm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const end=x=>x.c?(CLOSE[x.d]??1350):x.e<=x.s?x.e+DAY:x.e;
 const len=x=>end(x)-x.s,dur=m=>Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'');
@@ -182,17 +182,23 @@ const label=(x,bad)=>[`${STAFF[x.p].n}, ${day(x.d)}, ${times(x)}`,bad&&'has a wa
 const column=d=>[d<W().today&&'past',W().closed.includes(d)&&'closed',d===W().today&&'now'].filter(Boolean).join(' ');
 function cell(p,d,bad){const s=STAFF[p],here=of(p).filter(x=>x.d===d),un=unOf(p,d),shut=W().closed.includes(d);
  let out=here.map(x=>`<button class="on${shut?' shutday':''}${bad.has(x.id)?' bad':''}${x.drafted?' drafted':''}${W().published&&x.a==='cover'?' cover':''}" data-shift="${x.id}" aria-label="${label(x,bad.has(x.id))}">${hm(x.s)}<br>${x.c?'close':hm(end(x))}${shown(marks(x))}</button>`).join('');
- out+=gone[wk].filter(g=>g.p===p&&g.d===d).map(g=>`<div class="gone" role="img" aria-label="Removed Shift, ${times(g)}"><span>${hm(g.s)}</span><span>${g.c?'close':hm(end(g))}</span></div>`).join('');
+ out+=goneShifts().filter(g=>g.p===p&&g.d===d).map(g=>`<div class="gone" role="img" aria-label="Removed Shift, ${times(g)}"><span>${hm(g.s)}</span><span>${g.c?'close':hm(end(g))}</span></div>`).join('');
  if(!here.length&&!removed(p)){const kind=shut?'shut':un===all?'away':un?'part':'';out+=`<button class="add ${kind}" data-add="${p},${d}" aria-label="Add a shift for ${s.n} on ${day(d)}${shut?', closed':un?', Unavailable for some or all of the day':''}">${kind==='away'?'Off':'+'}</button>`}
  return `<div class="cell ${column(d)}">${out}</div>`}
 const draftable=()=>!W().published&&W().today<0;
 const actions=()=>[STAFF.length>onRota().length&&'Add someone to the Rota',!W().published&&!shifts.length&&'Copy Last Week',draftable()&&'Draft with AI'].filter(Boolean);
+const differs=(a,b)=>a.p!==b.p||a.d!==b.d||a.s!==b.s||a.c!==b.c||(!a.c&&a.e!==b.e);
+const unsentChanges=()=>{if(!W().published)return[];const now=weeks[wk],sent=last[wk];return[...sent.filter(o=>!now.some(x=>x.id===o.id)).map(o=>({old:o})),...now.map(x=>({old:sent.find(o=>o.id===x.id),now:x})).filter(c=>!c.old||differs(c.old,c.now))]};
+const started=c=>[c.old,c.now].some(x=>x&&x.d<W().today);
+const goneShifts=()=>W().published?last[wk].filter(o=>!weeks[wk].some(x=>x.id===o.id&&x.p===o.p&&x.d===o.d)):[];
+const markChanged=()=>{const list=unsentChanges();weeks[wk].forEach(x=>{const c=list.find(c=>c.now===x);x.changed=!!c;x.added=!!c&&!c.old})};
+const markSent=()=>{last[wk]=structuredClone(weeks[wk]);markChanged()};
 const discardable=()=>W().published&&unsent();
-const unsent=()=>gone[wk].length||shifts.some(x=>x.changed);
+const unsent=()=>unsentChanges().length;
 const removed=p=>off.has(wk+':'+p);
-const gridRows=()=>STAFF.map((s,p)=>p).filter(p=>onRota().includes(p)||gone[wk].some(g=>g.p===p));
+const gridRows=()=>STAFF.map((s,p)=>p).filter(p=>onRota().includes(p)||goneShifts().some(g=>g.p===p));
 function draw(){
- shifts=weeks[wk];
+ shifts=weeks[wk];markChanged();
  $('title').textContent=W().title;$('badge').textContent=W().published?'Published':'Draft';$('badge').className='badge'+(W().published?' pub':'');
  $('days').innerHTML=DAYS.map((n,d)=>`<button class="${column(d)}" data-day="${d}" aria-label="${day(d)}, see who's working">${n}<b>${W().dates[d].split(' ')[0]}</b><span class="marks">${d<W().today?I.past:''}${W().closed.includes(d)?I.lock:''}${W().bank[d]?I.flag:''}</span></button>`).join('');
  const w=warnings(),bad=new Set(w.map(x=>x.id));
@@ -229,7 +235,7 @@ const boxed=id=>$(id+'h').value===''?null:+$(id+'h').value*60+ +$(id+'m').value;
 const notice=t=>`<p class="alert notice">${I.warn}<span>${t}</span></p>`;
 function edit(x,isNew){
  const who=STAFF[x.p];
- show(isNew?'Add a Shift':'Edit Shift',`${who.n}, ${day(x.d)}${isNew?'':', '+times(x)}`,`${isNew?'':markWords(x)}<div id="live"></div>${isNew?'':`<div class="two"><label>Staff Member<select id="fp">${opts(onRota().map(i=>[i,STAFF[i].n]),x.p)}</select></label><label>Day<select id="fd">${opts(DAYS.map((_,i)=>[i,day(i)]),x.d)}</select></label></div>`}<label>Role<select id="fr"><option>${who.r} (usual)</option><option>New Role…</option></select></label><div class="two"><div class="field"><span>Start</span>${timeBox('fs','Start',x.s)}<small class="err" id="serr" hidden>Choose a time</small></div><div class="field"><span>End</span><div id="endbox">${timeBox('fe','End',x.e,x.s??'')}</div><small id="enote"></small><small class="err" id="eerr" hidden>Choose a time</small></div></div><label class="tick"><input type="checkbox" id="fc"${x.c?' checked':''}>Until close</label><label>Notes (optional)<textarea id="fn" rows="3"></textarea></label>`,isNew?`<button class="main" id="save">Add Shift</button>`:`<button class="wide" data-add="${x.p},${x.d}">Add another Shift</button><button class="del" id="del">Delete Shift</button><button class="main" id="save">Save changes</button>`);
+ show(isNew?'Add a Shift':'Edit Shift',`${who.n}, ${day(x.d)}${isNew?'':', '+times(x)}`,`${isNew?'':markWords(x)}<div id="live"></div>${isNew?'':`<div class="two"><label>Staff Member<select id="fp">${opts(onRota().map(i=>[i,STAFF[i].n]),x.p)}</select></label><label>Day<select id="fd">${opts(DAYS.map((_,i)=>[i,day(i)]),x.d)}</select></label></div>`}<label>Role<select id="fr"><option>${who.r} (usual)</option><option>New Role…</option></select></label><div class="two"><div class="field"><span>Start</span>${timeBox('fs','Start',x.s)}<small class="err" id="serr" hidden>Choose a time</small></div><div class="field"><span>End</span><div id="endbox">${timeBox('fe','End',x.c?null:x.e,x.s??'')}</div><small id="enote"></small><small class="err" id="eerr" hidden>Choose a time</small></div></div><label class="tick"><input type="checkbox" id="fc"${x.c?' checked':''}>Until close</label><label>Notes (optional)<textarea id="fn" rows="3"></textarea></label>`,isNew?`<button class="main" id="save">Add Shift</button>`:`<button class="wide" data-add="${x.p},${x.d}">Add another Shift</button><button class="del" id="del">Delete Shift</button><button class="main" id="save">Save changes</button>`);
  $('fn').value=x.note;
  const person=()=>isNew?x.p:+$('fp').value,dayNow=()=>isNew?x.d:+$('fd').value;
  const read=()=>{const s=boxed('fs'),c=$('fc').checked,y={id:x.id,p:person(),d:dayNow(),s,e:c?x.e:boxed('fe'),c,note:$('fn').value.trim(),drafted:false},pub=W().published;
@@ -248,17 +254,18 @@ function edit(x,isNew){
   const also=shifts.filter(z=>z.id!==y.id&&z.p===y.p&&z.d===y.d);
   if(isNew&&also.length&&!hit)out.push(...also.map(z=>`<p class="taken">${I.clock}<span>Already working ${hm(z.s)} to ${z.c?'close':hm(end(z))}</span></p>`));
   $('live').innerHTML=out.join('');
-  $('enote').innerHTML=y.c?`Ends at ${hm(CLOSE[y.d])}: close plus 30 minutes' Close-down Time.`:timed?`${end(y)>=DAY?'<span class="nextday">next day</span>':''}Shift length: ${dur(len(y))}`:''};
+  $('enote').innerHTML=y.c?`${CLOSE[y.d]>=DAY?'<span class="nextday">next day</span>':''}Ends at ${hm(CLOSE[y.d])}: close plus 30 minutes' Close-down Time.${timed?`<br>Shift length: ${dur(len(y))}`:''}`:timed?`${end(y)>=DAY?'<span class="nextday">next day</span>':''}Shift length: ${dur(len(y))}`:''};
  $('dlg').querySelector('.body').onchange=e=>{if(e.target.id==='fsh'){const v=$('feh').value;$('feh').innerHTML=hourOpts(v,boxed('fs')??'')}for(const[id,err]of[['fsh','serr'],['feh','eerr']])if($(id).value!=='')$(err).hidden=true;live()};live();
- $('save').onclick=()=>{const y=read(),noStart=y.s===null,noEnd=!y.c&&y.e===null;$('serr').hidden=!noStart;$('eerr').hidden=!noEnd;if(noStart||noEnd)return;keep(isNew?'Shift added':'Shift changed',()=>{if(!isNew&&W().published&&!x.added&&(y.p!==x.p||y.d!==x.d))gone[wk].push({...x});weeks[wk]=weeks[wk].filter(z=>z.id!==x.id);weeks[wk].push(y)})};
+ $('save').onclick=()=>{const y=read(),noStart=y.s===null,noEnd=!y.c&&y.e===null;$('serr').hidden=!noStart;$('eerr').hidden=!noEnd;if(noStart||noEnd)return;keep(isNew?'Shift added':'Shift changed',()=>{weeks[wk]=weeks[wk].filter(z=>z.id!==x.id);weeks[wk].push(y)})};
  if(!isNew)$('del').onclick=()=>confirmBox('Delete this Shift?',`${who.n}, ${day(x.d)}, ${times(x)}. This can’t be undone.`,'Delete',`data-delete="${x.id}"`)}
 const helpLink=`<button class="helplink" data-say><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>How does this work?</button>`;
 const nameOf=p=>STAFF[p]?.n??p;
-const row=p=>`<li><b>${nameOf(p)}</b><div>${p===3?'<span class="badge">No email</span><button data-say>Copy link</button>':'<span class="badge">Sent</span>'}</div></li>`;
-function people(list){const yours=list.filter(p=>p===3),sent=list.filter(p=>p!==3);
- return`${yours.length?`<h3>Send these yourself</h3><ul class="sent">${yours.map(row).join('')}</ul>`:''}${sent.length?`<h3>Emailed</h3><ul class="sent">${sent.map(row).join('')}</ul>`:''}`}
+const row=(p,changes)=>{const lines=p===3?updatesFor(p,changes):[];return`<li><span><b>${nameOf(p)}</b>${lines.map(t=>`<small>${t}</small>`).join('')}</span><div>${p===3?'<span class="badge">No email</span><button data-say>Copy link</button>':'<span class="badge">Sent</span>'}</div></li>`};
+const updatesFor=(p,changes)=>changes.flatMap(({old,now})=>{const line=(x,what)=>({d:x.d,s:x.s,t:`${day(x.d)}, ${times(x)}: ${what}`});if(old?.p===p&&now?.p===p)return[line(now,'was '+(old.d===now.d?'':day(old.d)+', ')+times(old))];return[...(old?.p===p?[line(old,'removed')]:[]),...(now?.p===p?[line(now,'new')]:[])]}).sort((a,b)=>a.d-b.d||a.s-b.s).map(x=>x.t);
+function people(list,changes=[]){const yours=list.filter(p=>p===3),sent=list.filter(p=>p!==3),rows=ps=>`<ul class="sent">${ps.map(p=>row(p,changes)).join('')}</ul>`;
+ return`${yours.length?`<h3>Send these yourself</h3>${rows(yours)}`:''}${sent.length?`<h3>Emailed</h3>${rows(sent)}`:''}`}
 const done=`<button class="main" data-back>Done</button>`;
-const ask=label=>`<button data-back>Cancel</button><button class="main" id="${label==='Publish'?'dopub':'dosend'}">${label}</button>`;
+const mainOnly=label=>`<button class="main" id="${label==='Publish'?'dopub':'dosend'}">${label}</button>`;
 const short=(t,n)=>{const out=t.replace(n+': ','').replace(n+' is ','').replace(n+' has ','').replace(n+"'s ",'');return out[0].toUpperCase()+out.slice(1)};
 const byPerson=w=>[...new Set(w.map(x=>x.p))].sort((a,b)=>a-b).map(p=>`<section class="who-warn"><h4>${STAFF[p].n}</h4><ul>${w.filter(x=>x.p===p).map(x=>`<li>${I.warn}<span>${short(x.t,STAFF[p].n)}</span></li>`).join('')}</ul></section>`).join('');
 const withPerson=w=>w.map(x=>({t:x.t,p:x.p??shifts.find(y=>y.id===x.id).p}));
@@ -269,20 +276,21 @@ const LONG=[
  [6,'Priya Shah is Unavailable after 22:00 on Thu 7 Jan.'],[6,'Priya Shah: only 10h of rest between Thu 7 Jan, 15:00–close and Fri 8 Jan, 10:30–18:00.'],[6,'Priya Shah has 52h, over their maximum of 48h.'],
  [7,'Tom Okafor is Unavailable before 12:00 on Thu 7 Jan.'],[7,'Tom Okafor: only 9h 30m of rest between Sat 9 Jan, 16:00–close and Sun 10 Jan, 10:00–17:00.']].map(([p,t])=>({p,t}));
 const MANY=[0,1,2,3,4,5,6,7,8,'Aisha Khan','Grace Lee','Jo Bloggs','Ben Hart','Mia Cole','Omar Ali','Rosa Diaz'];
-function publishView(long,each){const w=long?LONG:withPerson(warnings());
- show('Publish this Rota?',W().title,`<p>You can still change Shifts afterwards, but you can’t unpublish a Rota.</p>${w.length?`<h3>${w.length} ${w.length===1?'warning':'warnings'}</h3><p class="soft" style="margin-bottom:14px">You can still publish.</p>${each?w.map(x=>`<p class="alert">${x.t}</p>`).join(''):byPerson(w)}`:''}${helpLink}`,ask('Publish'),true);
- $('dopub').onclick=()=>{const list=[...new Set(shifts.map(x=>x.p))].sort((a,b)=>a-b);W().published=true;shifts.forEach(x=>{x.a='none';x.changed=false});draw();swap(()=>publishedView(list))}}
+function publishView(long){const w=long?LONG:withPerson(warnings());
+ show('Publish this Rota?',W().title,`<p>You can still change Shifts afterwards, but you can’t unpublish a Rota.</p>${w.length?`<h3>${w.length} ${w.length===1?'warning':'warnings'}</h3><p class="soft" style="margin-bottom:14px">You can still publish.</p>${byPerson(w)}`:''}${helpLink}`,mainOnly('Publish'),true);
+ $('dopub').onclick=()=>{const list=[...new Set(shifts.map(x=>x.p))].sort((a,b)=>a-b);W().published=true;shifts.forEach(x=>x.a='none');markSent();draw();swap(()=>publishedView(list))}}
 function publishedView(list){show('Published this Rota',W().title,`<p>Each Staff Member with Shifts this Week who has an email address was emailed their Staff Link. For anyone marked No email or Failed, use Copy link and send it another way.</p>${people(list)}${helpLink}`,done,true)}
-function sendView(){show('Send updates for this Rota?',W().title,`<p>Each Staff Member affected by a Changed or Removed Shift who has an email address gets one email with their Staff Link and what changed. For anyone without one, you'll see what changed and a Copy link button.</p>${helpLink}`,ask('Send Updates'),true);
- $('dosend').onclick=()=>{const list=[...new Set([...shifts.filter(x=>x.changed),...gone[wk]].map(x=>x.p))].sort((a,b)=>a-b);shifts.forEach(x=>{x.changed=false;x.added=false});gone[wk]=[];draw();swap(()=>sentView(list))}}
-function sentView(list){show('Sent updates for this Rota',W().title,`<p>Each affected Staff Member who has an email address was emailed their Staff Link and what changed. For anyone marked No email or Failed, use Copy link and tell them what changed another way.</p>${people(list)}${helpLink}`,done,true)}
+function sendView(){show('Send updates for this Rota?',W().title,`<p>Each Staff Member affected by a Changed or Removed Shift who has an email address gets one email with their Staff Link and what changed. For anyone without one, you'll see what changed and a Copy link button.</p>${helpLink}`,mainOnly('Send Updates'),true);
+ $('dosend').onclick=()=>{const changes=structuredClone(unsentChanges()),list=[...new Set(changes.flatMap(c=>[c.old?.p,c.now?.p]).filter(p=>p!==undefined))].sort((a,b)=>a-b);markSent();draw();swap(()=>sentView(list,changes))}}
+function sentView(list,changes=unsentChanges()){show('Sent updates for this Rota',W().title,`<p>Each affected Staff Member who has an email address was emailed their Staff Link and what changed. For anyone marked No email or Failed, use Copy link and tell them what changed another way.</p>${people(list,changes)}${helpLink}`,done,true)}
 const spot=x=>`${STAFF[x.p].n}, ${day(x.d)}, ${times(x)}`;
-function askDiscard(){const changed=shifts.filter(x=>x.changed),lines=[...changed.filter(x=>x.d<W().today).map(x=>'Can’t go back, it has started: '+spot(x)),...gone[wk].map(x=>'Bring back: '+spot(x)),...changed.filter(x=>x.d>=W().today).slice(0,2).map(x=>x.added?'Delete: '+spot(x):`Put back: ${spot({...x,s:x.s-60})} (now ${times(x)})`)];
+function askDiscard(){const all=unsentChanges(),lines=[...all.filter(started).map(c=>'Can’t go back, it has started: '+spot(c.now??c.old)),...all.filter(c=>!started(c)).map(({old,now})=>!old?'Delete: '+spot(now):!now?'Bring back: '+spot(old):`Put back: ${spot(old)} (now ${old.p===now.p&&old.d===now.d?times(now):spot(now)})`)];
  confirmBox('Discard unsent changes for this Rota?','The Rota goes back to what staff were last told, and nobody is notified. Your changes to notes and Roles stay, but a Shift that changed hands gets its old Role back. You can’t undo this.','Discard changes','data-dodiscard',W().title,lines)}
+function discard(){for(const{old,now}of unsentChanges().filter(c=>!started(c))){weeks[wk]=weeks[wk].filter(x=>x!==now);if(old)weeks[wk].push({...old,note:now?now.note:old.note})}}
 function confirmBox(title,text,action,data,dates,lines){$('ask').innerHTML=`<h2 id="atitle">${title}</h2>${dates?`<p class="dates">${dates}</p>`:''}<p style="margin-top:8px">${text}</p>${lines?`<ul class="lines">${lines.map(l=>`<li>${l}</li>`).join('')}</ul>`:''}<div class="acts"><button data-no>Cancel</button><button class="del" ${data}>${action}</button></div>`;$('ask').showModal()}
-function forget(list){if(W().published)gone[wk].push(...list.filter(x=>!x.added));weeks[wk]=weeks[wk].filter(x=>!list.includes(x))}
+function forget(list){weeks[wk]=weeks[wk].filter(x=>!list.includes(x))}
 function say(msg,undo){$('tmsg').textContent=msg;$('undo').hidden=!undo;$('toast').hidden=false;($('dlg').open?$('dlg'):document.body).append($('toast'));clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,5000)}
-function keep(msg,fn){before=structuredClone([weeks,gone]);fn();document.body.append($('toast'));$('toast').hidden=true;after=msg?()=>say(msg,true):null;draw();back()}
+function keep(msg,fn){before=structuredClone(weeks);fn();document.body.append($('toast'));$('toast').hidden=true;after=msg?()=>say(msg,true):null;draw();back()}
 const awayText=(p,d)=>(unOf(p,d)||[]).map(([a,b])=>a===0&&b===DAY?'Unavailable all day':a===0?'Unavailable until '+hm(b):'Unavailable from '+hm(a))[0];
 function dayView(d){const on=shifts.filter(x=>x.d===d).sort((a,b)=>a.s-b.s),free=onRota().filter(p=>!on.some(x=>x.p===p)),un=p=>awayText(p,d)?`<small class="un">${awayText(p,d)}</small>`:'';
  show(day(d),(about=>(about?`<span class="about">${about}</span>`:'')+`${new Set(on.map(x=>x.p)).size} working`)([d===W().today&&'Today',W().bank[d]&&'Bank Holiday: '+W().bank[d],W().special?.[d],W().closed.includes(d)&&'Closed'].filter(Boolean).join(' · ')),`<h3 style="margin-top:0">Working</h3><ul class="list">${on.map(x=>`<li><div><b>${STAFF[x.p].n}</b><small>${STAFF[x.p].r}, ${times(x)}</small>${un(x.p)}</div><button data-shift="${x.id}" aria-label="Edit ${STAFF[x.p].n}'s shift">Edit</button></li>`).join('')||'<li class="soft">Nobody yet</li>'}</ul><h3>Not working</h3><ul class="list">${free.map(p=>`<li><div><b>${STAFF[p].n}</b><small>${STAFF[p].r}, <span class="${hours(p)>STAFF[p].m*60?'over':''}">${dur(hours(p))} of ${STAFF[p].t}h</span></small>${un(p)}</div><button data-add="${p},${d}" aria-label="Add a shift for ${STAFF[p].n}">Add</button></li>`).join('')}</ul>`,`<button data-day="${(d+6)%7}">‹ ${DAYS[(d+6)%7]}</button><button data-day="${(d+1)%7}">${DAYS[(d+1)%7]} ›</button>`)}
@@ -310,7 +318,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!e.t
  else if(k.shift){const x=shifts.find(x=>x.id===+k.shift);go(()=>edit(x))}
  else if(k.remove)askRemove(+k.remove);else if('no'in k)$('ask').close();
  else if(k.yes){const p=+k.yes;off.add(wk+':'+p);forget(of(p));$('toast').hidden=true;$('ask').close();shut();draw()}
- else if('discard'in k)askDiscard();else if('dodiscard'in k){$('ask').close();gone[wk]=[];shifts.forEach(x=>{if(x.d>=W().today)x.changed=false});shut();draw()}
+ else if('discard'in k)askDiscard();else if('dodiscard'in k){$('ask').close();discard();shut();draw()}
  else if(k.delete){const x=shifts.find(x=>x.id===+k.delete);$('ask').close();keep('',()=>forget([x]))}
  else if('addrow'in k){STAFF.forEach((s,p)=>off.delete(wk+':'+p));off.add(wk+':added');shut();draw()}
  else if(k.add){const[p,d]=k.add.split(',').map(Number);const x={id:next++,p,d,s:null,e:null,c:false,a:'',note:''};go(()=>edit(x,true))}});
@@ -319,7 +327,7 @@ $('pub').onclick=()=>go(W().published?sendView:()=>publishView());
 let touch=null;
 $('rota').addEventListener('touchstart',e=>touch=e.touches[0],{passive:true});
 $('rota').addEventListener('touchend',e=>{if(!touch)return;const t=e.changedTouches[0],x=t.clientX-touch.clientX,y=t.clientY-touch.clientY;touch=null;if(Math.abs(x)>70&&Math.abs(x)>2*Math.abs(y))goWeek(wk+(x<0?1:-1))});
-const reset=()=>{WEEKS.forEach((w,i)=>w.published=i===0);helpShown(false);weeks=fresh();gone=GONE();off=new Set();wk=0;$('toast').hidden=true};
+const reset=()=>{WEEKS.forEach((w,i)=>w.published=i===0);helpShown(false);weeks=fresh();last=sentBefore();off=new Set();wk=0;$('toast').hidden=true};
 const later=fn=>()=>{draw();fn()};
 const shiftAt=(p,d)=>shifts.find(x=>x.p===p&&x.d===d);
 const editing=(p,d)=>later(()=>go(()=>edit(shiftAt(p,d))));
@@ -327,7 +335,7 @@ const adding=(p,d)=>later(()=>{const x={id:next++,p,d,s:null,e:null,c:false,a:''
 const clean=()=>{wk=2;weeks[2]=make([[1,2,660,1140],[2,3,660,1140],[3,4,660,960]],200);shifts=weeks[2]};
 const STATES={
  'published':['Published Week',()=>{}],
- 'sent':['All sent: More alone',()=>{gone=[[],[],[]];weeks[0].forEach(x=>x.changed=false)}],
+ 'sent':['All sent: More alone',markSent],
  'draft':['Draft Week',()=>{wk=1}],
  'ai':['Reviewing an AI draft',()=>{wk=1;weeks[1].filter(x=>[2,5].includes(x.p)).forEach(x=>x.drafted=true)}],
  'empty':['Empty Week',()=>{wk=2}],
@@ -342,13 +350,13 @@ const STATES={
  'member-started':['Staff Member sheet, a Shift started',later(()=>go(()=>personView(0)))],
  'edit-shift':['Edit Shift',editing(2,2)],
  'edit-shift-warnings':['Edit Shift with warnings',editing(3,3)],
+ 'edit-shift-next-day':['Edit Shift, until close after midnight',editing(5,2)],
  'add-shift':['Add a Shift',adding(0,2)],
  'add-shift-unavailable':['Add another Shift, Unavailable',adding(3,3)],
  'publish':['Publish with warnings',later(()=>{wk=1;draw();go(()=>publishView())})],
  'publish-clean':['Publish, no warnings',later(()=>{clean();draw();go(()=>publishView())})],
  'publish-result':['Published',later(()=>{wk=1;draw();go(()=>publishView());$('dopub').click()})],
- 'publish-long':['Publish, 12 warnings by person',later(()=>{clean();draw();go(()=>publishView(true))})],
- 'publish-long-each':['Publish, 12 warnings one block each',later(()=>{clean();draw();go(()=>publishView(true,true))})],
+ 'publish-long':['Publish, 12 warnings',later(()=>{clean();draw();go(()=>publishView(true))})],
  'publish-result-long':['Published, 16 people',later(()=>{clean();W().published=true;draw();go(()=>publishedView(MANY))})],
  'send-updates-result-long':['Updates sent, 16 people',later(()=>go(()=>sentView(MANY)))],
  'send-updates':['Send Updates',later(()=>go(sendView))],
@@ -356,7 +364,7 @@ const STATES={
  'discard':['Discard changes',later(()=>{go(moreView);askDiscard()})]};
 function state(name){const then=()=>{reset();tab('Rota');menu(false);$('warn').open=false;scrollTo(0,0);STATES[name][1]();if(!$('dlg').open&&$('helppage').hidden)draw()};if($('dlg').open){shut();setTimeout(then,50)}else then()}
 $('states').innerHTML=Object.entries(STATES).map(([k,[t]])=>`<button data-state="${k}">${t}</button>`).join('');
-$('undo').onclick=()=>{[weeks,gone]=before;$('toast').hidden=true;draw();if(views.length)views.at(-1)()};
+$('undo').onclick=()=>{weeks=before;$('toast').hidden=true;draw();if(views.length)views.at(-1)()};
 $('reset').onclick=()=>state('published');
 draw();
 if(STATES[location.hash.slice(1)])state(location.hash.slice(1));
