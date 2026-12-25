@@ -1,10 +1,17 @@
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { signUpManager } from '../seed';
 import { openLine, openSettings } from './open-settings';
-import { asTheOwner, describeOnPhones } from './setup';
+import { asTheOwner, describeOnPhones, type Seeded } from './setup';
 
 const departments = { line: /^Departments/, title: 'Departments' };
 const roles = { line: /^Roles/, title: 'Roles' };
+
+async function openMergeChoice(page: Page, seeded: Seeded) {
+  await openLine(page, seeded, roles);
+  await page.getByRole('button', { name: /^Chef de partie/ }).click();
+  await page.getByRole('button', { name: 'Merge into another Role' }).click();
+  await expect(page.getByRole('dialog', { name: 'Merge Chef de partie and grill' })).toBeVisible();
+}
 
 describeOnPhones(
   asTheOwner([
@@ -37,6 +44,21 @@ describeOnPhones(
         await openLine(page, seeded, roles);
         await page.getByRole('button', { name: /^Chef de partie/ }).click();
         await expect(page.getByRole('dialog', { name: 'Chef de partie and grill' })).toBeVisible();
+      },
+    },
+    {
+      name: 'the choice of Role to merge into',
+      open: async (page, seeded) => {
+        await openMergeChoice(page, seeded);
+      },
+    },
+    {
+      name: 'the question before a merge',
+      open: async (page, seeded) => {
+        await openMergeChoice(page, seeded);
+        await page.getByLabel('Merge Chef de partie and grill into').selectOption('Waiter');
+        await page.getByRole('button', { name: 'Merge', exact: true }).click();
+        await expect(page.getByRole('alertdialog')).toBeVisible();
       },
     },
     {

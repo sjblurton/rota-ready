@@ -93,15 +93,13 @@ function useReplaceRoleEverywhere({ venueId, roleId }: RoleRef) {
 
 export function useMergeRole({ venueId, roleId }: RoleRef, { onSuccess }: { onSuccess: () => void }) {
   const replaceWith = useReplaceRoleEverywhere({ venueId, roleId });
-  const showError = useShowRoleError();
   return useMutation({
     mutationKey: roleChangeMutationKey(roleId),
     mutationFn: (request: MergeRole) => apiPost(`${rolePath({ venueId, roleId })}/merge`, request, roleSchema),
     onSuccess: (kept) => {
-      replaceWith(kept);
       onSuccess();
+      replaceWith(kept);
     },
-    onError: showError,
   });
 }
 

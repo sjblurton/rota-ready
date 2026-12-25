@@ -56,7 +56,7 @@ for (const width of phoneWidths) {
       await expect(dialog()).toBeVisible();
       await expectFillsTheScreen();
       await dialog().getByRole('button', { name: 'Floor' }).click();
-      await expect(dialog()).toContainText('New name for Floor');
+      await expect(dialog().getByLabel('Name', { exact: true })).toHaveValue('Floor');
       await expectFillsTheScreen();
     });
 

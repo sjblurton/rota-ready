@@ -10,7 +10,7 @@ import { Input } from '@/components/input/input';
 import { NativeSelect } from '@/components/native-select/native-select';
 import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { ArchiveRoleDialog } from './archive-role-dialog/archive-role-dialog';
-import { MergeRolePageForm } from './merge-role-page-form/merge-role-page-form';
+import { MergeRoleDialog } from './merge-role-dialog/merge-role-dialog';
 import { useEditRole } from './use-edit-role/use-edit-role';
 
 type RolePhonePageProps = {
@@ -30,11 +30,11 @@ export function RolePhonePage({ venueId, role, roles, departments, onDone }: Rol
   return (
     <>
       <DialogBody>
-        <div className="flex flex-col gap-6 divide-y [&>*:not(:last-child)]:pb-6">
-          <form id={`${id}-form`} ref={formRef} noValidate onSubmit={submit}>
+        <div className="flex flex-col gap-2.5">
+          <form id={`${id}-form`} ref={formRef} noValidate className="mb-1.5" onSubmit={submit}>
             <FieldGroup>
               <Field data-invalid={!!errors.name}>
-                <FieldLabel htmlFor={`${id}-name`}>{t('roles.manage.newName', { name: role.name })}</FieldLabel>
+                <FieldLabel htmlFor={`${id}-name`}>{t('roles.onPhone.name')}</FieldLabel>
                 <Input
                   id={`${id}-name`}
                   aria-invalid={!!errors.name}
@@ -65,12 +65,8 @@ export function RolePhonePage({ venueId, role, roles, departments, onDone }: Rol
               )}
             </FieldGroup>
           </form>
-          {others.length > 0 && (
-            <MergeRolePageForm key={role.departmentId} venueId={venueId} role={role} others={others} onDone={onDone} />
-          )}
-          <div>
-            <ArchiveRoleDialog venueId={venueId} role={role} onDone={onDone} />
-          </div>
+          {others.length > 0 && <MergeRoleDialog venueId={venueId} role={role} others={others} onDone={onDone} />}
+          <ArchiveRoleDialog venueId={venueId} role={role} onDone={onDone} />
         </div>
       </DialogBody>
       <DialogFooter>
