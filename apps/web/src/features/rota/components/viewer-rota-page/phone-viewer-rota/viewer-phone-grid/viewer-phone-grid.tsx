@@ -1,5 +1,8 @@
 import { localDateOf, type RotaView } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import { DayHeadButton } from '@/features/rota/components/day-head-button/day-head-button';
+import { DaySheetTrigger } from '@/features/rota/components/day-sheet-trigger/day-sheet-trigger';
+import { PhoneDayHeadLabel } from '@/features/rota/components/phone-day-head-label/phone-day-head-label';
 import { PhoneGridTable, type PhoneGridRow } from '@/features/rota/components/phone-grid-table/phone-grid-table';
 import { tintOf, type RotaDay } from '@/features/rota/components/rota-days/rota-days';
 import { ViewerPhoneShift } from './viewer-phone-shift/viewer-phone-shift';
@@ -38,5 +41,17 @@ export function ViewerPhoneGrid({ rota, days, timeZone }: ViewerPhoneGridProps) 
       ),
     }),
   }));
-  return <PhoneGridTable days={days} rows={rows} />;
+  return (
+    <PhoneGridTable
+      days={days}
+      rows={rows}
+      renderDayHead={(day) => (
+        <DaySheetTrigger date={day.date}>
+          <DayHeadButton>
+            <PhoneDayHeadLabel day={day} />
+          </DayHeadButton>
+        </DaySheetTrigger>
+      )}
+    />
+  );
 }

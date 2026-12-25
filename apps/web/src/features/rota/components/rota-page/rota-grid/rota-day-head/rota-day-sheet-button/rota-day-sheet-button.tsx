@@ -1,6 +1,6 @@
 import type { RotaDay } from '@/features/rota/components/rota-days/rota-days';
-import { DayHeadButton } from '../../day-head-button/day-head-button';
-import { DaySheetTrigger } from '../../day-sheet-trigger/day-sheet-trigger';
+import { DayHeadButton } from '@/features/rota/components/day-head-button/day-head-button';
+import { DaySheetTrigger } from '@/features/rota/components/day-sheet-trigger/day-sheet-trigger';
 import { RotaDayHeadContent } from './rota-day-head-content/rota-day-head-content';
 
 export function RotaDaySheetButton({ day }: { day: RotaDay }) {

@@ -1,6 +1,6 @@
 import type { StaffMember, StaffMemberWeekHours } from '@rota-ready/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { notWorkingOnDay, workingOnDay, type DayPerson } from './day-people';
+import { notWorkingOnDay, type DayPerson } from './day-people';
 
 type PersonArguments = {
   name: string;
@@ -40,48 +40,6 @@ function person({
 function names(people: DayPerson[]) {
   return people.map(({ staffMember }) => staffMember.name);
 }
-
-describe('workingOnDay', () => {
-  let working: ReturnType<typeof workingOnDay>;
-
-  beforeEach(() => {
-    working = workingOnDay([
-      person({ name: 'Late', shiftStartsAt: '2027-01-02T17:00:00.000Z' }),
-      person({ name: 'Free' }),
-      person({ name: 'Early', shiftStartsAt: '2027-01-02T11:00:00.000Z' }),
-    ]);
-  });
-
-  it('lists only people with a Shift, by start time', () => {
-    expect(names(working)).toEqual(['Early', 'Late']);
-  });
-});
-
-describe('workingOnDay with a split Shift', () => {
-  let working: ReturnType<typeof workingOnDay>;
-
-  beforeEach(() => {
-    working = workingOnDay([
-      person({ name: 'Between', shiftStartsAt: '2027-01-02T12:00:00.000Z' }),
-      person({
-        name: 'Split',
-        shiftStartsAt: '2027-01-02T17:00:00.000Z',
-        shiftStartsAtAlso: '2027-01-02T09:00:00.000Z',
-      }),
-    ]);
-  });
-
-  it('lists the person once, by their first Shift', () => {
-    expect(names(working)).toEqual(['Split', 'Between']);
-  });
-
-  it('keeps both of their Shifts, in start order', () => {
-    expect(working[0]?.shifts.map(({ times }) => times)).toEqual([
-      '2027-01-02T09:00:00.000Z',
-      '2027-01-02T17:00:00.000Z',
-    ]);
-  });
-});
 
 describe('notWorkingOnDay', () => {
   let notWorking: DayPerson[];

@@ -1,7 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
-import { addDays, departmentListSchema, weekStartOf } from '@rota-ready/shared';
+import { addDays, departmentListSchema, formatLocalDate, weekStartOf } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
-import { fastForwardOnceApiIsIdle, openJourneyPage, openPageIn, screenshotStep } from './journey-page';
+import {
+  fastForwardOnceApiIsIdle,
+  openJourneyPage,
+  openPageIn,
+  screenshotCloseUp,
+  screenshotStep,
+} from './journey-page';
 import {
   addDepartment,
   addRole,
@@ -114,10 +120,32 @@ test.describe.serial('A Manager who can view a Department', () => {
     await expect(page.getByText('07700 900123')).toHaveCount(0);
   });
 
+  test("opens a day from its heading with the keyboard, to Sam's Role and times and nothing to change", async ({
+    browserName,
+  }, testInfo) => {
+    const tuesday = formatLocalDate(addDays(thisWeek, 1));
+    const wednesday = formatLocalDate(addDays(thisWeek, 2));
+    await page.getByRole('button', { name: tuesday }).press('Enter');
+    const sheet = page.getByRole('dialog', { name: tuesday });
+    await expect(sheet.getByText('1 working')).toBeVisible();
+    const working = sheet.getByRole('list', { name: 'Working' });
+    await expect(working.getByRole('listitem')).toHaveText(['Sam JonesCook, 09:00–17:00']);
+    await expect(sheet.getByRole('heading', { name: 'Not working' })).toHaveCount(0);
+    await expect(sheet.getByRole('button', { name: /Add|Edit|Special Day/ })).toHaveCount(0);
+    await screenshotCloseUp(sheet, { name: 'viewer-day-sheet', browserName, testInfo });
+    await sheet.getByRole('button', { name: /^Next day/ }).press('Enter');
+    const nextDay = page.getByRole('dialog', { name: wednesday });
+    await expect(nextDay.getByText('Nobody has a Shift this day.')).toBeVisible();
+    await nextDay.press('Escape');
+    await expect(page.getByRole('button', { name: wednesday })).toBeFocused();
+  });
+
   test('is told a Week still in Draft is not published yet', async () => {
     await page.getByRole('link', { name: 'Next Week' }).click();
     await expect(page.getByText('Not published yet', { exact: true }).first()).toBeVisible();
     await expect(page.getByText('Sam Jones')).toHaveCount(0);
+    const draftDay = formatLocalDate(addDays(nextWeek, 2));
+    await expect(page.getByRole('button', { name: draftDay })).toHaveCount(0);
   });
 
   test('sees the Week become Published within 30 seconds of the Owner publishing it, without reloading', async () => {
@@ -178,6 +206,21 @@ test.describe.serial('A Manager who can view a Department', () => {
     await expect(dialog.getByRole('textbox')).toHaveCount(0);
     await dialog.getByRole('button', { name: 'Back' }).click();
     await expect(dialog).toBeHidden();
+  });
+
+  test('taps a day heading on a phone to see who is working, and goes back with the back arrow', async ({
+    browserName,
+  }, testInfo) => {
+    const tuesday = formatLocalDate(addDays(thisWeek, 1));
+    await page.getByRole('button', { name: tuesday, exact: true }).click();
+    const sheet = page.getByRole('dialog', { name: tuesday });
+    await expect(sheet.getByRole('list', { name: 'Working' }).getByRole('listitem')).toHaveText([
+      'Sam JonesCook, 09:00–17:00',
+    ]);
+    await expect(sheet.getByRole('button', { name: /Add|Edit|Special Day/ })).toHaveCount(0);
+    await screenshotCloseUp(sheet, { name: 'viewer-day-sheet-phone', browserName, testInfo });
+    await sheet.getByRole('button', { name: 'Back' }).click();
+    await expect(sheet).toBeHidden();
   });
 
   test('changes Week on a phone', async () => {
