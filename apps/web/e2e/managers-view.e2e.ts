@@ -28,6 +28,7 @@ import {
 
 const venueName = 'The Rose & Crown';
 const timeZone = 'Europe/London';
+const TUESDAY = 1;
 
 test.describe.serial('A Manager who can view a Department', () => {
   let page: Page;
@@ -123,7 +124,7 @@ test.describe.serial('A Manager who can view a Department', () => {
   test("opens a day from its heading with the keyboard, to Sam's Role and times and nothing to change", async ({
     browserName,
   }, testInfo) => {
-    const tuesday = formatLocalDate(addDays(thisWeek, 1));
+    const tuesday = formatLocalDate(addDays(thisWeek, TUESDAY));
     const wednesday = formatLocalDate(addDays(thisWeek, 2));
     await page.getByRole('button', { name: tuesday }).press('Enter');
     const sheet = page.getByRole('dialog', { name: tuesday });
@@ -211,8 +212,8 @@ test.describe.serial('A Manager who can view a Department', () => {
   test('taps a day heading on a phone to see who is working, and goes back with the back arrow', async ({
     browserName,
   }, testInfo) => {
-    const tuesday = formatLocalDate(addDays(thisWeek, 1));
-    await page.getByRole('button', { name: tuesday, exact: true }).click();
+    const tuesday = formatLocalDate(addDays(thisWeek, TUESDAY));
+    await page.getByRole('table', { name: 'Rota' }).getByRole('columnheader').nth(TUESDAY).getByRole('button').click();
     const sheet = page.getByRole('dialog', { name: tuesday });
     await expect(sheet.getByRole('list', { name: 'Working' }).getByRole('listitem')).toHaveText([
       'Sam JonesCook, 09:00–17:00',
