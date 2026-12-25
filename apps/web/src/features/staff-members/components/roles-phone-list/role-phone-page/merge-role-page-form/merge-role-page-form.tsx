@@ -16,7 +16,7 @@ export function MergeRolePageForm({ venueId, role, others, onDone }: MergeRolePa
     <form ref={formRef} noValidate className="flex flex-col gap-3" onSubmit={merge.submit}>
       <MergeRoleField role={role} others={others} field={merge.register('intoRoleId')} error={merge.intoError} />
       <div className="flex justify-end">
-        <Button type="submit" disabled={merge.isChanging}>
+        <Button type="submit" className="max-lg:min-h-11" disabled={merge.isChanging}>
           {t('roles.manage.mergeSubmit')}
         </Button>
       </div>

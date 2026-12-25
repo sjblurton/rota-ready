@@ -1,3 +1,4 @@
+import { AlertDialogFooter } from '@/components/alert-dialog-footer/alert-dialog-footer';
 import { LoaderCircleIcon } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +10,6 @@ import {
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/shadcn/components/ui/alert-dialog';

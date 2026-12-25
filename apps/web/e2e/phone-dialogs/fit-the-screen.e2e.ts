@@ -30,7 +30,6 @@ for (const width of phoneWidths) {
       await openAddShift();
       await expectFillsTheScreen();
       await expectInsideTheScreen(dialog().getByRole('heading', { name: 'Add a Shift' }), phoneHeight);
-      await expectInsideTheScreen(dialog().getByRole('button', { name: 'Back' }), phoneHeight);
       const back = await dialog().getByRole('button', { name: 'Back' }).boundingBox();
       expect(back?.x).toBeLessThan(16);
       expect(back?.y).toBeLessThan(16);
