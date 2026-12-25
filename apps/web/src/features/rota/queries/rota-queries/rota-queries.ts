@@ -138,6 +138,7 @@ export function useRotaWeek(rotaRef: RotaRef) {
     staffMembersRemovedFromRota,
     shifts: rota.shifts,
     removedShifts: rota.removedShifts,
+    otherDepartmentShifts: rota.otherDepartmentShifts,
     closedDates: rota.closedDates,
     bankHolidays: rota.bankHolidays,
     specialDays: rota.specialDays,

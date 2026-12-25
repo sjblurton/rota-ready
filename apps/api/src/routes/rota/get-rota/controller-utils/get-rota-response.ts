@@ -1,4 +1,5 @@
 import { restRule, rotaSchema } from '@rota-ready/shared';
+import type { ShiftWithDepartment } from '#src/modules/shifts/shift-data.js';
 import { toRemovedShift, toShift, toShiftTimes } from '#src/modules/shifts/shift-response.js';
 import type { RotaCloses, GetRotaService } from '#src/routes/rota/get-rota/get-rota-service.js';
 import type { RestWarning } from '#src/routes/rota/get-rota/service-utils/get-rota-shift-warnings.js';
@@ -15,6 +16,10 @@ function toRestWarning(warning: RestWarning, departmentId: string) {
       department: otherShift.departmentId === departmentId ? null : otherShift.department.name,
     },
   };
+}
+
+function toOtherDepartmentShift({ staffMemberId, department, ...times }: ShiftWithDepartment) {
+  return { staffMemberId, department: department.name, ...toShiftTimes(times) };
 }
 
 function toDepartmentCloses({ days, ...departmentCloses }: RotaCloses) {
@@ -38,6 +43,7 @@ export function toRotaResponse(
     restWarnings,
     hours,
     maximumHoursWarnings,
+    otherDepartmentShifts,
     unavailableWarnings,
     unavailable,
     closes,
@@ -52,6 +58,7 @@ export function toRotaResponse(
       toShift({ shift, rotaStatus: rota.status, now, closeWarnings }),
     ),
     removedShifts: removedShifts.map(toRemovedShift),
+    otherDepartmentShifts: otherDepartmentShifts.map(toOtherDepartmentShift),
     closedDates,
     bankHolidays,
     specialDays,

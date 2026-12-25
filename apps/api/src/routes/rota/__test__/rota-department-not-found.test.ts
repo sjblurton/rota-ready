@@ -151,6 +151,7 @@ describe('/api/venues/:venueId/departments/:departmentId/rotas/:weekStart', () =
           rows: [{ staffMemberId: sam.id }],
           shifts: [],
           removedShifts: [],
+          otherDepartmentShifts: [],
           closedDates: [],
           bankHolidays: [],
           specialDays: [],
