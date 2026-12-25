@@ -46,7 +46,7 @@ export function ComputerShift({
       {shift.roleId !== usualRoleId && <span className="text-xs font-medium">{shift.role}</span>}
       {isClosed && <Badge variant="outline">{t('rota.venueClosed')}</Badge>}
       {shift.noCloseTime && (
-        <Badge variant="destructive" className="h-auto min-h-5 whitespace-normal">
+        <Badge variant="destructive" className="h-auto min-h-5 py-px whitespace-normal">
           {t('rota.noCloseTime')}
         </Badge>
       )}

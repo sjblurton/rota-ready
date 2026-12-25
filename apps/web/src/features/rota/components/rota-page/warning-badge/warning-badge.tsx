@@ -7,7 +7,7 @@ export function WarningBadge({ label, describedBy }: WarningBadgeProps) {
   return (
     <Badge
       variant="outline"
-      className="h-auto min-h-5 rounded-xl border-warning-border bg-warning whitespace-normal text-warning-foreground"
+      className="h-auto min-h-5 rounded-xl py-px border-warning-border bg-warning whitespace-normal text-warning-foreground [&>svg]:shrink-0"
       aria-describedby={describedBy}
     >
       <TriangleAlert aria-hidden="true" />

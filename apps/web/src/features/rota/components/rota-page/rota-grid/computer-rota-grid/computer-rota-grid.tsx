@@ -81,7 +81,7 @@ export function ComputerRotaGrid({ rotaRef, today }: ComputerRotaGridProps) {
                     <WeeklyRestBadge key={warning.rule} longestRestMinutes={warning.longestRestMinutes} />
                   ))}
                   {removedFromRota.has(staffMember.id) && (
-                    <Badge variant="secondary" className="h-auto whitespace-normal">
+                    <Badge variant="secondary" className="h-auto min-h-5 py-px whitespace-normal">
                       {t('rota.removeRow.removedFromRota')}
                     </Badge>
                   )}
