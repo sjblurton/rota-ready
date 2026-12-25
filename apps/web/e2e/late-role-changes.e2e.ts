@@ -190,4 +190,20 @@ test.describe.serial('A Role change that finishes late, on a computer', () => {
     await expect(manageRoles().getByRole('button', { name: 'Rename Host' })).toHaveCount(0);
     await expectServerStillBeingTyped();
   });
+
+  test('asks no question when the Role chosen to merge into has left the list', async () => {
+    await manageRoles().getByRole('button', { name: 'Archive Cook' }).click();
+    const answer = await holdRoleChange(page);
+    await manageRoles().getByRole('button', { name: 'Archive', exact: true }).click();
+    await manageRoles().getByRole('button', { name: 'Cancel' }).click();
+    await manageRoles().getByRole('button', { name: 'Merge Server into another Role' }).click();
+    const into = manageRoles().getByLabel('Merge Server into');
+    await into.selectOption({ label: 'Cook' });
+    answer('succeed');
+    await expect(into.getByRole('option', { name: 'Cook' })).toHaveCount(0);
+    await manageRoles().getByRole('button', { name: 'Merge', exact: true }).click();
+    await expect(into).toHaveAttribute('aria-invalid', 'true');
+    await expect(into).toHaveValue('');
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  });
 });
