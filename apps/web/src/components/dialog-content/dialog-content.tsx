@@ -6,12 +6,6 @@ import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogClose, DialogContent as ShadcnDialogContent } from '@/shadcn/components/ui/dialog';
 
-type OutsideEvent = Parameters<NonNullable<ComponentProps<typeof ShadcnDialogContent>['onInteractOutside']>>[0];
-
-function isOnAToast({ target }: OutsideEvent) {
-  return target instanceof Element && target.closest('[data-sonner-toast]') !== null;
-}
-
 type DialogSize = 'normal' | 'medium' | 'wide' | 'widest';
 
 const computerWidth: Record<DialogSize, string> = {
@@ -31,29 +25,23 @@ const computerBox = 'max-h-[calc(100dvh-2rem)] overflow-y-auto';
 
 interface DialogContentProps extends Omit<ComponentProps<typeof ShadcnDialogContent>, 'className' | 'showCloseButton'> {
   size?: DialogSize;
+  closeDisabled?: boolean;
 }
 
-export function DialogContent({ size = 'normal', children, onInteractOutside, ...props }: DialogContentProps) {
+export function DialogContent({ size = 'normal', closeDisabled = false, children, ...props }: DialogContentProps) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
   const box = isPhone ? phoneBox : `${computerBox} ${computerWidth[size]}`;
 
-  function stayOpenForAToast(event: OutsideEvent) {
-    if (isOnAToast(event)) {
-      event.preventDefault();
-    }
-    onInteractOutside?.(event);
-  }
-
   return (
-    <ShadcnDialogContent showCloseButton={false} className={box} onInteractOutside={stayOpenForAToast} {...props}>
+    <ShadcnDialogContent showCloseButton={false} className={box} {...props}>
       {children}
       {isPhone && (
         <div className="shrink-0 px-4 pb-2 empty:hidden">
           <ApiStatusMessage />
         </div>
       )}
-      <DialogClose asChild>
+      <DialogClose asChild disabled={closeDisabled}>
         {isPhone ? (
           <Button variant="ghost" className="absolute top-1.5 left-1.5 size-11 p-0">
             <ArrowLeftIcon aria-hidden="true" className="size-6" />

@@ -1,5 +1,6 @@
 import { apiErrorCode, publishResultSchema, sendUpdatesResultSchema, usageEventName } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import {
   forgetOtherRotas,
   markRotaPublished,
@@ -10,7 +11,7 @@ import {
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
 import { apiPost, hasErrorCode } from '@/lib/api/api';
-import { announceNotSent, announceSent, sendKey, type SentRota } from '@/features/rota/utils/sent-rota/sent-rota';
+import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { recordUsageEvent } from '@/lib/usage/usage';
 
 interface UsePublishRotaOptions {
@@ -18,44 +19,42 @@ interface UsePublishRotaOptions {
 }
 
 export function usePublishRota(rotaRef: RotaRef, { closeDialog }: UsePublishRotaOptions) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationKey: sendKey('publish', rotaRef),
-    mutationFn: (sent: SentRota) => apiPost(publishPath(sent.rotaRef), undefined, publishResultSchema),
-    onSuccess: (result, sent) => {
-      markRotaPublished(queryClient, sent.rotaRef);
-      forgetOtherRotas(queryClient, sent.rotaRef);
-      recordUsageEvent(usageEventName.rota_published, sent.rotaRef.venueId);
-      announceSent(sent, result);
+    mutationFn: () => apiPost(publishPath(rotaRef), undefined, publishResultSchema),
+    onSuccess: () => {
+      markRotaPublished(queryClient, rotaRef);
+      forgetOtherRotas(queryClient, rotaRef);
+      recordUsageEvent(usageEventName.rota_published, rotaRef.venueId);
     },
-    onError: (error, sent) => {
+    onError: (error) => {
       if (hasErrorCode(error, apiErrorCode.rota_already_published)) {
-        markRotaPublished(queryClient, sent.rotaRef);
-        forgetOtherRotas(queryClient, sent.rotaRef);
+        markRotaPublished(queryClient, rotaRef);
+        forgetOtherRotas(queryClient, rotaRef);
         closeDialog();
         return;
       }
-      announceNotSent(sent, error);
+      toastApiError(t, error);
       if (!hasErrorCode(error, apiErrorCode.rota_has_no_shifts)) {
         return;
       }
-      refetchRotaAfterShiftsChange(queryClient, sent.rotaRef);
+      refetchRotaAfterShiftsChange(queryClient, rotaRef);
       closeDialog();
     },
   });
 }
 
 export function useSendUpdates(rotaRef: RotaRef) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationKey: sendKey('sendUpdates', rotaRef),
-    mutationFn: (sent: SentRota) => apiPost(sendUpdatesPath(sent.rotaRef), undefined, sendUpdatesResultSchema),
-    onSuccess: (result, sent) => {
-      refetchRota(queryClient, sent.rotaRef);
-      announceSent(sent, result);
+    mutationFn: () => apiPost(sendUpdatesPath(rotaRef), undefined, sendUpdatesResultSchema),
+    onSuccess: () => {
+      refetchRota(queryClient, rotaRef);
     },
-    onError: (error, sent) => {
-      announceNotSent(sent, error);
+    onError: (error) => {
+      toastApiError(t, error);
     },
   });
 }

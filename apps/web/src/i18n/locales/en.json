@@ -822,6 +822,7 @@
       "canStillPublish": "You can still publish.",
       "warningsListLabel": "Open warnings",
       "confirm": "Publish",
+      "publishing": "Publishing…",
       "cancel": "Cancel",
       "publishedTitle": "Published the Week of {{date}}",
       "phonePublishedTitle": "Published this Rota",
@@ -844,6 +845,7 @@
         "rota_ready": "Each Staff Member affected by a Changed or Removed Shift who has an email address gets one email with their Staff Link and what changed. For anyone without one, you'll see what changed and a Copy link button."
       },
       "confirm": "Send Updates",
+      "sending": "Sending…",
       "cancel": "Cancel",
       "resultTitle": {
         "owner": "Updates for the Week of {{date}}",
@@ -899,19 +901,6 @@
       "copyLabel": "Copy {{name}}'s Staff Link",
       "sendYourself": "Send these yourself",
       "emailed": "Emailed",
-      "rota": "{{department}}, {{dates}}",
-      "published": "Rota published",
-      "updatesSent": "Updates sent",
-      "updatesToSend": "Updates ready to send",
-      "seeResult": "See result",
-      "notSent": {
-        "publish": "Rota not published",
-        "sendUpdates": "Updates not sent"
-      },
-      "maybeNotSent": {
-        "publish": "The Rota may not be published",
-        "sendUpdates": "The updates may not have been sent"
-      },
       "update": {
         "added": "{{day}}, {{times}}: new",
         "changed": "{{day}}, {{times}}: was {{previousTimes}}",

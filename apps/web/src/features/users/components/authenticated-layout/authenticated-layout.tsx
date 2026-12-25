@@ -1,7 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import { toast } from 'sonner';
 import { AppHeader } from './app-header/app-header';
 import { PhoneHeader } from './phone-header/phone-header';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
@@ -19,7 +18,6 @@ export function AuthenticatedLayout({ email, children }: AuthenticatedLayoutProp
     await supabase.auth.signOut();
     await navigate({ to: '/login' });
     queryClient.clear();
-    toast.dismiss();
   }
 
   return (

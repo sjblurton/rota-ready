@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page, type Route } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page, type Route } from '@playwright/test';
 import { addDays, formatWeekRange } from '@rota-ready/shared';
 import { openPageIn, phoneOptions, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
@@ -61,6 +61,11 @@ const STAFF = [
   },
 ] as const;
 
+async function tap(control: Locator) {
+  const { x = 0, y = 0, width = 0, height = 0 } = (await control.boundingBox()) ?? {};
+  await control.page().mouse.click(x + width / 2, y + height / 2);
+}
+
 test.describe.serial('Publish and Send Updates on a phone', () => {
   let context: BrowserContext;
   let page: Page;
@@ -82,23 +87,40 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
     return dialog().getByRole('button', { name: 'Back' });
   }
 
-  async function holdBack(path: string) {
+  async function holdBack(on: Page, path: string) {
     const { promise: gate, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
     const asked: string[] = [];
-    const handle = async (route: Route) => {
+    await on.route(path, async (route: Route) => {
       asked.push(route.request().url());
       await gate;
       await route.fallback();
+    });
+    return {
+      asked,
+      release: async () => {
+        const answered = on.waitForEvent('requestfinished', (request) => request.method() === 'POST');
+        release();
+        await answered;
+        await on.unrouteAll({ behavior: 'wait' });
+      },
     };
-    await page.route(path, handle);
-    return { asked, release };
   }
 
-  async function reopenAndLetTheRotaLoad() {
-    const loaded = page.waitForResponse((response) => response.url().endsWith(`/rotas/${week}`));
-    await bar().getByRole('button', { name: 'Publish' }).click();
-    await (await loaded).finished();
-    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 250)));
+  async function arriveFromTheNextWeek(on: Page) {
+    await on.getByRole('link', { name: 'Next Week' }).click();
+    await on.getByRole('link', { name: 'Previous Week' }).click();
+    await expect(on).toHaveURL(new RegExp(`/rota/${week}`));
+  }
+
+  async function failWith500(path: string) {
+    await page.route(path, (route) => route.fulfill({ status: 500, json: { code: 'internal_error' } }));
+  }
+
+  async function tryEveryWayOutOnAPhone() {
+    await expect(back()).toBeDisabled();
+    await tap(back());
+    await page.keyboard.press('Escape');
+    await page.goBack();
   }
 
   async function changeKitsEnd(endsAt: Date) {
@@ -184,39 +206,41 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
     await screenshotCloseUp(dialog(), { name: 'warnings-end', browserName, testInfo });
   });
 
-  test('says when Publish fails after the back arrow left it', async () => {
+  test('stays on the question when Publish fails, and lets you leave', async () => {
     const publish = `**/rotas/${week}/publish`;
-    await page.route(publish, (route) => route.fulfill({ status: 500, json: { code: 'internal_error' } }));
-    const held = await holdBack(publish);
+    await dialog().getByRole('button', { name: 'Back' }).click();
+    await arriveFromTheNextWeek(page);
+    await bar().getByRole('button', { name: 'Publish' }).click();
+    await failWith500(publish);
+    const held = await holdBack(page, publish);
     await dialog().getByRole('button', { name: 'Publish', exact: true }).click();
+    await tryEveryWayOutOnAPhone();
+    await held.release();
+    await expect(page.locator('[data-sonner-toast]')).toBeVisible();
+    await expect(dialog()).toHaveAccessibleName('Publish this Rota?');
+    await expect(dialog().getByRole('button', { name: 'Publish', exact: true })).toBeEnabled();
+    await expect(back()).toBeEnabled();
     await back().click();
     await expect(dialog()).toHaveCount(0);
-    held.release();
-    await expect(page.locator('[data-sonner-toast]')).toBeVisible();
-    await expect(bar().getByRole('button', { name: 'Publish' })).toBeEnabled();
-    await page.unroute(publish);
-    await page.reload();
   });
 
-  test('cannot send Publish twice by leaving and opening it again', async () => {
-    const held = await holdBack(`**/rotas/${week}/publish`);
+  test('cannot be left while Publish is sending, then shows the result', async ({ browserName }, testInfo) => {
+    await arriveFromTheNextWeek(page);
+    const held = await holdBack(page, `**/rotas/${week}/publish`);
     await bar().getByRole('button', { name: 'Publish' }).click();
     await dialog().getByRole('button', { name: 'Publish', exact: true }).click();
-    await back().click();
-    await reopenAndLetTheRotaLoad();
-    await expect(dialog().getByRole('button', { name: 'Publish', exact: true })).toBeDisabled();
-    await back().click();
-    await expect(dialog()).toHaveCount(0);
+    const sending = dialog().getByRole('button', { name: 'Publishing…' });
+    await expect(sending).toBeDisabled();
+    await screenshotStep(page, { browserName, testInfo });
+    await tryEveryWayOutOnAPhone();
+    await expect(dialog()).toHaveAccessibleName('Publish this Rota?');
+    await expect(sending).toBeDisabled();
+    await expect(page).toHaveURL(new RegExp(`/rota/${week}`));
     expect(held.asked).toHaveLength(1);
-    held.release();
-  });
-
-  test('opens the result again once Publish succeeds after the back arrow left it', async ({
-    browserName,
-  }, testInfo) => {
+    await held.release();
     await expect(dialog()).toHaveAccessibleName('Published this Rota');
     await expect(dialog()).toContainText(dates);
-    await screenshotStep(page, { browserName, testInfo });
+    await expect(back()).toBeEnabled();
   });
 
   test('lists who to send to before who was emailed, and says so once', async () => {
@@ -243,14 +267,36 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
     await screenshotStep(page, { browserName, testInfo });
   });
 
-  test('opens the result, with what changed, after the back arrow left Send Updates', async ({
-    browserName,
-  }, testInfo) => {
-    const held = await holdBack(`**/rotas/${week}/send-updates`);
+  test('stays on the question when Send Updates fails, and lets you leave', async () => {
+    const send = `**/rotas/${week}/send-updates`;
+    await dialog().getByRole('button', { name: 'Back' }).click();
+    await arriveFromTheNextWeek(page);
+    await bar().getByRole('button', { name: 'Send Updates' }).click();
+    await failWith500(send);
+    const held = await holdBack(page, send);
     await dialog().getByRole('button', { name: 'Send Updates' }).click();
+    await tryEveryWayOutOnAPhone();
+    await held.release();
+    await expect(page.locator('[data-sonner-toast]')).toBeVisible();
+    await expect(dialog()).toHaveAccessibleName('Send updates for this Rota?');
+    await expect(dialog().getByRole('button', { name: 'Send Updates' })).toBeEnabled();
     await back().click();
     await expect(dialog()).toHaveCount(0);
-    held.release();
+  });
+
+  test('cannot be left while Send Updates is sending, then shows what changed', async ({ browserName }, testInfo) => {
+    await arriveFromTheNextWeek(page);
+    const held = await holdBack(page, `**/rotas/${week}/send-updates`);
+    await bar().getByRole('button', { name: 'Send Updates' }).click();
+    await dialog().getByRole('button', { name: 'Send Updates' }).click();
+    const sending = dialog().getByRole('button', { name: 'Sending…' });
+    await expect(sending).toBeDisabled();
+    await tryEveryWayOutOnAPhone();
+    await expect(dialog()).toHaveAccessibleName('Send updates for this Rota?');
+    await expect(sending).toBeDisabled();
+    await expect(page).toHaveURL(new RegExp(`/rota/${week}`));
+    expect(held.asked).toHaveLength(1);
+    await held.release();
     await expect(dialog()).toHaveAccessibleName('Sent updates for this Rota');
     await expect(dialog().getByRole('list', { name: 'Send these yourself' }).getByRole('listitem')).toContainText(
       '09:00–16:00: was 09:00–15:00',
@@ -268,5 +314,33 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
     await expect(question).toContainText(dates);
     await screenshotStep(page, { browserName, testInfo });
     await question.getByRole('button', { name: 'Cancel' }).click();
+  });
+
+  test('cannot be left on a computer while Send Updates is sending', async ({ browser }) => {
+    const computer = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const wide = await openPageIn(computer);
+    await logIn(wide, owner, venueName);
+    await wide.goto(`/venues/${venueId}/rota/${week}`);
+    await arriveFromTheNextWeek(wide);
+    const held = await holdBack(wide, `**/rotas/${week}/send-updates`);
+    const question = wide.getByRole('alertdialog');
+    const trigger = wide.getByRole('button', { name: 'Send Updates' });
+    await trigger.click();
+    await question.getByRole('button', { name: 'Send Updates' }).click();
+    for (const name of ['Close', 'Cancel']) {
+      await expect(question.getByRole('button', { name })).toBeDisabled();
+      await tap(question.getByRole('button', { name }));
+    }
+    await wide.keyboard.press('Escape');
+    await wide.mouse.click(5, 5);
+    await wide.goBack();
+    await expect(question.getByRole('button', { name: 'Sending…' })).toBeDisabled();
+    await expect(wide).toHaveURL(new RegExp(`/rota/${week}`));
+    expect(held.asked).toHaveLength(1);
+    await held.release();
+    await expect(question).toHaveAccessibleName(/^Sent updates for the Week of/);
+    await question.getByRole('button', { name: 'Close' }).click();
+    await expect(question).toHaveCount(0);
+    await computer.close();
   });
 });
