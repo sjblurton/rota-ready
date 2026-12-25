@@ -139,6 +139,7 @@ test.describe.serial('Settings on a phone', () => {
     await screenshotStep(page, { browserName, testInfo });
     await dialog('Departments').getByRole('button', { name: 'Bar' }).click();
     await expect(dialog('Bar')).toBeVisible();
+    await expect(dialog('Bar')).toHaveAccessibleDescription('');
     await screenshotStep(page, { browserName, testInfo, name: 'department' });
     await pressBack();
     await expect(dialog('Bar')).toBeHidden();
@@ -169,7 +170,7 @@ test.describe.serial('Settings on a phone', () => {
   test('renames a Department and the menu line lists the new name', async () => {
     await line('Departments').click();
     await dialog('Departments').getByRole('button', { name: 'Bar' }).click();
-    await dialog('Bar').getByLabel('New name for Bar').fill('Taproom');
+    await dialog('Bar').getByLabel('Name', { exact: true }).fill('Taproom');
     await dialog('Bar').getByRole('button', { name: 'Save' }).click();
     await expect(dialog('Bar')).toBeHidden();
     await expect(dialog('Departments').getByRole('button', { name: 'Taproom' })).toBeVisible();
@@ -239,13 +240,14 @@ test.describe.serial('Settings on a phone', () => {
     await dialog('Roles').getByRole('button', { name: 'Chef' }).click();
     await expect(dialog('Chef')).toBeVisible();
     await expectFillsTheScreen('Chef', phone390);
-    await expect(dialog('Chef').getByLabel('New name for Chef')).toBeFocused();
+    await expect(dialog('Chef')).toHaveAccessibleDescription('');
+    await expect(dialog('Chef').getByLabel('Name', { exact: true })).toBeFocused();
     await expect(dialog('Chef').getByRole('button', { name: 'Cancel' })).toHaveCount(0);
-    await dialog('Chef').getByLabel('New name for Chef').fill('Chef de partie');
+    await dialog('Chef').getByLabel('Name', { exact: true }).fill('Chef de partie');
     await dialog('Chef').getByLabel('Department', { exact: true }).selectOption('Taproom');
-    await expect(dialog('Chef').getByLabel('New name for Chef')).toHaveValue('Chef de partie');
+    await expect(dialog('Chef').getByLabel('Name', { exact: true })).toHaveValue('Chef de partie');
     await dialog('Chef').getByLabel('Department', { exact: true }).selectOption('Kitchen');
-    await dialog('Chef').getByLabel('New name for Chef').fill('Chef');
+    await dialog('Chef').getByLabel('Name', { exact: true }).fill('Chef');
     await screenshotStep(page, { browserName, testInfo, name: 'role' });
     await resizeWindow(page, { width: 844, height: 390 });
     await expectFillsTheScreen('Chef', { width: 844, height: 390 });
@@ -265,7 +267,7 @@ test.describe.serial('Settings on a phone', () => {
     await openRole('Chef');
     const footer = dialog('Chef').locator('[data-slot="dialog-footer"]');
     const save = footer.getByRole('button', { name: 'Save', exact: true });
-    const name = dialog('Chef').getByLabel('New name for Chef');
+    const name = dialog('Chef').getByLabel('Name', { exact: true });
     const department = dialog('Chef').getByLabel('Department', { exact: true });
     await expect
       .poll(async () => {
@@ -294,10 +296,10 @@ test.describe.serial('Settings on a phone', () => {
   test('asks before leaving a Role page with changes, and keeps them on Cancel', async () => {
     await openRole('Chef');
     const ask = page.getByRole('alertdialog', { name: 'Leave without saving?' });
-    await dialog('Chef').getByLabel('New name for Chef').fill('Sous Chef');
+    await dialog('Chef').getByLabel('Name', { exact: true }).fill('Sous Chef');
     await dialog('Chef').getByRole('button', { name: 'Back' }).click();
     await ask.getByRole('button', { name: 'Cancel' }).click();
-    await expect(dialog('Chef').getByLabel('New name for Chef')).toHaveValue('Sous Chef');
+    await expect(dialog('Chef').getByLabel('Name', { exact: true })).toHaveValue('Sous Chef');
     await pressBack();
     await ask.getByRole('button', { name: 'Discard changes' }).click();
     await expect(dialog('Chef')).toBeHidden();
@@ -333,7 +335,7 @@ test.describe.serial('Settings on a phone', () => {
   test('renames a Role without moving it', async () => {
     await openRole('Chef');
     const writes = writesToRoles();
-    await dialog('Chef').getByLabel('New name for Chef').fill('Cook');
+    await dialog('Chef').getByLabel('Name', { exact: true }).fill('Cook');
     await dialog('Chef').getByRole('button', { name: 'Save', exact: true }).click();
     await expect(dialog('Chef')).toBeHidden();
     await expect(roleRow('Kitchen', 'Cook')).toBeFocused();
@@ -360,10 +362,10 @@ test.describe.serial('Settings on a phone', () => {
     const renameRequest = '**/roles/*';
     await page.route(renameRequest, (route) => route.fulfill({ status: 409, json: { code: 'role_name_taken' } }));
     const writes = writesToRoles();
-    await dialog('Cook').getByLabel('New name for Cook').fill('Head Cook');
+    await dialog('Cook').getByLabel('Name', { exact: true }).fill('Head Cook');
     await dialog('Cook').getByLabel('Department', { exact: true }).selectOption('Kitchen');
     await dialog('Cook').getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(dialog('Cook').getByLabel('New name for Cook')).toHaveAttribute('aria-invalid', 'true');
+    await expect(dialog('Cook').getByLabel('Name', { exact: true })).toHaveAttribute('aria-invalid', 'true');
     await expect(dialog('Cook').getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
     await expect(dialog('Cook').getByLabel('Department', { exact: true }).locator('option:checked')).toHaveText(
       'Kitchen',
@@ -386,7 +388,7 @@ test.describe.serial('Settings on a phone', () => {
       await route.continue();
     });
     const writes = writesToRoles();
-    await dialog('Cook').getByLabel('New name for Cook').fill('Head Cook');
+    await dialog('Cook').getByLabel('Name', { exact: true }).fill('Head Cook');
     await dialog('Cook').getByLabel('Department', { exact: true }).selectOption('Kitchen');
     await dialog('Cook').getByRole('button', { name: 'Save', exact: true }).click();
     await dialog('Cook').getByRole('button', { name: 'Back' }).click();
@@ -403,7 +405,7 @@ test.describe.serial('Settings on a phone', () => {
     expect(writes()).toEqual([aRename, aMove]);
     await page.unroute(renameRequest);
     await roleRow('Kitchen', 'Head Cook').click();
-    await dialog('Head Cook').getByLabel('New name for Head Cook').fill('Cook');
+    await dialog('Head Cook').getByLabel('Name', { exact: true }).fill('Cook');
     await dialog('Head Cook').getByLabel('Department', { exact: true }).selectOption('Taproom');
     await dialog('Head Cook').getByRole('button', { name: 'Save', exact: true }).click();
     await expect(roleRow('Taproom', 'Cook')).toBeVisible();
@@ -418,7 +420,7 @@ test.describe.serial('Settings on a phone', () => {
     const moveRequest = '**/roles/*/move';
     await page.route(moveRequest, (route) => route.fulfill({ status: 500, json: { code: 'internal_error' } }));
     const writes = writesToRoles();
-    await dialog('Cook').getByLabel('New name for Cook').fill('Head Cook');
+    await dialog('Cook').getByLabel('Name', { exact: true }).fill('Head Cook');
     await dialog('Cook').getByLabel('Department', { exact: true }).selectOption('Kitchen');
     await dialog('Cook').getByRole('button', { name: 'Save', exact: true }).click();
     const save = dialog('Head Cook').getByRole('button', { name: 'Save', exact: true });
@@ -434,7 +436,7 @@ test.describe.serial('Settings on a phone', () => {
     await expect(roleRow('Kitchen', 'Head Cook')).toBeVisible();
     expect(writes()).toEqual([aRename, aMove, aMove]);
     await roleRow('Kitchen', 'Head Cook').click();
-    await dialog('Head Cook').getByLabel('New name for Head Cook').fill('Cook');
+    await dialog('Head Cook').getByLabel('Name', { exact: true }).fill('Cook');
     await dialog('Head Cook').getByLabel('Department', { exact: true }).selectOption('Taproom');
     await dialog('Head Cook').getByRole('button', { name: 'Save', exact: true }).click();
     await expect(roleRow('Taproom', 'Cook')).toBeVisible();
@@ -489,7 +491,7 @@ test.describe.serial('Settings on a phone', () => {
       content:
         '@keyframes slow-close { to { opacity: 0.99 } } [role="dialog"][data-state="closed"] { animation: slow-close 3s !important }',
     });
-    await dialog('Runner').getByLabel('New name for Runner').fill('Typed');
+    await dialog('Runner').getByLabel('Name', { exact: true }).fill('Typed');
     await dialog('Runner').getByRole('button', { name: 'Back' }).click();
     await page
       .getByRole('alertdialog', { name: 'Leave without saving?' })
@@ -504,25 +506,75 @@ test.describe.serial('Settings on a phone', () => {
     await expect(menu()).toBeVisible();
   });
 
-  test('merges a Role into another in its Department, and offers no merge when it is alone', async () => {
+  function mergeButton(role: string) {
+    return dialog(role).getByRole('button', { name: 'Merge into another Role' });
+  }
+
+  function mergeChoice() {
+    return dialog('Merge Runner');
+  }
+
+  function mergeQuestion() {
+    return page.getByRole('alertdialog', { name: 'Merge Runner into Cook?' });
+  }
+
+  test('offers no merge to a Role that is alone in its Department', async () => {
     await openRole('Server');
-    await expect(dialog('Server').getByLabel(/^Merge Server into/)).toBeHidden();
+    await expect(mergeButton('Server')).toBeHidden();
     await pressBack();
     await expect(dialog('Server')).toBeHidden();
+  });
+
+  test('opens the choice of Role on a screen of its own, and Back returns to the Role page', async ({
+    browserName,
+  }, testInfo) => {
     await dialog('Roles').getByRole('button', { name: 'Runner' }).click();
-    await expect(dialog('Runner')).toBeVisible();
-    await dialog('Runner').getByLabel('Merge Runner into').selectOption('Cook');
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 10_000 });
+    await screenshotStep(page, { browserName, testInfo, name: 'role-with-merge' });
+    await mergeButton('Runner').click();
+    await expectFillsTheScreen('Merge Runner', phone390);
+    await expect(mergeChoice().getByLabel('Merge Runner into')).toBeFocused();
+    await screenshotStep(page, { browserName, testInfo, name: 'merge-choice' });
+    await pressBack();
+    await expect(mergeChoice()).toBeHidden();
+    await expect(mergeButton('Runner')).toBeFocused();
+  });
+
+  test('asks before merging, naming both Roles, and Cancel keeps both', async ({ browserName }, testInfo) => {
+    const writes = writesToRoles();
+    await mergeButton('Runner').click();
+    await mergeChoice().getByLabel('Merge Runner into').selectOption('Cook');
+    await mergeChoice().getByRole('button', { name: 'Merge', exact: true }).click();
+    await expect(mergeQuestion()).toHaveAccessibleDescription(
+      "Everyone and every Shift with Runner moves to Cook, and Runner is removed. This can't be undone.",
+    );
+    await screenshotStep(page, { browserName, testInfo, name: 'merge-question' });
+    await mergeQuestion().getByRole('button', { name: 'Cancel' }).click();
+    await expect(mergeQuestion()).toBeHidden();
+    await expect(mergeChoice().getByLabel('Merge Runner into').locator('option:checked')).toHaveText('Cook');
+    expect(writes()).toEqual([]);
+  });
+
+  test('says in the question that a merge failed, then merges and returns to the Roles', async () => {
     const mergeRequest = '**/roles/*/merge';
+    await page.route(mergeRequest, (route) => route.fulfill({ status: 500, json: { code: 'internal_error' } }), {
+      times: 1,
+    });
+    await mergeChoice().getByRole('button', { name: 'Merge', exact: true }).click();
+    await mergeQuestion().getByRole('button', { name: 'Merge', exact: true }).click();
+    await expect(mergeQuestion().getByRole('alert')).toBeVisible();
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
     const held = Promise.withResolvers<undefined>();
     await page.route(mergeRequest, async (route) => {
       await held.promise;
       await route.continue();
     });
-    await dialog('Runner').getByLabel('New name for Runner').fill('Food Runner');
-    await dialog('Runner').getByRole('button', { name: 'Merge', exact: true }).click();
-    for (const name of ['Save', 'Merge', 'Archive Runner']) {
-      await expect(dialog('Runner').getByRole('button', { name, exact: true })).toBeDisabled();
-    }
+    await mergeQuestion().getByRole('button', { name: 'Merge', exact: true }).click();
+    await mergeQuestion().getByRole('button', { name: 'Close' }).click();
+    await expect(mergeChoice().getByRole('button', { name: 'Merge', exact: true })).toBeDisabled();
+    await pressBack();
+    await expect(mergeChoice()).toBeHidden();
+    await expect(dialog('Runner').getByRole('button', { name: 'Archive Runner' })).toBeDisabled();
     held.resolve(undefined);
     await expect(dialog('Runner')).toBeHidden();
     await page.unroute(mergeRequest);
@@ -788,7 +840,7 @@ test.describe('Roles on a phone when the staff list cannot be fetched', () => {
     await expect(roles.getByRole('button', { name: 'Chef' })).toHaveText('Chef');
     await roles.getByRole('button', { name: 'Chef' }).click();
     const chefPage = page.getByRole('dialog', { name: 'Chef', exact: true });
-    await expect(chefPage.getByLabel('New name for Chef')).toBeVisible();
+    await expect(chefPage.getByLabel('Name', { exact: true })).toBeVisible();
     await chefPage.getByRole('button', { name: 'Back' }).click();
     await expect(chefPage).toBeHidden();
     await roles.getByRole('button', { name: 'Back' }).click();

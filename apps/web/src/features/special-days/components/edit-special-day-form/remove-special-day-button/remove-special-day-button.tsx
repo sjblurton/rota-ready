@@ -51,7 +51,7 @@ export function RemoveSpecialDayButton({ venueId, specialDay, disabled, onDone }
       type="button"
       variant="outline"
       disabled={disabled}
-      className="h-11 w-full shrink-0 text-base font-semibold text-destructive"
+      className="h-11 w-full shrink-0 text-base font-semibold text-destructive hover:text-destructive"
       onClick={ask}
     >
       {t('specialDays.form.remove')}

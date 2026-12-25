@@ -64,6 +64,10 @@ test.describe.serial('Managing Roles on the Settings tab', () => {
     return page.getByRole('dialog');
   }
 
+  function mergeQuestion() {
+    return page.getByRole('alertdialog', { name: 'Merge Barista into Bar staff?' });
+  }
+
   function wednesdayCell(staffMemberName: string) {
     return page
       .getByRole('table', { name: 'Rota' })
@@ -181,8 +185,21 @@ test.describe.serial('Managing Roles on the Settings tab', () => {
     );
   });
 
+  test('asks before merging, naming both Roles, and Cancel keeps Barista', async ({ browserName }, testInfo) => {
+    await dialog().getByRole('button', { name: 'Merge', exact: true }).click();
+    await expect(mergeQuestion()).toHaveAccessibleDescription(
+      "Everyone and every Shift with Barista moves to Bar staff, and Barista is removed. This can't be undone.",
+    );
+    await screenshotCloseUp(mergeQuestion(), { name: 'merge-question', browserName, testInfo });
+    await mergeQuestion().getByRole('button', { name: 'Cancel' }).click();
+    await expect(mergeQuestion()).toBeHidden();
+    await expect(dialog().getByLabel('Merge Barista into').locator('option:checked')).toHaveText('Bar staff');
+    await expect(dialog()).toContainText('4 of 50 Roles');
+  });
+
   test('merges Barista into Bar staff, and Barista is gone', async () => {
     await dialog().getByRole('button', { name: 'Merge', exact: true }).click();
+    await mergeQuestion().getByRole('button', { name: 'Merge', exact: true }).click();
     await expect(dialog()).toContainText('3 of 50 Roles');
     await dialog().getByRole('button', { name: 'Close' }).click();
     await expect(dialog()).toHaveCount(0);
