@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { DialogCancel } from '@/components/dialog-cancel/dialog-cancel';
 import { Dialog } from '@/components/dialog/dialog';
 import { HelpLink } from '@/features/help/components/help-link/help-link';
-import { NotifyDialogContent } from '@/features/rota/components/rota-page/notify-dialog-content/notify-dialog-content';
-import { NotifyResultList } from '@/features/rota/components/rota-page/notify-result-list/notify-result-list';
+import { NotifyDialogContent } from '@/features/rota/components/notify-dialog-content/notify-dialog-content';
+import { NotifyResult } from '@/features/rota/components/notify-result/notify-result';
 import { usePublishRota } from '@/features/rota/components/rota-page/notify-staff-mutations/notify-staff-mutations';
 import { PublishWarnings } from '@/features/rota/components/rota-page/publish-warnings/publish-warnings';
 import { RotaActionButton } from '@/features/rota/components/rota-page/rota-action-button/rota-action-button';
@@ -28,8 +28,11 @@ export function PublishRotaDialog({ rotaRef, today }: PublishRotaDialogProps) {
   const { t } = useTranslation();
   const confirmNoteId = useId();
   const { isBlocked, noteKey } = usePublishBlock(rotaRef);
-  const { status, timeZone } = useRotaWeek(rotaRef);
-  const { open, changeOpen, confirm, isPending, result, notified } = useNotifyDialog(usePublishRota, rotaRef);
+  const { status } = useRotaWeek(rotaRef);
+  const { open, changeOpen, confirm, isPending, result, sent } = useNotifyDialog(
+    { action: 'publish', rotaRef, today },
+    usePublishRota,
+  );
   const { refreshOnOpen, rotaIsFresh } = useRotaRefreshOnOpen(rotaRef);
   const isPublished = status === rotaStatus.published;
 
@@ -54,28 +57,8 @@ export function PublishRotaDialog({ rotaRef, today }: PublishRotaDialogProps) {
           </RotaActionButton>
         </DialogTrigger>
       )}
-      {result && notified ? (
-        <NotifyDialogContent
-          title={{
-            phone: t('rota.publish.phonePublishedTitle'),
-            computer: t('rota.publish.publishedTitle', { date }),
-          }}
-          weekStart={rotaRef.weekStart}
-          today={today}
-          description={
-            notified.length === 0
-              ? t(`rota.publish.nobodyToNotify.${result.notifiedBy}`)
-              : t(`rota.publish.notified.${result.notifiedBy}`)
-          }
-          buttons={
-            <DialogClose asChild>
-              <Button>{t('rota.publish.done')}</Button>
-            </DialogClose>
-          }
-        >
-          <NotifyResultList timeZone={timeZone} result={result} />
-          <HelpLink task="publish-and-send-staff-links" />
-        </NotifyDialogContent>
+      {result ? (
+        <NotifyResult sent={sent} result={result} />
       ) : (
         <NotifyDialogContent
           title={{ phone: t('rota.publish.phoneTitle'), computer: t('rota.publish.title', { date }) }}

@@ -6,6 +6,12 @@ import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogClose, DialogContent as ShadcnDialogContent } from '@/shadcn/components/ui/dialog';
 
+type OutsideEvent = Parameters<NonNullable<ComponentProps<typeof ShadcnDialogContent>['onInteractOutside']>>[0];
+
+function isOnAToast({ target }: OutsideEvent) {
+  return target instanceof Element && target.closest('[data-sonner-toast]') !== null;
+}
+
 type DialogSize = 'normal' | 'medium' | 'wide' | 'widest';
 
 const computerWidth: Record<DialogSize, string> = {
@@ -27,13 +33,20 @@ interface DialogContentProps extends Omit<ComponentProps<typeof ShadcnDialogCont
   size?: DialogSize;
 }
 
-export function DialogContent({ size = 'normal', children, ...props }: DialogContentProps) {
+export function DialogContent({ size = 'normal', children, onInteractOutside, ...props }: DialogContentProps) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
   const box = isPhone ? phoneBox : `${computerBox} ${computerWidth[size]}`;
 
+  function stayOpenForAToast(event: OutsideEvent) {
+    if (isOnAToast(event)) {
+      event.preventDefault();
+    }
+    onInteractOutside?.(event);
+  }
+
   return (
-    <ShadcnDialogContent showCloseButton={false} className={box} {...props}>
+    <ShadcnDialogContent showCloseButton={false} className={box} onInteractOutside={stayOpenForAToast} {...props}>
       {children}
       {isPhone && (
         <div className="shrink-0 px-4 pb-2 empty:hidden">

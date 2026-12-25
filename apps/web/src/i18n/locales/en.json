@@ -899,6 +899,19 @@
       "copyLabel": "Copy {{name}}'s Staff Link",
       "sendYourself": "Send these yourself",
       "emailed": "Emailed",
+      "rota": "{{department}}, {{dates}}",
+      "published": "Rota published",
+      "updatesSent": "Updates sent",
+      "updatesToSend": "Updates ready to send",
+      "seeResult": "See result",
+      "notSent": {
+        "publish": "Rota not published",
+        "sendUpdates": "Updates not sent"
+      },
+      "maybeNotSent": {
+        "publish": "The Rota may not be published",
+        "sendUpdates": "The updates may not have been sent"
+      },
       "update": {
         "added": "{{day}}, {{times}}: new",
         "changed": "{{day}}, {{times}}: was {{previousTimes}}",

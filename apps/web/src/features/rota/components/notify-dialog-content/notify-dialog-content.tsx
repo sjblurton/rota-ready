@@ -13,6 +13,7 @@ interface NotifyDialogContentProps {
   title: { phone: string; computer: string };
   weekStart: string;
   today: string;
+  departmentName?: string | undefined;
   description: string;
   children: ReactNode;
   buttons: ReactNode;
@@ -33,22 +34,22 @@ export function NotifyDialogContent({
   title,
   weekStart,
   today,
+  departmentName,
   description,
   children,
   buttons,
 }: NotifyDialogContentProps) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
+  const dates = t('rota.phone.weekRange', formatWeekRange(weekStart, { today }));
+  const shownDates = isPhone ? dates : undefined;
+  const rotaLine = departmentName ? t('rota.notify.rota', { department: departmentName, dates }) : shownDates;
 
   return (
     <DialogContent role="alertdialog" size="medium" onInteractOutside={stayOpen} onOpenAutoFocus={focusTheDialog}>
       <DialogHeader space="roomy">
         <DialogTitle>{isPhone ? title.phone : title.computer}</DialogTitle>
-        {isPhone && (
-          <p className="text-sm text-muted-foreground">
-            {t('rota.phone.weekRange', formatWeekRange(weekStart, { today }))}
-          </p>
-        )}
+        {rotaLine && <p className="text-sm text-muted-foreground">{rotaLine}</p>}
       </DialogHeader>
       <DialogBody space="roomy">
         <DialogDescription look="lead">{description}</DialogDescription>

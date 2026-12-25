@@ -1,36 +1,70 @@
-import type { PublishResult, SendUpdatesResult } from '@rota-ready/shared';
-import type { UseMutationResult } from '@tanstack/react-query';
-import { useState } from 'react';
-import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { notifiedOf } from './notified-of';
+import { useIsMutating, useSuspenseQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
+import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import {
+  sendKey,
+  watchSend,
+  type SendAction,
+  type SendResult,
+  type SentRota,
+} from '@/features/rota/utils/sent-rota/sent-rota';
 
-type NotifyMutationHook<Result> = (
-  rotaRef: RotaRef,
-  options: { closeDialog: () => void; showResult: () => void },
-) => UseMutationResult<Result, Error, void>;
+interface NotifyDialogOptions {
+  action: SendAction;
+  rotaRef: RotaRef;
+  today: string;
+}
 
-export function useNotifyDialog<Result extends PublishResult | SendUpdatesResult>(
-  useNotifyMutation: NotifyMutationHook<Result>,
-  rotaRef: RotaRef,
-) {
+interface NotifyMutation {
+  mutate: (sent: SentRota) => void;
+}
+
+type NotifyMutationHook = (rotaRef: RotaRef, options: { closeDialog: () => void }) => NotifyMutation;
+
+function useSentRota({ action, rotaRef, today }: NotifyDialogOptions): SentRota {
+  const { timeZone } = useRotaWeek(rotaRef);
+  const { data: departments } = useSuspenseQuery(departmentsQuery(rotaRef.venueId));
+  const departmentName = departments.find(({ id }) => id === rotaRef.departmentId)?.name ?? '';
+  return { action, rotaRef, today, timeZone, departmentName };
+}
+
+function useResultDialog(id: string) {
   const [open, setOpen] = useState(false);
-  const mutation = useNotifyMutation(rotaRef, {
-    closeDialog: () => setOpen(false),
-    showResult: () => setOpen(true),
-  });
-  const result = mutation.data;
-  const notified = result && notifiedOf(result);
+  const [result, setResult] = useState<SendResult>();
 
-  function confirm() {
-    mutation.mutate();
-  }
+  useEffect(
+    () =>
+      watchSend({
+        id,
+        show: (sentResult) => {
+          setResult(sentResult);
+          setOpen(true);
+        },
+      }),
+    [id],
+  );
 
   function changeOpen(isNextOpen: boolean) {
     setOpen(isNextOpen);
-    if (isNextOpen && !mutation.isPending) {
-      mutation.reset();
+    if (isNextOpen) {
+      setResult(undefined);
     }
   }
 
-  return { open, changeOpen, confirm, isPending: mutation.isPending, result, notified };
+  return { open, changeOpen, result };
+}
+
+export function useNotifyDialog(options: NotifyDialogOptions, useNotifyMutation: NotifyMutationHook) {
+  const sent = useSentRota(options);
+  const mutationKey = sendKey(options.action, options.rotaRef);
+  const dialog = useResultDialog(mutationKey.join('/'));
+  const isPending = useIsMutating({ mutationKey }) > 0;
+  const mutation = useNotifyMutation(options.rotaRef, { closeDialog: () => dialog.changeOpen(false) });
+
+  function confirm() {
+    mutation.mutate(sent);
+  }
+
+  return { ...dialog, confirm, isPending, sent };
 }
