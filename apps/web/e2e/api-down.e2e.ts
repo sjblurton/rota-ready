@@ -509,16 +509,22 @@ test.describe.serial('When the API is down', () => {
     await page.route(isStaffMembersList, () => {});
     const requested = page.waitForRequest((request) => isStaffMembersList(new URL(request.url())));
     await page.reload();
-    await requested;
+    const unanswered = await requested;
     await expect(loadingPage()).toBeVisible();
     await page.clock.fastForward(60_000);
     await expect(loadingPage()).toContainText(slowLine);
     await expect(banner()).toHaveCount(0);
+    await cutOffApi();
+    const givenUp = page.waitForEvent('requestfailed', (request) => request === unanswered);
     await page.clock.fastForward(30_000);
+    await givenUp;
     await expect(banner()).toContainText(cantReach);
     await expect(slowMessage()).toHaveCount(0);
-    await comeBackWithTryAgainNow();
+    await restoreApi();
+    await page.clock.fastForward(30_000);
+    await expect(banner()).toHaveCount(0);
     await expect(staffTable()).toContainText('Sam Jones');
+    await dismissToasts();
   });
 
   test('waits up to 90 seconds for a health check, so one check can see the API wake up', async () => {
@@ -537,10 +543,10 @@ test.describe.serial('When the API is down', () => {
     await page.clock.fastForward(5000);
     await page.clock.fastForward(60_000);
     await expect(banner()).toContainText(cantReach);
+    await page.unroute(isApi);
     answer();
     await healthAnswered;
     expect(healthChecksStarted).toBe(1);
-    await page.unroute(isApi);
     await expect(banner()).toHaveCount(0);
     await expect(toast().filter({ hasText: 'Back online' })).toBeVisible();
     await restoreApi();
