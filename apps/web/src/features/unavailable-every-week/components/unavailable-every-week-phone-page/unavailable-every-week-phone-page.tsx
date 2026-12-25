@@ -5,6 +5,7 @@ import { DialogHeader } from '@/components/dialog-header/dialog-header';
 import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
+import { Item } from '@/components/item/item';
 import { PageRowButton } from '@/components/page-row-button/page-row-button';
 import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { useUnavailableEveryWeekText } from '@/features/unavailable-every-week/hooks/unavailable-every-week-text/unavailable-every-week-text';
@@ -22,20 +23,22 @@ export function UnavailableEveryWeekPhonePage({ venueId, staffMember }: Unavaila
   const entries = useUnavailableEveryWeekOf({ venueId, staffMemberId: staffMember.id });
 
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <PageRowButton
-          heading={t('unavailableEveryWeek.heading')}
-          summary={entries.length === 0 ? t('unavailableDates.none') : entries.map(summaryOf).join(', ')}
-        />
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('unavailableEveryWeek.heading')}</DialogTitle>
-          <DialogDescription>{staffMember.name}</DialogDescription>
-        </DialogHeader>
-        <UnavailableEveryWeekPhoneList venueId={venueId} staffMember={staffMember} />
-      </DialogContent>
-    </Dialog>
+    <Item role="listitem" layout="page-row">
+      <Dialog>
+        <DialogTrigger asChild>
+          <PageRowButton
+            heading={t('unavailableEveryWeek.heading')}
+            summary={entries.length === 0 ? t('unavailableDates.none') : entries.map(summaryOf).join(', ')}
+          />
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('unavailableEveryWeek.heading')}</DialogTitle>
+            <DialogDescription>{staffMember.name}</DialogDescription>
+          </DialogHeader>
+          <UnavailableEveryWeekPhoneList venueId={venueId} staffMember={staffMember} />
+        </DialogContent>
+      </Dialog>
+    </Item>
   );
 }

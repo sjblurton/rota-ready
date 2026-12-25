@@ -2,7 +2,7 @@ import { apiErrorCode, type Shift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { askToConfirm } from '@/components/confirm-dialog/confirm-dialog';
 import { hasErrorCode } from '@/lib/api/api';
-import { Button } from '@/shadcn/components/ui/button';
+import { DestructiveButton } from '@/components/destructive-button/destructive-button';
 import { useShiftConflict } from '../use-shift-conflict/use-shift-conflict';
 import { useDeleteShift } from './delete-shift-mutation/delete-shift-mutation';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -52,15 +52,8 @@ export function DeleteShiftDialog({ rotaRef, shift, summary, isOpen, isDisabled,
   }
 
   return (
-    <Button
-      type="button"
-      variant="destructive"
-      className="sm:mr-auto"
-      aria-haspopup="dialog"
-      disabled={isDisabled}
-      onClick={ask}
-    >
+    <DestructiveButton type="button" className="sm:mr-auto" aria-haspopup="dialog" disabled={isDisabled} onClick={ask}>
       {t('rota.deleteShift.button')}
-    </Button>
+    </DestructiveButton>
   );
 }

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { askToConfirm } from '@/components/confirm-dialog/confirm-dialog';
 import { useRemoveSpecialDay } from '@/features/special-days/queries/special-day-mutations/special-day-mutations';
 import { specialDaysQuery } from '@/features/special-days/queries/special-day-queries/special-day-queries';
-import { Button } from '@/shadcn/components/ui/button';
+import { DestructiveButton } from '@/components/destructive-button/destructive-button';
 
 function fallsOnItsDate(yearly: SpecialDay, { date }: SpecialDay): boolean {
   return yearly.followsBankHoliday
@@ -47,14 +47,13 @@ export function RemoveSpecialDayButton({ venueId, specialDay, disabled, onDone }
   }
 
   return (
-    <Button
+    <DestructiveButton
       type="button"
-      variant="outline"
       disabled={disabled}
-      className="h-11 w-full shrink-0 text-base font-semibold text-destructive hover:text-destructive"
+      className="h-11 w-full shrink-0 text-base font-semibold"
       onClick={ask}
     >
       {t('specialDays.form.remove')}
-    </Button>
+    </DestructiveButton>
   );
 }
