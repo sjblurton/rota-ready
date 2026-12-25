@@ -14,11 +14,15 @@ import { apiPost, hasErrorCode } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { recordUsageEvent } from '@/lib/usage/usage';
 
-interface UsePublishRotaOptions {
+interface UseSendUpdatesOptions {
+  showResult: () => void;
+}
+
+interface UsePublishRotaOptions extends UseSendUpdatesOptions {
   closeDialog: () => void;
 }
 
-export function usePublishRota(rotaRef: RotaRef, { closeDialog }: UsePublishRotaOptions) {
+export function usePublishRota(rotaRef: RotaRef, { closeDialog, showResult }: UsePublishRotaOptions) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
@@ -27,6 +31,7 @@ export function usePublishRota(rotaRef: RotaRef, { closeDialog }: UsePublishRota
       markRotaPublished(queryClient, rotaRef);
       forgetOtherRotas(queryClient, rotaRef);
       recordUsageEvent(usageEventName.rota_published, rotaRef.venueId);
+      showResult();
     },
     onError: (error) => {
       if (hasErrorCode(error, apiErrorCode.rota_already_published)) {
@@ -45,13 +50,14 @@ export function usePublishRota(rotaRef: RotaRef, { closeDialog }: UsePublishRota
   });
 }
 
-export function useSendUpdates(rotaRef: RotaRef) {
+export function useSendUpdates(rotaRef: RotaRef, { showResult }: UseSendUpdatesOptions) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => apiPost(sendUpdatesPath(rotaRef), undefined, sendUpdatesResultSchema),
     onSuccess: () => {
       refetchRota(queryClient, rotaRef);
+      showResult();
     },
     onError: (error) => {
       toastApiError(t, error);

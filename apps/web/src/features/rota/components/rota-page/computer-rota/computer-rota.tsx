@@ -30,8 +30,8 @@ export function ComputerRota({ rotaRef, weekStarted, today }: ComputerRotaProps)
     <>
       <div className="flex flex-wrap items-center gap-2 empty:hidden">
         <RotaStatusBadge status={rota.status} />
-        <PublishRotaDialog rotaRef={rotaRef} />
-        <SendUpdatesDialog rotaRef={rotaRef} />
+        <PublishRotaDialog rotaRef={rotaRef} today={today} />
+        <SendUpdatesDialog rotaRef={rotaRef} today={today} />
         <DiscardChangesButton rotaRef={rotaRef} />
         <CopyLastWeekButton rotaRef={rotaRef} />
         <DraftWithAi rotaRef={rotaRef} weekStarted={weekStarted} />

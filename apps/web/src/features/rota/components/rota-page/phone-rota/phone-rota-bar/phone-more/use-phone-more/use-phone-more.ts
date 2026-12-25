@@ -18,6 +18,7 @@ import { useCanAddSomeone } from './use-can-add-someone/use-can-add-someone';
 interface UsePhoneMoreArguments {
   rotaRef: RotaRef;
   weekStarted: boolean;
+  dates: string;
 }
 
 interface RowDialogState {
@@ -80,7 +81,7 @@ function useAddRowDialog() {
   };
 }
 
-export function usePhoneMore({ rotaRef, weekStarted }: UsePhoneMoreArguments) {
+export function usePhoneMore({ rotaRef, weekStarted, dates }: UsePhoneMoreArguments) {
   const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
   const canCopy = canCopyLastWeek(rota);
   const canDraft = useCanDraftWithAi({ rotaRef, weekStarted });
@@ -108,6 +109,7 @@ export function usePhoneMore({ rotaRef, weekStarted }: UsePhoneMoreArguments) {
   }
   function discard() {
     discardChanges.ask({
+      phoneDates: dates,
       beforeAsking: () => closeMoreThenFocus('next-dialog'),
       focusAfter: () => moreButton.current,
     });

@@ -7,6 +7,7 @@ import { isApiDown } from '@/lib/api/api';
 interface ConfirmContent {
   actionKey: string;
   title: string;
+  subtitle?: string;
   consequence: string;
   lines?: string[];
   confirmLabel: string;
@@ -49,7 +50,9 @@ function focusedElement() {
 function sayNotDone(request: ActionRequest, error: unknown) {
   const t = i18n.getFixedT(null, 'translation');
   const id = toast.error(t('confirm.notDone', { title: request.title }), {
-    description: isApiDown(error) ? undefined : apiErrorMessage(t, error),
+    description: [request.subtitle, isApiDown(error) ? undefined : apiErrorMessage(t, error)]
+      .filter(Boolean)
+      .join(' · '),
     duration: Infinity,
     cancel: { label: t('dialog.close'), onClick: () => toast.dismiss(id) },
     action: { label: t('confirm.tryAgain'), onClick: () => useConfirmStore.getState().run(request) },

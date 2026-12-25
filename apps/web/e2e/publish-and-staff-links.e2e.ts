@@ -159,7 +159,7 @@ test.describe.serial('Publishing and Staff Links', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toContainText(`Published the Week of ${formatLocalDate(plannedWeek, { withYear: true })}`);
-    await expect(dialog.getByRole('list', { name: 'Staff Members to notify' }).getByRole('listitem')).toHaveText([
+    await expect(dialog.getByRole('list', { name: 'Send these yourself' }).getByRole('listitem')).toHaveText([
       'Sam JonesCopy link',
     ]);
   });
