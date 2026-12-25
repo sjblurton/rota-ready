@@ -119,6 +119,8 @@ Dialogs are the worked example of three layers. Other shadcn parts we reshape fo
 
 **Phone layout.** `usePhoneLayout` switches 250 ms after the window crosses 1024 px, but keeps the old layout while a dialog, sheet or `[data-holds-layout]` element is on the page, so turning a tablet can't unmount an open form and lose what was typed. The root element reports the layout on screen in `data-layout` (`phone` or `computer`), and has `data-layout-held` while a switch waits. A journey resizes with `resizeWindow` (`apps/web/e2e/resize-window.ts`), which waits for one of the two, and ESLint refuses a raw `setViewportSize`. With a dialog open it returns once the switch is held, so after closing the dialog, wait for the new layout with a retrying `expect`.
 
+**Phone check.** Every screen and dialog has a line in `apps/web/e2e/phone-fit/`, so add one with a new screen. It opens each at 360 and 390 px and fails when the page is wider than the phone, a control is off the screen or a main button is under 44 px high.
+
 **Open state.** A dialog with one opener owns its open state, so its parent never sees `open`. Don't write a component that only holds a dialog's open state, as `PhoneShift` did for `EditShiftDialog`. Dialogs don't use URL search params.
 
 **Triggers.** A dialog with one fixed button renders that button itself. A dialog opened from content the caller chooses takes that content as children and wraps it in the trigger:

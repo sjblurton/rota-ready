@@ -68,7 +68,7 @@ export function ConfirmEmailPage() {
               </Field>
               <FieldError>{errors.root?.message}</FieldError>
             </FieldGroup>
-            <Button type="submit" disabled={isSubmitting}>
+            <Button type="submit" className="max-lg:min-h-11" disabled={isSubmitting}>
               {t('auth.confirmLink.submit')}
             </Button>
           </form>

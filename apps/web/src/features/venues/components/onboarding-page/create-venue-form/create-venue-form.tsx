@@ -48,7 +48,7 @@ export function CreateVenueForm() {
             <FieldError id="timeZone-error" errors={[errors.timeZone]} />
           </Field>
         </FieldGroup>
-        <Button type="submit" disabled={venueMutation.isPending}>
+        <Button type="submit" className="max-lg:min-h-11" disabled={venueMutation.isPending}>
           {t('onboarding.submit')}
         </Button>
       </form>

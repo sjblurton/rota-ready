@@ -1,3 +1,4 @@
+import { AlertDialogFooter } from '@/components/alert-dialog-footer/alert-dialog-footer';
 import { formatLocalDate, rotaStatus } from '@rota-ready/shared';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,7 +8,6 @@ import {
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
