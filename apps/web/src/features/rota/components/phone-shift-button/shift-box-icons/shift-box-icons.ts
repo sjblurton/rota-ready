@@ -1,7 +1,7 @@
 import { shiftResponse } from '@rota-ready/shared';
 import type { ShownResponse } from '@/features/staff-links/utils/shown-response/shown-response';
 
-export type ShiftBoxIcon = 'needsCover' | 'notSeen' | 'changed' | 'note' | 'seen';
+type ShiftBoxIcon = 'needsCover' | 'notSeen' | 'changed' | 'note' | 'seen';
 
 const iconsOnABox = 2;
 

@@ -117,7 +117,9 @@ Dialogs are the worked example of three layers. Other shadcn parts we reshape fo
 
 **Side sheet.** On a computer, a panel the Owner reads while still using the page, such as the Staff Member panel or the day sheet, is a side sheet (ADR-0026, decision 9). Its bricks compose shadcn's Sheet: `SideSheet` (`components/side-sheet/`), `SideSheetContent` (`components/side-sheet-content/`), `SideSheetBody` (`components/side-sheet-body/`), which scrolls, and `SideSheetFooter` (`components/side-sheet-footer/`), which stays at the bottom and puts its buttons in two columns. `SheetHeader` (`components/sheet-header/`) leaves room for the ✕ and `SheetDescription` (`components/sheet-description/`) wraps long words. `SheetTitle` and `SheetTrigger` come from shadcn. Put `SheetHeader`, then `SideSheetBody`, then a `SideSheetFooter` if there are buttons, in the content, with `SheetTrigger` beside it. `SideSheet` takes `sheetId`, `open` and `onOpenChange`, all from `useSideSheet` (`lib/side-sheets/`), so only one sheet is open. `AppShell` provides `SideSheetsContext` for the whole app, so any page can compose a side sheet. It is for a computer only, so the product component picks between it and `Dialog` with `usePhoneLayout`. `useSideSheet` holds the open state at every width. A question or a form to finish stays a `Dialog`.
 
-**Phone layout.** `usePhoneLayout` switches 250 ms after the window crosses 1024 px, but keeps the old layout while a dialog, sheet or `[data-holds-layout]` element is on the page, so turning a tablet can't unmount an open form and lose what was typed.
+**Phone layout.** `usePhoneLayout` switches 250 ms after the window crosses 1024 px, but keeps the old layout while a dialog, sheet or `[data-holds-layout]` element is on the page, so turning a tablet can't unmount an open form and lose what was typed. The root element reports the layout on screen in `data-layout` (`phone` or `computer`), and has `data-layout-held` while a switch waits. A journey resizes with `resizeWindow` (`apps/web/e2e/resize-window.ts`), which waits for one of the two, and ESLint refuses a raw `setViewportSize`. With a dialog open it returns once the switch is held, so after closing the dialog, wait for the new layout with a retrying `expect`.
+
+**Phone check.** Every screen and dialog has a line in `apps/web/e2e/phone-fit/`, so add one with a new screen. It opens each at 360 and 390 px and fails when the page is wider than the phone, a control is off the screen or a main button is under 44 px high.
 
 **Open state.** A dialog with one opener owns its open state, so its parent never sees `open`. Don't write a component that only holds a dialog's open state, as `PhoneShift` did for `EditShiftDialog`. Dialogs don't use URL search params.
 
@@ -151,9 +153,11 @@ Dialogs are the worked example of three layers. Other shadcn parts we reshape fo
 />
 ```
 
-**Confirming something.** Use the global confirm, not a dialog of your own, for a question that needs a yes or a no. Archive (a Staff Member, and a Department from its page on a phone), Regenerate Link, Remove from Rota, Delete Shift, Shift changed and Leave without saving use it. Call `askToConfirm` from `components/confirm-dialog/confirm-dialog.tsx`. Behind it is one Zustand store, with its provider in the root route, built on the AlertDialog brick. Zustand holds only confirmations. Everything else keeps using TanStack Query and `useState`.
+**Confirming something.** Use the global confirm, not a dialog of your own, for a question that needs a yes or a no. Archive (a Staff Member, and a Department from its page on a phone), Merge a Role, Regenerate Link, Remove from Rota, Delete Shift, Shift changed and Leave without saving use it. Call `askToConfirm` from `components/confirm-dialog/confirm-dialog.tsx`. Behind it is one Zustand store, with its provider in the root route, built on the AlertDialog brick. Zustand holds only confirmations. Everything else keeps using TanStack Query and `useState`.
 
 Its props are text only: a title, a consequence, optional `lines: string[]` (one line shows as a sentence, more than one as a bulleted list), a confirm label, a `kind` and, for `confirm` and `destructive` (the red button), an async `onConfirm`. Pass no React nodes. It also takes an `actionKey` naming the action and what it acts on, such as `archive-staff-member:<id>`: asking again while that action is still running shows it as running, so it can't be sent twice. A request whose opener may be gone by the time it closes can name `focusIfOpenerGone`. While `onConfirm` runs, Confirm spins and is disabled, and Cancel becomes Close. If the Owner waits, success closes the dialog and a failure shows inside it. If the Owner closes it, a failure shows as a toast that stays until it is dismissed and offers Try again. Focus returns to whatever was focused when the dialog opened. A mutation asked about this way has no `onError` toast, because the confirm shows the failure: pass `mutateAsync` as `onConfirm`. An API that is down shows no message in the dialog, only the banner. Shift changed only tells the Owner something, so it passes `kind: 'notice'` with a plain `onOk`: one button, and Escape or Back runs `onOk` too.
+
+On a phone the question box has the mock-up's look: the title and text on the left, the page behind dimmed, and Cancel and Confirm side by side at 50 px (`AlertDialogFooter layout="question"`). When the two labels can't each fit on one line beside the other, as with large text, Confirm moves under Cancel. A new question needs nothing extra for this.
 
 A dialog that is more than a question, such as Publish and Send Updates, is a product dialog on the bricks.
 
@@ -168,6 +172,12 @@ The Item parts are bricks too: `Item`, `ItemGroup`, `ItemContent`, `ItemTitle`, 
 ## Form boxes
 
 `Input`, `Textarea` and `NativeSelect` are bricks, each from its own folder in `components/`. `Input`'s `look` covers its height and width, and `NativeSelect`'s `look` covers `full`, the taller phone boxes, `fits-chosen` (the phone Rota's Department dropdown, as wide as the chosen name) and the `TimeBox`'s hour and minute boxes. `NativeSelectOption` and `NativeSelectOptGroup` still come from shadcn. Lint fails an import of these three names from shadcn, and a `className` on one of the bricks.
+
+## Field parts
+
+`Field`, `FieldSet`, `FieldLegend`, `FieldLabel`, `FieldDescription` and `FieldTitle` are bricks, each from its own folder in `components/`. `Field`'s `width` covers `hug` and `both-columns`, and `row="tap"` is a tick row a thumb can hit. `FieldSet` has a `gap` and a `frame`, and `FieldLegend` and `FieldLabel` each have a `look`. `FieldError` comes from `components/field-error/`. Bank Holidays, Opening Hours, Shift Needs and Special Days use them. The other features move over, and lint starts to reject the shadcn imports, in #1062.
+
+`DatePicker` sets its own height: `look="tall"` is the phone's.
 
 ## Splitting a component
 
@@ -345,6 +355,38 @@ Use the first option that works. Each one costs more at upgrade time than the on
 
 Never edit a file in `src/shadcn/`. The CLI overwrites it when a component is added again or upgraded, and CI fails a pull request that changes one. A pull request that upgrades components with the CLI carries the `shadcn-upgrade` label, which skips that check.
 
+## Looks by state
+
+A component's look often depends on what is true of the thing it shows. One either/or on an element stays inline: `isMidnight ? 'w-0.5' : 'w-px'`, or `isClosed && 'day-closed'`. A second condition means the states need names, and `code-style/one-class-condition` fails a `className` or `cn()` with two or more.
+
+Which tool names them depends on how the states relate.
+
+**One state at a time.** A box is closed, off, past or free, never two of them. Keep the classes in a plain object, and let a small function pick the key, as `phone-add-shift-trigger.tsx` does. Type the function's result `keyof typeof boxClassNames` (or the object with `satisfies Record<State, string>`), so a state missing from the object fails typecheck.
+
+**Several facts that affect each other.** A phone Shift box can be closed, need cover, be drafted and carry a warning, in combination. Write a layered `cva`, as `phone-shift-button.tsx` does:
+
+```ts
+const shiftBox = cva('border-2 border-transparent bg-shift text-shift-foreground', {
+  variants: {
+    closed: { true: 'bg-closed text-closed-foreground' },
+    needsCover: { true: 'bg-needs-cover text-needs-cover-foreground' },
+    drafted: { true: 'border-dashed border-primary' },
+    warning: { true: 'border-warning-border' },
+  },
+  compoundVariants: [{ needsCover: true, warning: true, class: 'inset-ring-2 inset-ring-needs-cover-foreground' }],
+});
+```
+
+- The ordinary look is the base, and each fact is one true/false variant.
+- Where two variants set the same thing, the later one wins. The order of the variants is their priority, so no function picks a state first.
+- `compoundVariants` is only for a look that belongs to a combination and to none of its facts alone.
+- The result goes through `cn`, which drops the class underneath: `cn(shiftBox({ ... }))`. Without it both `bg-shift` and `bg-closed` stay on the element.
+- A custom colour's name must not match a Tailwind class. `cover` did: `bg-cover` is `background-size`, so `cn` kept it and the colour under it.
+
+**The same question on several elements.** Ask it once, and pick one object that holds the classes and named props for each element, as `department-hours-fields.tsx` and `utils/radio-question-looks/` in Special Days do. Lint doesn't check this one, so review does.
+
+**Write class names out in full.** Never build one from pieces such as `` `bg-${tone}` ``: Tailwind reads the source as text and won't generate it.
+
 ## Colour
 
 The theme has nine state colours (ADR-0014). Each has three tokens: `--x` for the background tint, `--x-foreground` for text and icons on it, and `--x-border` for borders, stripes and rings. Use them through Tailwind classes, such as `bg-today text-today-foreground border-today-border`.
@@ -361,7 +403,7 @@ The theme has nine state colours (ADR-0014). Each has three tokens: `--x` for th
 | `shift` | A Shift box on the phone Rota, pale enough for bold black times |
 | `info` | Something worth knowing that needs no action, such as the Bank Holidays in a Week |
 
-Errors and destructive actions keep shadcn's `destructive` token. `add-mark` is the faint plus on an empty, past or closed box of the phone Rota, a single token at 3:1 or more. `cover` is a Shift that needs cover on the phone Rota: a solid purple box, so it is never taken for Unavailable, with `cover-foreground` on it and no border of its own (#1000).
+Errors and destructive actions keep shadcn's `destructive` token. `add-mark` is the faint plus on an empty, past or closed box of the phone Rota, a single token at 3:1 or more. `needs-cover` is a Shift that needs cover on the phone Rota: a solid purple box, so it is never taken for Unavailable, with `needs-cover-foreground` on it and no border of its own (#1000).
 
 - **Never colour alone.** Every state also shows a label or an icon, so it reads the same to someone who can't tell the colours apart, or on a black-and-white printout. The one agreed exception is a warning on a phone Shift box (#988, decision 20): an amber outline with no triangle, with a light gap inside it on a purple Needs cover box. The words are in Edit Shift and in the box's accessible name.
 - **Tints are flat.** Use `bg-x`, never a hatch, stripes or a gradient behind cells or text. A pattern breaks at each cell border, and axe skips text contrast over a background image, so the `accessibility` journey would no longer check it. A state that marks a column, such as a closed day, tints the heading and every cell of the column, and its heading carries the label and icon. On the phone Rota the box in a cell carries a closed day instead of the cell, and a part-day Unavailable box is split diagonally, tint and `muted`, with a plus and no text (#999).

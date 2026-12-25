@@ -1,12 +1,15 @@
 import type { StaffMember } from '@rota-ready/shared';
 import { useRef, useState } from 'react';
-import { useStaffMemberHoursText } from '@/features/staff-members/components/staff-page/use-staff-member-hours-text/use-staff-member-hours-text';
-import { useStaffMemberRolesText } from '@/features/staff-members/components/staff-page/use-staff-member-roles-text/use-staff-member-roles-text';
-import { useUnavailableDatesSummaryText } from '@/features/unavailable-dates/hooks/use-unavailable-dates-summary-text/use-unavailable-dates-summary-text';
+import { useTranslation } from 'react-i18next';
+import { usePhoneHoursText } from './use-phone-hours-text/use-phone-hours-text';
+import { usePhoneUnavailableDates } from './use-phone-unavailable-dates/use-phone-unavailable-dates';
 
-interface UseStaffPhoneRowArguments {
+interface RowArguments {
   venueId: string;
   staffMember: StaffMember;
+}
+
+interface UseStaffPhoneRowArguments extends RowArguments {
   focusList: () => void;
 }
 
@@ -30,10 +33,19 @@ function usePersonDialog(focusList: () => void) {
   return { isOpen, setIsOpen, closeAfterArchiving, focusListAfterArchiving };
 }
 
-export function useStaffPhoneRow({ venueId, staffMember, focusList }: UseStaffPhoneRowArguments) {
+function useRowUnavailableText({ venueId, staffMember }: RowArguments) {
+  const { t } = useTranslation();
+  const dates = usePhoneUnavailableDates({ venueId, staffMemberId: staffMember.id });
+
+  if (dates === null) {
+    return null;
+  }
+  return t('staff.onPhone.unavailable', { dates });
+}
+
+export function useStaffPhoneRow({ focusList, ...row }: UseStaffPhoneRowArguments) {
   const dialog = usePersonDialog(focusList);
-  const rolesText = useStaffMemberRolesText(venueId, staffMember);
-  const hoursText = useStaffMemberHoursText(staffMember).text;
-  const unavailable = useUnavailableDatesSummaryText(venueId, staffMember);
-  return { ...dialog, rolesText, hoursText, unavailable };
+  const hoursText = usePhoneHoursText(row.staffMember);
+  const unavailableText = useRowUnavailableText(row);
+  return { ...dialog, hoursText, unavailableText };
 }

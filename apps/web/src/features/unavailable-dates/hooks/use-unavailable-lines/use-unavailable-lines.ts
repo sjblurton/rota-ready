@@ -10,7 +10,17 @@ export function useUnavailableLines({ venueId, staffMemberId }: StaffMemberRef) 
   const { summaryOf } = useUnavailableEveryWeekText();
   const { datesOf, withNoteOf } = useUnavailableDateText(venueId);
   return [
-    ...everyWeek.map((entry) => ({ key: entry.id, short: summaryOf(entry), full: summaryOf(entry) })),
-    ...unavailableDates.map((entry) => ({ key: entry.id, short: datesOf(entry), full: withNoteOf(entry) })),
+    ...everyWeek.map((entry) => ({
+      key: entry.id,
+      short: summaryOf(entry),
+      full: summaryOf(entry),
+      isEveryWeek: true,
+    })),
+    ...unavailableDates.map((entry) => ({
+      key: entry.id,
+      short: datesOf(entry),
+      full: withNoteOf(entry),
+      isEveryWeek: false,
+    })),
   ];
 }

@@ -19,6 +19,7 @@ export function ChangeAPublishedWeekPage() {
         t('help.changeAPublishedWeek.tips.removed'),
         t('help.changeAPublishedWeek.tips.notes'),
         t('help.changeAPublishedWeek.tips.live'),
+        t('help.changeAPublishedWeek.tips.discard'),
         t('help.changeAPublishedWeek.tips.departments'),
       ]}
     />

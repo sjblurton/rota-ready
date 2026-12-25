@@ -62,6 +62,10 @@ Every Vitest and Playwright test follows `.claude/skills/scenario-tests/SKILL.md
 
 Prettier formats the code (`.prettierrc.json`). Run `pnpm format` before you commit; CI fails a PR that `pnpm format:check` rejects. Don't reformat by hand or change the options in a feature PR.
 
+## Lint
+
+The git commit hook lints the staged files and CI lints everything, so don't run lint yourself. When the hook refuses a commit, fix what it reports; never pass `--no-verify`.
+
 ## Code comments
 
 Code carries its own meaning. When something needs explaining, rename it, split it, restructure so the constraint can't be broken, or add a test that goes red when it is. Put any reason the code can't hold in the PR description or `docs/`. A comment is a last resort that review challenges: read `CODING_STANDARDS.md`, *Comments*, before writing one. New migrations add no comments beyond Prisma's generated headers.

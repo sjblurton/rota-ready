@@ -10,17 +10,25 @@ const listeners = new Set<() => void>();
 let phone: boolean | undefined;
 let settling: ReturnType<typeof setTimeout> | undefined;
 
+function reportShownLayout() {
+  document.documentElement.dataset.layout = phone ? 'phone' : 'computer';
+}
+
 function commitWhenNothingHoldsLayout(isNextPhone: boolean) {
   if (document.querySelector(holdsLayoutSelector)) {
+    document.documentElement.dataset.layoutHeld = 'true';
     settling = setTimeout(() => commitWhenNothingHoldsLayout(isNextPhone), SETTLE_MS);
     return;
   }
+  delete document.documentElement.dataset.layoutHeld;
   phone = isNextPhone;
+  reportShownLayout();
   listeners.forEach((listener) => listener());
 }
 
 function settleOn(isNextPhone: boolean) {
   clearTimeout(settling);
+  delete document.documentElement.dataset.layoutHeld;
   if (isNextPhone === phone) {
     return;
   }
@@ -30,6 +38,7 @@ function settleOn(isNextPhone: boolean) {
 function startWatching() {
   const media = matchMedia(computerLayoutQuery);
   phone = !media.matches;
+  reportShownLayout();
   media.addEventListener('change', (event) => settleOn(!event.matches));
 }
 

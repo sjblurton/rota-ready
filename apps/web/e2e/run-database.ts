@@ -58,11 +58,16 @@ async function dropAbandonedRuns(admin: pg.Client) {
   }
 }
 
+async function dontWaitForTheDiskOnCommit(admin: pg.Client, database: string) {
+  await admin.query(`ALTER DATABASE ${admin.escapeIdentifier(database)} SET synchronous_commit = off`);
+}
+
 async function createRunDatabase() {
   const { adminUrl, runUrl, runDatabase } = runDatabaseUrls();
   await withClient(adminUrl, async (admin) => {
     await dropAbandonedRuns(admin);
     await admin.query(`CREATE DATABASE ${admin.escapeIdentifier(runDatabase)}`);
+    await dontWaitForTheDiskOnCommit(admin, runDatabase);
   });
   await migrateFreshDatabase(runUrl);
 }

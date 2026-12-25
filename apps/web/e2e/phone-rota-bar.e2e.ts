@@ -15,6 +15,7 @@ import {
   type Owner,
   weekHeadingName,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Bell';
 const phone360 = { width: 360, height: 740 };
@@ -164,6 +165,16 @@ test.describe.serial('The phone Rota bar', () => {
     await inMore('Back').click();
     await expect(moreScreen()).toBeHidden();
     await expect(moreButton()).toBeFocused();
+  });
+
+  test('names the Week in More the way the heading does, across two months and two years', async ({
+    browserName,
+  }, testInfo) => {
+    await openWeek('2024-12-30');
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText('30 Dec to 5 Jan 2025');
+    await moreButton().click();
+    await expect(moreScreen()).toHaveAccessibleDescription('30 Dec to 5 Jan 2025');
+    await screenshotStep(page, { browserName, testInfo });
   });
 
   test("closes More on the phone's Back button and returns focus to More", async () => {
@@ -334,11 +345,11 @@ test.describe.serial('The phone Rota bar', () => {
   });
 
   test('leaves the computer layout without the bar', async () => {
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await resizeWindow(page, { width: 1280, height: 800 });
     await openWeek(draftWeek);
     await expect(bar()).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible();
-    await page.setViewportSize(phone360);
+    await resizeWindow(page, phone360);
   });
 });
 

@@ -17,4 +17,18 @@ export const playwrightRules = defineConfig([
       'playwright/expect-expect': ['error', { assertFunctionPatterns: ['^expect[A-Z]'] }],
     },
   },
+  {
+    files: ['apps/web/e2e/**/*.ts'],
+    ignores: ['apps/web/e2e/resize-window.ts'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        {
+          property: 'setViewportSize',
+          message:
+            'Resize with resizeWindow (e2e/resize-window.ts). It waits for the phone or computer layout, which switches about 250 ms after the window.',
+        },
+      ],
+    },
+  },
 ]);

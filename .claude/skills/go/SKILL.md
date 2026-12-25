@@ -45,7 +45,7 @@ A PR is **big** when any of these is true. Everything else is **small**.
 
 When a ticket isn't clear-cut:
 
-- **Too big for one PR**: split it into sub-issues the Owner can test one at a time (ship-ticket step 2), without asking. Check that each one is on the board.
+- **Too big for one PR**: split it into sub-issues the Owner can test one at a time (ship-ticket's `split.md`), without asking. Check that each one is on the board.
 - **A small choice**, such as wording, layout or a default: take your recommendation and say so at the top of the PR.
 - **A big choice**, which changes how the product works or is hard to undo: ask in a comment on the ticket with your recommendation, notify, and take the next ticket. A shared component or pattern that several tickets will build on is a big choice. It gets a grilling (grill-with-docs) and an ADR before the first of those tickets starts.
 - **Money or a production setting**: ask first, always. Draft with AI's live tests are agreed, up to the key's own spending limit.
@@ -56,7 +56,9 @@ Done when each free agent has a ticket, or you can say why none can start.
 
 ## 4. Launch sub-agents
 
-Run up to two at once, on tickets that change different files. The two are agents building a ticket's code, or running a heavy test (ship-ticket step 4's `pnpm in-turn` list); an agent fixing review findings counts only in the second case. Agents that only write docs, mock-ups or research don't count. The next starts as soon as one hands back, while its CI still runs. Run a ticket about flaky or slow tests alone, so another agent's load doesn't distort it.
+Run up to two at once, on tickets that change different files. The two are agents building a ticket's code, or running a heavy test (ship-ticket step 3's `pnpm in-turn` list); an agent fixing review findings counts only in the second case. Agents that only write docs, mock-ups or research don't count. The next starts as soon as one hands back, while its CI still runs. Run a ticket about flaky or slow tests alone, so another agent's load doesn't distort it.
+
+**Explore once** when three or more tickets coming up change the same kind of thing, such as a set of shadcn families. Before the first of them, one agent reads the code, changes nothing in the repo, and saves notes in the scratchpad: the commit it read, where things are, the pattern to follow and what surprised it. Each of those briefs points to the notes and says to check them against the code before relying on them, because earlier tickets in the group change it.
 
 The brief is one line plus what ship-ticket can't know: "Read `.claude/skills/ship-ticket/SKILL.md` from `origin/main` (`git fetch -q && git show origin/main:.claude/skills/ship-ticket/SKILL.md`) and follow it for #<n>, running unattended." Add the scratchpad path, answers the Owner already gave, the open PRs it may overlap, and a stacked base if it has one. Use `model: "sonnet"`.
 

@@ -188,5 +188,6 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
       'Closed that day for a Special Day. You can still save this Shift.',
     ]);
     await editShiftDialog().getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
   });
 });

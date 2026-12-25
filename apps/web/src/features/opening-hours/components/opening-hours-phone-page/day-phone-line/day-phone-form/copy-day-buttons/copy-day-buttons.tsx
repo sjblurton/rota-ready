@@ -1,7 +1,9 @@
 import { WEEKDAYS, type UsualDayForm, type Weekday } from '@rota-ready/shared';
 import { useController, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { FieldDescription, FieldLegend, FieldSet } from '@/shadcn/components/ui/field';
+import { FieldDescription } from '@/components/field-description/field-description';
+import { FieldLegend } from '@/components/field-legend/field-legend';
+import { FieldSet } from '@/components/field-set/field-set';
 
 type CopyDayButtonsProps = { weekday: Weekday; withShiftNeeds: boolean };
 
@@ -16,8 +18,8 @@ export function CopyDayButtons({ weekday, withShiftNeeds }: CopyDayButtonsProps)
   }
 
   return (
-    <FieldSet className="gap-2">
-      <FieldLegend className="font-semibold">{t('openingHours.edit.copyTo')}</FieldLegend>
+    <FieldSet gap="smaller">
+      <FieldLegend look="strong">{t('openingHours.edit.copyTo')}</FieldLegend>
       <FieldDescription>
         {t(
           withShiftNeeds

@@ -81,6 +81,7 @@ export function createApp(dependencies: AppDependencies): Express {
   app.use(
     pinoHttp({
       logger,
+      customLogLevel: (_req, res, error) => (error || res.statusCode >= 500 ? 'error' : 'info'),
       serializers: {
         req: (req: { url: string }) => ({ ...req, url: withoutStaffLinkToken(req.url) }),
       },

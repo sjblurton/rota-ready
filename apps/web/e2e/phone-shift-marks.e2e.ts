@@ -18,6 +18,7 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Crown';
 const timeZone = 'Europe/London';
@@ -121,13 +122,13 @@ test.describe.serial('Shift marks on the phone Rota', () => {
   test('colours a Shift that needs cover apart from Unavailable, with its own mark', async () => {
     const asked = shiftOf('Kit Morgan');
     await expect(asked).toHaveAccessibleName(/has a warning, Needs cover, has a note$/);
-    await expect(asked).toHaveClass(/bg-cover/);
-    await expect(asked).toHaveClass(/inset-ring-cover-foreground/);
+    await expect(asked).toHaveClass(/bg-needs-cover/);
+    await expect(asked).toHaveClass(/inset-ring-needs-cover-foreground/);
     await expect(asked.locator('svg')).toHaveCount(2);
   });
 
   test('keeps the icons inside the boxes at 360 px', async ({ browserName }, testInfo) => {
-    await page.setViewportSize({ width: 360, height: 1000 });
+    await resizeWindow(page, { width: 360, height: 1000 });
     const overflows = await page
       .getByRole('table', { name: 'Rota' })
       .getByRole('button', { name: /^Edit .*'s Shift on/ })
@@ -146,7 +147,7 @@ test.describe.serial('Shift marks on the phone Rota', () => {
     expect(Math.max(...overflows)).toBeLessThanOrEqual(0);
     await screenshotStep(page, { browserName, testInfo, name: 'boxes-360' });
     await screenshotCloseUp(page.getByRole('table', { name: 'Rota' }), { name: 'grid-360', browserName, testInfo });
-    await page.setViewportSize(phone);
+    await resizeWindow(page, phone);
   });
 
   test('greys a Shift on a closed day, with no lock', async () => {
@@ -187,5 +188,25 @@ test.describe.serial('Shift marks on the phone Rota', () => {
       editShift().getByText('Closed that day for a Special Day. You can still save this Shift.'),
     ).toBeInViewport();
     await expect(editShift()).toContainText(formatLocalDate(addDays(week, 2)));
+  });
+
+  test("explains every mark at the top of the Rota's help page, in Edit Shift's words", async ({
+    browserName,
+  }, testInfo) => {
+    await page.goto('/help/build-a-week');
+    const key = page.getByRole('list', { name: 'Marks on Shift boxes' });
+    await expect(key.getByRole('listitem')).toHaveText([
+      'Needs cover',
+      'Not seen yet',
+      "No reply: the Shift has started and it isn't marked Seen",
+      'Not sent to staff yet',
+      'Has a note',
+      'Seen',
+      '+1More marks: tap the Shift to see them all',
+      'Has a warning',
+      'Drafted by AI',
+    ]);
+    await screenshotStep(page, { browserName, testInfo, name: 'help-key' });
+    await screenshotCloseUp(key, { name: 'mark-key', browserName, testInfo });
   });
 });

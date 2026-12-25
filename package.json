@@ -44,12 +44,14 @@
     "pr:activity": ".github/scripts/pr-activity.sh",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm --filter @rota-ready/api exec prisma generate && pnpm -r test",
-    "test:coverage": "pnpm --filter @rota-ready/api exec prisma generate && pnpm -r --no-bail test:coverage"
+    "test:coverage": "pnpm --filter @rota-ready/api exec prisma generate && pnpm -r --no-bail test:coverage",
+    "prepare": "husky || true"
   },
   "devDependencies": {
     "@rota-ready/eslint-config": "workspace:*",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "^10.17.0",
+    "husky": "^9.1.7",
     "knip": "6.56.2",
     "prettier": "3.10.3",
     "squawk-cli": "2.75.0",

@@ -5,6 +5,7 @@ import { expect, test, type Locator, type Page, type Request, type Route } from 
 import pg from 'pg';
 import {
   fastForwardOnceApiIsIdle,
+  goBackOnline,
   openJourneyPage,
   screenshotCloseUp,
   screenshotStep,
@@ -12,6 +13,7 @@ import {
 } from './journey-page';
 import { addRole, addStaffMember, createVenue, logIn, signUpOwner, staffLinkOf, type Owner } from './seed';
 import { required } from './required';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Bell';
 const timeZone = 'Europe/London';
@@ -327,8 +329,7 @@ test.describe.serial('When the API is down', () => {
       { viewport: { width: 390, height: 844 }, wayOut: menuButton() },
       { viewport: desktop, wayOut: logOutButton() },
     ]) {
-      await page.setViewportSize(viewport);
-      await page.clock.fastForward(300);
+      await resizeWindow(page, viewport);
       await expect(staffTable()).toHaveCount(viewport.width < 1024 ? 0 : 1);
       const before = required(await wayOut.boundingBox(), 'The header has no way to log out');
       await failToSave();
@@ -508,16 +509,22 @@ test.describe.serial('When the API is down', () => {
     await page.route(isStaffMembersList, () => {});
     const requested = page.waitForRequest((request) => isStaffMembersList(new URL(request.url())));
     await page.reload();
-    await requested;
+    const unanswered = await requested;
     await expect(loadingPage()).toBeVisible();
     await page.clock.fastForward(60_000);
     await expect(loadingPage()).toContainText(slowLine);
     await expect(banner()).toHaveCount(0);
+    await cutOffApi();
+    const givenUp = page.waitForEvent('requestfailed', (request) => request === unanswered);
     await page.clock.fastForward(30_000);
+    await givenUp;
     await expect(banner()).toContainText(cantReach);
     await expect(slowMessage()).toHaveCount(0);
-    await comeBackWithTryAgainNow();
+    await restoreApi();
+    await page.clock.fastForward(30_000);
+    await expect(banner()).toHaveCount(0);
     await expect(staffTable()).toContainText('Sam Jones');
+    await dismissToasts();
   });
 
   test('waits up to 90 seconds for a health check, so one check can see the API wake up', async () => {
@@ -536,10 +543,10 @@ test.describe.serial('When the API is down', () => {
     await page.clock.fastForward(5000);
     await page.clock.fastForward(60_000);
     await expect(banner()).toContainText(cantReach);
+    await page.unroute(isApi);
     answer();
     await healthAnswered;
     expect(healthChecksStarted).toBe(1);
-    await page.unroute(isApi);
     await expect(banner()).toHaveCount(0);
     await expect(toast().filter({ hasText: 'Back online' })).toBeVisible();
     await restoreApi();
@@ -572,7 +579,7 @@ test.describe.serial('When the API is down', () => {
     await expect(offlineBanner()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Try again now' })).toHaveCount(0);
     await screenshotCloseUp(offlineBanner(), { name: 'offline', browserName, testInfo });
-    await page.context().setOffline(false);
+    await goBackOnline(page);
     await expect(offlineBanner()).toHaveCount(0);
     await expect(toast().filter({ hasText: 'Back online' })).toBeVisible();
     await dismissToasts();

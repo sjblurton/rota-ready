@@ -1,5 +1,5 @@
 import type { StaffMember } from '@rota-ready/shared';
-import { PanelHeader } from '@/features/rota/components/rota-page/rota-grid/panel-header/panel-header';
+import { PanelHeader } from '@/features/rota/components/panel-header/panel-header';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { PanelSummary } from './panel-summary/panel-summary';
 

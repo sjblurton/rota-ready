@@ -1,7 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
-import { addDays, departmentListSchema, weekStartOf } from '@rota-ready/shared';
+import { addDays, departmentListSchema, formatLocalDate, weekStartOf } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
-import { fastForwardOnceApiIsIdle, openJourneyPage, openPageIn, screenshotStep } from './journey-page';
+import {
+  fastForwardOnceApiIsIdle,
+  openJourneyPage,
+  openPageIn,
+  screenshotCloseUp,
+  screenshotStep,
+  waitForAnimations,
+} from './journey-page';
 import {
   addDepartment,
   addRole,
@@ -19,9 +26,11 @@ import {
   staffLinkOf,
   type Owner,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Rose & Crown';
 const timeZone = 'Europe/London';
+const TUESDAY = 1;
 
 test.describe.serial('A Manager who can view a Department', () => {
   let page: Page;
@@ -114,10 +123,32 @@ test.describe.serial('A Manager who can view a Department', () => {
     await expect(page.getByText('07700 900123')).toHaveCount(0);
   });
 
+  test("opens a day from its heading with the keyboard, to Sam's Role and times and nothing to change", async ({
+    browserName,
+  }, testInfo) => {
+    const tuesday = formatLocalDate(addDays(thisWeek, TUESDAY));
+    const wednesday = formatLocalDate(addDays(thisWeek, 2));
+    await page.getByRole('button', { name: tuesday }).press('Enter');
+    const sheet = page.getByRole('dialog', { name: tuesday });
+    await expect(sheet.getByText('1 working')).toBeVisible();
+    const working = sheet.getByRole('list', { name: 'Working' });
+    await expect(working.getByRole('listitem')).toHaveText(['Sam JonesCook, 09:00–17:00']);
+    await expect(sheet.getByRole('heading', { name: 'Not working' })).toHaveCount(0);
+    await expect(sheet.getByRole('button', { name: /Add|Edit|Special Day/ })).toHaveCount(0);
+    await screenshotCloseUp(sheet, { name: 'viewer-day-sheet', browserName, testInfo });
+    await sheet.getByRole('button', { name: /^Next day/ }).press('Enter');
+    const nextDay = page.getByRole('dialog', { name: wednesday });
+    await expect(nextDay.getByText('Nobody has a Shift this day.')).toBeVisible();
+    await nextDay.press('Escape');
+    await expect(page.getByRole('button', { name: wednesday })).toBeFocused();
+  });
+
   test('is told a Week still in Draft is not published yet', async () => {
     await page.getByRole('link', { name: 'Next Week' }).click();
     await expect(page.getByText('Not published yet', { exact: true }).first()).toBeVisible();
     await expect(page.getByText('Sam Jones')).toHaveCount(0);
+    const draftDay = formatLocalDate(addDays(nextWeek, 2));
+    await expect(page.getByRole('button', { name: draftDay })).toHaveCount(0);
   });
 
   test('sees the Week become Published within 30 seconds of the Owner publishing it, without reloading', async () => {
@@ -151,7 +182,7 @@ test.describe.serial('A Manager who can view a Department', () => {
   });
 
   test('reads the Week on a 360 px phone as the grid, with nothing to add or edit and no hours or warnings', async () => {
-    await page.setViewportSize({ width: 360, height: 740 });
+    await resizeWindow(page, { width: 360, height: 740 });
     await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
     const grid = page.getByRole('table', { name: 'Rota' });
     await expect(grid.getByText('Sam Jones')).toBeVisible();
@@ -165,8 +196,24 @@ test.describe.serial('A Manager who can view a Department', () => {
     await expect(grid.getByText('Opens their weekends and Bank Holidays')).toHaveCount(0);
     await expect(grid.getByText(/hours|warning|max/i)).toHaveCount(0);
     await page.getByRole('button', { name: 'Key' }).click();
-    await expect(page.getByRole('list', { name: 'Key' }).getByText(/Unavailable|Off/)).toHaveCount(0);
-    await expect(page.getByRole('list', { name: 'Key' }).getByText('Bank holiday')).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Key' }).getByRole('listitem')).toHaveText([
+      'Today',
+      'Past day',
+      'Closed: no Opening Hours that weekday, or a closed Special Day',
+      'Bank Holiday',
+    ]);
+    await expect(page.getByRole('list', { name: 'Marks on Shift boxes' }).getByRole('listitem')).toHaveText([
+      'Needs cover',
+      'Not seen yet',
+      "No reply: the Shift has started and it isn't marked Seen",
+      'Seen',
+    ]);
+    await waitForAnimations(page.getByRole('main'));
+    await screenshotCloseUp(page.getByRole('main'), {
+      name: 'viewer-key',
+      browserName: 'chromium',
+      testInfo: test.info(),
+    });
   });
 
   test('taps a Shift to read its Role and answer, and has no way to change it', async () => {
@@ -178,6 +225,21 @@ test.describe.serial('A Manager who can view a Department', () => {
     await expect(dialog.getByRole('textbox')).toHaveCount(0);
     await dialog.getByRole('button', { name: 'Back' }).click();
     await expect(dialog).toBeHidden();
+  });
+
+  test('taps a day heading on a phone to see who is working, and goes back with the back arrow', async ({
+    browserName,
+  }, testInfo) => {
+    const tuesday = formatLocalDate(addDays(thisWeek, TUESDAY));
+    await page.getByRole('table', { name: 'Rota' }).getByRole('columnheader').nth(TUESDAY).getByRole('button').click();
+    const sheet = page.getByRole('dialog', { name: tuesday });
+    await expect(sheet.getByRole('list', { name: 'Working' }).getByRole('listitem')).toHaveText([
+      'Sam JonesCook, 09:00–17:00',
+    ]);
+    await expect(sheet.getByRole('button', { name: /Add|Edit|Special Day/ })).toHaveCount(0);
+    await screenshotCloseUp(sheet, { name: 'viewer-day-sheet-phone', browserName, testInfo });
+    await sheet.getByRole('button', { name: 'Back' }).click();
+    await expect(sheet).toBeHidden();
   });
 
   test('changes Week on a phone', async () => {

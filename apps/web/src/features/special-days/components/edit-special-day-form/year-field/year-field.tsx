@@ -4,7 +4,8 @@ import { useController, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
-import { Field, FieldLabel } from '@/shadcn/components/ui/field';
+import { Field } from '@/components/field/field';
+import { FieldLabel } from '@/components/field-label/field-label';
 import { NativeSelect } from '@/components/native-select/native-select';
 import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 

@@ -67,8 +67,8 @@
   --color-shift: var(--shift);
   --color-shift-foreground: var(--shift-foreground);
   --color-shift-border: var(--shift-border);
-  --color-cover: var(--cover);
-  --color-cover-foreground: var(--cover-foreground);
+  --color-needs-cover: var(--needs-cover);
+  --color-needs-cover-foreground: var(--needs-cover-foreground);
   --color-add-mark: var(--add-mark);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
@@ -139,8 +139,8 @@
   --shift: oklch(0.935 0.023 172);
   --shift-foreground: oklch(0.145 0 0);
   --shift-border: oklch(0.58 0.09 172);
-  --cover: oklch(0.46 0.17 300);
-  --cover-foreground: oklch(0.985 0 0);
+  --needs-cover: oklch(0.46 0.17 300);
+  --needs-cover-foreground: oklch(0.985 0 0);
   --add-mark: oklch(0.61 0 0);
   --info: oklch(0.951 0.026 236.824);
   --info-foreground: oklch(0.391 0.09 240.876);

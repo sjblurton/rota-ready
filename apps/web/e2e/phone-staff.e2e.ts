@@ -14,6 +14,7 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Bell';
 const phone360 = { width: 360, height: 740 };
@@ -132,7 +133,8 @@ test.describe.serial('The phone Staff page', () => {
   }, testInfo) => {
     const row = list().getByRole('button', { name: /Bo Birch/ });
     await expect(row).toContainText('Chef');
-    await expect(row).toContainText('20 target · 30 max');
+    await expect(row).toContainText('20 target, 30 max hours');
+    await expect(list().getByRole('button', { name: /Ana Ash/ })).toContainText('No hours set');
     await expect(row).toContainText('Unavailable');
     await expect(page.getByRole('table')).toHaveCount(0);
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
@@ -154,6 +156,9 @@ test.describe.serial('The phone Staff page', () => {
     await expect(person().getByRole('button', { name: 'Archive' })).toBeVisible();
     await expect(person().getByRole('button', { name: 'Staff Link' })).toBeVisible();
     await expectOneRowAtTheBottom(person(), { first: 'Archive', last: 'Staff Link' });
+    await expect(person().getByRole('button', { name: /^Roles/ })).toContainText('Chef');
+    await expect(person().getByRole('button', { name: /^Roles/ })).not.toContainText('(usual)');
+    await expect(person().getByRole('button', { name: /^Hours/ })).toContainText('20 target, 30 max hours');
     await screenshotCloseUp(person(), { name: 'person', browserName, testInfo });
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
     await screenshotStep(page, { browserName, testInfo });
@@ -192,7 +197,7 @@ test.describe.serial('The phone Staff page', () => {
     await screenshotStep(page, { browserName, testInfo });
     await form('Roles').getByRole('button', { name: 'Save Roles' }).click();
     await expect(form('Roles')).toBeHidden();
-    await expect(person().getByRole('button', { name: /^Roles/ })).toContainText('Waiter');
+    await expect(person().getByRole('button', { name: /^Roles/ })).toContainText('Chef (usual), Waiter');
   });
 
   test('edits Details, Hours and Note, and shows Unavailable, each in its own form', async () => {
@@ -207,6 +212,7 @@ test.describe.serial('The phone Staff page', () => {
       .getByRole('button', { name: /^Hours/ })
       .click();
     await expect(form('Hours').getByLabel('Target Hours (optional)')).toHaveValue('20');
+    expect((await form('Hours').getByLabel('Target Hours (optional)').boundingBox())?.height).toBe(48);
     await form('Hours').getByRole('button', { name: 'Back' }).click();
     await page.getByRole('dialog', { name: 'Bo Birchall' }).getByRole('button', { name: /^Note/ }).click();
     await form('Note').getByLabel(/^Note/).fill('Prefers early shifts');
@@ -376,7 +382,7 @@ test.describe.serial('The phone Staff page', () => {
     test(`fills ${screen.name} (${screen.width} x ${screen.height}) with the person, each form and Staff Link`, async ({
       browserName,
     }, testInfo) => {
-      await page.setViewportSize({ width: screen.width, height: screen.height });
+      await resizeWindow(page, { width: screen.width, height: screen.height });
       await expect(list()).toBeVisible();
       await list()
         .getByRole('button', { name: /Ana Ash/ })

@@ -3,7 +3,11 @@ import { useId } from 'react';
 import { useController, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/shadcn/components/ui/checkbox';
-import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from '@/shadcn/components/ui/field';
+import { Field } from '@/components/field/field';
+import { FieldDescription } from '@/components/field-description/field-description';
+import { FieldLabel } from '@/components/field-label/field-label';
+import { FieldLegend } from '@/components/field-legend/field-legend';
+import { FieldSet } from '@/components/field-set/field-set';
 
 type CopyToOtherDaysProps = { weekday: Weekday; withShiftNeeds: boolean };
 
@@ -19,7 +23,7 @@ export function CopyToOtherDays({ weekday, withShiftNeeds }: CopyToOtherDaysProp
   }
 
   return (
-    <FieldSet className="gap-3">
+    <FieldSet gap="small">
       <FieldLegend variant="label">{t('openingHours.edit.copyTo')}</FieldLegend>
       <FieldDescription>
         {t(
@@ -34,7 +38,7 @@ export function CopyToOtherDays({ weekday, withShiftNeeds }: CopyToOtherDaysProp
               checked={chosen.includes(other)}
               onCheckedChange={(checked) => toggle(other, checked === true)}
             />
-            <FieldLabel htmlFor={`${id}-${other}`} className="font-normal">
+            <FieldLabel htmlFor={`${id}-${other}`} look="plain">
               {t(`openingHours.weekday.${other}`)}
             </FieldLabel>
           </Field>

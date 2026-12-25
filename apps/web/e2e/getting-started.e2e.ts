@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { planAllows } from '@rota-ready/shared';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import { createVenue, logIn, signUpOwner, type Owner } from './seed';
+import { resizeWindow } from './resize-window';
 
 async function scrollEveryImageIntoView(images: Locator) {
   const all = await images.all();
@@ -26,10 +27,10 @@ const venueSetUpSteps = [
   'If different people run different parts of your Venue, such as the kitchen and the bar, click Add a Department for each. Each Department has its own Opening Hours.',
   'Click Edit on a day to set its Opening Hours. On a phone, tap the day.',
   "For a date you're closed or open different hours, such as Christmas Day, click Add Special Day. On a phone, tap the Special Days line, then Add a Special Day. Tick Repeat every year if it comes round every year.",
-  "Under Bank Holidays, choose your part of the UK, then click Make it a Special Day next to one to close or change your hours that day every year, even when its date moves, as Easter Monday's does. On a phone, tap the Bank Holidays line, then tap one.",
+  "Under Bank Holidays, choose your part of the UK, then click Make it a Special Day next to one to close or change your hours that day every year, even when its date moves, as Easter Monday's does. You can also open its day on the Rota and click Make it a Special Day. On a phone, tap the Bank Holidays line, then tap one.",
 ];
 const staffAddingSteps = [
-  'On the Staff tab, fill in the Name and Role, add an Email if they have one, then click Add staff member. On a phone, tap Add a staff member, tick every Role they can work, the usual one first, then tap Add.',
+  'On the Staff tab, fill in the Name and Role, add an Email if they have one, then click Add staff member. On a phone, tap Add a staff member, tick every Role they can work, the usual one first or picked under Usual Role, then tap Add.',
   "Click a Staff Member's Roles, tick every Role they can work and choose their usual Role. On a phone, tap their name first. Their page has Roles, Hours, Note and Unavailable.",
   'Click their Hours to set their Target Hours and Maximum Hours.',
   'Open their Note to write down anything you want to remember about them.',
@@ -74,7 +75,7 @@ const confirmedSteps = [
   'Open a Published Week on the Rota.',
   'Read the badge under each Shift: Not seen or Seen. On a phone, a tick means Seen and a crossed-out speech bubble means Not seen. Open the Shift to read it in words.',
   'Click a Needs cover badge to read the reason, if they gave one. On a phone, the Shift is purple with a hand: open it to read the reason.',
-  'No reply means the Shift has started and they never answered.',
+  "No reply means the Shift has started and it isn't marked Seen.",
 ];
 function overviewOf(steps: string[]) {
   return `The whole screen with each step ringed and numbered. ${steps.map((step, index) => `${index + 1}. ${step}`).join(' ')}`;
@@ -357,7 +358,7 @@ test.describe.serial('The Getting started page', () => {
     await screenshotCloseUp(steps.first(), { name: 'first-step', browserName, testInfo });
   });
 
-  test('ends Change a published Week with Tips on Removed Shifts, notes, Staff Links and Departments', async ({
+  test('ends Change a published Week with Tips on Removed Shifts, notes, Staff Links, Discard changes and Departments', async ({
     browserName,
   }, testInfo) => {
     const tipItems = page.getByRole('main').locator('ul > li');
@@ -365,6 +366,7 @@ test.describe.serial('The Getting started page', () => {
       /and it shows Removed for the person who had it/,
       /only a Shift's notes or Role/,
       /Staff keep seeing the old Shift on their Staff Link until you click Send Updates/,
+      /click Discard changes to put the Week back to what staff were last told/,
       /click Send Updates on each Department's tab/,
     ]);
     await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), {
@@ -485,7 +487,7 @@ test.describe.serial('The Getting started page', () => {
   });
 
   test('fits a phone screen without scrolling sideways', async () => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await resizeWindow(page, { width: 390, height: 844 });
     await page.goto('/help');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting started');
     const scrollsSideways = await page.evaluate(
@@ -495,7 +497,7 @@ test.describe.serial('The Getting started page', () => {
   });
 
   test('shows every string as pseudo-text with ?lng=pseudo', async () => {
-    await page.setViewportSize({ width: 1280, height: 720 });
+    await resizeWindow(page, { width: 1280, height: 720 });
     await page.goto('/help?lng=pseudo');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^\[.*\]$/);
     expect(await textLeftInPlainEnglish(page.locator('body'))).toEqual([]);
@@ -521,7 +523,7 @@ test.describe.serial('The Getting started page', () => {
   });
 
   test('keeps Help, Pro and Log out in the logged-in header on a phone', async () => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await resizeWindow(page, { width: 390, height: 844 });
     const header = page.getByRole('banner');
     await header.getByRole('button', { name: 'Menu' }).click();
     const menu = page.getByRole('menu');

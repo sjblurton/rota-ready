@@ -15,6 +15,8 @@ The tests check tokens against a key pair generated in the test, through the sam
 
 **The journey** creates a database named after the run when it starts its own API, which is the default for `e2e`, `e2e:isolated`, `screens` and `screenshots`, and what CI does. Only `e2e:dev-servers` skips it and runs against the dev servers and the dev database. The name is `rota_ready_e2e_run_<start seconds>_<random hex>`. The journey applies this checkout's migrations to it and drops it when the run ends, so the journey's Venues, Staff Members and Roles never land in the dev database. A run that is killed leaves its database behind. The next run drops any run database that is older than an hour and has no connections. Supabase Auth still keeps its users in the stack's own database. The API never reads that database. It only checks tokens against Auth's public keys.
 
+The run database has `synchronous_commit = off`, so a commit doesn't wait for the disk. On a CI runner, writes once took 8 to 9 seconds while reads stayed fast. The API's 10 connections filled with waiting writes, and a read gave up after 2 seconds with a 500. The database is thrown away after the run, so nothing is lost by not waiting.
+
 ## Ports
 
 | What | `pnpm dev` | `e2e:dev-servers` | `e2e`, `e2e:isolated`, `screens`, `screenshots` |
@@ -24,6 +26,8 @@ The tests check tokens against a key pair generated in the test, through the sam
 | Anthropic stub | Not started | `3001` | A free port from the OS |
 | gov.uk Bank Holidays stub | Not started | `3002` | A free port from the OS |
 | Mailpit inbox | `54324` | `54324` | `54324` |
+
+**CI moves Supabase's ports.** A runner picks the local port of each outgoing connection from 32768 to 60999, and GitHub's own runner processes keep some of those connections open. Twice they held 54324 and once 54322 before the job could reserve it, so `supabase start` couldn't bind it. `.github/actions/install-and-start-supabase` therefore moves the published ports below that range: the API to `24321`, Postgres to `24322`, the Mailpit inbox to `24324` and its SMTP port to `24325`. It sets the CLI's `SUPABASE_*_PORT` variables for the whole job, so `supabase/config.toml` and every port on your machine stay as they are. A new published port needs the same override.
 
 ## CI
 
@@ -38,6 +42,8 @@ The tests check tokens against a key pair generated in the test, through the sam
 - **Locally:** `pnpm in-turn pnpm --filter @rota-ready/web e2e <file> --repeat-each=10 --retries=0`.
 
 **Production builds.** Each shard runs the journey against the production builds, not the dev servers. It runs `pnpm build` with the shard's local Supabase settings, then sets `E2E_BUILDS=true`. Playwright then starts the API from `apps/api/dist/server.mjs` (`pnpm --filter @rota-ready/api start`) and serves `apps/web/dist` with `vite preview`, which proxies `/api` as the dev server does. The CI build sets `VITE_PSEUDO_LOCALE=true` so that the pseudo-locale steps still run. Production builds leave it unset, so the pseudo-locale stays out of the production bundle.
+
+**API errors.** The journey's API runs with `LOG_LEVEL=error` and its output goes to the job log, on lines that start `[WebServer] {"level":50`. An unexpected 500 is there with its error and stack, so search for those when a page showed "Something went wrong". Some tests make the API fail on purpose, so a few such lines are normal.
 
 **CI report.** CI posts a "CI report" comment on each PR. It is kept short, and **The CI report** below says what each part shows and how to read it.
 

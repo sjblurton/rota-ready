@@ -8,6 +8,13 @@ import { Button } from '@/shadcn/components/ui/button';
 import { Calendar } from '@/shadcn/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shadcn/components/ui/popover';
 
+type DatePickerLook = 'normal' | 'tall';
+
+const looks: Record<DatePickerLook, string> = {
+  normal: 'max-lg:h-12 max-lg:text-base',
+  tall: 'h-12 text-base',
+};
+
 interface DatePickerProps {
   id: string;
   labelId: string;
@@ -17,6 +24,7 @@ interface DatePickerProps {
   notBefore?: string;
   invalid: boolean;
   describedBy: string;
+  look?: DatePickerLook;
 }
 
 function dateOf(localDate: string): Date {
@@ -27,7 +35,17 @@ function localDateOfPicked(date: Date): string {
   return format(date, 'yyyy-MM-dd');
 }
 
-export function DatePicker({ id, labelId, ref, value, onChange, notBefore, invalid, describedBy }: DatePickerProps) {
+export function DatePicker({
+  id,
+  labelId,
+  ref,
+  value,
+  onChange,
+  notBefore,
+  invalid,
+  describedBy,
+  look = 'normal',
+}: DatePickerProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const selected = value ? dateOf(value) : undefined;
@@ -44,7 +62,7 @@ export function DatePicker({ id, labelId, ref, value, onChange, notBefore, inval
           aria-labelledby={`${labelId} ${id}`}
           aria-invalid={invalid}
           aria-describedby={describedBy}
-          className="w-full justify-start font-normal"
+          className={`w-full justify-start font-normal ${looks[look]}`}
         >
           <CalendarIcon aria-hidden />
           {value ? (

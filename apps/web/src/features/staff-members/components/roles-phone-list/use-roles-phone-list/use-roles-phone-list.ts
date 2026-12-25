@@ -1,9 +1,10 @@
 import type { Role } from '@rota-ready/shared';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useState, type RefObject } from 'react';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { useIsChangingRole } from '@/features/staff-members/queries/role-mutations/role-mutations';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
+import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { useElementReferences } from '@/lib/use-element-references/use-element-references';
 import { useLeaveGuard } from '@/lib/use-leave-guard/use-leave-guard';
 
@@ -12,6 +13,7 @@ type UseRolesPhoneListArguments = { venueId: string; footerButton: RefObject<HTM
 export function useRolesPhoneList({ venueId, footerButton }: UseRolesPhoneListArguments) {
   const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
+  const countStaff = useStaffCounts(venueId);
   const opened = useOpenedRole(roles);
   const leaveGuard = useLeaveGuard({ onLeave: opened.close });
   const isSaving = useIsChangingRole(opened.role?.id ?? '');
@@ -31,10 +33,11 @@ export function useRolesPhoneList({ venueId, footerButton }: UseRolesPhoneListAr
   return {
     roles,
     departments,
+    countStaff,
     openedRole: opened.role,
     isOpen: opened.isOpen,
     open: opened.open,
-    close: opened.close,
+    closeIfOpened: opened.closeIfOpened,
     changeOpen,
     leaveGuard,
     returnFocus,
@@ -43,18 +46,25 @@ export function useRolesPhoneList({ venueId, footerButton }: UseRolesPhoneListAr
   };
 }
 
+function useStaffCounts(venueId: string) {
+  const { data: staffMembers } = useQuery(staffMembersQuery(venueId));
+
+  return (roleId: string) =>
+    staffMembers?.filter((staffMember) => staffMember.roles.some(({ id }) => id === roleId)).length;
+}
+
+type OpenedRole = { lastOpened: Role | null; isOpen: boolean };
+
 function useOpenedRole(roles: Role[]) {
-  const [lastOpened, setLastOpened] = useState<Role | null>(null);
-  const [isOpen, setIsOpen] = useState(false);
+  const [{ lastOpened, isOpen }, setOpened] = useState<OpenedRole>({ lastOpened: null, isOpen: false });
 
   return {
     role: roles.find((role) => role.id === lastOpened?.id) ?? lastOpened,
     isOpen,
-    open: (role: Role) => {
-      setLastOpened(role);
-      setIsOpen(true);
-    },
-    close: () => setIsOpen(false),
+    open: (role: Role) => setOpened({ lastOpened: role, isOpen: true }),
+    close: () => setOpened((current) => ({ ...current, isOpen: false })),
+    closeIfOpened: (roleId: string) =>
+      setOpened((current) => (current.lastOpened?.id === roleId ? { ...current, isOpen: false } : current)),
   };
 }
 

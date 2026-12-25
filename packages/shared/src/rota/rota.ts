@@ -8,6 +8,7 @@ import { validationMessage } from '../system/validation.js';
 import { maximumHoursWarningSchema, staffMemberWeekHoursSchema } from './maximum-hours.js';
 import { restWarningSchema } from './rest.js';
 import { unavailableWarningSchema, weekUnavailableSchema } from '../staff/unavailable-clash.js';
+import { otherDepartmentShiftSchema } from '../system/api-error.js';
 import { departmentClosesSchema } from './department-closes.js';
 import { shiftSchema } from './shift.js';
 
@@ -51,11 +52,16 @@ export const rotaSpecialDaySchema = z.object({
 
 export type RotaSpecialDay = z.infer<typeof rotaSpecialDaySchema>;
 
+export const rotaOtherDepartmentShiftSchema = otherDepartmentShiftSchema.extend({ staffMemberId: z.uuid() });
+
+export type RotaOtherDepartmentShift = z.infer<typeof rotaOtherDepartmentShiftSchema>;
+
 export const rotaSchema = z.object({
   weekStart: z.string().refine(isWeekStart),
   status: rotaStatusSchema,
   rows: z.array(rotaRowSchema),
   shifts: z.array(shiftSchema),
+  otherDepartmentShifts: z.array(rotaOtherDepartmentShiftSchema).default([]),
   removedShifts: z.array(rotaRemovedShiftSchema),
   closedDates: z.array(z.string()),
   bankHolidays: z.array(bankHolidaySchema),

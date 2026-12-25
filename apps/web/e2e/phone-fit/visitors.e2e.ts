@@ -1,0 +1,122 @@
+import { expect, type Page } from '@playwright/test';
+import {
+  createVenue,
+  firstDepartmentPath,
+  giveManagerAccess,
+  signUpManager,
+  signUpOwner,
+  staffLinkOf,
+  type Owner,
+} from '../seed';
+import { required } from '../required';
+import { describeOnPhones, type PhoneScreen, type Seeded } from './setup';
+
+const helpTasks = [
+  'set-up-your-venue',
+  'add-your-staff',
+  'build-a-week',
+  'copy-last-week',
+  'publish-and-send-staff-links',
+  'see-whos-confirmed',
+  'change-a-published-week',
+  'draft-a-week-with-ai',
+];
+
+async function logInAs(page: Page, user: Owner) {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(user.email);
+  await page.getByLabel('Password').fill(user.password);
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible({ timeout: 15_000 });
+}
+
+async function openPath(page: Page, path: string) {
+  await page.goto(path);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+}
+
+async function openHelpTask(page: Page, slug: string) {
+  await openPath(page, `/help/${slug}`);
+  await expect(page.getByRole('main').getByRole('img').first()).toBeVisible();
+  await expect.poll(() => page.evaluate(() => [...document.images].every((image) => image.complete))).toBe(true);
+}
+
+async function openStaffLink(page: Page, seeded: Seeded, owner: Owner) {
+  const staffMemberId = seeded.publishedShift.staffMemberId;
+  await openPath(page, await staffLinkOf(owner, { venueId: seeded.venueId, staffMemberId }));
+  await expect(page.getByRole('button', { name: /^Ask for cover for your Shift/ })).toBeVisible();
+}
+
+const publicScreens: PhoneScreen[] = [
+  { name: 'the landing page', open: (page) => openPath(page, '/') },
+  { name: 'sign up', open: (page) => openPath(page, '/signup') },
+  { name: 'log in', open: (page) => openPath(page, '/login') },
+  { name: 'confirm your email', open: (page) => openPath(page, '/confirm-email') },
+  { name: 'Privacy', open: (page) => openPath(page, '/privacy') },
+  { name: 'help', open: (page) => openPath(page, '/help') },
+  ...helpTasks.map((slug) => ({ name: `the ${slug} help page`, open: (page: Page) => openHelpTask(page, slug) })),
+  {
+    name: 'a page that does not exist',
+    open: async (page) => {
+      await page.goto('/no-such-page');
+      await expect(page.getByRole('alert')).toBeVisible();
+    },
+  },
+  { name: 'the Staff Link', open: openStaffLink },
+  {
+    name: 'Ask for cover',
+    open: async (page, seeded, owner) => {
+      await openStaffLink(page, seeded, owner);
+      await page.getByRole('button', { name: /^Ask for cover for your Shift/ }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+    },
+  },
+];
+
+async function openViewerRota(page: Page, seeded: Seeded) {
+  await page.goto(`/venues/${seeded.venueId}/rota/${seeded.publishedWeek}`);
+  await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
+}
+
+describeOnPhones(
+  { who: 'a visitor', signIn: () => Promise.resolve(), screens: publicScreens },
+  {
+    who: 'a Manager with Can view',
+    signIn: async ({ page, seeded, owner, baseURL }) => {
+      const manager = await signUpManager({ baseURL, venueId: seeded.venueId });
+      const departmentPath = await firstDepartmentPath(owner, seeded.venueId);
+      await giveManagerAccess(manager, required(departmentPath.split('/').at(-1), 'A Department has an id'), 'view');
+      await logInAs(page, manager);
+    },
+    screens: [{ name: 'the Rota', open: openViewerRota }],
+  },
+  {
+    who: 'a Manager with no access',
+    signIn: async ({ page, seeded, baseURL }) =>
+      logInAs(page, await signUpManager({ baseURL, venueId: seeded.venueId })),
+    screens: [{ name: 'waiting for access', open: (page) => openPath(page, '/ask-the-owner') }],
+  },
+  {
+    who: 'a new Owner',
+    signIn: async ({ page, baseURL }) => logInAs(page, await signUpOwner(baseURL)),
+    screens: [{ name: 'creating a Venue', open: (page) => openPath(page, '/onboarding') }],
+  },
+  {
+    who: 'an Owner on the free plan',
+    signIn: async ({ page, baseURL }) => {
+      const owner = await signUpOwner(baseURL);
+      await createVenue(owner, { name: 'The Bell', timeZone: 'Europe/London' });
+      await logInAs(page, owner);
+    },
+    screens: [
+      {
+        name: 'Upgrade to Pro',
+        open: async (page) => {
+          await page.getByRole('button', { name: 'Menu' }).click();
+          await page.getByRole('menuitem', { name: 'Upgrade to Pro' }).click();
+          await expect(page.getByRole('dialog', { name: 'Upgrade to Pro' })).toBeVisible();
+        },
+      },
+    ],
+  },
+);

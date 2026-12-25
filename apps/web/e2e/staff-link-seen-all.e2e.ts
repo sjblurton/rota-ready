@@ -9,6 +9,7 @@ import {
   screenshotCloseUp,
   screenshotStep,
   fastForwardOnceApiIsIdle,
+  goBackOnline,
 } from './journey-page';
 import {
   addRole,
@@ -23,6 +24,7 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Rose & Crown';
 const HOUR_IN_MS = 60 * 60 * 1000;
@@ -159,7 +161,7 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
   });
 
   test('puts Seen all at the bottom of the list, not pinned, on a computer', async ({ browserName }, testInfo) => {
-    await staffLinkPage.setViewportSize({ width: 1280, height: 500 });
+    await resizeWindow(staffLinkPage, { width: 1280, height: 500 });
     await expect(staffLinkPage.locator('[data-slot=seen-all-footer]')).toHaveCount(0);
     await staffLinkPage.evaluate(() => window.scrollTo(0, 0));
     const buttonBox = required(await seenAll().boundingBox(), 'The button is not on the page');
@@ -169,12 +171,12 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
     );
     expect(buttonBox.y).toBeGreaterThan(lastShiftBox.y + lastShiftBox.height);
     await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link-computer' });
-    await staffLinkPage.setViewportSize({ width: 390, height: 844 });
+    await resizeWindow(staffLinkPage, { width: 390, height: 844 });
   });
 
   for (const width of PHONE_WIDTHS) {
     test(`fits ${width} px wide, with the button and its line in full`, async ({ browserName }, testInfo) => {
-      await staffLinkPage.setViewportSize({ width, height: 800 });
+      await resizeWindow(staffLinkPage, { width, height: 800 });
       await expect(staffLinkPage.locator('[data-slot=seen-all-footer]')).toBeVisible();
       await expect(seenAll()).toBeVisible();
       const scrollsSideways = await staffLinkPage.evaluate(
@@ -204,10 +206,10 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
   }, testInfo) => {
     await page.goto(`/venues/${venueId}/rota/${plannedWeek}`);
     await expect(ownersCell(addDays(plannedWeek, 2))).toContainText('Not seen');
-    await page.setViewportSize({ width: 360, height: 800 });
+    await resizeWindow(page, { width: 360, height: 800 });
     await expect(ownersPhoneShifts('Not seen')).toHaveCount(4);
     await screenshotStep(page, { browserName, testInfo, name: 'rota-360-not-seen' });
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await resizeWindow(page, { width: 1280, height: 800 });
   });
 
   test('asks for cover on Monday, which leaves five Shifts to see', async () => {
@@ -305,7 +307,7 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
     await expect(ownersCell(addDays(plannedWeek, 2))).toContainText('Seen');
     await expect(ownersCell(addDays(plannedWeek, 2))).not.toContainText('Not seen');
     await expect(ownersCell(plannedWeek)).toContainText('Needs cover');
-    await page.setViewportSize({ width: 360, height: 800 });
+    await resizeWindow(page, { width: 360, height: 800 });
     await expect(ownersPhoneShifts('Seen')).toHaveCount(3);
     await expect(ownersPhoneShifts('Not seen')).toHaveCount(0);
     await screenshotStep(page, { browserName, testInfo, name: 'rota-360-seen' });
@@ -546,7 +548,7 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
     await expect(colleaguePage.getByRole('listitem').first()).toBeVisible();
 
     await colleaguePage.unroute(answerRequest);
-    await context.setOffline(false);
+    await goBackOnline(colleaguePage);
 
     await expect(colleaguePage.getByText('was 18:00–23:00')).toBeVisible();
     await context.close();

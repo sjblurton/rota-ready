@@ -85,7 +85,9 @@ export function stackServers(apiCommand: string) {
     {
       command: shouldReuseExistingServer ? apiCommand : `node e2e/run-database.ts && ${apiCommand}`,
       url: `http://localhost:${apiPort}/api/health`,
+      stdout: 'pipe' as const,
       env: {
+        LOG_LEVEL: 'error',
         PORT: String(apiPort),
         WEB_URL: `http://localhost:${webPort}`,
         ANTHROPIC_API_KEY: 'stub-key',

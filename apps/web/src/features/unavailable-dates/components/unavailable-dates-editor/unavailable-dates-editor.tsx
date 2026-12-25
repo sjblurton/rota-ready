@@ -1,6 +1,6 @@
 import type { StaffMember } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
-import { UnavailableDateList } from '@/features/unavailable-dates/components/unavailable-date-list/unavailable-date-list';
+import { UnavailableDateList } from './unavailable-date-list/unavailable-date-list';
 import { AddUnavailableDateForm } from './add-unavailable-date-form/add-unavailable-date-form';
 
 interface UnavailableDatesEditorProps {

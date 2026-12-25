@@ -23,7 +23,7 @@ export function PublicHeader({ loggedIn }: { loggedIn: boolean }) {
               <Button asChild variant="ghost" size="sm">
                 <Link to="/login">{t('landing.logIn')}</Link>
               </Button>
-              <Button asChild size="sm">
+              <Button asChild size="sm" className="max-lg:min-h-11">
                 <Link to="/signup">{t('landing.signUp')}</Link>
               </Button>
             </>

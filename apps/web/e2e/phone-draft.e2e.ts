@@ -14,6 +14,7 @@ import {
   type Owner,
 } from './seed';
 import { centreOf, swipeAcross } from './swipe';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Phone Horse';
 const phone360 = { width: 360, height: 740 };
@@ -230,7 +231,7 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     await draftDialog().getByRole('button', { name: 'Draft', exact: true }).click();
     await expect(draftDialog().getByText('1 Shift added')).toBeVisible();
     await draftDialog().getByRole('button', { name: 'Back' }).click();
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await resizeWindow(page, { width: 1280, height: 800 });
     await expect(bar()).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Publish' })).toBeDisabled();
     await page.getByRole('button', { name: 'Draft with AI' }).click();
@@ -238,7 +239,7 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     await expect(panel.getByText('1 Shift added')).toBeVisible();
     await releaseHeldStub(release);
     await expect(panel.locator('p', { hasText: 'Finished: 3 Shifts added' })).toBeVisible();
-    await page.setViewportSize(phone360);
+    await resizeWindow(page, phone360);
     await expect(bar()).toBeVisible();
     await moreButton().click();
     await inMore('Draft with AI').click();
@@ -247,18 +248,18 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
   });
 
   test('puts toasts at the top while the phone layout is on, between 640 and 1023 px', async () => {
-    await page.setViewportSize({ width: 800, height: 900 });
+    await resizeWindow(page, { width: 800, height: 900 });
     await openWeek(fifthWeek);
     await page.getByRole('main').getByRole('button', { name: 'Draft with AI' }).click();
     await draftDialog().getByRole('button', { name: 'Draft', exact: true }).click();
     await draftDialog().getByRole('button', { name: 'Back' }).click();
     await expect(page.locator('[data-sonner-toast]')).toContainText('Finished', { timeout: 20_000 });
     await expect(page.locator('[data-sonner-toaster]')).toHaveAttribute('data-y-position', 'top');
-    await page.setViewportSize(phone360);
+    await resizeWindow(page, phone360);
   });
 
   test('tells the Owner the draft finished when the window got narrower with the computer panel open', async () => {
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await resizeWindow(page, { width: 1280, height: 800 });
     await openWeek(sixthWeek);
     await expect(bar()).toHaveCount(0);
     await page.getByRole('button', { name: 'Draft with AI' }).click();
@@ -267,7 +268,7 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     await panel.getByLabel('Instructions for this Week (optional)').fill(`${STUB_HOLD_UNTIL_RELEASED} ${release}`);
     await panel.getByRole('button', { name: 'Draft', exact: true }).click();
     await expect(panel.getByText('1 Shift added')).toBeVisible();
-    await page.setViewportSize(phone360);
+    await resizeWindow(page, phone360);
     await expect(bar()).toBeVisible();
     await releaseHeldStub(release);
     await expect(page.locator('[data-sonner-toast]')).toContainText('Finished', { timeout: 20_000 });

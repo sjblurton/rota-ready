@@ -9,7 +9,7 @@ type MergeRoleFormProps = { venueId: string; role: Role; others: Role[]; onDone:
 
 export function MergeRoleForm({ venueId, role, others, onDone }: MergeRoleFormProps) {
   const { t } = useTranslation();
-  const merge = useMergeRoleForm({ venueId, roleId: role.id }, { onMerged: onDone });
+  const merge = useMergeRoleForm({ venueId, role, others, onMerged: onDone });
 
   useFocusOnMount(merge.setFocus, 'intoRoleId');
 

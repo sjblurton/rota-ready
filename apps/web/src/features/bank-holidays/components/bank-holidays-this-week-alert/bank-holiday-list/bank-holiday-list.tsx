@@ -1,4 +1,5 @@
 import { formatLocalDate } from '@rota-ready/shared';
+import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { MakeBankHolidayASpecialDayDialog } from '@/features/special-days/components/make-bank-holiday-a-special-day-dialog/make-bank-holiday-a-special-day-dialog';
@@ -16,7 +17,9 @@ export function BankHolidayList({ rotaRef, today }: BankHolidayListProps) {
             {t('bankHolidays.thisWeek.day', { title: bankHoliday.title, date: formatLocalDate(bankHoliday.date) })}
           </span>
           {bankHoliday.date >= today && (
-            <MakeBankHolidayASpecialDayDialog venueId={rotaRef.venueId} bankHoliday={bankHoliday} />
+            <Suspense fallback={null}>
+              <MakeBankHolidayASpecialDayDialog venueId={rotaRef.venueId} bankHoliday={bankHoliday} />
+            </Suspense>
           )}
         </li>
       ))}

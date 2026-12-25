@@ -105,11 +105,17 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
             <FieldError id="draft-instructions-error" errors={[error]} />
           </Field>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={isDrafting || doesNeedCover || hasNoDraftsLeft}>
+            <Button type="submit" className="max-lg:min-h-11" disabled={isDrafting || doesNeedCover || hasNoDraftsLeft}>
               {t('rota.draft.submit')}
             </Button>
             {isDrafting && (
-              <Button ref={keepFocusWhenStopGoes} type="button" variant="outline" onClick={onStop}>
+              <Button
+                ref={keepFocusWhenStopGoes}
+                type="button"
+                variant="outline"
+                className="max-lg:min-h-11"
+                onClick={onStop}
+              >
                 {t('rota.draft.stop')}
               </Button>
             )}

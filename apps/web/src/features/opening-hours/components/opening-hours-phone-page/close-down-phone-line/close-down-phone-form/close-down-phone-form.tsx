@@ -5,7 +5,9 @@ import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
-import { Field, FieldDescription, FieldLabel } from '@/shadcn/components/ui/field';
+import { Field } from '@/components/field/field';
+import { FieldDescription } from '@/components/field-description/field-description';
+import { FieldLabel } from '@/components/field-label/field-label';
 import { Input } from '@/components/input/input';
 import { useCloseDownPhoneForm } from './use-close-down-phone-form';
 

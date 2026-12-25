@@ -13,6 +13,9 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  HUSKY: '0'
+
 jobs:
   changes:
     name: Look for a docs-only change

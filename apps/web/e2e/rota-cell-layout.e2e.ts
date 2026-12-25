@@ -11,6 +11,7 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Plough';
 const timeZone = 'Europe/London';
@@ -91,7 +92,7 @@ test.describe.serial('Rota day cells grow with their Shifts', () => {
   });
 
   test("on a phone, makes Alex's Monday box as tall as the two Shifts on Tuesday", async () => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await resizeWindow(page, { width: 390, height: 844 });
     await page.goto(`/venues/${venueId}/rota/${nextWeek}`);
     const grid = page.getByRole('table', { name: 'Rota' });
     const monday = await boxOf(

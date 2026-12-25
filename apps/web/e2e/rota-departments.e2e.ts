@@ -325,6 +325,7 @@ test.describe.serial('A Rota for each Department', () => {
     await shiftDialog().getByRole('checkbox', { name: 'Until close' }).click();
     await expect(shiftDialog()).toContainText("Ends at 01:30: close plus 30 minutes' Close-down Time.");
     await shiftDialog().getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
     await departmentTabs()
       .getByRole('tab', { name: /^Kitchen/ })
       .click();
@@ -334,6 +335,7 @@ test.describe.serial('A Rota for each Department', () => {
     await shiftDialog().getByRole('checkbox', { name: 'Until close' }).click();
     await expect(shiftDialog()).toContainText("Ends at 23:00: close plus 60 minutes' Close-down Time.");
     await shiftDialog().getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
   });
 
   test('names the Department in the closed-day warning, as the Venue has more than one', async () => {

@@ -540,6 +540,7 @@ enum RotaHistoryKind {
   copied_last_week
   published
   updates_sent
+  changes_discarded
 
   @@map("rota_history_kind")
 }

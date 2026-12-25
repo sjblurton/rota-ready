@@ -29,7 +29,7 @@ export function LandingPage() {
         <section className="flex max-w-2xl flex-col items-start gap-6">
           <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">{t('landing.title')}</h1>
           <p className="text-lg text-muted-foreground">{t('landing.pitch')}</p>
-          <Button asChild size="lg">
+          <Button asChild size="lg" className="max-lg:min-h-11">
             <Link to="/signup">{t('landing.startFree')}</Link>
           </Button>
         </section>
@@ -69,7 +69,7 @@ export function LandingPage() {
                 <PlanFeatureList features={freeFeatures} />
               </CardContent>
               <CardFooter>
-                <Button asChild className="w-full">
+                <Button asChild className="w-full max-lg:min-h-11">
                   <Link to="/signup">{t('landing.startFree')}</Link>
                 </Button>
               </CardFooter>

@@ -1,19 +1,21 @@
+import { AlertDialogFooter } from '@/components/alert-dialog-footer/alert-dialog-footer';
 import { LoaderCircleIcon } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertDialog } from '@/components/alert-dialog/alert-dialog';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { isApiDown } from '@/lib/api/api';
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import {
   AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/shadcn/components/ui/alert-dialog';
 import { useConfirmStore, type ConfirmRequest } from './confirm-store/confirm-store';
+import { QuestionContent } from './question-content/question-content';
+import { computerQuestionLooks, phoneQuestionLooks } from './question-looks/question-looks';
 
 export function askToConfirm(request: ConfirmRequest) {
   useConfirmStore.getState().ask(request);
@@ -22,6 +24,8 @@ export function askToConfirm(request: ConfirmRequest) {
 export function ConfirmDialog() {
   const { t } = useTranslation();
   const { asked, isOpen, isRunning, failure, confirm, close } = useConfirmStore();
+  const isPhone = usePhoneLayout();
+  const looks = isPhone ? phoneQuestionLooks : computerQuestionLooks;
 
   function returnFocus(event: Event) {
     event.preventDefault();
@@ -39,6 +43,7 @@ export function ConfirmDialog() {
 
   const request = asked?.request;
   const lines = request?.lines ?? [];
+  const confirmLook = request?.kind === 'destructive' ? looks.destructive : looks.confirm;
 
   return (
     <AlertDialog
@@ -55,13 +60,13 @@ export function ConfirmDialog() {
       }}
     >
       {request && (
-        <AlertDialogContent key={asked.id} onCloseAutoFocus={returnFocus}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{request.title}</AlertDialogTitle>
-            <AlertDialogDescription>{request.consequence}</AlertDialogDescription>
+        <QuestionContent key={asked.id} onCloseAutoFocus={returnFocus}>
+          <AlertDialogHeader className={looks.header}>
+            <AlertDialogTitle className={looks.title}>{request.title}</AlertDialogTitle>
+            <AlertDialogDescription className={looks.consequence}>{request.consequence}</AlertDialogDescription>
           </AlertDialogHeader>
           {lines.length > 0 && (
-            <div className="max-h-[40dvh] min-w-0 overflow-y-auto text-sm break-words">
+            <div className={`max-h-[40dvh] min-w-0 shrink-0 overflow-y-auto break-words ${looks.lines}`}>
               {lines.length === 1 && <p>{lines[0]}</p>}
               {lines.length > 1 && (
                 <ul className="flex list-disc flex-col gap-1 pl-5">
@@ -73,11 +78,11 @@ export function ConfirmDialog() {
             </div>
           )}
           {failure && !isApiDown(failure.error) && (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className={`text-destructive ${looks.failure}`}>
               {apiErrorMessage(t, failure.error)}
             </p>
           )}
-          <AlertDialogFooter>
+          <AlertDialogFooter layout="question">
             {request.kind === 'notice' ? (
               <AlertDialogCancel variant="default" disabled={isRunning} onClick={confirmAndStayOpen}>
                 {request.confirmLabel}
@@ -85,18 +90,14 @@ export function ConfirmDialog() {
             ) : (
               <>
                 <AlertDialogCancel>{isRunning ? t('dialog.close') : t('confirm.cancel')}</AlertDialogCancel>
-                <AlertDialogAction
-                  variant={request.kind === 'destructive' ? 'destructive' : 'default'}
-                  disabled={isRunning}
-                  onClick={confirmAndStayOpen}
-                >
+                <AlertDialogAction {...confirmLook} disabled={isRunning} onClick={confirmAndStayOpen}>
                   {isRunning && <LoaderCircleIcon aria-hidden="true" className="animate-spin" />}
                   {request.confirmLabel}
                 </AlertDialogAction>
               </>
             )}
           </AlertDialogFooter>
-        </AlertDialogContent>
+        </QuestionContent>
       )}
     </AlertDialog>
   );

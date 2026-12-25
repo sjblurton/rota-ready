@@ -39,7 +39,7 @@ export function ManagerPhonePage({ venueId, manager, departments, ...props }: Ma
         <Button
           type="button"
           variant="outline"
-          className="text-destructive"
+          className="text-destructive hover:text-destructive"
           aria-haspopup="dialog"
           onClick={askToRemove}
         >

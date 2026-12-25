@@ -11,7 +11,8 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
-import { Field, FieldLabel } from '@/shadcn/components/ui/field';
+import { Field } from '@/components/field/field';
+import { FieldLabel } from '@/components/field-label/field-label';
 import { NativeSelect } from '@/components/native-select/native-select';
 import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { useSetBankHolidayArea } from '@/features/bank-holidays/queries/bank-holiday-mutations/bank-holiday-mutations';
@@ -44,7 +45,7 @@ export function BankHolidaysSection({ venueId }: { venueId: string }) {
         className="flex flex-wrap items-end gap-2"
         onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
       >
-        <Field data-invalid={!!error} className="w-auto">
+        <Field data-invalid={!!error} width="hug">
           <FieldLabel htmlFor={`${id}-area`}>{t('bankHolidays.area')}</FieldLabel>
           <NativeSelect
             id={`${id}-area`}

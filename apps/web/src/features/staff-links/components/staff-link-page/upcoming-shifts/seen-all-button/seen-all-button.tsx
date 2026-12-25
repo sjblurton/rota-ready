@@ -15,7 +15,7 @@ export function SeenAllButton({ count, isBusy, isMarking, onSeenAll }: SeenAllBu
     <div className="flex flex-col gap-2">
       <Button
         size="lg"
-        className="w-full aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+        className="w-full max-lg:min-h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
         aria-disabled={isBusy}
         aria-describedby="seen-all-count"
         onClick={onSeenAll}

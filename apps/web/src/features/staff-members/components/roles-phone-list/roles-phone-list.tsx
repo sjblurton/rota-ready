@@ -1,7 +1,6 @@
 import { ROLE_LIMIT } from '@rota-ready/shared';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DialogDescription } from '@/components/dialog-description/dialog-description';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { DialogHeader } from '@/components/dialog-header/dialog-header';
 import { DialogTitle } from '@/components/dialog-title/dialog-title';
@@ -26,7 +25,13 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
       <DialogBody>
         {roles.length === 0 && <p className="text-sm text-muted-foreground">{t('roles.onPhone.empty')}</p>}
         {roles.length > 0 && (
-          <RolePhoneGroups departments={departments} roles={roles} registerRow={list.registerRow} onOpen={list.open} />
+          <RolePhoneGroups
+            departments={departments}
+            roles={roles}
+            countStaff={list.countStaff}
+            registerRow={list.registerRow}
+            onOpen={list.open}
+          />
         )}
         <p className="text-sm text-muted-foreground">
           {t('roles.manage.count', { count: roles.length, limit: ROLE_LIMIT })}
@@ -38,10 +43,9 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
         </AddRoleDialog>
       </DialogFooter>
       <Dialog open={list.isOpen} onOpenChange={list.changeOpen}>
-        <DialogContent onCloseAutoFocus={list.returnFocus}>
+        <DialogContent aria-describedby={undefined} onCloseAutoFocus={list.returnFocus}>
           <DialogHeader>
             <DialogTitle>{openedRole?.name}</DialogTitle>
-            <DialogDescription>{t('roles.onPhone.pageDescription')}</DialogDescription>
           </DialogHeader>
           <LeaveGuardContext value={list.leaveGuard}>
             {openedRole && (
@@ -51,7 +55,7 @@ export function RolesPhoneList({ venueId }: { venueId: string }) {
                 role={openedRole}
                 roles={roles}
                 departments={departments}
-                onDone={list.close}
+                onDone={() => list.closeIfOpened(openedRole.id)}
               />
             )}
           </LeaveGuardContext>

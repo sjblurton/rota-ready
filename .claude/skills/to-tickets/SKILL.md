@@ -95,6 +95,10 @@ Each screen's name, then its screenshot.
 - [ ] Criterion 1
 - [ ] Criterion 2
 
+## Tests
+
+Which behaviour gets a journey step and which gets an API, unit or hook test, chosen by `.claude/skills/scenario-tests/SKILL.md` (*Rota Ready specifics*).
+
 ## Blocked by
 
 - A reference to each blocking ticket, or "None (can start immediately)". Omit this section when blockers were set as native dependencies.

@@ -13,7 +13,7 @@ export function ArchiveRoleDialog({ venueId, role, onDone }: ArchiveRoleDialogPr
     <Button
       type="button"
       variant="outline"
-      className="h-11 w-full text-destructive"
+      className="h-11 w-full text-destructive hover:text-destructive"
       aria-haspopup="dialog"
       disabled={question.isChanging}
       onClick={question.ask}

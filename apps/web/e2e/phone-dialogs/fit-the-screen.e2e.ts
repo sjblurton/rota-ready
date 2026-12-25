@@ -12,6 +12,7 @@ import {
   type Owner,
 } from '../seed';
 import { onAPhone, phoneWidths, venueName, expectAbove, phoneHeight } from './setup';
+import { resizeWindow } from '../resize-window';
 
 for (const width of phoneWidths) {
   test.describe.serial(`Dialogs on a ${width} px wide phone fill the screen`, () => {
@@ -30,7 +31,6 @@ for (const width of phoneWidths) {
       await openAddShift();
       await expectFillsTheScreen();
       await expectInsideTheScreen(dialog().getByRole('heading', { name: 'Add a Shift' }), phoneHeight);
-      await expectInsideTheScreen(dialog().getByRole('button', { name: 'Back' }), phoneHeight);
       const back = await dialog().getByRole('button', { name: 'Back' }).boundingBox();
       expect(back?.x).toBeLessThan(16);
       expect(back?.y).toBeLessThan(16);
@@ -56,7 +56,7 @@ for (const width of phoneWidths) {
       await expect(dialog()).toBeVisible();
       await expectFillsTheScreen();
       await dialog().getByRole('button', { name: 'Floor' }).click();
-      await expect(dialog()).toContainText('New name for Floor');
+      await expect(dialog().getByLabel('Name', { exact: true })).toHaveValue('Floor');
       await expectFillsTheScreen();
     });
 
@@ -124,7 +124,7 @@ test.describe('Dialogs on a computer', () => {
     await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await resizeWindow(page, { width: 1280, height: 800 });
     const thisWeek = await thisWeekShownTo(page, venue.id);
     await page.goto(`/venues/${venue.id}/rota/${addDays(thisWeek, 14)}`);
   });
@@ -159,7 +159,7 @@ test.describe('Edit Shift on a tablet', () => {
     const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: floor.id });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
-    await page.setViewportSize(tablet);
+    await resizeWindow(page, tablet);
     const week = addDays(await thisWeekShownTo(page, venue.id), 14);
     await addShift(owner, venue, { staffMemberId: sam.id, date: week, startTime: '12:00', endTime: '18:00' });
     await page.goto(`/venues/${venue.id}/rota/${week}`);

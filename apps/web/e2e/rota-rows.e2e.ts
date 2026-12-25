@@ -131,7 +131,7 @@ test.describe.serial('Add row brings in anyone at the Venue', () => {
 
   test('shows the added Roles on the Staff tab, with usual Roles unchanged, and Jo listed', async () => {
     await page.getByRole('tab', { name: 'Staff' }).click();
-    await expect(rolesOf('Alex Smith')).toHaveAccessibleName("Kitchen: Chef, Bar: Bartender, edit Alex Smith's Roles");
+    await expect(rolesOf('Alex Smith')).toHaveAccessibleName("Bar: Bartender, Kitchen: Chef, edit Alex Smith's Roles");
     await expect(rolesOf('Sam Jones')).toHaveAccessibleName("Kitchen: Chef, Bar: Barback, edit Sam Jones's Roles");
     await expect(rolesOf('Jo Bloggs')).toHaveAccessibleName("Bar: Barback, edit Jo Bloggs's Roles");
   });

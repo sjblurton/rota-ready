@@ -8,7 +8,7 @@ The UI was monochrome shadcn, so today, past days, closed days, Unavailable, war
 
 **A Shift on the phone has its own pale tint.** #999 added `shift` (a pale teal behind near-black bold times), because `success` made every Shift box as strong as a confirmation. The contrast test checks it like the others.
 
-**Needs cover on the phone is a solid purple.** #1000 added `cover` and `cover-foreground`. The box needed a colour of its own, apart from Unavailable's rose and the errors' red, and the Owner agreed the purple in the phone mock-up. It has no border token: an amber border on it still means a warning. A hand icon and the Shift's accessible name say it without colour.
+**Needs cover on the phone is a solid purple.** #1000 added `needs-cover` and `needs-cover-foreground`. A token named `cover` would clash with Tailwind's `bg-cover`, which is `background-size: cover`. The box needed a colour of its own, apart from Unavailable's rose and the errors' red, and the Owner agreed the purple in the phone mock-up. It has no border token: an amber border on it still means a warning. A hand icon and the Shift's accessible name say it without colour.
 
 **A warning on a phone Shift box is an outline alone.** It is the one exception to "a label or an icon" below. The Owner agreed it in #988 (decision 20), because a box holds two icons at most. The box has an outline or it doesn't, which is a cue apart from its colour, and Edit Shift and the accessible name say the warning in words. Amber is hard to see against the Needs cover purple, so that box has a light gap between the two. The contrast test holds the outline to 3:1 on each fill, or on the gap.
 

@@ -20,6 +20,7 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Red Lion';
 const timeZone = 'Europe/London';
@@ -84,6 +85,19 @@ test.describe.serial('The day sheet', () => {
     await grid().getByRole('columnheader').nth(TUESDAY).getByRole('button').click();
     await expect(sheet()).toBeVisible();
     await waitForAnimations(sheet());
+  }
+
+  async function resizeToComputer() {
+    await page.evaluate(() => {
+      matchMedia('(min-width: 1024px)').addEventListener(
+        'change',
+        () => (document.documentElement.dataset.breakpointCrossed = ''),
+        { once: true },
+      );
+    });
+    await resizeWindow(page, computer);
+    await expect(page.locator('html')).toHaveAttribute('data-breakpoint-crossed', '');
+    await page.clock.runFor(1000);
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
@@ -269,10 +283,10 @@ test.describe.serial('The day sheet', () => {
 
   test('fills the screen of a window narrower than a computer', async () => {
     const tablet = { width: 800, height: 900 };
-    await page.setViewportSize(tablet);
+    await resizeWindow(page, tablet);
     await openTuesday();
     expect(await sheet().boundingBox()).toEqual({ x: 0, y: 0, ...tablet });
-    await page.setViewportSize(phone);
+    await resizeWindow(page, phone);
   });
 
   test('the phone Back button closes the sheet and stays on the Rota', async () => {
@@ -304,7 +318,7 @@ test.describe.serial('The day sheet', () => {
   });
 
   test('opens and closes with a keyboard on a computer', async ({ browserName }, testInfo) => {
-    await page.setViewportSize(computer);
+    await resizeWindow(page, computer);
     await page.goto(`/venues/${venueId}/rota/${week}`);
     const heading = grid()
       .getByRole('columnheader')
@@ -328,7 +342,7 @@ test.describe.serial('The day sheet', () => {
   });
 
   test('puts focus on the Working heading after an edit moves a Shift to another day', async () => {
-    await page.setViewportSize(phone);
+    await resizeWindow(page, phone);
     await openTuesday();
     await working()
       .filter({ hasText: 'Dan Price' })
@@ -386,7 +400,7 @@ test.describe.serial('The day sheet', () => {
   });
 
   test('counts a person with a split Shift once and shows both Shifts in their row', async () => {
-    await page.setViewportSize(phone);
+    await resizeWindow(page, phone);
     const friday = addDays(week, 4);
     const ellie = await staffMemberNamed(owner, { venueId, name: 'Ellie Ward' });
     const venueRef = { id: venueId, timeZone };
@@ -455,7 +469,7 @@ test.describe.serial('The day sheet', () => {
   });
 
   test('puts focus on the Working heading after a delete takes the row away, with animations on', async () => {
-    await page.setViewportSize(phone);
+    await resizeWindow(page, phone);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     const saturday = addDays(week, 5);
     const leo = await staffMemberNamed(owner, { venueId, name: 'Leo Grant' });
@@ -478,7 +492,7 @@ test.describe.serial('The day sheet', () => {
   });
 
   test('puts focus on the Working heading when Add is closed before the save lands', async () => {
-    await page.setViewportSize(phone);
+    await resizeWindow(page, phone);
     const sunday = addDays(week, 6);
     await page.goto(`/venues/${venueId}/rota/${week}`);
     await grid().getByRole('columnheader').nth(6).getByRole('button').click();
@@ -502,7 +516,7 @@ test.describe.serial('The day sheet', () => {
   });
 
   test('puts focus on the Working heading when Edit Shift is closed before the save moves the row away', async () => {
-    await page.setViewportSize(phone);
+    await resizeWindow(page, phone);
     const monday = addDays(week, 7);
     const leo = await staffMemberNamed(owner, { venueId, name: 'Leo Grant' });
     const venueRef = { id: venueId, timeZone };
@@ -540,7 +554,7 @@ test.describe.serial('The day sheet', () => {
       periods: [{ opensAt: '12:00', closesAt: '23:00' }],
     });
     await addSpecialDay(owner, { venueId, date: closedDate, note: 'Deep clean', periods: [] });
-    await page.setViewportSize(phone);
+    await resizeWindow(page, phone);
     const thisWeek = addDays(week, -7);
     await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
     await grid().getByRole('button', { name: /Today/ }).click();
@@ -569,7 +583,7 @@ test.describe.serial('The day sheet', () => {
       const dan = await staffMemberNamed(owner, { venueId, name: 'Dan Price' });
       const venueRef = { id: venueId, timeZone };
       await addShift(owner, venueRef, { staffMemberId: dan.id, date, startTime: '08:00', endTime: '12:00' });
-      await page.setViewportSize(size);
+      await resizeWindow(page, size);
       await page.goto(`/venues/${venueId}/rota/${monday}`);
       await grid().getByRole('columnheader').nth(column).getByRole('button').click();
       const daySheet = page.getByRole('dialog', { name: formatLocalDate(date) });
@@ -604,7 +618,7 @@ test.describe.serial('The day sheet', () => {
   }
 
   test('opens Add a Shift on the new day after Edit Shift moves the Shift and adds another', async () => {
-    await page.setViewportSize(phone);
+    await resizeWindow(page, phone);
     const monday = addDays(week, 14);
     const friday = addDays(monday, 4);
     const saturday = addDays(monday, 5);
@@ -624,5 +638,27 @@ test.describe.serial('The day sheet', () => {
     await page.keyboard.press('Escape');
     await expect(add).toBeHidden();
     await expect(fridaySheet.getByRole('button', { name: /^Add Shift for Dan Price/ })).toBeFocused();
+  });
+
+  test('stays open while the window crosses 1024 px, and the computer Rota takes over once it closes', async () => {
+    const bar = page.locator('[data-slot="phone-rota-bar"]');
+    await resizeWindow(page, phone);
+    await page.clock.install();
+    await openTuesday();
+    await resizeToComputer();
+    await expect(sheet()).toBeVisible();
+    await expect(bar).toHaveCount(1);
+    await sheet().getByRole('button', { name: 'Back' }).click();
+    await expect(sheet()).toBeHidden();
+    await page.clock.runFor(1000);
+    await expect(bar).toHaveCount(0);
+    await grid()
+      .getByRole('columnheader')
+      .nth(TUESDAY + 1)
+      .getByRole('button')
+      .click();
+    await expect(sheet()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sheet()).toBeHidden();
   });
 });

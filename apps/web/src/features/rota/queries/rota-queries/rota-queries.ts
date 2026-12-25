@@ -138,6 +138,7 @@ export function useRotaWeek(rotaRef: RotaRef) {
     staffMembersRemovedFromRota,
     shifts: rota.shifts,
     removedShifts: rota.removedShifts,
+    otherDepartmentShifts: rota.otherDepartmentShifts,
     closedDates: rota.closedDates,
     bankHolidays: rota.bankHolidays,
     specialDays: rota.specialDays,
@@ -338,6 +339,10 @@ export function refetchDraftAllowance(queryClient: QueryClient, rotaRef: RotaRef
 
 export function sendUpdatesPath(rotaRef: RotaRef) {
   return `${rotaPath(rotaRef)}/send-updates`;
+}
+
+export function discardChangesPath(rotaRef: RotaRef) {
+  return `${rotaPath(rotaRef)}/discard-changes`;
 }
 
 export function useHasUnsentChanges(rotaRef: RotaRef) {

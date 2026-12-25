@@ -282,6 +282,7 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await comeBackOnline();
     await dialog.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
     await expect(
       grid().getByRole('button', { name: new RegExp(`^Edit Sam Jones's Shift on ${day}, 10:00–15:00`) }),
     ).toBeVisible();
