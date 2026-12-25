@@ -3,12 +3,20 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
 import '@/i18n/i18n';
+import { ViewerDaySheet } from '@/features/rota/components/viewer-rota-page/viewer-day-sheet/viewer-day-sheet';
+import { SideSheetsContext } from '@/lib/side-sheets/side-sheets';
 import { rotaDaysOf } from '@/features/rota/components/rota-days/rota-days';
 import { ViewerPhoneGrid } from './viewer-phone-grid';
 
 const SAM = { id: '3f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', name: 'Sam Jones' };
 const PAT = { id: '4f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', name: 'Pat Lee' };
 const WEEK_START = '2026-11-16';
+const NO_SIDE_SHEET_OPEN = {
+  openId: undefined,
+  open: () => undefined,
+  close: () => undefined,
+  wasReplaced: () => false,
+};
 
 function shift(overrides: Partial<RotaView['shifts'][number]> & Pick<RotaView['shifts'][number], 'id'>) {
   return {
@@ -35,7 +43,13 @@ async function render({ shifts, staff }: Pick<RotaView, 'shifts' | 'staff'>) {
   const days = rotaDaysOf({ weekStart: WEEK_START, today: '2026-11-18', closedDates: [], bankHolidays: [] });
   const router = createRouter({
     routeTree: createRootRoute({
-      component: () => <ViewerPhoneGrid rota={rota} days={days} timeZone="Europe/London" />,
+      component: () => (
+        <SideSheetsContext value={NO_SIDE_SHEET_OPEN}>
+          <ViewerDaySheet rota={rota} days={days} timeZone="Europe/London">
+            <ViewerPhoneGrid rota={rota} days={days} timeZone="Europe/London" />
+          </ViewerDaySheet>
+        </SideSheetsContext>
+      ),
     }),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });

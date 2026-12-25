@@ -18,6 +18,7 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Crown';
 const timeZone = 'Europe/London';
@@ -127,7 +128,7 @@ test.describe.serial('Shift marks on the phone Rota', () => {
   });
 
   test('keeps the icons inside the boxes at 360 px', async ({ browserName }, testInfo) => {
-    await page.setViewportSize({ width: 360, height: 1000 });
+    await resizeWindow(page, { width: 360, height: 1000 });
     const overflows = await page
       .getByRole('table', { name: 'Rota' })
       .getByRole('button', { name: /^Edit .*'s Shift on/ })
@@ -146,7 +147,7 @@ test.describe.serial('Shift marks on the phone Rota', () => {
     expect(Math.max(...overflows)).toBeLessThanOrEqual(0);
     await screenshotStep(page, { browserName, testInfo, name: 'boxes-360' });
     await screenshotCloseUp(page.getByRole('table', { name: 'Rota' }), { name: 'grid-360', browserName, testInfo });
-    await page.setViewportSize(phone);
+    await resizeWindow(page, phone);
   });
 
   test('greys a Shift on a closed day, with no lock', async () => {

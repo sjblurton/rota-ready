@@ -1,17 +1,13 @@
 import { useTranslation } from 'react-i18next';
-import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { useRotaGridData } from '../../../use-rota-grid-data/use-rota-grid-data';
+import type { RotaSpecialDay } from '@rota-ready/shared';
+import type { RotaDay } from '@/features/rota/components/rota-days/rota-days';
 import { dayAboutParts, type DayAboutPart } from './day-about-parts/day-about-parts';
 
-type DayAboutProps = { rotaRef: RotaRef; today: string; date: string };
+type DayAboutProps = { day: RotaDay | undefined; specialDay: RotaSpecialDay | undefined };
 
-export function DayAbout({ rotaRef, today, date }: DayAboutProps) {
+export function DayAbout({ day, specialDay }: DayAboutProps) {
   const { t } = useTranslation();
-  const { days, specialDays } = useRotaGridData({ rotaRef, today });
-  const parts = dayAboutParts({
-    day: days.find((each) => each.date === date),
-    specialDay: specialDays.find((each) => each.date === date),
-  });
+  const parts = dayAboutParts({ day, specialDay });
   if (parts.length === 0) {
     return null;
   }

@@ -1,11 +1,12 @@
 import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ItemGroup } from '@/components/item-group/item-group';
+import { DayWorkingSection } from '@/features/rota/components/day-working-section/day-working-section';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useDayPeople } from '../use-day-people/use-day-people';
 import { AddShiftFormDialog } from '../../add-shift-form-dialog/add-shift-form-dialog';
 import { DaySheetHeadingContext } from '@/features/rota/components/rota-page/rota-grid/day-sheet-heading/day-sheet-heading';
-import { PanelBody } from '../../panel-body/panel-body';
+import { PanelBody } from '@/features/rota/components/panel-body/panel-body';
 import { useDaySheetDialogs } from './use-day-sheet-dialogs';
 import { DayBankHolidayButton } from './day-bank-holiday-button/day-bank-holiday-button';
 import { NotWorkingRow } from './not-working-row/not-working-row';
@@ -27,25 +28,17 @@ export function DaySheetBody({ rotaRef, today, date, headingRef }: DaySheetBodyP
     <DaySheetHeadingContext value={headingRef}>
       <PanelBody>
         <DayBankHolidayButton key={date} rotaRef={rotaRef} today={today} date={date} />
-        <section aria-labelledby="day-sheet-working" className="flex flex-col gap-1">
-          <h3 ref={headingRef} id="day-sheet-working" tabIndex={-1} className="font-semibold outline-none">
-            {t('rota.daySheet.workingHeading')}
-          </h3>
-          {working.length === 0 && <p className="text-sm text-muted-foreground">{t('rota.daySheet.nobodyWorking')}</p>}
-          {working.length > 0 && (
-            <ItemGroup layout="ruled" aria-label={t('rota.daySheet.workingList')}>
-              {working.map((each) => (
-                <WorkingRow
-                  key={each.staffMember.id}
-                  rotaRef={rotaRef}
-                  person={each}
-                  date={date}
-                  onAddAnother={dialogs.startAddingAnother}
-                />
-              ))}
-            </ItemGroup>
-          )}
-        </section>
+        <DayWorkingSection headingRef={headingRef} isNobodyWorking={working.length === 0}>
+          {working.map((each) => (
+            <WorkingRow
+              key={each.staffMember.id}
+              rotaRef={rotaRef}
+              person={each}
+              date={date}
+              onAddAnother={dialogs.startAddingAnother}
+            />
+          ))}
+        </DayWorkingSection>
         <section aria-labelledby="day-sheet-not-working" className="flex flex-col gap-1">
           <h3 id="day-sheet-not-working" className="font-semibold">
             {t('rota.daySheet.notWorking')}

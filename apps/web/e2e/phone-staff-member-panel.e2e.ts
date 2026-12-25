@@ -16,6 +16,7 @@ import {
   type Owner,
   weekHeadingName,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Bell';
 const phone360 = { width: 360, height: 740 };
@@ -203,7 +204,7 @@ test.describe.serial('The phone Staff Member panel', () => {
       test(`lines every row’s hours up on the right at ${size.width} px and ${textSize}% text, with a long name and several badges`, async ({
         browserName,
       }, testInfo) => {
-        await page.setViewportSize(size);
+        await resizeWindow(page, size);
         await openWeek(draftWeek);
         await page.addStyleTag({
           content: `html { font-size: ${textSize}%; -webkit-text-size-adjust: ${textSize}%; text-size-adjust: ${textSize}%; }`,
@@ -231,7 +232,7 @@ test.describe.serial('The phone Staff Member panel', () => {
 
   for (const size of [phone360, { width: 384, height: 832 }]) {
     test(`keeps a long name to one line at ${size.width} px, and the panel shows all of it`, async () => {
-      await page.setViewportSize(size);
+      await resizeWindow(page, size);
       await openWeek(draftWeek);
       const nameOf = (name: string) =>
         page.getByRole('button', { name: new RegExp(`^${name}`) }).getByText(name, { exact: true });
@@ -343,7 +344,7 @@ test.describe.serial('The phone Staff Member panel', () => {
         untilClose,
       });
     }
-    await page.setViewportSize(phone360);
+    await resizeWindow(page, phone360);
     await openWeek(week);
     await openPanelOf('Di Dunn');
     const lines = panelOf('Di Dunn').getByRole('list', { name: 'This Week' }).getByRole('listitem');
@@ -438,7 +439,7 @@ test.describe.serial('Remove from this Week, for the only person on the Rota', (
 
   test('leaves focus on the Week heading on a computer too', async () => {
     await page.unroute('**/api/**');
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await resizeWindow(page, { width: 1280, height: 800 });
     const week = addDays(await thisWeekShownTo(page, venueId), 14);
     await page.goto(`/venues/${venueId}/rota/${week}`);
     await expect(page.getByRole('link', { name: 'Today' })).toBeVisible();

@@ -15,6 +15,7 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Bell';
 const phone = { width: 390, height: 844 };
@@ -82,7 +83,7 @@ test.describe.serial('The phone Staff page with five Departments and long names'
   }
 
   async function setScreen({ width, textSize }: (typeof screens)[number]) {
-    await page.setViewportSize({ width, height: phone.height });
+    await resizeWindow(page, { width, height: phone.height });
     await page.evaluate((size) => (document.documentElement.style.fontSize = size), textSize);
   }
 

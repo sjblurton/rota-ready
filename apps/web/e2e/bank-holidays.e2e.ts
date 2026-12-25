@@ -23,6 +23,7 @@ import {
   type Owner,
   weekHeadingName,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Thistle';
 const timeZone = 'Europe/London';
@@ -448,12 +449,12 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
 
   test.describe('on a phone', () => {
     test.beforeAll(async () => {
-      await page.setViewportSize({ width: 390, height: 844 });
+      await resizeWindow(page, { width: 390, height: 844 });
       await page.goto(`/venues/${venueId}/rota/${addDays(thisWeek, 42)}`);
     });
 
     test.afterAll(async () => {
-      await page.setViewportSize({ width: 1280, height: 720 });
+      await resizeWindow(page, { width: 1280, height: 720 });
     });
 
     test('has no Bank Holiday box over the Rota', async ({ browserName }, testInfo) => {
@@ -477,11 +478,11 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     const computerScreen = { width: 1280, height: 720 };
 
     test.afterAll(async () => {
-      await page.setViewportSize(computerScreen);
+      await resizeWindow(page, computerScreen);
     });
 
     test('closes on Back on a computer', async () => {
-      await page.setViewportSize(computerScreen);
+      await resizeWindow(page, computerScreen);
       await openFromTheRota(summer());
       await closeOnBack();
       await expect(makeItASpecialDay(summer())).toBeVisible();
@@ -493,13 +494,13 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
 
     test.beforeAll(async () => {
       await removeSpecialDaysOn([spring().date, stAndrews().date]);
-      await page.setViewportSize(phoneScreen);
+      await resizeWindow(page, phoneScreen);
       await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
       await page.getByRole('tab', { name: 'Settings' }).click();
     });
 
     test.afterAll(async () => {
-      await page.setViewportSize({ width: 1280, height: 720 });
+      await resizeWindow(page, { width: 1280, height: 720 });
     });
 
     test('has a Settings line of its own, and one for the next Special Day', async ({ browserName }, testInfo) => {
@@ -633,7 +634,7 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
 
     test('closes on Back and saves on a tablet', async () => {
       const tablet = { width: 820, height: 1180 };
-      await page.setViewportSize(tablet);
+      await resizeWindow(page, tablet);
       await openBankHolidaysPage();
       await phoneRow(summer()).click();
       await expect.poll(() => specialDayDialog().boundingBox()).toEqual({ x: 0, y: 0, ...tablet });
@@ -656,11 +657,11 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
         { id: venueId, timeZone },
         { staffMemberId: sam.id, date: victoriaDay().date, startTime: '12:00', endTime: '14:00' },
       );
-      await page.setViewportSize(phoneScreen);
+      await resizeWindow(page, phoneScreen);
     });
 
     test.afterAll(async () => {
-      await page.setViewportSize({ width: 1280, height: 720 });
+      await resizeWindow(page, { width: 1280, height: 720 });
     });
 
     test('waits for the Special Days before offering it', async () => {
@@ -690,9 +691,9 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     test('offers it under the Bank Holiday the day sheet names', async ({ browserName }, testInfo) => {
       await expect(daySheet(spring().date)).toHaveAccessibleDescription(`Bank Holiday: ${spring().title} 0 working`);
       await screenshotCloseUp(daySheet(spring().date), { name: 'day-sheet-offer-390', browserName, testInfo });
-      await page.setViewportSize({ width: 360, height: 740 });
+      await resizeWindow(page, { width: 360, height: 740 });
       await screenshotCloseUp(daySheet(spring().date), { name: 'day-sheet-offer-360', browserName, testInfo });
-      await page.setViewportSize(phoneScreen);
+      await resizeWindow(page, phoneScreen);
     });
 
     test('offers nothing on a day that is already a Special Day, or on an ordinary day', async () => {
@@ -785,7 +786,7 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     test('makes a Special Day from the day sheet on a computer, and the box over the Rota agrees', async ({
       browserName,
     }, testInfo) => {
-      await page.setViewportSize({ width: 1280, height: 720 });
+      await resizeWindow(page, { width: 1280, height: 720 });
       await page.goto(`/venues/${venueId}/rota/${weekOf(christmas().date)}`);
       await expect(makeItASpecialDay(christmas())).toBeVisible();
       await openDaySheet(christmas().date);
@@ -812,7 +813,7 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
       browserName,
     }, testInfo) => {
       await removeSpecialDaysOn([spring().date]);
-      await page.setViewportSize({ width: 1024, height: 720 });
+      await resizeWindow(page, { width: 1024, height: 720 });
       await page.goto(`/venues/${venueId}/rota/${weekOf(spring().date)}`);
       await openDaySheet(spring().date);
       await expect(offer()).toBeVisible();

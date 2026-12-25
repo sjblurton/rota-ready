@@ -2,6 +2,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { screenshotStep } from '../journey-page';
 import { type Owner } from '../seed';
 import { setUpPhoneRota, type PhoneRota, minimumTapHeight, phone360, phone390 } from './setup';
+import { resizeWindow } from '../resize-window';
 
 const warningsButtonName = /^\d+ warnings?\. Tap to see\.$/;
 
@@ -23,7 +24,7 @@ test.describe.serial('The phone Rota', () => {
   });
 
   test('shows the Department in a dropdown with its status, and changes Department from it', async () => {
-    await page.setViewportSize(phone390);
+    await resizeWindow(page, phone390);
     await openWeek(draftWeek);
     await expect(page.getByRole('tablist', { name: 'Departments' })).toHaveCount(0);
     const departments = page.getByRole('combobox', { name: 'Departments' });
@@ -36,7 +37,7 @@ test.describe.serial('The phone Rota', () => {
   });
 
   test('shows the Department chosen with the arrow keys straight away, while the Rota loads', async () => {
-    await page.setViewportSize(phone390);
+    await resizeWindow(page, phone390);
     await openWeek(draftWeek);
     const departments = page.getByRole('combobox', { name: 'Departments' });
     const third = await departments.locator('option').nth(2).getAttribute('value');
@@ -56,12 +57,12 @@ test.describe.serial('The phone Rota', () => {
   });
 
   test('shows every line of an open warnings list when the screen gets narrower', async () => {
-    await page.setViewportSize({ width: 800, height: phone360.height });
+    await resizeWindow(page, { width: 800, height: phone360.height });
     await openWeek(draftWeek);
     await page.getByRole('status').getByRole('button', { name: warningsButtonName }).click();
     await expect(page.getByRole('list', { name: 'Other warnings' })).toBeVisible();
 
-    await page.setViewportSize(phone360);
+    await resizeWindow(page, phone360);
 
     const region = page.getByRole('region', { name: warningsButtonName });
     await expect
@@ -74,7 +75,7 @@ test.describe.serial('The phone Rota', () => {
         return lastLine.y + lastLine.height <= opened.y + opened.height;
       })
       .toBe(true);
-    await page.setViewportSize(phone390);
+    await resizeWindow(page, phone390);
   });
 
   test('keeps the warnings to one line until they are tapped, with no Key on the page', async ({

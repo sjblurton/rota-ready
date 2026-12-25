@@ -13,6 +13,7 @@ import { hasErrorCode } from '@/lib/api/api';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { ComputerViewerRota } from './computer-viewer-rota/computer-viewer-rota';
 import { PhoneViewerRota } from './phone-viewer-rota/phone-viewer-rota';
+import { ViewerDaySheet } from './viewer-day-sheet/viewer-day-sheet';
 
 interface ViewerRotaPageProps {
   rotaRef: RotaRef;
@@ -43,11 +44,13 @@ export function ViewerRotaPage({ rotaRef, thisWeekStart, today }: ViewerRotaPage
         department={departmentId}
       />
       <DepartmentTabs rotaRef={rotaRef} status={rota.status} refreshing>
-        {isPhone ? (
-          <PhoneViewerRota rota={rota} days={days} timeZone={venue.timeZone} />
-        ) : (
-          <ComputerViewerRota rota={rota} days={days} timeZone={venue.timeZone} />
-        )}
+        <ViewerDaySheet key={`${departmentId}-${weekStart}`} rota={rota} days={days} timeZone={venue.timeZone}>
+          {isPhone ? (
+            <PhoneViewerRota rota={rota} days={days} timeZone={venue.timeZone} />
+          ) : (
+            <ComputerViewerRota rota={rota} days={days} timeZone={venue.timeZone} />
+          )}
+        </ViewerDaySheet>
         {rota.status === rotaStatus.draft && <p>{t('rota.viewer.notPublished')}</p>}
       </DepartmentTabs>
     </SwipeWeeks>
