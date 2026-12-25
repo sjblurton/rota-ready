@@ -1238,6 +1238,8 @@
       "cancel": "Cancel",
       "save": "Save",
       "mergeSubmit": "Merge",
+      "mergeTitle": "Merge {{from}} into {{into}}?",
+      "mergeConsequence": "Everyone and every Shift with {{from}} moves to {{into}}, and {{from}} is removed. This can't be undone.",
       "archive": "Archive",
       "archiveLabel": "Archive {{name}}",
       "archiveTitle": "Archive {{name}}?",
@@ -1257,7 +1259,9 @@
     "onPhone": {
       "staffCount": "{{count}} staff",
       "empty": "No Roles yet. Add the jobs at this Venue below.",
-      "pageDescription": "Rename it, move it to another Department, merge it into another Role or archive it.",
+      "name": "Name",
+      "mergeButton": "Merge into another Role",
+      "mergeTitle": "Merge {{name}}",
       "addButton": "Add a Role",
       "addDescription": "Staff Members can only be given Roles from this list."
     }
@@ -1296,7 +1300,7 @@
     },
     "onPhone": {
       "single": "You have one Department. Add another to split your Rota, such as Kitchen and Bar.",
-      "pageDescription": "Rename it, or archive it."
+      "name": "Name"
     }
   },
   "managers": {

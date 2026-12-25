@@ -26,6 +26,10 @@ export function RenameDepartmentForm({ venueId, department, layout, children, on
   const form = useForm({ resolver: zodResolver(renameDepartmentSchema), defaultValues: { name: department.name } });
   const rename = useRenameDepartment({ venueId, departmentId: department.id }, { form, onSuccess: onDone });
   const error = form.formState.errors.name;
+  const labels = {
+    row: t('departments.rename.newName', { name: department.name }),
+    dialog: t('departments.onPhone.name'),
+  };
 
   useFocusOnMount(form.setFocus, 'name', { shouldSelect: true });
 
@@ -45,7 +49,7 @@ export function RenameDepartmentForm({ venueId, department, layout, children, on
   const fields = (
     <>
       <Field data-invalid={!!error}>
-        <FieldLabel htmlFor={id}>{t('departments.rename.newName', { name: department.name })}</FieldLabel>
+        <FieldLabel htmlFor={id}>{labels[layout]}</FieldLabel>
         <Input id={id} aria-invalid={!!error} aria-describedby={`${id}-error`} {...form.register('name')} />
         <FieldError id={`${id}-error`} errors={[error]} />
       </Field>

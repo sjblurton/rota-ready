@@ -13,7 +13,7 @@ export function RoleList({ venueId }: { venueId: string }) {
   const { data: roles } = useSuspenseQuery(rolesQuery(venueId));
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
   const [editing, setEditing] = useState<RoleEdit | null>(null);
-  const stopEditing = () => setEditing(null);
+  const stopEditing = (roleId: string) => setEditing((current) => (current?.roleId === roleId ? null : current));
 
   if (roles.length === 0) {
     return <p className="text-sm text-muted-foreground">{t('roles.card.empty')}</p>;
@@ -31,7 +31,7 @@ export function RoleList({ venueId }: { venueId: string }) {
               departments={departments}
               action={editing?.roleId === role.id ? editing.action : null}
               onEdit={(action) => setEditing({ roleId: role.id, action })}
-              onDone={stopEditing}
+              onDone={() => stopEditing(role.id)}
             />
           </li>
         ))}

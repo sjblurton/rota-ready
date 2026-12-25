@@ -37,7 +37,7 @@ export function useRolesPhoneList({ venueId, footerButton }: UseRolesPhoneListAr
     openedRole: opened.role,
     isOpen: opened.isOpen,
     open: opened.open,
-    close: opened.close,
+    closeIfOpened: opened.closeIfOpened,
     changeOpen,
     leaveGuard,
     returnFocus,
@@ -53,18 +53,18 @@ function useStaffCounts(venueId: string) {
     staffMembers?.filter((staffMember) => staffMember.roles.some(({ id }) => id === roleId)).length;
 }
 
+type OpenedRole = { lastOpened: Role | null; isOpen: boolean };
+
 function useOpenedRole(roles: Role[]) {
-  const [lastOpened, setLastOpened] = useState<Role | null>(null);
-  const [isOpen, setIsOpen] = useState(false);
+  const [{ lastOpened, isOpen }, setOpened] = useState<OpenedRole>({ lastOpened: null, isOpen: false });
 
   return {
     role: roles.find((role) => role.id === lastOpened?.id) ?? lastOpened,
     isOpen,
-    open: (role: Role) => {
-      setLastOpened(role);
-      setIsOpen(true);
-    },
-    close: () => setIsOpen(false),
+    open: (role: Role) => setOpened({ lastOpened: role, isOpen: true }),
+    close: () => setOpened((current) => ({ ...current, isOpen: false })),
+    closeIfOpened: (roleId: string) =>
+      setOpened((current) => (current.lastOpened?.id === roleId ? { ...current, isOpen: false } : current)),
   };
 }
 

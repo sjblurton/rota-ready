@@ -2,7 +2,6 @@ import { DEPARTMENT_LIMIT, type Department } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DialogDescription } from '@/components/dialog-description/dialog-description';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { DialogHeader } from '@/components/dialog-header/dialog-header';
 import { DialogTitle } from '@/components/dialog-title/dialog-title';
@@ -58,6 +57,7 @@ export function DepartmentsPhoneList({ venueId }: { venueId: string }) {
       </DialogFooter>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent
+          aria-describedby={undefined}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             rowThatOpened.current?.focus();
@@ -65,7 +65,6 @@ export function DepartmentsPhoneList({ venueId }: { venueId: string }) {
         >
           <DialogHeader>
             <DialogTitle>{opened?.name}</DialogTitle>
-            <DialogDescription>{t('departments.onPhone.pageDescription')}</DialogDescription>
           </DialogHeader>
           {opened && <DepartmentPhonePage venueId={venueId} department={opened} onDone={() => setIsOpen(false)} />}
         </DialogContent>
