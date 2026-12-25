@@ -7,8 +7,8 @@ import { useAddAnotherShift } from '../use-add-another-shift/use-add-another-shi
 import { canRemoveFromRota } from '../can-remove-from-rota/can-remove-from-rota';
 import { useRotaGridData } from '../use-rota-grid-data/use-rota-grid-data';
 import { PhoneDayHeadLabel } from '@/features/rota/components/phone-day-head-label/phone-day-head-label';
-import { DayHeadButton } from '../day-head-button/day-head-button';
-import { DaySheetTrigger } from '../day-sheet-trigger/day-sheet-trigger';
+import { DayHeadButton } from '@/features/rota/components/day-head-button/day-head-button';
+import { DaySheetTrigger } from '@/features/rota/components/day-sheet-trigger/day-sheet-trigger';
 import { PhoneDayCell } from './phone-day-cell/phone-day-cell';
 import { WeekHours } from '../week-hours/week-hours';
 import { StaffMemberPanel } from '../staff-member-panel/staff-member-panel';

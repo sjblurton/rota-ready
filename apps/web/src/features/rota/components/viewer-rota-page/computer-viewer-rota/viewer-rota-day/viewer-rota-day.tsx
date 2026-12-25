@@ -1,5 +1,7 @@
 import { formatLocalDate, type ViewedShift, type ViewedStaffMember } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import { DayHeadButton } from '@/features/rota/components/day-head-button/day-head-button';
+import { DaySheetTrigger } from '@/features/rota/components/day-sheet-trigger/day-sheet-trigger';
 import { ShiftResponseBadge } from '@/features/staff-links/components/shift-response-badge/shift-response-badge';
 import { Badge } from '@/shadcn/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
@@ -22,7 +24,11 @@ export function ViewerRotaDay({ day, shifts }: ViewerRotaDayProps) {
     <Card aria-label={formatLocalDate(day.date)} className={day.isToday ? 'border-2 border-today-border' : undefined}>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-          <h3>{formatLocalDate(day.date)}</h3>
+          <h3>
+            <DaySheetTrigger date={day.date}>
+              <DayHeadButton className="items-start justify-center">{formatLocalDate(day.date)}</DayHeadButton>
+            </DaySheetTrigger>
+          </h3>
           {day.isToday && <Badge variant="secondary">{t('rota.day.today')}</Badge>}
           {day.isClosed && <Badge variant="outline">{t('rota.day.closed')}</Badge>}
           {day.bankHolidayTitle && <Badge variant="outline">{day.bankHolidayTitle}</Badge>}

@@ -9,7 +9,7 @@ import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { SheetTrigger } from '@/shadcn/components/ui/sheet';
 import { useStaffMemberPanel } from './use-staff-member-panel/use-staff-member-panel';
 import { DaysWorkedSections } from './days-worked-sections/days-worked-sections';
-import { PanelBody } from '../panel-body/panel-body';
+import { PanelBody } from '@/features/rota/components/panel-body/panel-body';
 import { PanelWeek } from './panel-week/panel-week';
 import { StaffMemberNameButton } from './staff-member-name-button/staff-member-name-button';
 import { StaffMemberPanelHeader } from './staff-member-panel-header/staff-member-panel-header';

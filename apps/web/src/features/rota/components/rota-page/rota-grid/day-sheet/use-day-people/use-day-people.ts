@@ -1,6 +1,7 @@
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useRotaGridData } from '../../use-rota-grid-data/use-rota-grid-data';
-import { notWorkingOnDay, workingOnDay, type DayPerson } from '../day-people/day-people';
+import { workingOnDay } from '@/features/rota/utils/working-on-day/working-on-day';
+import { notWorkingOnDay, type DayPerson } from '../day-people/day-people';
 
 type UseDayPeopleArguments = { rotaRef: RotaRef; today: string; date: string };
 

@@ -1,13 +1,12 @@
 import { useRef, useState, type MouseEvent } from 'react';
-import { dayHeadingId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
-import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
 import { useSideSheet } from '@/lib/side-sheets/side-sheets';
+import { useElementReferences } from '@/lib/use-element-references/use-element-references';
 
 export function useDaySheet() {
   const { sheetId, open, setOpen } = useSideSheet();
   const [date, setDate] = useState('');
   const workingHeadingRef = useRef<HTMLHeadingElement>(null);
-  const focusTargets = useRotaFocusTargets();
+  const headings = useElementReferences();
   const shownDate = open ? date : undefined;
 
   function clickHeading(clickedDate: string, event: MouseEvent) {
@@ -25,7 +24,7 @@ export function useDaySheet() {
 
   function focusShownHeading(event: Event) {
     event.preventDefault();
-    focusTargets.focus(dayHeadingId(date));
+    headings.focus(date);
   }
 
   return {
@@ -33,6 +32,7 @@ export function useDaySheet() {
     shownDate,
     showDate: setDate,
     clickHeading,
+    registerHeading: headings.register,
     changeOpen: setOpen,
     focusShownHeading,
     workingHeadingRef,

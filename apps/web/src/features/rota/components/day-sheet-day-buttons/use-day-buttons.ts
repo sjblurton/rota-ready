@@ -1,17 +1,14 @@
 import { addDays } from '@rota-ready/shared';
 import { useRef } from 'react';
-import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { useRotaGridData } from '../../use-rota-grid-data/use-rota-grid-data';
+import type { RotaDay } from '@/features/rota/components/rota-days/rota-days';
 
 type UseDayButtonsArguments = {
-  rotaRef: RotaRef;
-  today: string;
+  days: RotaDay[];
   date: string;
   onDateChange: (date: string) => void;
 };
 
-export function useDayButtons({ rotaRef, today, date, onDateChange }: UseDayButtonsArguments) {
-  const { days } = useRotaGridData({ rotaRef, today });
+export function useDayButtons({ days, date, onDateChange }: UseDayButtonsArguments) {
   const previousButtonRef = useRef<HTMLButtonElement>(null);
   const nextButtonRef = useRef<HTMLButtonElement>(null);
   const isInWeek = (day: string) => days.some((each) => each.date === day);
