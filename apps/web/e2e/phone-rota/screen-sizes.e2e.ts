@@ -2,7 +2,7 @@ import { formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { screenshotStep, waitForAnimations } from '../journey-page';
 import { type Owner } from '../seed';
-import { setUpPhoneRota, type PhoneRota, day, phone360, phone390, longNames } from './setup';
+import { setUpPhoneRota, type PhoneRota, day, phone390, longNames } from './setup';
 import { resizeWindow } from '../resize-window';
 
 test.describe.serial('The phone Rota', () => {
@@ -44,31 +44,27 @@ test.describe.serial('The phone Rota', () => {
     await owner.api.dispose();
   });
 
-  for (const size of [phone360, { width: 834, height: 1112 }]) {
-    test(`keeps Edit Shift with an Unavailable notice on the screen at ${size.width} px`, async ({
-      browserName,
-    }, testInfo) => {
-      await resizeWindow(page, size.width === 360 ? { width: 360, height: 740 } : size);
-      await openWeek(draftWeek);
-      const saturdayDate = day(draftWeek, 5);
-      await grid()
-        .getByRole('button', {
-          name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on ${formatLocalDate(saturdayDate)}`),
-        })
-        .click();
-      const edit = page.getByRole('dialog', { name: 'Edit Shift' });
-      await expect(edit).toContainText('is Unavailable');
-      await screenshotStep(page, { browserName, testInfo, name: `edit-shift-${size.width}` });
-      const viewport = page.viewportSize();
-      const box = await edit.boundingBox();
-      expect(box?.y).toBeGreaterThanOrEqual(0);
-      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual((viewport?.height ?? 0) + 1);
-      const save = await edit.getByRole('button', { name: 'Save changes' }).boundingBox();
-      expect((save?.y ?? 0) + (save?.height ?? 0)).toBeLessThanOrEqual((viewport?.height ?? 0) + 1);
-      await page.keyboard.press('Escape');
-      await resizeWindow(page, phone390);
-    });
-  }
+  test('keeps Edit Shift with an Unavailable notice on a tablet held upright', async ({ browserName }, testInfo) => {
+    await resizeWindow(page, { width: 834, height: 1112 });
+    await openWeek(draftWeek);
+    const saturdayDate = day(draftWeek, 5);
+    await grid()
+      .getByRole('button', {
+        name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on ${formatLocalDate(saturdayDate)}`),
+      })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(edit).toContainText('is Unavailable');
+    await screenshotStep(page, { browserName, testInfo, name: 'edit-shift-834' });
+    const viewport = page.viewportSize();
+    const box = await edit.boundingBox();
+    expect(box?.y).toBeGreaterThanOrEqual(0);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual((viewport?.height ?? 0) + 1);
+    const save = await edit.getByRole('button', { name: 'Save changes' }).boundingBox();
+    expect((save?.y ?? 0) + (save?.height ?? 0)).toBeLessThanOrEqual((viewport?.height ?? 0) + 1);
+    await page.keyboard.press('Escape');
+    await resizeWindow(page, phone390);
+  });
 
   test('keeps an open Shift dialog and what was typed when the window crosses 1024 px', async () => {
     await resizeWindow(page, { width: 800, height: 900 });

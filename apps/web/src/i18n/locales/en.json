@@ -607,6 +607,7 @@
       "notWorkingList": "Not working",
       "nobodyWorking": "Nobody has a Shift this day.",
       "everyoneWorking": "Everyone on this Rota is working.",
+      "workingElsewhere": "Working in {{department}}, {{times}}",
       "edit": "Edit",
       "add": "Add",
       "previousDay": "Previous day: {{weekday}}",

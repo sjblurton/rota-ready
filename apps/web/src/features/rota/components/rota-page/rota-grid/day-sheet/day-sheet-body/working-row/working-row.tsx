@@ -11,6 +11,7 @@ import { dayEditButtonId } from '@/features/rota/components/rota-page/focus-targ
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { EditShiftDialog } from '../../../edit-shift-dialog/edit-shift-dialog';
 import type { DayPerson } from '../../day-people/day-people';
+import { OtherDepartmentLines } from '../other-department-lines/other-department-lines';
 import { UnavailableDayLine } from '../unavailable-day-line/unavailable-day-line';
 import { useFocusHeadingWhenRowLeaves } from '../use-focus-heading-when-row-leaves/use-focus-heading-when-row-leaves';
 import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
@@ -24,7 +25,7 @@ interface WorkingRowProps {
 
 export function WorkingRow({
   rotaRef,
-  person: { staffMember, shifts, unavailable },
+  person: { staffMember, shifts, elsewhere, unavailable },
   date,
   onAddAnother,
 }: WorkingRowProps) {
@@ -41,6 +42,7 @@ export function WorkingRow({
             {shift.role}, {times}
           </ItemDescription>
         ))}
+        <OtherDepartmentLines elsewhere={elsewhere} />
         {isPhone && unavailable && !unavailable.allDay && <UnavailableDayLine unavailable={unavailable} />}
       </ItemContent>
       <ItemActions direction="column">

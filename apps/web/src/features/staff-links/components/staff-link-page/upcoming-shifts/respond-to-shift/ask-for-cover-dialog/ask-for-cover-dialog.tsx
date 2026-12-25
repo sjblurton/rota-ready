@@ -26,7 +26,13 @@ export function AskForCoverDialog({ token, shift, day, times, triggerRef, onAnsw
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button ref={triggerRef} variant="outline" size="sm" aria-label={t('staffLink.page.askForCoverLabel', { day })}>
+        <Button
+          ref={triggerRef}
+          variant="outline"
+          size="sm"
+          className="max-lg:min-h-11"
+          aria-label={t('staffLink.page.askForCoverLabel', { day })}
+        >
           {t('staffLink.page.askForCover')}
         </Button>
       </DialogTrigger>

@@ -1,10 +1,11 @@
-import type { StaffMember, StaffMemberWeekHours } from '@rota-ready/shared';
+import type { RotaOtherDepartmentShift, StaffMember, StaffMemberWeekHours } from '@rota-ready/shared';
 import type { ShiftInCell } from '../../shift-layout/shift-layout';
 import type { UnavailableDay } from '../../unavailable-on-rota/unavailable-on-rota';
 
 export interface DayPerson {
   staffMember: StaffMember;
   shifts: ShiftInCell[];
+  elsewhere: ShiftInCell<RotaOtherDepartmentShift>[];
   unavailable: UnavailableDay | null;
   hours: StaffMemberWeekHours | undefined;
 }

@@ -20,6 +20,7 @@ export function CanWorkItButton({ token, shift, day, buttonRef, onAnswered }: Ca
     <Button
       ref={buttonRef}
       size="sm"
+      className="max-lg:min-h-11"
       disabled={takeBack.isPending}
       aria-label={t('staffLink.page.canWorkItLabel', { day })}
       onClick={() => takeBack.mutate({ asking: false })}

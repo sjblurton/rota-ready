@@ -6,12 +6,16 @@ import { notWorkingOnDay, type DayPerson } from '../day-people/day-people';
 type UseDayPeopleArguments = { rotaRef: RotaRef; today: string; date: string };
 
 export function useDayPeople({ rotaRef, today, date }: UseDayPeopleArguments) {
-  const { rows, removedFromRota, shiftsIn, unavailableOn, hours } = useRotaGridData({ rotaRef, today });
+  const { rows, removedFromRota, shiftsIn, otherDepartmentShiftsIn, unavailableOn, hours } = useRotaGridData({
+    rotaRef,
+    today,
+  });
   const people: DayPerson[] = rows
     .filter(({ id }) => !removedFromRota.has(id))
     .map((staffMember) => ({
       staffMember,
       shifts: shiftsIn({ staffMemberId: staffMember.id, day: date }),
+      elsewhere: otherDepartmentShiftsIn({ staffMemberId: staffMember.id, day: date }),
       unavailable: unavailableOn({ staffMemberId: staffMember.id, localDate: date }),
       hours: hours.find(({ staffMemberId }) => staffMemberId === staffMember.id),
     }));

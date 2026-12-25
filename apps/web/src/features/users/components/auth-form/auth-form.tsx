@@ -95,7 +95,7 @@ export function AuthForm({ mode, authenticate, sessionEnded = false }: AuthFormP
               </Field>
               <FieldError>{errors.root?.message}</FieldError>
             </FieldGroup>
-            <Button type="submit" disabled={isSubmitting}>
+            <Button type="submit" className="max-lg:min-h-11" disabled={isSubmitting}>
               {copy.submit}
             </Button>
             {mode === 'signUp' && (
