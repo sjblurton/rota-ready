@@ -13,6 +13,7 @@ import {
   setStaffMemberHours,
   signUpOwner,
   thisWeekShownTo,
+  weekHeadingName,
   type Owner,
 } from './seed';
 
@@ -66,6 +67,23 @@ async function tap(control: Locator) {
   await control.page().mouse.click(x + width / 2, y + height / 2);
 }
 
+async function pressTheBrowsersBack(on: Page) {
+  const heldThere = on.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let moves = 0;
+        addEventListener('popstate', () => {
+          moves += 1;
+          if (moves === 2) {
+            resolve();
+          }
+        });
+      }),
+  );
+  await on.goBack();
+  await heldThere;
+}
+
 test.describe.serial('Publish and Send Updates on a phone', () => {
   let context: BrowserContext;
   let page: Page;
@@ -106,10 +124,16 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
     };
   }
 
+  async function expectWeek(on: Page, weekStart: string) {
+    await expect(on).toHaveURL(new RegExp(`/rota/${weekStart}`));
+    await expect(on.getByRole('heading', { level: 2, name: weekHeadingName(weekStart) })).toBeVisible();
+  }
+
   async function arriveFromTheNextWeek(on: Page) {
     await on.getByRole('link', { name: 'Next Week' }).click();
+    await expectWeek(on, addDays(week, 7));
     await on.getByRole('link', { name: 'Previous Week' }).click();
-    await expect(on).toHaveURL(new RegExp(`/rota/${week}`));
+    await expectWeek(on, week);
   }
 
   async function failWith500(path: string) {
@@ -120,7 +144,7 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
     await expect(back()).toBeDisabled();
     await tap(back());
     await page.keyboard.press('Escape');
-    await page.goBack();
+    await pressTheBrowsersBack(page);
   }
 
   async function changeKitsEnd(endsAt: Date) {
@@ -334,7 +358,7 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
     }
     await wide.keyboard.press('Escape');
     await wide.mouse.click(5, 5);
-    await wide.goBack();
+    await pressTheBrowsersBack(wide);
     await expect(question.getByRole('button', { name: 'Sending…' })).toBeDisabled();
     await expect(wide).toHaveURL(new RegExp(`/rota/${week}`));
     expect(held.asked).toHaveLength(1);
