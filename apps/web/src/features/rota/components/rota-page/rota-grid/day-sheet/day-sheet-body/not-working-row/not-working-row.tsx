@@ -9,6 +9,7 @@ import { ItemContent } from '@/components/item-content/item-content';
 import { ItemDescription } from '@/components/item-description/item-description';
 import { ItemTitle } from '@/components/item-title/item-title';
 import type { DayPerson } from '../../day-people/day-people';
+import { OtherDepartmentLines } from '../other-department-lines/other-department-lines';
 import { UnavailableDayLine } from '../unavailable-day-line/unavailable-day-line';
 import { useFocusHeadingWhenRowLeaves } from '../use-focus-heading-when-row-leaves/use-focus-heading-when-row-leaves';
 import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
@@ -19,7 +20,11 @@ interface NotWorkingRowProps {
   onAdd: () => void;
 }
 
-export function NotWorkingRow({ person: { staffMember, unavailable, hours }, date, onAdd }: NotWorkingRowProps) {
+export function NotWorkingRow({
+  person: { staffMember, elsewhere, unavailable, hours },
+  date,
+  onAdd,
+}: NotWorkingRowProps) {
   const { t } = useTranslation();
   const focusTargets = useRotaFocusTargets();
   const focusHeadingWhenRowLeaves = useFocusHeadingWhenRowLeaves();
@@ -32,6 +37,7 @@ export function NotWorkingRow({ person: { staffMember, unavailable, hours }, dat
           {hours && ', '}
           <WeekHours hours={hours} />
         </ItemDescription>
+        <OtherDepartmentLines elsewhere={elsewhere} />
         {unavailable && <UnavailableDayLine unavailable={unavailable} />}
       </ItemContent>
       <ItemActions>
