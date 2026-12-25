@@ -4,8 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { Checkbox } from '@/shadcn/components/ui/checkbox';
 import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from '@/shadcn/components/ui/field';
-import { NativeSelect } from '@/components/native-select/native-select';
-import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { useSetStaffMemberRoles } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
 import { StaffMemberFormBody } from '../staff-member-form-body/staff-member-form-body';
 import {
@@ -14,6 +12,7 @@ import {
 } from '../staff-member-form-buttons/staff-member-form-buttons';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 import { RoleTickList } from '../role-tick-list/role-tick-list';
+import { UsualRoleField } from '../usual-role-field/usual-role-field';
 import { useRoleChoice } from './use-role-choice';
 import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 
@@ -75,27 +74,13 @@ export function StaffMemberRolesForm({ venueId, staffMember, layout, onDone }: S
           )}
           <FieldError id={`${id}-roles-error`} errors={[errors.roleIds]} />
         </FieldSet>
-        <Field data-invalid={!!errors.usualRoleId} className="sm:max-w-xs">
-          <FieldLabel htmlFor={`${id}-usual`}>{t('staff.roles.usualRole')}</FieldLabel>
-          <NativeSelect
-            id={`${id}-usual`}
-            look="full"
-            aria-invalid={!!errors.usualRoleId}
-            aria-describedby={`${id}-usual-error`}
-            name={usualRole.name}
-            value={usualRole.value}
-            onChange={usualRole.onChange}
-            onBlur={usualRole.onBlur}
-          >
-            <NativeSelectOption value="">{t('staff.roles.chooseUsualRole')}</NativeSelectOption>
-            {ticked.map((role) => (
-              <NativeSelectOption key={role.id} value={role.id}>
-                {role.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-          <FieldError id={`${id}-usual-error`} errors={[errors.usualRoleId]} />
-        </Field>
+        <UsualRoleField
+          tickedRoles={ticked}
+          usualRoleId={usualRole.value}
+          onChoose={usualRole.onChange}
+          error={errors.usualRoleId}
+          offersNoChoice
+        />
       </StaffMemberFormBody>
       <StaffMemberFormButtons
         layout={layout}

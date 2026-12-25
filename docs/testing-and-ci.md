@@ -27,6 +27,8 @@ The run database has `synchronous_commit = off`, so a commit doesn't wait for th
 | gov.uk Bank Holidays stub | Not started | `3002` | A free port from the OS |
 | Mailpit inbox | `54324` | `54324` | `54324` |
 
+**CI moves Supabase's ports.** A runner picks the local port of each outgoing connection from 32768 to 60999, and GitHub's own runner processes keep some of those connections open. Twice they held 54324 and once 54322 before the job could reserve it, so `supabase start` couldn't bind it. `.github/actions/install-and-start-supabase` therefore moves the published ports below that range: the API to `24321`, Postgres to `24322`, the Mailpit inbox to `24324` and its SMTP port to `24325`. It sets the CLI's `SUPABASE_*_PORT` variables for the whole job, so `supabase/config.toml` and every port on your machine stay as they are. A new published port needs the same override.
+
 ## CI
 
 **Journey shards.** CI splits the journey into shards (`--shard=<i>/<n>`, with the count in `ci.yml`'s `e2e` matrix). Each shard is a job with its own Supabase stack, and each writes a Playwright blob report. On a PR, the `e2e-report` job merges the reports into one `journey-report.json` for the CI report's slow journey files and one `journey-screenshots` artifact. When a shard fails, the job uploads one merged HTML report. The required check fails if any shard fails.

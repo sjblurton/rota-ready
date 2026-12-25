@@ -13,6 +13,7 @@ import {
 } from './journey-page';
 import { addRole, addStaffMember, createVenue, logIn, signUpOwner, staffLinkOf, type Owner } from './seed';
 import { required } from './required';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Bell';
 const timeZone = 'Europe/London';
@@ -328,8 +329,7 @@ test.describe.serial('When the API is down', () => {
       { viewport: { width: 390, height: 844 }, wayOut: menuButton() },
       { viewport: desktop, wayOut: logOutButton() },
     ]) {
-      await page.setViewportSize(viewport);
-      await page.clock.fastForward(300);
+      await resizeWindow(page, viewport);
       await expect(staffTable()).toHaveCount(viewport.width < 1024 ? 0 : 1);
       const before = required(await wayOut.boundingBox(), 'The header has no way to log out');
       await failToSave();

@@ -25,6 +25,7 @@ import {
   staffLinkOf,
   type Owner,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Rose & Crown';
 const timeZone = 'Europe/London';
@@ -180,7 +181,7 @@ test.describe.serial('A Manager who can view a Department', () => {
   });
 
   test('reads the Week on a 360 px phone as the grid, with nothing to add or edit and no hours or warnings', async () => {
-    await page.setViewportSize({ width: 360, height: 740 });
+    await resizeWindow(page, { width: 360, height: 740 });
     await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
     const grid = page.getByRole('table', { name: 'Rota' });
     await expect(grid.getByText('Sam Jones')).toBeVisible();

@@ -14,6 +14,7 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Red Lion';
 const bar = 'Bar, Cocktail Lounge and Terrace Service';
@@ -199,7 +200,7 @@ test.describe.serial('Opening Hours on a phone', () => {
       { width: 390, textSize: '130%' },
     ];
     for (const { width, textSize } of screens) {
-      await page.setViewportSize({ width, height: 844 });
+      await resizeWindow(page, { width, height: 844 });
       await page.evaluate((size) => (document.documentElement.style.fontSize = size), textSize);
       await expect
         .poll(async () => {
@@ -217,7 +218,7 @@ test.describe.serial('Opening Hours on a phone', () => {
       await screenshotCloseUp(period, { name: `period-${width}-${textSize.replace('%', '')}`, browserName, testInfo });
     }
     await page.evaluate(() => (document.documentElement.style.fontSize = ''));
-    await page.setViewportSize({ width: 390, height: 844 });
+    await resizeWindow(page, { width: 390, height: 844 });
     await page.goBack();
     await expect(day).toBeHidden();
   });

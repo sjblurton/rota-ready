@@ -10,6 +10,7 @@ import {
   pickTime,
 } from './journey-page';
 import { createVenue, logIn, signUpOwner, thisWeekShownTo, type Owner } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Plough';
 const computerScreen = { width: 1280, height: 800 };
@@ -65,7 +66,7 @@ for (const { label, isPhoneLayout, size } of screens) {
       owner = await signUpOwner(baseURL);
       const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
       page = await openJourneyPage(browser, isPhoneLayout ? phoneOptions(browser) : undefined);
-      await page.setViewportSize(size);
+      await resizeWindow(page, size);
       await logIn(page, owner, venueName);
       specialDate = addDays(await thisWeekShownTo(page, venue.id), 24);
     });

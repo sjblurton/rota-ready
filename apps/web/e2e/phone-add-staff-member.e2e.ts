@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
 import { addDepartment, addRole, addRoleToDepartment, addStaffMember, createVenue, logIn, signUpOwner } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Bell';
 const phone = { width: 390, height: 844 };
@@ -206,10 +207,10 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
   test('keeps what was typed in the form in the page when the window narrows', async ({ browserName }, testInfo) => {
     const computer = { width: 1280, height: 800 };
     const inPage = page.getByRole('button', { name: 'Add staff member' });
-    await page.setViewportSize(computer);
+    await resizeWindow(page, computer);
     await expect(inPage).toBeVisible();
     await page.getByLabel('Name').fill('Tia Typed');
-    await page.setViewportSize(phone);
+    await resizeWindow(page, phone);
     await page.clock.runFor(longerThanTheLayoutTakesToSwitch);
     await expect(page.getByLabel('Name')).toHaveValue('Tia Typed');
     await screenshotStep(page, { browserName, testInfo });
@@ -220,23 +221,23 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
 
   test('switches an untouched page both ways, and keeps a full-screen form until it closes', async () => {
     const inPage = page.getByRole('button', { name: 'Add staff member' });
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await resizeWindow(page, { width: 1280, height: 800 });
     await expect(inPage).toBeVisible();
-    await page.setViewportSize(phone);
+    await resizeWindow(page, phone);
     await expect(addButton()).toBeVisible();
     await addButton().click();
     await addScreen().getByLabel('Name').fill('Una Upright');
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await resizeWindow(page, { width: 1280, height: 800 });
     await page.clock.runFor(longerThanTheLayoutTakesToSwitch);
     await expect(addScreen().getByLabel('Name')).toHaveValue('Una Upright');
     await addScreen().getByRole('button', { name: 'Back' }).click();
     await leaveQuestion().getByRole('button', { name: 'Discard changes' }).click();
     await expect(inPage).toBeVisible();
-    await page.setViewportSize(phone);
+    await resizeWindow(page, phone);
     await expect(addButton()).toBeVisible();
   });
 
-  test('saves several Roles under their Departments, with the first ticked as the usual Role', async ({
+  test('saves several Roles under their Departments, with the usual Role chosen from those ticked', async ({
     browserName,
   }, testInfo) => {
     const bar = await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
@@ -249,10 +250,17 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
       .getByRole('group', { name: 'Bar', exact: true })
       .getByRole('checkbox', { name: 'Bartender' })
       .check();
+    const usualRole = addScreen().getByLabel('Usual Role');
+    await expect(usualRole).toHaveCount(0);
     await addScreen()
       .getByRole('group', { name: 'Kitchen', exact: true })
       .getByRole('checkbox', { name: 'Chef' })
       .check();
+    await expect(usualRole.locator('option:checked')).toHaveText('Bartender');
+    await usualRole.selectOption({ label: 'Chef' });
+    await expect(tick('Chef')).toBeChecked();
+    await expect(tick('Bartender')).toBeChecked();
+    await usualRole.scrollIntoViewIfNeeded();
     await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
     await screenshotCloseUp(addScreen(), { name: 'two-roles', browserName, testInfo });
     await addScreen().getByRole('button', { name: 'Add', exact: true }).click();
@@ -266,7 +274,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     const roles = page.getByRole('dialog', { name: 'Roles' });
     await expect(roles.getByRole('checkbox', { name: 'Bartender' })).toBeChecked();
     await expect(roles.getByRole('checkbox', { name: 'Chef' })).toBeChecked();
-    await expect(roles.getByLabel('Usual Role').locator('option:checked')).toHaveText('Bartender');
+    await expect(roles.getByLabel('Usual Role').locator('option:checked')).toHaveText('Chef');
     await page.goBack();
     await expect(roles).toBeHidden();
     await page.goBack();

@@ -18,6 +18,7 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Red Lion';
 const phone = { width: 390, height: 844 };
@@ -190,13 +191,13 @@ test.describe.serial('The header and tabs on a phone', () => {
 
   test('keeps the computer header, help link and timezone on a computer', async () => {
     await page.goto(`/venues/${venueId}/rota/${addDays(draftWeek, 7)}`);
-    await page.setViewportSize({ width: 1280, height: 720 });
+    await resizeWindow(page, { width: 1280, height: 720 });
     await expect(header().getByRole('button', { name: 'Log out' })).toBeVisible();
     await expect(menuButton()).toHaveCount(0);
     await expect(page.getByRole('main').getByText('Timezone: Europe/London')).toBeVisible();
     await expect(page.getByRole('main').getByRole('link', { name: /How does this work\? Build a week/ })).toBeVisible();
     await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' })).toBeVisible();
-    await page.setViewportSize(phone);
+    await resizeWindow(page, phone);
     await expect(menuButton()).toBeVisible();
   });
 

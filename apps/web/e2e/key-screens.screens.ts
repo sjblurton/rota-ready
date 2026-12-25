@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { addDays, formatLocalDate, weekStartOf } from '@rota-ready/shared';
 import { OWNER_PASSWORD, signUpOwner, type Credentials, weekHeadingName } from './seed';
+import { resizeWindow } from './resize-window';
 
 const SEEDED_OWNER = { email: 'dev@seeded.com', password: 'seeded' };
 const SEEDED_VENUE = 'The Red Lion';
@@ -230,7 +231,7 @@ test.describe.serial('when the Owner of the busy Venue is signed in', () => {
   });
 
   test('the header, tabs and Settings on a phone', async () => {
-    await page.setViewportSize(PHONE.viewport);
+    await resizeWindow(page, PHONE.viewport);
     await page.goto(`/venues/${venueId}`);
     await expect(page.getByRole('list', { name: 'Settings' })).toBeVisible();
     await readyForScreenshot(page);
@@ -244,7 +245,7 @@ test.describe.serial('when the Owner of the busy Venue is signed in', () => {
     await expect(page.getByRole('list', { name: 'Staff' })).toBeVisible();
     await readyForScreenshot(page);
     await expect(page).toHaveScreenshot('phone-staff.png');
-    await page.setViewportSize({ width: 1280, height: 720 });
+    await resizeWindow(page, { width: 1280, height: 720 });
     await page.getByRole('tab', { name: 'Staff' }).click();
     await expect(page.getByRole('table', { name: 'Staff' })).toBeVisible();
   });
