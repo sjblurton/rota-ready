@@ -27,7 +27,12 @@ export function ViewerDayContent({
 
   return (
     <>
-      <DaySheetHeader date={date} day={days.find((each) => each.date === date)} workingCount={working.length} />
+      <DaySheetHeader
+        date={date}
+        day={days.find((each) => each.date === date)}
+        specialDay={rota.specialDays.find((each) => each.date === date)}
+        workingCount={working.length}
+      />
       <PanelBody>
         <DayWorkingSection headingRef={workingHeadingRef} isNobodyWorking={working.length === 0}>
           {working.map((person) => (

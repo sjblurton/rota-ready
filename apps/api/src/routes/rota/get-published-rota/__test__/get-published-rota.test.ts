@@ -9,6 +9,7 @@ import {
   createShift,
   createUser,
   createVenueFor,
+  firstDepartmentPath,
   firstDepartmentOf,
   giveDepartmentAccess,
   moveVenueToPro,
@@ -119,7 +120,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/published-rotas/:we
       const { body } = await read();
       const shifts = body.shifts as Record<string, unknown>[];
       expect([Object.keys(body).toSorted(), ...shifts.map((shift) => Object.keys(shift).toSorted())]).toEqual([
-        ['bankHolidays', 'closedDates', 'shifts', 'staff', 'status', 'weekStart'],
+        ['bankHolidays', 'closedDates', 'shifts', 'specialDays', 'staff', 'status', 'weekStart'],
         ['endsAt', 'id', 'response', 'role', 'staffMemberId', 'started', 'startsAt', 'untilClose'],
         ['endsAt', 'id', 'response', 'role', 'staffMemberId', 'started', 'startsAt', 'untilClose'],
       ]);
@@ -155,6 +156,52 @@ describe('GET /api/venues/:venueId/departments/:departmentId/published-rotas/:we
           role,
         ]),
       ).toEqual([[sam.id, null]]);
+    });
+  });
+
+  describe('when the published Week has Special Days', () => {
+    beforeEach(async () => {
+      app.setClock('2026-11-10T12:00:00.000Z');
+      const departmentPath = await firstDepartmentPath(app.db, venue.id);
+      await app.request('PUT', `${departmentPath}/opening-hours`, {
+        as: OWNER,
+        body: { weekdays: [1, 2, 3, 4], periods: [{ opensAt: '11:00', closesAt: '23:00' }] },
+      });
+      for (const body of [
+        { date: '2026-11-17', note: 'Quiz night', periods: [{ opensAt: '11:00', closesAt: '01:00' }] },
+        { date: '2026-11-18', note: null, periods: [] },
+      ]) {
+        await app.request('POST', `/api/venues/${venue.id}/special-days`, { as: OWNER, body });
+      }
+      await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START });
+    });
+
+    it("sends each one's date, name and changed times, and nothing else about it", async () => {
+      const { body } = await read();
+      expect(body.specialDays).toEqual([
+        { date: '2026-11-17', name: 'Quiz night', changedPeriods: [{ opensAt: '11:00', closesAt: '01:00' }] },
+        { date: '2026-11-18', name: null, changedPeriods: [] },
+      ]);
+    });
+  });
+
+  describe("when the path names another Venue's Department", () => {
+    let elsewhere: { id: string };
+
+    beforeEach(async () => {
+      const otherOwner = { id: '7c0d9a54-1e2b-4f3a-8b6c-5d4e3f2a1b0c', email: 'other@example.com' };
+      await createUser(app.db, otherOwner);
+      const otherVenue = await createVenueFor(app.db, otherOwner.id, { name: 'The Bell' });
+      elsewhere = await firstDepartmentOf(app.db, otherVenue.id);
+    });
+
+    it('answers 404', async () => {
+      const response = await app.request(
+        'GET',
+        `/api/venues/${venue.id}/departments/${elsewhere.id}/published-rotas/${WEEK_START}`,
+        { as: MANAGER },
+      );
+      expect(response.status).toBe(404);
     });
   });
 

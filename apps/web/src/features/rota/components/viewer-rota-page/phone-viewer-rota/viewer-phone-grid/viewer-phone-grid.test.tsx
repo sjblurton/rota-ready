@@ -39,6 +39,7 @@ async function render({ shifts, staff }: Pick<RotaView, 'shifts' | 'staff'>) {
     shifts,
     closedDates: [],
     bankHolidays: [],
+    specialDays: [],
   };
   const days = rotaDaysOf({ weekStart: WEEK_START, today: '2026-11-18', closedDates: [], bankHolidays: [] });
   const router = createRouter({

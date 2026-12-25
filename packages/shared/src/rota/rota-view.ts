@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { bankHolidaySchema } from '../venue/bank-holiday.js';
-import { rotaStatusSchema } from './rota.js';
+import { rotaSpecialDaySchema, rotaStatusSchema } from './rota.js';
 import { shiftResponseSchema, shiftSchema } from './shift.js';
 import { isWeekStart } from '../time/week.js';
 
@@ -28,6 +28,7 @@ export const rotaViewSchema = z.object({
   shifts: z.array(viewedShiftSchema),
   closedDates: z.array(z.string()),
   bankHolidays: z.array(bankHolidaySchema),
+  specialDays: z.array(rotaSpecialDaySchema).default([]),
 });
 
 export type RotaView = z.infer<typeof rotaViewSchema>;

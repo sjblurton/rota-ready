@@ -1,3 +1,4 @@
+import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, type Page } from '@playwright/test';
 import {
   createVenue,
@@ -78,6 +79,13 @@ async function openViewerRota(page: Page, seeded: Seeded) {
   await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
 }
 
+async function openViewerDaySheet(page: Page, seeded: Seeded) {
+  await openViewerRota(page, seeded);
+  const specialDay = formatLocalDate(addDays(seeded.publishedWeek, 1));
+  await page.getByRole('button', { name: specialDay, exact: true }).click();
+  await expect(page.getByRole('dialog', { name: specialDay }).getByText(/harvest supper/)).toBeVisible();
+}
+
 describeOnPhones(
   { who: 'a visitor', signIn: () => Promise.resolve(), screens: publicScreens },
   {
@@ -88,7 +96,10 @@ describeOnPhones(
       await giveManagerAccess(manager, required(departmentPath.split('/').at(-1), 'A Department has an id'), 'view');
       await logInAs(page, manager);
     },
-    screens: [{ name: 'the Rota', open: openViewerRota }],
+    screens: [
+      { name: 'the Rota', open: openViewerRota },
+      { name: 'the day sheet', open: openViewerDaySheet },
+    ],
   },
   {
     who: 'a Manager with no access',
