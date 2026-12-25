@@ -13,7 +13,7 @@ type DialogSpace = 'normal' | 'roomy';
 
 const phoneSpaces: Record<DialogSpace, string> = {
   normal: 'pt-3 pr-4 pb-[max(1rem,env(safe-area-inset-bottom))] pl-4',
-  roomy: 'pt-4 pr-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-6',
+  roomy: 'pt-4 pr-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-6 [&>button]:text-base',
 };
 
 const phoneLayout = [

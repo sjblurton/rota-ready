@@ -40,7 +40,7 @@ export function NotifyPerson({ timeZone, person }: NotifyPersonProps) {
           <Button
             variant="outline"
             size="sm"
-            className="max-lg:h-11 max-lg:px-3"
+            className="max-lg:h-11 max-lg:px-3 max-lg:text-base"
             aria-label={t('rota.notify.copyLabel', { name })}
             onClick={() => void copyStaffLink(staffLinkToken)}
           >
