@@ -1,8 +1,23 @@
 import type { ComponentProps } from 'react';
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { AlertDialogFooter as ShadcnAlertDialogFooter } from '@/shadcn/components/ui/alert-dialog';
 
-type AlertDialogFooterProps = Omit<ComponentProps<typeof ShadcnAlertDialogFooter>, 'className'>;
+type AlertDialogFooterLayout = 'row' | 'question';
 
-export function AlertDialogFooter(props: AlertDialogFooterProps) {
-  return <ShadcnAlertDialogFooter className="max-lg:[&>button]:min-h-11" {...props} />;
+const tallButtons = 'max-lg:[&>button]:min-h-11';
+
+const phoneQuestion = [
+  'mx-0 mb-0 flex-row flex-wrap gap-2.5 border-0 bg-transparent p-0 pt-5',
+  '[&>button]:h-auto [&>button]:min-h-[50px] [&>button]:flex-auto [&>button]:px-2 [&>button]:py-2',
+  '[&>button]:text-base [&>button]:leading-tight [&>button]:font-semibold [&>button]:whitespace-normal',
+].join(' ');
+
+interface AlertDialogFooterProps extends Omit<ComponentProps<typeof ShadcnAlertDialogFooter>, 'className'> {
+  layout?: AlertDialogFooterLayout;
+}
+
+export function AlertDialogFooter({ layout = 'row', ...props }: AlertDialogFooterProps) {
+  const isPhone = usePhoneLayout();
+  const isPhoneQuestion = isPhone && layout === 'question';
+  return <ShadcnAlertDialogFooter className={isPhoneQuestion ? phoneQuestion : tallButtons} {...props} />;
 }

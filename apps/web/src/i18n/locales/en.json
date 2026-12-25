@@ -1025,7 +1025,7 @@
       "button": "Archive",
       "label": "Archive {{name}}",
       "title": "Archive {{name}}?",
-      "description": "They'll drop off the staff list and the rota.",
+      "description": "They leave the staff list. Their past Shifts stay.",
       "confirm": "Archive"
     },
     "rolePicker": {
