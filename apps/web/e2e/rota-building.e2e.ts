@@ -347,6 +347,7 @@ test.describe.serial('Building the Rota', () => {
       'Shifts can be at most 16 hours.',
     );
     await addShiftDialog().getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
     await expect(rotaCell({ staffMemberName: 'Alex Smith', day: plannedWeek })).toHaveText('');
   });
 
@@ -734,6 +735,7 @@ test.describe.serial('Building the Rota', () => {
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByText('Someone else changed this Shift while you had it open.')).toBeVisible();
     await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: sunday }, nextWeek)).toHaveText('12:00–16:00Theirs');
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await deleteShift(owner, { venueId, shift });
@@ -787,6 +789,7 @@ test.describe.serial('Building the Rota', () => {
     await expect(page.getByText('This Shift has already been deleted')).toHaveCount(0);
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
     await setStaffMemberRoles(owner, {
       venueId,
       staffMemberId: sam.id,

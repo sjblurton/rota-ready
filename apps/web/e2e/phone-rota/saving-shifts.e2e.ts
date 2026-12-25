@@ -168,6 +168,7 @@ test.describe.serial('The phone Rota', () => {
     await expect(add).toBeVisible();
     await expect(add.getByLabel('Notes (optional)')).toHaveValue('Typed before the refresh');
     await other.keyboard.press('Escape');
+    await other.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
     await expect(
       other.getByRole('button', { name: new RegExp(`${fifth}'s Shift on ${saturday}, 13:00–17:00`) }),
     ).toBeVisible();

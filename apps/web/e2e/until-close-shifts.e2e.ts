@@ -142,6 +142,7 @@ test.describe.serial('Until Close Shifts', () => {
     await expect(untilClose).toHaveAccessibleDescription('Starts after close');
     await expect(form.getByLabel('End hour')).toBeVisible();
     await form.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: addDays(plannedWeek, 1) })).toHaveText('');
   });
 

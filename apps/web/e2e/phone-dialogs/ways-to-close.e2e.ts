@@ -30,8 +30,6 @@ for (const width of phoneWidths) {
           pageBefore = await reachTheRotaByLinks();
           await addShiftButton().click();
           await expect(dialog()).toBeVisible();
-          await pickTime(dialog(), 'Start', '09:00');
-          await pickTime(dialog(), 'End', '12:00');
           await phone.page.evaluate(() => {
             Object.assign(globalThis, { popstates: 0 });
             addEventListener('popstate', () =>

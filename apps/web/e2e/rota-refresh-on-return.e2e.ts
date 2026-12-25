@@ -142,6 +142,7 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
     await expect(dialog).toBeVisible();
     await expect(dialog.getByLabel('Notes (optional)')).toHaveValue('Bring the keys');
     await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
     await expect(dialog).toBeHidden();
     await expect(rotaCell(addDays(week, 3))).toContainText('Seen');
   });

@@ -14,6 +14,7 @@ import { useShiftMutation } from '@/features/rota/components/rota-page/rota-grid
 import { shiftRoleChoices } from '@/features/rota/components/rota-page/rota-grid/shift-roles/shift-roles';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { apiPost } from '@/lib/api/api';
+import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 
 function useNewShiftForm(rotaRef: RotaRef, staffMember: StaffMember, day: string) {
   const { shifts, staffMembers, timeZone } = useRotaWeek(rotaRef);
@@ -73,6 +74,8 @@ type UseAddShiftFormArguments = {
 
 export function useAddShiftForm({ rotaRef, staffMember, day, onDone }: UseAddShiftFormArguments) {
   const { form, closeOfShiftDepartment, timeZone } = useNewShiftForm(rotaRef, staffMember, day);
+  const { isDirty } = form.formState;
   const { isPending, onSubmit } = useSendNewShift({ rotaRef, form, timeZone, onDone });
-  return { form, closeOfShiftDepartment, isPending, onSubmit };
+  const unsavedChangesRef = useUnsavedChangesRef(isDirty && !isPending);
+  return { form, closeOfShiftDepartment, unsavedChangesRef, isPending, onSubmit };
 }
