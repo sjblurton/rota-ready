@@ -1,7 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { addDays, departmentListSchema, weekStartOf } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
-import { fastForwardOnceApiIsIdle, openJourneyPage, openPageIn, screenshotStep } from './journey-page';
+import {
+  fastForwardOnceApiIsIdle,
+  openJourneyPage,
+  openPageIn,
+  screenshotStep,
+  screenshotCloseUp,
+  waitForAnimations,
+} from './journey-page';
 import {
   addDepartment,
   addRole,
@@ -167,6 +174,18 @@ test.describe.serial('A Manager who can view a Department', () => {
     await page.getByRole('button', { name: 'Key' }).click();
     await expect(page.getByRole('list', { name: 'Key' }).getByText(/Unavailable|Off/)).toHaveCount(0);
     await expect(page.getByRole('list', { name: 'Key' }).getByText('Bank holiday')).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Marks on Shift boxes' }).getByRole('listitem')).toHaveText([
+      'Needs cover',
+      'Not seen yet',
+      'No reply',
+      'Seen',
+    ]);
+    await waitForAnimations(page.getByRole('main'));
+    await screenshotCloseUp(page.getByRole('main'), {
+      name: 'viewer-key',
+      browserName: 'chromium',
+      testInfo: test.info(),
+    });
   });
 
   test('taps a Shift to read its Role and answer, and has no way to change it', async () => {

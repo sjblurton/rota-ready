@@ -1,7 +1,8 @@
 import { shiftResponse, type Shift } from '@rota-ready/shared';
-import { Check, FileText, Hand, MessageSquareOff, Pencil, Sparkles, type LucideIcon } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shadcn/lib/utils';
+import { shiftMarks } from '@/features/rota/utils/shift-marks/shift-marks';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { usePhoneShiftMarks } from '@/features/rota/components/rota-page/rota-grid/use-phone-shift-marks/use-phone-shift-marks';
 
@@ -13,18 +14,19 @@ export function PhoneShiftMarkList({ rotaRef, shift }: PhoneShiftMarkListProps) 
   const { t } = useTranslation();
   const marks = usePhoneShiftMarks({ rotaRef, shift, warned: false });
   const reason = shift.coverRequest?.reason;
+  const { needsCover, notSeen, noReply, seen, changed, note, drafted } = shiftMarks;
   const all: (ListedMark | false)[] = [
     marks.response === 'needsCover' && {
-      icon: Hand,
-      words: reason ? t('rota.editShift.needsCover', { reason }) : t('shiftResponse.needsCover'),
+      icon: needsCover.icon,
+      words: reason ? t('rota.editShift.needsCover', { reason }) : t(needsCover.words),
       className: 'text-needs-cover',
     },
-    marks.response === shiftResponse.pending && { icon: MessageSquareOff, words: t('rota.editShift.marks.notSeen') },
-    marks.response === 'noReply' && { icon: MessageSquareOff, words: t('shiftResponse.noReply') },
-    marks.response === shiftResponse.confirmed && { icon: Check, words: t('shiftResponse.confirmed') },
-    marks.changed && { icon: Pencil, words: t('rota.phone.notSent') },
-    marks.note && { icon: FileText, words: t('rota.editShift.marks.note') },
-    marks.drafted && { icon: Sparkles, words: t('rota.draft.draftedBadge') },
+    marks.response === shiftResponse.pending && { icon: notSeen.icon, words: t(notSeen.words) },
+    marks.response === 'noReply' && { icon: noReply.icon, words: t(noReply.words) },
+    marks.response === shiftResponse.confirmed && { icon: seen.icon, words: t(seen.words) },
+    marks.changed && { icon: changed.icon, words: t(changed.words) },
+    marks.note && { icon: note.icon, words: t('rota.editShift.marks.noteBelow') },
+    marks.drafted && { icon: drafted.icon, words: t(drafted.words) },
   ];
   const listed = all.filter((mark) => mark !== false);
   if (listed.length === 0) {

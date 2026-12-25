@@ -1,19 +1,11 @@
 import { shiftTimeParts, type Shift } from '@rota-ready/shared';
 import { cva } from 'class-variance-authority';
-import { Check, FileText, Hand, MessageSquareOff, Pencil, type LucideIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shadcn/lib/utils';
 import type { ShownResponse } from '@/features/staff-links/utils/shown-response/shown-response';
-import { shiftBoxIcons, type ShiftBoxIcon } from './shift-box-icons/shift-box-icons';
-
-const icons = {
-  needsCover: Hand,
-  notSeen: MessageSquareOff,
-  changed: Pencil,
-  note: FileText,
-  seen: Check,
-} as const satisfies Record<ShiftBoxIcon, LucideIcon>;
+import { shiftMarks } from '@/features/rota/utils/shift-marks/shift-marks';
+import { shiftBoxIcons } from './shift-box-icons/shift-box-icons';
 
 export interface PhoneShiftMarks {
   warning: boolean;
@@ -76,7 +68,7 @@ export function PhoneShiftButton({ shift, label, marks, className, ...buttonProp
       {shown.icons.length > 0 && (
         <span aria-hidden="true" className="flex items-center justify-center gap-0.5">
           {shown.icons.map((name) => {
-            const Icon = icons[name];
+            const Icon = shiftMarks[name].icon;
             return <Icon key={name} className="size-3" />;
           })}
           {shown.more > 0 && (
