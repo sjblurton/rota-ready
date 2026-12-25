@@ -6,7 +6,6 @@ import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
-import { DialogClose } from '@/shadcn/components/ui/dialog';
 import { FieldGroup } from '@/shadcn/components/ui/field';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
@@ -22,7 +21,7 @@ interface AddShiftFormProps {
 
 export function AddShiftForm({ rotaRef, staffMember, day, onDone, showUnavailable }: AddShiftFormProps) {
   const { t } = useTranslation();
-  const { form, closeOfShiftDepartment, isPending, onSubmit } = useAddShiftForm({
+  const { form, closeOfShiftDepartment, unsavedChangesRef, isPending, onSubmit } = useAddShiftForm({
     rotaRef,
     staffMember,
     day,
@@ -31,7 +30,12 @@ export function AddShiftForm({ rotaRef, staffMember, day, onDone, showUnavailabl
 
   return (
     <FormProvider {...form}>
-      <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
+      <form
+        ref={unsavedChangesRef}
+        noValidate
+        className="flex flex-col gap-6"
+        onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
+      >
         <DialogBody>
           <FieldGroup>
             <ShiftFields
@@ -43,9 +47,7 @@ export function AddShiftForm({ rotaRef, staffMember, day, onDone, showUnavailabl
           </FieldGroup>
         </DialogBody>
         <DialogFooter>
-          <DialogClose asChild>
-            <DialogCancel>{t('rota.addShift.cancel')}</DialogCancel>
-          </DialogClose>
+          <DialogCancel onClick={onDone}>{t('rota.addShift.cancel')}</DialogCancel>
           <Button type="submit" disabled={isPending}>
             {t('rota.addShift.submit')}
           </Button>
