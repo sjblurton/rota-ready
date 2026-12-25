@@ -16,6 +16,16 @@ const PREVIOUS_WEEK_START = '2026-11-09';
 const WEEK_START = '2026-11-16';
 const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: null };
 const ALEX = { name: 'Alex Reid', role: 'Bartender', email: 'alex@example.com', phone: null };
+const SORTS_FIRST_ID = '00000000-0000-4000-8000-000000000001';
+const SORTS_LAST_ID = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+
+function fourHoursFrom(startsAt: string) {
+  return { startsAt, endsAt: new Date(Date.parse(startsAt) + 4 * 60 * 60 * 1000).toISOString() };
+}
+
+function staffMemberIdsOf({ otherDepartmentShifts }: { otherDepartmentShifts: unknown[] }) {
+  return (otherDepartmentShifts as { staffMemberId: string }[]).map(({ staffMemberId }) => staffMemberId);
+}
 
 describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Shifts in other Departments', () => {
   let app: TestApp;
@@ -136,6 +146,56 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart Sh
 
       it('sends none', async () => {
         expect((await rotaOf(kitchen.id)).body.otherDepartmentShifts).toEqual([]);
+      });
+    });
+  });
+
+  describe('when the database holds the later of two Shifts first, by any route it can read them', () => {
+    let alex: { id: string };
+    let doorRota: { id: string; venueId: string };
+
+    type AddShiftsArguments = { alexStartsAt: string; samStartsAt: string };
+
+    async function addAlexThenSam({ alexStartsAt, samStartsAt }: AddShiftsArguments) {
+      await createShift(app.db, { rota: barRota, staffMemberId: alex.id, ...fourHoursFrom(alexStartsAt) });
+      await createShift(app.db, { rota: doorRota, staffMemberId: sam.id, role: 'Host', ...fourHoursFrom(samStartsAt) });
+    }
+
+    beforeEach(async () => {
+      const door = await app.db.department.create({
+        data: { id: SORTS_LAST_ID, venueId: venue.id, name: 'Door', nameKey: 'door' },
+      });
+      await createRole(app.db, { venueId: venue.id, name: 'Host', departmentId: door.id });
+      doorRota = await app.db.rota.create({
+        data: { id: SORTS_LAST_ID, venueId: venue.id, departmentId: door.id, weekStart: new Date(WEEK_START) },
+      });
+      const created = await createActiveStaffMember(app.db, venue.id, ALEX);
+      alex = await app.db.staffMember.update({ where: { id: created.id }, data: { id: SORTS_FIRST_ID } });
+      const kitchenRota = await app.db.rota.findFirstOrThrow({ where: { departmentId: kitchen.id } });
+      await app.db.rotaRow.create({ data: { rotaId: kitchenRota.id, staffMemberId: alex.id } });
+    });
+
+    describe('and they start at different times', () => {
+      beforeEach(async () => {
+        await addAlexThenSam({ alexStartsAt: '2026-11-20T18:00:00.000Z', samStartsAt: '2026-11-17T18:00:00.000Z' });
+      });
+
+      it('sends the earlier start first', async () => {
+        expect(staffMemberIdsOf((await rotaOf(kitchen.id)).body)).toEqual([sam.id, alex.id]);
+      });
+    });
+
+    describe('and they start together, the one stored second having been made first', () => {
+      beforeEach(async () => {
+        await addAlexThenSam({ alexStartsAt: '2026-11-20T18:00:00.000Z', samStartsAt: '2026-11-20T18:00:00.000Z' });
+        await app.db.shift.updateMany({
+          where: { staffMemberId: sam.id, departmentId: SORTS_LAST_ID },
+          data: { createdAt: new Date('2026-11-01T10:00:00.000Z') },
+        });
+      });
+
+      it('sends the one made first first', async () => {
+        expect(staffMemberIdsOf((await rotaOf(kitchen.id)).body)).toEqual([sam.id, alex.id]);
       });
     });
   });

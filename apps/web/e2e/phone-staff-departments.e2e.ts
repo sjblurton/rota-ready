@@ -29,6 +29,7 @@ const departments = [
 const longRole = 'Senior Extraordinarilyoverqualified Head Sommelier';
 const longName = 'Alexandrina Featherstonehaugh-Cholmondeley';
 const addedName = 'Bartholomew Wolfeschlegelsteinhausen';
+const kitchenFirstName = 'Marisol Quintero';
 const screens = [
   { width: 320, textSize: '100%' },
   { width: 360, textSize: '100%' },
@@ -82,6 +83,12 @@ test.describe.serial('The phone Staff page with five Departments and long names'
     return screenNamed(person).getByRole('button', { name: new RegExp(`^${heading}`) });
   }
 
+  async function goBackFrom(dialog: Locator) {
+    await expect(dialog).toHaveAttribute('style', /pointer-events: auto/);
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await page.goBack();
+  }
+
   async function setScreen({ width, textSize }: (typeof screens)[number]) {
     await resizeWindow(page, { width, height: phone.height });
     await page.evaluate((size) => (document.documentElement.style.fontSize = size), textSize);
@@ -116,6 +123,12 @@ test.describe.serial('The phone Staff page with five Departments and long names'
       staffMemberId: staffMember.id,
       entry: { days: 'monday', time: 'all_day' },
     });
+    const usualInSecond = await addStaffMember(owner, venueId, { name: kitchenFirstName, roleId: chef.id });
+    await setStaffMemberRoles(owner, {
+      venueId,
+      staffMemberId: usualInSecond.id,
+      roles: { roleIds: [chef.id, waiter.id], usualRoleId: chef.id },
+    });
     await addUnavailableDate(owner, {
       venueId,
       staffMemberId: staffMember.id,
@@ -136,7 +149,7 @@ test.describe.serial('The phone Staff page with five Departments and long names'
 
   test('names the Department beside each Role only while all Departments show', async ({ browserName }, testInfo) => {
     const row = list().getByRole('button', { name: new RegExp(longName) });
-    await expect(row).toContainText(`${departments[0]}: Waiter, ${departments[1]}: Chef`);
+    await expect(row).toContainText(`${departments[0]}: Waiter (usual), ${departments[1]}: Chef`);
     await expect(row).toContainText('No hours set');
     await expect(row).toContainText(/Unavailable .*5 Jan.*, Mondays/);
     await expect(page.getByRole('heading', { name: 'Staff', exact: true })).toHaveCount(0);
@@ -148,6 +161,30 @@ test.describe.serial('The phone Staff page with five Departments and long names'
     await expect(row).not.toContainText(`${departments[1]}:`);
     await screenshotStep(page, { browserName, testInfo, name: 'list-one-department' });
     await filter().selectOption({ label: 'All Departments' });
+  });
+
+  test('marks the usual Role and puts its Department first, on a phone and a computer', async ({
+    browserName,
+  }, testInfo) => {
+    const row = list().getByRole('button', { name: new RegExp(kitchenFirstName) });
+    await expect(row).toContainText(`${departments[1]}: Chef (usual), ${departments[0]}: Waiter`);
+    await expect(row).toHaveAccessibleName(/Chef \(usual\) ?,/);
+    await expect(row.getByText('Chef')).toHaveCSS('font-weight', '600');
+    await expect(row.getByText('Waiter')).toHaveCSS('font-weight', '400');
+    await screenshotCloseUp(row, { name: 'usual-role-row', browserName, testInfo });
+    await filter().selectOption({ label: departments[0] });
+    await expect(row).toContainText('Waiter');
+    await expect(row).not.toContainText('(usual)');
+    await expect(row.getByText('Waiter')).toHaveCSS('font-weight', '400');
+    await filter().selectOption({ label: departments[1] });
+    await expect(row).toContainText('Chef (usual)');
+    await expect(row.getByText('Chef')).toHaveCSS('font-weight', '600');
+    await filter().selectOption({ label: 'All Departments' });
+    await resizeWindow(page, { width: 1280, height: phone.height });
+    await expect(page.getByRole('row', { name: new RegExp(kitchenFirstName) })).toContainText(
+      new RegExp(`${departments[1]}:.*Chef.*${departments[0]}:.*Waiter`),
+    );
+    await resizeWindow(page, phone);
   });
 
   test('leaves the Departments off a person’s Roles line, with the usual Role first', async ({
@@ -165,7 +202,7 @@ test.describe.serial('The phone Staff page with five Departments and long names'
       await expect(line(longName, 'Roles')).not.toContainText(`${department}:`);
     }
     await screenshotCloseUp(screenNamed(longName), { name: 'person-roles', browserName, testInfo });
-    await page.goBack();
+    await goBackFrom(screenNamed(longName));
     await expect(screenNamed(longName)).toBeHidden();
   });
 
@@ -175,7 +212,7 @@ test.describe.serial('The phone Staff page with five Departments and long names'
       .click();
     await expect(line(longName, 'Hours')).toContainText('No hours set');
     await expect(line(longName, 'Unavailable')).toContainText(/5 Jan.*, Mondays/);
-    await page.goBack();
+    await goBackFrom(screenNamed(longName));
     await expect(screenNamed(longName)).toBeHidden();
   });
 
@@ -213,12 +250,12 @@ test.describe.serial('The phone Staff page with five Departments and long names'
       await expect(roles().getByRole('checkbox', { name: 'Waiter' })).toBeFocused();
       await expectNothingOffTheSide(page, roles());
       await screenshotCloseUp(roles(), { name: `roles-${size}`, browserName, testInfo });
-      await page.goBack();
+      await goBackFrom(roles());
       await expect(line(longName, 'Roles')).toBeFocused();
       for (const heading of ['Details', 'Hours', 'Note', 'Unavailable']) {
         await line(longName, heading).click();
         await expectNothingOffTheSide(page, screenNamed(heading));
-        await page.goBack();
+        await goBackFrom(screenNamed(heading));
         await expect(line(longName, heading)).toBeFocused();
       }
       const staffLinkButton = person.getByRole('button', { name: `Staff Link for ${longName}` });
@@ -227,9 +264,9 @@ test.describe.serial('The phone Staff page with five Departments and long names'
       await expect(staffLink.getByRole('button', { name: 'Copy link' })).toBeVisible();
       await expectNothingOffTheSide(page, staffLink);
       await screenshotCloseUp(staffLink, { name: `staff-link-${size}`, browserName, testInfo });
-      await page.goBack();
+      await goBackFrom(staffLink);
       await expect(staffLinkButton).toBeFocused();
-      await page.goBack();
+      await goBackFrom(person);
       await expect(list().getByRole('button', { name: new RegExp(longName) })).toBeFocused();
       await page.getByRole('button', { name: 'Add a staff member' }).click();
       const add = screenNamed('Add a staff member');
@@ -237,7 +274,7 @@ test.describe.serial('The phone Staff page with five Departments and long names'
       await expect(add.getByRole('group', { name: departments[4], exact: true })).toContainText('No Roles yet.');
       await expectNothingOffTheSide(page, add);
       await screenshotCloseUp(add, { name: `add-${size}`, browserName, testInfo });
-      await page.goBack();
+      await goBackFrom(add);
       await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await setScreen({ width: 390, textSize: '100%' });
@@ -251,6 +288,7 @@ test.describe.serial('The phone Staff page with five Departments and long names'
     await add.getByRole('checkbox', { name: 'Chef', exact: true }).check();
     await add.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(add).toBeHidden();
+    await expect(list().getByRole('button', { name: new RegExp(addedName) })).not.toContainText('(usual)');
     await list()
       .getByRole('button', { name: new RegExp(addedName) })
       .click();
@@ -269,9 +307,9 @@ test.describe.serial('The phone Staff page with five Departments and long names'
     await screenNamed('Add dates').getByRole('button', { name: 'Save' }).click();
     await expect(screenNamed('Add dates')).toBeHidden();
     await expect(screenNamed('On dates').getByRole('button', { name: 'Add dates' })).toBeFocused();
-    await page.goBack();
+    await goBackFrom(screenNamed('On dates'));
     await expect(screenNamed('On dates')).toBeHidden();
-    await page.goBack();
+    await goBackFrom(screenNamed('Unavailable'));
     await expect(screenNamed('Unavailable')).toBeHidden();
     await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
     await screenNamed(addedName)

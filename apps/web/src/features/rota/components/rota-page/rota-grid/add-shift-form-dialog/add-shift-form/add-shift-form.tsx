@@ -22,7 +22,7 @@ interface AddShiftFormProps {
 
 export function AddShiftForm({ rotaRef, staffMember, day, onDone, showUnavailable }: AddShiftFormProps) {
   const { t } = useTranslation();
-  const { form, closeOfShiftDepartment, isPending, onSubmit } = useAddShiftForm({
+  const { form, closeOfShiftDepartment, unsavedChangesRef, isPending, onSubmit } = useAddShiftForm({
     rotaRef,
     staffMember,
     day,
@@ -31,7 +31,12 @@ export function AddShiftForm({ rotaRef, staffMember, day, onDone, showUnavailabl
 
   return (
     <FormProvider {...form}>
-      <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
+      <form
+        ref={unsavedChangesRef}
+        noValidate
+        className="flex flex-col gap-6"
+        onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
+      >
         <DialogBody>
           <FieldGroup>
             <ShiftFields

@@ -79,6 +79,7 @@ test.describe.serial('The phone Rota', () => {
     await expect(edit).toBeVisible();
     await expect(edit.getByLabel('Notes (optional)')).toHaveValue('Typed before the swap');
     await page.keyboard.press('Escape');
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
     await expect(page.getByRole('combobox', { name: 'Departments' })).toHaveCount(0);
     await resizeWindow(page, phone390);
     await expect(page.getByRole('combobox', { name: 'Departments' })).toBeVisible();

@@ -148,6 +148,7 @@ test.describe.serial('The phone Rota', () => {
     await expect(add).toContainText(`${fourth} is Unavailable`);
     await expect(add).not.toContainText(`Unavailable: ${fourth}`);
     await page.keyboard.press('Escape');
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
   });
 
   test('keeps the Unavailable note visible when a clash notice is showing', async () => {

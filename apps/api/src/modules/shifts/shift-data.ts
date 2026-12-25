@@ -40,6 +40,7 @@ export function findLiveShiftsOfStaffBetween(
 ) {
   return db.shift.findMany({
     where: { staffMemberId: { in: staffMemberIds }, deletedAt: null, startsAt: { lt: to }, endsAt: { gt: from } },
+    orderBy: [{ startsAt: 'asc' }, { createdAt: 'asc' }],
     include: { department: { select: { name: true } } },
   });
 }
@@ -49,6 +50,7 @@ export type ShiftWithDepartment = Awaited<ReturnType<typeof findLiveShiftsOfStaf
 export function findLiveShiftsOfStaffInWeek(db: DbClient, staffMemberIds: string[], weekStart: string) {
   return db.shift.findMany({
     where: { staffMemberId: { in: staffMemberIds }, deletedAt: null, rota: { weekStart: weekStartDate(weekStart) } },
+    orderBy: [{ startsAt: 'asc' }, { createdAt: 'asc' }],
     include: { department: { select: { name: true } } },
   });
 }
