@@ -237,7 +237,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await expect(addButton()).toBeVisible();
   });
 
-  test('saves several Roles under their Departments, with the first ticked as the usual Role', async ({
+  test('saves several Roles under their Departments, with the usual Role chosen from those ticked', async ({
     browserName,
   }, testInfo) => {
     const bar = await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
@@ -250,10 +250,17 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
       .getByRole('group', { name: 'Bar', exact: true })
       .getByRole('checkbox', { name: 'Bartender' })
       .check();
+    const usualRole = addScreen().getByLabel('Usual Role');
+    await expect(usualRole).toHaveCount(0);
     await addScreen()
       .getByRole('group', { name: 'Kitchen', exact: true })
       .getByRole('checkbox', { name: 'Chef' })
       .check();
+    await expect(usualRole.locator('option:checked')).toHaveText('Bartender');
+    await usualRole.selectOption({ label: 'Chef' });
+    await expect(tick('Chef')).toBeChecked();
+    await expect(tick('Bartender')).toBeChecked();
+    await usualRole.scrollIntoViewIfNeeded();
     await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
     await screenshotCloseUp(addScreen(), { name: 'two-roles', browserName, testInfo });
     await addScreen().getByRole('button', { name: 'Add', exact: true }).click();
@@ -267,7 +274,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     const roles = page.getByRole('dialog', { name: 'Roles' });
     await expect(roles.getByRole('checkbox', { name: 'Bartender' })).toBeChecked();
     await expect(roles.getByRole('checkbox', { name: 'Chef' })).toBeChecked();
-    await expect(roles.getByLabel('Usual Role').locator('option:checked')).toHaveText('Bartender');
+    await expect(roles.getByLabel('Usual Role').locator('option:checked')).toHaveText('Chef');
     await page.goBack();
     await expect(roles).toBeHidden();
     await page.goBack();
