@@ -8,6 +8,7 @@ import {
 } from './journey-page';
 import { addDepartment, createVenue, logIn, putVenueOnPlan, signUpManager, signUpOwner, type Owner } from './seed';
 import { required } from './required';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Rose & Crown';
 
@@ -158,7 +159,7 @@ test.describe.serial("The Owner changes and removes a Manager's access on the Se
   });
 
   test('fits a phone screen without scrolling sideways', async ({ browserName }, testInfo) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await resizeWindow(page, { width: 390, height: 844 });
     await page.goto(`/venues/${venueId}`);
     await page
       .getByRole('list', { name: 'Settings' })
@@ -175,7 +176,7 @@ test.describe.serial("The Owner changes and removes a Manager's access on the Se
       browserName,
       testInfo,
     });
-    await page.setViewportSize({ width: 1280, height: 720 });
+    await resizeWindow(page, { width: 1280, height: 720 });
   });
 
   test('a Manager gets a 404 from the Manager routes', async () => {

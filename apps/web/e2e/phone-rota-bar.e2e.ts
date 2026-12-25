@@ -15,6 +15,7 @@ import {
   type Owner,
   weekHeadingName,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Bell';
 const phone360 = { width: 360, height: 740 };
@@ -344,11 +345,11 @@ test.describe.serial('The phone Rota bar', () => {
   });
 
   test('leaves the computer layout without the bar', async () => {
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await resizeWindow(page, { width: 1280, height: 800 });
     await openWeek(draftWeek);
     await expect(bar()).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible();
-    await page.setViewportSize(phone360);
+    await resizeWindow(page, phone360);
   });
 });
 

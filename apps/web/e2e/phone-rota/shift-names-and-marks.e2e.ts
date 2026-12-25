@@ -3,6 +3,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { screenshotStep } from '../journey-page';
 import { type Owner } from '../seed';
 import { setUpPhoneRota, type PhoneRota, day, phone360, phone390, longNames } from './setup';
+import { resizeWindow } from '../resize-window';
 
 test.describe.serial('The phone Rota', () => {
   let context: BrowserContext;
@@ -27,7 +28,7 @@ test.describe.serial('The phone Rota', () => {
   });
 
   test('names each Shift with its warning, note, and answer', async ({ browserName }, testInfo) => {
-    await page.setViewportSize(phone360);
+    await resizeWindow(page, phone360);
     await openWeek(draftWeek);
     const third = longNames[2] ?? '';
     const tuesdayShown = formatLocalDate(day(draftWeek, 1));
@@ -53,7 +54,7 @@ test.describe.serial('The phone Rota', () => {
   });
 
   test('marks Off, part-day Unavailable and a closed day, each with a name', async () => {
-    await page.setViewportSize(phone360);
+    await resizeWindow(page, phone360);
     await openWeek(draftWeek);
     const fourth = longNames[3] ?? '';
     await expect(grid().getByRole('button', { name: new RegExp(`^Add Shift for ${fourth}.*Unavailable$`) })).toHaveText(
@@ -66,7 +67,7 @@ test.describe.serial('The phone Rota', () => {
       }),
     ).toBeVisible();
     await expect(grid().getByRole('columnheader').nth(6).getByRole('img', { name: 'Closed' })).toBeVisible();
-    await page.setViewportSize(phone390);
+    await resizeWindow(page, phone390);
   });
 
   test('draws the Not seen mark, and does not name it as Seen', async () => {

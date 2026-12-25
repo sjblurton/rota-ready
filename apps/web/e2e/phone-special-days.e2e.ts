@@ -19,6 +19,7 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Red Lion';
 const usualHours = { weekdays: [1, 2, 3, 4, 5, 6, 7], periods: [{ opensAt: '12:00', closesAt: '22:00' }] };
@@ -195,7 +196,7 @@ test.describe.serial('Special Days on a phone', () => {
     browserName,
   }, testInfo) => {
     for (const width of [320, 360]) {
-      await page.setViewportSize({ width, height: phoneSize.height });
+      await resizeWindow(page, { width, height: phoneSize.height });
       await expectBoxesApart('Special Day');
       await page.evaluate(() => (document.documentElement.style.fontSize = '130%'));
       await expectBoxesApart('Special Day');
@@ -209,7 +210,7 @@ test.describe.serial('Special Days on a phone', () => {
         .click();
       await page.evaluate(() => (document.documentElement.style.fontSize = ''));
     }
-    await page.setViewportSize(phoneSize);
+    await resizeWindow(page, phoneSize);
   });
 
   test('closes an unchanged Special Day without asking, and asks after a change', async () => {

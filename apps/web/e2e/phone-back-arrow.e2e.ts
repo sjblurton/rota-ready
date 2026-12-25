@@ -11,6 +11,7 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Kingfisher';
 const staffName = 'Nia Reed';
@@ -195,7 +196,7 @@ test.describe.serial('The back arrow on a phone', () => {
   });
 
   test('keeps the ✕ and Cancel on a computer', async ({ browserName }, testInfo) => {
-    await page.setViewportSize(computer);
+    await resizeWindow(page, computer);
     await page.goto(`/venues/${venueId}/rota/${week}`);
     await page
       .getByRole('button', { name: new RegExp(`^Add Shift for ${staffName}, ${formatLocalDate(week)}`) })
