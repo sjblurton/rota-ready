@@ -96,7 +96,7 @@ export function ComputerRotaGrid({ rotaRef, today }: ComputerRotaGridProps) {
                   <TableCell
                     key={day.date}
                     className={cn(
-                      'h-full align-top wrap-anywhere whitespace-normal',
+                      'h-full px-1 align-top whitespace-normal xl:px-2',
                       rotaDayCellClassName(day, unavailableDayCellClassName(unavailable)),
                     )}
                   >

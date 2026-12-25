@@ -5,10 +5,12 @@ import {
   addRole,
   addShift,
   addStaffMember,
+  addUnavailableDate,
   createVenue,
   logIn,
   setCloseDownTime,
   setOpeningHours,
+  setStaffMemberHours,
   setStaffMemberRoles,
   signUpOwner,
   thisWeekShownTo,
@@ -110,6 +112,7 @@ test.describe.serial('Rota day cells grow with their Shifts', () => {
 
 const MONDAY = 1;
 const LONG_ROLE = 'Glassware and Cellar Coordinator';
+const UNAVAILABLE = 'Unavailable';
 const LONG_NOTE = 'Starts an hour later than usual because the delivery and the cellar check overlap';
 
 async function widthsOfDayColumns(table: Locator) {
@@ -131,6 +134,26 @@ function textCutOffIn(table: Locator) {
         .map((part) => part.textContent),
     ),
   );
+}
+
+function wordsSplitIn(table: Locator) {
+  return table.evaluate((element) => {
+    const split: string[] = [];
+    const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+      const words = (text.textContent ?? '').matchAll(/\S+/g);
+      for (const word of words) {
+        const range = document.createRange();
+        range.setStart(text, word.index);
+        range.setEnd(text, word.index + word[0].length);
+        const lines = new Set([...range.getClientRects()].map((box) => Math.round(box.top)));
+        if (lines.size > 1) {
+          split.push(word[0]);
+        }
+      }
+    }
+    return split;
+  });
 }
 
 test.describe.serial('Rota day columns stay the same width, whatever a day holds', () => {
@@ -183,6 +206,9 @@ test.describe.serial('Rota day columns stay the same width, whatever a day holds
       weekdays: [MONDAY],
       periods: [{ opensAt: '12:00', closesAt: '00:00' }],
     });
+    const tuesday = addDays(nextWeek, 1);
+    await addUnavailableDate(owner, { venueId, staffMemberId: sam.id, dates: { firstDate: tuesday } });
+    await setStaffMemberHours(owner, { venueId, staffMemberId: sam.id, hours: { targetHours: 1, maximumHours: 2 } });
   });
 
   test.afterAll(async () => {
@@ -200,6 +226,9 @@ test.describe.serial('Rota day columns stay the same width, whatever a day holds
       expect(widths).toHaveLength(7);
       expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
       expect(await textCutOffIn(rota())).toEqual([]);
+      expect(await wordsSplitIn(rota())).toEqual([]);
+      const badge = (name: string) => rota().locator('[data-slot="badge"]').filter({ hasText: name }).first();
+      expect((await boxOf(badge(UNAVAILABLE))).height).toBe((await boxOf(badge('Rest'))).height);
       await screenshotCloseUp(rota(), { name: `rota-columns-${width}`, browserName, testInfo });
     });
   }
