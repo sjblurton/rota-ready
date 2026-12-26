@@ -18,7 +18,7 @@ export function PageMessage({ title, description, headingAs: Heading, children }
         </Heading>
         <p className="text-base text-muted-foreground">{description}</p>
       </div>
-      {children && <div className="mt-2 flex flex-wrap gap-2 *:max-lg:h-11 *:max-lg:text-base">{children}</div>}
+      {children && <div className="mt-2 flex flex-wrap gap-2">{children}</div>}
     </div>
   );
 }

@@ -25,6 +25,7 @@ import {
   draftStatus,
   type DraftWithAiControls,
 } from '@/features/rota/components/rota-page/use-draft-with-ai/use-draft-with-ai';
+import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 
 function retryCanFix(code: ApiErrorCode | undefined) {
   return code === undefined || code === apiErrorCode.draft_failed || code === apiErrorCode.internal_error;
@@ -105,19 +106,13 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
             <FieldError id="draft-instructions-error" errors={[error]} />
           </Field>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" className="max-lg:min-h-11" disabled={isDrafting || doesNeedCover || hasNoDraftsLeft}>
+            <FullSizeButton type="submit" disabled={isDrafting || doesNeedCover || hasNoDraftsLeft}>
               {t('rota.draft.submit')}
-            </Button>
+            </FullSizeButton>
             {isDrafting && (
-              <Button
-                ref={keepFocusWhenStopGoes}
-                type="button"
-                variant="outline"
-                className="max-lg:min-h-11"
-                onClick={onStop}
-              >
+              <FullSizeButton ref={keepFocusWhenStopGoes} type="button" variant="outline" onClick={onStop}>
                 {t('rota.draft.stop')}
-              </Button>
+              </FullSizeButton>
             )}
           </div>
         </form>

@@ -14,12 +14,12 @@ type DialogSpace = 'normal' | 'roomy';
 
 const phoneSpaces: Record<DialogSpace, string> = {
   normal: 'pt-3 pr-4 pb-[max(1rem,env(safe-area-inset-bottom))] pl-4',
-  roomy: 'pt-4 pr-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-6 [&>button]:text-base',
+  roomy: 'pt-4 pr-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-6',
 };
 
 const phoneLayout = [
   'mx-0 mt-auto mb-0 flex-row flex-wrap gap-2.5 rounded-none border-t bg-background',
-  '[&>button]:min-h-[50px] [&>button]:flex-1 [&>button]:font-semibold [&>button:last-child]:flex-[2]',
+  '[&>button]:min-h-[50px] [&>button]:flex-1 [&>button]:text-base [&>button]:font-semibold [&>button:last-child]:flex-[2]',
 ].join(' ');
 
 const phoneLayouts: Partial<Record<DialogFooterLayout, string>> = {

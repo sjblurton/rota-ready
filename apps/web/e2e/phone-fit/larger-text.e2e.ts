@@ -24,6 +24,13 @@ const smallAndLargerText = [
   { width: 390, height: 844, textSize: '150%' },
 ];
 
+const headerRows = [
+  { width: 320, height: 640, rows: 2 },
+  { width: 360, height: 740, rows: 2 },
+  { width: 375, height: 667, rows: 1 },
+  { width: 390, height: 844, rows: 1 },
+];
+
 const timeZone = 'Europe/London';
 
 const visitorScreens = [
@@ -48,6 +55,21 @@ async function expectFitsAtEverySize(
   }
 }
 
+function rowsIn(header: Element) {
+  const boxes = [...header.querySelectorAll('a')].map((link) => link.getBoundingClientRect());
+  const middles = boxes.map((box) => box.top + box.height / 2).toSorted((a, b) => a - b);
+  return middles.filter((middle, index) => index === 0 || middle - (middles[index - 1] ?? 0) > 10).length;
+}
+
+async function expectHeaderRows(page: Page, allowed: typeof headerRows) {
+  for (const { rows, ...size } of allowed) {
+    await test.step(`${size.width} px`, async () => {
+      await resizeWindow(page, size);
+      await expect.poll(() => page.getByRole('banner').evaluate(rowsIn)).toBeLessThanOrEqual(rows);
+    });
+  }
+}
+
 test.describe('Small phones and larger text', () => {
   let context: BrowserContext;
   let page: Page;
@@ -59,6 +81,11 @@ test.describe('Small phones and larger text', () => {
 
   test.afterAll(async () => {
     await context.close();
+  });
+
+  test('the public header keeps to as few rows as it can for a visitor', async () => {
+    await openPath(page, '/');
+    await expectHeaderRows(page, headerRows);
   });
 
   for (const screen of visitorScreens) {
@@ -105,6 +132,15 @@ test.describe('Small phones and larger text, logged in', () => {
     await openPath(page, '/privacy');
     await expect(page.getByRole('link', { name: 'Back to your Venue' })).toBeVisible();
     await expectFitsAtEverySize(page, { browserName, testInfo });
+  });
+
+  test('the public header takes one row for someone logged in', async () => {
+    await openPath(page, '/privacy');
+    await expect(page.getByRole('link', { name: 'Back to your Venue' })).toBeVisible();
+    await expectHeaderRows(
+      page,
+      headerRows.map((size) => ({ ...size, rows: 1 })),
+    );
   });
 
   test('a Staff Member’s Weekends fit', async ({ browserName }, testInfo) => {

@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Navigate } from '@tanstack/react-router';
 import { refreshingDepartmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader } from '@/shadcn/components/ui/card';
+import { PageCardTitle } from '@/components/page-card-title/page-card-title';
 
 export function ManagerWaitingPage({ venue }: { venue: Venue }) {
   const { t } = useTranslation();
@@ -17,9 +18,7 @@ export function ManagerWaitingPage({ venue }: { venue: Venue }) {
     <main className="mx-auto flex max-w-xl flex-col p-6 sm:p-10">
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl">
-            <h1>{t('managerWaiting.title', { venue: venue.name })}</h1>
-          </CardTitle>
+          <PageCardTitle>{t('managerWaiting.title', { venue: venue.name })}</PageCardTitle>
           <CardDescription>
             {onPlanWithManagers ? t('managerWaiting.noAccess') : t('managerWaiting.notOnPro', { venue: venue.name })}
           </CardDescription>

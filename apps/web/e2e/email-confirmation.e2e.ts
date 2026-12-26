@@ -76,7 +76,7 @@ test.describe.serial('Confirming an email address', () => {
 
   test('signs the Owner in from the newest link and sends them to set up their Venue', async () => {
     await page.goto(secondLink);
-    await expect(page.getByRole('heading', { name: 'Set up your venue' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Set up your Venue' })).toBeVisible();
     await expect(page.getByRole('banner')).toContainText(email);
   });
 

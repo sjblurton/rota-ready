@@ -21,7 +21,7 @@ export function DayShiftNeedsFields({ department }: { department: DepartmentRef 
 
   return (
     <FieldSet gap="small">
-      <FieldLegend>{t('shiftNeeds.day.legend')}</FieldLegend>
+      <FieldLegend look="heading">{t('shiftNeeds.day.legend')}</FieldLegend>
       <FieldDescription>{t('shiftNeeds.day.description')}</FieldDescription>
       {shiftNeedRows.fields.length > 0 && (
         <Accordion type="multiple" value={expanded} onValueChange={setExpanded} className="gap-2">
