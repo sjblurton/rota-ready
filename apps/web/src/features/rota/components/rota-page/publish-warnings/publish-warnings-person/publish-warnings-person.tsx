@@ -12,7 +12,7 @@ export function PublishWarningsPerson({ name, lines }: PublishWarningsPersonProp
       <h4 className="mb-2 text-base font-semibold">{name}</h4>
       <ul>
         {lines.map((line) => (
-          <li key={line.key} className="mb-3 flex gap-2.5 text-[0.9375rem] leading-normal">
+          <li key={line.key} className="mb-3 flex gap-2.5 leading-normal">
             <TriangleAlert aria-hidden="true" className="mt-1 size-4 shrink-0 text-warning-border" />
             <span className="min-w-0 break-words">{line.textWithoutName}</span>
           </li>
