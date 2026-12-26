@@ -15,7 +15,7 @@ const pipedIntoShell = /\|\s*(?:ba|z)?sh\b/;
 const listHeading = /^(?:differences? (?:left|from the mock-up)|(?:product )?gaps(?: left)?)\b/i;
 const listEntry = /^\s*(?:[-*+]|\d+[.)])\s+/;
 const tableDivider = /^\|[\s|:-]*$/;
-const settledEntry = /#\d+|\bleave:\s*\w|^none(?:[.,:;(]|$)/i;
+const settledEntry = /#\d+|\bleave:\s*\S|^none(?:[.,:;(]|$)/i;
 const commandStart = /(?:^|[|;&(`\n])[ \t]*(?:(?:if|then|else|do|!|xargs)[ \t]+)*/.source;
 const searchOptions = new RegExp(String.raw`(${commandStart}(?:[ef]?grep|rg))(?:[ \t]+-[\w=-]+)+`, 'g');
 const fileTest = new RegExp(String.raw`(${commandStart}(?:test|\[\[?)(?:[ \t]+!)?)[ \t]+-[a-z](?=[ \t])`, 'g');

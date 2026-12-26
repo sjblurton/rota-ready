@@ -270,7 +270,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     describe.each([
       [
         'a ticket number or a reason on each',
-        '### Differences left\n\n| Difference | Where it goes |\n| --- | --- |\n| Smaller titles | #1006 |\n| Names | Leave: test data |\n\n### Product gaps left\n\n- Focus is lost (#12)',
+        '### Differences left\n\n| Difference | Where it goes |\n| --- | --- |\n| Smaller titles | #1006 |\n| Names | Leave: test data |\n| Arrow | Leave: `ruled` draws it |\n\n### Product gaps left\n\n- Focus is lost (#12)',
       ],
       ['"None"', '### Differences left\n\nNone.\n\n### Product gaps left\n\n- None'],
       ['neither section', '## Summary\n\n- A change'],
