@@ -246,6 +246,11 @@ describe('when an agent opens a PR or takes one out of draft', () => {
         'Focus is lost',
       ],
       [
+        'a table with no heading above it',
+        '| Difference left | Why |\n| --- | --- |\n| Larger arrow | Shared |',
+        'Larger arrow | Shared',
+      ],
+      [
         'a second table under one heading',
         '## Differences left\n\nRota:\n\n- Wider (#5)\n\nStaff:\n\n- Taller',
         'Taller',

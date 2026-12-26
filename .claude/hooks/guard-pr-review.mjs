@@ -111,8 +111,10 @@ function unsettledEntries(body) {
       continue;
     }
     const isHeading = line.startsWith('#');
-    const label = line.replace(/^[#*\s]+/, '');
-    const isTitle = isHeading || line.startsWith('**') || line.trimEnd().endsWith(':');
+    const isRow = line.startsWith('|');
+    const isColumnTitles = isRow && tableDivider.test(lines[position + 1] ?? '');
+    const label = line.replace(/^[#*|\s]+/, '');
+    const isTitle = isHeading || isColumnTitles || line.startsWith('**') || line.trimEnd().endsWith(':');
     if (isTitle && listHeading.test(label)) {
       section = { endsAtProse: !isHeading, hasEntry: false };
       continue;
@@ -123,14 +125,12 @@ function unsettledEntries(body) {
     if (!section) {
       continue;
     }
-    const isRow = line.startsWith('|');
     if (!isRow && !listEntry.test(line)) {
       if (section.endsAtProse && section.hasEntry && !/^\s/.test(line)) {
         section = null;
       }
       continue;
     }
-    const isColumnTitles = isRow && tableDivider.test(lines[position + 1] ?? '');
     if (isColumnTitles || tableDivider.test(line)) {
       continue;
     }
