@@ -12,6 +12,7 @@ import {
 } from '../seed';
 import { resizeWindow } from '../resize-window';
 import { expectNothingCutOffSideways } from './check';
+import { helpTasks, openHelpTask, openPath } from './open-page';
 
 const smallAndLargerText = [
   { width: 320, height: 640, textSize: '100%' },
@@ -25,19 +26,13 @@ const smallAndLargerText = [
 
 const timeZone = 'Europe/London';
 
-const helpPaths = [
-  '/help',
-  '/help/set-up-your-venue',
-  '/help/add-your-staff',
-  '/help/build-a-week',
-  '/help/copy-last-week',
-  '/help/publish-and-send-staff-links',
-  '/help/see-whos-confirmed',
-  '/help/change-a-published-week',
-  '/help/draft-a-week-with-ai',
+const visitorScreens = [
+  ...['/', '/privacy', '/login', '/signup', '/help'].map((path) => ({
+    name: path,
+    open: (page: Page) => openPath(page, path),
+  })),
+  ...helpTasks.map((slug) => ({ name: `the ${slug} help page`, open: (page: Page) => openHelpTask(page, slug) })),
 ];
-
-const visitorPaths = ['/', '/privacy', '/login', '/signup', ...helpPaths];
 
 async function expectFitsAtEverySize(
   page: Page,
@@ -53,11 +48,6 @@ async function expectFitsAtEverySize(
   }
 }
 
-async function openPath(page: Page, path: string) {
-  await page.goto(path);
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-}
-
 test.describe('Small phones and larger text', () => {
   let context: BrowserContext;
   let page: Page;
@@ -71,9 +61,9 @@ test.describe('Small phones and larger text', () => {
     await context.close();
   });
 
-  for (const path of visitorPaths) {
-    test(`${path} fits for a visitor`, async ({ browserName }, testInfo) => {
-      await openPath(page, path);
+  for (const screen of visitorScreens) {
+    test(`${screen.name} fits for a visitor`, async ({ browserName }, testInfo) => {
+      await screen.open(page);
       await expectFitsAtEverySize(page, { browserName, testInfo });
     });
   }

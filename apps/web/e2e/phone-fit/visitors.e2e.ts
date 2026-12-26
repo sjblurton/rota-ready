@@ -10,18 +10,8 @@ import {
   type Owner,
 } from '../seed';
 import { required } from '../required';
+import { helpTasks, openHelpTask, openPath } from './open-page';
 import { describeOnPhones, type PhoneScreen, type Seeded } from './setup';
-
-const helpTasks = [
-  'set-up-your-venue',
-  'add-your-staff',
-  'build-a-week',
-  'copy-last-week',
-  'publish-and-send-staff-links',
-  'see-whos-confirmed',
-  'change-a-published-week',
-  'draft-a-week-with-ai',
-];
 
 async function logInAs(page: Page, user: Owner) {
   await page.goto('/login');
@@ -29,17 +19,6 @@ async function logInAs(page: Page, user: Owner) {
   await page.getByLabel('Password').fill(user.password);
   await page.getByRole('button', { name: 'Log in' }).click();
   await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible({ timeout: 15_000 });
-}
-
-async function openPath(page: Page, path: string) {
-  await page.goto(path);
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-}
-
-async function openHelpTask(page: Page, slug: string) {
-  await openPath(page, `/help/${slug}`);
-  await expect(page.getByRole('main').getByRole('img').first()).toBeVisible();
-  await expect.poll(() => page.evaluate(() => [...document.images].every((image) => image.complete))).toBe(true);
 }
 
 async function openStaffLink(page: Page, seeded: Seeded, owner: Owner) {
