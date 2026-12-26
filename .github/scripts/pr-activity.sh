@@ -40,15 +40,22 @@ written_by_claude='^(> )?\\*Written by Claude Code\\.\\*[ \\t]*\\r?(\\n[ \\t]*\\
 theirs="select(.user.login == env.ME) | select((.body // \"\") | test(\"$written_by_claude\") | not)"
 
 poll() {
-  local closed comments="" open pr reviews review state label inline id text body hash key answers=""
+  local closed page batch comments="" open pr reviews review state label inline id text body hash key answers=""
   keys=""
   next=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   ME=$(gh api user --jq .login 2>"$errors") || return 1
   export ME
   open=$(gh api --paginate 'repos/{owner}/{repo}/pulls?state=open&per_page=100' --jq '.[].number' 2>"$errors") || return 1
-  closed=$(gh api 'repos/{owner}/{repo}/pulls?state=closed&sort=updated&direction=desc&per_page=50' \
-    --jq '.[] | if .closed_at >= env.SINCE then "\(if .merged_at then "MERGED" else "CLOSED" end) #\(.number) \(.title)"
-      elif .closed_at >= (now - (env.MERGED_WITHIN | tonumber) | todate) then "RECENT #\(.number) " else empty end' 2>"$errors") || return 1
+  closed="" page=1
+  while :; do
+    batch=$(gh api "repos/{owner}/{repo}/pulls?state=closed&sort=updated&direction=desc&per_page=50&page=$page" \
+      --jq '(.[] | if .closed_at >= env.SINCE then "\(if .merged_at then "MERGED" else "CLOSED" end) #\(.number) \(.title)"
+        elif .closed_at >= (now - (env.MERGED_WITHIN | tonumber) | todate) then "RECENT #\(.number) " else empty end),
+        (if length == 50 and .[-1].updated_at >= (now - (env.MERGED_WITHIN | tonumber) | todate) then "MORE" else empty end)' 2>"$errors") || return 1
+    closed+=$batch$'\n'
+    [ -n "$unsent" ] && grep -qx MORE <<<"$batch" || break
+    page=$((page + 1))
+  done
   if [ -z "$unsent" ]; then
     comments=$(gh api --paginate "repos/{owner}/{repo}/issues/comments?since=$SINCE&per_page=100" \
       --jq ".[] | select(.created_at >= env.SINCE) | $theirs | \"COMMENT \(.html_url)\n\(.body)\"" 2>"$errors") || return 1
@@ -77,7 +84,7 @@ poll() {
       done <<<"$inline"
     done
   done
-  found=$(printf '%s\n' "$closed" "$comments" "$answers" | sed -e '/^$/d' -e '/^RECENT #/d')
+  found=$(printf '%s\n' "$closed" "$comments" "$answers" | sed -e '/^$/d' -e '/^RECENT #/d' -e '/^MORE$/d')
 }
 
 failures=0

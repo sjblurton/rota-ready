@@ -27,7 +27,8 @@ if [[ "$*" == *state=open* ]]; then echo 7; exit; fi
 for argument; do
   case $previous in --jq) filter=$argument ;; esac
   case $argument in
-    *state=closed*) answer=closed ;;
+    *state=closed*'&page=1') answer=closed ;;
+    *state=closed*) answer=closed-next ;;
     *issues/comments*) answer=comments ;;
     */reviews/*/comments*) answer=inline-\${argument#*pulls/}; answer=\${answer%%/*} ;;
     */reviews/*) answer=review-\${argument#*pulls/}; answer=\${answer%%/*} ;;
@@ -206,6 +207,21 @@ describe('pr-activity', () => {
     it('prints it again for a run from before it was first printed', () => {
       expect(watch().stdout).toContain('Why this?');
     });
+  });
+
+  it('lists an unsent comment on a PR beyond the first page of closed ones, for --unsent only', () => {
+    const now = new Date().toISOString();
+    const long = '2020-01-01T00:00:00Z';
+    answer(
+      'closed',
+      Array.from({ length: 50 }, (_, index) => ({ number: 100 + index, closed_at: long, updated_at: now })),
+    );
+    answer('closed-next', [{ number: 5, closed_at: now, merged_at: now, updated_at: now }]);
+    answer('reviews-5', [{ id: 1, user: { login: 'owner' }, state: 'PENDING' }]);
+    answer('inline-5', [{ ...comment('Why this?'), id: 41, path: 'src/a.ts' }]);
+    expect(watch({ since: '--unsent' }).stdout).toBe('PENDING https://example.test/c src/a.ts\nWhy this?\n');
+    answer('comments', [comment('Hello', { at: '2099-01-01T00:00:00Z' })]);
+    expect(watch({ since: '2099-01-01T00:00:00Z' }).stdout).not.toContain('Why this?');
   });
 
   it('lists nothing, and exits, when there is no unsent comment', () => {
