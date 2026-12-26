@@ -2,10 +2,11 @@ import type { shiftFormSchema } from '@rota-ready/shared';
 import { useController, useFormContext, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { endTimeLengthMinutes } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-end-field/shift-length/shift-length';
 import { endTimeState } from '@/features/rota/components/rota-page/rota-grid/taken-times/taken-times';
 import { useDayOfStaffMember } from '@/features/rota/components/rota-page/rota-grid/use-day-of-staff-member/use-day-of-staff-member';
 
-export type ShiftEndTimeArguments = { rotaRef: RotaRef; ignoredShiftId: string | undefined };
+export type ShiftEndTimeArguments = { rotaRef: RotaRef; ignoredShiftId: string | undefined; timeZone: string };
 
 type DayOfStaffMember = ReturnType<typeof useDayOfStaffMember>;
 
@@ -16,9 +17,9 @@ function shiftEndMarkOf(startTime: string, day: DayOfStaffMember) {
   };
 }
 
-export function useShiftEndTimeField({ rotaRef, ignoredShiftId }: ShiftEndTimeArguments) {
+export function useShiftEndTimeField({ rotaRef, ignoredShiftId, timeZone }: ShiftEndTimeArguments) {
   const { control, clearErrors } = useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
-  const startTime = useWatch({ control, name: 'startTime' });
+  const [date, startTime] = useWatch({ control, name: ['date', 'startTime'] });
   const { field, fieldState } = useController({ control, name: 'endTime' });
   const day = useDayOfStaffMember({ rotaRef, ignoredShiftId });
 
@@ -32,5 +33,6 @@ export function useShiftEndTimeField({ rotaRef, ignoredShiftId }: ShiftEndTimeAr
     field: { ...field, onChange },
     error: fieldState.error,
     markOf: shiftEndMarkOf(startTime, day),
+    lengthMinutes: endTimeLengthMinutes({ date, startTime, endTime: field.value }, timeZone),
   };
 }
