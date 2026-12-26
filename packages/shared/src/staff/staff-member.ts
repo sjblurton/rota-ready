@@ -65,6 +65,7 @@ export const staffMemberRolesSchema = z
   .object({
     roleIds: tickedRoleIds,
     usualRoleId: z.uuid(validationMessage.required),
+    shownRoleIds: z.array(z.uuid()).optional(),
   })
   .refine(({ roleIds, usualRoleId }) => roleIds.includes(usualRoleId), {
     path: ['usualRoleId'],

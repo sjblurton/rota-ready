@@ -1,4 +1,4 @@
-import type { StaffMember } from '@rota-ready/shared';
+import { ROLE_LIMIT, type StaffMember } from '@rota-ready/shared';
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -179,6 +179,44 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/roles', () => {
           roles: [role('Floor'), role('Kitchen')],
         });
       });
+    });
+  });
+
+  describe.each([
+    { scenario: 'Kitchen was not shown', shown: ['Bar', 'Floor'], kept: ['Bar', 'Floor', 'Kitchen'] },
+    { scenario: 'Kitchen was shown and left unticked', shown: ['Bar', 'Floor', 'Kitchen'], kept: ['Bar', 'Floor'] },
+  ] satisfies { scenario: string; shown: RoleName[]; kept: RoleName[] }[])(
+    'when Alex also works Kitchen and $scenario',
+    ({ shown, kept }) => {
+      beforeEach(async () => {
+        const path = rolesPath({ venueId: ownVenue.id, staffMemberId: alexId });
+        await app.request('PUT', path, { as: OWNER, body: asRequest(['Bar', 'Kitchen'], 'Bar') });
+        response = await app.request('PUT', path, {
+          as: OWNER,
+          body: { ...asRequest(['Bar', 'Floor'], 'Bar'), shownRoleIds: shown.map((name) => roles[name].id) },
+        });
+      });
+
+      it(`leaves Alex with ${kept.join(', ')}`, async () => {
+        expect(await alexAsListed()).toEqual({ usualRole: role('Bar'), roles: kept.map(role) });
+      });
+    },
+  );
+
+  describe('when the Owner was shown more Roles than a Venue can have, some since archived', () => {
+    beforeEach(async () => {
+      const archivedElsewhere = Array.from({ length: ROLE_LIMIT }, () => randomUUID());
+      response = await app.request('PUT', rolesPath({ venueId: ownVenue.id, staffMemberId: alexId }), {
+        as: OWNER,
+        body: { ...asRequest(['Floor'], 'Floor'), shownRoleIds: [roles.Bar.id, roles.Floor.id, ...archivedElsewhere] },
+      });
+    });
+
+    it('saves the Roles', async () => {
+      expect([response.status, await alexAsListed()]).toEqual([
+        200,
+        { usualRole: role('Floor'), roles: [role('Floor')] },
+      ]);
     });
   });
 
