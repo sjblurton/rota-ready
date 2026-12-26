@@ -9,6 +9,7 @@
 # Skips comments whose first line is only "*Written by Claude Code.*", quoted or not. A quote reply to one still counts.
 # Exits 2 when GitHub can't be read ten times in a row. A rate limit doesn't count: it names the limit and waits it out.
 # It reads GitHub over REST, except for pending reviews, which one GraphQL query reads for 50 PRs at once.
+# A watch that can't read those says so once, reports the rest and tries again at the next look. --unsent fails instead.
 set -euo pipefail
 
 . "$(dirname -- "${BASH_SOURCE[0]}")/gh-limit.sh"
@@ -72,8 +73,8 @@ add_pending() {
   while :; do
     page=$(UNTIL=$2 gh api graphql -F owner='{owner}' -F name='{repo}' -F cursor="$cursor" -f query="$query" --jq ".data.repository.pullRequests
       | (.nodes[] | .number as \$pr | .reviews.nodes[].comments
-        | if .pageInfo.hasNextPage then error(\"PR #\\(\$pr) has more than 100 unsent comments\") else .nodes[] end
-        | $(line_comment PENDING)),
+        | (.nodes[] | $(line_comment PENDING)),
+          (if .pageInfo.hasNextPage then \"more-\\(\$pr) \\(\"PENDING #\\(\$pr) has more than 100 unsent comments. Only the first 100 are read.\" | @base64) -\" else empty end)),
       (if .pageInfo.hasNextPage and .nodes[-1].updatedAt >= env.UNTIL then \"MORE \\(.pageInfo.endCursor)\" else empty end)" 2>"$errors") || return 1
     add_comments "$(sed '/^MORE /d' <<<"$page")"
     cursor=$(sed -n 's/^MORE //p' <<<"$page")
@@ -102,29 +103,40 @@ add_sent() {
   done
 }
 
+read_pending() {
+  add_pending '[OPEN]' '' && add_pending '[CLOSED, MERGED]' "$closed_until"
+}
+
 poll() {
   local closed="" comments="" answers=""
   keys=""
-  api=core
   next=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   ME=$(gh api user --jq .login 2>"$errors") || return 1
   export ME
   if [ -z "$unsent" ]; then
     add_sent || return 1
   fi
-  api=graphql
-  add_pending '[OPEN]' '' || return 1
-  add_pending '[CLOSED, MERGED]' "$closed_until" || return 1
+  if [ -n "$unsent" ]; then
+    read_pending || return 1
+  elif read_pending; then
+    warned=""
+  elif [ -z "$warned" ]; then
+    echo "Could not read unsent comments, so they are left out for now: $(head -n1 "$errors")" >&2
+    warned=yes
+  fi
   found=$(printf '%s\n' "$closed" "$comments" "$answers" | sed '/^$/d')
 }
 
 failures=0
 last_notice=""
+warned=""
+limited=core
+[ -z "$unsent" ] || limited=graphql
 while :; do
   if poll; then
     failures=0
     [ -z "$found$unsent" ] || break
-  elif notice=$(limit_notice "$api" "$errors"); then
+  elif notice=$(limit_notice "$limited" "$errors"); then
     [ "$notice" = "$last_notice" ] || echo "$notice" >&2
     last_notice=$notice
   else

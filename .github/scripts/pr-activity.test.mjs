@@ -24,7 +24,7 @@ fi
 polls=$(cat "$ANSWERS/polls" 2>/dev/null || echo 0)
 if [ "$2" = user ]; then echo $((polls + 1)) > "$ANSWERS/polls"; echo owner; exit; fi
 if [ "$2" = graphql ]; then
-  if [ -n "$GRAPHQL_FAILS" ]; then echo "gh: Something went wrong" >&2; exit 1; fi
+  if [ -n "$GRAPHQL_FAILS" ]; then echo "gh: $GRAPHQL_FAILS" >&2; exit 1; fi
   answer=pending-closed
   for argument; do
     case $previous in --jq) filter=$argument ;; esac
@@ -51,7 +51,7 @@ for argument; do
   esac
   previous=$argument
 done
-if [ "$polls" -lt 2 ] || [ ! -f "$ANSWERS/$answer.json" ]; then echo '[]'; else cat "$ANSWERS/$answer.json"; fi | jq -r "$filter"
+if [ "$polls" -lt "\${ANSWERS_FROM_POLL:-2}" ] || [ ! -f "$ANSWERS/$answer.json" ]; then echo '[]'; else cat "$ANSWERS/$answer.json"; fi | jq -r "$filter"
 `;
 
 function comment(body, { login = 'owner', at = AFTER } = {}) {
@@ -263,18 +263,52 @@ describe('pr-activity', () => {
   });
 
   it('exits with the error, and lists nothing, when pending reviews cannot be read', () => {
-    expect(watch({ since: '--unsent', env: { GRAPHQL_FAILS: 'yes' } })).toMatchObject({
+    expect(watch({ since: '--unsent', env: { GRAPHQL_FAILS: 'Something went wrong' } })).toMatchObject({
       status: 2,
       stdout: '',
       stderr: expect.stringContaining('gh: Something went wrong'),
     });
   });
 
-  it('exits rather than leave out comments past the first 100 of a review', () => {
-    unsent([], { more: true });
-    expect(watch({ since: '--unsent' })).toMatchObject({
-      status: 2,
-      stderr: expect.stringContaining('PR #7 has more than 100 unsent comments'),
+  describe.each([
+    ['is rate limited', 'API rate limit exceeded for user ID 1.', '2'],
+    ['has failed more than ten times', 'Something went wrong', '13'],
+  ])('when the pending read %s and a PR is merged', (_, error, mergedAtPoll) => {
+    it('still reports the merge, and warns once', () => {
+      answer('closed', [{ number: 5, title: 'Merged one', closed_at: AFTER, merged_at: AFTER }]);
+      expect(watch({ env: { GRAPHQL_FAILS: error, ANSWERS_FROM_POLL: mergedAtPoll } })).toMatchObject({
+        status: 0,
+        stdout: expect.stringMatching(/^MERGED #5 Merged one\nNEXT .*\n$/),
+        stderr: `Could not read unsent comments, so they are left out for now: gh: ${error}\n`,
+      });
+    });
+  });
+
+  describe('when a review holds 101 unsent comments', () => {
+    const firstHundred = Array.from({ length: 100 }, (_, index) => ({
+      ...comment(`Comment ${index + 1}.`),
+      id: index + 1,
+      path: 'src/a.ts',
+    }));
+    const missing = 'PENDING #7 has more than 100 unsent comments. Only the first 100 are read.\n';
+
+    beforeEach(() => {
+      unsent(firstHundred, { more: true });
+    });
+
+    it('lists the first 100 and says that more are missing', () => {
+      const { status, stdout } = watch({ since: '--unsent' });
+      expect(status).toBe(0);
+      expect(stdout.match(/^Comment \d+\.$/gm)).toHaveLength(100);
+      expect(stdout.endsWith(missing)).toBe(true);
+    });
+
+    it('reports the same while watching, once', () => {
+      const first = watch();
+      expect(first.stdout).toContain('Comment 100.\n');
+      expect(first.stdout).toContain(missing);
+      answer('comments', [comment('Hello', { at: '2099-01-01T00:00:00Z' })]);
+      expect(watch({ since: /\nNEXT (.*)\n$/.exec(first.stdout)[1] }).stdout).not.toContain('PENDING');
     });
   });
 
