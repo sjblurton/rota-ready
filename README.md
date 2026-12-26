@@ -29,7 +29,7 @@ This README has these sections, in the order a new reader needs them:
 ## What it is
 
 <p align="center">
-  <img src="docs/images/rota-grid.webp" alt="The Owner's Rota grid for The Red Lion's Kitchen on a computer: this Week's Shifts by Staff Member and day, each marked Seen, Not seen or No reply, one Shift marked Removed, Today highlighted and Monday closed" width="600">
+  <img src="docs/images/rota-grid.webp" alt="The Owner's Rota grid for The Red Lion's Kitchen on a computer: this Week's Shifts by Staff Member and day, each marked Seen, Not seen or No reply, one Shift marked Removed and one New, Today highlighted and Monday closed" width="600">
   <img src="docs/images/rota-phone.webp" alt="The same Rota on a phone: all seven days across the screen, each Staff Member's name and Hours above their Shifts, a tick or a crossed-out speech bubble on each Shift, a removed Shift struck through, and More and Send Updates at the bottom" width="200">
   <br>
   <em>The Owner builds and Publishes the Week, one Department at a time, on a computer or a phone, and sees each Staff Member's answer</em>
@@ -73,7 +73,7 @@ The screenshots come from the real app. To take them again, see [Retake the READ
 - **Pro** is coming soon. Rota Ready emails each Staff Member their Staff Link and what changed, sends an email Reminder the day before each Shift, and allows unlimited Staff Members. Texts are optional, paid per text up to a monthly limit the Owner sets. More than one Venue, and Managers, come in a later version.
 
 <p align="center">
-  <img src="docs/images/send-updates.webp" alt="The Updates dialog on Free after Send Updates, listing a Staff Member with a changed and a removed Shift, and a Copy link button" width="420">
+  <img src="docs/images/send-updates.webp" alt="The Updates dialog on Free after Send Updates, listing two Staff Members with a removed, a new and a changed Shift, each with a Copy link button" width="420">
   <br>
   <em>On Free, Send Updates lists who to tell and what changed, with a Copy link for each</em>
 </p>
