@@ -2,6 +2,8 @@ import { DEPARTMENT_LIMIT } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { HoldOpen } from '@/components/hold-open/hold-open';
+import { useHoldOpen } from '@/lib/hold-open/hold-open';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
 import { AddDepartmentDialog } from '@/features/departments/components/add-department-dialog/add-department-dialog';
 import { DepartmentRow, type DepartmentEditAction } from './department-row/department-row';
@@ -12,6 +14,7 @@ export function DepartmentsCard({ venueId }: { venueId: string }) {
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
   const [editing, setEditing] = useState<DepartmentEdit | null>(null);
   const stopEditing = () => setEditing(null);
+  const { isHeld, countHolds } = useHoldOpen();
 
   return (
     <Card>
@@ -25,19 +28,21 @@ export function DepartmentsCard({ venueId }: { venueId: string }) {
       </CardHeader>
       {departments.length > 1 && (
         <CardContent className="flex flex-col gap-3">
-          <ul aria-label={t('departments.card.title')} className="divide-y rounded-md border">
-            {departments.map((department) => (
-              <li key={department.id} className="px-3 py-2">
-                <DepartmentRow
-                  venueId={venueId}
-                  department={department}
-                  action={editing?.departmentId === department.id ? editing.action : null}
-                  onEdit={(action) => setEditing({ departmentId: department.id, action })}
-                  onDone={stopEditing}
-                />
-              </li>
-            ))}
-          </ul>
+          <HoldOpen isHeld={isHeld} countHolds={countHolds}>
+            <ul aria-label={t('departments.card.title')} className="divide-y rounded-md border">
+              {departments.map((department) => (
+                <li key={department.id} className="px-3 py-2">
+                  <DepartmentRow
+                    venueId={venueId}
+                    department={department}
+                    action={editing?.departmentId === department.id ? editing.action : null}
+                    onEdit={(action) => setEditing({ departmentId: department.id, action })}
+                    onDone={stopEditing}
+                  />
+                </li>
+              ))}
+            </ul>
+          </HoldOpen>
           <p className="text-sm text-muted-foreground">
             {t('departments.card.count', { count: departments.length, limit: DEPARTMENT_LIMIT })}
           </p>

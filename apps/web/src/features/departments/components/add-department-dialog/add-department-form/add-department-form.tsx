@@ -14,6 +14,7 @@ import { NativeSelect } from '@/components/native-select/native-select';
 import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { useAddDepartment } from '@/features/departments/queries/department-mutations/department-mutations';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
+import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 
 type AddDepartmentFormProps = {
   venueId: string;
@@ -32,16 +33,18 @@ export function AddDepartmentForm({ venueId, departments, onDone }: AddDepartmen
       ? { name: '', currentDepartmentName: onlyDepartment.name }
       : { name: '', ...(first && { copyHoursFrom: first.id }) },
   });
-  const add = useAddDepartment(venueId, form);
+  const add = useAddDepartment(venueId, { form, onSuccess: onDone });
+  const formRef = useUnsavedChangesRef({ hasChanges: false, isSaving: add.isPending });
   const { errors } = form.formState;
 
   useFocusOnMount(form.setFocus, onlyDepartment ? 'currentDepartmentName' : 'name', { shouldSelect: true });
 
   return (
     <form
+      ref={formRef}
       noValidate
       className="flex flex-col gap-6"
-      onSubmit={(event) => void form.handleSubmit((request) => add.mutate(request, { onSuccess: onDone }))(event)}
+      onSubmit={(event) => void form.handleSubmit((request) => add.mutate(request))(event)}
     >
       <DialogBody>
         <FieldGroup>

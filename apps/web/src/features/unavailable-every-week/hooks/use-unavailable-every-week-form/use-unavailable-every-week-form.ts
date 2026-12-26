@@ -20,12 +20,12 @@ export const blankUnavailableEveryWeekForm: UnavailableEveryWeekForm = {
   endsAt: '',
 };
 
-export function useUnavailableEveryWeekForm() {
+export function useUnavailableEveryWeekForm({ isSaving = false }: { isSaving?: boolean } = {}) {
   const form: UnavailableEveryWeekFormController = useForm({
     resolver: zodResolver(unavailableEveryWeekRequestSchema),
     defaultValues: blankUnavailableEveryWeekForm,
   });
-  const unsavedChangesRef = useUnsavedChangesRef(form.formState.isDirty);
+  const unsavedChangesRef = useUnsavedChangesRef({ hasChanges: form.formState.isDirty, isSaving: isSaving });
 
   return { form, unsavedChangesRef };
 }

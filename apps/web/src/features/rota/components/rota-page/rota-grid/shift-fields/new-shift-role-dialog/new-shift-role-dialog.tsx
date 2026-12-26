@@ -18,6 +18,7 @@ import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/components/input/input';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 import { useAddNewShiftRole } from './use-add-new-shift-role';
 
 interface NewShiftRoleDialogProps {
@@ -33,12 +34,16 @@ export function NewShiftRoleDialog({ rotaRef, staffMember, onAdded, onCancel }: 
   const { data: departments } = useSuspenseQuery(departmentsQuery(rotaRef.venueId));
   const department = departments.find(({ id: departmentId }) => departmentId === rotaRef.departmentId);
   const form = useForm({ resolver: zodResolver(renameRoleSchema), defaultValues: { name: '' } });
-  const { add, createdRole } = useAddNewShiftRole(rotaRef, staffMember.id, form);
+  const { add, createdRole } = useAddNewShiftRole(rotaRef, staffMember.id, {
+    form,
+    onSuccess: (role) => onAdded(role.id),
+  });
+  const formRef = useUnsavedChangesRef({ hasChanges: false, isSaving: add.isPending });
   const error = form.formState.errors.name;
 
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.stopPropagation();
-    void form.handleSubmit((request) => add.mutate(request, { onSuccess: (role) => onAdded(role.id) }))(event);
+    void form.handleSubmit((request) => add.mutate(request))(event);
   }
 
   return (
@@ -52,7 +57,7 @@ export function NewShiftRoleDialog({ rotaRef, staffMember, onAdded, onCancel }: 
           </DialogTitle>
           <DialogDescription>{t('rota.newShiftRole.description', { name: staffMember.name })}</DialogDescription>
         </DialogHeader>
-        <form noValidate className="flex flex-col gap-6" onSubmit={onSubmit}>
+        <form ref={formRef} noValidate className="flex flex-col gap-6" onSubmit={onSubmit}>
           <DialogBody>
             <Field data-invalid={!!error}>
               <FieldLabel htmlFor={id}>{t('rota.newShiftRole.name')}</FieldLabel>

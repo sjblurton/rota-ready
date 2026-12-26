@@ -30,7 +30,7 @@ export function AddSpecialDayForm({ venueId, bankHoliday, onDone }: AddSpecialDa
   const add = useAddSpecialDay(venueId, { form, onSuccess: onDone });
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
-  const formRef = useUnsavedChangesRef(form.formState.isDirty);
+  const formRef = useUnsavedChangesRef({ hasChanges: form.formState.isDirty, isSaving: add.isPending });
 
   function save(request: SpecialDayRequest) {
     add.mutate(withBankHoliday(request, bankHoliday));

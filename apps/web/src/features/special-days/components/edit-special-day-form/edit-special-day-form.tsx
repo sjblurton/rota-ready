@@ -28,7 +28,7 @@ export function EditSpecialDayForm({ venueId, specialDay, onDone }: EditSpecialD
   const { form, departments, bankHoliday, scope, oneYearOnly, saving, chooseScope, save, remove } =
     useEditSpecialDayForm(venueId, specialDay, onDone);
   const isPhone = usePhoneLayout();
-  const formRef = useUnsavedChangesRef(form.formState.isDirty);
+  const formRef = useUnsavedChangesRef({ hasChanges: form.formState.isDirty, isSaving: saving });
 
   return (
     <FormProvider {...form}>

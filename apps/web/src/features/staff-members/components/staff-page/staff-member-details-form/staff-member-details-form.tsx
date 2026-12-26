@@ -30,13 +30,13 @@ export function StaffMemberDetailsForm({ venueId, staffMember, layout, onDone }:
       phone: staffMember.phone ?? '',
     },
   });
-  const unsavedChangesRef = useUnsavedChangesRef(form.formState.isDirty);
-  const edit = useEditStaffMemberContact({ venueId, staffMemberId: staffMember.id }, form);
+  const edit = useEditStaffMemberContact({ venueId, staffMemberId: staffMember.id }, { form, onSuccess: onDone });
+  const unsavedChangesRef = useUnsavedChangesRef({ hasChanges: form.formState.isDirty, isSaving: edit.isPending });
 
   useFocusOnMount(form.setFocus, 'name');
 
   function onSubmit(contact: StaffMemberContact) {
-    edit.mutate(contact, { onSuccess: onDone });
+    edit.mutate(contact);
   }
 
   return (

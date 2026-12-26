@@ -11,6 +11,7 @@ import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/components/input/input';
 import { useRenameDepartment } from '@/features/departments/queries/department-mutations/department-mutations';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
+import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 
 type RenameDepartmentFormProps = {
   venueId: string;
@@ -24,7 +25,8 @@ export function RenameDepartmentForm({ venueId, department, layout, children, on
   const { t } = useTranslation();
   const id = useId();
   const form = useForm({ resolver: zodResolver(renameDepartmentSchema), defaultValues: { name: department.name } });
-  const rename = useRenameDepartment({ venueId, departmentId: department.id }, form);
+  const rename = useRenameDepartment({ venueId, departmentId: department.id }, { form, onSuccess: onDone });
+  const formRef = useUnsavedChangesRef({ hasChanges: false, isSaving: rename.isPending });
   const error = form.formState.errors.name;
   const name = useWatch({ control: form.control, name: 'name' });
   const hasNothingToSave = layout === 'dialog' && name.trim() === department.name;
@@ -38,7 +40,7 @@ export function RenameDepartmentForm({ venueId, department, layout, children, on
   const buttons = (
     <>
       {layout === 'row' && (
-        <Button type="button" variant="outline" onClick={onDone}>
+        <Button type="button" variant="outline" disabled={rename.isPending} onClick={onDone}>
           {t('departments.rename.cancel')}
         </Button>
       )}
@@ -61,9 +63,10 @@ export function RenameDepartmentForm({ venueId, department, layout, children, on
 
   return (
     <form
+      ref={formRef}
       noValidate
       className="flex flex-col gap-3"
-      onSubmit={(event) => void form.handleSubmit((request) => rename.mutate(request, { onSuccess: onDone }))(event)}
+      onSubmit={(event) => void form.handleSubmit((request) => rename.mutate(request))(event)}
     >
       {layout === 'row' && (
         <>

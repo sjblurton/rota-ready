@@ -185,7 +185,8 @@ test.describe.serial('The back arrow on a phone', () => {
     await closeDown.getByLabel('Minutes after closing').fill('45');
     await closeDown.getByRole('button', { name: 'Save' }).click();
     await expect(closeDown.getByRole('button', { name: 'Save' })).toBeDisabled();
-    await arrowOf(closeDown).click();
+    await expect(arrowOf(closeDown)).toBeDisabled();
+    await page.keyboard.press('Escape');
     await expect(closeDown).toBeVisible();
     await expect(question()).toHaveCount(0);
     release();

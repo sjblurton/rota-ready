@@ -2,6 +2,8 @@ import { ArrowLeftIcon, XIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiStatusMessage } from '@/components/api-status-message/api-status-message';
+import { HoldOpen } from '@/components/hold-open/hold-open';
+import { useHoldOpen } from '@/lib/hold-open/hold-open';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogClose, DialogContent as ShadcnDialogContent } from '@/shadcn/components/ui/dialog';
@@ -33,6 +35,12 @@ function focusTheTitle(event: Event) {
   title.focus();
 }
 
+function stayOpen(event: Event) {
+  event.preventDefault();
+}
+
+const stayOpenHandlers = { onEscapeKeyDown: stayOpen, onInteractOutside: stayOpen };
+
 interface DialogContentProps extends Omit<ComponentProps<typeof ShadcnDialogContent>, 'className' | 'showCloseButton'> {
   size?: DialogSize;
   closeDisabled?: boolean;
@@ -41,6 +49,8 @@ interface DialogContentProps extends Omit<ComponentProps<typeof ShadcnDialogCont
 export function DialogContent({ size = 'normal', closeDisabled = false, children, ...props }: DialogContentProps) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
+  const { isHeld, countHolds } = useHoldOpen();
+  const isKeptOpen = closeDisabled || isHeld;
   const box = isPhone ? phoneBox : `${computerBox} ${computerWidth[size]}`;
 
   return (
@@ -48,15 +58,18 @@ export function DialogContent({ size = 'normal', closeDisabled = false, children
       showCloseButton={false}
       className={box}
       {...(isPhone && { onOpenAutoFocus: focusTheTitle })}
+      {...(isKeptOpen && stayOpenHandlers)}
       {...props}
     >
-      {children}
+      <HoldOpen isHeld={isKeptOpen} countHolds={countHolds}>
+        {children}
+      </HoldOpen>
       {isPhone && (
         <div className="shrink-0 px-4 pb-2 empty:hidden">
           <ApiStatusMessage />
         </div>
       )}
-      <DialogClose asChild disabled={closeDisabled}>
+      <DialogClose asChild disabled={isKeptOpen}>
         {isPhone ? (
           <Button variant="ghost" className="absolute top-1.5 left-1.5 size-11 p-0">
             <ArrowLeftIcon aria-hidden="true" className="size-6" />

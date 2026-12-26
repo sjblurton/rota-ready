@@ -33,8 +33,8 @@ export function StaffMemberHoursForm({
     resolver: zodResolver(staffMemberHoursSchema),
     defaultValues: { targetHours: staffMember.targetHours, maximumHours: staffMember.maximumHours },
   });
-  const unsavedChangesRef = useUnsavedChangesRef(form.formState.isDirty);
-  const save = useSetStaffMemberHours({ venueId, staffMemberId: staffMember.id });
+  const save = useSetStaffMemberHours({ venueId, staffMemberId: staffMember.id }, { onSuccess: onDone });
+  const unsavedChangesRef = useUnsavedChangesRef({ hasChanges: form.formState.isDirty, isSaving: save.isPending });
 
   useFocusOnMount(form.setFocus, 'targetHours');
 
@@ -44,7 +44,7 @@ export function StaffMemberHoursForm({
         ref={unsavedChangesRef}
         noValidate
         className="flex flex-col gap-6"
-        onSubmit={(event) => void form.handleSubmit((hours) => save.mutate(hours, { onSuccess: onDone }))(event)}
+        onSubmit={(event) => void form.handleSubmit((hours) => save.mutate(hours))(event)}
       >
         <StaffMemberFormBody layout={layout}>
           <FieldGroup>

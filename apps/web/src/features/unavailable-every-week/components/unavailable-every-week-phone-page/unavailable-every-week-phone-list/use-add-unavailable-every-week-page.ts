@@ -5,7 +5,7 @@ import { useGuardedDialog } from '@/lib/use-guarded-dialog/use-guarded-dialog';
 
 export function useAddUnavailableEveryWeekPage(ref: StaffMemberRef) {
   const dialog = useGuardedDialog();
-  const add = useAddUnavailableEveryWeek(ref);
+  const add = useAddUnavailableEveryWeek(ref, { onSuccess: dialog.close });
 
   function changeOpen(isNextOpen: boolean) {
     if (isNextOpen) {
@@ -18,7 +18,7 @@ export function useAddUnavailableEveryWeekPage(ref: StaffMemberRef) {
     isOpen: dialog.isOpen,
     changeOpen,
     leaveGuard: dialog.leaveGuard,
-    save: (request: UnavailableEveryWeekRequest) => add.mutate(request, { onSuccess: dialog.close }),
+    save: (request: UnavailableEveryWeekRequest) => add.mutate(request),
     isSaving: add.isPending,
     clashingShifts: add.data?.clashingShifts,
   };
