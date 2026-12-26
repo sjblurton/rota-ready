@@ -18,7 +18,7 @@ export function previewDiscardController(previewDiscard: PreviewDiscardService) 
       return reply(
         discardPreviewSchema.parse({
           seen,
-          comingBack: comingBack.map((staffMemberId) => ({ staffMemberId, name: nameOf.get(staffMemberId) })),
+          comingBack,
           changes: changes.map(({ shiftId, current, lastSent, keptReason }) => ({
             shiftId,
             current: named(current),

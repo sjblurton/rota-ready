@@ -160,6 +160,25 @@ describe('who is on the Rota after its changes are discarded', () => {
     });
   });
 
+  describe('when the Week has ended since Jo was removed', () => {
+    beforeEach(async () => {
+      await send('POST', '/publish');
+      await removeFromRota(jo.id);
+      await changeMondayToEndAt('2026-11-16T18:00:00.000Z');
+      app.setClock('2026-11-23T12:00:00.000Z');
+      await preview();
+      response = await app.request('POST', `${rotaPath}/discard-changes`, { as: OWNER, body: { seen: listed.seen } });
+    });
+
+    it('names nobody as coming back', () => {
+      expect(listed.comingBack).toEqual([]);
+    });
+
+    it('leaves Jo off the Rota', async () => {
+      expect(await onTheRota()).toEqual([sam.id]);
+    });
+  });
+
   describe('when Alex was added after the Rota was published and then removed', () => {
     beforeEach(async () => {
       await send('POST', '/publish');

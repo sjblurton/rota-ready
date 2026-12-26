@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
+import { byStaffMemberName, weekStartOf } from '@rota-ready/shared';
 import { RotaStatus, type Prisma, type Rota, type Venue } from '#src/generated/prisma/client.js';
+import { localDateOfColumn } from '#src/lib/local-date-column.js';
 import { findRowsOfRota, findStaffMembers, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { findLiveAndNotifiedShiftsOfRota } from '#src/modules/shift-notifications/shift-notification-data.js';
 import { sentUpdateOf } from '#src/modules/shift-notifications/shift-notification.js';
@@ -98,18 +100,20 @@ export async function readDiscardPlan(
     archivedStaffMemberIds: new Set(toRestore.filter((id) => !active.has(id))),
     now,
   });
-  const comingBack = await findComingBack(tx, {
-    rotaId: rota.id,
-    changes,
-    removed: removed.filter((id) => active.has(id)),
-  });
+  const hasWeekEnded = localDateOfColumn(rota.weekStart) < weekStartOf(now, venue.timeZone);
+  const comingBack = hasWeekEnded
+    ? []
+    : await findComingBack(tx, { rotaId: rota.id, changes, removed: removed.filter((id) => active.has(id)) });
   const shiftStaff = changes.flatMap(({ current, lastSent }) =>
     [current, lastSent].flatMap((times) => times?.staffMemberId ?? []),
   );
   const named = await findStaffMembers(tx, [...shiftStaff, ...comingBack]);
   return {
     changes,
-    comingBack,
+    comingBack: named
+      .filter(({ id }) => comingBack.includes(id))
+      .toSorted(byStaffMemberName)
+      .map(({ id, name }) => ({ staffMemberId: id, name })),
     seen: fingerprintOf({ changes, comingBack }),
     nameOf: new Map(named.map(({ id, name }) => [id, name])),
   };

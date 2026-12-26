@@ -81,13 +81,14 @@ export function createDiscardChangesService({ db, clock }: CreateDiscardChangesS
       for (const change of discarded) {
         await putBack(tx, change, { venueId: venue.id, departmentId: department.id, rotaId: rota.id });
       }
-      await addRotaRows(tx, rota.id, plan.comingBack);
+      const comingBackIds = plan.comingBack.map(({ staffMemberId }) => staffMemberId);
+      await addRotaRows(tx, rota.id, comingBackIds);
       await recordRotaHistory(tx, now, {
         venueId: venue.id,
         rotaId: rota.id,
         userId,
         kind: RotaHistoryKind.changes_discarded,
-        ...historyOfDiscard(discarded, plan.comingBack),
+        ...historyOfDiscard(discarded, comingBackIds),
       });
       return { ok: true as const };
     });
