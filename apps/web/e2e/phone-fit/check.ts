@@ -72,3 +72,45 @@ export async function expectFitsThePhone(page: Page) {
   await waitForAnimations(page.locator('body'));
   await expect.poll(() => page.evaluate(misfitsIn, { ...phone, minimumHeight: minimumMainButtonHeight })).toEqual([]);
 }
+
+function sidewaysMisfits(width: number) {
+  const tolerance = 1;
+  const found: string[] = [];
+  const pageWidth = document.documentElement.scrollWidth;
+  if (pageWidth > width + tolerance) {
+    found.push(`the page is ${pageWidth} px wide on a ${width} px phone`);
+  }
+
+  const dialog = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].at(-1);
+  const elements = (dialog ?? document.body).querySelectorAll('*');
+  for (const element of elements) {
+    const box = element.getBoundingClientRect();
+    const unseen =
+      !element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ||
+      box.width <= 1 ||
+      box.height <= 1 ||
+      element.closest('[inert], [aria-hidden="true"], svg');
+    if (unseen) {
+      continue;
+    }
+    const style = getComputedStyle(element);
+    const name = `${element.tagName.toLowerCase()} "${element.textContent.trim().slice(0, 60)}"`;
+    if (box.left < -tolerance || box.right > width + tolerance) {
+      found.push(`${name} is off the screen at x ${Math.round(box.left)} to ${Math.round(box.right)}`);
+    }
+    const isHidingOverflow = style.overflowX !== 'visible' && style.textOverflow !== 'ellipsis';
+    if (isHidingOverflow && element.scrollWidth > element.clientWidth + tolerance) {
+      found.push(`${name} cuts off ${element.scrollWidth - element.clientWidth} px`);
+    }
+  }
+  return found;
+}
+
+export async function expectNothingCutOffSideways(page: Page) {
+  const phone = page.viewportSize();
+  if (!phone) {
+    throw new Error('The page has no phone size');
+  }
+  await waitForAnimations(page.locator('body'));
+  await expect.poll(() => page.evaluate(sidewaysMisfits, phone.width)).toEqual([]);
+}

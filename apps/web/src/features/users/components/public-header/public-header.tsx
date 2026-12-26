@@ -8,9 +8,9 @@ export function PublicHeader({ loggedIn }: { loggedIn: boolean }) {
 
   return (
     <header className="border-b">
-      <div className="mx-auto flex max-w-app items-center justify-between gap-4 px-6 py-3 sm:px-10">
+      <div className="mx-auto flex max-w-app flex-wrap items-center justify-between gap-2 px-6 py-3 sm:px-10">
         <AppNameHomeLink />
-        <nav className="flex items-center gap-2">
+        <nav className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {loggedIn ? (
             <Button asChild variant="outline" size="sm">
               <Link to="/">{t('help.backToVenue')}</Link>
