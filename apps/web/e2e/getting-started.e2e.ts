@@ -476,7 +476,7 @@ test.describe.serial('The Getting started page', () => {
 
   test('sends an address with no matching task to a not found message', async () => {
     await page.goto('/help/no-such-task');
-    await expect(page.getByText("We couldn't find what you were looking for.")).toBeVisible();
+    await expect(page.getByText("We couldn't find this page")).toBeVisible();
     await page.goto('/help');
   });
 

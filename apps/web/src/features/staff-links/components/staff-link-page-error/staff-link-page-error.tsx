@@ -2,6 +2,7 @@ import { apiErrorCode } from '@rota-ready/shared';
 import type { ErrorComponentProps } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { PageLoadError } from '@/components/page-load-error/page-load-error';
+import { PageMessage } from '@/components/page-message/page-message';
 import { hasErrorCode } from '@/lib/api/api';
 
 export function StaffLinkPageError({ error }: ErrorComponentProps) {
@@ -9,16 +10,19 @@ export function StaffLinkPageError({ error }: ErrorComponentProps) {
 
   if (hasErrorCode(error, apiErrorCode.not_found)) {
     return (
-      <main className="mx-auto flex max-w-md flex-col gap-2 p-6">
-        <h1 className="text-xl font-semibold">{t('staffLink.page.invalidTitle')}</h1>
-        <p className="text-muted-foreground">{t('staffLink.page.invalidDescription')}</p>
+      <main className="mx-auto max-w-md p-6">
+        <PageMessage
+          title={t('staffLink.page.invalidTitle')}
+          description={t('staffLink.page.invalidDescription')}
+          headingAs="h1"
+        />
       </main>
     );
   }
 
   return (
     <main className="mx-auto max-w-md p-6">
-      <PageLoadError error={error} />
+      <PageLoadError error={error} headingAs="h1" />
     </main>
   );
 }

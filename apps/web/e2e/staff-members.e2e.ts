@@ -361,15 +361,18 @@ test.describe.serial('Staff Members', () => {
     await expect(staffRows()).toHaveText([/Alex Smith/, /Sam Jones/]);
   });
 
-  test('shows a translated message with Try again in place of the Staff page when it fails to load', async () => {
+  test('shows a translated message with Try again in place of the Staff page when it fails to load', async ({
+    browserName,
+  }, testInfo) => {
     await page.route('**/api/venues/*/staff-members', (route) =>
       route.fulfill({ status: 500, json: { code: 'internal_error' } }),
     );
     await page.reload();
-    await expect(page.getByRole('tabpanel').getByRole('alert')).toHaveText(
-      'Something went wrong on our side. Please try again.',
-    );
+    const message = page.getByRole('tabpanel').getByRole('alert');
+    await expect(message.getByRole('heading', { level: 2 })).toHaveText("This page didn't load");
+    await expect(message).toContainText('Something went wrong on our side. Please try again.');
     await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+    await screenshotCloseUp(page.getByRole('main'), { name: 'page-load-error-in-tabs', browserName, testInfo });
   });
 
   test("keeps the Venue's heading and tabs above the Staff page's error", async () => {
@@ -377,10 +380,53 @@ test.describe.serial('Staff Members', () => {
     await expect(page.getByRole('tab', { name: 'Staff' })).toBeVisible();
   });
 
-  test('loads the Staff page with Try again once the API recovers', async () => {
+  test('moves focus to the message when Try again fails too', async () => {
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByRole('heading', { name: "This page didn't load" })).toBeFocused();
+  });
+
+  async function startASlowTryAgain() {
+    const held = Promise.withResolvers<undefined>();
+    await page.route(
+      '**/api/venues/*/staff-members',
+      async (route) => {
+        await held.promise;
+        await route.fallback();
+      },
+      { times: 1 },
+    );
+    await page.getByRole('button', { name: 'Try again' }).click();
+    return async function answerIt() {
+      const answered = page.waitForResponse('**/api/venues/*/staff-members');
+      held.resolve(undefined);
+      await (await answered).finished();
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    };
+  }
+
+  test('leaves focus on another control the user moved to while Try again was still running', async () => {
+    const answerIt = await startASlowTryAgain();
+    await page.getByRole('tab', { name: 'Rota' }).focus();
+    await answerIt();
+    await expect(page.getByRole('heading', { name: "This page didn't load" })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Rota' })).toBeFocused();
+  });
+
+  test('leaves focus on Settings when it is clicked while Try again is still running', async () => {
+    const answerIt = await startASlowTryAgain();
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await expect(page.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true');
+    await answerIt();
+    await expect(page.getByRole('tab', { name: 'Settings' })).toBeFocused();
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  });
+
+  test('loads the Staff page with Try again once the API recovers, and moves focus to it', async () => {
     await page.unroute('**/api/venues/*/staff-members');
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(staffRows()).toHaveText([/Alex Smith/, /Sam Jones/]);
+    await expect(page.getByRole('main')).toBeFocused();
   });
 
   test.describe('when Alex has an upcoming Shift', () => {

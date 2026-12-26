@@ -1,23 +1,23 @@
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, AlertDescription } from '@/shadcn/components/ui/alert';
+import { PageMessage, type PageMessageHeading } from '@/components/page-message/page-message';
 import { Button } from '@/shadcn/components/ui/button';
 
-export function NotFoundMessage({ otherWayForward }: { otherWayForward?: ReactNode }) {
+type NotFoundMessageProps = {
+  headingAs?: PageMessageHeading;
+  otherWayForward?: ReactNode;
+};
+
+export function NotFoundMessage({ headingAs = 'h1', otherWayForward }: NotFoundMessageProps) {
   const { t } = useTranslation();
 
   return (
-    <div className="flex flex-col items-start gap-4">
-      <Alert variant="destructive">
-        <AlertDescription>{t('errors.notFound')}</AlertDescription>
-      </Alert>
-      <div className="flex flex-wrap gap-2">
-        {otherWayForward}
-        <Button variant="outline" size="sm" asChild>
-          <Link to="/">{t('notFound.goHome')}</Link>
-        </Button>
-      </div>
-    </div>
+    <PageMessage title={t('notFound.title')} description={t('notFound.description')} headingAs={headingAs}>
+      {otherWayForward}
+      <Button variant={otherWayForward ? 'outline' : 'default'} asChild>
+        <Link to="/">{t('notFound.goHome')}</Link>
+      </Button>
+    </PageMessage>
   );
 }

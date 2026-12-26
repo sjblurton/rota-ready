@@ -144,7 +144,8 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     const otherVenue = await createVenue(otherOwner, { name: 'The Anchor', timeZone: 'Europe/London' });
     await otherOwner.api.dispose();
     await page.goto(`/venues/${otherVenue.id}/rota`);
-    await expect(page.getByRole('alert')).toHaveText("We couldn't find what you were looking for.");
+    await expect(page.getByRole('alert').getByRole('heading', { level: 1 })).toHaveText("We couldn't find this page");
+    await expect(page.getByRole('alert')).toContainText('It may have been removed, or the link is wrong.');
     await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
     await screenshotCloseUp(page.locator('main'), { name: 'venue-not-found', browserName, testInfo });
     await page.getByRole('link', { name: 'Go to home' }).click();
@@ -153,7 +154,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
 
   test('shows an unknown address as not found, with a way home', async ({ browserName }, testInfo) => {
     await page.goto('/no-such-page');
-    await expect(page.getByRole('alert')).toHaveText("We couldn't find what you were looking for.");
+    await expect(page.getByRole('alert').getByRole('heading', { level: 1 })).toHaveText("We couldn't find this page");
     await screenshotCloseUp(page.locator('body'), { name: 'unknown-address', browserName, testInfo });
     await page.getByRole('link', { name: 'Go to home' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);

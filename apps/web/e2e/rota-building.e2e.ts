@@ -237,7 +237,7 @@ test.describe.serial('Building the Rota', () => {
 
   test('offers a way back to this Week from a Week address that is not a Monday', async () => {
     await page.goto(page.url().replace(thisWeek, () => addDays(thisWeek, 1)));
-    await expect(page.getByRole('alert')).toHaveText("We couldn't find what you were looking for.");
+    await expect(page.getByRole('alert').getByRole('heading', { level: 2 })).toHaveText("We couldn't find this page");
     await page.getByRole('link', { name: 'Go to this Week' }).click();
     await expect(weekHeading(thisWeek)).toBeVisible();
   });
