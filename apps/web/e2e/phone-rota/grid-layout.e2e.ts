@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { formatDayOfMonth, formatShortWeekday } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { screenshotStep } from '../journey-page';
 import { type Owner } from '../seed';
@@ -103,6 +104,15 @@ test.describe.serial('The phone Rota', () => {
     expect(head?.y).toBeGreaterThanOrEqual(0);
     expect(head?.y).toBeLessThan(2);
     await page.evaluate(() => window.scrollTo(0, 0));
+  });
+
+  test('heads each day with a 13 px weekday over a 17 px bold date', async () => {
+    await openWeek(draftWeek);
+    const monday = grid().getByRole('columnheader').first();
+    await expect(monday.getByText(formatShortWeekday(draftWeek), { exact: true })).toHaveCSS('font-size', '13px');
+    const date = monday.getByText(formatDayOfMonth(draftWeek), { exact: true });
+    await expect(date).toHaveCSS('font-size', '17px');
+    await expect(date).toHaveCSS('font-weight', '700');
   });
 
   test('shows the hours against the target, on the line of the name, with no separate maximum', async () => {

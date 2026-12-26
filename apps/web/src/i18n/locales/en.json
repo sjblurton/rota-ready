@@ -528,7 +528,6 @@
       "hasNote": "has a note",
       "shiftName": "{{label}}. {{marks}}",
       "off": "Off",
-      "nextDayEnd": "{{end}} +{{days}}",
       "removedShift": "Removed Shift, {{times}}",
       "departmentOption": "{{name}} ({{status}})",
       "moreMarks": "+{{count}}",
@@ -599,6 +598,7 @@
       "bankHoliday": "Bank Holiday: {{title}}"
     },
     "daySheet": {
+      "unavailableAllDay": "Unavailable all day",
       "working_one": "{{count}} working",
       "working_other": "{{count}} working",
       "workingHeading": "Working",
