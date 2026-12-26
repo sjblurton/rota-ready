@@ -813,6 +813,7 @@ test.describe.serial('Building the Rota', () => {
     );
     await expect(page.getByRole('tabpanel').getByText('Draft', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Copy Last Week' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 2, name: /^Week of/ })).toBeFocused();
   });
 
   test('keeps the copied Shifts after a reload', async () => {

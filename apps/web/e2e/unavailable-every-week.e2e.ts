@@ -161,6 +161,7 @@ test.describe.serial("A Staff Member's Unavailable every week", () => {
       'TuesdaysRemove',
       'Saturdays 09:00–13:30Remove',
     ]);
+    await expect(susansList().getByRole('button', { name: 'Remove Mon–Fri before 12:00' })).toBeFocused();
   });
 
   test('summarises every week before the dates in the Unavailable column once the section is closed, and starts its name with them', async () => {

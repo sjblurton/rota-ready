@@ -157,6 +157,7 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     expect(await zIndexOf(page.locator('[data-sonner-toaster]'))).toBeGreaterThan(await zIndexOf(dialog));
     await expect(notSavedToast()).toBeInViewport();
     await expect(dialog).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: offlineLine })).toHaveCount(1);
     await expectTime(dialog, 'Start', '09:00');
     await expectTime(dialog, 'End', '17:00');
     await expect(grid().getByRole('button', { name: /^Edit Sam Jones's Shift/ })).toHaveCount(0);
