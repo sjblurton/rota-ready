@@ -12,6 +12,7 @@ interface RotaShift {
   response: string;
   coverRequest?: { reason: string | null };
   changed: boolean;
+  added?: true;
   untilClose: boolean;
   startsAt: string;
   endsAt: string;
@@ -58,13 +59,14 @@ describe('seeding the busy Venue for the dev User: its answers', () => {
       )) as [Rota[], Rota[]];
     });
 
-    it('has every Shift Seen last Week, and mixes answers and cover requests this Week with one Changed and one Removed Shift among Overnight and Until Close Shifts', () => {
+    it('has every Shift Seen last Week, and mixes answers and cover requests this Week with one Changed, one Removed and one new Shift among Overnight and Until Close Shifts', () => {
       const shifts = thisWeek.flatMap((rota) => rota.shifts);
       expect({
         lastWeekResponses: new Set(lastWeek.flatMap((rota) => rota.shifts).map(({ response }) => response)),
         thisWeekResponses: new Set(shifts.map(({ response }) => response)),
         askedForCover: shifts.some(({ coverRequest }) => coverRequest?.reason === "Can't make it, sorry"),
         changed: shifts.filter(({ changed }) => changed).length,
+        added: shifts.filter(({ added }) => added).length,
         removed: thisWeek.flatMap((rota) => rota.removedShifts).length,
         untilClose: shifts.some(({ untilClose }) => untilClose),
         overnight: shifts.some(({ startsAt, endsAt }) => startsAt.slice(0, 10) !== endsAt.slice(0, 10)),
@@ -72,7 +74,8 @@ describe('seeding the busy Venue for the dev User: its answers', () => {
         lastWeekResponses: new Set(['confirmed']),
         thisWeekResponses: new Set(['confirmed', 'pending']),
         askedForCover: true,
-        changed: 1,
+        changed: 2,
+        added: 1,
         removed: 1,
         untilClose: true,
         overnight: true,

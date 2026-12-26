@@ -538,6 +538,7 @@
     "noStaff": "Add Staff Members to start building the Rota.",
     "noRows": "Nobody is on this Rota yet. Add a row below, then select the + in a day to give them a Shift.",
     "changed": "Changed",
+    "added": "New",
     "removed": "Removed",
     "noCloseTime": "No close time",
     "notFollowingClose": "Not following close",
@@ -1530,7 +1531,7 @@
       },
       "tips": {
         "pending": "Not seen means they haven't tapped Seen all yet. On Free, Rota Ready doesn't remind them, so message anyone still Not seen.",
-        "changed": "Change a Shift's day, times or Staff Member and it shows **Changed** and **Not seen** until you click **Send Updates**, which tells them.",
+        "changed": "Change a Shift's day, times or Staff Member and it shows **Changed** and **Not seen** until you click **Send Updates**, which tells them. A Shift you add shows **New** instead of **Changed**.",
         "departments": "If you have Departments, each tab shows its own Shifts and answers, so check every tab."
       }
     },
@@ -1545,6 +1546,7 @@
         "tell": "Click **Copy link** next to each Staff Member listed, then tell them what changed."
       },
       "tips": {
+        "added": "A Shift you add to a published Week shows **New** until you click **Send Updates**.",
         "removed": "Delete a Shift, or give it to someone else, and it shows **Removed** for the person who had it. If someone else has it now, it shows **Changed** for them.",
         "notes": "Changing only a Shift's notes or Role doesn't mark it Changed, so Send Updates doesn't list it.",
         "live": "Staff keep seeing the old Shift on their Staff Link until you click **Send Updates**, so click it once you've made all your changes.",

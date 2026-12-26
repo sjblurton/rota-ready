@@ -55,7 +55,7 @@ export function ComputerShift({
       {showResponses && (
         <div className="flex flex-wrap items-center gap-1">
           <ShiftResponseWithReason shift={shift} />
-          {shift.changed && <Badge variant="secondary">{t('rota.changed')}</Badge>}
+          {shift.changed && <Badge variant="secondary">{t(shift.added ? 'rota.added' : 'rota.changed')}</Badge>}
         </div>
       )}
     </div>

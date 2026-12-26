@@ -16,6 +16,7 @@ export function ChangeAPublishedWeekPage() {
         t('help.changeAPublishedWeek.steps.tell'),
       ]}
       tips={[
+        t('help.changeAPublishedWeek.tips.added'),
         t('help.changeAPublishedWeek.tips.removed'),
         t('help.changeAPublishedWeek.tips.notes'),
         t('help.changeAPublishedWeek.tips.live'),

@@ -58,7 +58,7 @@ describe('seeding the busy Venue for the dev User: its Weeks', () => {
     it('dates the Weeks from today: last, this and next Week Published, the Week after a Draft', () => {
       expect(weeks).toEqual([
         { weekStart: LAST_WEEK, statuses: ['published', 'published'], shifts: 45 },
-        { weekStart: THIS_WEEK, statuses: ['published', 'published'], shifts: 44 },
+        { weekStart: THIS_WEEK, statuses: ['published', 'published'], shifts: 45 },
         { weekStart: NEXT_WEEK, statuses: ['published', 'published'], shifts: 45 },
         { weekStart: WEEK_AFTER, statuses: ['draft', 'draft'], shifts: 45 },
       ]);

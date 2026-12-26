@@ -5,6 +5,7 @@ import {
   openJourneyPage,
   openPageIn,
   screenshotStep,
+  screenshotCloseUp,
   phoneOptions,
   pickTime,
 } from './journey-page';
@@ -418,5 +419,26 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await staffLinkPage.getByRole('button', { name: 'Try again' }).click();
     await expect(staffLinkShift(wednesday)).toContainText('16:00–18:00');
     await privateWindow.close();
+  });
+
+  test('marks a Shift added to a published Week New rather than Changed, also once it is edited', async ({
+    browserName,
+  }, testInfo) => {
+    const monday = plannedWeek;
+    await openRota(plannedWeek);
+    await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(monday)}` }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
+    await pickTime(dialog, 'Start', '09:00');
+    await pickTime(dialog, 'End', '17:00');
+    await dialog.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: monday })).toHaveText('09:00–17:00Not seenNew');
+    await editShiftButton({ staffMemberName: 'Sam Jones', day: monday }).click();
+    await pickTime(page.getByRole('dialog'), 'Start', '10:00');
+    await page.getByRole('dialog').getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: monday })).toHaveText('10:00–17:00Not seenNew');
+    const samsRow = rotaGrid().getByRole('row', { name: 'Sam Jones' });
+    await screenshotCloseUp(samsRow, { name: 'new-and-changed', browserName, testInfo });
   });
 });

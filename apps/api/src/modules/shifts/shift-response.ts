@@ -49,11 +49,12 @@ export function toShift({
   now,
   closeWarnings: { noCloseTime, notFollowingClose },
 }: ToShiftArguments) {
-  const { changed } = notificationOf(shift, rotaStatus);
+  const { notified, changed } = notificationOf(shift, rotaStatus);
   return shiftSchema.parse({
     ...shiftFields(shift, now),
     ...(changed && { response: shiftResponse.pending, coverRequest: undefined }),
     changed,
+    ...(changed && !notified && { added: true }),
     noCloseTime,
     ...(notFollowingClose && { notFollowingClose }),
     ...(shift.draftRunId !== null && rotaStatus === sharedRotaStatus.draft && { drafted: true }),
