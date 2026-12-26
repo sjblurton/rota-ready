@@ -81,6 +81,71 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     expect(runHook(command).status).toBe(0);
   });
 
+  describe('when a command reads PRs through `gh api` beside another program', () => {
+    const read = 'gh api "repos/a/b/pulls?state=open"';
+
+    it.each([
+      [`${read} | grep -F main`],
+      [`${read} | grep -xF -f names.txt`],
+      [`[ -f pulls.json ] || ${read}`],
+      [`${read} && gh project item-edit --id x --field Status`],
+      [`grep -F main names.txt; ${read}`],
+      [`${read}\ngrep -F main names.txt`],
+      [`gh api --paginate \\\n  repos/a/b/pulls | grep -F main`],
+      [`gh api repos/a/b/pulls --jq '.[] | .title; .number' | grep -F main`],
+      [`open="$(${read} | grep -F main)"`],
+      [`${read}; gh api repos/a/b/issues/1/comments -f body=x`],
+      [`# the Owner's PRs\n${read} | grep -F main`],
+    ])('lets `%s` run', (command) => {
+      expect(runHook(command).status).toBe(0);
+    });
+  });
+
+  describe('when a command opens a PR through `gh api` without `draft=true`', () => {
+    const write = 'gh api repos/a/b/pulls -f title=x -f head=y -f base=main';
+
+    it.each([
+      ['gh api -f title=x -f head=y repos/a/b/pulls'],
+      ['gh api repos/a/b/pulls \\\n  -f title=x'],
+      ['gh api repos/a/b/pulls -X POST'],
+      ['gh api repos/a/b/pulls --input pr.json'],
+      [`echo x | ${write}`],
+      [`cd /tmp && ${write}`],
+      [`gh api repos/a/b/pulls; ${write}`],
+      [`${write} | grep draft=true`],
+      [`${write} && echo GET`],
+      ['gh api repos/a/b/pulls -H "Accept: a; b | c && d" -f title=x'],
+      ["gh api repos/a/b/pulls --jq '.a | .b' -f title=x"],
+      [String.raw`gh api repos/a/b/pulls -H a\;b -f title=x`],
+      ['gh api repos/a/b/pulls -H $(cat h | head -1) -f title=x'],
+      ['gh api repos/a/b/pulls -H `cat h | head -1` -f title=x'],
+      ['gh api repos/a/b/pulls -H "$(echo ")"; echo)" -f title=x'],
+      ['gh api repos/a/b/pulls -H ${ACCEPT:-a;b} -f title=x'],
+      ["# it's new\ngh api repos/a/b/pulls -H 'a;b' -f title=x"],
+      [`# then \\\n${write}`],
+      [`echo ")" ) ; ${write}`],
+      [`bash -c "${write}"`],
+      [`url="$(${write})"`],
+      ['url=repos/a/b/pulls\ngh api "$url" -f title=x'],
+      ['echo repos/a/b/pulls | xargs -I{} gh api {} -f title=x'],
+      ['echo repos/a/b/pulls | xargs gh api -f title=x'],
+      ['echo -f title=x | xargs gh api repos/a/b/pulls'],
+      ['args=(-f title=x -f head=y); gh api repos/a/b/pulls "${args[@]}"'],
+      ['args=( -f title=x ); gh api repos/a/b/pulls $args'],
+      ['set -- -f title=x; gh api repos/a/b/pulls "$@"'],
+      ['gh api repos/a/b/pulls $(echo -f title=x)'],
+    ])('blocks `%s`', (command) => {
+      expect(runHook(command).status).toBe(2);
+    });
+
+    it.each([['gh api repos/a/b/pulls -f draft=true -f title=x'], ['gh api -X GET repos/a/b/pulls -f state=open']])(
+      'lets `%s` run',
+      (command) => {
+        expect(runHook(command).status).toBe(0);
+      },
+    );
+  });
+
   it('lets the PR out of draft once its review has finished', () => {
     expect(runHook('gh pr ready 12', [reviewStarted('medium 12'), reviewFinished]).status).toBe(0);
   });

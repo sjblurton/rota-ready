@@ -9,6 +9,8 @@ const apiCall = /\bgh\s+api\b/;
 const apiOpensOrReadies = /markPullRequestReadyForReview|createPullRequest/;
 const apiPullsEndpoint = /\/pulls(?=["'\s?]|$)/;
 const apiSendsFields = /\s(?:-f|-F|--field|--raw-field|--input)\b|\bPOST\b/;
+const takesArgumentsFromElsewhere = /(?:^|\s)"?[$`]|\bxargs\b/;
+const literalApiAddress = /^["']?(?:graphql["']?$|\/?(?:repos|orgs|users?|gists|search)\/(?:\S*\/)?[^\s/$]+$)/;
 const foregroundReviewWithFindings = /completed \(forked execution\)[\s\S]*```json/;
 const reviewedAnotherBranch = /Could not read GitHub pull request/;
 
@@ -16,6 +18,108 @@ function withoutHeredocBodies(command) {
   return command.replaceAll(heredocBody, (whole, lineStart, before, _quote, _word, after) =>
     startsShell.test(before) ? whole : `${lineStart}${before}${after}`,
   );
+}
+
+function shellCommandsIn(script) {
+  const commands = [];
+  const frames = [{ closer: null, quote: null, start: 0, own: '' }];
+  const unreadable = [{ own: script, full: script }];
+  let index = 0;
+
+  const take = (length) => {
+    frames.at(-1).own += script.slice(index, index + length);
+    index += length;
+    return true;
+  };
+  const open = (closer, length) => {
+    take(length);
+    frames.push({ closer, quote: null, start: index, own: '' });
+    return true;
+  };
+  const finishCommand = (separatorLength) => {
+    const frame = frames.at(-1);
+    commands.push({ own: frame.own, full: script.slice(frame.start, index) });
+    index += separatorLength;
+    Object.assign(frame, { start: index, own: '' });
+    return true;
+  };
+  const close = () => {
+    finishCommand(0);
+    frames.pop();
+    return take(1);
+  };
+  const readNext = () => {
+    const frame = frames.at(-1);
+    const rest = script.slice(index);
+    const character = rest[0];
+    const quoted = frame.quote;
+
+    if (character === '\\' && quoted !== "'") {
+      return take(2);
+    }
+    if (quoted === "'" || quoted === "$'") {
+      frame.quote = character === "'" ? null : quoted;
+      return take(1);
+    }
+    if (rest.startsWith('$(')) {
+      return open(')', 2);
+    }
+    if (character === '`') {
+      return !quoted && frame.closer === '`' ? close() : open('`', 1);
+    }
+    if (quoted === '"') {
+      frame.quote = character === '"' ? null : quoted;
+      return take(1);
+    }
+    if (rest.startsWith("$'")) {
+      frame.quote = "$'";
+      return take(2);
+    }
+    if (character === "'" || character === '"') {
+      frame.quote = character;
+      return take(1);
+    }
+    if (character === '#' && /(?:^|[\s;|&(])$/.test(script.slice(0, index))) {
+      return take(/^[^\n]*/.exec(rest)[0].length);
+    }
+    if (character === '(') {
+      return open(')', 1);
+    }
+    if (character === ')') {
+      return frame.closer === ')' && close();
+    }
+    if (rest.startsWith('&&')) {
+      return finishCommand(2);
+    }
+    if (character === ';' || character === '\n' || (character === '|' && script[index - 1] !== '>')) {
+      return finishCommand(1);
+    }
+    return take(/^\$\{[^{}]*\}/.exec(rest)?.[0].length ?? 1);
+  };
+
+  while (index < script.length) {
+    if (!readNext()) {
+      return unreadable;
+    }
+  }
+  if (frames.length > 1 || frames[0].quote) {
+    return unreadable;
+  }
+  finishCommand(0);
+  return commands;
+}
+
+function holdsAllItsArguments(command) {
+  return (
+    !takesArgumentsFromElsewhere.test(command) && command.split(/\s+/).some((word) => literalApiAddress.test(word))
+  );
+}
+
+function opensPullRequestThroughTheApi(script) {
+  return shellCommandsIn(script)
+    .filter(({ own }) => apiCall.test(own))
+    .map(({ full }) => (holdsAllItsArguments(full) ? full : script))
+    .some((text) => apiPullsEndpoint.test(text) && apiSendsFields.test(text) && !/\bGET\b|draft=true/.test(text));
 }
 
 function readTranscript(transcriptPath) {
@@ -81,12 +185,8 @@ function hasFinishedReview(transcriptPath, pullRequest) {
 
 function reasonToBlock(shellCommand, transcriptPath) {
   const command = withoutHeredocBodies(shellCommand).replaceAll('\\\n', ' ');
-  if (apiCall.test(command)) {
-    const doesOpenPullRequest =
-      apiPullsEndpoint.test(command) && apiSendsFields.test(command) && !/\bGET\b|draft=true/.test(command);
-    if (doesOpenPullRequest || apiOpensOrReadies.test(command)) {
-      return 'open a PR with `gh pr create --draft` and take it out of draft with `gh pr ready <number>`';
-    }
+  if (apiCall.test(command) && (apiOpensOrReadies.test(command) || opensPullRequestThroughTheApi(command))) {
+    return 'open a PR with `gh pr create --draft` and take it out of draft with `gh pr ready <number>`';
   }
   const matches = [...command.matchAll(pullRequestCommand)];
   for (const [position, match] of matches.entries()) {
