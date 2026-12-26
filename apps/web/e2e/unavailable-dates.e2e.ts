@@ -3,6 +3,7 @@ import { addDays, formatLocalDate } from '@rota-ready/shared';
 import {
   calendarOf,
   dayLabelOf,
+  fastForwardOnceApiIsIdle,
   openJourneyPage,
   openPageIn,
   pickDate,
@@ -161,11 +162,16 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
     await expect(page.getByRole('tooltip')).toHaveText(`${holiday} (${note})${formatLocalDate(dentist)}`);
   });
 
-  test('removes the single day', async () => {
+  test('removes only the single day, however long Enter is held on its Remove', async () => {
     await samsUnavailableCell().click();
     await samsList()
       .getByRole('button', { name: `Remove ${formatLocalDate(dentist)}` })
-      .click();
+      .focus();
+    await page.keyboard.down('Enter');
+    await expect(samsList().getByRole('button', { name: `Remove ${holiday}` })).toBeFocused();
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await fastForwardOnceApiIsIdle(page, 0);
     await expect(samsList().getByRole('listitem')).toHaveText([
       `${formatLocalDate(lastMonday)}Remove`,
       `${holiday}${note}Remove`,

@@ -10,17 +10,35 @@ const outageMessageKey = {
   [apiOutage.offline]: 'apiStatus.offline',
 } as const;
 
-export function ApiStatusMessage() {
+const layouts = {
+  banner: {
+    alert: 'pointer-events-auto shadow-lg sm:max-w-md',
+    text: 'max-sm:pr-28',
+    action: '',
+  },
+  stacked: {
+    alert: 'has-data-[slot=alert-action]:pr-2.5',
+    text: '',
+    action: 'static col-start-2 mt-2 justify-self-start',
+  },
+} as const;
+
+interface ApiStatusMessageProps {
+  layout?: keyof typeof layouts;
+}
+
+export function ApiStatusMessage({ layout = 'banner' }: ApiStatusMessageProps) {
+  const looks = layouts[layout];
   const { t } = useTranslation();
   const { outage, slow, loadingPageShown } = useApiStatus();
 
   if (outage) {
     return (
-      <Alert variant="destructive" className="pointer-events-auto shadow-lg sm:max-w-md">
+      <Alert variant="destructive" className={looks.alert}>
         <WifiOffIcon aria-hidden />
-        <AlertDescription className="max-sm:pr-28">{t(outageMessageKey[outage])}</AlertDescription>
+        <AlertDescription className={looks.text}>{t(outageMessageKey[outage])}</AlertDescription>
         {outage !== apiOutage.offline && (
-          <AlertAction>
+          <AlertAction className={looks.action}>
             <Button variant="outline" size="sm" onClick={() => void checkApiNow()}>
               {t('apiStatus.tryAgainNow')}
             </Button>
@@ -33,7 +51,7 @@ export function ApiStatusMessage() {
     return null;
   }
   return (
-    <Alert role="status" className="pointer-events-auto shadow-lg sm:max-w-md">
+    <Alert role="status" className={looks.alert}>
       <LoaderCircleIcon aria-hidden className="animate-spin" />
       <AlertDescription>{t('apiStatus.slow')}</AlertDescription>
     </Alert>

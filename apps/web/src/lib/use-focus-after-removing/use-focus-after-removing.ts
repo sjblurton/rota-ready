@@ -1,6 +1,12 @@
 import type { RefObject } from 'react';
 import { useElementReferences } from '@/lib/use-element-references/use-element-references';
 
+function ignoreHeldKey(event: KeyboardEvent) {
+  if (event.repeat) {
+    event.preventDefault();
+  }
+}
+
 export function useFocusAfterRemoving(items: { id: string }[], whenNoneLeft: RefObject<HTMLElement | null>) {
   const rowButtons = useElementReferences();
 
@@ -17,6 +23,7 @@ export function useFocusAfterRemoving(items: { id: string }[], whenNoneLeft: Ref
       return;
     }
     const target = nearestFreeButton(removedId) ?? whenNoneLeft.current;
+    target?.addEventListener('keydown', ignoreHeldKey);
     target?.focus({ preventScroll: true });
   }
 

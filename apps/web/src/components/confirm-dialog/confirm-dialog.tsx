@@ -84,8 +84,8 @@ export function ConfirmDialog() {
               {apiErrorMessage(t, failure.error)}
             </p>
           )}
-          <div className={`empty:hidden ${looks.status}`}>
-            <ApiStatusMessage />
+          <div data-question-api-status className={`empty:hidden ${looks.status}`}>
+            <ApiStatusMessage layout="stacked" />
           </div>
           <AlertDialogFooter layout="question">
             {request.kind === 'notice' ? (

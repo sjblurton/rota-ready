@@ -183,6 +183,22 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     ).toBeVisible();
   });
 
+  test('still says it is offline over Publish, which is a question in a dialog of its own', async () => {
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await page.getByRole('button', { name: 'Publish' }).click();
+    const publish = page.getByRole('alertdialog');
+    await expect(publish).toBeVisible();
+
+    await goOffline();
+
+    await expect(publish.getByRole('alert').filter({ hasText: offlineLine })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: offlineLine })).toHaveCount(1);
+    await expect(page.getByText(offlineLine).filter({ visible: true })).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(publish).toHaveCount(0);
+    await comeBackOnline();
+  });
+
   test('says once that it is offline, in a question asked over an open dialog, and in the dialog once it closes', async () => {
     const offlineMessages = page.getByRole('alert').filter({ hasText: offlineLine });
     const shownMessages = page.getByText(offlineLine).filter({ visible: true });
