@@ -626,10 +626,8 @@
       "label": "Key",
       "today": "Today",
       "past": "Past day: Shifts can still be added and edited",
-      "pastForViewer": "Past day",
       "closed": "Closed: no Opening Hours that weekday, or a closed Special Day",
       "bankHoliday": "Bank Holiday: hours stay the same unless you add a Special Day",
-      "bankHolidayForViewer": "Bank Holiday",
       "unavailableAllDay": "Unavailable all day: dates off, or all day every week",
       "unavailablePartDay": "Unavailable part of the day: the times show in the cell",
       "unavailablePartDayPhone": "Unavailable part of the day: tap the day to see the times"

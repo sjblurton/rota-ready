@@ -286,7 +286,7 @@ test.describe.serial('The top of the phone Rota', () => {
     expect(table.x).toBe(0);
     expect(table.width).toBe(phone390.width);
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
-    await expect(page.getByRole('button', { name: 'Key' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Key', exact: true })).toHaveCount(0);
     await screenshotCloseUp(page.getByRole('main'), {
       name: 'viewer',
       browserName: 'chromium',

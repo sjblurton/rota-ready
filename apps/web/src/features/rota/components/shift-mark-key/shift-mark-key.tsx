@@ -32,16 +32,23 @@ const keyWords = {
   drafted: shiftMarks.drafted.words,
 } as const satisfies Record<KeyedMark, ParseKeys>;
 
-const marksShownTo = {
-  owner: ['needsCover', 'notSeen', 'noReply', 'changed', 'note', 'seen', 'more', 'warning', 'drafted'],
-  viewer: ['needsCover', 'notSeen', 'noReply', 'seen'],
-} as const satisfies Record<string, KeyedMark[]>;
+const keyedMarks = [
+  'needsCover',
+  'notSeen',
+  'noReply',
+  'changed',
+  'note',
+  'seen',
+  'more',
+  'warning',
+  'drafted',
+] as const satisfies KeyedMark[];
 
-export function ShiftMarkKey({ shownTo }: { shownTo: keyof typeof marksShownTo }) {
+export function ShiftMarkKey() {
   const { t } = useTranslation();
   return (
     <ul aria-label={t('rota.shiftMarkKey.label')} className="flex flex-col gap-2 border-t pt-3 text-sm">
-      {marksShownTo[shownTo].map((mark) => (
+      {keyedMarks.map((mark) => (
         <li key={mark} className="flex items-center gap-2">
           {mark === 'more' ? (
             <KeySwatch className={swatches[mark]} text={t('rota.shiftMarkKey.moreMark')} />

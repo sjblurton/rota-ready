@@ -1,6 +1,6 @@
 import { TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { AccordionLine } from '@/components/accordion-line/accordion-line';
+import { AccordionLine } from './accordion-line/accordion-line';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useWarningLines } from '@/features/rota/components/rota-page/use-warning-lines/use-warning-lines';
 import { WarningList } from '../warning-list/warning-list';
@@ -13,7 +13,6 @@ export function PhoneWarningsSummary({ rotaRef }: { rotaRef: RotaRef }) {
     <div role="status" className="-mx-(--page-gutter) empty:-mb-2">
       {count > 0 && (
         <AccordionLine
-          tone="warning"
           icon={<TriangleAlert aria-hidden="true" className="size-4.5 shrink-0" />}
           label={t('rota.warnings.tapToSee', { count })}
         >
