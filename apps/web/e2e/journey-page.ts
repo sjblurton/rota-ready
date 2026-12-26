@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import {
   errors,
   expect,
@@ -18,6 +19,8 @@ const SCREENSHOT_TIMEOUT_MS = 5000;
 const SECOND_MS = 1000;
 const ANY_UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const UUID_IN_PICTURES = '00000000-0000-0000-0000-000000000000';
+const DOCUMENT_GONE = 'Execution context was destroyed';
+const PAGE_MOVED_ON = [DOCUMENT_GONE, 'Element is not attached to the DOM'];
 
 type ApiTraffic = { inFlight: Set<Request>; lastActivityAt: number };
 
@@ -125,10 +128,11 @@ async function skipWhenStuck(testInfo: TestInfo, takeScreenshot: () => Promise<u
   try {
     await takeScreenshot();
   } catch (error) {
-    if (!(error instanceof errors.TimeoutError)) {
+    const hasPageMovedOn = PAGE_MOVED_ON.some((reason) => String(error).includes(reason));
+    if (!hasPageMovedOn && !(error instanceof errors.TimeoutError)) {
       throw error;
     }
-    testInfo.annotations.push({ type: 'screenshot skipped', description: error.message });
+    testInfo.annotations.push({ type: 'screenshot skipped', description: String(error) });
   }
 }
 
@@ -148,7 +152,7 @@ function replaceUuids({ pattern, replacement }: { pattern: string; replacement: 
       }
     });
   };
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(document, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const node = walker.currentNode as Text;
     replace(
@@ -169,13 +173,29 @@ function replaceUuids({ pattern, replacement }: { pattern: string; replacement: 
   };
 }
 
+async function giveUpOnPage() {
+  await delay(SCREENSHOT_TIMEOUT_MS, undefined, { ref: false });
+  throw new errors.TimeoutError('The page did not answer in time for a screenshot');
+}
+
+async function withinScreenshotTimeout(answer: Promise<unknown>) {
+  await Promise.race([answer, giveUpOnPage()]);
+}
+
+function ignoreGoneDocument(error: unknown) {
+  if (!String(error).includes(DOCUMENT_GONE)) {
+    throw error;
+  }
+}
+
 async function withFixedUuids(page: Page, takeScreenshot: () => Promise<unknown>) {
-  const restore = await page.evaluateHandle(replaceUuids, { pattern: ANY_UUID, replacement: UUID_IN_PICTURES });
+  const replacing = page.evaluateHandle(replaceUuids, { pattern: ANY_UUID, replacement: UUID_IN_PICTURES });
   try {
+    await withinScreenshotTimeout(replacing.catch(ignoreGoneDocument));
     await takeScreenshot();
   } finally {
-    await restore.evaluate((putBack) => putBack());
-    await restore.dispose();
+    const puttingBack = replacing.then((undo) => undo.evaluate((putBack) => putBack()));
+    await withinScreenshotTimeout(puttingBack.catch(ignoreGoneDocument));
   }
 }
 
@@ -209,9 +229,16 @@ export async function screenshotCloseUp(element: Locator, { name, browserName, t
   if (!stem) {
     return;
   }
-  await withFixedUuids(element.page(), () =>
-    element.screenshot({ path: `${stem}-close-up-${name}.png`, animations: 'disabled' }),
-  );
+  await skipWhenStuck(testInfo, async () => {
+    const found = await element.elementHandle({ timeout: SCREENSHOT_TIMEOUT_MS });
+    await withFixedUuids(element.page(), () =>
+      found.screenshot({
+        path: `${stem}-close-up-${name}.png`,
+        animations: 'disabled',
+        timeout: SCREENSHOT_TIMEOUT_MS,
+      }),
+    );
+  });
 }
 
 export async function expectEdgeToEdgeRows(rows: Locator, { count, width }: { count: number; width: number }) {
