@@ -1,5 +1,4 @@
 import path from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
 import {
   errors,
   expect,
@@ -136,13 +135,7 @@ async function skipWhenStuck(testInfo: TestInfo, takeScreenshot: () => Promise<u
   }
 }
 
-type ReplaceUuidsArguments = { pattern: string; replacement: string; notAfter: number };
-
-function replaceUuids({ pattern, replacement, notAfter }: ReplaceUuidsArguments) {
-  const timeThatPageClockCannotFake = new File([], '').lastModified;
-  if (timeThatPageClockCannotFake > notAfter) {
-    return () => {};
-  }
+function replaceUuids({ pattern, replacement }: { pattern: string; replacement: string }) {
   const uuids = new RegExp(pattern, 'g');
   const undo: (() => void)[] = [];
   const replace = (read: () => string, write: (value: string) => void) => {
@@ -179,15 +172,6 @@ function replaceUuids({ pattern, replacement, notAfter }: ReplaceUuidsArguments)
   };
 }
 
-async function giveUpOnPage(): Promise<never> {
-  await delay(SCREENSHOT_TIMEOUT_MS, undefined, { ref: false });
-  throw new errors.TimeoutError('The page did not answer in time for a screenshot');
-}
-
-function withinScreenshotTimeout<Answer>(answer: Promise<Answer>) {
-  return Promise.race([answer, giveUpOnPage()]);
-}
-
 function ignoreGoneDocument(error: unknown) {
   if (!String(error).includes(DOCUMENT_GONE)) {
     throw error;
@@ -195,15 +179,12 @@ function ignoreGoneDocument(error: unknown) {
 }
 
 async function withFixedUuids(page: Page, takeScreenshot: () => Promise<unknown>) {
-  const notAfter = performance.timeOrigin + performance.now() + SCREENSHOT_TIMEOUT_MS - SECOND_MS;
-  const replacing = page.evaluateHandle(replaceUuids, { pattern: ANY_UUID, replacement: UUID_IN_PICTURES, notAfter });
-  const undo = await withinScreenshotTimeout(replacing.catch(ignoreGoneDocument));
+  const replacing = page.evaluateHandle(replaceUuids, { pattern: ANY_UUID, replacement: UUID_IN_PICTURES });
+  const undo = await replacing.catch(ignoreGoneDocument);
   try {
     await takeScreenshot();
   } finally {
-    if (undo) {
-      await withinScreenshotTimeout(undo.evaluate((putBack) => putBack()).catch(ignoreGoneDocument));
-    }
+    await undo?.evaluate((putBack) => putBack()).catch(ignoreGoneDocument);
   }
 }
 
@@ -237,18 +218,17 @@ export async function screenshotCloseUp(element: Locator, { name, browserName, t
   if (!stem) {
     return;
   }
-  const takeCloseUp = async () => {
-    const found = await element.elementHandle();
-    await withFixedUuids(element.page(), () =>
+  await element.waitFor();
+  const found = await element.elementHandle();
+  await skipWhenStuck(testInfo, () =>
+    withFixedUuids(element.page(), () =>
       found.screenshot({
         path: `${stem}-close-up-${name}.png`,
         animations: 'disabled',
         timeout: SCREENSHOT_TIMEOUT_MS,
       }),
-    );
-  };
-  await element.waitFor();
-  await skipWhenStuck(testInfo, () => takeCloseUp().catch(takeCloseUp));
+    ),
+  );
 }
 
 export async function expectEdgeToEdgeRows(rows: Locator, { count, width }: { count: number; width: number }) {
