@@ -75,6 +75,6 @@ The app is ready for confirmation: with it on, sign-up shows **Check your email*
 4. **Supabase: allow the confirmation link's landing page.** In Authentication → URL Configuration, add `https://rotaready.dev/**` and `https://rota-ready.onrender.com/**` to Redirect URLs, because the site answers at both. The link lands on `/confirm-email` on the site the User signed up from. Without the entry for that site, Supabase sends them to the Site URL instead.
 5. **Render: send the app's own email from the domain.** On `rota-ready-api`, set `EMAIL_FROM` to `Rota Ready <noreply@rotaready.dev>` and `SMTP_URL` to `smtps://resend:<api-key>@smtp.resend.com:2465`. Render uses port 2465 because its free plan blocks outbound 465.
 6. **Supabase: switch Confirm email on.** In Authentication → Sign In / Providers → Email, turn on **Confirm email**, and update the settings table above.
-7. **Check it.** Sign up with a real address, check the email arrives, follow the link and land on **Set up your venue**.
+7. **Check it.** Sign up with a real address, check the email arrives, follow the link and land on **Set up your Venue**.
 
 Supabase limits its Auth emails (30 an hour on a custom SMTP sender by default, adjustable under Authentication → Rate Limits). A User who asks for more sees **Too many attempts**.

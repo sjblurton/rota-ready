@@ -175,6 +175,10 @@ The Item parts are bricks too: `Item`, `ItemGroup`, `ItemContent`, `ItemTitle`, 
 
 A button that archives, deletes or removes something is a `DestructiveButton` (`components/destructive-button/`), so no caller writes the red classes. On a phone it is white with red text, the same as the red button in a yes-or-no question (`components/destructive-looks/`), and it stays red under a mouse pointer. On a computer it is shadcn's `destructive` button.
 
+## Full-size buttons
+
+A button that answers a page on its own, such as Log in, Draft or Try again, is a `FullSizeButton` (`components/full-size-button/`). Below the computer width it is 50 px high with 16 px bold text and room at the sides, like the buttons at the bottom of a phone dialog. On a computer it is the plain shadcn button, so `variant` and `size` work as usual. A dialog's footer sizes its own buttons, so use `Button` there.
+
 ## Form boxes
 
 `Input`, `Textarea` and `NativeSelect` are bricks, each from its own folder in `components/`. `Input`'s `look` covers its height and width, and `NativeSelect`'s `look` covers `full`, the taller phone boxes, `fits-chosen` (the phone Rota's Department dropdown, as wide as the chosen name) and the `TimeBox`'s hour and minute boxes. `NativeSelectOption` and `NativeSelectOptGroup` still come from shadcn. Lint fails an import of these three names from shadcn, and a `className` on one of the bricks.

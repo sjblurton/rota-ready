@@ -7,11 +7,13 @@ import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { Alert, AlertDescription } from '@/shadcn/components/ui/alert';
 import { Button } from '@/shadcn/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
+import { Card, CardContent, CardFooter, CardHeader } from '@/shadcn/components/ui/card';
 import { Field, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/components/input/input';
 import { formMessageOrToast } from '@/features/users/utils/auth-error-message/auth-error-message';
 import { resendConfirmationEmail } from '@/features/users/utils/confirmation-email/confirmation-email';
+import { PageCardTitle } from '@/components/page-card-title/page-card-title';
+import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 
 const emailOnlySchema = credentialsSchema.pick({ email: true });
 
@@ -37,9 +39,7 @@ export function ConfirmEmailPage() {
     <main className="mx-auto flex max-w-sm flex-col p-6 sm:pt-16">
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl">
-            <h1>{t('auth.confirmLink.title')}</h1>
-          </CardTitle>
+          <PageCardTitle>{t('auth.confirmLink.title')}</PageCardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-6">
           <p className="text-sm text-muted-foreground">{t('auth.confirmLink.description')}</p>
@@ -68,9 +68,9 @@ export function ConfirmEmailPage() {
               </Field>
               <FieldError>{errors.root?.message}</FieldError>
             </FieldGroup>
-            <Button type="submit" className="max-lg:min-h-11" disabled={isSubmitting}>
+            <FullSizeButton type="submit" disabled={isSubmitting}>
               {t('auth.confirmLink.submit')}
-            </Button>
+            </FullSizeButton>
           </form>
         </CardContent>
         <CardFooter className="justify-center gap-1 text-sm text-muted-foreground">

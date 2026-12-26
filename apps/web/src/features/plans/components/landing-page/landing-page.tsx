@@ -1,11 +1,11 @@
 import { Link } from '@tanstack/react-router';
 import rotaScreenshot from '../../../../../../../docs/images/rota-grid.webp';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/shadcn/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
 import { PlanFeatureList } from '@/features/plans/components/plan-feature-list/plan-feature-list';
 import { ProPlanCard } from '@/features/plans/components/pro-plan-card/pro-plan-card';
 import { PublicHeader } from '@/features/users/components/public-header/public-header';
+import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 
 export function LandingPage() {
   const { t } = useTranslation();
@@ -29,9 +29,9 @@ export function LandingPage() {
         <section className="flex max-w-2xl flex-col items-start gap-6">
           <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">{t('landing.title')}</h1>
           <p className="text-lg text-muted-foreground">{t('landing.pitch')}</p>
-          <Button asChild size="lg" className="max-lg:min-h-11">
+          <FullSizeButton asChild size="lg">
             <Link to="/signup">{t('landing.startFree')}</Link>
-          </Button>
+          </FullSizeButton>
         </section>
         <img
           src={rotaScreenshot}
@@ -69,9 +69,9 @@ export function LandingPage() {
                 <PlanFeatureList features={freeFeatures} />
               </CardContent>
               <CardFooter>
-                <Button asChild className="w-full max-lg:min-h-11">
+                <FullSizeButton asChild className="w-full">
                   <Link to="/signup">{t('landing.startFree')}</Link>
-                </Button>
+                </FullSizeButton>
               </CardFooter>
             </Card>
             <ProPlanCard />

@@ -3,12 +3,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
-import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
 import { NativeSelect } from '@/components/native-select/native-select';
 import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { VenueNameField } from '@/features/venues/components/venue-name-field/venue-name-field';
 import { useCreateVenue } from '@/features/venues/queries/venue-mutations/venue-mutations';
+import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 
 const timeZones = Intl.supportedValuesOf('timeZone');
 
@@ -48,9 +48,9 @@ export function CreateVenueForm() {
             <FieldError id="timeZone-error" errors={[errors.timeZone]} />
           </Field>
         </FieldGroup>
-        <Button type="submit" className="max-lg:min-h-11" disabled={venueMutation.isPending}>
+        <FullSizeButton type="submit" disabled={venueMutation.isPending}>
           {t('onboarding.submit')}
-        </Button>
+        </FullSizeButton>
       </form>
     </FormProvider>
   );

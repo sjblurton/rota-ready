@@ -206,7 +206,7 @@ test.describe.serial("The Owner changes and removes a Manager's access on the Se
     await managerPage.getByLabel('Email').fill(manager.email);
     await managerPage.getByLabel('Password').fill(manager.password);
     await managerPage.getByRole('button', { name: 'Log in' }).click();
-    await expect(managerPage.getByRole('heading', { level: 1, name: 'Set up your venue' })).toBeVisible({
+    await expect(managerPage.getByRole('heading', { level: 1, name: 'Set up your Venue' })).toBeVisible({
       timeout: 15_000,
     });
     await managerPage.close();

@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, AlertDescription } from '@/shadcn/components/ui/alert';
 import { Button } from '@/shadcn/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
+import { Card, CardContent, CardFooter, CardHeader } from '@/shadcn/components/ui/card';
 import { formMessageOrToast } from '@/features/users/utils/auth-error-message/auth-error-message';
 import { resendConfirmationEmail } from '@/features/users/utils/confirmation-email/confirmation-email';
+import { PageCardTitle } from '@/components/page-card-title/page-card-title';
+import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 
 interface CheckYourEmailProps {
   email: string;
@@ -33,9 +35,9 @@ export function CheckYourEmail({ email, reason, onUseDifferentEmail }: CheckYour
     <main className="mx-auto flex max-w-sm flex-col p-6 sm:pt-16">
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl">
-            <h1>{reason === 'justSignedUp' ? t('auth.checkEmail.title') : t('auth.checkEmail.confirmFirstTitle')}</h1>
-          </CardTitle>
+          <PageCardTitle>
+            {reason === 'justSignedUp' ? t('auth.checkEmail.title') : t('auth.checkEmail.confirmFirstTitle')}
+          </PageCardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <p>
@@ -52,9 +54,9 @@ export function CheckYourEmail({ email, reason, onUseDifferentEmail }: CheckYour
               <AlertDescription>{t('auth.checkEmail.sentAgain')}</AlertDescription>
             </Alert>
           )}
-          <Button variant="outline" disabled={sending} onClick={() => void resend()}>
+          <FullSizeButton variant="outline" disabled={sending} onClick={() => void resend()}>
             {t('auth.checkEmail.resend')}
-          </Button>
+          </FullSizeButton>
         </CardContent>
         <CardFooter className="justify-center">
           <Button variant="link" onClick={onUseDifferentEmail}>

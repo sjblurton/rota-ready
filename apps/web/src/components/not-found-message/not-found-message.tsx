@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageMessage, type PageMessageHeading } from '@/components/page-message/page-message';
-import { Button } from '@/shadcn/components/ui/button';
+import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 
 type NotFoundMessageProps = {
   headingAs?: PageMessageHeading;
@@ -15,9 +15,9 @@ export function NotFoundMessage({ headingAs = 'h1', otherWayForward }: NotFoundM
   return (
     <PageMessage title={t('notFound.title')} description={t('notFound.description')} headingAs={headingAs}>
       {otherWayForward}
-      <Button variant={otherWayForward ? 'outline' : 'default'} asChild>
+      <FullSizeButton variant={otherWayForward ? 'outline' : 'default'} asChild>
         <Link to="/">{t('notFound.goHome')}</Link>
-      </Button>
+      </FullSizeButton>
     </PageMessage>
   );
 }
