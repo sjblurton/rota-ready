@@ -1,4 +1,4 @@
-import { isAuthRetryableFetchError, type AuthError } from '@supabase/supabase-js';
+import type { AuthError } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase/supabase';
 
 export const RESET_ANSWER_AFTER_MS = 2000;
@@ -6,10 +6,10 @@ export const RESET_ANSWER_AFTER_MS = 2000;
 const STATUSES_A_SLOW_OR_FAILED_EMAIL_GIVES = new Set([500, 501, 504]);
 
 function canHappenForAnyAddress(error: AuthError) {
-  if (error.code === 'over_request_rate_limit') {
-    return true;
+  if (error.code) {
+    return error.code === 'over_request_rate_limit';
   }
-  return isAuthRetryableFetchError(error) && !STATUSES_A_SLOW_OR_FAILED_EMAIL_GIVES.has(error.status);
+  return !STATUSES_A_SLOW_OR_FAILED_EMAIL_GIVES.has(error.status ?? 0);
 }
 
 type RequestPasswordResetArguments = {

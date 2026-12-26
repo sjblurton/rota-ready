@@ -58,7 +58,7 @@ export function useSaveNewPassword(link: ResetTokenLink) {
       await showExpired();
       return null;
     }
-    if (error) {
+    if (error && error.code !== 'same_password') {
       return formMessageOrToast(t, error.code);
     }
     accepted = null;

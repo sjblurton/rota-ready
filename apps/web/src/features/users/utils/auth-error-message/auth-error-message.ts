@@ -7,7 +7,6 @@ const formMessageKeys: Partial<Record<string, ParseKeys>> = {
   email_exists: 'auth.errors.userAlreadyExists',
   weak_password: 'auth.errors.weakPassword',
   email_address_invalid: 'auth.errors.invalidEmail',
-  same_password: 'auth.errors.samePassword',
 };
 
 const messageKeys: Partial<Record<string, ParseKeys>> = {

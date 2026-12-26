@@ -58,6 +58,19 @@ async function expireStoredSession(page: Page) {
   return () => page.evaluate(({ key, value }) => localStorage.setItem(key, value), stored);
 }
 
+async function refuseTheNextPassword(page: Page) {
+  await page.route(
+    '**/auth/v1/user',
+    (route) =>
+      route.fulfill({
+        status: 422,
+        headers: { 'access-control-allow-origin': '*' },
+        json: { code: 'weak_password', error_code: 'weak_password', msg: 'Password is too short' },
+      }),
+    { times: 1 },
+  );
+}
+
 async function expectNoPasswordForm(page: Page) {
   await expect(page.getByRole('button', { name: 'Send reset link' })).toBeVisible();
   await expect(page.getByLabel('New password')).toHaveCount(0);
@@ -78,6 +91,7 @@ test.describe.serial('Resetting a forgotten password', () => {
   let expiredLink: string;
   let managerLink: string;
   const openedPages: Page[] = [];
+  const carriedTheToken: string[] = [];
 
   function anotherPage(opened: Page) {
     openedPages.push(opened);
@@ -133,8 +147,7 @@ test.describe.serial('Resetting a forgotten password', () => {
     await expect(scanner.getByRole('heading', { name: 'Choose a new password' })).toBeVisible();
   });
 
-  test('takes the token out of the address, and sends it only to Supabase’s check', async () => {
-    const carriedTheToken: string[] = [];
+  test('takes the token out of the address, and keeps the link through a short password and a reload', async () => {
     computer.on('request', (request) => {
       const sent = [request.url(), JSON.stringify(request.headers()), request.postData() ?? ''].join(' ');
       if (sent.includes(tokenIn(ownerLink))) {
@@ -144,10 +157,11 @@ test.describe.serial('Resetting a forgotten password', () => {
     await computer.goto(ownerLink);
     await expect(computer.getByRole('heading', { name: 'Choose a new password' })).toBeVisible();
     await expect(computer).toHaveURL(/\/reset-password$/);
-    await computer.reload();
     await chooseNewPassword(computer, 'abc');
     await expect(computer.getByRole('main')).toContainText('Choose a longer password.');
-    expect(carriedTheToken).toEqual(['/auth/v1/verify']);
+    await computer.reload();
+    await expect(computer.getByRole('heading', { name: 'Choose a new password' })).toBeVisible();
+    expect(carriedTheToken).toEqual([]);
   });
 
   test('saves the new password and signs the Owner in, without saying the link expired on the way', async () => {
@@ -162,6 +176,7 @@ test.describe.serial('Resetting a forgotten password', () => {
     await expect(computer.getByRole('heading', { name: 'That link has expired' })).toHaveCount(0, { timeout: 1 });
     held.resolve(true);
     await expect(computer.getByRole('heading', { level: 1, name: 'The Bell' })).toBeVisible();
+    expect(carriedTheToken).toEqual(['/auth/v1/verify']);
   });
 
   test('shows no password form on Back after the reset', async () => {
@@ -220,7 +235,8 @@ test.describe.serial('Resetting a forgotten password', () => {
     await newcomer.goto('/forgot-password');
     await askForReset(newcomer, user.email);
     await newcomer.goto(await emailedLink(user.email, 1));
-    await chooseNewPassword(newcomer, 'abc');
+    await refuseTheNextPassword(newcomer);
+    await chooseNewPassword(newcomer, NEW_PASSWORD);
     await expect(newcomer.getByRole('main')).toContainText('Choose a longer password.');
     const restoreSession = await expireStoredSession(newcomer);
     await newcomer.route('**/auth/v1/**', (route) => route.abort());
@@ -237,10 +253,10 @@ test.describe.serial('Resetting a forgotten password', () => {
     await expectExpired(newcomer);
   });
 
-  test('signs the Manager in on their phone with the new password', async () => {
+  test('signs the Manager in on their phone, even with the password they already had', async () => {
     shown = phonePage;
     await phonePage.goto(managerLink);
-    await chooseNewPassword(phonePage, NEW_PASSWORD);
+    await chooseNewPassword(phonePage, manager.password);
     await expect(phonePage.getByRole('heading', { level: 1, name: 'The Bell' })).toBeVisible();
   });
 

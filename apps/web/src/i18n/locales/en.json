@@ -152,8 +152,7 @@
       "userAlreadyExists": "An account with that email already exists. Try logging in.",
       "weakPassword": "Choose a longer password.",
       "invalidEmail": "Enter a valid email address.",
-      "tooManyRequests": "Too many attempts. Wait a moment and try again.",
-      "samePassword": "That's your current password. Choose a different one."
+      "tooManyRequests": "Too many attempts. Wait a moment and try again."
     },
     "forgotPassword": {
       "title": "Reset your password",

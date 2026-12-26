@@ -2,6 +2,7 @@ import { credentialsSchema } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { z } from 'zod';
 import { FieldError } from '@/components/field-error/field-error';
 import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 import { Input } from '@/components/input/input';
@@ -9,7 +10,11 @@ import { PageCardTitle } from '@/components/page-card-title/page-card-title';
 import { Card, CardContent, CardHeader } from '@/shadcn/components/ui/card';
 import { Field, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
 
-const passwordOnlySchema = credentialsSchema.pick({ password: true });
+const MINIMUM_PASSWORD_LENGTH = 6;
+
+const passwordOnlySchema = z.object({
+  password: credentialsSchema.shape.password.min(MINIMUM_PASSWORD_LENGTH, 'auth.errors.weakPassword'),
+});
 
 export function NewPasswordForm({ save }: { save: (password: string) => Promise<string | null> }) {
   const { t } = useTranslation();

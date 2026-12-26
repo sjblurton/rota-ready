@@ -74,6 +74,12 @@ describe('passwordResetRequester', () => {
     { scenario: 'Cloudflare answers 520', respond: authResponse(520, {}) },
     { scenario: 'Cloudflare answers 522', respond: authResponse(522, {}) },
     { scenario: 'Cloudflare answers 530', respond: authResponse(530, {}) },
+    { scenario: 'the key is refused before Auth', respond: authResponse(401, { message: 'Invalid API key' }) },
+    { scenario: 'the project is paused', respond: authResponse(540, {}) },
+    {
+      scenario: 'a page that is not Auth answers',
+      respond: () => Promise.resolve(new Response('<html>', { status: 540 })),
+    },
   ])('when $scenario', ({ respond }) => {
     beforeEach(async () => {
       ask(respond);
