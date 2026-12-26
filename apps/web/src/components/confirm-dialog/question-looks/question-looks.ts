@@ -6,6 +6,7 @@ export const phoneQuestionLooks = {
   consequence: 'text-base text-wrap wrap-anywhere text-foreground',
   lines: 'mt-3 text-base',
   failure: 'mt-3 text-base',
+  status: 'mt-3',
   confirm: { variant: 'default', className: '' },
   destructive: destructiveLooks.phone,
 } as const;
@@ -16,6 +17,7 @@ export const computerQuestionLooks = {
   consequence: '',
   lines: 'text-sm',
   failure: 'text-sm',
+  status: '',
   confirm: { variant: 'default', className: '' },
   destructive: destructiveLooks.computer,
 } as const;

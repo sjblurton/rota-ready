@@ -1,5 +1,6 @@
 import { copyLastWeekResultSchema } from '@rota-ready/shared';
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
@@ -18,19 +19,21 @@ function copyLastWeekMutationKey({ venueId, departmentId, weekStart }: RotaRef) 
   return ['copy-last-week', venueId, departmentId, weekStart];
 }
 
-function isFocusLost() {
-  const focused = document.activeElement;
-  return focused === document.body || focused?.matches(':disabled') === true;
+interface CopyStart {
+  button: HTMLButtonElement;
+  hadFocus: boolean;
+  page: string;
 }
 
 export function useCopyLastWeek(rotaRef: RotaRef) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const focusTargets = useRotaFocusTargets();
+  const router = useRouter();
   const isPending = useIsMutating({ mutationKey: copyLastWeekMutationKey(rotaRef) }) > 0;
   const { mutate } = useMutation({
     mutationKey: copyLastWeekMutationKey(rotaRef),
-    mutationFn: () => apiPost(copyLastWeekPath(rotaRef), undefined, copyLastWeekResultSchema),
+    mutationFn: (_start: CopyStart) => apiPost(copyLastWeekPath(rotaRef), undefined, copyLastWeekResultSchema),
     onSuccess: ({ rota, skippedShifts }) => {
       queryClient.setQueryData(rotaQuery(rotaRef).queryKey, rota);
       forgetOtherRotas(queryClient, rotaRef);
@@ -44,11 +47,15 @@ export function useCopyLastWeek(rotaRef: RotaRef) {
       refetchRota(queryClient, rotaRef);
       toastApiError(t, error);
     },
-    onSettled: () => {
-      if (isFocusLost()) {
-        focusTargets.focus(weekHeadingId);
+    onSettled: (_data, _error, { button, hadFocus, page }) => {
+      const isFocusLost = document.activeElement === button || document.activeElement === document.body;
+      if (hadFocus && isFocusLost && router.latestLocation.href === page) {
+        focusTargets.find(weekHeadingId)?.focus({ preventScroll: true });
       }
     },
   });
-  return { mutate, isPending };
+  function copy(button: HTMLButtonElement) {
+    mutate({ button, hadFocus: document.activeElement === button, page: router.latestLocation.href });
+  }
+  return { copy, isPending };
 }

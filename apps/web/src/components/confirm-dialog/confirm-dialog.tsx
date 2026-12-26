@@ -3,6 +3,7 @@ import { LoaderCircleIcon } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertDialog } from './alert-dialog/alert-dialog';
+import { ApiStatusMessage } from '@/components/api-status-message/api-status-message';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { isApiDown } from '@/lib/api/api';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
@@ -83,6 +84,9 @@ export function ConfirmDialog() {
               {apiErrorMessage(t, failure.error)}
             </p>
           )}
+          <div className={`empty:hidden ${looks.status}`}>
+            <ApiStatusMessage />
+          </div>
           <AlertDialogFooter layout="question">
             {request.kind === 'notice' ? (
               <AlertDialogCancel variant="default" disabled={isRunning} onClick={confirmAndStayOpen}>
