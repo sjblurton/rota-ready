@@ -413,6 +413,8 @@ The theme has nine state colours (ADR-0014). Each has three tokens: `--x` for th
 | `shift` | A Shift box on the phone Rota, pale enough for bold black times |
 | `info` | Something worth knowing that needs no action, such as the Bank Holidays in a Week |
 
+An unticked checkbox or radio button has a `control-border` edge, at 3:1 or more on the page, a card and every tint. `index.css` gives it to the two parts by their `data-slot`, because shadcn draws them with `border-input`, which the text fields keep: a field's label shows where it is.
+
 Errors and destructive actions keep shadcn's `destructive` token. `add-mark` is the faint plus on an empty, past or closed box of the phone Rota, a single token at 3:1 or more. `needs-cover` is a Shift that needs cover on the phone Rota: a solid purple box, so it is never taken for Unavailable, with `needs-cover-foreground` on it and no border of its own (#1000).
 
 - **Never colour alone.** Every state also shows a label or an icon, so it reads the same to someone who can't tell the colours apart, or on a black-and-white printout. The one agreed exception is a warning on a phone Shift box (#988, decision 20): an amber outline with no triangle, with a light gap inside it on a purple Needs cover box. The words are in Edit Shift and in the box's accessible name.
