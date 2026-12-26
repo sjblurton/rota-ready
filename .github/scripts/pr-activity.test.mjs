@@ -52,7 +52,11 @@ describe('pr-activity', () => {
   }
 
   function watch({ since = SINCE, env = {} } = {}) {
-    rmSync(path.join(root, 'answers', 'polls'), { force: true });
+    const polls = path.join(root, 'answers', 'polls');
+    rmSync(polls, { force: true });
+    if (since === '--unsent') {
+      writeFileSync(polls, '1');
+    }
     const { status, stdout, stderr } = spawnSync(script, [since], {
       cwd: root,
       encoding: 'utf8',
@@ -166,9 +170,47 @@ describe('pr-activity', () => {
       );
     });
 
+    function sendLater(comments) {
+      send({ comments });
+      answer('reviews-7', [
+        { id: 1, user: { login: 'owner' }, state: 'COMMENTED', submitted_at: '2099-01-01T00:00:00Z' },
+      ]);
+    }
+
+    it('prints it again when its text is edited, once', () => {
+      answer('inline-7', [{ ...draft, body: 'Why that?' }]);
+      const edited = watch({ since: nextSince() });
+      expect(edited.stdout).toMatch(/^PENDING .*\nWhy that\?\nNEXT /);
+      answer('comments', [comment('Hello', { at: '2099-01-01T00:00:00Z' })]);
+      expect(watch({ since: /\nNEXT (.*)\n$/.exec(edited.stdout)[1] }).stdout).not.toContain('Why that?');
+    });
+
+    it('prints it again when it was edited and then the review sent', () => {
+      sendLater([{ ...draft, body: 'Why that?' }]);
+      expect(watch({ since: nextSince() }).stdout).toMatch(/^INLINE .*\nWhy that\?\nNEXT /);
+    });
+
+    it('prints nothing for it when the review is sent unchanged', () => {
+      sendLater([draft]);
+      answer('comments', [comment('Hello', { at: '2099-01-01T00:00:00Z' })]);
+      expect(watch({ since: nextSince() }).stdout).not.toContain('Why this?');
+    });
+
+    it('lists it for a new session after the one that printed it stopped', () => {
+      expect(watch({ since: '--unsent' })).toMatchObject({
+        status: 0,
+        stdout: 'PENDING https://example.test/c src/a.ts\nWhy this?\n',
+      });
+    });
+
     it('prints it again for a run from before it was first printed', () => {
       expect(watch().stdout).toContain('Why this?');
     });
+  });
+
+  it('lists nothing, and exits, when there is no unsent comment', () => {
+    answer('comments', [comment('Hello')]);
+    expect(watch({ since: '--unsent' })).toMatchObject({ status: 0, stdout: '' });
   });
 
   it('looks at a PR merged in the last hour, before the time, for unsent comments', () => {

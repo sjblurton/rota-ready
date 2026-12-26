@@ -25,7 +25,7 @@ Done when the top of Todo matches the goal.
 ## 2. Catch up
 
 1. `git fetch`, then `pnpm ci:wait --main`, and check that the live site and its API answer. Broken main comes before everything else.
-2. Read what merged, and every comment, inline comment and review on the open PRs that has no reply.
+2. Read what merged, and every comment, inline comment and review on the open PRs that has no reply, unsent ones too (`pnpm pr:activity --unsent`).
 3. Finish half-done work: draft PRs, review findings, failed CI.
 4. Clean up after each PR that has merged (step 6): its worktree, phone link and branches. Remove worktrees and phone links with `pnpm wt:done` and `pnpm phone-test:stop`. Run `git status --porcelain` in each worktree first, because `wt:done` deletes untracked files without a word. Keep any with untracked, uncommitted or unpushed work, and report it.
 5. Start the watcher (step 6).
