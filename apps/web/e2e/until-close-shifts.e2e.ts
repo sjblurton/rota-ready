@@ -106,7 +106,9 @@ test.describe.serial('Until Close Shifts', () => {
     await owner.api.dispose();
   });
 
-  test('shows when an Until Close Shift will end before it is added', async () => {
+  test('shows when an Until Close Shift will end, and how long it is, before it is added', async ({
+    browserName,
+  }, testInfo) => {
     plannedWeek = addDays(await thisWeekShownTo(page, venueId), 14);
     await page.goto(`/venues/${venueId}/rota/${plannedWeek}`);
     await addSamsShiftButton(plannedWeek).click();
@@ -115,6 +117,8 @@ test.describe.serial('Until Close Shifts', () => {
     await form.getByRole('checkbox', { name: 'Until close' }).click();
     await expect(form.getByLabel('End hour')).toHaveCount(0);
     await expect(form).toContainText("Ends at 23:30: close plus 30 minutes' Close-down Time.");
+    await screenshotCloseUp(form, { name: 'add-computer', browserName, testInfo });
+    await expect(form).toContainText('Shift length: 6h 30m');
   });
 
   test('unticks Until close, leaving End empty, when Start moves past close', async () => {
@@ -146,10 +150,41 @@ test.describe.serial('Until Close Shifts', () => {
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: addDays(plannedWeek, 1) })).toHaveText('');
   });
 
-  test('opens the Shift with Until close ticked', async () => {
+  test('shows the length of an Until Close Shift in both forms on a phone', async ({
+    browser,
+    browserName,
+  }, testInfo) => {
+    const context = await browser.newContext(phoneOptions(browser));
+    const phone = await openPageIn(context);
+    await logIn(phone, owner, venueName);
+    await phone.goto(`/venues/${venueId}/rota/${plannedWeek}`);
+    await phone
+      .getByRole('button', {
+        name: `Edit Sam Jones's Shift on ${formatLocalDate(plannedWeek)}, 17:00–close`,
+      })
+      .click();
+    const edit = phone.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(edit.getByRole('checkbox', { name: 'Until close' })).toBeChecked();
+    await screenshotCloseUp(edit, { name: 'edit-phone', browserName, testInfo });
+    await expect(edit).toContainText('Shift length: 6h 30m');
+    await phone.goto(`/venues/${venueId}/rota/${addDays(plannedWeek, 7)}`);
+    await phone
+      .getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(addDays(plannedWeek, 7))}` })
+      .click();
+    const add = phone.getByRole('dialog', { name: 'Add a Shift' });
+    await pickTime(add, 'Start', '18:00');
+    await add.getByRole('checkbox', { name: 'Until close' }).click();
+    await screenshotCloseUp(add, { name: 'add-phone', browserName, testInfo });
+    await expect(add).toContainText('Shift length: 5h 30m');
+    await context.close();
+  });
+
+  test('opens the Shift with Until close ticked', async ({ browserName }, testInfo) => {
     await editShiftButton('17:00–close').click();
     await expect(dialog().getByRole('checkbox', { name: 'Until close' })).toBeChecked();
     await expect(dialog()).toContainText("Ends at 23:30: close plus 30 minutes' Close-down Time.");
+    await screenshotCloseUp(dialog(), { name: 'edit-computer', browserName, testInfo });
+    await expect(dialog()).toContainText('Shift length: 6h 30m');
   });
 
   test('gives it an end time instead, and shows that time in the grid', async () => {
@@ -293,6 +328,7 @@ test.describe.serial('Until Close Shifts follow changes to Opening Hours', () =>
     await expect(page.getByRole('button', { name: 'Send Updates' })).toHaveCount(0);
     await editSamsShift().click();
     await expect(dialog()).toContainText("Ends at 00:30: close plus 30 minutes' Close-down Time.");
+    await expect(dialog()).toContainText('Shift length: 7h 30m');
     await dialog().getByRole('button', { name: 'Cancel' }).click();
   });
 

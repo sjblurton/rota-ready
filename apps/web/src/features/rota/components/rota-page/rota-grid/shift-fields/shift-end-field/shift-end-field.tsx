@@ -3,6 +3,7 @@ import { useId } from 'react';
 import { useController, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
+import { lengthLabel } from '@/lib/length-label/length-label';
 import { FieldError } from '@/components/field-error/field-error';
 import { Checkbox } from '@/shadcn/components/ui/checkbox';
 import { Field } from '@/components/field/field';
@@ -14,6 +15,7 @@ import {
 } from '@/features/rota/components/rota-page/rota-grid/until-close-ends-at/until-close-ends-at';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { ShiftEndTimeField } from './shift-end-time-field/shift-end-time-field';
+import { untilCloseLengthMinutes } from './shift-length/shift-length';
 
 type ShiftEndFieldProps = {
   rotaRef: RotaRef;
@@ -33,6 +35,7 @@ export function ShiftEndField({ rotaRef, closeOfShiftDepartment, ignoredShiftId 
   const departmentClose = closeOfShiftDepartment({ staffMemberId, roleId: roleId || null });
   const error = formState.errors.untilClose;
   const closesAt = untilCloseEndsAt({ date, startTime }, departmentClose);
+  const lengthMinutes = untilCloseLengthMinutes({ date, startTime }, departmentClose);
   const isAfterClose = isStartAfterClose({ date, startTime }, departmentClose);
   const isDisabled = isAfterClose && !untilClose.field.value;
 
@@ -47,18 +50,21 @@ export function ShiftEndField({ rotaRef, closeOfShiftDepartment, ignoredShiftId 
       {untilClose.field.value ? (
         <Field data-invalid={!!error} width="pair">
           <FieldTitle>{t('rota.shift.endTime')}</FieldTitle>
-          {closesAt && !error && (
+          {closesAt && lengthMinutes !== null && !error && (
             <FieldDescription>
-              {t('rota.shift.endsAtClose', {
-                time: formatTime(closesAt, { timeZone: departmentClose.timeZone }),
-                closeDownMinutes: departmentClose.closeDownMinutes,
-              })}
+              <span className="block">
+                {t('rota.shift.endsAtClose', {
+                  time: formatTime(closesAt, { timeZone: departmentClose.timeZone }),
+                  closeDownMinutes: departmentClose.closeDownMinutes,
+                })}
+              </span>
+              <span className="block">{t('rota.shift.shiftLength', { length: lengthLabel(t, lengthMinutes) })}</span>
             </FieldDescription>
           )}
           <FieldError id={`${id}-error`} errors={[error]} />
         </Field>
       ) : (
-        <ShiftEndTimeField rotaRef={rotaRef} ignoredShiftId={ignoredShiftId} />
+        <ShiftEndTimeField rotaRef={rotaRef} ignoredShiftId={ignoredShiftId} timeZone={departmentClose.timeZone} />
       )}
       <Field orientation="horizontal">
         <Checkbox
