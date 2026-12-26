@@ -1,38 +1,25 @@
 import { credentialsSchema } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 import { Input } from '@/components/input/input';
 import { PageCardTitle } from '@/components/page-card-title/page-card-title';
-import { formMessageOrToast } from '@/features/users/utils/auth-error-message/auth-error-message';
 import { Alert, AlertDescription } from '@/shadcn/components/ui/alert';
 import { Card, CardContent, CardFooter, CardHeader } from '@/shadcn/components/ui/card';
 import { Field, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
-import { requestPasswordReset } from './password-reset-email/password-reset-email';
+import { usePasswordResetRequest } from './use-password-reset-request/use-password-reset-request';
 
 const emailOnlySchema = credentialsSchema.pick({ email: true });
 
 export function ForgotPasswordPage({ isAfterExpiredLink = false }: { isAfterExpiredLink?: boolean }) {
   const { t } = useTranslation();
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  const { sentTo, requestReset } = usePasswordResetRequest();
   const form = useForm({ resolver: zodResolver(emailOnlySchema), defaultValues: { email: '' } });
   const { errors, isSubmitting } = form.formState;
   const isExpiredShown = isAfterExpiredLink && !sentTo;
-
-  function onSubmit({ email }: { email: string }) {
-    return requestPasswordReset({
-      email,
-      showSent: () => setSentTo(email),
-      showFailure: (code) => {
-        setSentTo(null);
-        formMessageOrToast(t, code);
-      },
-    });
-  }
 
   return (
     <main className="mx-auto flex max-w-sm flex-col p-6 sm:pt-16">
@@ -54,7 +41,7 @@ export function ForgotPasswordPage({ isAfterExpiredLink = false }: { isAfterExpi
           <form
             noValidate
             className="flex flex-col gap-6"
-            onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
+            onSubmit={(event) => void form.handleSubmit(({ email }) => requestReset(email))(event)}
           >
             <FieldGroup>
               <Field data-invalid={!!errors.email}>

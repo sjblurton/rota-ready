@@ -1,6 +1,8 @@
 import { redirect, type ParsedLocation } from '@tanstack/react-router';
 
-export type ResetPasswordLink = 'expired' | { tokenHash: string } | { userId: string };
+export type ResetTokenLink = { tokenHash: string };
+
+export type ResetPasswordLink = 'expired' | ResetTokenLink;
 
 declare module '@tanstack/react-router' {
   interface HistoryState {

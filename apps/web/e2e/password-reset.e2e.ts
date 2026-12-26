@@ -48,6 +48,16 @@ function tokenIn(link: string) {
   return required(link.split('#token_hash=', 2)[1], 'The reset link carries a token');
 }
 
+async function expireStoredSession(page: Page) {
+  const stored = await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((name) => name.endsWith('-auth-token')) ?? '';
+    const value = localStorage.getItem(key) ?? '{}';
+    localStorage.setItem(key, JSON.stringify({ ...(JSON.parse(value) as object), expires_at: 1 }));
+    return { key, value };
+  });
+  return () => page.evaluate(({ key, value }) => localStorage.setItem(key, value), stored);
+}
+
 async function expectNoPasswordForm(page: Page) {
   await expect(page.getByRole('button', { name: 'Send reset link' })).toBeVisible();
   await expect(page.getByLabel('New password')).toHaveCount(0);
@@ -154,6 +164,12 @@ test.describe.serial('Resetting a forgotten password', () => {
     await expect(computer.getByRole('heading', { level: 1, name: 'The Bell' })).toBeVisible();
   });
 
+  test('shows no password form on Back after the reset', async () => {
+    await computer.goBack();
+    await expect(computer.getByRole('heading', { level: 1, name: 'The Bell' })).toBeVisible();
+    await expect(computer.getByLabel('New password')).toHaveCount(0);
+  });
+
   test('shows no password form to someone already logged in without a link', async () => {
     await computer.goto('/reset-password#type=recovery');
     await expectNoPasswordForm(computer);
@@ -194,7 +210,10 @@ test.describe.serial('Resetting a forgotten password', () => {
     expect(managerLink).not.toBe(expiredLink);
   });
 
-  test('offers a new link when the session ends elsewhere between two tries', async ({ browser, baseURL }) => {
+  test('keeps the form while offline, and offers a new link once the session has ended elsewhere', async ({
+    browser,
+    baseURL,
+  }) => {
     const user = await signUpOwner(baseURL);
     await user.api.dispose();
     const newcomer = anotherPage(await openJourneyPage(browser));
@@ -203,6 +222,16 @@ test.describe.serial('Resetting a forgotten password', () => {
     await newcomer.goto(await emailedLink(user.email, 1));
     await chooseNewPassword(newcomer, 'abc');
     await expect(newcomer.getByRole('main')).toContainText('Choose a longer password.');
+    const restoreSession = await expireStoredSession(newcomer);
+    await newcomer.route('**/auth/v1/**', (route) => route.abort());
+    await chooseNewPassword(newcomer, NEW_PASSWORD);
+    await expect(async () => {
+      await newcomer.clock.runFor(5000);
+      await expect(newcomer.getByText('Something went wrong. Please try again.')).toBeVisible({ timeout: 500 });
+    }).toPass();
+    await expect(newcomer.getByLabel('New password')).toBeVisible();
+    await newcomer.unroute('**/auth/v1/**');
+    await restoreSession();
     await signOutEverywhere(user);
     await chooseNewPassword(newcomer, NEW_PASSWORD);
     await expectExpired(newcomer);
