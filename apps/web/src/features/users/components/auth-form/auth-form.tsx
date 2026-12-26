@@ -6,9 +6,11 @@ import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { Alert, AlertDescription } from '@/shadcn/components/ui/alert';
 import { Button } from '@/shadcn/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
+import { Card, CardContent, CardFooter, CardHeader } from '@/shadcn/components/ui/card';
 import { Field, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/components/input/input';
+import { PageCardTitle } from '@/components/page-card-title/page-card-title';
+import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 
 interface AuthFormProps {
   mode: 'logIn' | 'signUp';
@@ -53,9 +55,7 @@ export function AuthForm({ mode, authenticate, sessionEnded = false }: AuthFormP
     <main className="mx-auto flex max-w-sm flex-col p-6 sm:pt-16">
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl">
-            <h1>{copy.title}</h1>
-          </CardTitle>
+          <PageCardTitle>{copy.title}</PageCardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-6">
           {sessionEnded && (
@@ -95,9 +95,9 @@ export function AuthForm({ mode, authenticate, sessionEnded = false }: AuthFormP
               </Field>
               <FieldError>{errors.root?.message}</FieldError>
             </FieldGroup>
-            <Button type="submit" className="max-lg:min-h-11" disabled={isSubmitting}>
+            <FullSizeButton type="submit" disabled={isSubmitting}>
               {copy.submit}
-            </Button>
+            </FullSizeButton>
             {mode === 'signUp' && (
               <p className="text-center text-sm text-muted-foreground">
                 <Link to="/privacy" className="underline underline-offset-4">

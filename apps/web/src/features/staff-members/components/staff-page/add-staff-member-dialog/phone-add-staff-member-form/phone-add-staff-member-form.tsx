@@ -5,13 +5,14 @@ import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
+import { FieldLegend } from '@/components/field-legend/field-legend';
 import { FieldError } from '@/components/field-error/field-error';
 import { AddRoleDialog } from '@/features/staff-members/components/add-role-dialog/add-role-dialog';
 import { RoleTickList } from '../../role-tick-list/role-tick-list';
 import { UsualRoleField } from '../../usual-role-field/usual-role-field';
 import { StaffMemberContactFields } from '@/features/staff-members/components/staff-member-contact-fields/staff-member-contact-fields';
 import { Button } from '@/shadcn/components/ui/button';
-import { FieldDescription, FieldGroup, FieldLegend, FieldSet } from '@/shadcn/components/ui/field';
+import { FieldDescription, FieldGroup, FieldSet } from '@/shadcn/components/ui/field';
 import { usePhoneAddStaffMemberForm } from './use-phone-add-staff-member-form';
 
 interface PhoneAddStaffMemberFormProps {
@@ -44,7 +45,7 @@ export function PhoneAddStaffMemberForm({ venueId, onAdded }: PhoneAddStaffMembe
           <FieldGroup>
             <StaffMemberContactFields />
             <FieldSet className="gap-3" data-invalid={!!rolesError}>
-              <FieldLegend>{t('staff.roles.heading')}</FieldLegend>
+              <FieldLegend look="heading">{t('staff.roles.heading')}</FieldLegend>
               <FieldDescription id={`${id}-roles-hint`}>{t('staff.add.rolesHint')}</FieldDescription>
               <RoleTickList
                 venueId={venueId}
@@ -56,7 +57,7 @@ export function PhoneAddStaffMemberForm({ venueId, onAdded }: PhoneAddStaffMembe
               />
               <FieldError id={`${id}-roles-error`} errors={[rolesError]} />
               <AddRoleDialog venueId={venueId} onAdded={(role) => tick(role.id, true)} onFull={focusTicks}>
-                <Button type="button" variant="outline" className="h-12">
+                <Button type="button" variant="outline" className="h-12 text-base">
                   <Plus aria-hidden="true" />
                   {t('roles.onPhone.addButton')}
                 </Button>

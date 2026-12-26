@@ -3,10 +3,10 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NotFoundMessage } from '@/components/not-found-message/not-found-message';
 import { PageMessage, type PageMessageHeading } from '@/components/page-message/page-message';
-import { Button } from '@/shadcn/components/ui/button';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { hasErrorCode, isApiDown } from '@/lib/api/api';
 import { useTryAgain } from './use-try-again/use-try-again';
+import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 
 type PageLoadErrorProps = {
   error: unknown;
@@ -28,7 +28,7 @@ export function PageLoadError({ error, headingAs = 'h2', otherWayForward }: Page
 
   return (
     <PageMessage title={t('pageLoadError.title')} description={apiErrorMessage(t, error)} headingAs={headingAs}>
-      <Button onClick={(event) => void tryAgain(event)}>{t('pageLoadError.tryAgain')}</Button>
+      <FullSizeButton onClick={(event) => void tryAgain(event)}>{t('pageLoadError.tryAgain')}</FullSizeButton>
       {otherWayForward}
     </PageMessage>
   );

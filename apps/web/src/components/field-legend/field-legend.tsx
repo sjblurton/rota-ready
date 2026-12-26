@@ -1,11 +1,12 @@
 import type { ComponentProps } from 'react';
 import { FieldLegend as ShadcnFieldLegend } from '@/shadcn/components/ui/field';
 
-type FieldLegendLook = 'medium' | 'strong' | 'hidden';
+type FieldLegendLook = 'medium' | 'strong' | 'heading' | 'hidden';
 
 const looks: Record<FieldLegendLook, string> = {
   medium: '',
   strong: 'font-semibold data-[variant=label]:text-base',
+  heading: 'max-lg:font-semibold max-lg:data-[variant=label]:text-base',
   hidden: 'sr-only',
 };
 
