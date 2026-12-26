@@ -3,7 +3,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { Checkbox } from '@/shadcn/components/ui/checkbox';
-import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from '@/shadcn/components/ui/field';
+import { Field, FieldDescription, FieldLabel, FieldSet } from '@/shadcn/components/ui/field';
 import { useSetStaffMemberRoles } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
 import { StaffMemberFormBody } from '../staff-member-form-body/staff-member-form-body';
 import {
@@ -15,6 +15,7 @@ import { RoleTickList } from '../role-tick-list/role-tick-list';
 import { UsualRoleField } from '../usual-role-field/usual-role-field';
 import { useRoleChoice } from './use-role-choice';
 import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
+import { FieldLegend } from '@/components/field-legend/field-legend';
 
 interface StaffMemberRolesFormProps {
   venueId: string;
@@ -46,7 +47,9 @@ export function StaffMemberRolesForm({ venueId, staffMember, layout, onDone }: S
     >
       <StaffMemberFormBody layout={layout}>
         <FieldSet className="gap-3" data-invalid={!!errors.roleIds}>
-          <FieldLegend variant="label">{t('staff.roles.legend')}</FieldLegend>
+          <FieldLegend variant="label" look="heading">
+            {t('staff.roles.legend')}
+          </FieldLegend>
           <FieldDescription id={`${id}-roles-cover`}>{t('staff.roles.cover')}</FieldDescription>
           {layout === 'dialog' ? (
             <RoleTickList

@@ -22,7 +22,7 @@ export function ArchiveDepartmentDialog({ venueId, department, onDone }: Archive
   }
 
   return (
-    <DestructiveButton type="button" className="h-11 w-full" aria-haspopup="dialog" onClick={ask}>
+    <DestructiveButton type="button" className="h-11 w-full text-base" aria-haspopup="dialog" onClick={ask}>
       {t('departments.archive.label', { name: department.name })}
     </DestructiveButton>
   );

@@ -138,7 +138,7 @@ test.describe.serial('Sign-up and the Venue', () => {
   });
 
   test('sends a new User with no Venue to onboarding', async () => {
-    await expect(page.getByRole('heading', { name: 'Set up your venue' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Set up your Venue' })).toBeVisible();
   });
 
   test('defaults the Venue timezone to Europe/London', async () => {

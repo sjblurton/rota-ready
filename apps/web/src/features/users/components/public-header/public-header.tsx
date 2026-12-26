@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/shadcn/components/ui/button';
 import { AppNameHomeLink } from '@/features/users/components/app-name-home-link/app-name-home-link';
+import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 
 export function PublicHeader({ loggedIn }: { loggedIn: boolean }) {
   const { t } = useTranslation();
@@ -12,20 +12,20 @@ export function PublicHeader({ loggedIn }: { loggedIn: boolean }) {
         <AppNameHomeLink />
         <nav className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {loggedIn ? (
-            <Button asChild variant="outline" size="sm">
+            <FullSizeButton asChild variant="outline" size="sm" className="max-lg:shrink max-lg:whitespace-normal">
               <Link to="/">{t('help.backToVenue')}</Link>
-            </Button>
+            </FullSizeButton>
           ) : (
             <>
-              <Button asChild variant="ghost" size="sm">
+              <FullSizeButton asChild variant="ghost" size="sm">
                 <Link to="/help">{t('help.link')}</Link>
-              </Button>
-              <Button asChild variant="ghost" size="sm">
+              </FullSizeButton>
+              <FullSizeButton asChild variant="ghost" size="sm">
                 <Link to="/login">{t('landing.logIn')}</Link>
-              </Button>
-              <Button asChild size="sm" className="max-lg:min-h-11">
+              </FullSizeButton>
+              <FullSizeButton asChild size="sm">
                 <Link to="/signup">{t('landing.signUp')}</Link>
-              </Button>
+              </FullSizeButton>
             </>
           )}
         </nav>

@@ -23,7 +23,7 @@ export function MergeRoleDialog({ venueId, role, others, onDone }: MergeRoleDial
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" className="h-11 w-full">
+        <Button type="button" variant="outline" className="h-11 w-full text-base">
           {t('roles.onPhone.mergeButton')}
         </Button>
       </DialogTrigger>

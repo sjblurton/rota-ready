@@ -7,6 +7,7 @@ import { NotFoundMessage } from '@/components/not-found-message/not-found-messag
 import { PaidExtraBadge } from '@/features/help/components/paid-extra-badge/paid-extra-badge';
 import { RotaHelpKey } from './rota-help-key/rota-help-key';
 import { PublicHeader } from '@/features/users/components/public-header/public-header';
+import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 
 const pages: Record<HelpTaskSlug, LazyExoticComponent<ComponentType<{ loggedIn: boolean }>>> = {
   'set-up-your-venue': lazy(() =>
@@ -66,9 +67,9 @@ export function HelpTaskPage({ loggedIn, slug }: HelpTaskPageProps) {
         <main className="mx-auto max-w-2xl px-6 py-10 sm:px-10 sm:py-16">
           <NotFoundMessage
             otherWayForward={
-              <Button asChild variant="outline" size="sm">
+              <FullSizeButton asChild variant="outline" size="sm">
                 <Link to="/help">{t('help.backToHelp')}</Link>
-              </Button>
+              </FullSizeButton>
             }
           />
         </main>

@@ -12,7 +12,7 @@ export function ArchiveRoleDialog({ venueId, role, onDone }: ArchiveRoleDialogPr
   return (
     <DestructiveButton
       type="button"
-      className="h-11 w-full"
+      className="h-11 w-full text-base"
       aria-haspopup="dialog"
       disabled={question.isChanging}
       onClick={question.ask}
