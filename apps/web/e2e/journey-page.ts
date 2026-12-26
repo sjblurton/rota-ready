@@ -16,6 +16,10 @@ const API_QUIET_FOR_MS = 500;
 const TOAST_SAMPLE_EVERY_MS = 250;
 const SCREENSHOT_TIMEOUT_MS = 5000;
 const SECOND_MS = 1000;
+const ANY_UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const UUID_IN_PICTURES = '00000000-0000-0000-0000-000000000000';
+const DOCUMENT_GONE = 'Execution context was destroyed';
+const PAGE_MOVED_ON = [DOCUMENT_GONE, 'Element is not attached to the DOM'];
 
 type ApiTraffic = { inFlight: Set<Request>; lastActivityAt: number };
 
@@ -123,10 +127,64 @@ async function skipWhenStuck(testInfo: TestInfo, takeScreenshot: () => Promise<u
   try {
     await takeScreenshot();
   } catch (error) {
-    if (!(error instanceof errors.TimeoutError)) {
+    const hasPageMovedOn = PAGE_MOVED_ON.some((reason) => String(error).includes(reason));
+    if (!hasPageMovedOn && !(error instanceof errors.TimeoutError)) {
       throw error;
     }
-    testInfo.annotations.push({ type: 'screenshot skipped', description: error.message });
+    testInfo.annotations.push({ type: 'screenshot skipped', description: String(error) });
+  }
+}
+
+function replaceUuids({ pattern, replacement }: { pattern: string; replacement: string }) {
+  const uuids = new RegExp(pattern, 'g');
+  const undo: (() => void)[] = [];
+  const replace = (read: () => string, write: (value: string) => void) => {
+    const original = read();
+    const replaced = original.replaceAll(uuids, () => replacement);
+    if (replaced === original) {
+      return;
+    }
+    write(replaced);
+    undo.push(() => {
+      if (read() === replaced) {
+        write(original);
+      }
+    });
+  };
+  const walker = document.createTreeWalker(document, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text;
+    replace(
+      () => node.data,
+      (value) => (node.data = value),
+    );
+  }
+  for (const field of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')) {
+    replace(
+      () => field.value,
+      (value) => (field.value = value),
+    );
+  }
+  return () => {
+    for (const step of undo) {
+      step();
+    }
+  };
+}
+
+function ignoreGoneDocument(error: unknown) {
+  if (!String(error).includes(DOCUMENT_GONE)) {
+    throw error;
+  }
+}
+
+async function withFixedUuids(page: Page, takeScreenshot: () => Promise<unknown>) {
+  const replacing = page.evaluateHandle(replaceUuids, { pattern: ANY_UUID, replacement: UUID_IN_PICTURES });
+  const undo = await replacing.catch(ignoreGoneDocument);
+  try {
+    await takeScreenshot();
+  } finally {
+    await undo?.evaluate((putBack) => putBack()).catch(ignoreGoneDocument);
   }
 }
 
@@ -142,7 +200,14 @@ export async function screenshotStep(
   }
   const suffix = name ? `-${name}` : '';
   await skipWhenStuck(testInfo, () =>
-    page.screenshot({ path: `${stem}${suffix}.png`, fullPage: !viewportOnly, timeout: SCREENSHOT_TIMEOUT_MS }),
+    withFixedUuids(page, () =>
+      page.screenshot({
+        path: `${stem}${suffix}.png`,
+        fullPage: !viewportOnly,
+        animations: 'disabled',
+        timeout: SCREENSHOT_TIMEOUT_MS,
+      }),
+    ),
   );
 }
 
@@ -153,7 +218,17 @@ export async function screenshotCloseUp(element: Locator, { name, browserName, t
   if (!stem) {
     return;
   }
-  await element.screenshot({ path: `${stem}-close-up-${name}.png` });
+  await element.waitFor();
+  const found = await element.elementHandle();
+  await skipWhenStuck(testInfo, () =>
+    withFixedUuids(element.page(), () =>
+      found.screenshot({
+        path: `${stem}-close-up-${name}.png`,
+        animations: 'disabled',
+        timeout: SCREENSHOT_TIMEOUT_MS,
+      }),
+    ),
+  );
 }
 
 export async function expectEdgeToEdgeRows(rows: Locator, { count, width }: { count: number; width: number }) {
