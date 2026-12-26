@@ -38,7 +38,11 @@ export function StaffMemberRolesForm({ venueId, staffMember, layout, onDone }: S
       ref={unsavedChangesRef}
       noValidate
       className="flex flex-col gap-6"
-      onSubmit={(event) => void form.handleSubmit((chosen) => rolesMutation.mutate(chosen))(event)}
+      onSubmit={(event) =>
+        void form.handleSubmit((chosen) =>
+          rolesMutation.mutate({ ...chosen, shownRoleIds: roles.map((role) => role.id) }),
+        )(event)
+      }
     >
       <StaffMemberFormBody layout={layout}>
         <FieldSet className="gap-3" data-invalid={!!errors.roleIds}>

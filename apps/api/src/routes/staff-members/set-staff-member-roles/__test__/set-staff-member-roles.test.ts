@@ -182,6 +182,27 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/roles', () => {
     });
   });
 
+  describe.each([
+    { scenario: 'Kitchen was not shown', shown: ['Bar', 'Floor'], kept: ['Bar', 'Floor', 'Kitchen'] },
+    { scenario: 'Kitchen was shown and left unticked', shown: ['Bar', 'Floor', 'Kitchen'], kept: ['Bar', 'Floor'] },
+  ] satisfies { scenario: string; shown: RoleName[]; kept: RoleName[] }[])(
+    'when Alex also works Kitchen and $scenario',
+    ({ shown, kept }) => {
+      beforeEach(async () => {
+        const path = rolesPath({ venueId: ownVenue.id, staffMemberId: alexId });
+        await app.request('PUT', path, { as: OWNER, body: asRequest(['Bar', 'Kitchen'], 'Bar') });
+        response = await app.request('PUT', path, {
+          as: OWNER,
+          body: { ...asRequest(['Bar', 'Floor'], 'Bar'), shownRoleIds: shown.map((name) => roles[name].id) },
+        });
+      });
+
+      it(`leaves Alex with ${kept.join(', ')}`, async () => {
+        expect(await alexAsListed()).toEqual({ usualRole: role('Bar'), roles: kept.map(role) });
+      });
+    },
+  );
+
   describe('when the Owner sends the same Role twice', () => {
     beforeEach(async () => {
       response = await app.request('PUT', rolesPath({ venueId: ownVenue.id, staffMemberId: alexId }), {

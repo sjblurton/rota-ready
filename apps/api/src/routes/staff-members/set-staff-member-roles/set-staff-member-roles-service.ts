@@ -6,7 +6,7 @@ import type { StaffMemberKey } from '#src/modules/staff-members/staff-member-dat
 import { saveStaffMember, withStaffMemberLocked } from '#src/modules/staff-members/staff-member-service.js';
 
 export function createSetStaffMemberRolesService({ db }: { db: Db }) {
-  return function setStaffMemberRoles(key: StaffMemberKey, { roleIds, usualRoleId }: StaffMemberRoles) {
+  return function setStaffMemberRoles(key: StaffMemberKey, { roleIds, usualRoleId, shownRoleIds }: StaffMemberRoles) {
     return withStaffMemberLocked(db, key, async (tx) => {
       const roles = await findActiveRolesAmong(tx, key.venueId, roleIds);
       if (roles.length !== roleIds.length) {
@@ -15,7 +15,7 @@ export function createSetStaffMemberRolesService({ db }: { db: Db }) {
       return saveStaffMember(tx, key, {
         usualRole: { connect: { id: usualRoleId } },
         roles: {
-          deleteMany: { roleId: { notIn: roleIds } },
+          deleteMany: { roleId: { notIn: roleIds, ...(shownRoleIds && { in: shownRoleIds }) } },
           createMany: { data: roleIds.map((roleId) => ({ roleId })), skipDuplicates: true },
         },
       });
