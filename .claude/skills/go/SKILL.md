@@ -16,6 +16,8 @@ The Owner is often on their phone, so PRs, the board and phone notifications car
 - **`/go <theme>`**: that Theme's tickets come first, in board order, until each is done or blocked. Then the other Themes, by the same rules.
 - **`/go` alone**: ask which, listing each Theme with its count of open Todo tickets. The first option is "carry on with the last goal", which is the board as it stands.
 
+The goal comes first, but it isn't the only work: the Owner wants the whole board done. While every goal ticket is waiting or would clash, free agents take the other tickets in Todo by step 3's rules, and go back to the goal as soon as one of its tickets can start. "Then stop" in a goal means nothing new starts once the goal is finished.
+
 The board (project 2) is the only queue, and `pnpm board` reads and edits it (`docs/agents/issue-tracker.md`, **Project board**). Read it whole once a session, here. After that read only what you need: `pnpm board Todo`, or `pnpm board <n>` for one ticket. After moving a ticket, read Todo back.
 
 Done when the top of Todo matches the goal.
@@ -33,11 +35,13 @@ Done when all six are done and you can name the next ticket.
 
 ## 3. Pick tickets
 
-Take the highest ticket in Todo that can start. Use Backlog only when nothing in Todo can. A ticket can start when it is labelled `ready-for-agent`, has no open blocker or unmerged mock-up PR, isn't a parent or a spec, and would change few of the files an open PR or a running agent changes.
+Take the highest ticket in Todo that can start. Use Backlog only when nothing in Todo can. A ticket can start when it is labelled `ready-for-agent`, has no open blocker or unmerged mock-up PR, isn't a parent or a spec, isn't one the Owner has put on hold, and would change few of the files an open PR or a running agent changes.
 
-A PR is **big** when any of these is true. Everything else is **small**.
+The limit on big PRs keeps work **flowing**. A big PR holds decisions the Owner may disagree with, so it takes long to review and can go back and forth, and a change of mind wastes whatever was built on top of it. A small PR can be reworked or thrown away while everything else carries on.
 
-- The Owner has to test it by hand, because it changes something people see or do.
+A PR is **big** when any of these is true. Everything else is **small**, including a small fix to something people see, and a PR the Owner can judge from its pictures.
+
+- It makes decisions the Owner may well disagree with: a new or redesigned screen, or a change to how the product works.
 - It has more than about 400 changed lines to read. Moved files, generated files and screenshots don't count.
 - It is risky at any size: a migration, sign-in, permissions or deploys.
 
@@ -52,7 +56,7 @@ When a ticket isn't clear-cut:
 - **`ready-for-human` and "Grill" tickets**: skip them and list them in the report.
 - **A new idea**: create it in Backlog as `needs-triage`. It waits for the Owner's yes.
 
-Done when each free agent has a ticket, or you can say why none can start.
+Done when each free agent has a ticket, or you have checked every ticket in Todo, then Backlog, and can say why none can start.
 
 ## 4. Launch sub-agents
 
@@ -105,7 +109,7 @@ Notify the phone only for a PR that is ready, a decision you need, or a broken m
 
 ## 7. Wait, pause, report
 
-- **Out of work**, meaning 6 big PRs are open and every small ticket is blocked or would clash: send the report and keep the watcher running. The next merge or comment starts work again.
+- **Out of work**, meaning step 3's check of Todo and Backlog found no ticket that can start: send the report and keep the watcher running. The next merge or comment starts work again.
 - **"Pause"**: running agents finish and push, nothing new starts, and you still answer comments. Pause yourself when main is broken and you can't fix it, or when three tickets in a row fail for the same reason, and notify.
 
 The report covers PRs to test, PRs to read, what is blocked and on what, tickets that need the Owner, product gaps you checked, and anything that went wrong and is worth changing.
