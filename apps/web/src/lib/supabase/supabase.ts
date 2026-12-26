@@ -1,5 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 
+const hashOnArrival = typeof location === 'undefined' ? '' : location.hash.slice(1);
+export const isOpenedFromSupabaseRecoveryLink = new URLSearchParams(hashOnArrival).get('type') === 'recovery';
+
 export const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL,
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,

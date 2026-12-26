@@ -220,6 +220,7 @@ The Red Lion has these parts:
 1. Open http://localhost:5173 and choose **Start free** or **Sign up**.
 2. Create an account. Rota Ready shows **Check your email**, and the confirmation email lands in the local inbox, [Mailpit](#read-the-emails-the-app-sends). Open its link: it signs you in and asks for your Venue's name and timezone. Your email address appears in the header.
 3. To see the other paths, choose **Resend the email** (the earlier link stops working), open a link twice (the second shows **That link has expired**, with a form for a new one), or log in before confirming (**Confirm your email first**).
+4. To reset a password, log out and choose **Forgot password?** on Log in. The email lands in Mailpit too. A stack started before `supabase/templates/recovery.html` existed sends Supabase's own wording until you run `pnpm db:stop` and `pnpm db:start`.
 
 ### See what happens when the API is down
 

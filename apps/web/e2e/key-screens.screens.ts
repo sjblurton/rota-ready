@@ -101,6 +101,27 @@ test.describe('when nobody is signed in', () => {
     await expect(page).toHaveScreenshot('log-in.png');
   });
 
+  test('the forgot password page', async () => {
+    await page.goto('/forgot-password');
+    await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
+    await readyForScreenshot(page);
+    await expect(page).toHaveScreenshot('forgot-password.png');
+  });
+
+  test('the expired password reset link', async () => {
+    await page.goto('/reset-password');
+    await expect(page.getByRole('heading', { name: 'That link has expired' })).toBeVisible();
+    await readyForScreenshot(page);
+    await expect(page).toHaveScreenshot('reset-link-expired.png');
+  });
+
+  test('choosing a new password', async () => {
+    await page.goto('/reset-password#token_hash=a-link');
+    await expect(page.getByRole('heading', { name: 'Choose a new password' })).toBeVisible();
+    await readyForScreenshot(page);
+    await expect(page).toHaveScreenshot('new-password.png');
+  });
+
   test('the Getting started page', async () => {
     await page.goto('/help');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

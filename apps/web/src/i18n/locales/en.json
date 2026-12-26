@@ -120,7 +120,8 @@
       "title": "Log in",
       "submit": "Log in",
       "noAccount": "New to Rota Ready?",
-      "signUpLink": "Create an account"
+      "signUpLink": "Create an account",
+      "forgotPassword": "Forgot password?"
     },
     "signUp": {
       "title": "Create your account",
@@ -151,7 +152,22 @@
       "userAlreadyExists": "An account with that email already exists. Try logging in.",
       "weakPassword": "Choose a longer password.",
       "invalidEmail": "Enter a valid email address.",
-      "tooManyRequests": "Too many attempts. Wait a moment and try again."
+      "tooManyRequests": "Too many attempts. Wait a moment and try again.",
+      "samePassword": "That's your current password. Choose a different one."
+    },
+    "forgotPassword": {
+      "title": "Reset your password",
+      "description": "Enter your email and we'll send you a link to choose a new password.",
+      "submit": "Send reset link",
+      "sent": "If {{email}} has an account, we've sent it a link. It can take a minute to arrive, so look in your spam folder too. You can ask again after a minute.",
+      "backToLogIn": "Back to log in"
+    },
+    "resetPassword": {
+      "title": "Choose a new password",
+      "password": "New password",
+      "submit": "Save and log in",
+      "expiredTitle": "That link has expired",
+      "expiredDescription": "A reset link works once, and only for a short while. Enter your email and we'll send a new one."
     }
   },
   "onboarding": {

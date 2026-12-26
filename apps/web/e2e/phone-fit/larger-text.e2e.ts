@@ -34,7 +34,16 @@ const headerRows = [
 const timeZone = 'Europe/London';
 
 const visitorScreens = [
-  ...['/', '/privacy', '/login', '/signup', '/help'].map((path) => ({
+  ...[
+    '/',
+    '/privacy',
+    '/login',
+    '/signup',
+    '/forgot-password',
+    '/reset-password',
+    '/reset-password#token_hash=a-link',
+    '/help',
+  ].map((path) => ({
     name: path,
     open: (page: Page) => openPath(page, path),
   })),

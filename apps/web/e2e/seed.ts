@@ -79,6 +79,44 @@ function localServiceRoleKey() {
 
 export type Credentials = { email: string; password: string };
 
+export async function signedInDevice(credentials: Credentials) {
+  const auth = supabaseAuth();
+  const { error } = await auth.signInWithPassword(credentials);
+  if (error) {
+    throw new Error(`Could not sign in ${credentials.email}: ${error.message}`);
+  }
+  return async function canStaySignedIn() {
+    const { error: refused } = await auth.refreshSession();
+    return !refused;
+  };
+}
+
+export async function createUnconfirmedUser({ email, password }: Credentials) {
+  const { error } = await createClient(requiredEnv('VITE_SUPABASE_URL'), localServiceRoleKey(), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  }).auth.admin.createUser({ email, password });
+  if (error) {
+    throw new Error(`Could not create ${email}: ${error.message}`);
+  }
+}
+
+export async function ageResetLinkByTwoHours(email: string) {
+  const db = new pg.Client({ connectionString: requiredEnv('E2E_ADMIN_DATABASE_URL') });
+  await db.connect();
+  await db.query("UPDATE auth.users SET recovery_sent_at = now() - interval '2 hours' WHERE email = $1", [email]);
+  await db.end();
+}
+
+export async function supabaseOwnResetLink(email: string, redirectTo: string) {
+  const { data, error } = await createClient(requiredEnv('VITE_SUPABASE_URL'), localServiceRoleKey(), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  }).auth.admin.generateLink({ type: 'recovery', email, options: { redirectTo } });
+  if (error) {
+    throw new Error(`Could not make a reset link for ${email}: ${error.message}`);
+  }
+  return data.properties.action_link;
+}
+
 async function createConfirmedUser({ email, password }: Credentials) {
   const { error } = await createClient(requiredEnv('VITE_SUPABASE_URL'), localServiceRoleKey(), {
     auth: { persistSession: false, autoRefreshToken: false },

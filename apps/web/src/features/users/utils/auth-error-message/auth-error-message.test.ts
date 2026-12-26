@@ -7,6 +7,7 @@ describe('authErrorBelongsToForm', () => {
   describe.each([
     { scenario: 'a wrong email or password', code: 'invalid_credentials' },
     { scenario: 'a weak password', code: 'weak_password' },
+    { scenario: 'the password they already had', code: 'same_password' },
     { scenario: 'an invalid email address', code: 'email_address_invalid' },
   ])('when Supabase reports $scenario', ({ code }) => {
     beforeEach(() => {
