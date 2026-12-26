@@ -62,14 +62,12 @@ export function PhoneShiftButton({ shift, label, marks, className, ...buttonProp
         <span>{times.start}</span>
         <span>{end}</span>
         {shown.icons.length > 0 && (
-          <span aria-hidden="true" className="flex flex-wrap items-center justify-center gap-0.5">
+          <span aria-hidden="true" className="flex flex-wrap items-center justify-center gap-px">
             {shown.icons.map((name) => {
               const Icon = shiftMarks[name].icon;
               return <Icon key={name} className="size-[1em]" />;
             })}
-            {shown.more > 0 && (
-              <span className="text-shift-box-more">{t('rota.phone.moreMarks', { count: shown.more })}</span>
-            )}
+            {shown.more > 0 && <span>{t('rota.phone.moreMarks', { count: shown.more })}</span>}
           </span>
         )}
       </span>
