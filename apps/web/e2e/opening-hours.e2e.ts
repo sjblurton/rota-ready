@@ -93,7 +93,7 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
     await addPeriod(2, '18:00', '01:00');
     const dinner = dialog().getByRole('group', { name: 'Opening period 2' });
     await expect(dinner).toContainText('next day');
-    await expect(dinner).toContainText('Open for 7 h');
+    await expect(dinner).toContainText('Open for 7h');
     await screenshotCloseUp(dinner, { name: 'period-past-midnight', browserName, testInfo });
     await dialog().getByRole('checkbox', { name: 'Tuesday' }).click();
     await dialog().getByRole('button', { name: 'Save' }).click();
@@ -128,16 +128,16 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
     await addPeriod(1, '10:00', '02:00');
     const period = dialog().getByRole('group', { name: 'Opening period 1' });
     await expect(period.getByRole('status')).toHaveCount(0);
-    await expect(period).toContainText('Open for 16 h');
+    await expect(period).toContainText('Open for 16h');
     await pickTime(period, 'Closes', '02:15');
-    await expect(period).toContainText('Open 16 h 15 min, closing 02:15 the next day.');
+    await expect(period).toContainText('Open 16h 15m, closing 02:15 the next day.');
     await expect(period.getByText('Open for')).toHaveCount(0);
     await pickTime(period, 'Opens', '06:00');
     await pickTime(period, 'Closes', '23:00');
-    await expect(period).toContainText('Open 17 h, closing 23:00.');
+    await expect(period).toContainText('Open 17h, closing 23:00.');
     await pickTime(period, 'Opens', '12:00');
     await pickTime(period, 'Closes', '11:00');
-    await expect(period).toContainText('Open 23 h, closing 11:00 the next day.');
+    await expect(period).toContainText('Open 23h, closing 11:00 the next day.');
   });
 
   test('still saves the 23-hour period', async () => {
@@ -173,10 +173,10 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
     const glance = view.getByRole('list', { name: 'Days of the week' });
     const day = (name: string) => glance.getByRole('listitem').filter({ hasText: name });
     await expect(glance.getByRole('listitem')).toHaveCount(7);
-    await expect(day('Monday')).toContainText('Open 12:00 to 15:00, 3 h.');
-    await expect(day('Monday')).toContainText('Open 18:00 to 01:00 the next day, 7 h.');
-    await expect(day('Monday')).toContainText('Close-down Time: 45 min after each close.');
-    await expect(day('Wednesday')).toContainText('Open 12:00 to 11:00 the next day, 23 h.');
+    await expect(day('Monday')).toContainText('Open 12:00 to 15:00, 3h.');
+    await expect(day('Monday')).toContainText('Open 18:00 to 01:00 the next day, 7h.');
+    await expect(day('Monday')).toContainText('Close-down Time: 45m after each close.');
+    await expect(day('Wednesday')).toContainText('Open 12:00 to 11:00 the next day, 23h.');
     await expect(day('Thursday')).toContainText('Closed');
     await expect(day('Thursday')).not.toContainText('Open');
     await expect(view.getByRole('list', { name: 'Key' })).toContainText('Open past midnight');

@@ -143,7 +143,7 @@ test.describe.serial('Hours someone already works on a phone', () => {
 
   test('marks Unavailable times and still lets them be picked', async ({ browserName }, testInfo) => {
     const dialog = await openAddShift();
-    await expect(dialog.getByText('Unavailable 22:00 to 24:00')).toBeVisible();
+    await expect(dialog.getByText('Unavailable from 22:00')).toBeVisible();
     await dialog.getByLabel('Start hour').selectOption('22');
     expect(await optionStates(dialog.getByLabel('Start minutes'))).toMatchObject({ '00': false });
     await expect(dialog.getByLabel('Start hour').locator('option:checked')).toHaveText('22');

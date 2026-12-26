@@ -1088,9 +1088,9 @@
     "noHour": "--"
   },
   "lengthLabel": {
-    "minutes": "{{minutes}} min",
-    "hours": "{{hours}} h",
-    "hoursAndMinutes": "{{hours}} h {{minutes}} min"
+    "minutes": "{{minutes}}m",
+    "hours": "{{hours}}h",
+    "hoursAndMinutes": "{{hours}}h {{minutes}}m"
   },
   "shiftTimes": {
     "close": "close",

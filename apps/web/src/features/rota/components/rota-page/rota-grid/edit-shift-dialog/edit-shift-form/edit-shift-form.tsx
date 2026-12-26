@@ -15,7 +15,7 @@ import {
   type ShiftSummary,
 } from '@/features/rota/components/rota-page/rota-grid/edit-shift-dialog/delete-shift-dialog/delete-shift-dialog';
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
-import { ShiftNotices } from '@/features/rota/components/rota-page/rota-grid/shift-notices/shift-notices';
+import { ShiftFormNotices } from '@/features/rota/components/rota-page/rota-grid/shift-form-notices/shift-form-notices';
 import { ShiftPersonAndDayFields } from './shift-person-and-day-fields/shift-person-and-day-fields';
 import { useEditShiftForm } from './use-edit-shift-form';
 
@@ -26,20 +26,10 @@ interface EditShiftFormProps {
   isOpen: () => boolean;
   onDone: () => void;
   onAddAnother: ((saved: Shift) => void) | undefined;
-  isPhone: boolean;
   children: ReactNode;
 }
 
-export function EditShiftForm({
-  rotaRef,
-  shift,
-  summary,
-  isOpen,
-  onDone,
-  onAddAnother,
-  isPhone,
-  children,
-}: EditShiftFormProps) {
+export function EditShiftForm({ rotaRef, shift, summary, isOpen, onDone, onAddAnother, children }: EditShiftFormProps) {
   const { t } = useTranslation();
   const { form, seen, closeOfShiftDepartment, attachForm, isStillShown, isSaving, onSubmit, addAnother } =
     useEditShiftForm({ rotaRef, shift, isOpen, onDone, onAddAnother });
@@ -55,7 +45,11 @@ export function EditShiftForm({
         <DialogBody>
           {children}
           <FieldGroup>
-            {isPhone && <ShiftNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />}
+            <ShiftFormNotices
+              rotaRef={rotaRef}
+              closeOfShiftDepartment={closeOfShiftDepartment}
+              ignoredShiftId={shift.id}
+            />
             <ShiftPersonAndDayFields
               rotaRef={rotaRef}
               ignoredShiftId={shift.id}
@@ -65,14 +59,12 @@ export function EditShiftForm({
               rotaRef={rotaRef}
               closeOfShiftDepartment={closeOfShiftDepartment}
               currentRole={{ id: shift.roleId, name: shift.role }}
-              showUnavailableDay={isPhone}
-              noticesShownAbove={isPhone}
               ignoredShiftId={shift.id}
             />
             <FieldError errors={[form.formState.errors.root]} />
           </FieldGroup>
         </DialogBody>
-        <DialogFooter>
+        <DialogFooter layout={onAddAnother ? 'first-on-own-row' : 'row'}>
           {onAddAnother && (
             <Button type="button" variant="outline" disabled={isSaving} onClick={addAnother}>
               {t('rota.editShift.addAnother')}

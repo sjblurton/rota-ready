@@ -50,13 +50,7 @@ export function AddShiftFormDialog({
           <DialogDescription>{t('rota.addShift.description', where)}</DialogDescription>
         </DialogHeader>
         <LeaveGuardContext value={leaveGuard}>
-          <AddShiftForm
-            rotaRef={rotaRef}
-            staffMember={staffMember}
-            day={day}
-            showUnavailable={isPhone}
-            onDone={close}
-          />
+          <AddShiftForm rotaRef={rotaRef} staffMember={staffMember} day={day} onDone={close} />
         </LeaveGuardContext>
       </DialogContent>
     </Dialog>

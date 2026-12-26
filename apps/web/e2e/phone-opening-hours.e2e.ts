@@ -150,7 +150,7 @@ test.describe.serial('Opening Hours on a phone', () => {
     await addPeriod('Monday, Kitchen', 2, ['18:00', '01:00']);
     const dinner = dialog('Monday, Kitchen').getByRole('group', { name: 'Opening period 2' });
     await expect(dinner).toContainText('next day');
-    await expect(dinner).toContainText('Open for 7 h');
+    await expect(dinner).toContainText('Open for 7h');
     const tuesday = dialog('Monday, Kitchen').getByRole('checkbox', { name: 'Tuesday' });
     await tuesday.check();
     expect((await tuesday.boundingBox())?.height).toBeGreaterThanOrEqual(44);
