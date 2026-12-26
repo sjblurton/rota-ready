@@ -350,6 +350,11 @@ test.describe.serial('The phone Staff Member panel', () => {
       .getByRole('table', { name: 'Rota' })
       .getByRole('button', { name: /^Edit Di Dunn's Shift on .*18:00–02:00 \(\+1\)/ });
     await expect(overnight).toHaveText('18:0002:00');
+    await screenshotCloseUp(page.getByRole('table', { name: 'Rota' }), {
+      name: 'overnight-box',
+      browserName,
+      testInfo,
+    });
     await openPanelOf('Di Dunn');
     const lines = panelOf('Di Dunn').getByRole('list', { name: 'This Week' }).getByRole('listitem');
     await expect(lines).toHaveText([
