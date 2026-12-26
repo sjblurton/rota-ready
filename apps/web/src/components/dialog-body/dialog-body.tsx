@@ -14,19 +14,27 @@ const alignments: Record<DialogBodyAlign, string> = {
   start: 'items-start',
 };
 
+type DialogSpace = 'normal' | 'roomy';
+
+const phoneSpaces: Record<DialogSpace, string> = {
+  normal: 'px-4 pt-4 pb-4',
+  roomy: 'px-6 pt-6 pb-8 leading-relaxed',
+};
+
 const phoneLayout = [
-  'min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-4 text-base [&_input]:text-base [&_textarea]:text-base',
+  'min-h-0 flex-1 overflow-y-auto text-base [&_input]:text-base [&_textarea]:text-base',
   '[&:not(:has(~[data-dialog-footer]))]:pb-[max(1rem,env(safe-area-inset-bottom))]',
 ].join(' ');
 
 interface DialogBodyProps extends Omit<ComponentProps<'div'>, 'className'> {
   gap?: DialogBodyGap;
   align?: DialogBodyAlign;
+  space?: DialogSpace;
 }
 
-export function DialogBody({ gap = 'normal', align = 'stretch', ...props }: DialogBodyProps) {
+export function DialogBody({ gap = 'normal', align = 'stretch', space = 'normal', ...props }: DialogBodyProps) {
   const isPhone = usePhoneLayout();
-  const layout = isPhone ? phoneLayout : '';
+  const layout = isPhone ? `${phoneLayout} ${phoneSpaces[space]}` : '';
   return (
     <div
       data-slot="dialog-body"

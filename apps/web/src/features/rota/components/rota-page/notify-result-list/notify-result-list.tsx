@@ -1,17 +1,33 @@
-import { notifiedBy, type PublishResult, type SendUpdatesResult } from '@rota-ready/shared';
-import { StaffLinkEmailResults } from './staff-link-email-results/staff-link-email-results';
-import { StaffToNotifyList } from './staff-to-notify-list/staff-to-notify-list';
-import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { emailStatus, notifiedBy, type PublishResult, type SendUpdatesResult } from '@rota-ready/shared';
+import { useTranslation } from 'react-i18next';
+import { NotifyGroup } from './notify-group/notify-group';
+import type { PersonToNotify } from './person-to-notify';
 
 interface NotifyResultListProps {
-  rotaRef: RotaRef;
+  timeZone: string;
   result: PublishResult | SendUpdatesResult;
 }
 
-export function NotifyResultList({ rotaRef, result }: NotifyResultListProps) {
-  const { timeZone } = useRotaWeek(rotaRef);
-  if (result.notifiedBy === notifiedBy.rota_ready) {
-    return <StaffLinkEmailResults timeZone={timeZone} emails={result.emails} />;
-  }
-  return <StaffToNotifyList timeZone={timeZone} staffMembers={result.staffMembers} />;
+function peopleOf(result: PublishResult | SendUpdatesResult): PersonToNotify[] {
+  return result.notifiedBy === notifiedBy.rota_ready ? result.emails : result.staffMembers;
+}
+
+export function NotifyResultList({ timeZone, result }: NotifyResultListProps) {
+  const { t } = useTranslation();
+  const people = peopleOf(result);
+
+  return (
+    <>
+      <NotifyGroup
+        heading={t('rota.notify.sendYourself')}
+        timeZone={timeZone}
+        people={people.filter(({ status }) => status !== emailStatus.sent)}
+      />
+      <NotifyGroup
+        heading={t('rota.notify.emailed')}
+        timeZone={timeZone}
+        people={people.filter(({ status }) => status === emailStatus.sent)}
+      />
+    </>
+  );
 }

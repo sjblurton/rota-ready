@@ -22,6 +22,7 @@ interface PhoneMoreProps {
 
 export function PhoneMore({ rotaRef, weekStarted, today }: PhoneMoreProps) {
   const { t } = useTranslation();
+  const dates = t('rota.phone.weekRange', formatWeekRange(rotaRef.weekStart, { today }));
   const {
     moreButton,
     canCopy,
@@ -43,7 +44,7 @@ export function PhoneMore({ rotaRef, weekStarted, today }: PhoneMoreProps) {
     addRowSession,
     changeAddRowOpen,
     closeAddRowOpenedAs,
-  } = usePhoneMore({ rotaRef, weekStarted });
+  } = usePhoneMore({ rotaRef, weekStarted, dates });
 
   return (
     <>
@@ -58,9 +59,7 @@ export function PhoneMore({ rotaRef, weekStarted, today }: PhoneMoreProps) {
         <DialogContent onCloseAutoFocus={moveFocusAfterMore}>
           <DialogHeader>
             <DialogTitle>{t('rota.phone.more')}</DialogTitle>
-            <DialogDescription>
-              {t('rota.phone.weekRange', formatWeekRange(rotaRef.weekStart, { today }))}
-            </DialogDescription>
+            <DialogDescription>{dates}</DialogDescription>
           </DialogHeader>
           <DialogBody>
             <div className="flex flex-col gap-3">

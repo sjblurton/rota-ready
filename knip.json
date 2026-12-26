@@ -4,7 +4,7 @@
   "ignoreDependencies": ["squawk-cli"],
   "workspaces": {
     ".": { "entry": [".github/scripts/*.{mjs,ts}", ".claude/hooks/*.mjs", ".claude/skills/*/*.mjs"] },
-    "apps/api": { "entry": ["scripts/*.ts"] },
+    "apps/api": { "entry": ["scripts/*.ts", "src/dev-seed/tickets/*.ts"] },
     "apps/web": {
       "entry": ["e2e/global-teardown.ts", "e2e/component-pictures/main.tsx", "e2e/component-pictures/samples/*.tsx"]
     }

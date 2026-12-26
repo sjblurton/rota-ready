@@ -18,6 +18,11 @@ export function useRestWarningLines(rotaRef: RotaRef): WarningLine[] {
   const shiftTimes = useShiftTimesFormat(timeZone);
   const nameOf = (staffMemberId: string) => staffMembers.find(({ id }) => id === staffMemberId)?.name ?? '';
   const rowOrder = (staffMemberId: string) => staffMembersOnRota.findIndex(({ id }) => id === staffMemberId);
+  const personOf = (staffMemberId: string) => ({
+    staffMemberId,
+    staffMemberName: nameOf(staffMemberId),
+    staffMemberRow: rowOrder(staffMemberId),
+  });
   const shiftOn = (shift: ShiftOnArguments) => {
     const values = { day: formatDate(new Date(shift.startsAt), { timeZone }), times: shiftTimes.times(shift) };
     return shift.department === null
@@ -34,8 +39,13 @@ export function useRestWarningLines(rotaRef: RotaRef): WarningLine[] {
           key: `${warning.rule}-${warning.staffMemberId}`,
           targetId: rotaRowNameId(warning.staffMemberId),
           order: [rowOrder(warning.staffMemberId), 0] as const,
+          ...personOf(warning.staffMemberId),
           text: t('rota.restWarning.lineWeekly', {
             name: nameOf(warning.staffMemberId),
+            rest: restDuration(warning.longestRestMinutes),
+            weeklyRestHours: WEEKLY_REST_HOURS,
+          }),
+          textWithoutName: t('rota.restWarning.lineWeeklyWithoutName', {
             rest: restDuration(warning.longestRestMinutes),
             weeklyRestHours: WEEKLY_REST_HOURS,
           }),
@@ -49,21 +59,23 @@ export function useRestWarningLines(rotaRef: RotaRef): WarningLine[] {
     const warned = shiftOn({ ...shift, department: null });
     const other = shiftOn(warning.otherShift);
     const isBefore = warning.otherShiftComes === otherShiftComes.before;
+    const between = {
+      rest: restDuration(warning.restMinutes),
+      earlier: isBefore ? other : warned,
+      later: isBefore ? warned : other,
+    };
     return [
       {
         key: `${warning.rule}-${warning.shiftId}-${warning.otherShiftComes}`,
         targetId: shiftButtonId(warning.shiftId),
         order: [rowOrder(shift.staffMemberId), new Date(shift.startsAt).getTime()] as const,
-        text: t('rota.restWarning.lineDaily', {
-          name: nameOf(shift.staffMemberId),
-          rest: restDuration(warning.restMinutes),
-          earlier: isBefore ? other : warned,
-          later: isBefore ? warned : other,
-        }),
+        ...personOf(shift.staffMemberId),
+        text: t('rota.restWarning.lineDaily', { name: nameOf(shift.staffMemberId), ...between }),
+        textWithoutName: t('rota.restWarning.lineDailyWithoutName', between),
       },
     ];
   });
   return lines
     .toSorted((a, b) => a.order[0] - b.order[0] || a.order[1] - b.order[1])
-    .map(({ key, targetId, text }) => ({ key, targetId, text }));
+    .map(({ order: _order, ...line }) => line);
 }

@@ -1,6 +1,6 @@
 import type { PublishResult, SendUpdatesResult } from '@rota-ready/shared';
 import type { UseMutationResult } from '@tanstack/react-query';
-import { useState, type MouseEvent } from 'react';
+import { useState } from 'react';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { notifiedOf } from './notified-of';
 
@@ -18,12 +18,14 @@ export function useNotifyDialog<Result extends PublishResult | SendUpdatesResult
   const result = mutation.data;
   const notified = result && notifiedOf(result);
 
-  function confirm(event: MouseEvent) {
-    event.preventDefault();
+  function confirm() {
     mutation.mutate();
   }
 
   function changeOpen(isNextOpen: boolean) {
+    if (mutation.isPending) {
+      return;
+    }
     setOpen(isNextOpen);
     if (isNextOpen) {
       mutation.reset();

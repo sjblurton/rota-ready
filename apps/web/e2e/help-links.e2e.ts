@@ -226,7 +226,7 @@ test.describe.serial('The How does this work? links', () => {
       await page.getByRole('button', { name: 'Publish' }).click();
       await expectInsideScreen(page.getByRole('alertdialog'));
       await screenshotCloseUp(page.getByRole('alertdialog'), { name: 'phone-publish-dialog', browserName, testInfo });
-      await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Back' }).click();
       await page.goto(`/venues/${venueId}/rota/${publishedWeek}`);
       await expect(helpLink(header, "See who's seen their Shifts")).toBeInViewport();
       await screenshotCloseUp(page.getByRole('main'), { name: 'phone-published-week', browserName, testInfo });
@@ -238,7 +238,7 @@ test.describe.serial('The How does this work? links', () => {
         browserName,
         testInfo,
       });
-      await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Back' }).click();
       await page.goto('/help');
       await expect(page.getByRole('main').getByRole('link', { name: /Build a week/ })).toBeVisible();
       await expectNoSidewaysScroll();
