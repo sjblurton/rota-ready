@@ -24,7 +24,7 @@ export function createPreviewDiscardService({ db, clock }: CreatePreviewDiscardS
     }
     const plan = await db.$transaction(async (tx) => {
       await lockRotaUntilCommit(tx, rota.id);
-      return readDiscardPlan(tx, { venue, department, rotaId: rota.id, now: clock.now() });
+      return readDiscardPlan(tx, { venue, department, rota, now: clock.now() });
     });
     return { ok: true as const, ...plan };
   };

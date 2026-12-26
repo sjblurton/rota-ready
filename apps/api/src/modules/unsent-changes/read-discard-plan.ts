@@ -1,13 +1,16 @@
 import { createHash } from 'node:crypto';
-import { RotaStatus, type Prisma, type Venue } from '#src/generated/prisma/client.js';
-import { findStaffMembers, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
+import { byStaffMemberName, weekStartOf } from '@rota-ready/shared';
+import { RotaStatus, type Prisma, type Rota, type Venue } from '#src/generated/prisma/client.js';
+import { localDateOfColumn } from '#src/lib/local-date-column.js';
+import { findRowsOfRota, findStaffMembers, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { findLiveAndNotifiedShiftsOfRota } from '#src/modules/shift-notifications/shift-notification-data.js';
 import { sentUpdateOf } from '#src/modules/shift-notifications/shift-notification.js';
 import { findLiveShiftsOfStaffBetween, type NotifiedShiftTimes } from '#src/modules/shifts/shift-data.js';
 import { lockActiveStaffMembersUntilCommit } from '#src/modules/staff-members/staff-member-data.js';
 import { closesOf, closeToFollow } from '#src/modules/until-close/until-close.js';
 import { shareVenueUntilCommit } from '#src/modules/venues/venue-data.js';
-import { planDiscard, type UnsentShift } from './plan-discard.js';
+import { planDiscard, type PlannedDiscard, type UnsentShift } from './plan-discard.js';
+import { findRemovedSinceStaffWereTold } from './removed-since-told.js';
 
 async function findUnsentShifts(tx: Prisma.TransactionClient, rotaId: string): Promise<UnsentShift[]> {
   const shifts = await findLiveAndNotifiedShiftsOfRota(tx, rotaId);
@@ -58,38 +61,60 @@ async function findUntouchedShifts(tx: Prisma.TransactionClient, unsent: UnsentS
   return shifts.filter(({ id }) => !unsentIds.has(id));
 }
 
-function fingerprintOf(plan: ReturnType<typeof planDiscard>) {
-  return createHash('sha256').update(JSON.stringify(plan)).digest('base64url');
+type FindComingBackArguments = { rotaId: string; changes: PlannedDiscard[]; removed: string[] };
+
+async function findComingBack(tx: Prisma.TransactionClient, { rotaId, changes, removed }: FindComingBackArguments) {
+  const onTheRota = await findRowsOfRota(tx, rotaId);
+  const shiftStaffComingBack = changes.flatMap(({ lastSent, keptReason }) =>
+    keptReason ? [] : (lastSent?.staffMemberId ?? []),
+  );
+  const comingBack = [...new Set([...removed, ...shiftStaffComingBack])].filter((id) => !onTheRota.includes(id));
+  return comingBack.toSorted();
+}
+
+type FingerprintOfArguments = { changes: PlannedDiscard[]; comingBack: string[] };
+
+function fingerprintOf({ changes, comingBack }: FingerprintOfArguments) {
+  return createHash('sha256').update(JSON.stringify({ changes, comingBack })).digest('base64url');
 }
 
 type ReadDiscardPlanArguments = {
   venue: Venue;
   department: RotaDepartment;
-  rotaId: string;
+  rota: Rota;
   now: Date;
 };
 
 export async function readDiscardPlan(
   tx: Prisma.TransactionClient,
-  { venue, department, rotaId, now }: ReadDiscardPlanArguments,
+  { venue, department, rota, now }: ReadDiscardPlanArguments,
 ) {
   await shareVenueUntilCommit(tx, venue.id);
-  const unsent = await endAtTodaysClose(tx, { venue, department, unsent: await findUnsentShifts(tx, rotaId) });
+  const unsent = await endAtTodaysClose(tx, { venue, department, unsent: await findUnsentShifts(tx, rota.id) });
   const toRestore = [...new Set(unsent.flatMap(({ lastSent }) => lastSent?.staffMemberId ?? []))];
-  const active = await lockActiveStaffMembersUntilCommit(tx, venue.id, toRestore);
+  const removed = await findRemovedSinceStaffWereTold(tx, rota);
+  const active = await lockActiveStaffMembersUntilCommit(tx, venue.id, [...new Set([...toRestore, ...removed])]);
   const changes = planDiscard({
     unsent,
     untouched: await findUntouchedShifts(tx, unsent),
     archivedStaffMemberIds: new Set(toRestore.filter((id) => !active.has(id))),
     now,
   });
-  const named = await findStaffMembers(
-    tx,
-    changes.flatMap(({ current, lastSent }) => [current, lastSent].flatMap((times) => times?.staffMemberId ?? [])),
+  const hasWeekEnded = localDateOfColumn(rota.weekStart) < weekStartOf(now, venue.timeZone);
+  const comingBack = hasWeekEnded
+    ? []
+    : await findComingBack(tx, { rotaId: rota.id, changes, removed: removed.filter((id) => active.has(id)) });
+  const shiftStaff = changes.flatMap(({ current, lastSent }) =>
+    [current, lastSent].flatMap((times) => times?.staffMemberId ?? []),
   );
+  const named = await findStaffMembers(tx, [...shiftStaff, ...comingBack]);
   return {
     changes,
-    seen: fingerprintOf(changes),
+    comingBack: named
+      .filter(({ id }) => comingBack.includes(id))
+      .toSorted(byStaffMemberName)
+      .map(({ id, name }) => ({ staffMemberId: id, name })),
+    seen: fingerprintOf({ changes, comingBack }),
     nameOf: new Map(named.map(({ id, name }) => [id, name])),
   };
 }

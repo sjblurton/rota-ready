@@ -68,8 +68,10 @@ test.describe.serial('Discarding the unsent changes to a Published Rota', () => 
       endTime: '23:00',
     });
     const rows = `${await firstDepartmentPath(owner, venue.id)}/rotas/${week}/rows`;
-    const removed = await owner.api.delete(`${rows}/${staff.get('Kim Lee') ?? ''}`);
-    expect(removed.ok()).toBe(true);
+    for (const name of ['Kim Lee', 'Ana Ruiz']) {
+      const removed = await owner.api.delete(`${rows}/${staff.get(name) ?? ''}`);
+      expect(removed.ok()).toBe(true);
+    }
   }
 
   async function holdNextRead(target: Page, week: string) {
@@ -113,7 +115,7 @@ test.describe.serial('Discarding the unsent changes to a Published Rota', () => 
     owner = await signUpOwner(baseURL);
     venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
     const floor = await addRole(owner, { venueId: venue.id, name: 'Floor' });
-    for (const name of ['Sam Jones', 'Jo Bloggs', 'Kim Lee']) {
+    for (const name of ['Sam Jones', 'Jo Bloggs', 'Kim Lee', 'Ana Ruiz']) {
       const email = `${name.split(' ', 1).join('').toLowerCase()}@example.com`;
       const added = await addStaffMember(owner, venue.id, { name, roleId: floor.id, email });
       staff.set(name, added.id);
@@ -154,6 +156,8 @@ test.describe.serial('Discarding the unsent changes to a Published Rota', () => 
       `Bring back: Jo Bloggs, ${day(1)}, 09:00–17:00`,
       `Bring back: Kim Lee, ${day(2)}, 09:00–17:00`,
       `Delete: Jo Bloggs, ${day(4)}, 18:00–23:00`,
+      'Ana Ruiz goes back on the Rota',
+      'Kim Lee goes back on the Rota',
     ]);
     await waitForAnimations(question(page));
     await screenshotCloseUp(question(page), { name: 'question', browserName, testInfo });
@@ -178,14 +182,14 @@ test.describe.serial('Discarding the unsent changes to a Published Rota', () => 
     await page.getByRole('button', { name: 'Discard changes' }).click();
     await question(page).getByRole('button', { name: 'Discard changes' }).click();
     await expect(question(page)).toContainText('The Rota changed since you looked, so nothing was discarded.');
-    await expect(question(page).getByRole('listitem')).toHaveCount(4);
+    await expect(question(page).getByRole('listitem')).toHaveCount(6);
     await question(page).getByRole('button', { name: 'Cancel' }).click();
     await expect(question(page)).toBeHidden();
   });
 
   test('asks again, discarding nothing, when the Rota has changed since the question', async () => {
     await page.getByRole('button', { name: 'Discard changes' }).click();
-    await expect(question(page).getByRole('listitem')).toHaveCount(4);
+    await expect(question(page).getByRole('listitem')).toHaveCount(6);
     await addShift(owner, venue, {
       staffMemberId: staff.get('Sam Jones') ?? '',
       date: addDays(computerWeek, 3),
@@ -194,7 +198,7 @@ test.describe.serial('Discarding the unsent changes to a Published Rota', () => 
     });
     await question(page).getByRole('button', { name: 'Discard changes' }).click();
     await expect(question(page)).toContainText('The Rota changed since you looked, so nothing was discarded.');
-    await expect(question(page).getByRole('listitem')).toHaveCount(5);
+    await expect(question(page).getByRole('listitem')).toHaveCount(7);
   });
 
   test('puts the Rota back to what staff were last told, with nothing left to send', async () => {
@@ -204,6 +208,7 @@ test.describe.serial('Discarding the unsent changes to a Published Rota', () => 
     await expect(row('Jo Bloggs')).toContainText('09:00–17:00');
     await expect(row('Jo Bloggs')).not.toContainText('18:00');
     await expect(row('Kim Lee')).toContainText('09:00–17:00');
+    await expect(row('Ana Ruiz')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Send Updates' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Discard changes' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: weekHeadingName(computerWeek) })).toBeFocused();
@@ -253,9 +258,10 @@ test.describe.serial('Discarding the unsent changes to a Published Rota', () => 
     await expect(more.getByRole('button', { name: 'Discard changes' })).toBeVisible();
     await screenshotStep(phone, { browserName, testInfo, name: 'more', viewportOnly: true });
     await more.getByRole('button', { name: 'Discard changes' }).click();
-    await expect(question(phone).getByRole('listitem')).toHaveCount(4);
+    await expect(question(phone).getByRole('listitem')).toHaveCount(6);
     await expect(phone.getByRole('dialog', { includeHidden: true })).toHaveCount(0);
     await waitForAnimations(question(phone));
+    await screenshotCloseUp(question(phone), { name: 'question', browserName, testInfo });
   });
 
   test('clears the unsent changes on the phone too', async () => {

@@ -44,10 +44,10 @@ function historyOf(shiftId: string, times: NotifiedShiftTimes | null) {
   return [{ shiftId, staffMemberId, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), untilClose }];
 }
 
-function historyOfDiscard(discarded: PlannedDiscard[]) {
+function historyOfDiscard(discarded: PlannedDiscard[], rowStaffMemberIds: string[]) {
   return {
     before: { shifts: discarded.flatMap(({ shiftId, current }) => historyOf(shiftId, current)) },
-    after: { shifts: discarded.flatMap(({ shiftId, lastSent }) => historyOf(shiftId, lastSent)) },
+    after: { rowStaffMemberIds, shifts: discarded.flatMap(({ shiftId, lastSent }) => historyOf(shiftId, lastSent)) },
   };
 }
 
@@ -66,12 +66,12 @@ export function createDiscardChangesService({ db, clock }: CreateDiscardChangesS
     return db.$transaction(async (tx) => {
       await lockRotaUntilCommit(tx, rota.id);
       const now = clock.now();
-      const plan = await readDiscardPlan(tx, { venue, department, rotaId: rota.id, now });
+      const plan = await readDiscardPlan(tx, { venue, department, rota, now });
       if (plan.seen !== seen) {
         return refuse(apiErrorCode.shift_out_of_date);
       }
       const discarded = plan.changes.filter(({ keptReason }) => keptReason === null);
-      if (discarded.length === 0) {
+      if (discarded.length === 0 && plan.comingBack.length === 0) {
         return { ok: true as const };
       }
       await deleteShiftsAddedSince(
@@ -81,17 +81,14 @@ export function createDiscardChangesService({ db, clock }: CreateDiscardChangesS
       for (const change of discarded) {
         await putBack(tx, change, { venueId: venue.id, departmentId: department.id, rotaId: rota.id });
       }
-      await addRotaRows(
-        tx,
-        rota.id,
-        discarded.flatMap(({ lastSent }) => lastSent?.staffMemberId ?? []),
-      );
+      const comingBackIds = plan.comingBack.map(({ staffMemberId }) => staffMemberId);
+      await addRotaRows(tx, rota.id, comingBackIds);
       await recordRotaHistory(tx, now, {
         venueId: venue.id,
         rotaId: rota.id,
         userId,
         kind: RotaHistoryKind.changes_discarded,
-        ...historyOfDiscard(discarded),
+        ...historyOfDiscard(discarded, comingBackIds),
       });
       return { ok: true as const };
     });

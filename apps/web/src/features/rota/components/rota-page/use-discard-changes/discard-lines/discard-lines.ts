@@ -1,4 +1,4 @@
-import { formatDate, type NamedShiftTimes, type UnsentChange } from '@rota-ready/shared';
+import { formatDate, type DiscardPreview, type NamedShiftTimes, type UnsentChange } from '@rota-ready/shared';
 import type { TFunction } from 'i18next';
 
 interface DiscardLinesArguments {
@@ -7,7 +7,10 @@ interface DiscardLinesArguments {
   times: (shift: NamedShiftTimes) => string;
 }
 
-export function discardLines(changes: UnsentChange[], { t, timeZone, times }: DiscardLinesArguments) {
+export function discardLines(
+  { changes, comingBack }: Pick<DiscardPreview, 'changes' | 'comingBack'>,
+  { t, timeZone, times }: DiscardLinesArguments,
+) {
   function describe(shift: NamedShiftTimes) {
     const day = formatDate(new Date(shift.startsAt), { timeZone });
     return t('rota.discard.shift', { name: shift.name, day, times: times(shift) });
@@ -28,5 +31,7 @@ export function discardLines(changes: UnsentChange[], { t, timeZone, times }: Di
   }
 
   const keptFirst = changes.toSorted((a, b) => Number(!a.keptReason) - Number(!b.keptReason));
-  return keptFirst.flatMap((change) => lineOf(change) ?? []);
+  const shiftLines = keptFirst.flatMap((change) => lineOf(change) ?? []);
+  const peopleLines = comingBack.map(({ name }) => t('rota.discard.comesBack', { name }));
+  return [...shiftLines, ...peopleLines];
 }

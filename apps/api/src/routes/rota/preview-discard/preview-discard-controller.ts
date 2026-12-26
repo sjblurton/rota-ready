@@ -12,12 +12,13 @@ export function previewDiscardController(previewDiscard: PreviewDiscardService) 
       if (!result.ok) {
         return result;
       }
-      const { seen, changes, nameOf } = result;
+      const { seen, changes, comingBack, nameOf } = result;
       const named = (times: NotifiedShiftTimes | null) =>
         times && { ...toShiftTimes(times), name: nameOf.get(times.staffMemberId) };
       return reply(
         discardPreviewSchema.parse({
           seen,
+          comingBack,
           changes: changes.map(({ shiftId, current, lastSent, keptReason }) => ({
             shiftId,
             current: named(current),

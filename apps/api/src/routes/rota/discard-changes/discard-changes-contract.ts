@@ -7,7 +7,7 @@ export const discardChangesContract = contract({
   access: 'venueOwner',
   summary: 'Put a published Rota back to what Staff Members were last told',
   description:
-    'Puts changed and deleted Shifts back, and deletes Shifts added since. Nobody is notified. A Shift that has started, or that would go to an archived person or clash, stays as it is. Send the `seen` of the list the changes were read from: it refuses when the list is no longer the same.',
+    'Puts changed and deleted Shifts back, deletes Shifts added since, and returns Staff Members removed from the Rota since. Nobody is notified. A Shift that has started, or that would go to an archived person or clash, stays as it is. Send the `seen` of the list the changes were read from: it refuses when the list is no longer the same.',
   params: departmentWeekPathSchema,
   body: discardChangesRequestSchema,
   records: ['activeDepartmentInPath'],
