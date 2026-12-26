@@ -32,7 +32,7 @@ export function AddDepartmentForm({ venueId, departments, onDone }: AddDepartmen
       ? { name: '', currentDepartmentName: onlyDepartment.name }
       : { name: '', ...(first && { copyHoursFrom: first.id }) },
   });
-  const add = useAddDepartment(venueId, { form, onSuccess: onDone });
+  const add = useAddDepartment(venueId, form);
   const { errors } = form.formState;
 
   useFocusOnMount(form.setFocus, onlyDepartment ? 'currentDepartmentName' : 'name', { shouldSelect: true });
@@ -41,7 +41,7 @@ export function AddDepartmentForm({ venueId, departments, onDone }: AddDepartmen
     <form
       noValidate
       className="flex flex-col gap-6"
-      onSubmit={(event) => void form.handleSubmit((request) => add.mutate(request))(event)}
+      onSubmit={(event) => void form.handleSubmit((request) => add.mutate(request, { onSuccess: onDone }))(event)}
     >
       <DialogBody>
         <FieldGroup>

@@ -30,7 +30,7 @@ export function StaffMemberRolesForm({ venueId, staffMember, layout, onDone }: S
   const { form, roles, ticked, isTicked, tick, roleIdsRef, usualRole } = useRoleChoice(venueId, staffMember);
   const { errors } = form.formState;
   const unsavedChangesRef = useUnsavedChangesRef(form.formState.isDirty);
-  const rolesMutation = useSetStaffMemberRoles({ venueId, staffMemberId: staffMember.id }, { onSuccess: onDone });
+  const rolesMutation = useSetStaffMemberRoles({ venueId, staffMemberId: staffMember.id });
 
   useFocusOnMount(form.setFocus, 'roleIds');
 
@@ -41,7 +41,7 @@ export function StaffMemberRolesForm({ venueId, staffMember, layout, onDone }: S
       className="flex flex-col gap-6"
       onSubmit={(event) =>
         void form.handleSubmit((chosen) =>
-          rolesMutation.mutate({ ...chosen, shownRoleIds: roles.map((role) => role.id) }),
+          rolesMutation.mutate({ ...chosen, shownRoleIds: roles.map((role) => role.id) }, { onSuccess: onDone }),
         )(event)
       }
     >

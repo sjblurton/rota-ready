@@ -19,7 +19,7 @@ import { type StaffMemberRef } from '@/features/staff-members/queries/staff-memb
 
 export function useAddUnavailableEveryWeek(
   { venueId, staffMemberId }: StaffMemberRef,
-  { onSuccess }: { onSuccess: () => void },
+  { onSuccess }: { onSuccess?: () => void } = {},
 ) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -33,7 +33,7 @@ export function useAddUnavailableEveryWeek(
     onSuccess: (added) => {
       putInUnavailableEveryWeek(queryClient, venueId, unavailableEveryWeekSchema.parse(added));
       forgetRotas(queryClient, venueId);
-      onSuccess();
+      onSuccess?.();
     },
     onError: (error) => toastApiError(t, error),
   });

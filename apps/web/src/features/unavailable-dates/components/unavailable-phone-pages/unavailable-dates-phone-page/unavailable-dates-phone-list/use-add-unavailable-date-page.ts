@@ -5,7 +5,7 @@ import { useGuardedDialog } from '@/lib/use-guarded-dialog/use-guarded-dialog';
 
 export function useAddUnavailableDatePage(ref: StaffMemberRef) {
   const dialog = useGuardedDialog();
-  const add = useAddUnavailableDate(ref, { onSuccess: dialog.close });
+  const add = useAddUnavailableDate(ref);
 
   function changeOpen(isNextOpen: boolean) {
     if (isNextOpen) {
@@ -18,7 +18,7 @@ export function useAddUnavailableDatePage(ref: StaffMemberRef) {
     isOpen: dialog.isOpen,
     changeOpen,
     leaveGuard: dialog.leaveGuard,
-    save: (request: UnavailableDateRequest) => add.mutate(request),
+    save: (request: UnavailableDateRequest) => add.mutate(request, { onSuccess: dialog.close }),
     isSaving: add.isPending,
     clashingShifts: add.data?.clashingShifts,
   };

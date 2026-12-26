@@ -11,6 +11,7 @@ import {
   useRotaWeek,
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
+import { useFormElement } from '@/features/rota/components/rota-page/rota-grid/form-element/form-element';
 import { useCloseOfRotaDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { useShiftMutation } from '@/features/rota/components/rota-page/rota-grid/shift-mutation/shift-mutation';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
@@ -28,23 +29,6 @@ function useShiftBeingEdited(rotaRef: RotaRef, shift: Shift) {
     defaultValues: shiftFormValues({ shift, timeZone }),
   });
   return { seen, form, timeZone, closeOfShiftDepartment };
-}
-
-function useFormElement() {
-  const formElement = useRef<HTMLFormElement>(null);
-
-  function keepElement(element: HTMLFormElement | null) {
-    formElement.current = element;
-    return () => {
-      formElement.current = null;
-    };
-  }
-
-  function isAttached() {
-    return formElement.current !== null;
-  }
-
-  return { keepElement, isAttached };
 }
 
 type UseSaveEditedShiftArguments = ReturnType<typeof useShiftBeingEdited> & {
@@ -81,6 +65,7 @@ function useSaveEditedShift({ rotaRef, seen, form, timeZone, isStillShown, onDon
   const edit = useShiftMutation({
     form,
     timeZone,
+    isStillShown,
     send: (request) => apiPatch(shiftPath(rotaRef, seen.id), { ...request, version: seen.version }, shiftSchema),
     onSuccess,
     onRefusedAsChanged: saveRefused,
@@ -119,7 +104,13 @@ export function useEditShiftForm({ rotaRef, shift, isOpen, onDone, onAddAnother 
   function isStillShown() {
     return isAttached() && isOpen();
   }
-  const { isSaving, onSubmit, saveThen } = useSaveEditedShift({ ...edited, rotaRef, isStillShown, onDone });
+  function doneIfStillShown() {
+    if (isStillShown()) {
+      onDone();
+    }
+  }
+  const saveArguments = { ...edited, rotaRef, isStillShown, onDone: doneIfStillShown };
+  const { isSaving, onSubmit, saveThen } = useSaveEditedShift(saveArguments);
   const unsavedChangesRef = useUnsavedChangesRef(isDirty && !isSaving);
 
   function attachForm(element: HTMLFormElement | null) {
@@ -142,5 +133,15 @@ export function useEditShiftForm({ rotaRef, shift, isOpen, onDone, onAddAnother 
     void form.handleSubmit((request) => saveThen(request, onAddAnother))();
   }
 
-  return { form, seen, closeOfShiftDepartment, attachForm, isStillShown, isSaving, onSubmit, addAnother };
+  return {
+    form,
+    seen,
+    closeOfShiftDepartment,
+    attachForm,
+    isStillShown,
+    doneIfStillShown,
+    isSaving,
+    onSubmit,
+    addAnother,
+  };
 }

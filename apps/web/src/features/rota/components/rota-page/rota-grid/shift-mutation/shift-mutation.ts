@@ -20,11 +20,19 @@ interface UseShiftMutationOptions {
   form: ShiftForm;
   send: (request: ShiftRequest) => Promise<Shift>;
   onSuccess: (shift: Shift) => void;
+  isStillShown: () => boolean;
   onRefusedAsChanged?: (error: unknown, request: ShiftRequest) => Promise<void>;
   timeZone: string;
 }
 
-export function useShiftMutation({ form, send, onSuccess, onRefusedAsChanged, timeZone }: UseShiftMutationOptions) {
+export function useShiftMutation({
+  form,
+  send,
+  onSuccess,
+  isStillShown,
+  onRefusedAsChanged,
+  timeZone,
+}: UseShiftMutationOptions) {
   const { t } = useTranslation();
   const shiftTimes = useShiftTimesFormat(timeZone);
   return useMutation({
@@ -35,6 +43,10 @@ export function useShiftMutation({ form, send, onSuccess, onRefusedAsChanged, ti
         hasErrorCode(error, apiErrorCode.shift_out_of_date) || hasErrorCode(error, apiErrorCode.not_found);
       if (onRefusedAsChanged && isRefusedAsChanged) {
         return onRefusedAsChanged(error, request);
+      }
+      if (!isStillShown()) {
+        toastApiError(t, error);
+        return;
       }
       if (error instanceof ApiError && error.otherDepartmentShift) {
         const clash = error.otherDepartmentShift;

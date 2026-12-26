@@ -40,7 +40,7 @@ export function StaffMemberNoteForm({ venueId, staffMember, draftsWithAi, layout
   const note = useWatch({ control: form.control, name: 'note' }) ?? '';
   const { errors } = form.formState;
   const unsavedChangesRef = useUnsavedChangesRef(form.formState.isDirty);
-  const save = useSetStaffMemberNote({ venueId, staffMemberId: staffMember.id }, { onSuccess: onDone });
+  const save = useSetStaffMemberNote({ venueId, staffMemberId: staffMember.id });
 
   useFocusOnMount(form.setFocus, 'note');
 
@@ -49,7 +49,7 @@ export function StaffMemberNoteForm({ venueId, staffMember, draftsWithAi, layout
       ref={unsavedChangesRef}
       noValidate
       className="flex flex-col gap-6"
-      onSubmit={(event) => void form.handleSubmit((saved) => save.mutate(saved))(event)}
+      onSubmit={(event) => void form.handleSubmit((saved) => save.mutate(saved, { onSuccess: onDone }))(event)}
     >
       <StaffMemberFormBody layout={layout}>
         <FieldGroup>

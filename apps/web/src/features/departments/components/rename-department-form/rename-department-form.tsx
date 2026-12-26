@@ -24,7 +24,7 @@ export function RenameDepartmentForm({ venueId, department, layout, children, on
   const { t } = useTranslation();
   const id = useId();
   const form = useForm({ resolver: zodResolver(renameDepartmentSchema), defaultValues: { name: department.name } });
-  const rename = useRenameDepartment({ venueId, departmentId: department.id }, { form, onSuccess: onDone });
+  const rename = useRenameDepartment({ venueId, departmentId: department.id }, form);
   const error = form.formState.errors.name;
   const name = useWatch({ control: form.control, name: 'name' });
   const hasNothingToSave = layout === 'dialog' && name.trim() === department.name;
@@ -63,7 +63,7 @@ export function RenameDepartmentForm({ venueId, department, layout, children, on
     <form
       noValidate
       className="flex flex-col gap-3"
-      onSubmit={(event) => void form.handleSubmit((request) => rename.mutate(request))(event)}
+      onSubmit={(event) => void form.handleSubmit((request) => rename.mutate(request, { onSuccess: onDone }))(event)}
     >
       {layout === 'row' && (
         <>

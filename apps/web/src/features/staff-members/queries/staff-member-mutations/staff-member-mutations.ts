@@ -27,11 +27,6 @@ import { recordUsageEvent } from '@/lib/usage/usage';
 
 type FormWithEmail = Pick<UseFormReturn<{ email: string }>, 'setError'>;
 
-interface UseStaffMemberFormMutationOptions {
-  form: FormWithEmail;
-  onSuccess: () => void;
-}
-
 function useShowStaffMemberError(form: FormWithEmail) {
   const { t } = useTranslation();
   return (error: Error) => {
@@ -78,19 +73,13 @@ function useReplaceStaffMember(venueId: string) {
     );
 }
 
-export function useEditStaffMemberContact(
-  { venueId, staffMemberId }: StaffMemberRef,
-  { form, onSuccess }: UseStaffMemberFormMutationOptions,
-) {
+export function useEditStaffMemberContact({ venueId, staffMemberId }: StaffMemberRef, form: FormWithEmail) {
   const replaceStaffMember = useReplaceStaffMember(venueId);
   const showError = useShowStaffMemberError(form);
   return useMutation({
     mutationFn: (contact: StaffMemberContact) =>
       apiPatch(staffMemberPath({ venueId, staffMemberId }), contact, staffMemberSchema),
-    onSuccess: (edited) => {
-      replaceStaffMember(edited);
-      onSuccess();
-    },
+    onSuccess: replaceStaffMember,
     onError: showError,
   });
 }
@@ -103,7 +92,7 @@ type UsePutStaffMemberPartArguments = {
   venueId: string;
   staffMemberId: string;
   part: StaffMemberPart;
-  onSuccess: () => void;
+  onSuccess?: () => void;
 };
 
 function usePutStaffMemberPart<Part>({ venueId, staffMemberId, part, onSuccess }: UsePutStaffMemberPartArguments) {
@@ -114,7 +103,7 @@ function usePutStaffMemberPart<Part>({ venueId, staffMemberId, part, onSuccess }
       apiPut(`${staffMemberPath({ venueId, staffMemberId })}/${part}`, body, staffMemberSchema),
     onSuccess: (edited) => {
       replaceStaffMember(edited);
-      onSuccess();
+      onSuccess?.();
     },
     onError: (error) => {
       toastApiError(t, error);
@@ -122,41 +111,31 @@ function usePutStaffMemberPart<Part>({ venueId, staffMemberId, part, onSuccess }
   });
 }
 
-export function useSetStaffMemberRoles({ venueId, staffMemberId }: StaffMemberRef, options: { onSuccess: () => void }) {
+export function useSetStaffMemberRoles({ venueId, staffMemberId }: StaffMemberRef) {
   const queryClient = useQueryClient();
   return usePutStaffMemberPart<StaffMemberRoles>({
     venueId,
     staffMemberId,
     part: staffMemberPart.roles,
-    onSuccess: () => {
-      forgetRotas(queryClient, venueId);
-      options.onSuccess();
-    },
+    onSuccess: () => forgetRotas(queryClient, venueId),
   });
 }
 
-export function useSetStaffMemberHours(
-  { venueId, staffMemberId }: StaffMemberRef,
-  { onSuccess }: { onSuccess: () => void },
-) {
+export function useSetStaffMemberHours({ venueId, staffMemberId }: StaffMemberRef) {
   const queryClient = useQueryClient();
   return usePutStaffMemberPart<StaffMemberHours>({
     venueId,
     staffMemberId,
     part: staffMemberPart.hours,
-    onSuccess: () => {
-      forgetRotas(queryClient, venueId);
-      onSuccess();
-    },
+    onSuccess: () => forgetRotas(queryClient, venueId),
   });
 }
 
-export function useSetStaffMemberNote({ venueId, staffMemberId }: StaffMemberRef, options: { onSuccess: () => void }) {
+export function useSetStaffMemberNote({ venueId, staffMemberId }: StaffMemberRef) {
   return usePutStaffMemberPart<StaffMemberNote>({
     venueId,
     staffMemberId,
     part: staffMemberPart.note,
-    onSuccess: options.onSuccess,
   });
 }
 

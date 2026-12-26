@@ -34,7 +34,7 @@ export function StaffMemberHoursForm({
     defaultValues: { targetHours: staffMember.targetHours, maximumHours: staffMember.maximumHours },
   });
   const unsavedChangesRef = useUnsavedChangesRef(form.formState.isDirty);
-  const save = useSetStaffMemberHours({ venueId, staffMemberId: staffMember.id }, { onSuccess: onDone });
+  const save = useSetStaffMemberHours({ venueId, staffMemberId: staffMember.id });
 
   useFocusOnMount(form.setFocus, 'targetHours');
 
@@ -44,7 +44,7 @@ export function StaffMemberHoursForm({
         ref={unsavedChangesRef}
         noValidate
         className="flex flex-col gap-6"
-        onSubmit={(event) => void form.handleSubmit((hours) => save.mutate(hours))(event)}
+        onSubmit={(event) => void form.handleSubmit((hours) => save.mutate(hours, { onSuccess: onDone }))(event)}
       >
         <StaffMemberFormBody layout={layout}>
           <FieldGroup>
