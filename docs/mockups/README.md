@@ -45,7 +45,7 @@ A ticket with the `design-check` label, a mock-up or a large change to the look 
 
 1. **Before writing code,** open the mock-up with Playwright at every size it was drawn for: its entry below lists them, and a new mock-up adds its own. If it lists none, work them out from the HTML and add them. Screenshot each screen the ticket claims and list what it shows. `<file>.html#<state>` opens a state, read only at load, so use a new page or reload for each one.
 2. **After building,** screenshot the same screens from the build at each of those sizes and compare them one by one.
-3. **In the PR body,** under Evidence: each screen at each size, the size named. Narrow pictures go in a `Mock-up | Build` table as `<img width="260">`, wide ones one above the other. Then, under **Differences left**, every difference and why, in the format of `rota-pr`, **Gaps and differences**.
+3. **In the PR body,** under Evidence: each screen at each size, the size named. Narrow pictures go in a `Mock-up | Build` table as `<img width="260">`, wide ones one above the other. Every difference left goes under a `## Differences left` heading, in the format of `rota-pr`, **Gaps and differences**.
 4. **A choice that is the Owner's** goes at the top of the body: what is built now, and the other option.
 5. **A size the mock-up doesn't cover,** such as a computer for a phone mock-up: say it hasn't changed, or show it before and after.
 

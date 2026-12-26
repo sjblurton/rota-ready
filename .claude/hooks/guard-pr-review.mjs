@@ -12,10 +12,9 @@ const apiPullsEndpoint = /\/pulls(?=["'`\s?;|&<>)]|$)/;
 const apiSendsFields = /\s(?:-[fF](?:\b|(?=["']?[\w[\]-]+=))|(?:--field|--raw-field|--input)\b)|(?:\b|-X)POST\b/;
 const apiReadsOrOpensDraft = /(?:-X|--method)[ =]*["']?GET\b|(?:-[fF]|--field|--raw-field)[ =]*["']?draft=true\b/;
 const pipedIntoShell = /\|\s*(?:ba|z)?sh\b/;
-const listHeading = /^(?:differences? (?:left|from the mock-up)|(?:product )?gaps(?: left)?)\b/i;
-const listEntry = /^\s*(?:[-*+]|\d+[.)])\s+/;
-const tableDivider = /^\|[\s|:-]*$/;
-const settledEntry = /#\d+|\bleave:\s*\S|^none(?:[.,:;(]|$)/i;
+const listHeading = /^## (?:differences|product gaps) left\b/i;
+const settledBullet = /^- (?:#\d+|Leave): \S/;
+const pullRequestEdit = /\bgh\s+(?:-\S+\s+(?:\S+\s+)?)*?pr\s+(?:-\S+\s+(?:\S+\s+)?)*?edit\b/;
 const commandStart = /(?:^|[|;&(`\n])[ \t]*(?:(?:if|then|else|do|!|xargs)[ \t]+)*/.source;
 const searchOptions = new RegExp(String.raw`(${commandStart}(?:[ef]?grep|rg))(?:[ \t]+-[\w=-]+)+`, 'g');
 const fileTest = new RegExp(String.raw`(${commandStart}(?:test|\[\[?)(?:[ \t]+!)?)[ \t]+-[a-z](?=[ \t])`, 'g');
@@ -97,50 +96,23 @@ function hasFinishedReview(transcriptPath, pullRequest) {
   return reviewIds.some((id) => finishedInTheForeground(id) || finishedInBackground(id));
 }
 
-function unsettledEntries(body) {
-  const unsettled = [];
-  let section = null;
-  let isFenced = false;
-  const lines = body.split(/\r?\n/);
-  for (const [position, line] of lines.entries()) {
-    if (line.startsWith('```')) {
-      isFenced = !isFenced;
-      continue;
+function unsettledLines(body) {
+  let isList = false;
+  let hasBullet = false;
+  return body.split('\n').filter((rawLine) => {
+    const line = rawLine.trimEnd();
+    if (line.startsWith('## ')) {
+      isList = listHeading.test(line);
+      hasBullet = false;
+      return isList && !line.toLowerCase().endsWith(' left');
     }
-    if (isFenced || !line.trim()) {
-      continue;
+    const isContinuation = hasBullet && /^\s/.test(line);
+    if (!isList || !line || isContinuation) {
+      return false;
     }
-    const isHeading = line.startsWith('#');
-    const isRow = line.startsWith('|');
-    const isColumnTitles = isRow && tableDivider.test(lines[position + 1] ?? '');
-    const label = line.replace(/^[#*|\s]+/, '');
-    const isTitle = isHeading || isColumnTitles || line.startsWith('**') || line.trimEnd().endsWith(':');
-    if (isTitle && listHeading.test(label)) {
-      section = { endsAtProse: !isHeading, hasEntry: false };
-      continue;
-    }
-    if (isHeading || line.startsWith('**')) {
-      section = null;
-    }
-    if (!section) {
-      continue;
-    }
-    if (!isRow && !listEntry.test(line)) {
-      if (section.endsAtProse && section.hasEntry && !/^\s/.test(line)) {
-        section = null;
-      }
-      continue;
-    }
-    if (isColumnTitles || tableDivider.test(line)) {
-      continue;
-    }
-    section.hasEntry = true;
-    const entry = line.replace(listEntry, '').replaceAll(/^\|\s*|\s*\|\s*$/g, '');
-    if (!settledEntry.test(entry)) {
-      unsettled.push(entry);
-    }
-  }
-  return unsettled;
+    hasBullet = settledBullet.test(line);
+    return !hasBullet && line !== 'None';
+  });
 }
 
 function reasonInBody(pullRequest, directory) {
@@ -160,16 +132,16 @@ function reasonInBody(pullRequest, directory) {
       `Make \`gh pr view ${pullRequest} --json body\` work, then run \`gh pr ready ${pullRequest}\` again.`,
     ];
   }
-  const unsettled = unsettledEntries(stdout);
+  const unsettled = unsettledLines(stdout);
   if (unsettled.length === 0) {
     return null;
   }
   return [
     `Blocked: #${pullRequest} has unsettled gaps or differences:`,
     ...unsettled.map((entry) => `  ${entry}`),
-    'Each row or bullet under "Differences left" and "Product gaps left" needs a ticket number (`#123`) or `Leave: <reason>`.',
-    'With nothing to list, write `None`. The format is in the `rota-pr` skill, **Gaps and differences**.',
-    'Settle each one as `/go` step 5 says, edit the PR body, then run the command again.',
+    'Under `## Differences left` and `## Product gaps left`, write `None`, or bullets that start `- #123:` or `- Leave:`.',
+    'Only an indented line may carry on a bullet. The format is in the `rota-pr` skill, **Gaps and differences**.',
+    'Edit the PR body, then run the command again.',
   ];
 }
 
@@ -212,6 +184,12 @@ function messageToBlock(shellCommand, transcriptPath, directory) {
     }
     if (!hasFinishedReview(transcriptPath, pullRequest)) {
       return needsReview(`this session has no finished code-review run on #${pullRequest}`);
+    }
+    if (pullRequestEdit.test(command)) {
+      return [
+        'Blocked: run `gh pr edit` and `gh pr ready` as separate commands.',
+        'The PR body is checked before the command runs, so an edit in the same command goes unchecked.',
+      ];
     }
     const bodyMessage = reasonInBody(pullRequest, directory);
     if (bodyMessage) {

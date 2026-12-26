@@ -230,58 +230,72 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
     describe.each([
       [
-        'a table row',
-        '### Differences left\n\n| Difference | Where it goes |\n| --- | --- |\n| Pink button | No ticket |',
-        'Pink button | No ticket',
-      ],
-      ['a bullet', '**Product gaps left**\n\n- Reloading loses the result', 'Reloading loses the result'],
-      [
-        'a bare "leave"',
-        'Differences left:\n\n| Difference | Why |\n|---|---|\n| Paler arrow | Leave |',
-        'Paler arrow | Leave',
+        'a bullet with no verdict',
+        '## Product gaps left\n\n- Reloading loses the result',
+        '- Reloading loses the result',
       ],
       [
-        'a table under a lead-in sentence',
-        'Gaps left, from reading the code:\n\nAll on a phone.\n\n- Focus is lost',
-        'Focus is lost',
+        'text after a label',
+        '## Product gaps left\n\nNone, but reloading loses the result',
+        'None, but reloading loses the result',
       ],
       [
-        'a table with no heading above it',
-        '| Difference left | Why |\n| --- | --- |\n| Larger arrow | Shared |',
-        'Larger arrow | Shared',
+        'text after the heading',
+        '## Product gaps left: reloading loses the result',
+        '## Product gaps left: reloading loses the result',
       ],
+      ['a sub-heading', '## Differences left\n\n- #5: wider\n\n### Staff', '### Staff'],
+      ['an indented table', '## Differences left\n\n  | Taller | Shared |', '  | Taller | Shared |'],
       [
-        'a second table under one heading',
-        '## Differences left\n\nRota:\n\n- Wider (#5)\n\nStaff:\n\n- Taller',
-        'Taller',
+        'an indented table after "None"',
+        '## Differences left\n\nNone\n\n  | Taller | Shared |',
+        '  | Taller | Shared |',
       ],
-    ])('when %s has no ticket number or reason', (_kind, body, entry) => {
+      ['a table', '## Differences left\n\n| Taller | #5 |', '| Taller | #5 |'],
+      [
+        'a wrapped line that is not indented',
+        '## Product gaps left\n\n- #5: focus is lost\nand the toast stays',
+        'and the toast stays',
+      ],
+      ['a hex colour', '## Differences left\n\n- The button is #000, not green', '- The button is #000, not green'],
+      [
+        '"annual leave:"',
+        '## Product gaps left\n\n- No annual leave: shown on the Rota',
+        '- No annual leave: shown on the Rota',
+      ],
+      ['a bare "Leave:"', '## Product gaps left\n\n- Leave:', '- Leave:'],
+      [
+        'a bad line in the second list',
+        '## Differences left\n\nNone\n\n## Product gaps left\n\n- Focus is lost',
+        '- Focus is lost',
+      ],
+    ])('when the body has %s', (_kind, body, line) => {
       beforeEach(() => {
         result = readyWithBody(body);
       });
 
-      it('refuses, naming the entry and the format', () => {
+      it('refuses, naming the line and the format', () => {
         expect(result.status).toBe(2);
-        expect(result.stderr).toContain(`  ${entry}\n`);
-        expect(result.stderr).toContain('`Leave: <reason>`');
+        expect(result.stderr).toContain(`  ${line}\n`);
+        expect(result.stderr).toContain('`- Leave:`');
       });
     });
 
     describe.each([
       [
         'a ticket number or a reason on each',
-        '### Differences left\n\n| Difference | Where it goes |\n| --- | --- |\n| Smaller titles | #1006 |\n| Names | Leave: test data |\n| Arrow | Leave: `ruled` draws it |\n\n### Product gaps left\n\n- Focus is lost (#12)',
-      ],
-      ['"None"', '### Differences left\n\nNone.\n\n### Product gaps left\n\n- None'],
-      ['neither section', '## Summary\n\n- A change'],
-      [
-        'other bullets after a labelled list',
-        'Differences left:\n\n- Wider (#5)\n\nRun on this branch:\n\n- typecheck passes',
+        '## Differences left\n\n- #1006: smaller titles\n- Leave: the names are test data\n\n## Product gaps left\n\n- #12: focus is lost',
       ],
       [
-        'other bullets under the next heading',
-        '### Differences left\n\n- Wider (#5)\n\n## Evidence\n\n- typecheck passes',
+        'wrapped lines and sub-bullets, indented',
+        '## Product gaps left\n\n- #12: focus is lost\n  after a merge\n\n  - on a phone\n  - on a computer',
       ],
+      [
+        '"None" under each, with Windows line ends',
+        '## Differences left\r\n\r\nNone\r\n\r\n## Product gaps left\r\n\r\nNone\r\n',
+      ],
+      ['neither heading', '## Summary\n\n- A change'],
+      ['other text under the next heading', '## Differences left\n\nNone\n\n## Evidence\n\n- typecheck passes'],
     ])('when the body has %s', (_kind, body) => {
       beforeEach(() => {
         result = readyWithBody(body);
@@ -293,6 +307,20 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
       it('reads the body of that PR', () => {
         expect(readFileSync(path.join(root, 'asked'), 'utf8')).toContain('pr view 12 ');
+      });
+    });
+
+    describe.each([
+      ['before', 'gh pr edit 12 --body-file body.md && gh pr ready 12'],
+      ['after, with a repo option', 'gh pr ready 12; gh -R a/b pr edit 12 --body x'],
+    ])('when the same command edits the PR %s', (_when, command) => {
+      beforeEach(() => {
+        result = runHook(command, [reviewStarted('12'), reviewFinished]);
+      });
+
+      it('refuses and says to run them separately', () => {
+        expect(result.status).toBe(2);
+        expect(result.stderr).toContain('as separate commands');
       });
     });
 

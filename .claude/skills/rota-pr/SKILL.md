@@ -31,11 +31,11 @@ Use this template for writing the PR body:
 
 ## Differences left
 
-<design check only: table, or `None`>
+<design check only: `None`, or bullets>
 
 ## Product gaps left
 
-<bullets, or `None`>
+<`None`, or bullets>
 
 ## Merge Danger
 
@@ -199,10 +199,12 @@ Every number in the body is one you read from a command's output, a test, or the
 
 ### Gaps and differences
 
-The `gh pr ready` hook reads every table row and bullet under these two headings. Each one needs a ticket number (`#123`) or `Leave: <reason>`, such as `Leave: test data`; bare "Leave" is refused. One not yet settled stays as it is, with your recommendation, for the coordinator.
+Under `## Differences left` (every difference from the mock-up) and `## Product gaps left` (anything a user would notice that the PR leaves undone or behaves oddly, and how it was seen), write `None`, or bullets that start with their verdict:
 
-- **Differences left**: a `| Difference | Why, and where it goes |` table (`docs/mockups/README.md`, **Design check**).
-- **Product gaps left**: anything a user would notice that the PR leaves undone or behaves oddly, with how it was seen.
+- `- #123: <what>`, where an open ticket covers it.
+- `- Leave: <what, and why it stays>`. A gap that deserves a new ticket is one of these, with that recommendation at the top of the body.
+
+Up to the next `## `, the `gh pr ready` hook refuses every other line, tables and sub-headings included. Indent a line that carries on a bullet.
 
 ### Merge Danger
 
