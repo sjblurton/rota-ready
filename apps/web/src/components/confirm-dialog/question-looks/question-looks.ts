@@ -2,9 +2,9 @@ import { destructiveLooks } from '@/components/destructive-looks/destructive-loo
 
 export const phoneQuestionLooks = {
   header: 'grid-cols-[minmax(0,1fr)] place-items-start gap-2 text-left',
-  title: 'text-[1.375rem] leading-tight font-bold wrap-anywhere',
+  title: 'text-xl leading-tight font-bold wrap-anywhere',
   consequence: 'text-base text-wrap wrap-anywhere text-foreground',
-  lines: 'mt-3 text-[0.9375rem]',
+  lines: 'mt-3 text-base',
   failure: 'mt-3 text-base',
   confirm: { variant: 'default', className: '' },
   destructive: destructiveLooks.phone,

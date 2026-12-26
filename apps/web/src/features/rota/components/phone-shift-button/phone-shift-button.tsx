@@ -19,7 +19,7 @@ export interface PhoneShiftMarks {
 }
 
 const shiftBox = cva(
-  'flex min-h-13 w-full flex-1 flex-col items-center justify-center gap-0.5 rounded-md border-2 border-transparent bg-shift px-0 py-1 text-xs leading-tight font-bold text-shift-foreground tabular-nums min-[390px]:text-[0.8125rem]',
+  'flex min-h-13 w-full flex-1 flex-col items-center justify-center gap-0.5 rounded-md border-2 border-transparent bg-shift px-0 py-1 text-xs leading-tight font-bold text-shift-foreground tabular-nums',
   {
     variants: {
       closed: { true: 'bg-closed text-closed-foreground' },
@@ -66,9 +66,7 @@ export function PhoneShiftButton({ shift, label, marks, className, ...buttonProp
             const Icon = shiftMarks[name].icon;
             return <Icon key={name} className="size-3" />;
           })}
-          {shown.more > 0 && (
-            <span className="text-[0.6875rem]">{t('rota.phone.moreMarks', { count: shown.more })}</span>
-          )}
+          {shown.more > 0 && <span className="text-2xs">{t('rota.phone.moreMarks', { count: shown.more })}</span>}
         </span>
       )}
     </button>
