@@ -170,6 +170,7 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
       `${formatLocalDate(lastMonday)}Remove`,
       `${holiday}${note}Remove`,
     ]);
+    await expect(samsList().getByRole('button', { name: `Remove ${holiday}` })).toBeFocused();
   });
 
   test('removes the day that has passed', async () => {
@@ -177,6 +178,7 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
       .getByRole('button', { name: `Remove ${formatLocalDate(lastMonday)}` })
       .click();
     await expect(samsList().getByRole('listitem')).toHaveText([`${holiday}${note}Remove`]);
+    await expect(samsList().getByRole('button', { name: `Remove ${holiday}` })).toBeFocused();
   });
 
   test('never shows Sam the note on his Staff Link', async () => {
@@ -184,5 +186,13 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
     await staffLinkPage.goto(samsStaffLink);
     await expect(staffLinkPage.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
     await expect(staffLinkPage.getByText(note)).toHaveCount(0);
+  });
+
+  test('moves focus to the section heading when the last date is removed', async () => {
+    await samsList()
+      .getByRole('button', { name: `Remove ${holiday}` })
+      .click();
+    await expect(samsList()).toHaveCount(0);
+    await expect(samsSection().getByRole('heading', { name: 'On dates' })).toBeFocused();
   });
 });

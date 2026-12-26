@@ -157,6 +157,7 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     expect(await zIndexOf(page.locator('[data-sonner-toaster]'))).toBeGreaterThan(await zIndexOf(dialog));
     await expect(notSavedToast()).toBeInViewport();
     await expect(dialog).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: offlineLine })).toHaveCount(1);
     await expectTime(dialog, 'Start', '09:00');
     await expectTime(dialog, 'End', '17:00');
     await expect(grid().getByRole('button', { name: /^Edit Sam Jones's Shift/ })).toHaveCount(0);
@@ -180,6 +181,33 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     await expect(
       grid().getByRole('button', { name: new RegExp(`^Edit Sam Jones's Shift on ${day}, 09:00–17:00`) }),
     ).toBeVisible();
+  });
+
+  test('says once that it is offline, in a question asked over an open dialog, and in the dialog once it closes', async () => {
+    const offlineMessages = page.getByRole('alert').filter({ hasText: offlineLine });
+    const shownMessages = page.getByText(offlineLine).filter({ visible: true });
+    await page.goto(`/venues/${venueId}/rota/${publishedWeek}`);
+    await grid()
+      .getByRole('button', { name: /^Edit Sam Jones's Shift/ })
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await dialog.getByRole('button', { name: 'Delete Shift' }).click();
+    const question = page.getByRole('alertdialog');
+    await expect(question).toBeVisible();
+
+    await goOffline();
+
+    await expect(question.getByRole('alert')).toContainText(offlineLine);
+    await expect(offlineMessages).toHaveCount(1);
+    await expect(shownMessages).toHaveCount(1);
+
+    await question.getByRole('button', { name: 'Cancel' }).click();
+
+    await expect(question).toHaveCount(0);
+    await expect(dialog.getByRole('alert').filter({ hasText: offlineLine })).toBeVisible();
+    await expect(offlineMessages).toHaveCount(1);
+    await expect(shownMessages).toHaveCount(1);
+    await comeBackOnline();
   });
 
   test("says a Manager's access wasn't saved and puts it back", async () => {
