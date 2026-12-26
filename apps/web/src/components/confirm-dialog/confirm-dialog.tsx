@@ -1,8 +1,8 @@
-import { AlertDialogFooter } from '@/components/alert-dialog-footer/alert-dialog-footer';
+import { AlertDialogFooter } from './alert-dialog-footer/alert-dialog-footer';
 import { LoaderCircleIcon } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertDialog } from '@/components/alert-dialog/alert-dialog';
+import { AlertDialog } from './alert-dialog/alert-dialog';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { isApiDown } from '@/lib/api/api';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
@@ -63,6 +63,7 @@ export function ConfirmDialog() {
         <QuestionContent key={asked.id} onCloseAutoFocus={returnFocus}>
           <AlertDialogHeader className={looks.header}>
             <AlertDialogTitle className={looks.title}>{request.title}</AlertDialogTitle>
+            {request.subtitle && <p className="text-sm text-muted-foreground">{request.subtitle}</p>}
             <AlertDialogDescription className={looks.consequence}>{request.consequence}</AlertDialogDescription>
           </AlertDialogHeader>
           {lines.length > 0 && (

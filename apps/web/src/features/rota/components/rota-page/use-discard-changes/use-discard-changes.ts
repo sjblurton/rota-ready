@@ -11,11 +11,13 @@ import { discardLines } from './discard-lines/discard-lines';
 import { hasErrorCode } from '@/lib/api/api';
 
 interface AskOptions {
+  phoneDates?: string;
   beforeAsking?: () => void;
   focusAfter?: () => HTMLElement | null;
 }
 
 interface QuestionOptions {
+  phoneDates: AskOptions['phoneDates'];
   focusAfter: AskOptions['focusAfter'];
   isAskedAgain: boolean;
 }
@@ -29,7 +31,7 @@ function useDiscardQuestion(rotaRef: RotaRef) {
   const discard = useDiscardSeenChanges(rotaRef);
   const askings = useRef(0);
 
-  function askAbout({ seen, changes }: DiscardPreview, { focusAfter, isAskedAgain }: QuestionOptions) {
+  function askAbout({ seen, changes }: DiscardPreview, { phoneDates, focusAfter, isAskedAgain }: QuestionOptions) {
     askings.current += 1;
     const question = {
       actionKey: `discard-changes:${rotaRef.departmentId}:${rotaRef.weekStart}:${String(askings.current)}`,
@@ -55,7 +57,9 @@ function useDiscardQuestion(rotaRef: RotaRef) {
     }
     askToConfirm({
       ...question,
-      title: t('rota.discard.title', { date: formatLocalDate(rotaRef.weekStart, { withYear: true }) }),
+      ...(phoneDates
+        ? { title: t('rota.discard.phoneTitle'), subtitle: phoneDates }
+        : { title: t('rota.discard.title', { date: formatLocalDate(rotaRef.weekStart, { withYear: true }) }) }),
       consequence: isAskedAgain ? t('rota.discard.changedSince') : t('rota.discard.consequence'),
       confirmLabel: t('rota.discard.confirm'),
       kind: 'destructive',
@@ -64,7 +68,7 @@ function useDiscardQuestion(rotaRef: RotaRef) {
           if (!hasErrorCode(error, apiErrorCode.shift_out_of_date)) {
             throw error;
           }
-          askAbout(await preview.mutateAsync(), { focusAfter, isAskedAgain: true });
+          askAbout(await preview.mutateAsync(), { phoneDates, focusAfter, isAskedAgain: true });
         }),
     });
   }
@@ -75,7 +79,7 @@ function useDiscardQuestion(rotaRef: RotaRef) {
 export function useDiscardChanges(rotaRef: RotaRef) {
   const { preview, askAbout } = useDiscardQuestion(rotaRef);
 
-  function ask({ beforeAsking, focusAfter }: AskOptions = {}) {
+  function ask({ phoneDates, beforeAsking, focusAfter }: AskOptions = {}) {
     if (preview.isPending) {
       return;
     }
@@ -83,7 +87,7 @@ export function useDiscardChanges(rotaRef: RotaRef) {
       onSuccess: (listed) => {
         beforeAsking?.();
         if (listed.changes.length > 0) {
-          askAbout(listed, { focusAfter, isAskedAgain: false });
+          askAbout(listed, { phoneDates, focusAfter, isAskedAgain: false });
         }
       },
     });

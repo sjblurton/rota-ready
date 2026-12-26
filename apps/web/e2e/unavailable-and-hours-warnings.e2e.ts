@@ -181,9 +181,9 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
   }, testInfo) => {
     await page.getByRole('button', { name: 'Publish', exact: true }).click();
     const dialog = page.getByRole('alertdialog');
-    await expect(dialog.getByRole('list', { name: 'Open warnings' })).toContainText(
-      'Susan Clarke: 24h this Week, over the Maximum of 20h',
-    );
+    const warnings = dialog.getByRole('list', { name: 'Open warnings' });
+    await expect(warnings.getByRole('heading', { name: 'Susan Clarke' })).toBeVisible();
+    await expect(warnings).toContainText('24h this Week, over the Maximum of 20h');
     await expect(dialog.getByRole('button', { name: 'Publish', exact: true })).toBeEnabled();
     await screenshotCloseUp(dialog, { name: 'publish-warnings', browserName, testInfo });
     await dialog.getByRole('button', { name: 'Cancel' }).click();
@@ -191,7 +191,7 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
   });
 
   test('lists the warnings of the Rota fetched when Publish opens, not the older ones, and Publish waits for it', async () => {
-    const maximumWarning = 'Susan Clarke: 24h this Week, over the Maximum of 20h';
+    const maximumWarning = '24h this Week, over the Maximum of 20h';
     const publish = page.getByRole('button', { name: 'Publish', exact: true });
     const dialog = page.getByRole('alertdialog');
     const confirm = dialog.getByRole('button', { name: 'Publish', exact: true });

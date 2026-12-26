@@ -543,13 +543,16 @@
     "venueClosed": "Venue closed",
     "departmentClosedWarning": {
       "theVenue": "the Venue",
-      "line": "{{name}} has a Shift on {{day}}, {{times}}, but {{department}} is closed"
+      "line": "{{name}} has a Shift on {{day}}, {{times}}, but {{department}} is closed",
+      "lineWithoutName": "A Shift on {{day}}, {{times}}, but {{department}} is closed"
     },
     "noCloseTimeWarning": {
-      "line": "{{name}}: the Until Close Shift on {{day}}, {{times}} has no close time"
+      "line": "{{name}}: the Until Close Shift on {{day}}, {{times}} has no close time",
+      "lineWithoutName": "The Until Close Shift on {{day}}, {{times}} has no close time"
     },
     "notFollowingCloseWarning": {
-      "line": "{{name}}: the Until Close Shift on {{day}}, {{times}} no longer follows close"
+      "line": "{{name}}: the Until Close Shift on {{day}}, {{times}} no longer follows close",
+      "lineWithoutName": "The Until Close Shift on {{day}}, {{times}} no longer follows close"
     },
     "warnings": {
       "count_one": "{{count}} warning",
@@ -585,7 +588,9 @@
       "weekly": "No {{weeklyRestHours}}-hour break this Week. Longest: {{rest}}",
       "listLabel": "Rest warnings",
       "lineWeekly": "{{name}}: longest break this Week is {{rest}} ({{weeklyRestHours}}h needed)",
+      "lineWeeklyWithoutName": "Longest break this Week is {{rest}} ({{weeklyRestHours}}h needed)",
       "lineDaily": "{{name}}: only {{rest}} between {{earlier}} and {{later}}",
+      "lineDailyWithoutName": "Only {{rest}} of rest between {{earlier}} and {{later}}",
       "lineShift": "{{day}}, {{times}}",
       "lineShiftInDepartment": "{{day}}, {{times}} in {{department}}",
       "summary_one": "{{count}} rest warning. Staff need {{dailyRestHours}} hours off between working days and {{weeklyRestHours}} hours off each Week, unless an exception applies.",
@@ -812,13 +817,15 @@
       "waitForDraft": "Publish is off while the AI is drafting this Week.",
       "addAShift": "Add a Shift before you Publish.",
       "title": "Publish the Week of {{date}}?",
+      "phoneTitle": "Publish this Rota?",
       "description": "You can still change Shifts afterwards, but you can't unpublish a Rota.",
-      "warnings_one": "{{count}} warning is open. You can still Publish.",
-      "warnings_other": "{{count}} warnings are open. You can still Publish.",
+      "canStillPublish": "You can still publish.",
       "warningsListLabel": "Open warnings",
       "confirm": "Publish",
+      "publishing": "Publishing…",
       "cancel": "Cancel",
       "publishedTitle": "Published the Week of {{date}}",
+      "phonePublishedTitle": "Published this Rota",
       "notified": {
         "owner": "Send each Staff Member with Shifts this Week their Staff Link, so they can see their Shifts and mark them Seen.",
         "rota_ready": "Each Staff Member with Shifts this Week who has an email address was emailed their Staff Link. For anyone marked No email or Failed, use Copy link and send it another way."
@@ -832,15 +839,21 @@
     "sendUpdates": {
       "button": "Send Updates",
       "title": "Send updates for the Week of {{date}}?",
+      "phoneTitle": "Send updates for this Rota?",
       "description": {
         "owner": "Everyone affected by a Changed or Removed Shift is marked as notified. Next you'll see who they are, what changed for each, and their Staff Link to send them.",
         "rota_ready": "Each Staff Member affected by a Changed or Removed Shift who has an email address gets one email with their Staff Link and what changed. For anyone without one, you'll see what changed and a Copy link button."
       },
       "confirm": "Send Updates",
+      "sending": "Sending…",
       "cancel": "Cancel",
       "resultTitle": {
         "owner": "Updates for the Week of {{date}}",
         "rota_ready": "Sent updates for the Week of {{date}}"
+      },
+      "phoneResultTitle": {
+        "owner": "Updates for this Rota",
+        "rota_ready": "Sent updates for this Rota"
       },
       "notified": {
         "owner": "Tell each Staff Member what changed and send them their Staff Link.",
@@ -855,6 +868,7 @@
     "discard": {
       "button": "Discard changes",
       "title": "Discard unsent changes for the Week of {{date}}?",
+      "phoneTitle": "Discard unsent changes for this Rota?",
       "consequence": "The Rota goes back to what staff were last told, and nobody is notified. Your changes to notes and Roles stay, but a Shift that changed hands gets its old Role back. You can't undo this.",
       "confirm": "Discard changes",
       "shift": "{{name}}, {{day}}, {{times}}",
@@ -877,17 +891,16 @@
       }
     },
     "emails": {
-      "label": "Staff Link emails",
       "status": {
         "sent": "Sent",
         "no_email": "No email",
         "failed": "Failed"
-      },
-      "someNotSent": "Anyone marked No email or Failed wasn't emailed. Use Copy link next to them and send the link another way."
+      }
     },
     "notify": {
-      "label": "Staff Members to notify",
       "copyLabel": "Copy {{name}}'s Staff Link",
+      "sendYourself": "Send these yourself",
+      "emailed": "Emailed",
       "update": {
         "added": "{{day}}, {{times}}: new",
         "changed": "{{day}}, {{times}}: was {{previousTimes}}",
@@ -956,6 +969,7 @@
     "unavailableWarning": {
       "badge": "Unavailable",
       "shift": "{{name}} is Unavailable {{when}}",
+      "shiftWithoutName": "Unavailable {{when}}",
       "onDays": "on {{days}}",
       "partOfDay": "{{times}} on {{day}}"
     },
@@ -965,7 +979,9 @@
       "shiftWithOtherDepartments": "Over Maximum Hours: {{worked}} this Week, including {{others}}, Maximum {{maximum}}",
       "inDepartment": "{{worked}} in {{department}}",
       "line": "{{name}}: {{worked}} this Week, over the Maximum of {{maximum}}",
-      "linePhone": "{{name}} has {{worked}}, over their maximum of {{maximum}}"
+      "lineWithoutName": "{{worked}} this Week, over the Maximum of {{maximum}}",
+      "linePhone": "{{name}} has {{worked}}, over their maximum of {{maximum}}",
+      "linePhoneWithoutName": "{{worked}}, over their maximum of {{maximum}}"
     }
   },
   "staff": {

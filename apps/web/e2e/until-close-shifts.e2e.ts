@@ -190,7 +190,7 @@ test.describe.serial('Until Close Shifts', () => {
     await page.getByRole('button', { name: 'Send Updates' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Send Updates' }).click();
     await expect(
-      page.getByRole('alertdialog').getByRole('list', { name: 'Staff Members to notify' }).getByRole('listitem'),
+      page.getByRole('alertdialog').getByRole('list', { name: 'Send these yourself' }).getByRole('listitem'),
     ).toHaveText([`Sam Jones${formatLocalDate(plannedWeek)}, 17:00–22:00: was 17:00–closeCopy link`]);
   });
 

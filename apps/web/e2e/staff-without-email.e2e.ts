@@ -71,7 +71,7 @@ test.describe.serial('A Staff Member without an email address', () => {
     await expect(page.getByRole('heading', { name: weekHeadingName(shiftWeek) })).toBeVisible();
     await page.getByRole('button', { name: 'Publish' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
-    await expect(page.getByRole('alertdialog').getByRole('list', { name: 'Staff Members to notify' })).toContainText(
+    await expect(page.getByRole('alertdialog').getByRole('list', { name: 'Send these yourself' })).toContainText(
       'Kit Quiet',
     );
   });
