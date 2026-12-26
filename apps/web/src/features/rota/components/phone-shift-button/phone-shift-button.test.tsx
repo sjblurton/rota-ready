@@ -36,7 +36,7 @@ describe('when a Shift ends after midnight', () => {
   });
 
   it('keeps the next day in the name read out', () => {
-    expect(html).toContain('aria-label={OVERNIGHT_LABEL}');
+    expect(html).toContain(`aria-label="${OVERNIGHT_LABEL}"`);
   });
 });
 
