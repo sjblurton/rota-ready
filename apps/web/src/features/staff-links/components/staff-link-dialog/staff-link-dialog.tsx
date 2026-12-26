@@ -17,6 +17,7 @@ import { useCopyStaffLink } from '@/features/staff-links/hooks/copy-staff-link/c
 import { RegenerateStaffLinkDialog } from './regenerate-staff-link-dialog/regenerate-staff-link-dialog';
 import { staffLinkQuery, staffLinkUrl } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 import { apiErrorMessage } from '@/i18n/api-error-message';
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 
 interface StaffLinkDialogProps {
   venueId: string;
@@ -30,6 +31,7 @@ export function StaffLinkDialog({ venueId, staffMember }: StaffLinkDialogProps) 
   const staffLink = useQuery({ ...staffLinkQuery({ venueId, staffMemberId: staffMember.id }), enabled: open });
   const firstName = firstNameOf(staffMember.name);
   const copyStaffLink = useCopyStaffLink();
+  const isPhone = usePhoneLayout();
 
   function renderLink() {
     if (staffLink.isError) {
@@ -70,7 +72,11 @@ export function StaffLinkDialog({ venueId, staffMember }: StaffLinkDialogProps) 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" aria-label={t('staffLink.label', { name: staffMember.name })}>
+        <Button
+          variant={isPhone ? 'default' : 'outline'}
+          size={isPhone ? 'default' : 'sm'}
+          aria-label={t('staffLink.label', { name: staffMember.name })}
+        >
           {t('staffLink.button')}
         </Button>
       </DialogTrigger>

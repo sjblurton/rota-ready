@@ -1,3 +1,5 @@
+import { destructiveLooks } from '@/components/destructive-looks/destructive-looks';
+
 export const phoneQuestionLooks = {
   header: 'grid-cols-[minmax(0,1fr)] place-items-start gap-2 text-left',
   title: 'text-[1.375rem] leading-tight font-bold wrap-anywhere',
@@ -5,7 +7,7 @@ export const phoneQuestionLooks = {
   lines: 'mt-3 text-[0.9375rem]',
   failure: 'mt-3 text-base',
   confirm: { variant: 'default', className: '' },
-  destructive: { variant: 'outline', className: 'text-destructive hover:text-destructive!' },
+  destructive: destructiveLooks.phone,
 } as const;
 
 export const computerQuestionLooks = {
@@ -15,5 +17,5 @@ export const computerQuestionLooks = {
   lines: 'text-sm',
   failure: 'text-sm',
   confirm: { variant: 'default', className: '' },
-  destructive: { variant: 'destructive', className: '' },
+  destructive: destructiveLooks.computer,
 } as const;

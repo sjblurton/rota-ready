@@ -1,12 +1,17 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openJourneyPage } from './journey-page';
+import { openJourneyPage, screenshotCloseUp } from './journey-page';
 import {
   addRole,
   addShift,
   addStaffMember,
+  addUnavailableDate,
   createVenue,
   logIn,
+  setCloseDownTime,
+  setOpeningHours,
+  setStaffMemberHours,
+  setStaffMemberRoles,
   signUpOwner,
   thisWeekShownTo,
   type Owner,
@@ -103,4 +108,128 @@ test.describe.serial('Rota day cells grow with their Shifts', () => {
     expect(Math.abs(monday.y - early.y)).toBeLessThanOrEqual(1);
     expect(Math.abs(monday.y + monday.height - (late.y + late.height))).toBeLessThanOrEqual(1);
   });
+});
+
+const MONDAY = 1;
+const LONG_ROLE = 'Glassware and Cellar Coordinator';
+const UNAVAILABLE = 'Unavailable';
+const LONG_NOTE = 'Starts an hour later than usual because the delivery and the cellar check overlap';
+
+async function widthsOfDayColumns(table: Locator) {
+  const [, ...days] = await table.getByRole('columnheader').all();
+  return Promise.all(days.map(async (day) => (await boxOf(day)).width));
+}
+
+function textCutOffIn(table: Locator) {
+  return table.evaluate((element) =>
+    [...element.querySelectorAll('td')].flatMap((cell) =>
+      [...cell.querySelectorAll<HTMLElement>('[data-slot="badge"], button, span, p')]
+        .filter((part) => {
+          if (part.clientWidth <= 1) {
+            return false;
+          }
+          const isOverflowingItself = part.scrollWidth > part.clientWidth + 1;
+          return isOverflowingItself || part.getBoundingClientRect().right > cell.getBoundingClientRect().right;
+        })
+        .map((part) => part.textContent),
+    ),
+  );
+}
+
+function wordsSplitIn(table: Locator) {
+  return table.evaluate((element) => {
+    const split: string[] = [];
+    const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+      const words = (text.textContent ?? '').matchAll(/\S+/g);
+      for (const word of words) {
+        const range = document.createRange();
+        range.setStart(text, word.index);
+        range.setEnd(text, word.index + word[0].length);
+        const lines = new Set([...range.getClientRects()].map((box) => Math.round(box.top)));
+        if (lines.size > 1) {
+          split.push(word[0]);
+        }
+      }
+    }
+    return split;
+  });
+}
+
+test.describe.serial('Rota day columns stay the same width, whatever a day holds', () => {
+  let page: Page;
+  let owner: Owner;
+  let venueId: string;
+  let nextWeek: string;
+
+  function rota() {
+    return page.getByRole('table', { name: 'Rota' });
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone });
+    venueId = venue.id;
+    const chef = await addRole(owner, { venueId, name: 'Chef' });
+    const cellar = await addRole(owner, { venueId, name: LONG_ROLE });
+    const sam = await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: chef.id, email: 'sam@example.com' });
+    await setStaffMemberRoles(owner, {
+      venueId,
+      staffMemberId: sam.id,
+      roles: { roleIds: [chef.id, cellar.id], usualRoleId: chef.id },
+    });
+    await setOpeningHours(owner, venueId, {
+      weekdays: [MONDAY],
+      periods: [{ opensAt: '12:00', closesAt: '23:00' }],
+    });
+    await setCloseDownTime(owner, venueId, 30);
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+    nextWeek = addDays(await thisWeekShownTo(page, venueId), 7);
+    await addShift(owner, venue, { staffMemberId: sam.id, date: nextWeek, startTime: '23:45', endTime: '02:00' });
+    await addShift(owner, venue, {
+      staffMemberId: sam.id,
+      date: nextWeek,
+      startTime: '17:00',
+      endTime: '23:00',
+      untilClose: true,
+    });
+    await addShift(owner, venue, {
+      staffMemberId: sam.id,
+      date: addDays(nextWeek, 1),
+      startTime: '12:00',
+      endTime: '18:00',
+      roleId: cellar.id,
+      notes: LONG_NOTE,
+    });
+    await setOpeningHours(owner, venueId, {
+      weekdays: [MONDAY],
+      periods: [{ opensAt: '12:00', closesAt: '00:00' }],
+    });
+    const tuesday = addDays(nextWeek, 1);
+    await addUnavailableDate(owner, { venueId, staffMemberId: sam.id, dates: { firstDate: tuesday } });
+    await setStaffMemberHours(owner, { venueId, staffMemberId: sam.id, hours: { targetHours: 1, maximumHours: 2 } });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  for (const width of [1024, 1280]) {
+    test(`keeps the seven days equal and shows each in full at ${width} px`, async ({ browserName }, testInfo) => {
+      await resizeWindow(page, { width, height: 844 });
+      await page.goto(`/venues/${venueId}/rota/${nextWeek}`);
+      await expect(rota()).toContainText(LONG_NOTE);
+      await expect(rota()).toContainText('Not following close');
+      const widths = await widthsOfDayColumns(rota());
+      expect(widths).toHaveLength(7);
+      expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+      expect(await textCutOffIn(rota())).toEqual([]);
+      expect(await wordsSplitIn(rota())).toEqual([]);
+      const badge = (name: string) => rota().locator('[data-slot="badge"]').filter({ hasText: name }).first();
+      expect((await boxOf(badge(UNAVAILABLE))).height).toBe((await boxOf(badge('Rest'))).height);
+      await screenshotCloseUp(rota(), { name: `rota-columns-${width}`, browserName, testInfo });
+    });
+  }
 });

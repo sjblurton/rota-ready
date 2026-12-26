@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { screenshotCloseUp, waitForAnimations } from '../journey-page';
+import { expectRedOnWhite, screenshotCloseUp, waitForAnimations } from '../journey-page';
 import { addStaffMember, roleNamed } from '../seed';
 import { onAPhone, phoneWidths, settledBox } from './setup';
 
@@ -39,6 +39,19 @@ for (const width of phoneWidths) {
       await expect(question('Delete this Shift?').locator('p')).toHaveCSS('font-size', '16px');
       await expect(phone.page.locator('[data-slot="alert-dialog-overlay"]')).toHaveCSS('backdrop-filter', 'none');
       await screenshotCloseUp(question('Delete this Shift?'), { name: 'delete-shift', browserName, testInfo });
+    });
+
+    test('has a white Delete Shift button that stays red under a mouse pointer', async () => {
+      await phone.page.goto(phone.rotaUrl);
+      await phone.editShiftButton().click();
+      const shiftDelete = phone.page.getByRole('button', { name: 'Delete Shift' });
+      await expectRedOnWhite(shiftDelete);
+      const red = await shiftDelete.evaluate((button) => getComputedStyle(button).color);
+
+      await shiftDelete.hover();
+      await waitForAnimations(shiftDelete);
+
+      await expect(shiftDelete).toHaveCSS('color', red);
     });
 
     test('keeps the red button red under a mouse pointer', async () => {

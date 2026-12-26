@@ -1,23 +1,14 @@
 import type { Manager } from '@rota-ready/shared';
-import { ChevronRightIcon } from 'lucide-react';
 import type { Ref } from 'react';
-import { Button } from '@/shadcn/components/ui/button';
 import { Item } from '@/components/item/item';
+import { PageRowButton } from '@/components/page-row-button/page-row-button';
 
 type ManagerPhoneRowProps = { ref: Ref<HTMLButtonElement>; manager: Manager; onOpen: (managerId: string) => void };
 
 export function ManagerPhoneRow({ ref, manager, onOpen }: ManagerPhoneRowProps) {
   return (
-    <Item role="listitem" layout="tap-row">
-      <Button
-        variant="ghost"
-        className="h-auto min-h-14 w-full justify-between gap-3 rounded-none px-1 py-3 text-left font-normal whitespace-normal"
-        ref={ref}
-        onClick={() => onOpen(manager.id)}
-      >
-        <span className="min-w-0 font-medium wrap-anywhere">{manager.email}</span>
-        <ChevronRightIcon aria-hidden="true" className="shrink-0 text-muted-foreground" />
-      </Button>
+    <Item role="listitem" layout="page-row">
+      <PageRowButton ref={ref} heading={manager.email} onClick={() => onOpen(manager.id)} />
     </Item>
   );
 }

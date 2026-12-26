@@ -1,12 +1,10 @@
 import type { ComponentProps } from 'react';
 import { Item as ShadcnItem } from '@/shadcn/components/ui/item';
 
-type ItemLayout =
-  'wrapping' | 'tap-row' | 'flush' | 'one-line' | 'one-line-on-computer' | 'ruled' | 'page-row' | 'entry-row';
+type ItemLayout = 'wrapping' | 'flush' | 'one-line' | 'one-line-on-computer' | 'ruled' | 'page-row' | 'entry-row';
 
 const layouts: Record<ItemLayout, string> = {
   wrapping: '',
-  'tap-row': 'rounded-none border-0 p-0',
   flush: 'px-0',
   'one-line': 'flex-nowrap',
   'one-line-on-computer': 'sm:flex-nowrap',
