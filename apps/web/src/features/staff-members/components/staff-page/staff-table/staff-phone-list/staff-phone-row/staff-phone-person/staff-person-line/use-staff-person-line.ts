@@ -28,7 +28,7 @@ function useSectionLine({ venueId, staffMember, section }: UseStaffPersonLineArg
       heading: t('staff.sections.details'),
       summary:
         staffMember.email && staffMember.phone
-          ? t('staff.sections.contactWithPhone', { email: staffMember.email, phone: staffMember.phone })
+          ? t('staff.sections.contactOnPhone', { email: staffMember.email, phone: staffMember.phone })
           : (staffMember.email ?? staffMember.phone),
     },
     [staffMemberSection.roles]: { heading: t('staff.sections.roles'), summary: roleNames.join(', ') },

@@ -22,7 +22,7 @@ export function ComputerShiftButton({ rotaRef, shift, times, ...buttonProps }: C
       <Button
         variant="ghost"
         size="sm"
-        className="h-auto px-1 py-0.5 font-normal"
+        className="h-auto px-1 py-0.5 text-left font-normal whitespace-normal"
         aria-label={t('rota.editShift.label', summary)}
         aria-describedby={warnings.describedBy}
         {...buttonProps}

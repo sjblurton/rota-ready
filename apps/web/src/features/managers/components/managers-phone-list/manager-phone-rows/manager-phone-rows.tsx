@@ -33,7 +33,7 @@ export function ManagerPhoneRows({ venueId }: { venueId: string }) {
         {managers.length > 0 && (
           <>
             <p className="text-sm text-muted-foreground">{t('managers.card.description')}</p>
-            <ItemGroup aria-label={t('managers.card.title')} layout="lines">
+            <ItemGroup aria-label={t('managers.card.title')} layout="page-rows">
               {managers.map((manager) => (
                 <ManagerPhoneRow key={manager.id} ref={rowRef(manager.id)} manager={manager} onOpen={open} />
               ))}

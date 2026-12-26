@@ -43,11 +43,15 @@ export function ComputerShift({
       </EditShiftDialog>
       <ShiftWarningBadges rotaRef={rotaRef} shift={shift} />
       {shift.drafted && <Badge variant="outline">{t('rota.draft.draftedBadge')}</Badge>}
-      {shift.roleId !== usualRoleId && <span className="text-xs font-medium">{shift.role}</span>}
+      {shift.roleId !== usualRoleId && <span className="text-xs font-medium wrap-anywhere">{shift.role}</span>}
       {isClosed && <Badge variant="outline">{t('rota.venueClosed')}</Badge>}
-      {shift.noCloseTime && <Badge variant="destructive">{t('rota.noCloseTime')}</Badge>}
+      {shift.noCloseTime && (
+        <Badge variant="destructive" className="h-auto min-h-5 py-px whitespace-normal">
+          {t('rota.noCloseTime')}
+        </Badge>
+      )}
       {shift.notFollowingClose && <WarningBadge label={t('rota.notFollowingClose')} />}
-      {shift.notes && <p className="text-xs whitespace-pre-line text-muted-foreground">{shift.notes}</p>}
+      {shift.notes && <p className="text-xs wrap-anywhere whitespace-pre-line text-muted-foreground">{shift.notes}</p>}
       {showResponses && (
         <div className="flex flex-wrap items-center gap-1">
           <ShiftResponseWithReason shift={shift} />

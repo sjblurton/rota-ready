@@ -1,6 +1,14 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
-import { openPageIn, pickDate, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
+import {
+  expectEdgeToEdgeRows,
+  expectRedOnWhite,
+  openPageIn,
+  pickDate,
+  pickTime,
+  screenshotCloseUp,
+  screenshotStep,
+} from './journey-page';
 import {
   addRole,
   addShift,
@@ -157,6 +165,10 @@ test.describe.serial('The phone Staff page', () => {
     await expect(person().getByRole('button', { name: 'Archive' })).toBeVisible();
     await expect(person().getByRole('button', { name: 'Staff Link' })).toBeVisible();
     await expectOneRowAtTheBottom(person(), { first: 'Archive', last: 'Staff Link' });
+    await expectRedOnWhite(person().getByRole('button', { name: 'Archive' }));
+    await expect(person().getByRole('button', { name: 'Staff Link' })).toHaveAttribute('data-variant', 'default');
+    await expectEdgeToEdgeRows(person().getByRole('listitem'), { count: 5, width: phone360.width });
+    await expect(person().getByRole('button', { name: /^Details/ })).toContainText('staff1@example.com, 07700 900123');
     await expect(person().getByRole('button', { name: /^Roles/ })).toContainText('Chef');
     await expect(person().getByRole('button', { name: /^Roles/ })).not.toContainText('(usual)');
     await expect(person().getByRole('button', { name: /^Hours/ })).toContainText('20 target, 30 max hours');
@@ -244,6 +256,7 @@ test.describe.serial('The phone Staff page', () => {
       .click();
     await screenshotStep(page, { browserName, testInfo });
     await screenshotCloseUp(form('Unavailable'), { name: 'unavailable-rows', browserName, testInfo });
+    await expectEdgeToEdgeRows(form('Unavailable').getByRole('listitem'), { count: 2, width: phone360.width });
     await form('Unavailable')
       .getByRole('button', { name: /^On dates/ })
       .click();

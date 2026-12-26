@@ -999,6 +999,7 @@
       "details": "Details",
       "roles": "Roles",
       "contactWithPhone": "{{email}} · {{phone}}",
+      "contactOnPhone": "{{email}}, {{phone}}",
       "cancel": "Cancel",
       "save": "Save",
       "close": "Close",

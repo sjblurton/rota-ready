@@ -26,7 +26,11 @@ export function StaffLinkDialog({ venueId, staffMember }: StaffLinkDialogProps) 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" aria-label={t('staffLink.label', { name: staffMember.name })}>
+        <Button
+          variant={isPhone ? 'default' : 'outline'}
+          size={isPhone ? 'default' : 'sm'}
+          aria-label={t('staffLink.label', { name: staffMember.name })}
+        >
           {t('staffLink.button')}
         </Button>
       </DialogTrigger>
