@@ -13,29 +13,17 @@ import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-pag
 import { NewShiftRoleDialog } from './new-shift-role-dialog/new-shift-role-dialog';
 import { NoRoleHereDescription } from './no-role-here-description/no-role-here-description';
 import { ShiftEndField } from './shift-end-field/shift-end-field';
-import { FormUnavailableNotice } from './form-unavailable-notice/form-unavailable-notice';
-import { ShiftNotices } from '@/features/rota/components/rota-page/rota-grid/shift-notices/shift-notices';
 import { ShiftStartField } from './shift-start-field/shift-start-field';
-import { TakenTimesNote } from './taken-times-note/taken-times-note';
 import { NEW_ROLE, useShiftFields } from './use-shift-fields';
 
 interface ShiftFieldsProps {
   rotaRef: RotaRef;
   closeOfShiftDepartment: CloseOfShiftDepartment;
   currentRole?: StaffMemberRole;
-  showUnavailableDay: boolean;
-  noticesShownAbove?: boolean;
   ignoredShiftId?: string;
 }
 
-export function ShiftFields({
-  rotaRef,
-  closeOfShiftDepartment,
-  currentRole,
-  showUnavailableDay,
-  noticesShownAbove,
-  ignoredShiftId,
-}: ShiftFieldsProps) {
+export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole, ignoredShiftId }: ShiftFieldsProps) {
   const { t } = useTranslation();
   const id = useId();
   const { register, formState } = useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
@@ -56,11 +44,8 @@ export function ShiftFields({
   } = useShiftFields(rotaRef, currentRole);
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      {showUnavailableDay && (
-        <FormUnavailableNotice rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
-      )}
-      <Field data-invalid={!!errors.roleId} className="sm:col-span-2">
+    <div className="flex flex-col gap-4">
+      <Field data-invalid={!!errors.roleId}>
         <FieldLabel htmlFor={`${id}-role`}>{t('rota.shift.role')}</FieldLabel>
         <NativeSelect
           id={`${id}-role`}
@@ -109,20 +94,22 @@ export function ShiftFields({
           />
         )}
       </Field>
-      <ShiftStartField
-        rotaRef={rotaRef}
-        closeOfShiftDepartment={closeOfShiftDepartment}
-        ignoredShiftId={ignoredShiftId}
-      />
-      <ShiftEndField
-        rotaRef={rotaRef}
-        closeOfShiftDepartment={closeOfShiftDepartment}
-        ignoredShiftId={ignoredShiftId}
-      />
-      <TakenTimesNote rotaRef={rotaRef} ignoredShiftId={ignoredShiftId} />
-      <Field data-invalid={!!errors.notes} className="sm:col-span-2">
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-4">
+        <ShiftStartField
+          rotaRef={rotaRef}
+          closeOfShiftDepartment={closeOfShiftDepartment}
+          ignoredShiftId={ignoredShiftId}
+        />
+        <ShiftEndField
+          rotaRef={rotaRef}
+          closeOfShiftDepartment={closeOfShiftDepartment}
+          ignoredShiftId={ignoredShiftId}
+        />
+      </div>
+      <Field data-invalid={!!errors.notes}>
         <FieldLabel htmlFor={`${id}-notes`}>{t('rota.shift.notes')}</FieldLabel>
         <Textarea
+          look="shift-notes"
           id={`${id}-notes`}
           aria-invalid={!!errors.notes}
           aria-describedby={`${id}-notes-error`}
@@ -130,7 +117,6 @@ export function ShiftFields({
         />
         <FieldError id={`${id}-notes-error`} errors={[errors.notes]} />
       </Field>
-      {!noticesShownAbove && <ShiftNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />}
     </div>
   );
 }

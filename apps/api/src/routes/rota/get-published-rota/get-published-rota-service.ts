@@ -8,7 +8,7 @@ import { findLiveAndNotifiedShiftsOfRota } from '#src/modules/shift-notification
 import { lastSentVersionOf, roleShownWith } from '#src/modules/shift-notifications/shift-notification.js';
 import { findStaffMemberNames } from '#src/modules/staff-members/staff-member-data.js';
 import { answerFields } from '#src/modules/shifts/shift-response.js';
-import { closedDatesIn, closesOf } from '#src/modules/until-close/until-close.js';
+import { closedDatesIn, closesOf, specialDaysIn } from '#src/modules/until-close/until-close.js';
 
 interface GetPublishedRotaServiceDependencies {
   db: Db;
@@ -27,6 +27,7 @@ export function createGetPublishedRotaService({ db, clock, bankHolidays }: GetPu
         shifts: [],
         closedDates: [],
         bankHolidays: [],
+        specialDays: [],
       });
     }
     const now = clock.now();
@@ -61,6 +62,7 @@ export function createGetPublishedRotaService({ db, clock, bankHolidays }: GetPu
       }),
       closedDates: closedDatesIn(weekStart, departmentClose),
       bankHolidays: bankHolidaysInWeek,
+      specialDays: specialDaysIn(weekStart, departmentClose),
     });
   };
 }

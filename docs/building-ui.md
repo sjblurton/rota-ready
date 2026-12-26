@@ -167,7 +167,11 @@ The dialog bricks are built, and `AlertDialog` is the global confirm's own (`com
 
 ## List rows
 
-The Item parts are bricks too: `Item`, `ItemGroup`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`, `ItemHeader` and `ItemFooter`, each from its own folder in `components/`. `ItemGroup`'s `layout="lines"` is the phone's edge-to-edge list, and `Item`'s `layout="tap-row"` is a row whose button fills it. `layout="ruled"`, on both `ItemGroup` and `Item`, is a sheet's list with a line under each row and the list's own side padding kept. A `tap-row` has no border, so today such a list shows a line above and below but none between rows. Lint fails an import of these names from shadcn's `item`, and a `className` on one of the bricks.
+The Item parts are bricks too: `Item`, `ItemGroup`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`, `ItemHeader` and `ItemFooter`, each from its own folder in `components/`. A phone list is edge to edge with a line between rows: `ItemGroup`'s `layout="page-rows"` (`top-page-rows` when it starts the page), each row an `Item` with `layout="page-row"` holding a `PageRowButton`, whose `summary` is optional. `layout="ruled"`, on both `ItemGroup` and `Item`, is a sheet's list with a line under each row and the list's own side padding kept. Lint fails an import of these names from shadcn's `item`, and a `className` on one of the bricks.
+
+## Red buttons
+
+A button that archives, deletes or removes something is a `DestructiveButton` (`components/destructive-button/`), so no caller writes the red classes. On a phone it is white with red text, the same as the red button in a yes-or-no question (`components/destructive-looks/`), and it stays red under a mouse pointer. On a computer it is shadcn's `destructive` button.
 
 ## Form boxes
 

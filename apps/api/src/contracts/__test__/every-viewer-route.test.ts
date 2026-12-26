@@ -61,6 +61,10 @@ const FIELDS_A_MANAGER_MAY_GET = new Set([
   'bankHolidays',
   'date',
   'title',
+  'specialDays',
+  'changedPeriods',
+  'opensAt',
+  'closesAt',
 ]);
 
 function keysOf(value: unknown): string[] {
@@ -239,6 +243,10 @@ describe('when the app is running, every route open to a Manager who can view a 
         },
       });
       app.setClock('2026-11-16T12:00:00.000Z');
+      await app.request('POST', `/api/venues/${venueId}/special-days`, {
+        as: OWNER,
+        body: { date: '2026-11-20', note: 'Quiz night', periods: [{ opensAt: '12:00', closesAt: '15:00' }] },
+      });
       const route = { method: 'GET', route: PUBLISHED_ROTA_ROUTE, access: 'departmentViewer' } as const;
       body = (await answerTo(MANAGER, route, floor.id)).body;
     });

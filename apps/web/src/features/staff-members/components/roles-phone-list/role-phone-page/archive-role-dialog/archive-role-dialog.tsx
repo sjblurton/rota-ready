@@ -1,6 +1,6 @@
 import type { Role } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/shadcn/components/ui/button';
+import { DestructiveButton } from '@/components/destructive-button/destructive-button';
 import { useArchiveRoleQuestion } from './use-archive-role-question/use-archive-role-question';
 
 type ArchiveRoleDialogProps = { venueId: string; role: Role; onDone: () => void };
@@ -10,15 +10,14 @@ export function ArchiveRoleDialog({ venueId, role, onDone }: ArchiveRoleDialogPr
   const question = useArchiveRoleQuestion({ venueId, role, onArchived: onDone });
 
   return (
-    <Button
+    <DestructiveButton
       type="button"
-      variant="outline"
-      className="h-11 w-full text-destructive hover:text-destructive"
+      className="h-11 w-full"
       aria-haspopup="dialog"
       disabled={question.isChanging}
       onClick={question.ask}
     >
       {t('roles.manage.archiveLabel', { name: role.name })}
-    </Button>
+    </DestructiveButton>
   );
 }

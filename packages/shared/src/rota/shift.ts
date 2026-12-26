@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const shiftResponseSchema = z.enum(['pending', 'confirmed', 'declined']);
+export const shiftResponseSchema = z.enum(['pending', 'confirmed']);
 
 export const shiftResponse = shiftResponseSchema.enum;
 
@@ -20,7 +20,6 @@ export const shiftSchema = z.object({
   departmentId: z.uuid(),
   notes: z.string().nullable(),
   response: shiftResponseSchema,
-  declineReason: z.string().nullable().optional(),
   coverRequest: coverRequestSchema.optional(),
   started: z.boolean(),
   changed: z.boolean(),

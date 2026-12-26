@@ -120,7 +120,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
       expect(response.status).toBe(201);
     });
 
-    it("returns the Shift, Pending, with Sam's usual Role and no notes or Decline Reason", async () => {
+    it("returns the Shift, Pending, with Sam's usual Role and no notes", async () => {
       expect(await response.json()).toEqual({
         id: expect.any(String),
         version: 1,
@@ -133,7 +133,6 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
         departmentId: expect.any(String),
         notes: null,
         response: 'pending',
-        declineReason: null,
         started: false,
         changed: false,
         noCloseTime: false,

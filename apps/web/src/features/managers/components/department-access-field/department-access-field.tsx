@@ -5,7 +5,7 @@ import {
   type Department,
   type Manager,
 } from '@rota-ready/shared';
-import { useId, type ComponentProps } from 'react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NativeSelect } from '@/components/native-select/native-select';
 import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
@@ -16,18 +16,24 @@ type DepartmentAccessFieldProps = {
   manager: Manager;
   department: Department;
   labelledBy: string | null;
-  selectLook?: ComponentProps<typeof NativeSelect>['look'];
+  layout?: keyof typeof layouts;
 };
+
+const layouts = {
+  beside: { field: 'flex-row flex-wrap items-center justify-between', label: 'text-sm', select: 'fit' },
+  stacked: { field: 'flex-col', label: 'text-[0.9375rem] font-semibold', select: 'full-tall' },
+} as const;
 
 export function DepartmentAccessField({
   venueId,
   manager,
   department,
   labelledBy,
-  selectLook = 'fit',
+  layout = 'beside',
 }: DepartmentAccessFieldProps) {
   const { t } = useTranslation();
   const id = useId();
+  const looks = layouts[layout];
   const accessMutation = useSetManagerAccess({ venueId, managerId: manager.id, departmentId: department.id });
   const label = labelledBy ?? t('managers.access.single');
   const choices = [
@@ -37,13 +43,13 @@ export function DepartmentAccessField({
   ] as const;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <label htmlFor={id} className="text-sm break-words">
+    <div className={`flex gap-2 ${looks.field}`}>
+      <label htmlFor={id} className={`break-words ${looks.label}`}>
         {label}
       </label>
       <NativeSelect
         id={id}
-        look={selectLook}
+        look={looks.select}
         value={accessMutation.isPending ? accessMutation.variables.level : accessChoiceOf(manager, department.id)}
         onChange={(event) => accessMutation.mutate({ level: departmentAccessChoiceSchema.parse(event.target.value) })}
       >

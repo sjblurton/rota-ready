@@ -298,10 +298,10 @@ test.describe.serial('Building the Rota', () => {
   test('shows the length of the Shift under End, and next day beside it once End is before Start', async () => {
     await pickTime(addShiftDialog(), 'Start', '20:00');
     await pickTime(addShiftDialog(), 'End', '23:45');
-    await expect(addShiftDialog().getByText('Shift length: 3 h 45 min')).toBeVisible();
+    await expect(addShiftDialog().getByText('Shift length: 3h 45m')).toBeVisible();
     await expect(addShiftDialog().getByText('next day', { exact: true })).toHaveCount(0);
     await pickTime(addShiftDialog(), 'End', '00:00');
-    await expect(addShiftDialog().getByText('Shift length: 4 h')).toBeVisible();
+    await expect(addShiftDialog().getByText('Shift length: 4h')).toBeVisible();
     await expect(addShiftDialog().getByText('next day', { exact: true })).toBeVisible();
     await pickTime(addShiftDialog(), 'End', '21:00');
     await expect(addShiftDialog().getByText('next day', { exact: true })).toHaveCount(0);

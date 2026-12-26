@@ -119,7 +119,7 @@ test.describe.serial('Shift Needs on the usual week', () => {
     await pickTime(dialog(), 'Start', '20:00');
     await pickTime(dialog(), 'End', '01:00');
     await expect(dialog()).toContainText('next day');
-    await expect(dialog()).toContainText('Shift length: 5 h');
+    await expect(dialog()).toContainText('Shift length: 5h');
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
     await expect(shiftNeedsOf('Friday')).toHaveText(['Bar staff18:00–close×2', 'Glass collector20:00–01:00×1']);

@@ -10,12 +10,9 @@ type ShiftNoticesProps = {
 
 export function ShiftNotices({ rotaRef, closeOfShiftDepartment }: ShiftNoticesProps) {
   const notices = useShiftNotices(rotaRef, closeOfShiftDepartment);
-  if (notices.length === 0) {
-    return null;
-  }
 
   return (
-    <ul className="flex flex-col gap-2 sm:col-span-2">
+    <ul aria-live="polite" className={notices.length === 0 ? 'sr-only' : 'flex flex-col gap-2'}>
       {notices.map((notice) => (
         <li
           key={notice}
