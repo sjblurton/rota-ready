@@ -1,4 +1,4 @@
-import type { StaffMember } from '@rota-ready/shared';
+import { ROLE_LIMIT, type StaffMember } from '@rota-ready/shared';
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -202,6 +202,23 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/roles', () => {
       });
     },
   );
+
+  describe('when the Owner was shown more Roles than a Venue can have, some since archived', () => {
+    beforeEach(async () => {
+      const archivedElsewhere = Array.from({ length: ROLE_LIMIT }, () => randomUUID());
+      response = await app.request('PUT', rolesPath({ venueId: ownVenue.id, staffMemberId: alexId }), {
+        as: OWNER,
+        body: { ...asRequest(['Floor'], 'Floor'), shownRoleIds: [roles.Bar.id, roles.Floor.id, ...archivedElsewhere] },
+      });
+    });
+
+    it('saves the Roles', async () => {
+      expect([response.status, await alexAsListed()]).toEqual([
+        200,
+        { usualRole: role('Floor'), roles: [role('Floor')] },
+      ]);
+    });
+  });
 
   describe('when the Owner sends the same Role twice', () => {
     beforeEach(async () => {
