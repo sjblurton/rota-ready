@@ -1,3 +1,4 @@
+import { isAuthSessionMissingError } from '@supabase/supabase-js';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -42,6 +43,10 @@ export function useSaveNewPassword(link: Exclude<ResetPasswordLink, 'expired'>) 
       return null;
     }
     const { error } = await supabase.auth.updateUser({ password });
+    if (isAuthSessionMissingError(error)) {
+      await show('expired');
+      return null;
+    }
     if (error) {
       return formMessageOrToast(t, error.code);
     }

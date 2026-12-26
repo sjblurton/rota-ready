@@ -11,15 +11,17 @@ import {
   giveManagerAccess,
   OWNER_PASSWORD,
   signedInDevice,
+  signOutEverywhere,
   signUpManager,
   signUpOwner,
   supabaseOwnResetLink,
   type Owner,
 } from './seed';
 
+const LOCAL_SITE_URL = 'http://localhost:5173';
 const NEW_PASSWORD = 'a-brand-new-password';
 const unknownEmail = `e2e-nobody-${randomUUID()}@example.com`;
-const unconfirmedEmail = `e2e-reset-unconfirmed-${randomUUID()}@example.com`;
+const newcomerEmail = `e2e-reset-newcomer-${randomUUID()}@example.com`;
 const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 
 async function askForReset(page: Page, email: string) {
@@ -32,7 +34,9 @@ async function askForReset(page: Page, email: string) {
 
 async function emailedLink(email: string, count: number) {
   await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThanOrEqual(count);
-  return newestPasswordResetLink(email);
+  const link = new URL(await newestPasswordResetLink(email));
+  expect(link.origin).toBe(LOCAL_SITE_URL);
+  return `${link.pathname}${link.hash}`;
 }
 
 async function chooseNewPassword(page: Page, password: string) {
@@ -42,6 +46,11 @@ async function chooseNewPassword(page: Page, password: string) {
 
 function tokenIn(link: string) {
   return required(link.split('#token_hash=', 2)[1], 'The reset link carries a token');
+}
+
+async function expectNoPasswordForm(page: Page) {
+  await expect(page.getByRole('button', { name: 'Send reset link' })).toBeVisible();
+  await expect(page.getByLabel('New password')).toHaveCount(0);
 }
 
 async function expectExpired(page: Page) {
@@ -102,10 +111,10 @@ test.describe.serial('Resetting a forgotten password', () => {
     expect(await emailsTo(unknownEmail)).toHaveLength(0);
   });
 
-  test('gives an Owner the same answer, and emails them a link to the app', async ({ baseURL }) => {
+  test('gives an Owner the same answer, and emails them a link to the app', async () => {
     expect(await askForReset(computer, owner.email)).toBeGreaterThanOrEqual(1900);
     ownerLink = await emailedLink(owner.email, 1);
-    expect(ownerLink).toContain(`${String(baseURL)}/reset-password#token_hash=`);
+    expect(ownerLink).toContain('/reset-password#token_hash=');
   });
 
   test('keeps the link usable when something else opens it first', async ({ browser }) => {
@@ -131,9 +140,25 @@ test.describe.serial('Resetting a forgotten password', () => {
     expect(carriedTheToken).toEqual(['/auth/v1/verify']);
   });
 
-  test('saves the new password and signs the Owner in', async () => {
+  test('saves the new password and signs the Owner in, without saying the link expired on the way', async () => {
+    const held = Promise.withResolvers<boolean>();
+    await computer.route('**/api/me', async (route) => {
+      await held.promise;
+      await route.fallback();
+    });
+    const currentUserAsked = computer.waitForRequest('**/api/me');
     await chooseNewPassword(computer, NEW_PASSWORD);
+    await currentUserAsked;
+    await expect(computer.getByRole('heading', { name: 'That link has expired' })).toHaveCount(0, { timeout: 1 });
+    held.resolve(true);
     await expect(computer.getByRole('heading', { level: 1, name: 'The Bell' })).toBeVisible();
+  });
+
+  test('shows no password form to someone already logged in without a link', async () => {
+    await computer.goto('/reset-password#type=recovery');
+    await expectNoPasswordForm(computer);
+    await computer.goto('/reset-password');
+    await expectNoPasswordForm(computer);
   });
 
   test('signs the Owner out of their other devices', async () => {
@@ -146,6 +171,7 @@ test.describe.serial('Resetting a forgotten password', () => {
     await chooseNewPassword(stranger, 'somebody-elses-password');
     await expectExpired(stranger);
     await askForReset(stranger, owner.email);
+    await expect(stranger.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
   });
 
   test('says an expired link has expired, on a Manager’s phone', async () => {
@@ -168,6 +194,20 @@ test.describe.serial('Resetting a forgotten password', () => {
     expect(managerLink).not.toBe(expiredLink);
   });
 
+  test('offers a new link when the session ends elsewhere between two tries', async ({ browser, baseURL }) => {
+    const user = await signUpOwner(baseURL);
+    await user.api.dispose();
+    const newcomer = anotherPage(await openJourneyPage(browser));
+    await newcomer.goto('/forgot-password');
+    await askForReset(newcomer, user.email);
+    await newcomer.goto(await emailedLink(user.email, 1));
+    await chooseNewPassword(newcomer, 'abc');
+    await expect(newcomer.getByRole('main')).toContainText('Choose a longer password.');
+    await signOutEverywhere(user);
+    await chooseNewPassword(newcomer, NEW_PASSWORD);
+    await expectExpired(newcomer);
+  });
+
   test('signs the Manager in on their phone with the new password', async () => {
     shown = phonePage;
     await phonePage.goto(managerLink);
@@ -176,23 +216,19 @@ test.describe.serial('Resetting a forgotten password', () => {
   });
 
   test('confirms the email of someone who never had, and signs them in', async ({ browser }) => {
-    await createUnconfirmedUser({ email: unconfirmedEmail, password: OWNER_PASSWORD });
+    await createUnconfirmedUser({ email: newcomerEmail, password: OWNER_PASSWORD });
     const newcomer = anotherPage(await openJourneyPage(browser));
     await newcomer.goto('/forgot-password');
-    await askForReset(newcomer, unconfirmedEmail);
-    await newcomer.goto(await emailedLink(unconfirmedEmail, 1));
+    await askForReset(newcomer, newcomerEmail);
+    await newcomer.goto(await emailedLink(newcomerEmail, 1));
     await chooseNewPassword(newcomer, NEW_PASSWORD);
     await expect(newcomer.getByRole('heading', { name: 'Set up your Venue' })).toBeVisible();
   });
 
-  test('also works from Supabase’s own email wording, until the live template changes', async ({
-    browser,
-    baseURL,
-  }) => {
+  test('logs someone in without a password form from Supabase’s own email wording', async ({ browser, baseURL }) => {
     const returning = anotherPage(await openJourneyPage(browser));
-    await returning.goto(await supabaseOwnResetLink(owner.email, `${String(baseURL)}/reset-password`));
-    await expect(returning.getByRole('heading', { name: 'Choose a new password' })).toBeVisible();
-    await chooseNewPassword(returning, 'yet-another-password');
+    await returning.goto(await supabaseOwnResetLink(owner.email, String(baseURL)));
     await expect(returning.getByRole('heading', { level: 1, name: 'The Bell' })).toBeVisible();
+    await expect(returning.getByLabel('New password')).toHaveCount(0);
   });
 });

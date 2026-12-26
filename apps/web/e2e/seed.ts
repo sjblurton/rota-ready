@@ -91,6 +91,15 @@ export async function signedInDevice(credentials: Credentials) {
   };
 }
 
+export async function signOutEverywhere(credentials: Credentials) {
+  const auth = supabaseAuth();
+  const signedIn = await auth.signInWithPassword(credentials);
+  const signedOut = await auth.signOut({ scope: 'global' });
+  if (signedIn.error || signedOut.error) {
+    throw new Error(`Could not sign ${credentials.email} out`);
+  }
+}
+
 export async function createUnconfirmedUser({ email, password }: Credentials) {
   const { error } = await createClient(requiredEnv('VITE_SUPABASE_URL'), localServiceRoleKey(), {
     auth: { persistSession: false, autoRefreshToken: false },
