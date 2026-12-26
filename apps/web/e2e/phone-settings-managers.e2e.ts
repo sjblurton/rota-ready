@@ -96,10 +96,16 @@ test.describe.serial("Changing a Manager's access on a phone", () => {
     await expect(line()).toContainText('1 Manager');
     await line().click();
     await expect(row()).toBeVisible();
+    await expect(dialog('Managers')).toHaveAccessibleDescription('');
     await expectEdgeToEdgeRows(dialog('Managers').getByRole('listitem'), { count: 1, width: phone390.width });
     await screenshotStep(page, { browserName, testInfo });
     await row().click();
     await expect.poll(() => managerPage().boundingBox()).toMatchObject({ x: 0, y: 0, ...phone390 });
+    await expect(managerPage().getByRole('heading', { name: manager.email })).toBeFocused();
+    await expect(managerPage().locator('[data-slot="dialog-header"]')).not.toContainText(
+      'A change saves straight away',
+    );
+    await expect(managerPage().locator('[data-slot="dialog-body"]')).toContainText(/^A change saves straight away/);
     await screenshotStep(page, { browserName, testInfo, name: 'manager' });
     await page.goBack();
     await expect(managerPage()).toBeHidden();

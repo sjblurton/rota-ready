@@ -5,7 +5,7 @@ import { DialogHeader as ShadcnDialogHeader } from '@/shadcn/components/ui/dialo
 type DialogSpace = 'normal' | 'roomy';
 
 const phoneLayouts: Record<DialogSpace, string> = {
-  normal: 'min-h-14 justify-center border-b py-2 pr-4 pl-14',
+  normal: 'min-h-14 justify-center border-b py-4 pr-4 pl-14',
   roomy: 'min-h-14 justify-center border-b py-4 pr-5 pl-14',
 };
 

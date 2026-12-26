@@ -25,10 +25,10 @@ export function SettingsMenu({ venueId }: { venueId: string }) {
         <SettingsMenuLine heading={t('venue.name')} summary={summaries.venueName}>
           {(close) => <RenameVenueForm venueId={venueId} layout="dialog" onDone={close} />}
         </SettingsMenuLine>
-        <SettingsMenuLine heading={t('departments.card.title')} summary={summaries.departments} opensList>
+        <SettingsMenuLine heading={t('departments.card.title')} summary={summaries.departments}>
           {() => <DepartmentsPhoneList venueId={venueId} />}
         </SettingsMenuLine>
-        <SettingsMenuLine heading={t('roles.card.title')} summary={summaries.roles} opensList>
+        <SettingsMenuLine heading={t('roles.card.title')} summary={summaries.roles}>
           {() => <RolesPhoneList venueId={venueId} />}
         </SettingsMenuLine>
         <SettingsMenuLine heading={t('managers.card.title')} summary={summaries.managers}>

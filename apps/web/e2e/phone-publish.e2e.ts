@@ -203,6 +203,7 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
     await bar().getByRole('button', { name: 'Publish' }).click();
     await expect(dialog()).toHaveAccessibleName('Publish this Rota?');
     await expect(dialog()).toContainText(dates);
+    await expect(dialog()).toBeFocused();
     await expect(dialog().getByRole('heading', { name: '12 warnings' })).toBeVisible();
     await expect(dialog().getByRole('list', { name: 'Open warnings' }).getByRole('heading')).toHaveText(
       STAFF.map(({ name }) => name),
@@ -286,6 +287,7 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
   test('asks before Send Updates on a full screen', async ({ browserName }, testInfo) => {
     await changeKitsEnd(new Date(Date.parse(kitsShift.endsAt) + 3_600_000));
     await bar().getByRole('button', { name: 'Send Updates' }).click();
+    await expect(dialog()).toBeFocused();
     await expect(dialog()).toHaveAccessibleName('Send updates for this Rota?');
     await expect(dialog()).toContainText(dates);
     await expect(dialog().getByRole('button', { name: 'Cancel' })).toHaveCount(0);

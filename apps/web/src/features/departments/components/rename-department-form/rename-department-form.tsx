@@ -1,7 +1,7 @@
 import { renameDepartmentSchema, type Department } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, type ReactNode } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
@@ -26,6 +26,8 @@ export function RenameDepartmentForm({ venueId, department, layout, children, on
   const form = useForm({ resolver: zodResolver(renameDepartmentSchema), defaultValues: { name: department.name } });
   const rename = useRenameDepartment({ venueId, departmentId: department.id }, { form, onSuccess: onDone });
   const error = form.formState.errors.name;
+  const name = useWatch({ control: form.control, name: 'name' });
+  const hasNothingToSave = layout === 'dialog' && name.trim() === department.name;
   const labels = {
     row: t('departments.rename.newName', { name: department.name }),
     dialog: t('departments.onPhone.name'),
@@ -40,7 +42,7 @@ export function RenameDepartmentForm({ venueId, department, layout, children, on
           {t('departments.rename.cancel')}
         </Button>
       )}
-      <Button type="submit" disabled={rename.isPending}>
+      <Button type="submit" disabled={rename.isPending || hasNothingToSave}>
         {t('departments.rename.save')}
       </Button>
     </>

@@ -248,7 +248,7 @@ test.describe.serial('The phone Staff page with five Departments and long names'
         roles().getByRole('group', { name: departments[2], exact: true }).getByRole('checkbox', { name: longRole }),
       ).toBeChecked();
       await expect(roles().getByRole('group', { name: departments[4], exact: true })).toContainText('No Roles yet.');
-      await expect(roles().getByRole('checkbox', { name: 'Waiter' })).toBeFocused();
+      await expect(roles().getByRole('heading', { name: 'Roles', exact: true })).toBeFocused();
       await expectNothingOffTheSide(page, roles());
       await screenshotCloseUp(roles(), { name: `roles-${size}`, browserName, testInfo });
       await goBackFrom(roles());
@@ -303,7 +303,7 @@ test.describe.serial('The phone Staff page with five Departments and long names'
       .click();
     await line(addedName, 'Roles').click();
     await roles().getByRole('checkbox', { name: 'Porter' }).check();
-    await roles().getByRole('button', { name: 'Save Roles' }).click();
+    await roles().getByRole('button', { name: 'Save' }).click();
     await expect(roles()).toBeHidden();
     await expect(line(addedName, 'Roles')).toContainText('Porter');
     await expect(line(addedName, 'Roles')).toBeFocused();
@@ -352,7 +352,7 @@ test.describe.serial('The phone Staff page with five Departments and long names'
     await expect(other.getByRole('checkbox', { name: 'Runner' })).toBeChecked();
     await screenshotCloseUp(roles(), { name: 'roles-other', browserName, testInfo });
     await other.getByRole('checkbox', { name: 'Runner' }).uncheck();
-    await roles().getByRole('button', { name: 'Save Roles' }).click();
+    await roles().getByRole('button', { name: 'Save' }).click();
     await expect(roles()).toBeHidden();
     const saved = await staffMemberNamed(owner, { venueId, name: longName });
     expect(saved.roles.map((role) => role.name)).not.toContain('Runner');

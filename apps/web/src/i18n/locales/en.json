@@ -169,7 +169,8 @@
     "timeZoneValue": "Timezone: {{timeZone}}",
     "rename": {
       "title": "Rename venue",
-      "submit": "Save name"
+      "submit": "Save name",
+      "save": "Save"
     },
     "nav": {
       "label": "Venue",
@@ -1085,7 +1086,6 @@
       "submit": "Save note"
     },
     "onPhone": {
-      "personDescription": "Tap a line to change it.",
       "unavailable": "Unavailable {{dates}}",
       "hours": {
         "targetAndMaximum": "{{target, number}} target, {{maximum, number}} max hours",
