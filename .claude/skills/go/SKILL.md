@@ -84,11 +84,13 @@ Swap only when the Owner merges that PR, asks for a change on it, or comments "l
 
 ## 6. Watch the PRs
 
-Run `pnpm pr:activity <since>` in the background. It ends at the next merge, close, comment or review by the Owner, and its last line, `NEXT <time>`, is the `<since>` for the next run. Start that run at once, then handle what it printed. The first `<since>` of a session is the time step 2 began reading. Comments come before new tickets.
+Run `pnpm pr:activity <since>` in the background. It ends at the next merge, close, comment or review by the Owner, or comment they saved in a review they haven't sent, and its last line, `NEXT <time>`, is the `<since>` for the next run. Start that run at once, then handle what it printed. The first `<since>` of a session is the time step 2 began reading. Comments come before new tickets.
 
 - **Merged**: watch `pnpm ci:wait --main`, move the ticket to Done only if the PR closes it, clean up (below), and pick the next one. A `Part of #<n>` PR leaves the ticket open; one whose mock-up has just merged goes back to the top of Todo. Merge `origin/main` into another open PR only when it conflicts. A re-run of main's failed jobs deploys, so ask before starting one.
 - **A comment asking for a change**: reply with what will change, put the PR back to draft, and send it to an agent. When it is ready again, notify.
 - **A question**: answer it on the PR.
+- **A `PENDING` line**: a line comment in a review the Owner hasn't sent. To them it is just a comment, often a question, so act on it now without waiting for the review. A pending comment can't be replied to in its thread, so answer with a normal comment on the PR that quotes it. Never submit, edit or delete their review.
+- **A review by the Owner** is not a request for changes unless its words ask for one.
 - **You disagree**, or it is a much bigger job than the PR: say why on the PR and wait for the answer. The Owner wants you to push back.
 - **Closed without merging**: stop its work, move the ticket to Backlog and read their comment. Ask why if there isn't one.
 - **Feedback given in the chat**: post it on the PR with what will change.

@@ -52,11 +52,14 @@ describe('pr-activity', () => {
   }
 
   function watch({ since = SINCE, env = {} } = {}) {
+    rmSync(path.join(root, 'answers', 'polls'), { force: true });
     const { status, stdout, stderr } = spawnSync(script, [since], {
+      cwd: root,
       encoding: 'utf8',
       timeout: 10_000,
       env: {
         ...process.env,
+        GIT_DIR: path.join(root, '.git'),
         PATH: `${root}:${process.env.PATH}`,
         ANSWERS: path.join(root, 'answers'),
         PR_ACTIVITY_INTERVAL: '0',
@@ -76,6 +79,7 @@ describe('pr-activity', () => {
     root = mkdtempSync(path.join(tmpdir(), 'pr-activity-'));
     mkdirSync(path.join(root, 'answers'));
     writeFileSync(path.join(root, 'gh'), fakeGh, { mode: 0o755 });
+    spawnSync('git', ['init', '--quiet', root], { env: { PATH: process.env.PATH } });
   });
 
   afterEach(() => {
@@ -116,8 +120,63 @@ describe('pr-activity', () => {
 
   it('prints an inline comment drafted before the time, once its review is submitted', () => {
     review(7, { state: 'COMMENTED', body: '' });
-    answer('inline-7', [{ ...comment('Why this?', { at: BEFORE }), path: 'src/a.ts' }]);
+    answer('inline-7', [{ ...comment('Why this?', { at: BEFORE }), id: 41, path: 'src/a.ts' }]);
     expect(watch().stdout).toMatch(/^INLINE https:\/\/example\.test\/c src\/a\.ts\nWhy this\?\nNEXT /);
+  });
+
+  describe('when a line comment is saved in a review that is not sent', () => {
+    const draft = { ...comment('Why this?', { at: BEFORE }), id: 41, path: 'src/a.ts' };
+    let first;
+
+    function send({ body = '', comments = [draft] } = {}) {
+      review(7, { state: 'COMMENTED', body });
+      answer('inline-7', comments);
+    }
+
+    function nextSince() {
+      return /\nNEXT (.*)\n$/.exec(first.stdout)[1];
+    }
+
+    beforeEach(() => {
+      answer('reviews-7', [{ id: 1, user: { login: 'owner' }, state: 'PENDING' }]);
+      answer('inline-7', [draft]);
+      first = watch();
+    });
+
+    it('ends the watch and prints it, though it was saved before the time', () => {
+      expect(first).toMatchObject({
+        status: 0,
+        stdout: expect.stringMatching(/^PENDING https:\/\/example\.test\/c src\/a\.ts\nWhy this\?\nNEXT .*\n$/),
+      });
+    });
+
+    it('does not print it again while the review stays unsent', () => {
+      answer('comments', [comment('Hello', { at: '2099-01-01T00:00:00Z' })]);
+      expect(watch({ since: nextSince() }).stdout).not.toContain('Why this?');
+    });
+
+    it('does not print it again once the review is sent, but prints its message and newer comments', () => {
+      send({ body: 'All sent', comments: [draft, { ...draft, id: 42, body: 'And this?' }] });
+      answer('reviews-7', [
+        { id: 1, user: { login: 'owner' }, state: 'COMMENTED', submitted_at: '2099-01-01T00:00:00Z' },
+      ]);
+      const { stdout } = watch({ since: nextSince() });
+      expect(stdout).toMatch(
+        /^REVIEW #7 COMMENTED\nAll sent\nINLINE https:\/\/example\.test\/c src\/a\.ts\nAnd this\?\nNEXT /,
+      );
+    });
+
+    it('prints it again for a run from before it was first printed', () => {
+      expect(watch().stdout).toContain('Why this?');
+    });
+  });
+
+  it('looks at a PR merged in the last hour, before the time, for unsent comments', () => {
+    const at = new Date(Date.now() - 600_000).toISOString();
+    answer('closed', [{ number: 5, title: 'Merged one', closed_at: at, merged_at: at }]);
+    answer('reviews-5', [{ id: 1, user: { login: 'owner' }, state: 'PENDING' }]);
+    answer('inline-5', [{ ...comment('Why this?'), id: 41, path: 'src/a.ts' }]);
+    expect(watch({ since: '2099-01-01T00:00:00Z' }).stdout).toMatch(/^PENDING .*\nWhy this\?\nNEXT /);
   });
 
   it('prints a review of a PR that was merged straight after it', () => {
