@@ -25,9 +25,12 @@
     "backOnline": "Back online"
   },
   "notFound": {
+    "title": "We couldn't find this page",
+    "description": "It may have been removed, or the link is wrong. Go home to carry on.",
     "goHome": "Go to home"
   },
   "pageLoadError": {
+    "title": "This page didn't load",
     "tryAgain": "Try again",
     "waitingForApi": "This page will load when Rota Ready is back."
   },

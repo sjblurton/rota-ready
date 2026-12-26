@@ -6,7 +6,7 @@ export function AuthenticatedPageLoadError({ error }: ErrorComponentProps) {
   return (
     <AuthenticatedLayout>
       <main className="mx-auto max-w-app p-6 sm:p-10">
-        <PageLoadError error={error} />
+        <PageLoadError error={error} headingAs="h1" />
       </main>
     </AuthenticatedLayout>
   );

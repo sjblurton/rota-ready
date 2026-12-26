@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { appContent } from '@/lib/app-content/app-content';
 import { SideSheetsContext, useSideSheets } from '@/lib/side-sheets/side-sheets';
 import { AppFooter } from './app-footer/app-footer';
 import { ApiStatusAlert } from './api-status-alert/api-status-alert';
@@ -19,7 +20,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
     >
       <SideSheetsContext value={sideSheets}>
-        <div className="flex-1 has-[[data-slot=add-staff-member-bar]]:pb-(--bottom-bar-height)">{children}</div>
+        <div ref={appContent} className="flex-1 has-[[data-slot=add-staff-member-bar]]:pb-(--bottom-bar-height)">
+          {children}
+        </div>
       </SideSheetsContext>
       <AppFooter />
       <ApiStatusAlert />

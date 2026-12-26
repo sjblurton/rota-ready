@@ -104,7 +104,7 @@ test.describe.serial('The Operator page', () => {
     expect(recordedErrors).toEqual([]);
     page.off('request', noteRecording);
     await page.goto('/operator');
-    await expect(page.getByText("We couldn't find what you were looking for.")).toBeVisible();
+    await expect(page.getByText("We couldn't find this page")).toBeVisible();
     await expect(page.getByRole('heading', { level: 1, name: 'Operator' })).toHaveCount(0);
   });
 

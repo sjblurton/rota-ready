@@ -10,7 +10,7 @@ export function RotaLoadError({ error }: ErrorComponentProps) {
     <PageLoadError
       error={error}
       otherWayForward={
-        <Button variant="outline" size="sm" asChild>
+        <Button variant="outline" asChild>
           <Link to="/venues/$venueId/rota" params={{ venueId }}>
             {t('rota.goToThisWeek')}
           </Link>

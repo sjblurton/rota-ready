@@ -1,6 +1,6 @@
 import { departmentListSchema } from '@rota-ready/shared';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotStep } from './journey-page';
+import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addDepartment,
   createVenue,
@@ -81,7 +81,7 @@ test.describe.serial('A Manager who can view two Departments', () => {
     await page.goBack();
     await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
     await expect(page).not.toHaveURL(new RegExp(bar.id));
-    await expect(page.getByText("We couldn't find what you were looking for.")).toHaveCount(0);
+    await expect(page.getByText("We couldn't find this page")).toHaveCount(0);
   });
 
   test('stays on the Department being shown when moving to another Week, even when another one is given', async ({
@@ -115,14 +115,18 @@ test.describe.serial('A Manager who can view two Departments', () => {
     await expect(page.getByRole('tab', { name: /^Bar/ })).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`department=${bar.id}`));
     await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
-    await expect(page.getByText("We couldn't find what you were looking for.")).toHaveCount(0);
+    await expect(page.getByText("We couldn't find this page")).toHaveCount(0);
   });
 
-  test('sees the load error with Try again, never an empty page, when the landing cannot be worked out, then reaches the waiting page', async () => {
+  test('sees the load error with Try again, never an empty page, when the landing cannot be worked out, then reaches the waiting page', async ({
+    browserName,
+  }, testInfo) => {
     await page.route('**/api/venues', (route) => route.fulfill({ status: 400, json: { code: 'invalid_request' } }));
     await removeManagerAccess(manager);
     await fastForwardOnceApiIsIdle(page, 31_000);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText("This page didn't load");
     await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+    await screenshotCloseUp(page.locator('body'), { name: 'page-load-error-whole-page', browserName, testInfo });
     await page.unroute('**/api/venues');
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`You manage ${venueName}`);
@@ -176,7 +180,7 @@ test.describe.serial('A Manager who can view two Departments', () => {
       await otherPage.getByRole('link', { name: 'Next Week' }).click();
       await expect(otherPage.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
       await expect(otherPage).not.toHaveURL(new RegExp(cafe.id));
-      await expect(otherPage.getByText("We couldn't find what you were looking for.")).toHaveCount(0);
+      await expect(otherPage.getByText("We couldn't find this page")).toHaveCount(0);
     });
 
     test('still sees the Rota of their only Department after the Owner archives it and the list refreshes', async () => {
