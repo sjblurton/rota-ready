@@ -1,6 +1,6 @@
-import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { addDays, formatLocalDate, plan } from '@rota-ready/shared';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openJourneyPage, phoneOptions, pickTime, screenshotStep } from './journey-page';
+import { openJourneyPage, phoneOptions, pickDate, pickTime, screenshotStep } from './journey-page';
 import {
   addDepartment,
   addRole,
@@ -8,6 +8,7 @@ import {
   addStaffMember,
   createVenue,
   logIn,
+  putVenueOnPlan,
   signUpOwner,
   thisWeekShownTo,
   type Owner,
@@ -140,6 +141,9 @@ for (const { device, options, close, openPerson, openDepartments, expectNoteHeld
       await expect(form).toHaveAttribute('data-state', 'open');
       await page.goBack();
       await expect(form).toHaveAttribute('data-state', 'open');
+      await page.goBack();
+      await expect(form).toHaveAttribute('data-state', 'open');
+      await expect(page).toHaveURL(new RegExp(week));
       await expect(question()).toHaveCount(0);
       release();
       await expect(form).toBeHidden();
@@ -195,3 +199,73 @@ for (const { device, options, close, openPerson, openDepartments, expectNoteHeld
     });
   });
 }
+
+const computerForms = [
+  {
+    name: "a day's Opening Hours",
+    path: '/opening-hours',
+    open: (page: Page) => page.getByRole('button', { name: /^Edit Monday's Opening Hours/ }).click(),
+    fill: () => Promise.resolve(),
+  },
+  {
+    name: 'a Shift Need',
+    path: '/shift-needs',
+    open: (page: Page) => page.getByRole('button', { name: 'Add a Shift Need on Friday' }).click(),
+    fill: async (form: Locator) => {
+      await pickTime(form, 'Start', '18:00');
+      await pickTime(form, 'End', '22:00');
+    },
+  },
+  {
+    name: 'a Special Day',
+    path: '/special-days',
+    open: (page: Page) => page.getByRole('button', { name: 'Add Special Day' }).click(),
+    fill: async (form: Locator, date: string) => {
+      await pickDate(form.getByLabel('Date'), date);
+    },
+  },
+];
+
+test.describe('Cancel in a computer dialog that is saving', () => {
+  let page: Page;
+  let owner: Owner;
+  let venueId: string;
+  let date: string;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    venueId = (await createVenue(owner, { name: venueName, timeZone })).id;
+    await putVenueOnPlan(venueId, plan.preview);
+    await addRole(owner, { venueId, name: 'Bartender' });
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+    date = addDays(await thisWeekShownTo(page, venueId), 30);
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  for (const { name, path, open, fill } of computerForms) {
+    test(`is off while ${name} saves`, async () => {
+      await page.goto(`/venues/${venueId}/rota/${date}`);
+      await page.getByRole('tab', { name: 'Settings' }).click();
+      await open(page);
+      const form = page.getByRole('dialog');
+      await fill(form, date);
+      const release = await holdSaves(page, path);
+      await form.getByRole('button', { name: 'Save', exact: true }).click();
+      await expect(form.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+      await page.keyboard.press('Escape');
+      await expect(form).toHaveAttribute('data-state', 'open');
+      release();
+      await expect(form).toBeHidden();
+    });
+  }
+});

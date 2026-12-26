@@ -1,3 +1,4 @@
+import { formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { type Owner } from '../seed';
 import { setUpPhoneRota, type PhoneRota, longNames } from './setup';
@@ -43,7 +44,9 @@ test.describe.serial('The phone Rota', () => {
   });
 
   test('keeps Edit Shift open while Add another Shift saves, then opens Add a Shift', async () => {
-    await openWeek(roleWeek);
+    await openWeek(publishedWeek);
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    await expect(page).toHaveURL(new RegExp(roleWeek));
     const { promise: released, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
     await page.route('**/shifts/*', async (route) => {
       if (route.request().method() === 'PATCH') {
@@ -52,7 +55,7 @@ test.describe.serial('The phone Rota', () => {
       await route.continue();
     });
     await grid()
-      .getByRole('button', { name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on`) })
+      .getByRole('button', { name: new RegExp(`^Edit ${longNames[5] ?? ''}'s Shift on ${formatLocalDate(roleWeek)}`) })
       .click();
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });
     await edit.getByLabel('Notes (optional)').fill('Slow save');
@@ -61,6 +64,9 @@ test.describe.serial('The phone Rota', () => {
     await page.keyboard.press('Escape');
     await page.goBack();
     await expect(edit).toHaveAttribute('data-state', 'open');
+    await page.goBack();
+    await expect(edit).toHaveAttribute('data-state', 'open');
+    await expect(page).toHaveURL(new RegExp(roleWeek));
     release();
     await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toBeVisible();
     await expect(edit).toHaveCount(0);

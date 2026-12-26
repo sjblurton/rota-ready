@@ -5,6 +5,7 @@ import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogClose } from '@/shadcn/components/ui/dialog';
+import { DialogCancel } from '@/components/dialog-cancel/dialog-cancel';
 import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import { OpeningPeriodsFields } from '@/features/opening-hours/components/opening-periods-fields/opening-periods-fields';
 import { useEditDayForm } from '@/features/opening-hours/hooks/use-edit-day-form/use-edit-day-form';
@@ -40,9 +41,7 @@ export function EditDayForm({ department, weekday, shiftNeeds, onDone }: EditDay
         </DialogBody>
         <DialogFooter>
           <DialogClose asChild>
-            <Button type="button" variant="outline">
-              {t('openingHours.edit.cancel')}
-            </Button>
+            <DialogCancel>{t('openingHours.edit.cancel')}</DialogCancel>
           </DialogClose>
           <Button type="submit" disabled={isSaving}>
             {t('openingHours.edit.submit')}
