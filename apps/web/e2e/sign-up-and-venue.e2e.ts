@@ -146,19 +146,19 @@ test.describe.serial('Sign-up and the Venue', () => {
   });
 
   test('describes an empty Venue name with a translated error', async () => {
-    await page.getByRole('button', { name: 'Create venue' }).click();
+    await page.getByRole('button', { name: 'Create Venue' }).click();
     await expect(page.getByLabel('Venue name')).toHaveAccessibleDescription('This field is required.');
   });
 
   test('describes a Venue name over the limit with the limit from the shared schema', async () => {
     await page.getByLabel('Venue name').fill('x'.repeat(101));
-    await page.getByRole('button', { name: 'Create venue' }).click();
+    await page.getByRole('button', { name: 'Create Venue' }).click();
     await expect(page.getByLabel('Venue name')).toHaveAccessibleDescription('Use 100 characters or fewer.');
   });
 
   test('creates the Venue and shows its name', async () => {
     await page.getByLabel('Venue name').fill(venueName);
-    await page.getByRole('button', { name: 'Create venue' }).click();
+    await page.getByRole('button', { name: 'Create Venue' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
     await expect(page.getByText('Timezone: Europe/London')).toBeVisible();
   });

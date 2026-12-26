@@ -42,7 +42,7 @@ test.describe.serial('A Manager who has not been given any access', () => {
     await expect(page.getByText("The Owner hasn't given you access to any Department yet.")).toBeVisible();
     await expect(page.getByText('Ask the Owner to give you access to a Department, then log in again.')).toBeVisible();
     await expect(page.getByText(/move .* to Pro/)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Create venue' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Create Venue' })).toHaveCount(0);
   });
 
   test('is sent back to the message from the Venue address, with no Settings or Staff to open', async () => {
