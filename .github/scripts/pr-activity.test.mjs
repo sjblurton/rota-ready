@@ -12,7 +12,6 @@ const AFTER = '2026-12-21T12:01:00Z';
 
 const fakeGh = `#!/usr/bin/env bash
 if [ -n "$GH_FAILS" ]; then echo "gh: not logged in" >&2; exit 1; fi
-if [ "$1" != api ] || [ "$2" = graphql ]; then echo "gh: GraphQL call" >&2; exit 1; fi
 if [ "$2" = -i ]; then printf 'X-Ratelimit-Remaining: 0\\r\\nX-Ratelimit-Reset: 1798070880\\r\\n'; exit 1; fi
 if [ -n "$RATE_LIMITED_TIMES" ]; then
   refused=$(cat "$ANSWERS/refused" 2>/dev/null || echo 0)
@@ -22,13 +21,29 @@ if [ -n "$RATE_LIMITED_TIMES" ]; then
     exit 1
   fi
 fi
-if [ "$2" = user ]; then echo owner; exit; fi
+polls=$(cat "$ANSWERS/polls" 2>/dev/null || echo 0)
+if [ "$2" = user ]; then echo $((polls + 1)) > "$ANSWERS/polls"; echo owner; exit; fi
+if [ "$2" = graphql ]; then
+  if [ -n "$GRAPHQL_FAILS" ]; then echo "gh: Something went wrong" >&2; exit 1; fi
+  answer=pending-closed
+  for argument; do
+    case $previous in --jq) filter=$argument ;; esac
+    case $argument in
+      *'states: [OPEN]'*) answer=pending-open ;;
+      cursor=second) next=-next ;;
+    esac
+    previous=$argument
+  done
+  page='{"pageInfo":{"hasNextPage":false},"nodes":[]}'
+  if [ "$polls" -ge 2 ] && [ -f "$ANSWERS/$answer$next.json" ]; then page=$(cat "$ANSWERS/$answer$next.json"); fi
+  echo "{\\"data\\":{\\"repository\\":{\\"pullRequests\\":$page}}}" | jq -r "$filter"
+  exit
+fi
 if [[ "$*" == *state=open* ]]; then echo 7; exit; fi
 for argument; do
   case $previous in --jq) filter=$argument ;; esac
   case $argument in
-    *state=closed*'&page=1') answer=closed ;;
-    *state=closed*) answer=closed-next ;;
+    *state=closed*) answer=closed ;;
     *issues/comments*) answer=comments ;;
     */reviews/*/comments*) answer=inline-\${argument#*pulls/}; answer=\${answer%%/*} ;;
     */reviews/*) answer=review-\${argument#*pulls/}; answer=\${answer%%/*} ;;
@@ -36,8 +51,6 @@ for argument; do
   esac
   previous=$argument
 done
-polls=$(cat "$ANSWERS/polls" 2>/dev/null || echo 0)
-if [ "$answer" = closed ]; then polls=$((polls + 1)); echo "$polls" > "$ANSWERS/polls"; fi
 if [ "$polls" -lt 2 ] || [ ! -f "$ANSWERS/$answer.json" ]; then echo '[]'; else cat "$ANSWERS/$answer.json"; fi | jq -r "$filter"
 `;
 
@@ -78,6 +91,26 @@ describe('pr-activity', () => {
     const submitted = { id: 1, user: { login: 'owner' }, submitted_at: AFTER, state, body };
     answer(`reviews-${number}`, [submitted]);
     answer(`review-${number}`, submitted);
+  }
+
+  function unsent(comments, { at = 'pending-open', updatedAt = new Date().toISOString(), more, next } = {}) {
+    const nodes = comments.map(({ id, user, html_url, path: file, body }) => ({
+      id: String(id),
+      html_url,
+      path: file,
+      body,
+      user,
+    }));
+    answer(at, {
+      pageInfo: { hasNextPage: Boolean(next), endCursor: next },
+      nodes: [
+        {
+          number: 7,
+          updatedAt,
+          reviews: { nodes: [{ comments: { pageInfo: { hasNextPage: Boolean(more) }, nodes } }] },
+        },
+      ],
+    });
   }
 
   beforeEach(() => {
@@ -134,8 +167,12 @@ describe('pr-activity', () => {
     let first;
 
     function send({ body = '', comments = [draft] } = {}) {
+      unsent([]);
       review(7, { state: 'COMMENTED', body });
       answer('inline-7', comments);
+      answer('reviews-7', [
+        { id: 1, user: { login: 'owner' }, state: 'COMMENTED', submitted_at: '2099-01-01T00:00:00Z' },
+      ]);
     }
 
     function nextSince() {
@@ -143,8 +180,7 @@ describe('pr-activity', () => {
     }
 
     beforeEach(() => {
-      answer('reviews-7', [{ id: 1, user: { login: 'owner' }, state: 'PENDING' }]);
-      answer('inline-7', [draft]);
+      unsent([draft]);
       first = watch();
     });
 
@@ -162,24 +198,14 @@ describe('pr-activity', () => {
 
     it('does not print it again once the review is sent, but prints its message and newer comments', () => {
       send({ body: 'All sent', comments: [draft, { ...draft, id: 42, body: 'And this?' }] });
-      answer('reviews-7', [
-        { id: 1, user: { login: 'owner' }, state: 'COMMENTED', submitted_at: '2099-01-01T00:00:00Z' },
-      ]);
       const { stdout } = watch({ since: nextSince() });
       expect(stdout).toMatch(
         /^REVIEW #7 COMMENTED\nAll sent\nINLINE https:\/\/example\.test\/c src\/a\.ts\nAnd this\?\nNEXT /,
       );
     });
 
-    function sendLater(comments) {
-      send({ comments });
-      answer('reviews-7', [
-        { id: 1, user: { login: 'owner' }, state: 'COMMENTED', submitted_at: '2099-01-01T00:00:00Z' },
-      ]);
-    }
-
     it('prints it again when its text is edited, once', () => {
-      answer('inline-7', [{ ...draft, body: 'Why that?' }]);
+      unsent([{ ...draft, body: 'Why that?' }]);
       const edited = watch({ since: nextSince() });
       expect(edited.stdout).toMatch(/^PENDING .*\nWhy that\?\nNEXT /);
       answer('comments', [comment('Hello', { at: '2099-01-01T00:00:00Z' })]);
@@ -187,12 +213,12 @@ describe('pr-activity', () => {
     });
 
     it('prints it again when it was edited and then the review sent', () => {
-      sendLater([{ ...draft, body: 'Why that?' }]);
+      send({ comments: [{ ...draft, body: 'Why that?' }] });
       expect(watch({ since: nextSince() }).stdout).toMatch(/^INLINE .*\nWhy that\?\nNEXT /);
     });
 
     it('prints nothing for it when the review is sent unchanged', () => {
-      sendLater([draft]);
+      send();
       answer('comments', [comment('Hello', { at: '2099-01-01T00:00:00Z' })]);
       expect(watch({ since: nextSince() }).stdout).not.toContain('Why this?');
     });
@@ -209,32 +235,47 @@ describe('pr-activity', () => {
     });
   });
 
-  it('lists an unsent comment on a PR beyond the first page of closed ones, for --unsent only', () => {
-    const now = new Date().toISOString();
-    const long = '2020-01-01T00:00:00Z';
-    answer(
-      'closed',
-      Array.from({ length: 50 }, (_, index) => ({ number: 100 + index, closed_at: long, updated_at: now })),
-    );
-    answer('closed-next', [{ number: 5, closed_at: now, merged_at: now, updated_at: now }]);
-    answer('reviews-5', [{ id: 1, user: { login: 'owner' }, state: 'PENDING' }]);
-    answer('inline-5', [{ ...comment('Why this?'), id: 41, path: 'src/a.ts' }]);
-    expect(watch({ since: '--unsent' }).stdout).toBe('PENDING https://example.test/c src/a.ts\nWhy this?\n');
-    answer('comments', [comment('Hello', { at: '2099-01-01T00:00:00Z' })]);
-    expect(watch({ since: '2099-01-01T00:00:00Z' }).stdout).not.toContain('Why this?');
-  });
-
   it('lists nothing, and exits, when there is no unsent comment', () => {
     answer('comments', [comment('Hello')]);
     expect(watch({ since: '--unsent' })).toMatchObject({ status: 0, stdout: '' });
   });
 
-  it('looks at a PR merged in the last hour, before the time, for unsent comments', () => {
-    const at = new Date(Date.now() - 600_000).toISOString();
-    answer('closed', [{ number: 5, title: 'Merged one', closed_at: at, merged_at: at }]);
-    answer('reviews-5', [{ id: 1, user: { login: 'owner' }, state: 'PENDING' }]);
-    answer('inline-5', [{ ...comment('Why this?'), id: 41, path: 'src/a.ts' }]);
-    expect(watch({ since: '2099-01-01T00:00:00Z' }).stdout).toMatch(/^PENDING .*\nWhy this\?\nNEXT /);
+  describe('when the unsent comment is on a merged PR', () => {
+    const draft = { ...comment('Why this?'), id: 41, path: 'src/a.ts' };
+    const printed = 'PENDING https://example.test/c src/a.ts\nWhy this?\n';
+
+    it('ends the watch and prints it', () => {
+      unsent([draft], { at: 'pending-closed' });
+      expect(watch({ since: '2099-01-01T00:00:00Z' }).stdout).toContain(printed);
+    });
+
+    it('lists it from a later page while the PRs are under a week old', () => {
+      unsent([], { at: 'pending-closed', next: 'second' });
+      unsent([draft], { at: 'pending-closed-next' });
+      expect(watch({ since: '--unsent' }).stdout).toBe(printed);
+    });
+
+    it('stops reading pages at a PR over a week old', () => {
+      unsent([], { at: 'pending-closed', next: 'second', updatedAt: '2020-01-01T00:00:00Z' });
+      unsent([draft], { at: 'pending-closed-next' });
+      expect(watch({ since: '--unsent' })).toMatchObject({ status: 0, stdout: '' });
+    });
+  });
+
+  it('exits with the error, and lists nothing, when pending reviews cannot be read', () => {
+    expect(watch({ since: '--unsent', env: { GRAPHQL_FAILS: 'yes' } })).toMatchObject({
+      status: 2,
+      stdout: '',
+      stderr: expect.stringContaining('gh: Something went wrong'),
+    });
+  });
+
+  it('exits rather than leave out comments past the first 100 of a review', () => {
+    unsent([], { more: true });
+    expect(watch({ since: '--unsent' })).toMatchObject({
+      status: 2,
+      stderr: expect.stringContaining('PR #7 has more than 100 unsent comments'),
+    });
   });
 
   it('prints a review of a PR that was merged straight after it', () => {
