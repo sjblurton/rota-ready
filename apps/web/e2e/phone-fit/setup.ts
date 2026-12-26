@@ -5,6 +5,7 @@ import {
   addDepartment,
   addRole,
   addShift,
+  addSpecialDay,
   addStaffMember,
   addUnavailableDate,
   addUnavailableEveryWeek,
@@ -89,6 +90,12 @@ async function seedVenue(owner: Owner, page: Page) {
       notes: 'Take the delivery from the brewery',
     });
   }
+  await addSpecialDay(owner, {
+    venueId,
+    date: addDays(publishedWeek, 1),
+    note: 'The harvest supper and quiz night for the whole village',
+    periods: [{ opensAt: '12:00', closesAt: '23:00' }],
+  });
   const publishedShift = await addShift(owner, venue, {
     staffMemberId: bartholomew.id,
     date: addDays(publishedWeek, 1),

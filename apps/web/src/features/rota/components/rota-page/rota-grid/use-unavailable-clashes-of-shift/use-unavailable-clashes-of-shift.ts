@@ -25,23 +25,20 @@ function isTime(time: string) {
   return wallClockTimeSchema.safeParse(time).success;
 }
 
-function shiftTimesOrWholeDay(
+function chosenShiftTimes(
   { date, startTime, endTime, untilClose }: ShiftFormTimes,
   departmentClose: ShiftDepartmentClose,
 ) {
   const { timeZone } = departmentClose;
-  const wholeDay = wholeDaysOf({ firstDate: date, lastDate: date, timeZone });
   const startsAt = shiftStartsAt({ date, startTime }, timeZone);
   if (!startsAt) {
-    return wholeDay;
+    return null;
   }
   if (untilClose) {
     const closesAt = untilCloseEndsAt({ date, startTime }, departmentClose);
-    return closesAt ? { startsAt, endsAt: closesAt } : wholeDay;
+    return closesAt ? { startsAt, endsAt: closesAt } : null;
   }
-  return isTime(endTime)
-    ? { startsAt, endsAt: shiftEndsAt({ localDate: date, startTime, endTime, timeZone }) }
-    : wholeDay;
+  return isTime(endTime) ? { startsAt, endsAt: shiftEndsAt({ localDate: date, startTime, endTime, timeZone }) } : null;
 }
 
 type UseUnavailableClashesOfShiftArguments = {
@@ -61,9 +58,12 @@ export function useUnavailableClashesOfShift({
   if (!isLocalDate(times.date)) {
     return [];
   }
-  return unavailableClashesOf(
-    shiftTimesOrWholeDay(times, departmentClose),
+  const { timeZone } = departmentClose;
+  const chosen = chosenShiftTimes(times, departmentClose);
+  const clashes = unavailableClashesOf(
+    chosen ?? wholeDaysOf({ firstDate: times.date, lastDate: times.date, timeZone }),
     unavailableOfStaffMember(staffMemberId, unavailable),
-    departmentClose.timeZone,
+    timeZone,
   );
+  return chosen ? clashes : clashes.filter((clash) => clash.allDay);
 }

@@ -10,6 +10,7 @@ import { DialogClose } from '@/shadcn/components/ui/dialog';
 import { FieldGroup } from '@/shadcn/components/ui/field';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
+import { ShiftFormNotices } from '@/features/rota/components/rota-page/rota-grid/shift-form-notices/shift-form-notices';
 import { useAddShiftForm } from './use-add-shift-form';
 
 interface AddShiftFormProps {
@@ -17,10 +18,9 @@ interface AddShiftFormProps {
   staffMember: StaffMember;
   day: string;
   onDone: () => void;
-  showUnavailable: boolean;
 }
 
-export function AddShiftForm({ rotaRef, staffMember, day, onDone, showUnavailable }: AddShiftFormProps) {
+export function AddShiftForm({ rotaRef, staffMember, day, onDone }: AddShiftFormProps) {
   const { t } = useTranslation();
   const { form, closeOfShiftDepartment, unsavedChangesRef, isPending, onSubmit } = useAddShiftForm({
     rotaRef,
@@ -39,11 +39,8 @@ export function AddShiftForm({ rotaRef, staffMember, day, onDone, showUnavailabl
       >
         <DialogBody>
           <FieldGroup>
-            <ShiftFields
-              rotaRef={rotaRef}
-              closeOfShiftDepartment={closeOfShiftDepartment}
-              showUnavailableDay={showUnavailable}
-            />
+            <ShiftFormNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
+            <ShiftFields rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
             <FieldError errors={[form.formState.errors.root]} />
           </FieldGroup>
         </DialogBody>
