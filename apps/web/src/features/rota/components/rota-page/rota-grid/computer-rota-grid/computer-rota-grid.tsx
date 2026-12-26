@@ -43,7 +43,11 @@ export function ComputerRotaGrid({ rotaRef, today }: ComputerRotaGridProps) {
 
   return (
     <>
-      <Table aria-label={t('rota.title')} tabIndex={-1} className="h-px">
+      <Table aria-label={t('rota.title')} tabIndex={-1} className="h-px min-w-224 table-fixed">
+        <colgroup>
+          <col className="w-32 xl:w-48" />
+          <col span={days.length} />
+        </colgroup>
         <TableHeader>
           <TableRow>
             <TableHead>{t('rota.staffMember')}</TableHead>
@@ -55,7 +59,7 @@ export function ComputerRotaGrid({ rotaRef, today }: ComputerRotaGridProps) {
         <TableBody>
           {rows.map((staffMember) => (
             <TableRow key={staffMember.id} className="h-full">
-              <TableCell className="max-w-44 align-top whitespace-normal">
+              <TableCell className="align-top whitespace-normal">
                 <div className="flex flex-col items-start gap-1">
                   <span
                     className={
@@ -77,7 +81,9 @@ export function ComputerRotaGrid({ rotaRef, today }: ComputerRotaGridProps) {
                     <WeeklyRestBadge key={warning.rule} longestRestMinutes={warning.longestRestMinutes} />
                   ))}
                   {removedFromRota.has(staffMember.id) && (
-                    <Badge variant="secondary">{t('rota.removeRow.removedFromRota')}</Badge>
+                    <Badge variant="secondary" className="h-auto min-h-5 py-px whitespace-normal">
+                      {t('rota.removeRow.removedFromRota')}
+                    </Badge>
                   )}
                   {canRemoveFromRota(staffMember, { removedFromRota, weekEnded, shifts }) && (
                     <ComputerRemoveFromRotaButton rotaRef={rotaRef} staffMember={staffMember} />
@@ -90,11 +96,11 @@ export function ComputerRotaGrid({ rotaRef, today }: ComputerRotaGridProps) {
                   <TableCell
                     key={day.date}
                     className={cn(
-                      'h-full align-top',
+                      'h-full px-1 align-top whitespace-normal xl:px-2',
                       rotaDayCellClassName(day, unavailableDayCellClassName(unavailable)),
                     )}
                   >
-                    <div className="flex h-full min-w-24 flex-col items-start gap-1">
+                    <div className="flex h-full flex-col items-start gap-1">
                       {unavailable && <UnavailableDayCue venueId={rotaRef.venueId} unavailable={unavailable} />}
                       {shiftsIn({ staffMemberId: staffMember.id, day: day.date }).map(({ shift, times }) => (
                         <ComputerShift
