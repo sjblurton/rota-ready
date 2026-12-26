@@ -101,7 +101,6 @@ describe('PUT /api/staff-links/:token/shifts/:shiftId/cover-request', () => {
           department: 'Main',
           notes: null,
           response: 'confirmed',
-          declineReason: null,
           coverRequest: { reason: 'Family wedding' },
           started: false,
           changed: false,

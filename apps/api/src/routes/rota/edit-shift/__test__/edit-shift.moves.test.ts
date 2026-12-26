@@ -99,7 +99,6 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
           departmentId: expect.any(String),
           notes: null,
           response: 'pending',
-          declineReason: null,
           started: false,
           changed: false,
           noCloseTime: false,

@@ -12,9 +12,9 @@ type AnswerColumns = Pick<ShiftWithRole, 'response' | 'respondedAt' | 'coverAske
 export function answerFields(shift: AnswerColumns, hasStarted: boolean) {
   const { response, coverReason } = shift;
   if (hasStarted || !isAskedForCover(shift)) {
-    return { response, declineReason: null };
+    return { response };
   }
-  return { response, declineReason: null, coverRequest: { reason: coverReason } };
+  return { response, coverRequest: { reason: coverReason } };
 }
 
 export function shiftFields(shift: ShiftWithRole, now: Date) {
