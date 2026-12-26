@@ -156,6 +156,35 @@ export async function screenshotCloseUp(element: Locator, { name, browserName, t
   await element.screenshot({ path: `${stem}-close-up-${name}.png` });
 }
 
+export async function expectEdgeToEdgeRows(rows: Locator, { count, width }: { count: number; width: number }) {
+  await expect(rows).toHaveCount(count);
+  const everyRow = await rows.all();
+  for (const row of everyRow) {
+    await expect.poll(() => row.boundingBox()).toMatchObject({ x: 0, width });
+    await expect(row.getByRole('button').locator('span span').first()).toHaveCSS('font-size', '16px');
+    await expect(row.getByRole('button').locator('span span').first()).toHaveCSS('font-weight', '600');
+  }
+  await expect(rows.first().locator('..')).toHaveCSS('border-bottom-width', '1px');
+  if (count > 1) {
+    await expect(rows.first()).toHaveCSS('border-bottom-width', '1px');
+  }
+}
+
+export async function expectRedOnWhite(button: Locator) {
+  const { color, backgroundColor } = await button.evaluate((element) => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--destructive)';
+    probe.style.backgroundColor = 'var(--background)';
+    element.ownerDocument.body.append(probe);
+    const styles = getComputedStyle(probe);
+    const colours = { color: styles.color, backgroundColor: styles.backgroundColor };
+    probe.remove();
+    return colours;
+  });
+  await expect(button).toHaveCSS('color', color);
+  await expect(button).toHaveCSS('background-color', backgroundColor);
+}
+
 export async function waitForAnimations(inside: Locator) {
   await inside.evaluate((element) =>
     Promise.allSettled(

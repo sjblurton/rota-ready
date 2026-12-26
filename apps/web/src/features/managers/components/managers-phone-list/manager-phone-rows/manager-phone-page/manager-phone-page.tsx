@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DepartmentAccessField } from '@/features/managers/components/department-access-field/department-access-field';
-import { Button } from '@/shadcn/components/ui/button';
+import { DestructiveButton } from '@/components/destructive-button/destructive-button';
 import { useAskToRemoveManager } from './use-ask-to-remove-manager/use-ask-to-remove-manager';
 
 type ManagerPhonePageProps = {
@@ -30,21 +30,15 @@ export function ManagerPhonePage({ venueId, manager, departments, ...props }: Ma
               manager={manager}
               department={department}
               labelledBy={hasOneDepartment ? null : department.name}
-              selectLook="tall"
+              layout="stacked"
             />
           ))}
         </div>
       </DialogBody>
       <DialogFooter>
-        <Button
-          type="button"
-          variant="outline"
-          className="text-destructive hover:text-destructive"
-          aria-haspopup="dialog"
-          onClick={askToRemove}
-        >
+        <DestructiveButton type="button" aria-haspopup="dialog" onClick={askToRemove}>
           {t('managers.remove.button')}
-        </Button>
+        </DestructiveButton>
       </DialogFooter>
     </>
   );

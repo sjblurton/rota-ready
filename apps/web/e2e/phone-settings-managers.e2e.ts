@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
+import { expectEdgeToEdgeRows, expectRedOnWhite, openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
 import { addDepartment, createVenue, logIn, putVenueOnPlan, signUpManager, signUpOwner, type Owner } from './seed';
 
 const venueName = 'The Bell';
@@ -96,6 +96,7 @@ test.describe.serial("Changing a Manager's access on a phone", () => {
     await expect(line()).toContainText('1 Manager');
     await line().click();
     await expect(row()).toBeVisible();
+    await expectEdgeToEdgeRows(dialog('Managers').getByRole('listitem'), { count: 1, width: phone390.width });
     await screenshotStep(page, { browserName, testInfo });
     await row().click();
     await expect.poll(() => managerPage().boundingBox()).toMatchObject({ x: 0, y: 0, ...phone390 });
@@ -137,6 +138,7 @@ test.describe.serial("Changing a Manager's access on a phone", () => {
     await openManager();
     await expect.poll(barBottom).toBe(phone390.height);
     expect((await removeButton().boundingBox())?.height).toBe(50);
+    await expectRedOnWhite(removeButton());
     await screenshotCloseUp(managerPage(), { name: 'manager-page', browserName, testInfo });
     await removeButton().click();
     await expect(question()).toContainText('They can no longer open this Venue.');
@@ -178,11 +180,14 @@ test.describe.serial("Changing a Manager's access on a phone", () => {
     await expect(menu()).toBeVisible();
   });
 
-  test('gives each access choice a thumb-sized target', async () => {
+  test('puts each Department’s label above a full-width dropdown', async () => {
     await openManager();
     for (const department of ['Kitchen', 'Bar']) {
       const box = await managerPage().getByLabel(department).boundingBox();
+      const label = await managerPage().getByText(department, { exact: true }).boundingBox();
       expect(box?.height).toBeGreaterThanOrEqual(44);
+      expect(box?.width).toBe(phone390.width - 32);
+      expect(box?.y).toBeGreaterThanOrEqual((label?.y ?? 0) + (label?.height ?? 0));
     }
     await page.goBack();
     await expect(managerPage()).toBeHidden();

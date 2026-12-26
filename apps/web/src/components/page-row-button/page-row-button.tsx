@@ -4,7 +4,7 @@ import { Button } from '@/shadcn/components/ui/button';
 
 interface PageRowButtonProps extends Omit<ComponentProps<'button'>, 'className' | 'children'> {
   heading: string;
-  summary: ReactNode;
+  summary?: ReactNode;
 }
 
 export function PageRowButton({ heading, summary, ...buttonProps }: PageRowButtonProps) {
@@ -16,7 +16,7 @@ export function PageRowButton({ heading, summary, ...buttonProps }: PageRowButto
     >
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="font-semibold wrap-anywhere">{heading}</span>
-        <span className="text-sm wrap-anywhere text-muted-foreground">{summary}</span>
+        {summary !== undefined && <span className="text-sm wrap-anywhere text-muted-foreground">{summary}</span>}
       </span>
       <ChevronRightIcon aria-hidden="true" className="shrink-0 text-muted-foreground" />
     </Button>

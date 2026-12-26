@@ -1,7 +1,7 @@
 import type { Department } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { askToConfirm } from '@/components/confirm-dialog/confirm-dialog';
-import { Button } from '@/shadcn/components/ui/button';
+import { DestructiveButton } from '@/components/destructive-button/destructive-button';
 import { useArchiveDepartment } from '@/features/departments/queries/department-mutations/department-mutations';
 
 type ArchiveDepartmentDialogProps = { venueId: string; department: Department; onDone: () => void };
@@ -22,14 +22,8 @@ export function ArchiveDepartmentDialog({ venueId, department, onDone }: Archive
   }
 
   return (
-    <Button
-      type="button"
-      variant="outline"
-      className="h-11 w-full text-destructive hover:text-destructive"
-      aria-haspopup="dialog"
-      onClick={ask}
-    >
+    <DestructiveButton type="button" className="h-11 w-full" aria-haspopup="dialog" onClick={ask}>
       {t('departments.archive.label', { name: department.name })}
-    </Button>
+    </DestructiveButton>
   );
 }
