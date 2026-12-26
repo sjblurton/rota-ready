@@ -132,6 +132,13 @@ function warningOutlineChecks({ css, selector }: ThemeBlock): ContrastCheck[] {
   ];
 }
 
+function controlBorderChecks({ css, selector }: ThemeBlock): ContrastCheck[] {
+  const check = checkerFor({ css, selector });
+  return ['background', 'card', 'popover', 'muted', ...semanticColours].map((background) =>
+    check({ foreground: 'control-border', background }, 'nonText'),
+  );
+}
+
 function failing(checks: ContrastCheck[], kind: ContrastKind) {
   return checks
     .filter((check) => check.kind === kind && check.ratio < minimumRatio[kind])
@@ -208,6 +215,31 @@ describe('when the plus is lightened below 3:1', () => {
 
   it('names the box it can no longer be seen on', () => {
     expect(failing(checks, 'nonText')).toEqual([expect.stringMatching(/^add-mark on closed: /)]);
+  });
+});
+
+describe.each(tokenSets)('when the %s border of an unticked box or radio button is checked', (selector) => {
+  let checks: ContrastCheck[];
+
+  beforeEach(() => {
+    checks = controlBorderChecks({ css: themeCss, selector });
+  });
+
+  it('gives it at least 3:1 on the page, a card, a popover and every tint', () => {
+    expect(failing(checks, 'nonText')).toEqual([]);
+  });
+});
+
+describe('when the box border is lightened below 3:1', () => {
+  let checks: ContrastCheck[];
+
+  beforeEach(() => {
+    const lightened = themeCss.replace(/--control-border:[^;]+;/, '--control-border: oklch(0.65 0 0);');
+    checks = controlBorderChecks({ css: lightened, selector: ':root' });
+  });
+
+  it('names the tint it can no longer be seen on', () => {
+    expect(failing(checks, 'nonText')).toContainEqual(expect.stringMatching(/^control-border on closed: /));
   });
 });
 
