@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { DialogDescription } from '@/components/dialog-description/dialog-description';
 import { DialogHeader } from '@/components/dialog-header/dialog-header';
 import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
@@ -45,7 +44,6 @@ export function ManagerPhoneRows({ venueId }: { venueId: string }) {
         <DialogContent onCloseAutoFocus={returnFocus}>
           <DialogHeader>
             <DialogTitle>{opened?.email}</DialogTitle>
-            <DialogDescription>{t('managers.onPhone.pageDescription')}</DialogDescription>
           </DialogHeader>
           {opened && (
             <ManagerPhonePage

@@ -30,9 +30,14 @@ export function RenameVenueForm({ venueId, layout, onDone }: RenameVenueFormProp
     rename.mutate(request);
   }
 
+  const saveLabels = {
+    card: t('venue.rename.submit'),
+    dialog: t('venue.rename.save'),
+  };
+
   const save = (
     <Button type="submit" disabled={rename.isPending}>
-      {t('venue.rename.submit')}
+      {saveLabels[layout]}
     </Button>
   );
 

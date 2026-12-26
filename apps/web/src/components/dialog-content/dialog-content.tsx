@@ -23,6 +23,16 @@ const phoneBox = [
 
 const computerBox = 'max-h-[calc(100dvh-2rem)] overflow-y-auto';
 
+function focusTheTitle(event: Event) {
+  const dialog = event.currentTarget;
+  const title = dialog instanceof HTMLElement && dialog.querySelector<HTMLElement>('[data-slot="dialog-title"]');
+  if (!title) {
+    return;
+  }
+  event.preventDefault();
+  title.focus();
+}
+
 interface DialogContentProps extends Omit<ComponentProps<typeof ShadcnDialogContent>, 'className' | 'showCloseButton'> {
   size?: DialogSize;
 }
@@ -33,7 +43,12 @@ export function DialogContent({ size = 'normal', children, ...props }: DialogCon
   const box = isPhone ? phoneBox : `${computerBox} ${computerWidth[size]}`;
 
   return (
-    <ShadcnDialogContent showCloseButton={false} className={box} {...props}>
+    <ShadcnDialogContent
+      showCloseButton={false}
+      className={box}
+      {...(isPhone && { onOpenAutoFocus: focusTheTitle })}
+      {...props}
+    >
       {children}
       {isPhone && (
         <div className="shrink-0 px-4 pb-2 empty:hidden">

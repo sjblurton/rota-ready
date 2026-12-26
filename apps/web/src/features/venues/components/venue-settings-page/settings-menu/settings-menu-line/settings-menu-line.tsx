@@ -1,6 +1,5 @@
 import { ChevronRightIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { DialogDescription } from '@/components/dialog-description/dialog-description';
 import { DialogHeader } from '@/components/dialog-header/dialog-header';
 import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Dialog } from '@/components/dialog/dialog';
@@ -12,13 +11,11 @@ import { Item } from '@/components/item/item';
 type SettingsMenuLineProps = {
   heading: string;
   summary: string | string[];
-  opensList?: boolean;
   children: (close: () => void) => ReactNode;
 };
 
-export function SettingsMenuLine({ heading, summary, opensList = false, children }: SettingsMenuLineProps) {
+export function SettingsMenuLine({ heading, summary, children }: SettingsMenuLineProps) {
   const [open, setOpen] = useState(false);
-  const isDescribed = !opensList && !Array.isArray(summary);
 
   return (
     <Item role="listitem" layout="page-row">
@@ -39,10 +36,9 @@ export function SettingsMenuLine({ heading, summary, opensList = false, children
             <ChevronRightIcon aria-hidden="true" className="shrink-0 text-muted-foreground" />
           </Button>
         </DialogTrigger>
-        <DialogContent {...(!isDescribed && { 'aria-describedby': undefined })}>
+        <DialogContent aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>{heading}</DialogTitle>
-            {isDescribed && <DialogDescription>{summary}</DialogDescription>}
           </DialogHeader>
           {children(() => setOpen(false))}
         </DialogContent>

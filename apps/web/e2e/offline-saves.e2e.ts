@@ -225,11 +225,11 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     await row.getByLabel('Phone (optional)').fill('07700 900123');
     await goOffline();
 
-    await row.getByRole('button', { name: 'Save details' }).click();
+    await row.getByRole('button', { name: 'Save' }).click();
 
     await expect(notSavedToast()).toBeVisible();
     await expect(row.getByLabel('Phone (optional)')).toHaveValue('07700 900123');
-    await expect(row.getByRole('button', { name: 'Save details' })).toBeEnabled();
+    await expect(row.getByRole('button', { name: 'Save' })).toBeEnabled();
     await comeBackOnline();
   });
 

@@ -202,12 +202,12 @@ test.describe.serial('The phone Staff page', () => {
     await person()
       .getByRole('button', { name: /^Roles/ })
       .click();
-    await expectAloneAtTheBottom(form('Roles'), 'Save Roles');
+    await expectAloneAtTheBottom(form('Roles'), 'Save');
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
     await form('Roles').getByRole('checkbox', { name: 'Waiter' }).check();
     await screenshotCloseUp(form('Roles'), { name: 'roles-form', browserName, testInfo });
     await screenshotStep(page, { browserName, testInfo });
-    await form('Roles').getByRole('button', { name: 'Save Roles' }).click();
+    await form('Roles').getByRole('button', { name: 'Save' }).click();
     await expect(form('Roles')).toBeHidden();
     await expect(person().getByRole('button', { name: /^Roles/ })).toContainText('Chef (usual), Waiter');
   });
@@ -228,7 +228,7 @@ test.describe.serial('The phone Staff page', () => {
     await form('Hours').getByRole('button', { name: 'Back' }).click();
     await page.getByRole('dialog', { name: 'Bo Birchall' }).getByRole('button', { name: /^Note/ }).click();
     await form('Note').getByLabel(/^Note/).fill('Prefers early shifts');
-    await form('Note').getByRole('button', { name: 'Save note' }).click();
+    await form('Note').getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('dialog', { name: 'Bo Birchall' })).toContainText('Prefers early shifts');
     await page
       .getByRole('dialog', { name: 'Bo Birchall' })

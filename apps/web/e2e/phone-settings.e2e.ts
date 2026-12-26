@@ -126,7 +126,7 @@ test.describe.serial('Settings on a phone', () => {
       })
       .toBe(phone390.height);
     await dialog('Venue name').getByLabel('Venue name').fill('The Bell Inn');
-    await dialog('Venue name').getByRole('button', { name: 'Save name' }).click();
+    await dialog('Venue name').getByRole('button', { name: 'Save', exact: true }).click();
     await expect(dialog('Venue name')).toBeHidden();
     await expect(line('Venue name')).toContainText('The Bell Inn');
   });
@@ -241,7 +241,7 @@ test.describe.serial('Settings on a phone', () => {
     await expect(dialog('Chef')).toBeVisible();
     await expectFillsTheScreen('Chef', phone390);
     await expect(dialog('Chef')).toHaveAccessibleDescription('');
-    await expect(dialog('Chef').getByLabel('Name', { exact: true })).toBeFocused();
+    await expect(dialog('Chef').getByRole('heading', { name: 'Chef' })).toBeFocused();
     await expect(dialog('Chef').getByRole('button', { name: 'Cancel' })).toHaveCount(0);
     await dialog('Chef').getByLabel('Name', { exact: true }).fill('Chef de partie');
     await dialog('Chef').getByLabel('Department', { exact: true }).selectOption('Taproom');
@@ -462,7 +462,7 @@ test.describe.serial('Settings on a phone', () => {
 
   async function addRoleFromTheFooter(department: string, name: string) {
     await dialog('Roles').getByRole('button', { name: 'Add a Role' }).click();
-    await expect(dialog('Add a Role').getByLabel('New Role')).toBeFocused();
+    await expect(dialog('Add a Role').getByRole('heading', { name: 'Add a Role' })).toBeFocused();
     await dialog('Add a Role').getByLabel('New Role').fill(name);
     await dialog('Add a Role').getByLabel('Department').selectOption(department);
     await dialog('Add a Role').getByRole('button', { name: 'Add Role' }).click();
@@ -473,7 +473,7 @@ test.describe.serial('Settings on a phone', () => {
   test('adds a Role and the Roles line counts it', async ({ browserName }, testInfo) => {
     await line('Roles').click();
     await dialog('Roles').getByRole('button', { name: 'Add a Role' }).click();
-    await expect(dialog('Add a Role').getByLabel('New Role')).toBeFocused();
+    await expect(dialog('Add a Role').getByRole('heading', { name: 'Add a Role' })).toBeFocused();
     await screenshotCloseUp(dialog('Add a Role'), { name: 'add-role', browserName, testInfo });
     await pressBack();
     await expect(dialog('Add a Role')).toBeHidden();
@@ -533,7 +533,7 @@ test.describe.serial('Settings on a phone', () => {
     await screenshotStep(page, { browserName, testInfo, name: 'role-with-merge' });
     await mergeButton('Runner').click();
     await expectFillsTheScreen('Merge Runner', phone390);
-    await expect(mergeChoice().getByLabel('Merge Runner into')).toBeFocused();
+    await expect(mergeChoice().getByRole('heading', { name: 'Merge Runner' })).toBeFocused();
     await screenshotStep(page, { browserName, testInfo, name: 'merge-choice' });
     await pressBack();
     await expect(mergeChoice()).toBeHidden();
