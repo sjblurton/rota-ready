@@ -13,6 +13,7 @@ import {
   addDepartment,
   addRole,
   addShift,
+  addSpecialDay,
   addStaffMember,
   createVenue,
   giveManagerAccess,
@@ -72,6 +73,12 @@ test.describe.serial('A Manager who can view a Department', () => {
     const today = new Date((await owner.api.get('/api/health')).headers().date ?? '');
     thisWeek = addDays(weekStartOf(today, timeZone), 7);
     nextWeek = addDays(thisWeek, 7);
+    await addSpecialDay(owner, {
+      venueId,
+      date: addDays(thisWeek, TUESDAY),
+      note: 'Quiz night',
+      periods: [{ opensAt: '12:00', closesAt: '23:00' }],
+    });
     const shift = await addShift(owner, venue, {
       staffMemberId: sam.id,
       date: addDays(thisWeek, 1),
@@ -123,7 +130,7 @@ test.describe.serial('A Manager who can view a Department', () => {
     await expect(page.getByText('07700 900123')).toHaveCount(0);
   });
 
-  test("opens a day from its heading with the keyboard, to Sam's Role and times and nothing to change", async ({
+  test("opens a day from its heading with the keyboard, to the Special Day, Sam's Role and times and nothing to change", async ({
     browserName,
   }, testInfo) => {
     const tuesday = formatLocalDate(addDays(thisWeek, TUESDAY));
@@ -131,6 +138,7 @@ test.describe.serial('A Manager who can view a Department', () => {
     await page.getByRole('button', { name: tuesday }).press('Enter');
     const sheet = page.getByRole('dialog', { name: tuesday });
     await expect(sheet.getByText('1 working')).toBeVisible();
+    await expect(sheet.getByText('Quiz night, open 12:00–23:00')).toBeVisible();
     const working = sheet.getByRole('list', { name: 'Working' });
     await expect(working.getByRole('listitem')).toHaveText(['Sam JonesCook, 09:00–17:00']);
     await expect(sheet.getByRole('heading', { name: 'Not working' })).toHaveCount(0);
