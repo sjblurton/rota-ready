@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import process from 'node:process';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const hook = path.join(import.meta.dirname, 'guard-pr-review.mjs');
@@ -27,17 +28,35 @@ function reviewResult(content) {
 describe('when an agent opens a PR or takes one out of draft', () => {
   let root;
 
+  function fakeGh(script) {
+    const gh = path.join(root, 'gh');
+    writeFileSync(gh, `#!/bin/sh\n${script}\n`);
+    chmodSync(gh, 0o755);
+  }
+
+  function pullRequestBodyIs(body) {
+    writeFileSync(path.join(root, 'body.md'), body);
+    fakeGh('echo "$@" > "$(dirname "$0")/asked"\ncat "$(dirname "$0")/body.md"');
+  }
+
   function runHook(command, transcript = []) {
     const transcriptPath = path.join(root, 'transcript.jsonl');
     writeFileSync(transcriptPath, transcript.map((entry) => JSON.stringify(entry)).join('\n'));
     return spawnSync('node', [hook], {
       input: JSON.stringify({ tool_input: { command }, transcript_path: transcriptPath }),
       encoding: 'utf8',
+      env: { ...process.env, PATH: `${root}${path.delimiter}${process.env.PATH}` },
     });
+  }
+
+  function readyWithBody(body) {
+    pullRequestBodyIs(body);
+    return runHook('gh pr ready 12', [reviewStarted('12'), reviewFinished]);
   }
 
   beforeEach(() => {
     root = mkdtempSync(path.join(tmpdir(), 'guard-review-'));
+    pullRequestBodyIs('## Differences left\n\nNone\n\n## Product gaps left\n\nNone\n');
   });
 
   afterEach(() => {
@@ -64,6 +83,17 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     ['gh pr create --draft --fill && gh pr create --fill'],
     ['gh api repos/a/b/pulls -f title=x -f head=y -f base=main'],
     ['gh api graphql -f query="mutation { markPullRequestReadyForReview(input: {}) { clientMutationId } }"'],
+    ['gh api repos/a/b/pulls -XPOST'],
+    ['gh api repos/a/b/pulls -ftitle=x -fhead=y -fbase=main'],
+    ['gh api repos/a/b/pulls -Fbody=@body.md'],
+    ['gh api repos/a/b/pulls -f"title=x"'],
+    ['gh api repos/a/b/pulls -f title="Let GET through"'],
+    ['gh api repos/a/b/pulls -f title="Refuse draft=true"'],
+    ['gh api -f title=x repos/a/b/pulls;'],
+    ['gh api -f title=x repos/a/b/pulls|cat'],
+    ['gh api -f title=x repos/a/b/pulls>out.json'],
+    ['url="$(gh api -f title=x repos/a/b/pulls)"'],
+    ["cat <<'EOF' | bash\ngh pr ready 12\nEOF"],
   ])('blocks `%s` when no review has run', (command) => {
     expect(runHook(command).status).toBe(2);
   });
@@ -77,6 +107,13 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     ["cat > body.md <<'EOF'\ngh pr ready 12\nEOF"],
     ['gh api repos/a/b/pulls/12/comments -f body=x'],
     ['gh api "repos/a/b/pulls?state=open"'],
+    ['gh api repos/a/b/pulls -X GET -f state=open'],
+    ['gh api repos/a/b/pulls -XGET -fstate=open'],
+    ['gh api repos/a/b/pulls --method=GET -f state=open'],
+    ['gh api repos/a/b/pulls -f title=x -F draft=true'],
+    ['gh api repos/a/b/pulls -ftitle=x -fdraft=true'],
+    ['gh api repos/a/b/pulls | cut -f1'],
+    ["cat <<'EOF' | tee notes.md\ngh pr ready 12\nEOF"],
   ])('lets `%s` run when no review has run', (command) => {
     expect(runHook(command).status).toBe(0);
   });
@@ -185,6 +222,142 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     it('blocks if it finished in the background', () => {
       const result = { message: { content: `${reviewFinished.message.content}\n${otherBranchReview}` } };
       expect(runHook('gh pr ready 12', [reviewStarted('12'), result]).status).toBe(2);
+    });
+  });
+
+  describe('when the reviewed PR lists gaps or differences', () => {
+    let result;
+
+    describe.each([
+      [
+        'a bullet with no verdict',
+        '## Product gaps left\n\n- Reloading loses the result',
+        '- Reloading loses the result',
+      ],
+      [
+        'text after a label',
+        '## Product gaps left\n\nNone, but reloading loses the result',
+        'None, but reloading loses the result',
+      ],
+      [
+        'text after the heading',
+        '## Product gaps left: reloading loses the result',
+        '## Product gaps left: reloading loses the result',
+      ],
+      ['a sub-heading', '## Differences left\n\n- #5: wider\n\n### Staff', '### Staff'],
+      ['an indented table', '## Differences left\n\n  | Taller | Shared |', '  | Taller | Shared |'],
+      [
+        'an indented table after "None"',
+        '## Differences left\n\nNone\n\n  | Taller | Shared |',
+        '  | Taller | Shared |',
+      ],
+      ['a table', '## Differences left\n\n| Taller | #5 |', '| Taller | #5 |'],
+      [
+        'a wrapped line that is not indented',
+        '## Product gaps left\n\n- #5: focus is lost\nand the toast stays',
+        'and the toast stays',
+      ],
+      ['a hex colour', '## Differences left\n\n- The button is #000, not green', '- The button is #000, not green'],
+      [
+        '"annual leave:"',
+        '## Product gaps left\n\n- No annual leave: shown on the Rota',
+        '- No annual leave: shown on the Rota',
+      ],
+      ['a bare "Leave:"', '## Product gaps left\n\n- Leave:', '- Leave:'],
+      [
+        'a bad line in the second list',
+        '## Differences left\n\nNone\n\n## Product gaps left\n\n- Focus is lost',
+        '- Focus is lost',
+      ],
+    ])('when the body has %s', (_kind, body, line) => {
+      beforeEach(() => {
+        result = readyWithBody(body);
+      });
+
+      it('refuses, naming the line and the format', () => {
+        expect(result.status).toBe(2);
+        expect(result.stderr).toContain(`  ${line}\n`);
+        expect(result.stderr).toContain('`- Leave:`');
+      });
+    });
+
+    describe.each([
+      ['neither heading', '## Summary\n\n- A change', ['Differences left', 'Product gaps left']],
+      ['only one heading', '## Product gaps left\n\nNone', ['Differences left']],
+      [
+        'the old titles',
+        '### Differences left\n\nNone\n\n**Gaps**\n\n- Reloading loses the result',
+        ['Differences left', 'Product gaps left'],
+      ],
+    ])('when the body has %s', (_kind, body, titles) => {
+      beforeEach(() => {
+        result = readyWithBody(body);
+      });
+
+      it('refuses, saying which heading to add', () => {
+        expect(result.status).toBe(2);
+        for (const title of titles) {
+          expect(result.stderr).toContain(`No \`## ${title}\` heading. Add it, with \`None\``);
+        }
+      });
+    });
+
+    describe.each([
+      [
+        'a ticket number or a reason on each',
+        '## Differences left\n\n- #1006: smaller titles\n- Leave: the names are test data\n\n## Product gaps left\n\n- #12: focus is lost',
+      ],
+      [
+        'wrapped lines and sub-bullets, indented',
+        '## Differences left\n\nNone\n\n## Product gaps left\n\n- #12: focus is lost\n  after a merge\n\n  - on a phone\n  - on a computer',
+      ],
+      [
+        '"None" under each, with Windows line ends',
+        '## Differences left\r\n\r\nNone\r\n\r\n## Product gaps left\r\n\r\nNone\r\n',
+      ],
+      [
+        'other text under the next heading',
+        '## Differences left\n\nNone\n\n## Product gaps left\n\nNone\n\n## Evidence\n\n- typecheck passes',
+      ],
+    ])('when the body has %s', (_kind, body) => {
+      beforeEach(() => {
+        result = readyWithBody(body);
+      });
+
+      it('lets the PR out of draft', () => {
+        expect(result.status).toBe(0);
+      });
+
+      it('reads the body of that PR', () => {
+        expect(readFileSync(path.join(root, 'asked'), 'utf8')).toContain('pr view 12 ');
+      });
+    });
+
+    describe.each([
+      ['before', 'gh pr edit 12 --body-file body.md && gh pr ready 12'],
+      ['after, with a repo option', 'gh pr ready 12; gh -R a/b pr edit 12 --body x'],
+    ])('when the same command edits the PR %s', (_when, command) => {
+      beforeEach(() => {
+        result = runHook(command, [reviewStarted('12'), reviewFinished]);
+      });
+
+      it('refuses and says to run them separately', () => {
+        expect(result.status).toBe(2);
+        expect(result.stderr).toContain('as separate commands');
+      });
+    });
+
+    describe('when GitHub cannot be read', () => {
+      beforeEach(() => {
+        fakeGh('echo "HTTP 401: Bad credentials" >&2\nexit 1');
+        result = runHook('gh pr ready 12', [reviewStarted('12'), reviewFinished]);
+      });
+
+      it('refuses with the error and what to run', () => {
+        expect(result.status).toBe(2);
+        expect(result.stderr).toContain('HTTP 401: Bad credentials');
+        expect(result.stderr).toContain('gh pr view 12 --json body');
+      });
     });
   });
 

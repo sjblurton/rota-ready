@@ -72,7 +72,7 @@ Move the ticket to In Progress.
 1. Stop the sub-agent's leftover background work.
 2. **Review**: run the `code-review` skill with the PR number. Send the findings to the same sub-agent, with your reason for any you leave, and have it fill the PR's `## Review` section. Review again when the fixes are big.
 3. **Watch CI**: `pnpm ci:wait <n>` in the background. Read its output, because a pipe hides its exit code. On a failure, read the job's log (`gh api --allow-escape-sequences repos/{owner}/{repo}/actions/jobs/<id>/logs`) and send the cause to the sub-agent. A slow test file is only a warning until it fails CI.
-4. **Take it out of draft** with `gh pr ready <n>` once the findings are dealt with, any design check is in the body and you have looked at its pictures yourself for differences it doesn't list, CI is green, no comment is unanswered and no PR under it is open. Move the ticket to In Review.
+4. **Take it out of draft** with `gh pr ready <n>` once the findings are dealt with, any design check is in the body, CI is green, no comment is unanswered and no PR under it is open. First look at the design check's pictures yourself for differences it doesn't list. Check too that each `#123:` or `Leave:` bullet under **Differences left** and **Product gaps left** is true: the ticket is open and covers it, or the reason holds. A gap that deserves a new ticket goes at the top of the PR with that recommendation, for the Owner to decide before merging. They can overrule any `Leave:`. Then move the ticket to In Review.
 5. **Notify the Owner's phone** straight away: what it does, and whether to test it or just read it.
 
 Done when the PR is out of draft, or you can name what it waits for.

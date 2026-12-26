@@ -29,6 +29,14 @@ Use this template for writing the PR body:
 - **Before:** <screenshot/output/failing test run>
   **After:** <screenshot/output/passing test run>
 
+## Differences left
+
+<`None`, or bullets>
+
+## Product gaps left
+
+<`None`, or bullets>
+
 ## Merge Danger
 
 **Door:** <one-way or two-way>
@@ -188,6 +196,15 @@ A PR that changes a screen the README shows retakes the README images with `pnpm
 Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
 
 Every number in the body is one you read from a command's output, a test, or the seed: a cost, a count, a timing, an hour total. Name where it came from, or leave it out.
+
+### Gaps and differences
+
+Under `## Differences left` (every difference from the mock-up) and `## Product gaps left` (anything a user would notice that the PR leaves undone or behaves oddly, and how it was seen), both in every PR body, write `None`, or bullets that start with their verdict:
+
+- `- #123: <what>`, where an open ticket covers it.
+- `- Leave: <what, and why it stays>`. A gap that deserves a new ticket is one of these, with that recommendation at the top of the body.
+
+Up to the next `## `, the `gh pr ready` hook refuses every other line, tables and sub-headings included. Indent a line that carries on a bullet.
 
 ### Merge Danger
 
