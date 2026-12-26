@@ -45,8 +45,10 @@ export function UnavailableEveryWeekFields({ form }: { form: UnavailableEveryWee
           ))}
         </NativeSelect>
       </Field>
-      {needsStartsAt(time) && <StartsAtField time={time} control={form.control} onPick={clearEndsAtNotAfter} />}
-      {needsEndsAt(time) && <EndsAtField time={time} control={form.control} />}
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-4 sm:col-span-2">
+        {needsStartsAt(time) && <StartsAtField time={time} control={form.control} onPick={clearEndsAtNotAfter} />}
+        {needsEndsAt(time) && <EndsAtField time={time} control={form.control} />}
+      </div>
     </div>
   );
 }
