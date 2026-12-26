@@ -204,8 +204,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
       });
     });
 
-    it('returns it marked as changed, since nobody has been notified about it', async () => {
-      expect(await response.json()).toMatchObject({ changed: true });
+    it('returns it marked as changed and added, since nobody has been notified about it', async () => {
+      expect(await response.json()).toMatchObject({ changed: true, added: true });
     });
   });
 

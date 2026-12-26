@@ -23,6 +23,7 @@ export const shiftSchema = z.object({
   coverRequest: coverRequestSchema.optional(),
   started: z.boolean(),
   changed: z.boolean(),
+  added: z.literal(true).optional(),
   noCloseTime: z.boolean(),
   notFollowingClose: z.literal(true).optional(),
   drafted: z.literal(true).optional(),

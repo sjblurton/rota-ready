@@ -405,6 +405,14 @@ async function seedThisWeek(seeder: Seeder, world: World, weekStart: string) {
     },
   });
   await seeder.deleteShift(weekStart, removed);
+  await seeder.addShift(world.venue, weekStart, {
+    staffMemberId: removed.staffMemberId,
+    startsAt: new Date(removed.startsAt.getTime() + oneHour).toISOString(),
+    endsAt: removed.endsAt.toISOString(),
+    untilClose: false,
+    roleId: removed.roleId,
+    notes: null,
+  });
 }
 
 async function seedPublishedWeek({ seeder, world, weekStart, shiftsOf }: WeekToSeed) {

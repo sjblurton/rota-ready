@@ -313,6 +313,10 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
         expect(await response.json()).toMatchObject({ response: 'pending', changed: true });
       });
 
+      it('does not return it as added, since Sam was told about it', async () => {
+        expect(await response.clone().json()).not.toHaveProperty('added');
+      });
+
       it('marks it as changed on the Rota', async () => {
         expect(await changedInRota()).toBe(true);
       });
@@ -382,6 +386,10 @@ describe('PATCH /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/
 
       it('marks it as changed on the Rota', async () => {
         expect(await changedInRota()).toBe(true);
+      });
+
+      it('does not return it as added, since it is the Shift Sam was told about', async () => {
+        expect(await response.json()).not.toHaveProperty('added');
       });
 
       it("lists it on the Rota as a Removed Shift in Sam's row, at the times Sam was notified of", async () => {
