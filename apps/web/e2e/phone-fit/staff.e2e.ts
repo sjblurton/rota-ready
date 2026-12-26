@@ -81,10 +81,10 @@ describeOnPhones(
       },
     },
     {
-      name: 'Regenerate Staff Link',
+      name: 'making a new Staff Link',
       open: async (page, seeded) => {
         await openFromPerson(page, seeded, 'Staff Link');
-        await page.getByRole('button', { name: 'Regenerate' }).click();
+        await page.getByRole('button', { name: 'Make a new link' }).click();
         await expect(page.getByRole('alertdialog')).toBeVisible();
       },
     },

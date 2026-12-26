@@ -231,19 +231,19 @@ test.describe.serial('Publishing and Staff Links', () => {
     await screenshotStep(privatePage, { browserName, testInfo, name: 'staff-link' });
   });
 
-  test('asks for confirmation before regenerating the Staff Link', async () => {
-    await page.getByRole('dialog').getByRole('button', { name: 'Regenerate' }).click();
-    await expect(page.getByRole('alertdialog')).toContainText("Regenerate Sam's Staff Link?");
+  test('asks for confirmation before making a new Staff Link', async () => {
+    await page.getByRole('dialog').getByRole('button', { name: 'Make a new link' }).click();
+    await expect(page.getByRole('alertdialog')).toContainText('Make a new link for Sam?');
   });
 
-  test('regenerates the Staff Link and shows the new one', async () => {
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Regenerate' }).click();
+  test('makes a new Staff Link and shows it', async () => {
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Make a new link' }).click();
     await expect(page.getByRole('alertdialog')).toBeHidden();
     await expect(page.getByRole('dialog').getByLabel('Link')).not.toHaveValue(samsLink);
     await expect(page.getByRole('dialog').getByLabel('Link')).toHaveValue(/\/s\/[\w-]{43}$/);
   });
 
-  test("says the old Staff Link isn't valid once it's regenerated", async () => {
+  test("says the old Staff Link isn't valid once there's a new one", async () => {
     const privatePage = await openPageIn(privateWindow);
     await privatePage.goto(samsLink);
     await expect(privatePage.getByRole('heading', { level: 1 })).toHaveText("This link isn't valid");
