@@ -35,14 +35,14 @@ Done when all six are done and you can name the next ticket.
 
 ## 3. Pick tickets
 
-Take the highest ticket in Todo that can start. Use Backlog only when nothing in Todo can. A ticket can start when it is labelled `ready-for-agent`, has no open blocker or unmerged mock-up PR, isn't a parent or a spec, isn't one the Owner has put on hold, and would change few of the files an open PR or a running agent changes.
+Take the highest ticket in Todo that can start. Use Backlog only when nothing in Todo can. A ticket can start when it is labelled `ready-for-agent`, has no open blocker or unmerged mock-up PR, isn't a parent or a spec, and would change few of the files an open PR or a running agent changes. When the Owner puts a ticket on hold, take `ready-for-agent` off it and say why in a comment.
 
 The Owner wants the whole board done, and their time to test and review is what limits it. Before each ticket, ask:
 
 - **What is wasted if they disagree with it?** Only its own PR: go ahead. If you doubt they want it done this way, ask or show a mock-up first. One PR may be stacked on an unmerged one, never two deep, and it stays a draft. Point its base at `main` before the PR under it leaves draft, because GitHub closes a PR when its base branch is deleted.
-- **Can they keep up?** Weigh the testing and reading that is waiting against how recently and how fast they have been merging. When there is plenty, add only PRs they can skim. When those pile up too, stop until the next merge.
+- **Can they keep up?** Weigh the testing and reading that is waiting against how recently and how fast they have been merging. When there is plenty, add only PRs they can skim, which a long diff, a migration, sign-in, permissions or a deploy never is. When those pile up too, stop until the next merge.
 
-Six open PRs that need real testing is a checkpoint: tell the Owner why a seventh is worth it, or hold off.
+Six open PRs they can't skim is a checkpoint: hold off, or say at the top of each one past six why it was worth adding.
 
 When a ticket isn't clear-cut:
 
@@ -87,7 +87,7 @@ Swap only when the Owner merges that PR, asks for a change on it, or comments "l
 
 Run `pnpm pr:activity <since>` in the background. It ends at the next merge, close, comment or review by the Owner, and its last line, `NEXT <time>`, is the `<since>` for the next run. Start that run at once, then handle what it printed. The first `<since>` of a session is the time step 2 began reading. Comments come before new tickets.
 
-- **Merged**: watch `pnpm ci:wait --main`, move the ticket to Done only if the PR closes it, clean up (below), and pick the next one unless the goal is finished (step 7). A `Part of #<n>` PR leaves the ticket open; one whose mock-up has just merged goes back to the top of Todo. Merge `origin/main` into another open PR only when it conflicts. A re-run of main's failed jobs deploys, so ask before starting one.
+- **Merged**: watch `pnpm ci:wait --main`, move the ticket to Done only if the PR closes it, clean up (below), and pick the next one unless a "then stop" goal is finished (step 7). A `Part of #<n>` PR leaves the ticket open; one whose mock-up has just merged goes back to the top of Todo. Merge `origin/main` into another open PR only when it conflicts. A re-run of main's failed jobs deploys, so ask before starting one.
 - **A comment asking for a change**: reply with what will change, put the PR back to draft, and send it to an agent. When it is ready again, notify.
 - **A question**: answer it on the PR.
 - **You disagree**, or it is a much bigger job than the PR: say why on the PR and wait for the answer. The Owner wants you to push back.
@@ -107,7 +107,7 @@ Notify the phone only for a PR that is ready, a decision you need, or a broken m
 ## 7. Wait, pause, report
 
 - **Out of work**, meaning step 3 found no ticket to start: send the report and keep the watcher running. The next merge or comment starts work again.
-- **Goal finished**, when the goal said "then stop": send the report and look after the open PRs, but start nothing new.
+- **A "then stop" goal is finished**, meaning all its tickets have merged: send the report and look after the open PRs, but start nothing new.
 - **"Pause"**: running agents finish and push, nothing new starts, and you still answer comments. Pause yourself when main is broken and you can't fix it, or when three tickets in a row fail for the same reason, and notify.
 
 The report covers PRs to test, PRs to read, what is blocked and on what, tickets that need the Owner, product gaps you checked, and anything that went wrong and is worth changing.
