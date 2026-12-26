@@ -103,7 +103,60 @@ function sidewaysMisfits(width: number) {
       found.push(`${name} cuts off ${element.scrollWidth - element.clientWidth} px`);
     }
   }
+  const boxes = (dialog ?? document.body).querySelectorAll('button, a[href], td, th, [role="img"]');
+  for (const box of boxes) {
+    const edges = box.getBoundingClientRect();
+    if (!box.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || edges.width <= 1) {
+      continue;
+    }
+    const spill = Math.max(
+      ...drawnIn(box).map((drawn) => Math.max(edges.left - drawn.left, drawn.right - edges.right)),
+      0,
+    );
+    if (spill > tolerance) {
+      found.push(
+        `${box.tagName.toLowerCase()} "${box.textContent.trim().slice(0, 60)}" spills ${Math.round(spill)} px`,
+      );
+    }
+  }
   return found;
+
+  function drawnIn(box: Element) {
+    function isCutOnPurpose(element: Element) {
+      for (
+        let current: Element | null = element;
+        current && current !== box.parentElement;
+        current = current.parentElement
+      ) {
+        const style = getComputedStyle(current);
+        const isScreenReaderOnly = current.clientWidth <= 1 && style.overflowX !== 'visible';
+        if (isScreenReaderOnly || style.textOverflow === 'ellipsis') {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    const drawn: DOMRect[] = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const element = node instanceof Element ? node : node.parentElement;
+      if (!element || isCutOnPurpose(element)) {
+        continue;
+      }
+      if (node instanceof SVGSVGElement) {
+        drawn.push(node.getBoundingClientRect());
+        continue;
+      }
+      if (!(node instanceof Text) || element.closest('svg') || !node.data.trim()) {
+        continue;
+      }
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      drawn.push(...range.getClientRects());
+    }
+    return drawn;
+  }
 }
 
 export async function expectNothingCutOffSideways(page: Page) {

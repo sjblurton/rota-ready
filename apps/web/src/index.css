@@ -8,6 +8,8 @@
 @theme {
   --container-app: 80rem;
   --text-2xs: 0.6875rem;
+  --text-shift-box: min(0.75rem, 33cqw);
+  --text-shift-box-more: min(0.6875rem, 31cqw);
 }
 
 @theme inline {

@@ -395,7 +395,7 @@ const shiftBox = cva('border-2 border-transparent bg-shift text-shift-foreground
 
 ## Text size
 
-Text uses the named sizes: `text-xs` (12 px), `text-sm` (14), `text-base` (16), `text-lg` (18), `text-xl` (20), `text-2xl` (24) and up. Round a mock-up's size to the nearest one. A pixel or two of difference is expected. `code-style/no-bracketed-text-size` fails a size in brackets, such as `text-[13px]`, anywhere in `apps/web/src` outside `src/shadcn/`. A bracketed colour, such as `text-[color:var(--x)]`, passes. `text-2xs` (11 px) is our own, set in `src/index.css` for the "+1" on a phone Shift box, where 12 px doesn't fit at 320 px. Don't use it elsewhere.
+Text uses the named sizes: `text-xs` (12 px), `text-sm` (14), `text-base` (16), `text-lg` (18), `text-xl` (20), `text-2xl` (24) and up. Round a mock-up's size to the nearest one. A pixel or two of difference is expected. `code-style/no-bracketed-text-size` fails a size in brackets, such as `text-[13px]`, anywhere in `apps/web/src` outside `src/shadcn/`. A bracketed colour, such as `text-[color:var(--x)]`, passes. `text-2xs` (11 px) is our own, set in `src/index.css` for the "+1" on a phone Shift box, where 12 px doesn't fit at 320 px. Don't use it elsewhere. `text-shift-box` and `text-shift-box-more` are the sizes inside a phone Shift box: 12 and 11 px that stop growing with the reader's text size when the box runs out of width. They only work inside an `@container`.
 
 ## Colour
 
