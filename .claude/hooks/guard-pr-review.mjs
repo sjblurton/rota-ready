@@ -3,20 +3,26 @@ import process from 'node:process';
 
 const heredocBody = /(^|\n)([^\n]*)<<-?\s*(['"]?)(\w+)\3([^\n]*)\n[\s\S]*?\n\s*\4(?=\n|$)/g;
 const startsShell = /\b(?:ba|z)?sh\b/;
+const pipesIntoShell = /\|\s*(?:ba|z)?sh\b/;
 const pullRequestCommand = /\bgh\s+(?:-\S+\s+(?:\S+\s+)?)*?pr\s+(?:-\S+\s+(?:\S+\s+)?)*?(create|new|ready)\b/g;
 const draftFlag = /(?:^|\s)(?:--draft|-d)(?=\s|$|["')])/;
 const apiCall = /\bgh\s+api\b/;
 const apiOpensOrReadies = /markPullRequestReadyForReview|createPullRequest/;
-const apiPullsEndpoint = /\/pulls(?=["'\s?]|$)/;
+const apiPullsEndpoint = /\/pulls(?=["'`\s?;|&)]|$)/;
 const apiSendsFields = /\s(?:-f|-F|--field|--raw-field|--input)\b|\bPOST\b/;
 const takesArgumentsFromElsewhere = /(?:^|\s)"?[$`]|\bxargs\b/;
 const literalApiAddress = /^["']?(?:graphql["']?$|\/?(?:repos|orgs|users?|gists|search)\/(?:\S*\/)?[^\s/$]+$)/;
+const wordsBeforeACommand =
+  /(?:(?:time|if|then|elif|else|while|until|do|!|\{|[A-Za-z_]\w*=(?:[^\s'"]*|'[^']*'|"[^"]*"))\s+)*/;
+const runsApiCall = new RegExp(String.raw`^\s*${wordsBeforeACommand.source}gh\s+api\b`);
+const runsVariable = new RegExp(String.raw`^\s*${wordsBeforeACommand.source}"?[$\u0060]`);
+const definesACommand = /=\((?!\$\()|[\w-]+\s*\(\)|\b(?:function|alias|eval)\s/;
 const foregroundReviewWithFindings = /completed \(forked execution\)[\s\S]*```json/;
 const reviewedAnotherBranch = /Could not read GitHub pull request/;
 
 function withoutHeredocBodies(command) {
   return command.replaceAll(heredocBody, (whole, lineStart, before, _quote, _word, after) =>
-    startsShell.test(before) ? whole : `${lineStart}${before}${after}`,
+    startsShell.test(before) || pipesIntoShell.test(after) ? whole : `${lineStart}${before}${after}`,
   );
 }
 
@@ -115,11 +121,21 @@ function holdsAllItsArguments(command) {
   );
 }
 
+function textsThatCouldOpenAPullRequest(script) {
+  const commands = shellCommandsIn(script);
+  const apiCommands = commands.filter(({ own }) => apiCall.test(own));
+  const isPlainlyRun =
+    apiCommands.length > 0 &&
+    !definesACommand.test(script) &&
+    commands.every(({ own }) => !runsVariable.test(own)) &&
+    apiCommands.every(({ own, full }) => runsApiCall.test(own) && holdsAllItsArguments(full));
+  return isPlainlyRun ? apiCommands.map(({ full }) => full) : [script];
+}
+
 function opensPullRequestThroughTheApi(script) {
-  return shellCommandsIn(script)
-    .filter(({ own }) => apiCall.test(own))
-    .map(({ full }) => (holdsAllItsArguments(full) ? full : script))
-    .some((text) => apiPullsEndpoint.test(text) && apiSendsFields.test(text) && !/\bGET\b|draft=true/.test(text));
+  return textsThatCouldOpenAPullRequest(script).some(
+    (text) => apiPullsEndpoint.test(text) && apiSendsFields.test(text) && !/\bGET\b|draft=true/.test(text),
+  );
 }
 
 function readTranscript(transcriptPath) {

@@ -138,6 +138,30 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       expect(runHook(command).status).toBe(2);
     });
 
+    it.each([
+      ['cmd="gh api repos/a/b/pulls"; $cmd -f title=x -f head=y'],
+      ["alias mk='gh api repos/a/b/pulls'\nmk -f title=x"],
+      ['mk() { gh api repos/a/b/pulls "$@"; }; mk -f title=x'],
+      ['function mk {\n  gh api repos/a/b/pulls "$@"\n}\nmk -f title=x'],
+      ['c=(gh api repos/a/b/pulls); "${c[@]}" -f title=x'],
+      ["eval 'gh api repos/a/b/pulls' -f title=x"],
+      ['bash -c \'gh api repos/a/b/pulls "$@"\' _ -f title=x'],
+      ["cat <<'EOF' | bash\ngh api repos/a/b/pulls -f title=x\nEOF"],
+      ['bash -s -- -f title=x <<\'EOF\'\ngh api repos/a/b/pulls "$@"\nEOF'],
+      ['echo "gh api repos/a/b/pulls -f title=x" | sh'],
+      ['cmd=$(echo gh api repos/a/b/pulls); $cmd -f title=x'],
+      ['gh api repos/a/b/pulls; c=gh; $c api repos/a/b/pulls -f title=x'],
+    ])('blocks `%s`, where the words are stored and run later', (command) => {
+      expect(runHook(command).status).toBe(2);
+    });
+
+    it.each([
+      ['cd /tmp && GH_REPO=a/b time gh api repos/a/b/pulls | grep -F main'],
+      ['if gh api repos/a/b/pulls; then grep -F main names.txt; fi'],
+    ])('lets the read `%s` run', (command) => {
+      expect(runHook(command).status).toBe(0);
+    });
+
     it.each([['gh api repos/a/b/pulls -f draft=true -f title=x'], ['gh api -X GET repos/a/b/pulls -f state=open']])(
       'lets `%s` run',
       (command) => {
