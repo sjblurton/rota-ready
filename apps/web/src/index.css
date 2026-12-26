@@ -7,7 +7,7 @@
 
 @theme {
   --container-app: 80rem;
-  --text-2xs: 0.6875rem;
+  --text-shift-box: min(var(--text-xs), 33cqw);
 }
 
 @theme inline {

@@ -19,7 +19,7 @@ export interface PhoneShiftMarks {
 }
 
 const shiftBox = cva(
-  'flex min-h-13 w-full flex-1 flex-col items-center justify-center gap-0.5 rounded-md border-2 border-transparent bg-shift px-0 py-1 text-xs leading-tight font-bold text-shift-foreground tabular-nums',
+  '@container flex min-h-13 w-full flex-1 flex-col items-center justify-center rounded-md border-2 border-transparent bg-shift px-0 py-1 text-xs leading-tight font-bold text-shift-foreground tabular-nums',
   {
     variants: {
       closed: { true: 'bg-closed text-closed-foreground' },
@@ -58,17 +58,19 @@ export function PhoneShiftButton({ shift, label, marks, className, ...buttonProp
       )}
       {...buttonProps}
     >
-      <span>{times.start}</span>
-      <span>{end}</span>
-      {shown.icons.length > 0 && (
-        <span aria-hidden="true" className="flex items-center justify-center gap-0.5">
-          {shown.icons.map((name) => {
-            const Icon = shiftMarks[name].icon;
-            return <Icon key={name} className="size-3" />;
-          })}
-          {shown.more > 0 && <span className="text-2xs">{t('rota.phone.moreMarks', { count: shown.more })}</span>}
-        </span>
-      )}
+      <span className="flex w-full flex-col items-center gap-0.5 text-shift-box">
+        <span>{times.start}</span>
+        <span>{end}</span>
+        {shown.icons.length > 0 && (
+          <span aria-hidden="true" className="flex flex-wrap items-center justify-center gap-px">
+            {shown.icons.map((name) => {
+              const Icon = shiftMarks[name].icon;
+              return <Icon key={name} className="size-[1em]" />;
+            })}
+            {shown.more > 0 && <span>{t('rota.phone.moreMarks', { count: shown.more })}</span>}
+          </span>
+        )}
+      </span>
     </button>
   );
 }

@@ -24,7 +24,7 @@ export function PhoneRotaBar({ rotaRef, weekStarted, today }: PhoneRotaBarProps)
       aria-label={t('rota.phone.actionsBar')}
       data-slot="phone-rota-bar"
       ref={isDrafting ? holdSwipingOff : null}
-      className="fixed inset-x-0 bottom-0 z-40 box-border flex h-(--bottom-bar-height) items-start gap-2.5 not-has-[button]:hidden border-t bg-background px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      className="@container fixed inset-x-0 bottom-0 z-40 box-border flex h-(--bottom-bar-height) items-start gap-2.5 not-has-[button]:hidden @max-[12.5rem]:*:whitespace-normal border-t bg-background px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
     >
       <PhoneMore rotaRef={rotaRef} weekStarted={weekStarted} today={today} />
       <PublishRotaDialog rotaRef={rotaRef} today={today} />
