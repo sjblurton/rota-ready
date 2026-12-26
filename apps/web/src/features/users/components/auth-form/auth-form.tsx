@@ -107,7 +107,7 @@ export function AuthForm({ mode, authenticate, sessionEnded = false }: AuthFormP
             )}
           </form>
         </CardContent>
-        <CardFooter className="justify-center gap-1 text-sm text-muted-foreground">
+        <CardFooter className="flex-wrap justify-center gap-x-1 text-sm text-muted-foreground">
           {copy.switchPrompt}
           <Button variant="link" asChild>
             <Link to={copy.switchTo}>{copy.switchLink}</Link>

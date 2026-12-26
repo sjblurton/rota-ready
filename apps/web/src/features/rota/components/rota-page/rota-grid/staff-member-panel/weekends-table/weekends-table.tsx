@@ -10,9 +10,9 @@ export function WeekendsTable({ weekends, lastWeekendDays }: WeekendsTableProps)
   const { t } = useTranslation();
   const { worked, recorded } = lastWeekendDays;
   return (
-    <section className="flex flex-col gap-2">
+    <section className="@container flex flex-col gap-2">
       <h3 className="font-semibold">{t('rota.staffPanel.weekends.heading')}</h3>
-      <Table>
+      <Table className="[&_td]:whitespace-normal [&_th]:whitespace-normal @max-3xs:[&_td]:px-1 @max-3xs:[&_th]:px-1 @max-3xs:[&_th]:text-xs">
         <TableHeader>
           <TableRow>
             <TableHead>{t('rota.staffPanel.weekends.weekend')}</TableHead>
