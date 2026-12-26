@@ -33,15 +33,12 @@ export function NewShiftRoleDialog({ rotaRef, staffMember, onAdded, onCancel }: 
   const { data: departments } = useSuspenseQuery(departmentsQuery(rotaRef.venueId));
   const department = departments.find(({ id: departmentId }) => departmentId === rotaRef.departmentId);
   const form = useForm({ resolver: zodResolver(renameRoleSchema), defaultValues: { name: '' } });
-  const { add, createdRole } = useAddNewShiftRole(rotaRef, staffMember.id, {
-    form,
-    onSuccess: (role) => onAdded(role.id),
-  });
+  const { add, createdRole } = useAddNewShiftRole(rotaRef, staffMember.id, form);
   const error = form.formState.errors.name;
 
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.stopPropagation();
-    void form.handleSubmit((request) => add.mutate(request))(event);
+    void form.handleSubmit((request) => add.mutate(request, { onSuccess: (role) => onAdded(role.id) }))(event);
   }
 
   return (

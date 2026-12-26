@@ -9,6 +9,7 @@ import {
   useRotaWeek,
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
+import { useFormElement } from '@/features/rota/components/rota-page/rota-grid/form-element/form-element';
 import { useCloseOfNewShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { useShiftMutation } from '@/features/rota/components/rota-page/rota-grid/shift-mutation/shift-mutation';
 import { shiftRoleChoices } from '@/features/rota/components/rota-page/rota-grid/shift-roles/shift-roles';
@@ -42,24 +43,25 @@ type UseSendNewShiftArguments = {
   rotaRef: RotaRef;
   form: ShiftForm;
   timeZone: string;
+  isStillShown: () => boolean;
   onDone: () => void;
 };
 
-function useSendNewShift({ rotaRef, form, timeZone, onDone }: UseSendNewShiftArguments) {
+function useSendNewShift({ rotaRef, form, timeZone, isStillShown, onDone }: UseSendNewShiftArguments) {
   const queryClient = useQueryClient();
   const add = useShiftMutation({
     form,
     timeZone,
+    isStillShown,
     send: (request) => apiPost(shiftsPath(rotaRef), request, shiftSchema),
     onSuccess: (shift) => {
       addShiftToRota(queryClient, rotaRef, shift);
       refetchRotaAfterShiftsChange(queryClient, rotaRef);
-      onDone();
     },
   });
 
   function onSubmit(request: ShiftRequest) {
-    add.mutate(request);
+    add.mutate(request, { onSuccess: onDone });
   }
 
   return { isPending: add.isPending, onSubmit };
@@ -75,7 +77,19 @@ type UseAddShiftFormArguments = {
 export function useAddShiftForm({ rotaRef, staffMember, day, onDone }: UseAddShiftFormArguments) {
   const { form, closeOfShiftDepartment, timeZone } = useNewShiftForm(rotaRef, staffMember, day);
   const { isDirty } = form.formState;
-  const { isPending, onSubmit } = useSendNewShift({ rotaRef, form, timeZone, onDone });
+  const { keepElement, isAttached } = useFormElement();
+  const sendArguments = { rotaRef, form, timeZone, isStillShown: isAttached, onDone };
+  const { isPending, onSubmit } = useSendNewShift(sendArguments);
   const unsavedChangesRef = useUnsavedChangesRef(isDirty && !isPending);
-  return { form, closeOfShiftDepartment, unsavedChangesRef, isPending, onSubmit };
+
+  function attachForm(element: HTMLFormElement | null) {
+    const forgetElement = keepElement(element);
+    const unregister = unsavedChangesRef(element);
+    return () => {
+      forgetElement();
+      unregister?.();
+    };
+  }
+
+  return { form, closeOfShiftDepartment, attachForm, isPending, onSubmit };
 }

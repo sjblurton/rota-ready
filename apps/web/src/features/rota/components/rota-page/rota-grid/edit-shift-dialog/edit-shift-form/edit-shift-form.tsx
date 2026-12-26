@@ -31,8 +31,17 @@ interface EditShiftFormProps {
 
 export function EditShiftForm({ rotaRef, shift, summary, isOpen, onDone, onAddAnother, children }: EditShiftFormProps) {
   const { t } = useTranslation();
-  const { form, seen, closeOfShiftDepartment, attachForm, isStillShown, isSaving, onSubmit, addAnother } =
-    useEditShiftForm({ rotaRef, shift, isOpen, onDone, onAddAnother });
+  const {
+    form,
+    seen,
+    closeOfShiftDepartment,
+    attachForm,
+    isStillShown,
+    doneIfStillShown,
+    isSaving,
+    onSubmit,
+    addAnother,
+  } = useEditShiftForm({ rotaRef, shift, isOpen, onDone, onAddAnother });
 
   return (
     <FormProvider {...form}>
@@ -76,7 +85,7 @@ export function EditShiftForm({ rotaRef, shift, summary, isOpen, onDone, onAddAn
             summary={summary}
             isOpen={isStillShown}
             isDisabled={isSaving}
-            onDone={onDone}
+            onDone={doneIfStillShown}
           />
           <DialogClose asChild>
             <DialogCancel>{t('rota.editShift.cancel')}</DialogCancel>

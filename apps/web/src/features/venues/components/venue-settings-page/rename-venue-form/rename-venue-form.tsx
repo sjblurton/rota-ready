@@ -24,10 +24,10 @@ export function RenameVenueForm({ venueId, layout, onDone }: RenameVenueFormProp
     resolver: zodResolver(renameVenueRequestSchema),
     defaultValues: { name: venue.name },
   });
-  const rename = useRenameVenue(venueId, { onSuccess: onDone });
+  const rename = useRenameVenue(venueId);
 
   function onSubmit(request: RenameVenueRequest) {
-    rename.mutate(request);
+    rename.mutate(request, { onSuccess: () => onDone?.() });
   }
 
   const saveLabels = {

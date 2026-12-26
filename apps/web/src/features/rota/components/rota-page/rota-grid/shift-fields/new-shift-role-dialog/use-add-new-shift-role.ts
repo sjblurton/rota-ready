@@ -12,13 +12,7 @@ import { addToRoles, rolesPath } from '@/features/staff-members/queries/role-que
 import { addRoleToStaffMember } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { apiPost, asFailureAfterEarlierRequest } from '@/lib/api/api';
 
-type UseAddNewShiftRoleArguments = { form: RoleNameForm; onSuccess: (role: Role) => void };
-
-export function useAddNewShiftRole(
-  rotaRef: RotaRef,
-  staffMemberId: string,
-  { form, onSuccess }: UseAddNewShiftRoleArguments,
-) {
+export function useAddNewShiftRole(rotaRef: RotaRef, staffMemberId: string, form: RoleNameForm) {
   const queryClient = useQueryClient();
   const showError = useShowRoleError(form);
   const { venueId, departmentId } = rotaRef;
@@ -43,7 +37,6 @@ export function useAddNewShiftRole(
       addRowToRota(queryClient, rotaRef, staffMemberId);
       refetchRotaAfterShiftsChange(queryClient, rotaRef);
       addRoleToStaffMember(queryClient, { venueId, staffMemberId, role: { id: role.id, name: role.name } });
-      onSuccess(role);
     },
     onError: showError,
   });

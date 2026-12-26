@@ -31,15 +31,12 @@ function storeUpdatedVenue(queryClient: QueryClient, updated: Venue) {
   );
 }
 
-export function useRenameVenue(venueId: string, { onSuccess }: { onSuccess?: (() => void) | undefined } = {}) {
+export function useRenameVenue(venueId: string) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (request: RenameVenueRequest) => apiPatch(`/api/venues/${venueId}`, request, venueSchema),
-    onSuccess: (updated) => {
-      storeUpdatedVenue(queryClient, updated);
-      onSuccess?.();
-    },
+    onSuccess: (updated) => storeUpdatedVenue(queryClient, updated),
     onError: (error) => {
       toastApiError(t, error);
     },

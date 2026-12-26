@@ -31,12 +31,12 @@ export function StaffMemberDetailsForm({ venueId, staffMember, layout, onDone }:
     },
   });
   const unsavedChangesRef = useUnsavedChangesRef(form.formState.isDirty);
-  const edit = useEditStaffMemberContact({ venueId, staffMemberId: staffMember.id }, { form, onSuccess: onDone });
+  const edit = useEditStaffMemberContact({ venueId, staffMemberId: staffMember.id }, form);
 
   useFocusOnMount(form.setFocus, 'name');
 
   function onSubmit(contact: StaffMemberContact) {
-    edit.mutate(contact);
+    edit.mutate(contact, { onSuccess: onDone });
   }
 
   return (

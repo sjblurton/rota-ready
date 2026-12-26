@@ -40,9 +40,7 @@ function useShowDepartmentError(form: DepartmentNameForm) {
 
 type CloseDownOptions = { onSuccess?: () => void };
 
-type DepartmentNameOptions = { form: DepartmentNameForm; onSuccess: () => void };
-
-export function useAddDepartment(venueId: string, { form, onSuccess }: DepartmentNameOptions) {
+export function useAddDepartment(venueId: string, form: DepartmentNameForm) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const showError = useShowDepartmentError(form);
@@ -56,25 +54,18 @@ export function useAddDepartment(venueId: string, { form, onSuccess }: Departmen
       });
       addToDepartments(queryClient, { venueId, added: department, request });
       forgetRotas(queryClient, venueId);
-      onSuccess();
     },
     onError: showError,
   });
 }
 
-export function useRenameDepartment(
-  { venueId, departmentId }: DepartmentRef,
-  { form, onSuccess }: DepartmentNameOptions,
-) {
+export function useRenameDepartment({ venueId, departmentId }: DepartmentRef, form: DepartmentNameForm) {
   const queryClient = useQueryClient();
   const showError = useShowDepartmentError(form);
   return useMutation({
     mutationFn: (request: RenameDepartment) =>
       apiPatch(departmentPath({ venueId, departmentId }), request, departmentSchema),
-    onSuccess: (renamed) => {
-      replaceDepartment(queryClient, venueId, renamed);
-      onSuccess();
-    },
+    onSuccess: (renamed) => replaceDepartment(queryClient, venueId, renamed),
     onError: showError,
   });
 }
