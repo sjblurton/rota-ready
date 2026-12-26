@@ -55,7 +55,6 @@ export function EditShiftDialog({ rotaRef, shift, times, onAddAnother, children 
             summary={summary}
             isOpen={isOpenForOwner}
             onDone={close}
-            isPhone={isPhone}
             onAddAnother={
               onAddAnother &&
               ((saved) => {

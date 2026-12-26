@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { Field as ShadcnField } from '@/shadcn/components/ui/field';
 
-type FieldWidth = 'full' | 'hug' | 'both-columns' | 'narrow-on-computer';
+type FieldWidth = 'full' | 'hug' | 'both-columns' | 'narrow-on-computer' | 'pair';
 type FieldRow = 'normal' | 'tap';
 
 const widths: Record<FieldWidth, string> = {
@@ -9,6 +9,7 @@ const widths: Record<FieldWidth, string> = {
   hug: 'w-auto',
   'both-columns': 'sm:col-span-2',
   'narrow-on-computer': 'sm:w-56',
+  pair: 'w-auto max-w-full flex-[1_1_9.5rem]',
 };
 
 const rows: Record<FieldRow, string> = {

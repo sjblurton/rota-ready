@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 import { FieldError } from '@/components/field-error/field-error';
 import { TimeBox } from '@/components/time-box/time-box';
-import { Field, FieldTitle } from '@/shadcn/components/ui/field';
+import { Field } from '@/components/field/field';
+import { FieldTitle } from '@/shadcn/components/ui/field';
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { startTimeState } from '@/features/rota/components/rota-page/rota-grid/taken-times/taken-times';
@@ -53,7 +54,7 @@ export function ShiftStartField({ rotaRef, closeOfShiftDepartment, ignoredShiftI
   }
 
   return (
-    <Field data-invalid={!!error}>
+    <Field data-invalid={!!error} width="pair">
       <FieldTitle>{t('rota.shift.startTime')}</FieldTitle>
       <TimeBox
         label={t('rota.shift.startTime')}

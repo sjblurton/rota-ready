@@ -163,7 +163,7 @@ test.describe.serial('Picking a Shift’s times by hour and minutes on a phone',
     await expect(endHour).toHaveValue('06+');
     await expect(dialog.getByLabel('End minutes')).toHaveValue('00');
     await expect(dialog.getByText('next day', { exact: true })).toBeVisible();
-    await expect(dialog.getByText('Shift length: 23 h 30 min')).toBeVisible();
+    await expect(dialog.getByText('Shift length: 23h 30m')).toBeVisible();
   });
 
   test('names each select, and announces next day with End', async () => {
@@ -212,7 +212,7 @@ test.describe.serial('Picking a Shift’s times by hour and minutes on a phone',
     await dialog.getByLabel('Start hour').selectOption('09');
     await expectTime(dialog, 'Start', '09:00');
     await pickTime(dialog, 'End', '17:30');
-    await expect(dialog.getByText('Shift length: 8 h 30 min')).toBeVisible();
+    await expect(dialog.getByText('Shift length: 8h 30m')).toBeVisible();
     await dialog.getByRole('button', { name: 'Add Shift' }).click();
     await expect(dialog).toHaveCount(0);
     const day = formatLocalDate(addDays(week, 4));
@@ -243,7 +243,7 @@ test.describe.serial('Picking a Shift’s times by hour and minutes on a phone',
     await expect(dialog.getByText('next day', { exact: true })).toHaveCount(0);
     await pickTime(dialog, 'End', '02:00');
     await expect(dialog.getByText('next day', { exact: true })).toBeVisible();
-    await expect(dialog.getByText('Shift length: 6 h')).toBeVisible();
+    await expect(dialog.getByText('Shift length: 6h')).toBeVisible();
     await screenshotCloseUp(dialog.getByRole('group', { name: 'End' }), {
       name: 'end-next-day',
       browserName,
