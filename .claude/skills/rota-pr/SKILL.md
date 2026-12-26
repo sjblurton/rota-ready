@@ -31,7 +31,7 @@ Use this template for writing the PR body:
 
 ## Differences left
 
-<design check only: `None`, or bullets>
+<`None`, or bullets>
 
 ## Product gaps left
 
@@ -199,7 +199,7 @@ Every number in the body is one you read from a command's output, a test, or the
 
 ### Gaps and differences
 
-Under `## Differences left` (every difference from the mock-up) and `## Product gaps left` (anything a user would notice that the PR leaves undone or behaves oddly, and how it was seen), write `None`, or bullets that start with their verdict:
+Under `## Differences left` (every difference from the mock-up) and `## Product gaps left` (anything a user would notice that the PR leaves undone or behaves oddly, and how it was seen), both in every PR body, write `None`, or bullets that start with their verdict:
 
 - `- #123: <what>`, where an open ticket covers it.
 - `- Leave: <what, and why it stays>`. A gap that deserves a new ticket is one of these, with that recommendation at the top of the body.

@@ -56,7 +56,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
   beforeEach(() => {
     root = mkdtempSync(path.join(tmpdir(), 'guard-review-'));
-    pullRequestBodyIs('## Summary\n');
+    pullRequestBodyIs('## Differences left\n\nNone\n\n## Product gaps left\n\nNone\n');
   });
 
   afterEach(() => {
@@ -282,20 +282,43 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     });
 
     describe.each([
+      ['neither heading', '## Summary\n\n- A change', ['Differences left', 'Product gaps left']],
+      ['only one heading', '## Product gaps left\n\nNone', ['Differences left']],
+      [
+        'the old titles',
+        '### Differences left\n\nNone\n\n**Gaps**\n\n- Reloading loses the result',
+        ['Differences left', 'Product gaps left'],
+      ],
+    ])('when the body has %s', (_kind, body, titles) => {
+      beforeEach(() => {
+        result = readyWithBody(body);
+      });
+
+      it('refuses, saying which heading to add', () => {
+        expect(result.status).toBe(2);
+        for (const title of titles) {
+          expect(result.stderr).toContain(`No \`## ${title}\` heading. Add it, with \`None\``);
+        }
+      });
+    });
+
+    describe.each([
       [
         'a ticket number or a reason on each',
         '## Differences left\n\n- #1006: smaller titles\n- Leave: the names are test data\n\n## Product gaps left\n\n- #12: focus is lost',
       ],
       [
         'wrapped lines and sub-bullets, indented',
-        '## Product gaps left\n\n- #12: focus is lost\n  after a merge\n\n  - on a phone\n  - on a computer',
+        '## Differences left\n\nNone\n\n## Product gaps left\n\n- #12: focus is lost\n  after a merge\n\n  - on a phone\n  - on a computer',
       ],
       [
         '"None" under each, with Windows line ends',
         '## Differences left\r\n\r\nNone\r\n\r\n## Product gaps left\r\n\r\nNone\r\n',
       ],
-      ['neither heading', '## Summary\n\n- A change'],
-      ['other text under the next heading', '## Differences left\n\nNone\n\n## Evidence\n\n- typecheck passes'],
+      [
+        'other text under the next heading',
+        '## Differences left\n\nNone\n\n## Product gaps left\n\nNone\n\n## Evidence\n\n- typecheck passes',
+      ],
     ])('when the body has %s', (_kind, body) => {
       beforeEach(() => {
         result = readyWithBody(body);

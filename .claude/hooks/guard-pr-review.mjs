@@ -13,6 +13,7 @@ const apiSendsFields = /\s(?:-[fF](?:\b|(?=["']?[\w[\]-]+=))|(?:--field|--raw-fi
 const apiReadsOrOpensDraft = /(?:-X|--method)[ =]*["']?GET\b|(?:-[fF]|--field|--raw-field)[ =]*["']?draft=true\b/;
 const pipedIntoShell = /\|\s*(?:ba|z)?sh\b/;
 const listHeading = /^## (?:differences|product gaps) left\b/i;
+const listTitles = ['Differences left', 'Product gaps left'];
 const settledBullet = /^- (?:#\d+|Leave): \S/;
 const pullRequestEdit = /\bgh\s+(?:-\S+\s+(?:\S+\s+)?)*?pr\s+(?:-\S+\s+(?:\S+\s+)?)*?edit\b/;
 const commandStart = /(?:^|[|;&(`\n])[ \t]*(?:(?:if|then|else|do|!|xargs)[ \t]+)*/.source;
@@ -132,7 +133,13 @@ function reasonInBody(pullRequest, directory) {
       `Make \`gh pr view ${pullRequest} --json body\` work, then run \`gh pr ready ${pullRequest}\` again.`,
     ];
   }
-  const unsettled = unsettledLines(stdout);
+  const missing = listTitles.filter((title) => !new RegExp(String.raw`^## ${title}\b`, 'im').test(stdout));
+  const unsettled = [
+    ...missing.map(
+      (title) => `No \`## ${title}\` heading. Add it, with \`None\` under it if there is nothing to list.`,
+    ),
+    ...unsettledLines(stdout),
+  ];
   if (unsettled.length === 0) {
     return null;
   }
