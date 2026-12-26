@@ -876,6 +876,7 @@
       "delete": "Delete: {{shift}}",
       "bringBack": "Bring back: {{shift}}",
       "putBack": "Put back: {{shift}} (now {{current}})",
+      "comesBack": "{{name}} goes back on the Rota",
       "kept": {
         "shift_started": "Can't go back, it has started: {{shift}}",
         "person_archived": "Can't go back, {{name}} is archived: {{shift}}",

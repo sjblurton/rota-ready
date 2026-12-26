@@ -31,15 +31,19 @@ function useDiscardQuestion(rotaRef: RotaRef) {
   const discard = useDiscardSeenChanges(rotaRef);
   const askings = useRef(0);
 
-  function askAbout({ seen, changes }: DiscardPreview, { phoneDates, focusAfter, isAskedAgain }: QuestionOptions) {
+  function askAbout(
+    { seen, changes, comingBack }: DiscardPreview,
+    { phoneDates, focusAfter, isAskedAgain }: QuestionOptions,
+  ) {
     askings.current += 1;
     const question = {
       actionKey: `discard-changes:${rotaRef.departmentId}:${rotaRef.weekStart}:${String(askings.current)}`,
-      lines: discardLines(changes, { t, timeZone, times }),
+      lines: discardLines({ changes, comingBack }, { t, timeZone, times }),
       focusIfOpenerGone: () => focusAfter?.() ?? focusTargets.find(weekHeadingId) ?? null,
     };
     const notice = { ...question, confirmLabel: t('dialog.close'), kind: 'notice' as const, onOk: () => undefined };
-    if (changes.length === 0) {
+    const isNobodyComingBack = comingBack.length === 0;
+    if (isNobodyComingBack && changes.length === 0) {
       askToConfirm({
         ...notice,
         title: t('rota.discard.nothingLeft.title'),
@@ -47,7 +51,7 @@ function useDiscardQuestion(rotaRef: RotaRef) {
       });
       return;
     }
-    if (changes.every(({ keptReason }) => keptReason !== null)) {
+    if (isNobodyComingBack && changes.every(({ keptReason }) => keptReason !== null)) {
       askToConfirm({
         ...notice,
         title: t('rota.discard.nothing.title'),
@@ -86,7 +90,7 @@ export function useDiscardChanges(rotaRef: RotaRef) {
     preview.mutate(undefined, {
       onSuccess: (listed) => {
         beforeAsking?.();
-        if (listed.changes.length > 0) {
+        if (listed.changes.length > 0 || listed.comingBack.length > 0) {
           askAbout(listed, { phoneDates, focusAfter, isAskedAgain: false });
         }
       },

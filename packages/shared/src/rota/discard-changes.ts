@@ -20,9 +20,14 @@ const unsentChangeSchema = z.object({
 
 export type UnsentChange = z.infer<typeof unsentChangeSchema>;
 
+const comingBackSchema = z.object({ staffMemberId: z.uuid(), name: z.string() });
+
+export type ComingBack = z.infer<typeof comingBackSchema>;
+
 export const discardPreviewSchema = z.object({
   seen: z.string(),
   changes: z.array(unsentChangeSchema),
+  comingBack: z.array(comingBackSchema).default([]),
 });
 
 export type DiscardPreview = z.infer<typeof discardPreviewSchema>;

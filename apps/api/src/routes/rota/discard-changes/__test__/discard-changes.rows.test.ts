@@ -25,6 +25,8 @@ describe('who is on the Rota after its changes are discarded', () => {
   let jo: { id: string };
   let alex: { id: string };
   let monday: { id: string };
+  let listed: DiscardPreview;
+  let response: Response;
   let minute: number;
 
   function tick() {
@@ -55,10 +57,19 @@ describe('who is on the Rota after its changes are discarded', () => {
     });
   }
 
+  async function preview() {
+    const answer = await app.request('GET', `${rotaPath}/discard-changes`, { as: OWNER });
+    listed = (await answer.json()) as DiscardPreview;
+  }
+
+  async function discardWhatWasListed() {
+    tick();
+    response = await app.request('POST', `${rotaPath}/discard-changes`, { as: OWNER, body: { seen: listed.seen } });
+  }
+
   async function discard() {
-    const listed = await app.request('GET', `${rotaPath}/discard-changes`, { as: OWNER });
-    const { seen } = (await listed.json()) as DiscardPreview;
-    await send('POST', '/discard-changes', { seen });
+    await preview();
+    await discardWhatWasListed();
   }
 
   async function onTheRota() {
@@ -100,6 +111,52 @@ describe('who is on the Rota after its changes are discarded', () => {
     it('saves that Jo came back in the Rota History', async () => {
       const entry = await app.db.rotaHistoryEntry.findFirstOrThrow({ where: { kind: 'changes_discarded' } });
       expect(entry.after).toMatchObject({ rowStaffMemberIds: [jo.id] });
+    });
+  });
+
+  describe('when the Owner reads the list after removing Jo', () => {
+    beforeEach(async () => {
+      await send('POST', '/publish');
+      await removeFromRota(jo.id);
+      await changeMondayToEndAt('2026-11-16T18:00:00.000Z');
+      await preview();
+    });
+
+    it('names Jo as coming back', () => {
+      expect(listed.comingBack).toEqual([{ staffMemberId: jo.id, name: 'Jo Bloggs' }]);
+    });
+  });
+
+  describe('when Jo is removed after the Owner saw the list', () => {
+    beforeEach(async () => {
+      await send('POST', '/publish');
+      await changeMondayToEndAt('2026-11-16T18:00:00.000Z');
+      await preview();
+      await removeFromRota(jo.id);
+      await discardWhatWasListed();
+    });
+
+    it('refuses with 409 and the shift_out_of_date code', async () => {
+      expect([response.status, await response.json()]).toEqual([409, { code: 'shift_out_of_date' }]);
+    });
+
+    it('leaves Jo off the Rota', async () => {
+      expect(await onTheRota()).toEqual([sam.id]);
+    });
+  });
+
+  describe('when Jo was removed and the only changed Shift has started since', () => {
+    beforeEach(async () => {
+      await send('POST', '/publish');
+      await removeFromRota(jo.id);
+      await changeMondayToEndAt('2026-11-16T18:00:00.000Z');
+      app.setClock('2026-11-16T12:00:00.000Z');
+      await preview();
+      response = await app.request('POST', `${rotaPath}/discard-changes`, { as: OWNER, body: { seen: listed.seen } });
+    });
+
+    it('puts Jo back on the Rota', async () => {
+      expect(await onTheRota()).toEqual([sam.id, jo.id]);
     });
   });
 
