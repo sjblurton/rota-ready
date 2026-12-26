@@ -99,17 +99,15 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
       <FieldError id="draft-instructions-error" errors={[error]} />
     </Field>
   );
-  const buttons = (
-    <>
-      <Button type="submit" disabled={isDrafting || doesNeedCover || hasNoDraftsLeft}>
-        {t('rota.draft.submit')}
-      </Button>
-      {isDrafting && (
-        <Button ref={keepFocusWhenStopGoes} type="button" variant="outline" onClick={onStop}>
-          {t('rota.draft.stop')}
-        </Button>
-      )}
-    </>
+  const draftButton = (
+    <Button type="submit" disabled={isDrafting || doesNeedCover || hasNoDraftsLeft}>
+      {t('rota.draft.submit')}
+    </Button>
+  );
+  const stopButton = isDrafting && (
+    <Button ref={keepFocusWhenStopGoes} type="button" variant="outline" onClick={onStop}>
+      {t('rota.draft.stop')}
+    </Button>
   );
   const results = (
     <>
@@ -148,7 +146,8 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
       ref={ref}
       onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
       instructions={instructions}
-      buttons={buttons}
+      draftButton={draftButton}
+      stopButton={stopButton}
       results={results}
     >
       {children}

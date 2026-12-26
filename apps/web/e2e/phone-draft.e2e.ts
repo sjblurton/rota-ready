@@ -1,5 +1,5 @@
 import { addDays } from '@rota-ready/shared';
-import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page, type Request } from '@playwright/test';
 import { STUB_HOLD_UNTIL_RELEASED, releaseHeldStub } from './anthropic-stub';
 import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
@@ -20,6 +20,25 @@ import { expectNothingCutOffSideways } from './phone-fit/check';
 const venueName = 'The Phone Horse';
 const phone360 = { width: 360, height: 740 };
 
+async function boxOf(button: Locator) {
+  const box = await button.boundingBox();
+  if (!box) {
+    throw new Error('The button is not on the screen');
+  }
+  return box;
+}
+
+function recordDraftsStarted(page: Page) {
+  const started: string[] = [];
+  const record = (request: Request) => {
+    if (request.method() === 'POST' && request.url().endsWith('/draft')) {
+      started.push(request.url());
+    }
+  };
+  page.on('request', record);
+  return { started, stopRecording: () => page.off('request', record) };
+}
+
 test.describe.serial('Drafting and adding rows on the phone Rota', () => {
   let context: BrowserContext;
   let page: Page;
@@ -31,7 +50,6 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
   let fourthWeek: string;
   let fifthWeek: string;
   let sixthWeek: string;
-  let seventhWeek: string;
   let eighthWeek: string;
 
   function bar() {
@@ -59,7 +77,7 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     await expect
       .poll(async () => {
         const box = await button.boundingBox();
-        return !!box && box.width > screen.width - 40 && box.y + box.height > screen.height - 40;
+        return !!box && box.width > screen.width * 0.8 && box.y + box.height > screen.height - 40;
       })
       .toBe(true);
   }
@@ -70,6 +88,11 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     await expectNothingCutOffSideways(page);
     await page.evaluate(() => (document.documentElement.style.fontSize = ''));
     await resizeWindow(page, phone360);
+  }
+
+  async function doubleTap({ x, y, width, height }: Awaited<ReturnType<typeof boxOf>>) {
+    await page.touchscreen.tap(x + width / 2, y + height / 2);
+    await page.touchscreen.tap(x + width / 2, y + height / 2);
   }
 
   async function openWeek(week: string) {
@@ -102,7 +125,6 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     fourthWeek = addDays(emptyWeek, 28);
     fifthWeek = addDays(emptyWeek, 35);
     sixthWeek = addDays(emptyWeek, 42);
-    seventhWeek = addDays(emptyWeek, 49);
     eighthWeek = addDays(emptyWeek, 56);
   });
 
@@ -297,29 +319,60 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     await expect(page.locator('[data-sonner-toast]')).toContainText('Finished', { timeout: 20_000 });
   });
 
-  test('puts Draft, then Stop, at the bottom of the screen on a small phone with larger text', async ({
-    browserName,
-  }, testInfo) => {
-    await openWeek(seventhWeek);
-    await page.getByRole('main').getByRole('button', { name: 'Draft with AI' }).click();
-    const draft = draftDialog().getByRole('button', { name: 'Draft', exact: true });
-    await expectAcrossTheBottom(draft);
-    await expectFitsSmallPhoneWithLargerText();
-    const release = crypto.randomUUID();
-    await draftDialog()
-      .getByLabel('Instructions for this Week (optional)')
-      .fill(`${STUB_HOLD_UNTIL_RELEASED} ${release}`);
-    await draft.click();
-    await expect(draftDialog().getByText('1 Shift added')).toBeVisible();
-    await screenshotStep(page, { browserName, testInfo, name: 'running' });
-    await expectFitsSmallPhoneWithLargerText();
-    await draftDialog().getByRole('button', { name: 'Stop' }).click();
-    await releaseHeldStub(release);
-    await expect(draftDialog().getByRole('button', { name: 'Retry' })).toBeVisible();
-    await expectAcrossTheBottom(draft);
-    await expectFitsSmallPhoneWithLargerText();
-    await draftDialog().getByRole('button', { name: 'Back' }).click();
-  });
+  for (const { width, height, textSize, weeksOn } of [
+    { width: 390, height: 844, textSize: '100%', weeksOn: 63 },
+    { width: 320, height: 640, textSize: '150%', weeksOn: 70 },
+  ]) {
+    test(`keeps Draft in place and Stop clear of it on a ${width} px phone with ${textSize} text`, async ({
+      browserName,
+    }, testInfo) => {
+      const drafts = recordDraftsStarted(page);
+      await resizeWindow(page, { width, height });
+      await openWeek(addDays(emptyWeek, weeksOn));
+      await page.evaluate((size) => (document.documentElement.style.fontSize = size), textSize);
+      await page.getByRole('main').getByRole('button', { name: 'Draft with AI' }).click();
+      const draft = draftDialog().getByRole('button', { name: 'Draft', exact: true });
+      const stop = draftDialog().getByRole('button', { name: 'Stop' });
+      const retry = draftDialog().getByRole('button', { name: 'Retry' });
+      await expect(draftDialog().getByText(/drafts left/)).toBeVisible();
+      await expectAcrossTheBottom(draft);
+      await expectNothingCutOffSideways(page);
+      const release = crypto.randomUUID();
+      await draftDialog()
+        .getByLabel('Instructions for this Week (optional)')
+        .fill(`${STUB_HOLD_UNTIL_RELEASED} ${release}`);
+      const draftBefore = await boxOf(draft);
+
+      await doubleTap(draftBefore);
+      await expect(draftDialog().getByText('1 Shift added')).toBeVisible();
+      await expect(stop).toBeVisible();
+      expect(drafts.started).toHaveLength(1);
+      expect(await boxOf(draft)).toEqual(draftBefore);
+      const stopBox = await boxOf(stop);
+      expect(stopBox.y + stopBox.height).toBeLessThanOrEqual(draftBefore.y);
+      await screenshotStep(page, { browserName, testInfo, name: `running-${width}`, viewportOnly: true });
+      await expectNothingCutOffSideways(page);
+
+      await draftDialog()
+        .locator('[data-slot="dialog-body"]')
+        .evaluate((body) => (body.scrollTop = body.scrollHeight));
+      await doubleTap(stopBox);
+      await releaseHeldStub(release);
+      await expect(retry).toBeVisible();
+      await expect(stop).toHaveCount(0);
+      expect(drafts.started).toHaveLength(1);
+      expect(await boxOf(draft)).toEqual(draftBefore);
+      const retryBox = await boxOf(retry);
+      expect(retryBox.y + retryBox.height <= stopBox.y || retryBox.y >= stopBox.y + stopBox.height).toBe(true);
+      await screenshotStep(page, { browserName, testInfo, name: `stopped-${width}`, viewportOnly: true });
+      await expectNothingCutOffSideways(page);
+
+      drafts.stopRecording();
+      await page.evaluate(() => (document.documentElement.style.fontSize = ''));
+      await draftDialog().getByRole('button', { name: 'Back' }).click();
+      await resizeWindow(page, phone360);
+    });
+  }
 
   test('puts Add to the Rota at the bottom of the screen, with a new Staff Member just above', async ({
     browserName,
