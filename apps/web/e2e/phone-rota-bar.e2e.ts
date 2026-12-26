@@ -227,6 +227,8 @@ test.describe.serial('The phone Rota bar', () => {
     const copy = page.getByRole('main').getByRole('button', { name: 'Copy Last Week' });
     await expect(copy).toHaveCount(1);
     await expect.poll(async () => (await copy.boundingBox())?.height).toBe(64);
+    const ruledBlock = await copy.locator('..').boundingBox();
+    expect(ruledBlock).toMatchObject({ x: 0, width: phone360.width });
     await expect(page.getByRole('main').getByRole('button', { name: 'Draft with AI' })).toHaveCount(0);
     await screenshotStep(page, { browserName, testInfo });
     await moreButton().click();

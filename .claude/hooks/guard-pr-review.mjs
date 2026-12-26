@@ -9,6 +9,10 @@ const apiCall = /\bgh\s+api\b/;
 const apiOpensOrReadies = /markPullRequestReadyForReview|createPullRequest/;
 const apiPullsEndpoint = /\/pulls(?=["'\s?]|$)/;
 const apiSendsFields = /\s(?:-f|-F|--field|--raw-field|--input)\b|\bPOST\b/;
+const commandStart = /(?:^|[|;&(`\n])[ \t]*(?:(?:if|then|else|do|!|xargs)[ \t]+)*/.source;
+const searchOptions = new RegExp(String.raw`(${commandStart}(?:[ef]?grep|rg))(?:[ \t]+-[\w=-]+)+`, 'g');
+const fileTest = new RegExp(String.raw`(${commandStart}(?:test|\[\[?)(?:[ \t]+!)?)[ \t]+-[a-z](?=[ \t])`, 'g');
+const projectCommand = new RegExp(String.raw`${commandStart}gh[ \t]+project\b[^|;&()<>\n\x60]*`, 'g');
 const foregroundReviewWithFindings = /completed \(forked execution\)[\s\S]*```json/;
 const reviewedAnotherBranch = /Could not read GitHub pull request/;
 
@@ -16,6 +20,13 @@ function withoutHeredocBodies(command) {
   return command.replaceAll(heredocBody, (whole, lineStart, before, _quote, _word, after) =>
     startsShell.test(before) ? whole : `${lineStart}${before}${after}`,
   );
+}
+
+function withoutOtherProgramsOptions(command) {
+  return command
+    .replaceAll(searchOptions, '$1')
+    .replaceAll(fileTest, '$1')
+    .replaceAll(projectCommand, (projectCall) => projectCall.replaceAll(/\s--field[\w-]*/g, ''));
 }
 
 function readTranscript(transcriptPath) {
@@ -83,7 +94,9 @@ function reasonToBlock(shellCommand, transcriptPath) {
   const command = withoutHeredocBodies(shellCommand).replaceAll('\\\n', ' ');
   if (apiCall.test(command)) {
     const doesOpenPullRequest =
-      apiPullsEndpoint.test(command) && apiSendsFields.test(command) && !/\bGET\b|draft=true/.test(command);
+      apiPullsEndpoint.test(command) &&
+      apiSendsFields.test(withoutOtherProgramsOptions(command)) &&
+      !/\bGET\b|draft=true/.test(command);
     if (doesOpenPullRequest || apiOpensOrReadies.test(command)) {
       return 'open a PR with `gh pr create --draft` and take it out of draft with `gh pr ready <number>`';
     }
