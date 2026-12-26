@@ -189,8 +189,8 @@ test.describe.serial('README and landing page images', () => {
     await test.step('send the updates', async () => {
       await dialog.getByRole('button', { name: 'Send Updates' }).click();
       await expect(
-        dialog.getByRole('list', { name: 'Staff Members to notify' }),
-        'the Updates dialog on Free did not list the Staff Members to notify',
+        dialog.getByRole('list', { name: 'Send these yourself' }),
+        'the Updates dialog on Free did not list who to send to',
       ).toBeVisible();
     });
 

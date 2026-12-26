@@ -25,7 +25,7 @@ Done when the top of Todo matches the goal.
 ## 2. Catch up
 
 1. `git fetch`, then `pnpm ci:wait --main`, and check that the live site and its API answer. Broken main comes before everything else.
-2. Read what merged, and every comment, inline comment and review on the open PRs that has no reply.
+2. Read what merged, and every comment, inline comment and review on the open PRs that has no reply, unsent ones too (`pnpm pr:activity --unsent`).
 3. Finish half-done work: draft PRs, review findings, failed CI.
 4. Clean up after each PR that has merged (step 6): its worktree, phone link and branches. Remove worktrees and phone links with `pnpm wt:done` and `pnpm phone-test:stop`. Run `git status --porcelain` in each worktree first, because `wt:done` deletes untracked files without a word. Keep any with untracked, uncommitted or unpushed work, and report it.
 5. Start the watcher (step 6).
@@ -85,11 +85,13 @@ Swap only when the Owner merges that PR, asks for a change on it, or comments "l
 
 ## 6. Watch the PRs
 
-Run `pnpm pr:activity <since>` in the background. It ends at the next merge, close, comment or review by the Owner, and its last line, `NEXT <time>`, is the `<since>` for the next run. Start that run at once, then handle what it printed. The first `<since>` of a session is the time step 2 began reading. Comments come before new tickets.
+Run `pnpm pr:activity <since>` in the background. It ends at the next merge, close, comment or review by the Owner, or comment they saved in a review they haven't sent, and its last line, `NEXT <time>`, is the `<since>` for the next run. Start that run at once, then handle what it printed. The first `<since>` of a session is the time step 2 began reading. Comments come before new tickets.
 
 - **Merged**: watch `pnpm ci:wait --main`, move the ticket to Done only if the PR closes it, clean up (below), and pick the next one unless a "then stop" goal is finished (step 7). A `Part of #<n>` PR leaves the ticket open; one whose mock-up has just merged goes back to the top of Todo. Merge `origin/main` into another open PR only when it conflicts. A re-run of main's failed jobs deploys, so ask before starting one.
 - **A comment asking for a change**: reply with what will change, put the PR back to draft, and send it to an agent. When it is ready again, notify.
 - **A question**: answer it on the PR.
+- **A `PENDING` line**: a line comment in a review the Owner hasn't sent. To them it is just a comment, often a question, so act on it now without waiting for the review. A pending comment can't be replied to in its thread, so answer with a normal comment on the PR that quotes it. Never submit, edit or delete their review.
+- **A review by the Owner** is not a request for changes unless its words ask for one.
 - **You disagree**, or it is a much bigger job than the PR: say why on the PR and wait for the answer. The Owner wants you to push back.
 - **Closed without merging**: stop its work, move the ticket to Backlog and read their comment. Ask why if there isn't one.
 - **Feedback given in the chat**: post it on the PR with what will change.

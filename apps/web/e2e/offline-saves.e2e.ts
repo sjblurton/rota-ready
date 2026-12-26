@@ -365,7 +365,7 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     await expect(page.getByRole('alertdialog').getByRole('button', { name: 'Publish' })).toBeDisabled();
     await comeBackOnline();
     await expect(page.getByRole('alertdialog').getByRole('button', { name: 'Publish' })).toBeEnabled();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Back' }).click();
   });
 
   test('does not say the Role was not saved when the signal drops between the Role and its row', async () => {

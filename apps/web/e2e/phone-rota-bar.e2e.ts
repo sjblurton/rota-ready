@@ -147,7 +147,7 @@ test.describe.serial('The phone Rota bar', () => {
     const confirmation = page.getByRole('alertdialog');
     await expect(confirmation).toBeVisible();
     await expect(confirmation.getByRole('button', { name: 'Publish' })).toBeVisible();
-    await confirmation.getByRole('button', { name: 'Cancel' }).click();
+    await confirmation.getByRole('button', { name: 'Back' }).click();
     await expect(bar().getByRole('button', { name: 'Publish' })).toBeFocused();
   });
 
@@ -227,6 +227,8 @@ test.describe.serial('The phone Rota bar', () => {
     const copy = page.getByRole('main').getByRole('button', { name: 'Copy Last Week' });
     await expect(copy).toHaveCount(1);
     await expect.poll(async () => (await copy.boundingBox())?.height).toBe(64);
+    const ruledBlock = await copy.locator('..').boundingBox();
+    expect(ruledBlock).toMatchObject({ x: 0, width: phone360.width });
     await expect(page.getByRole('main').getByRole('button', { name: 'Draft with AI' })).toHaveCount(0);
     await screenshotStep(page, { browserName, testInfo });
     await moreButton().click();
@@ -303,7 +305,7 @@ test.describe.serial('The phone Rota bar', () => {
     const confirm = dialog.getByRole('button', { name: 'Publish' });
     await expect(confirm).toBeDisabled();
     await expect(confirm).toHaveAccessibleDescription('Add a Shift before you Publish.');
-    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await dialog.getByRole('button', { name: 'Back' }).click();
   });
 
   test('closes Publish and shows the empty Week when another Manager empties it while Publish is open', async () => {

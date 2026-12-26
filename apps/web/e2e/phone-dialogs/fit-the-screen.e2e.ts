@@ -60,15 +60,15 @@ for (const width of phoneWidths) {
       await expectFillsTheScreen();
     });
 
-    test('the Publish confirmation stays small', async () => {
+    test('the Publish confirmation fills the screen', async () => {
       await phone.page.goto(phone.rotaUrl);
       await phone.page.getByRole('button', { name: 'Publish' }).click();
       const confirmation = phone.page.getByRole('alertdialog');
       await expect(confirmation).toBeVisible();
-      const box = await confirmation.boundingBox();
-      expect(box?.height).toBeLessThan(phoneHeight * 0.75);
-      expect(box?.y).toBeGreaterThan(0);
-      await confirmation.getByRole('button', { name: 'Cancel' }).click();
+      await expect
+        .poll(async () => await confirmation.boundingBox())
+        .toEqual({ x: 0, y: 0, width, height: phoneHeight });
+      await confirmation.getByRole('button', { name: 'Back' }).click();
     });
 
     test('puts focus inside the dialog, and back on the button that opened it', async () => {

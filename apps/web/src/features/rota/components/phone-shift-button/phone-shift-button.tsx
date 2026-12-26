@@ -41,12 +41,7 @@ export function PhoneShiftButton({ shift, label, marks, className, ...buttonProp
   const { t } = useTranslation();
   const times = shiftTimeParts(new Date(shift.startsAt), new Date(shift.endsAt), { timeZone: marks.timeZone });
   const shown = shiftBoxIcons(marks);
-  let end = times.end;
-  if (shift.untilClose) {
-    end = t('shiftTimes.close');
-  } else if (times.extraDays > 0) {
-    end = t('rota.phone.nextDayEnd', { end: times.end, days: times.extraDays });
-  }
+  const end = shift.untilClose ? t('shiftTimes.close') : times.end;
 
   return (
     <button

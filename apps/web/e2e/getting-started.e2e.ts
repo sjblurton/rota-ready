@@ -274,7 +274,7 @@ test.describe.serial('The Getting started page', () => {
       /can't unpublish a Rota/,
       /each one is published on its own/,
       /send it only to them/,
-      /stays the same until you click Regenerate/,
+      /stays the same until you click Make a new link/,
       /On Pro, coming soon, Rota Ready emails each Staff Member/,
     ]);
     await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), {

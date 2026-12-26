@@ -35,9 +35,10 @@ function focusTheTitle(event: Event) {
 
 interface DialogContentProps extends Omit<ComponentProps<typeof ShadcnDialogContent>, 'className' | 'showCloseButton'> {
   size?: DialogSize;
+  closeDisabled?: boolean;
 }
 
-export function DialogContent({ size = 'normal', children, ...props }: DialogContentProps) {
+export function DialogContent({ size = 'normal', closeDisabled = false, children, ...props }: DialogContentProps) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
   const box = isPhone ? phoneBox : `${computerBox} ${computerWidth[size]}`;
@@ -55,7 +56,7 @@ export function DialogContent({ size = 'normal', children, ...props }: DialogCon
           <ApiStatusMessage />
         </div>
       )}
-      <DialogClose asChild>
+      <DialogClose asChild disabled={closeDisabled}>
         {isPhone ? (
           <Button variant="ghost" className="absolute top-1.5 left-1.5 size-11 p-0">
             <ArrowLeftIcon aria-hidden="true" className="size-6" />

@@ -27,7 +27,8 @@ const departments = [
   'Events',
 ] as const;
 const longRole = 'Senior Extraordinarilyoverqualified Head Sommelier';
-const longName = 'Alexandrina Featherstonehaugh-Cholmondeley';
+const longFirstName = 'Alexandrinawilhelminaconstantina';
+const longName = `${longFirstName} Featherstonehaugh-Cholmondeley`;
 const addedName = 'Bartholomew Wolfeschlegelsteinhausen';
 const kitchenFirstName = 'Marisol Quintero';
 const screens = [
@@ -260,10 +261,18 @@ test.describe.serial('The phone Staff page with five Departments and long names'
       }
       const staffLinkButton = person.getByRole('button', { name: `Staff Link for ${longName}` });
       await staffLinkButton.click();
-      const staffLink = screenNamed(`${longName}'s Staff Link`);
+      const staffLink = screenNamed('Staff Link');
       await expect(staffLink.getByRole('button', { name: 'Copy link' })).toBeVisible();
+      await expect(staffLink).toContainText(`send it only to ${longFirstName}.`);
       await expectNothingOffTheSide(page, staffLink);
       await screenshotCloseUp(staffLink, { name: `staff-link-${size}`, browserName, testInfo });
+      await staffLink.getByRole('button', { name: 'Make a new link' }).click();
+      const newLinkQuestion = page.getByRole('alertdialog', { name: `Make a new link for ${longFirstName}?` });
+      await expect(newLinkQuestion).toBeVisible();
+      await expectNothingOffTheSide(page, newLinkQuestion);
+      await screenshotCloseUp(newLinkQuestion, { name: `new-link-question-${size}`, browserName, testInfo });
+      await newLinkQuestion.getByRole('button', { name: 'Cancel' }).click();
+      await expect(newLinkQuestion).toBeHidden();
       await goBackFrom(staffLink);
       await expect(staffLinkButton).toBeFocused();
       await goBackFrom(person);
