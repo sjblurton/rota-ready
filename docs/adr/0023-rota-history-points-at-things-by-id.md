@@ -12,7 +12,7 @@ Rota History has to be in place before the first Manager joins, because missing 
 4. **Kept for 12 months,** deleted as new entries are saved, a small batch at a time, as ADR-0022 does. The period is one setting in `packages/shared`.
 5. **Notes are copied.** They are free text the Owner typed, and "what it said before and after" is only complete with them. They stay as typed for 12 months, names included, and the privacy page says so.
 
-6. **Every row added is shown, except the starting rows.** A write that adds someone to a Week (Add row, or a Shift, Copy Last Week or Draft with AI for someone not on it) saves a `row_added` entry, or lists the Staff Member IDs in a Copy Last Week entry. A Rota's starting rows, saved the first time anything writes to the Week (#656), get no entry: the Week starts with them by rule, nobody added them, and the rule can be worked out from the earlier Week. A later `row_removed` for one of them is explained by the Week's rule, not by an earlier entry.
+6. **Every row added is shown, except the starting rows.** A write that adds someone to a Week (Add row, or a Shift, Copy Last Week or Draft with AI for someone not on it) saves a `row_added` entry, or lists the Staff Member IDs in a Copy Last Week or Discard Changes entry. A Rota's starting rows, saved the first time anything writes to the Week (#656), get no entry: the Week starts with them by rule, nobody added them, and the rule can be worked out from the earlier Week. A later `row_removed` for one of them is explained by the Week's rule, not by an earlier entry.
 7. **Copy Last Week entries carry the new Shifts' IDs,** so a later edit or delete entry can be traced back to the copy.
 
 ## Considered options
