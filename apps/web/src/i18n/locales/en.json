@@ -1112,11 +1112,13 @@
     "copied": "Link copied",
     "copyFailed": "Couldn't copy the link. Select it and copy it yourself.",
     "tryAgain": "Try again",
+    "heading": "Staff Link",
+    "open": "Open",
     "regenerate": {
-      "button": "Regenerate",
-      "title": "Regenerate {{firstName}}'s Staff Link?",
+      "button": "Make a new link",
+      "title": "Make a new link for {{firstName}}?",
       "description": "The current link stops working straight away. You'll need to send {{firstName}} the new one.",
-      "confirm": "Regenerate"
+      "confirm": "Make a new link"
     },
     "page": {
       "greeting": "Hi {{firstName}}",
@@ -1497,7 +1499,7 @@
         "check": "You can't unpublish a Rota, so check the Week first. You can still change Shifts afterwards.",
         "departments": "If you have Departments, each one is published on its own, so click **Publish** on each Department's tab.",
         "private": "Anyone with a Staff Link can see that Staff Member's Shifts, so send it only to them.",
-        "stable": "A Staff Link stays the same until you click **Regenerate** on it, so send it once and they can keep it for every Week.",
+        "stable": "A Staff Link stays the same until you click **Make a new link** on it, so send it once and they can keep it for every Week.",
         "pro": "On Pro, coming soon, Rota Ready emails each Staff Member who has an email address their Staff Link when you Publish, so you can skip the Copy link step for them."
       }
     },

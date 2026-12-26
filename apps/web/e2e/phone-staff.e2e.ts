@@ -18,6 +18,7 @@ import { resizeWindow } from './resize-window';
 
 const venueName = 'The Bell';
 const phone360 = { width: 360, height: 740 };
+const staffLinkAddress = /\/s\/[\w-]{43}$/;
 const names = ['Ana Ash', 'Bo Birch', 'Cy Cole', 'Di Dunn', 'Ed East', 'Flo Fox', 'Gus Gray', 'Hal Hunt'];
 
 const screens = [
@@ -422,11 +423,9 @@ test.describe.serial('The phone Staff page', () => {
       await page.goBack();
       await expect(page.getByRole('dialog', { name: 'Unavailable' })).toBeHidden();
       await ana.getByRole('button', { name: 'Staff Link' }).click();
-      const staffLink = page.getByRole('dialog', { name: /Staff Link/ });
+      const staffLink = page.getByRole('dialog', { name: 'Staff Link', exact: true });
       await expectFillsTheScreen(staffLink);
-      const regenerate = await staffLink.getByRole('button', { name: 'Regenerate' }).boundingBox();
-      const copy = await staffLink.getByRole('button', { name: 'Copy link' }).boundingBox();
-      expect(regenerate?.y).toBe(copy?.y);
+      await expectAloneAtTheBottom(staffLink, 'Copy link');
       await screenshotCloseUp(staffLink, { name: `staff-link-${screen.width}`, browserName, testInfo });
       await page.goBack();
       await expect(staffLink).toBeHidden();
@@ -435,4 +434,44 @@ test.describe.serial('The phone Staff page', () => {
       await expect(page.getByRole('dialog')).toHaveCount(0);
     });
   }
+
+  test('shows the Staff Link in a box, with Open and Make a new link under it', async ({ browserName }, testInfo) => {
+    await resizeWindow(page, { width: 390, height: 844 });
+    await list()
+      .getByRole('button', { name: /Ana Ash/ })
+      .click();
+    await page.getByRole('dialog', { name: 'Ana Ash' }).getByRole('button', { name: 'Staff Link' }).click();
+    const staffLink = page.getByRole('dialog', { name: 'Staff Link', exact: true });
+    await expect(staffLink).toContainText("Anyone with this link can see Ana's Shifts");
+    await expect(staffLink.getByText(staffLinkAddress)).toBeVisible();
+    await expect(staffLink.getByRole('textbox')).toHaveCount(0);
+    const open = await staffLink.getByRole('link', { name: 'Open' }).boundingBox();
+    const makeNew = await staffLink.getByRole('button', { name: 'Make a new link' }).boundingBox();
+    expect(makeNew?.y).toBeGreaterThan((open?.y ?? 0) + (open?.height ?? 0));
+    expect(makeNew?.width).toBe(open?.width);
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test('opens the Staff Link in a new tab, leaving the app where it was', async () => {
+    const staffLink = page.getByRole('dialog', { name: 'Staff Link', exact: true });
+    const [opened] = await Promise.all([
+      context.waitForEvent('page'),
+      staffLink.getByRole('link', { name: 'Open' }).click(),
+    ]);
+    await expect(opened.getByRole('heading', { level: 1 })).toHaveText('Hi Ana');
+    await opened.close();
+    await expect(staffLink).toBeVisible();
+  });
+
+  test('asks before making a new link, then shows the new one', async ({ browserName }, testInfo) => {
+    const staffLink = page.getByRole('dialog', { name: 'Staff Link', exact: true });
+    const oldAddress = await staffLink.getByText(staffLinkAddress).innerText();
+    await staffLink.getByRole('button', { name: 'Make a new link' }).click();
+    const ask = page.getByRole('alertdialog', { name: 'Make a new link for Ana?' });
+    await expect(ask).toBeVisible();
+    await screenshotStep(page, { browserName, testInfo });
+    await ask.getByRole('button', { name: 'Make a new link' }).click();
+    await expect(ask).toBeHidden();
+    await expect(staffLink.getByText(staffLinkAddress)).not.toHaveText(oldAddress);
+  });
 });
