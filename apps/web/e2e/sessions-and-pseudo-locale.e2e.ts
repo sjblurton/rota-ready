@@ -145,9 +145,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
     await otherOwner.api.dispose();
     await page.goto(`/venues/${otherVenue.id}/rota`);
     await expect(page.getByRole('alert').getByRole('heading', { level: 1 })).toHaveText("We couldn't find this page");
-    await expect(page.getByRole('alert')).toContainText(
-      'It may have been removed, or the link is wrong. Go home to carry on.',
-    );
+    await expect(page.getByRole('alert')).toContainText('It may have been removed, or the link is wrong.');
     await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
     await screenshotCloseUp(page.locator('main'), { name: 'venue-not-found', browserName, testInfo });
     await page.getByRole('link', { name: 'Go to home' }).click();

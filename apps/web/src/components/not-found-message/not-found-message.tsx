@@ -15,7 +15,7 @@ export function NotFoundMessage({ headingAs = 'h1', otherWayForward }: NotFoundM
   return (
     <PageMessage title={t('notFound.title')} description={t('notFound.description')} headingAs={headingAs}>
       {otherWayForward}
-      <Button asChild>
+      <Button variant={otherWayForward ? 'outline' : 'default'} asChild>
         <Link to="/">{t('notFound.goHome')}</Link>
       </Button>
     </PageMessage>

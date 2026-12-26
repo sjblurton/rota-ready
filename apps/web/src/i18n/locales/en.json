@@ -26,7 +26,7 @@
   },
   "notFound": {
     "title": "We couldn't find this page",
-    "description": "It may have been removed, or the link is wrong. Go home to carry on.",
+    "description": "It may have been removed, or the link is wrong.",
     "goHome": "Go to home"
   },
   "pageLoadError": {

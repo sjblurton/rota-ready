@@ -1,4 +1,5 @@
 import { useRouter } from '@tanstack/react-router';
+import type { MouseEvent } from 'react';
 import { appContent } from '@/lib/app-content/app-content';
 
 function focusTheAnswer() {
@@ -12,8 +13,15 @@ function focusTheAnswer() {
 export function useTryAgain() {
   const router = useRouter();
 
-  return async () => {
+  return async ({ currentTarget: button }: MouseEvent<HTMLButtonElement>) => {
+    const pageOfTheButton = router.latestLocation.href;
     await router.invalidate();
-    requestAnimationFrame(focusTheAnswer);
+    requestAnimationFrame(() => {
+      const isSamePage = router.latestLocation.href === pageOfTheButton;
+      const isFocusUnmoved = document.activeElement === button || document.activeElement === document.body;
+      if (isSamePage && isFocusUnmoved) {
+        focusTheAnswer();
+      }
+    });
   };
 }

@@ -28,7 +28,7 @@ export function PageLoadError({ error, headingAs = 'h2', otherWayForward }: Page
 
   return (
     <PageMessage title={t('pageLoadError.title')} description={apiErrorMessage(t, error)} headingAs={headingAs}>
-      <Button onClick={() => void tryAgain()}>{t('pageLoadError.tryAgain')}</Button>
+      <Button onClick={(event) => void tryAgain(event)}>{t('pageLoadError.tryAgain')}</Button>
       {otherWayForward}
     </PageMessage>
   );
