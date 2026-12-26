@@ -176,6 +176,15 @@ test.describe.serial("A Staff Member's Unavailable every week", () => {
     await expect(susansList().getByRole('button', { name: 'Remove Mon–Fri before 12:00' })).toBeFocused();
   });
 
+  test('lets a held Tab carry on past the Remove that took focus', async () => {
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.down('Tab');
+    await expect(susansList().getByRole('button', { name: 'Remove Mon–Fri before 12:00' })).toBeFocused();
+    await page.keyboard.down('Tab');
+    await page.keyboard.up('Tab');
+    await expect(susansList().getByRole('button', { name: 'Remove Tuesdays' })).toBeFocused();
+  });
+
   test('summarises every week before the dates in the Unavailable column once the section is closed, and starts its name with them', async () => {
     await page.getByRole('button', { name: 'Close Susan Clarke' }).click();
     const shown = `Mon–Fri before 12:00, Tuesdays, Saturdays 09:00–13:30, ${formatLocalDate(holiday)}`;
