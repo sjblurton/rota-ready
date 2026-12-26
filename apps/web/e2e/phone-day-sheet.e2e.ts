@@ -205,7 +205,7 @@ test.describe.serial('The day sheet', () => {
     await openTuesday();
     await expect(notWorking().filter({ hasText: 'Tom Okafor' })).toContainText('Unavailable until 12:00');
     await expect(working().filter({ hasText: 'Priya Shah' })).toContainText('Unavailable from 22:00');
-    await expect(notWorking().filter({ hasText: 'Kit Morgan' })).toContainText('Unavailable');
+    await expect(notWorking().filter({ hasText: 'Kit Morgan' })).toContainText('Unavailable all day');
     await expect(notWorking().filter({ hasText: 'Leo Grant' })).not.toContainText('Unavailable');
   });
 
@@ -328,6 +328,9 @@ test.describe.serial('The day sheet', () => {
     await page.keyboard.press('Enter');
     await expect(sheet()).toBeVisible();
     await expect(working()).toHaveCount(3);
+    await expect(
+      notWorking().filter({ hasText: 'Kit Morgan' }).getByText('Unavailable', { exact: true }),
+    ).toBeVisible();
     const edit = sheet().getByRole('button', { name: /^Edit Dan Price/ });
     await edit.focus();
     await page.keyboard.press('Enter');

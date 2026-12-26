@@ -48,7 +48,7 @@ export function PhoneGridTable({ days, rows, renderDayHead, notice }: PhoneGridT
         {notice && (
           <tbody>
             <tr>
-              <td colSpan={days.length + 2} className="px-4">
+              <td colSpan={days.length + 2} className="*:px-4">
                 {notice}
               </td>
             </tr>

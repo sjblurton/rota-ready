@@ -8,7 +8,7 @@ export function PhoneDayHeadLabel({ day }: { day: RotaDay }) {
       <span className="sr-only">{formatLocalDate(day.date)}</span>
       <span aria-hidden="true" className="flex flex-col items-center leading-tight">
         <span className="text-muted-foreground">{formatShortWeekday(day.date)}</span>
-        <span className="text-base font-semibold">{formatDayOfMonth(day.date)}</span>
+        <span className="text-base font-bold">{formatDayOfMonth(day.date)}</span>
       </span>
       <DayHeadMarks day={day} />
     </>
