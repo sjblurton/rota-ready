@@ -203,22 +203,11 @@ test.describe.serial('A Manager who can view a Department', () => {
     await expect(grid.getByRole('button', { name: /^Sam Jones/ })).toHaveCount(0);
     await expect(grid.getByText('Opens their weekends and Bank Holidays')).toHaveCount(0);
     await expect(grid.getByText(/hours|warning|max/i)).toHaveCount(0);
-    await page.getByRole('button', { name: 'Key' }).click();
-    await expect(page.getByRole('list', { name: 'Key' }).getByRole('listitem')).toHaveText([
-      'Today',
-      'Past day',
-      'Closed: no Opening Hours that weekday, or a closed Special Day',
-      'Bank Holiday',
-    ]);
-    await expect(page.getByRole('list', { name: 'Marks on Shift boxes' }).getByRole('listitem')).toHaveText([
-      'Needs cover',
-      'Not seen yet',
-      "No reply: the Shift has started and it isn't marked Seen",
-      'Seen',
-    ]);
+    await expect(page.getByRole('button', { name: 'Key', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('list', { name: 'Key' })).toHaveCount(0);
     await waitForAnimations(page.getByRole('main'));
     await screenshotCloseUp(page.getByRole('main'), {
-      name: 'viewer-key',
+      name: 'viewer-phone',
       browserName: 'chromium',
       testInfo: test.info(),
     });
