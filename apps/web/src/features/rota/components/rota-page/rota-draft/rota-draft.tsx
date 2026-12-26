@@ -4,7 +4,6 @@ import { DialogDescription } from '@/components/dialog-description/dialog-descri
 import { DialogHeader } from '@/components/dialog-header/dialog-header';
 import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Dialog } from '@/components/dialog/dialog';
-import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { DraftWithAiPanel } from '@/features/rota/components/rota-page/draft-with-ai-panel/draft-with-ai-panel';
 import { RotaDraftContext } from '@/features/rota/components/rota-page/use-rota-draft/use-rota-draft';
@@ -30,9 +29,7 @@ export function RotaDraft({ rotaRef, children }: RotaDraftProps) {
               <DialogTitle>{t('rota.draft.title')}</DialogTitle>
               <DialogDescription>{t('rota.draft.description')}</DialogDescription>
             </DialogHeader>
-            <DialogBody>
-              <DraftWithAiPanel ref={panel} rotaRef={rotaRef} controls={controls} />
-            </DialogBody>
+            <DraftWithAiPanel ref={panel} rotaRef={rotaRef} controls={controls} />
           </DialogContent>
         </Dialog>
       )}

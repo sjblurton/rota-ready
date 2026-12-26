@@ -1,0 +1,10 @@
+import type { ComponentProps, ReactNode, Ref } from 'react';
+
+export interface DraftLayoutProps {
+  ref: Ref<HTMLDivElement>;
+  onSubmit: NonNullable<ComponentProps<'form'>['onSubmit']>;
+  instructions: ReactNode;
+  buttons: ReactNode;
+  results: ReactNode;
+  children?: ReactNode;
+}

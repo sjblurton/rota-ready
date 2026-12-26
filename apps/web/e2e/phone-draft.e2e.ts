@@ -1,5 +1,5 @@
 import { addDays } from '@rota-ready/shared';
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { STUB_HOLD_UNTIL_RELEASED, releaseHeldStub } from './anthropic-stub';
 import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
@@ -15,6 +15,7 @@ import {
 } from './seed';
 import { centreOf, swipeAcross } from './swipe';
 import { resizeWindow } from './resize-window';
+import { expectNothingCutOffSideways } from './phone-fit/check';
 
 const venueName = 'The Phone Horse';
 const phone360 = { width: 360, height: 740 };
@@ -30,6 +31,8 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
   let fourthWeek: string;
   let fifthWeek: string;
   let sixthWeek: string;
+  let seventhWeek: string;
+  let eighthWeek: string;
 
   function bar() {
     return page.getByRole('region', { name: 'Rota actions' });
@@ -49,6 +52,24 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
 
   function samsShifts() {
     return page.getByRole('table', { name: 'Rota' }).getByRole('button', { name: /Sam Jones's Shift on/ });
+  }
+
+  async function expectAcrossTheBottom(button: Locator) {
+    const screen = page.viewportSize() ?? phone360;
+    await expect
+      .poll(async () => {
+        const box = await button.boundingBox();
+        return !!box && box.width > screen.width - 40 && box.y + box.height > screen.height - 40;
+      })
+      .toBe(true);
+  }
+
+  async function expectFitsSmallPhoneWithLargerText() {
+    await resizeWindow(page, { width: 320, height: 640 });
+    await page.evaluate(() => (document.documentElement.style.fontSize = '150%'));
+    await expectNothingCutOffSideways(page);
+    await page.evaluate(() => (document.documentElement.style.fontSize = ''));
+    await resizeWindow(page, phone360);
   }
 
   async function openWeek(week: string) {
@@ -81,6 +102,8 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     fourthWeek = addDays(emptyWeek, 28);
     fifthWeek = addDays(emptyWeek, 35);
     sixthWeek = addDays(emptyWeek, 42);
+    seventhWeek = addDays(emptyWeek, 49);
+    eighthWeek = addDays(emptyWeek, 56);
   });
 
   test.afterAll(async () => {
@@ -272,5 +295,45 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     await expect(bar()).toBeVisible();
     await releaseHeldStub(release);
     await expect(page.locator('[data-sonner-toast]')).toContainText('Finished', { timeout: 20_000 });
+  });
+
+  test('puts Draft, then Stop, at the bottom of the screen on a small phone with larger text', async ({
+    browserName,
+  }, testInfo) => {
+    await openWeek(seventhWeek);
+    await page.getByRole('main').getByRole('button', { name: 'Draft with AI' }).click();
+    const draft = draftDialog().getByRole('button', { name: 'Draft', exact: true });
+    await expectAcrossTheBottom(draft);
+    await expectFitsSmallPhoneWithLargerText();
+    const release = crypto.randomUUID();
+    await draftDialog()
+      .getByLabel('Instructions for this Week (optional)')
+      .fill(`${STUB_HOLD_UNTIL_RELEASED} ${release}`);
+    await draft.click();
+    await expect(draftDialog().getByText('1 Shift added')).toBeVisible();
+    await screenshotStep(page, { browserName, testInfo, name: 'running' });
+    await expectFitsSmallPhoneWithLargerText();
+    await draftDialog().getByRole('button', { name: 'Stop' }).click();
+    await releaseHeldStub(release);
+    await expect(draftDialog().getByRole('button', { name: 'Retry' })).toBeVisible();
+    await expectAcrossTheBottom(draft);
+    await expectFitsSmallPhoneWithLargerText();
+    await draftDialog().getByRole('button', { name: 'Back' }).click();
+  });
+
+  test('puts Add to the Rota at the bottom of the screen, with a new Staff Member just above', async ({
+    browserName,
+  }, testInfo) => {
+    await openWeek(eighthWeek);
+    await page.getByRole('button', { name: /^Sam Jones/ }).click();
+    await page.getByRole('button', { name: 'Remove from this Week' }).click();
+    await moreButton().click();
+    await inMore('Add someone to the Rota').click();
+    const rowDialog = page.getByRole('dialog', { name: 'Add someone to the Rota' });
+    await expect(rowDialog.getByRole('button', { name: 'Add a new Staff Member' })).toBeVisible();
+    await screenshotStep(page, { browserName, testInfo, name: 'add-someone' });
+    await expectAcrossTheBottom(rowDialog.getByRole('button', { name: 'Add to the Rota' }));
+    await expectFitsSmallPhoneWithLargerText();
+    await rowDialog.getByRole('button', { name: 'Back' }).click();
   });
 });

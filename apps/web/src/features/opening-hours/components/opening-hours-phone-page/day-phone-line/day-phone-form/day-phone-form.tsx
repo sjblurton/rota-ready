@@ -34,7 +34,7 @@ export function DayPhoneForm({ department, weekday, shiftNeeds, onDone }: DayPho
             {isClosed && <p>{t('openingHours.closedEveryWeek')}</p>}
             <OpeningPeriodsFields look="card" />
           </div>
-          {hasShiftNeeds && <DayShiftNeedsFields department={department} />}
+          {hasShiftNeeds && <DayShiftNeedsFields department={department} look="card" />}
           <CopyDayButtons weekday={weekday} withShiftNeeds={hasShiftNeeds} />
         </DialogBody>
         <DialogFooter>
