@@ -2,7 +2,7 @@
 
 ## While building
 
-- **Extend the dev seed** when the PR adds or changes something a user can see: `apps/api/src/ready-made-venue/red-lion.ts`, through the app's services, so the Owner sees it after `pnpm dev:seed` on this branch. Check it in its area's dev-seed test file (`.claude/skills/scenario-tests/SKILL.md`, *Rota Ready specifics*). When the shared Venue can't hold the state the PR needs, add a ticket seed (README, *Add a ticket seed*).
+- **Extend the dev seed** when the PR adds or changes something a user can see: `apps/api/src/ready-made-venue/red-lion.ts`, through the app's services, so the Owner sees it after `pnpm dev:seed` on this branch. Check it in its area's dev-seed test file (`.claude/skills/scenario-tests/SKILL.md`, *Rota Ready specifics*). When the shared Venue can't hold the state the PR needs, add a ticket seed (README, *Add a ticket seed*). Delete it from the branch before the PR leaves draft, and under *Test it yourself* give the command that brings it back.
 - **Key screens** (`docs/testing-and-ci.md`, **Key screens**): CI takes the PNGs and commits them to your PR branch, so don't rewrite them here. Add a `toHaveScreenshot('<screen>.png')` step to `e2e/key-screens.screens.ts` for a new screen a reviewer should see, and fix any step that uses a button or heading you renamed. Read the PNGs CI changes under **Files changed**, like any other change.
 - **README images:** when a screen in `docs/images/` changes, run `pnpm in-turn pnpm screenshots` and commit the retaken images in the same PR.
 

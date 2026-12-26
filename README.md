@@ -266,6 +266,7 @@ Add a ticket seed when a branch needs a state that the shared Venue can't hold a
 
 1. Add `apps/api/src/dev-seed/tickets/<issue>.ts`, exporting `seedVenue`.
 2. Run `pnpm dev:seed <issue>`.
+3. Before the PR leaves draft, delete the file, so `main` keeps none. A tester brings it back with `git restore --source=<commit that has it> -- apps/api/src/dev-seed/tickets/<issue>.ts`.
 
 The seed also builds that Venue for `<issue>@seeded.com`, password `seeded`. It clears only that User's Venue first.
 
