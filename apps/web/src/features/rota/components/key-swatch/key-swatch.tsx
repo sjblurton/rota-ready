@@ -7,10 +7,7 @@ export function KeySwatch({ className, ...content }: KeySwatchProps) {
   return (
     <span
       aria-hidden="true"
-      className={cn(
-        'flex size-6 shrink-0 items-center justify-center rounded border text-[0.6875rem] font-bold',
-        className,
-      )}
+      className={cn('flex size-6 shrink-0 items-center justify-center rounded border text-xs font-bold', className)}
     >
       {'icon' in content ? <content.icon className="size-3.5" /> : content.text}
     </span>

@@ -76,6 +76,7 @@ describe('the code-style rules rotaReady turns on', () => {
       [
         'code-style/icon-button-has-name',
         'code-style/item-folders',
+        'code-style/no-bracketed-text-size',
         'code-style/no-brick-class-name',
         'code-style/no-hooks-in-tsx',
         'code-style/no-native-date-input',
@@ -91,6 +92,7 @@ describe('the code-style rules rotaReady turns on', () => {
       [
         'code-style/icon-button-has-name',
         'code-style/item-folders',
+        'code-style/no-bracketed-text-size',
         'code-style/no-hooks-in-tsx',
         'code-style/no-native-date-input',
         'code-style/one-class-condition',
@@ -105,6 +107,7 @@ describe('the code-style rules rotaReady turns on', () => {
       [
         'code-style/icon-button-has-name',
         'code-style/item-folders',
+        'code-style/no-bracketed-text-size',
         'code-style/no-native-date-input',
         'code-style/one-class-condition',
         'code-style/private-children',
@@ -116,6 +119,7 @@ describe('the code-style rules rotaReady turns on', () => {
       'apps/web/src/features/special-days/components/note-dialog/use-open.ts',
       [
         'code-style/item-folders',
+        'code-style/no-bracketed-text-size',
         'code-style/one-class-condition',
         'code-style/private-children',
         'code-style/state-updater-function',
@@ -126,6 +130,7 @@ describe('the code-style rules rotaReady turns on', () => {
       'apps/web/src/routes/special-days.tsx',
       [
         'code-style/icon-button-has-name',
+        'code-style/no-bracketed-text-size',
         'code-style/no-brick-class-name',
         'code-style/no-native-date-input',
         'code-style/one-class-condition',

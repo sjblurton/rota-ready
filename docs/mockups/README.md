@@ -41,7 +41,7 @@ Where the build and the mock-up differ, the ticket says which one wins.
 
 ## Design check
 
-A ticket with the `design-check` label, a mock-up or a large change to the look gets one on its PR. The agent that builds it runs it.
+A ticket with the `design-check` label, a mock-up or a large change to the look gets one on its PR. The agent that builds it runs it. Exact pixels don't matter: a text size rounded to the nearest named one (`docs/building-ui.md`, **Text size**) is not a difference to list.
 
 1. **Before writing code,** open the mock-up with Playwright at every size it was drawn for: its entry below lists them, and a new mock-up adds its own. If it lists none, work them out from the HTML and add them. Screenshot each screen the ticket claims and list what it shows. `<file>.html#<state>` opens a state, read only at load, so use a new page or reload for each one.
 2. **After building,** screenshot the same screens from the build at each of those sizes and compare them one by one.

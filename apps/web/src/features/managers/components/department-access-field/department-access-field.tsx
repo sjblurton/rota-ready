@@ -21,7 +21,7 @@ type DepartmentAccessFieldProps = {
 
 const layouts = {
   beside: { field: 'flex-row flex-wrap items-center justify-between', label: 'text-sm', select: 'fit' },
-  stacked: { field: 'flex-col', label: 'text-[0.9375rem] font-semibold', select: 'full-tall' },
+  stacked: { field: 'flex-col', label: 'text-base font-semibold', select: 'full-tall' },
 } as const;
 
 export function DepartmentAccessField({

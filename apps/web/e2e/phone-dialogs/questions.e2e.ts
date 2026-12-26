@@ -33,7 +33,7 @@ for (const width of phoneWidths) {
 
       const box = await settledBox(question('Delete this Shift?'));
       const title = question('Delete this Shift?').getByRole('heading');
-      await expect(title).toHaveCSS('font-size', '22px');
+      await expect(title).toHaveCSS('font-size', '20px');
       await expect(title).toHaveCSS('font-weight', '700');
       expect((await settledBox(title)).x - box.x).toBe(20);
       await expect(question('Delete this Shift?').locator('p')).toHaveCSS('font-size', '16px');
