@@ -89,7 +89,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:start;
 #ask{max-height:calc(100% - 32px);overflow-y:auto}#ask .acts button{flex:1 1 auto;padding-inline:8px;line-height:1.25}
 .proto{border:2px dashed var(--line);border-radius:10px;margin:8px 12px;padding:10px}.proto div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.proto button{font-size:14px}
 .switch{flex:none;border-bottom:2px dashed var(--line);padding:6px 12px;background:var(--fill);font-size:13px}.switch div{display:flex;align-items:center;gap:6px;margin:3px 0}.switch span{width:92px;flex:none;color:var(--soft)}.switch button{flex:1;min-height:32px;padding:2px 6px;font-size:13px}.switch [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.quick{margin-bottom:16px}.quick>span,.other>span{display:block;font-weight:550;font-size:15px;margin-bottom:6px}.quick div{display:flex;flex-wrap:wrap;gap:8px}.quick button{flex:1 1 140px;min-height:52px;font-weight:650;font-variant-numeric:tabular-nums;background:var(--shift);border:2px solid transparent}.quick button[aria-pressed=true]{border-color:var(--green);background:var(--green);color:var(--on)}.quick small{display:block;margin-top:6px;font-size:14px;color:var(--soft)}
+.quick{margin-bottom:16px}.quick>span,.other>span{display:block;font-weight:550;font-size:15px;margin-bottom:6px}.quick div{display:flex;flex-wrap:wrap;gap:8px}.quick button{flex:1 1 auto;white-space:nowrap;min-height:52px;font-weight:650;font-variant-numeric:tabular-nums;background:var(--shift);border:2px solid transparent}.quick button[aria-pressed=true]{border-color:var(--green);background:var(--green);color:var(--on)}.quick small{display:block;margin-top:6px;font-size:14px;color:var(--soft)}
 .other{margin-bottom:16px}.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.strip button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:62px;padding:4px 0;font-size:13px;line-height:1.2}.strip b{font-size:17px}.strip em{font-style:normal;font-size:10.5px;height:14px}
 .strip [aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--on)}.strip .cant{border-style:dashed;color:var(--soft);background:var(--fill)}.strip .cant[aria-pressed=true]{background:var(--warn);border-color:var(--warnline);color:var(--warnink)}
 .daylist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}.daylist label{display:flex;align-items:center;gap:12px;min-height:52px;margin:0;padding:6px 0;border-bottom:1px solid var(--line)}.daylist input{width:24px;height:24px;flex:none;accent-color:var(--green)}.daylist small{display:block;font-size:14px;font-weight:400;color:var(--soft)}.daylist .cant small{color:var(--warnink);font-weight:600}
@@ -245,17 +245,21 @@ function quickChoices(p,d){const seen=ps=>[weeks[wk],weeks[0]].flatMap(w=>w.filt
  if(s!==null&&close!==null&&s<close)times.push({s,e:0,c:true});
  return{times,own:!!own.length}}
 const noClose=d=>W().closed.includes(d)?`The Kitchen is closed on ${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][d]}`:'There’s no close after this start';
-function onDay(y,d){const z={...y,d,id:-1-d},close=closeOf(d);
- if(y.s===null||(!y.c&&y.e===null)){const has=shifts.find(o=>o.p===y.p&&o.d===d);return{z,d,ready:false,tag:has?'Working':unOf(y.p,d)?'Off':W().closed.includes(d)?'Closed':'',note:has?`Already has ${times(has)}`:awayText(y.p,d)||(W().closed.includes(d)?'Venue closed':'')}}
- if(y.c&&(close===null||y.s>=close))return{z,d,ready:true,cant:noClose(d)+', so there’s no close to end at',tag:W().closed.includes(d)?'Closed':'Late',note:noClose(d)+': no close to end at'};
+const endAt=m=>hm(m)+(m>=DAY?' next day':'');
+function onDay(y,d){const z={...y,d,id:-1-d},close=closeOf(d),shut=W().closed.includes(d),has=shifts.find(o=>o.p===y.p&&o.d===d),away=awayText(y.p,d);
+ const offTag=away?((unOf(y.p,d)).some(([a,b])=>a===0&&b===DAY)?'Off':'Part off'):'',base=shut?'Closed':offTag||(has?'Working':'');
+ const notes=[away,shut?'Venue closed':''];
+ if(y.s===null||(!y.c&&y.e===null))return{z,d,ready:false,tag:has?'Working':shut?'Closed':offTag,note:[has?`Already has ${times(has)}`:'',...notes].filter(Boolean).join(' · ')};
+ if(y.c&&(close===null||y.s>=close))return{z,d,ready:true,cant:noClose(d)+', so there’s no close to end at',tag:shut?'Closed':'Late',note:noClose(d)+': no close to end at'};
  const hit=shifts.find(o=>o.p===y.p&&o.d===d&&o.s<end(z)&&end(o)>z.s);
  if(hit)return{z,d,ready:true,cant:`${STAFF[y.p].n.split(' ')[0]} already has ${times(hit)}`,tag:'Working',note:`Already has ${times(hit)}`};
- const away=clash(z).length?awayText(y.p,d):'',has=shifts.find(o=>o.p===y.p&&o.d===d);
- return{z,d,ready:true,away,tag:away?'Off':has?'Working':'',note:[y.c?`Ends ${hm(close)}`:'',has?`Also has ${times(has)}`:'',away,W().closed.includes(d)?'Venue closed':''].filter(Boolean).join(' · ')}}
+ return{z,d,ready:true,tag:base,note:[y.c?`Ends ${endAt(close)}`:'',has?`Also has ${times(has)}`:'',...notes].filter(Boolean).join(' · ')}}
 const short2=d=>DAYS[d]+' '+W().dates[d].split(' ')[0];
 function addOn(y){const all=[...picked].sort((a,b)=>a-b).map(d=>onDay(y,d)),ok=all.filter(o=>!o.cant),bad=all.filter(o=>o.cant);if(!ok.length)return;
  const msg=(ok.length===1?'Shift added':ok.length+' Shifts added')+(bad.length?'. Not added: '+bad.map(o=>`${short2(o.d)} (${o.cant})`).join(', '):'');
- keep(msg,()=>{for(const o of ok)weeks[wk].push({...o.z,id:next++})})}
+ keep(msg,()=>{for(const o of ok)weeks[wk].push({...o.z,id:next++,a:W().published?'none':''})})}
+function restAfter(z,list){const at=y=>y.d*DAY+y.s,mine=list.filter(y=>y.p===z.p).sort((a,b)=>at(a)-at(b)),n=mine.find(y=>y.d>z.d);
+ return n&&n.id>=0&&mine[mine.indexOf(n)-1]===z?rest(n,list):[]}
 function add(x){
  const who=STAFF[x.p],choices=quickChoices(x.p,x.d),first=who.n.split(' ')[0],close=closeOf(x.d);
  const chip=(c,i)=>`<button type="button" data-quick="${i}" aria-pressed="false">${c.c?`${hm(c.s)} to close (${hm(close)})`:to(c.s,c.e)}</button>`;
@@ -269,12 +273,17 @@ function add(x){
   $('endbox').hidden=y.c;$('fsm').disabled=y.s===null;$('fem').disabled=$('feh').value==='';
   $('fc').disabled=!y.c&&sel.every(o=>closeOf(o.d)===null);
   $('days2').innerHTML=(dayList?`<ul class="daylist">${all.map(o=>`<li class="${o.cant?'cant':''}"><label><input type="checkbox" data-pick="${o.d}"${picked.has(o.d)?' checked':''}><span>${day(o.d)}${o.note||o.cant?`<small>${o.cant?'Can’t add: ':''}${o.note}</small>`:''}</span></label></li>`).join('')}</ul>`
-   :`<div class="strip">${all.map(o=>`<button type="button" class="${o.cant?'cant':''}" data-pick="${o.d}" aria-pressed="${picked.has(o.d)}" aria-label="${day(o.d)}${o.note?', '+o.note:''}">${DAYS[o.d]}<b>${W().dates[o.d].split(' ')[0]}</b><em>${o.tag}</em></button>`).join('')}</div>${y.c&&timed&&ok.length?`<p class="daysum">Ends ${ok.map(o=>`${short2(o.d)} at ${hm(end(o.z))}`).join(', ')}.</p>`:''}`);
+   :`<div class="strip">${all.map(o=>`<button type="button" class="${o.cant?'cant':''}" data-pick="${o.d}" aria-pressed="${picked.has(o.d)}" aria-label="${day(o.d)}${o.note?', '+o.note:''}">${DAYS[o.d]}<b>${W().dates[o.d].split(' ')[0]}</b><em>${o.tag}</em></button>`).join('')}</div>${y.c&&timed&&ok.length?`<p class="daysum">Ends ${ok.map(o=>`${short2(o.d)} at ${endAt(end(o.z))}`).join(', ')}.</p>`:''}`);
   const out=bad.map(o=>notice(`<b>${day(o.d)} won’t be added.</b> ${o.cant}.`));
-  if(timed){const list=[...shifts,...ok.map(o=>o.z)];out.push(...ok.flatMap(o=>[...clash(o.z),...rest(o.z,list)]).map(t=>notice(t+' You can still add it.')))}
+  for(const o of ok){const special=W().special?.[o.d];
+   if(o.d<W().today)out.push(notice(`${sel.length>1?day(o.d)+': this':'This'} Shift has already started. You can still save it.`));
+   if(W().closed.includes(o.d))out.push(notice(`${special?`Closed on ${day(o.d)} for a Special Day`:`Closed on ${['Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays','Sundays'][o.d]} in the usual week`}. You can still save this Shift.`))}
+  if(timed){const list=[...shifts,...ok.map(o=>o.z)];out.push(...[...new Set(ok.flatMap(o=>[...clash(o.z),...rest(o.z,list),...restAfter(o.z,list)]))].map(t=>notice(t+' You can still add it.')))}
   $('live').innerHTML=out.join('');
-  $('enote').innerHTML=y.c&&timed&&close!==null?`Ends at ${hm(close)} on ${short2(x.d)}: close plus Close-down Time.`:timed&&!y.c?`${end(y)>=DAY?'<span class="nextday">next day</span>':''}Shift length: ${dur(len(y))}`:'';
-  document.querySelectorAll('[data-quick]').forEach(b=>{const c=choices.times[b.dataset.quick];b.setAttribute('aria-pressed',y.s===c.s&&y.c===c.c&&(c.c||y.e===c.e))});
+  const one=ok.length===1?ok[0]:null,nextDay=m=>m>=DAY?'<span class="nextday">next day</span>':'';
+  $('enote').innerHTML=y.c&&timed&&ok.length?(one?`${nextDay(end(one.z))}${short2(one.d)} ends at ${hm(end(one.z))}: close plus Close-down Time.<br>Shift length: ${dur(len(one.z))}`:'Each day ends at its close plus Close-down Time.'):timed&&!y.c?`${end(y)>=DAY?'<span class="nextday">next day</span>':''}Shift length: ${dur(len(y))}`:'';
+  document.querySelectorAll('[data-quick]').forEach(b=>{const c=choices.times[b.dataset.quick];
+   if(c.c){const chosen=sel.map(o=>closeOf(o.d)).filter(m=>m!==null&&c.s<m),ends=[...new Set(chosen.length?chosen:[close])];b.textContent=`${hm(c.s)} to close${ends.length===1?` (${endAt(ends[0])})`:''}`}b.setAttribute('aria-pressed',y.s===c.s&&y.c===c.c&&(c.c||y.e===c.e))});
   $('save').textContent=ok.length>1?`Add ${ok.length} Shifts`:'Add Shift';$('save').disabled=!ok.length};
  const fill=c=>{const set=(id,v)=>{const h=hm(v).slice(0,2);$(id+'h').value=h;$(id+'m').value=hm(v).slice(3)};set('fs',c.s);$('feh').innerHTML=hourOpts('',c.s);$('fc').checked=c.c;if(!c.c)set('fe',c.e);$('serr').hidden=$('eerr').hidden=true;live()};
  const body=$('dlg').querySelector('.body');
@@ -307,7 +316,7 @@ function edit(x,isNew){
   const also=shifts.filter(z=>z.id!==y.id&&z.p===y.p&&z.d===y.d);
   if(isNew&&also.length&&!hit)out.push(...also.map(z=>`<p class="taken">${I.clock}<span>Already working ${hm(z.s)} to ${z.c?'close':hm(end(z))}</span></p>`));
   $('live').innerHTML=out.join('');
-  $('enote').innerHTML=y.c?`${CLOSE[y.d]>=DAY?'<span class="nextday">next day</span>':''}Ends at ${hm(CLOSE[y.d])}: close plus 30 minutes' Close-down Time.${timed?`<br>Shift length: ${dur(len(y))}`:''}`:timed?`${end(y)>=DAY?'<span class="nextday">next day</span>':''}Shift length: ${dur(len(y))}`:''};
+  $('enote').innerHTML=y.c?`${end(y)>=DAY?'<span class="nextday">next day</span>':''}Ends at ${hm(end(y))}: close plus 30 minutes' Close-down Time.${timed?`<br>Shift length: ${dur(len(y))}`:''}`:timed?`${end(y)>=DAY?'<span class="nextday">next day</span>':''}Shift length: ${dur(len(y))}`:''};
  $('dlg').querySelector('.body').onchange=e=>{if(e.target.id==='fsh'){const v=$('feh').value;$('feh').innerHTML=hourOpts(v,boxed('fs')??'')}for(const[id,err]of[['fsh','serr'],['feh','eerr']])if($(id).value!=='')$(err).hidden=true;live()};live();
  $('save').onclick=()=>{const y=read(),noStart=y.s===null,noEnd=!y.c&&y.e===null;$('serr').hidden=!noStart;$('eerr').hidden=!noEnd;if(noStart||noEnd)return;keep(isNew?'Shift added':'Shift changed',()=>{weeks[wk]=weeks[wk].filter(z=>z.id!==x.id);weeks[wk].push(y)})};
  if(!isNew)$('del').onclick=()=>confirmBox('Delete this Shift?',`${who.n}, ${day(x.d)}, ${times(x)}. This can’t be undone.`,'Delete',`data-delete="${x.id}"`)}
