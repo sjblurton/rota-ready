@@ -51,7 +51,6 @@ export function ShiftPersonAndDayFields({
     if (roleId !== null) {
       setValue('roleId', roleId);
     }
-    void clearTakenTimes({ staffMemberId: event.target.value });
   }
 
   function onDayChange(event: ChangeEvent<HTMLSelectElement>) {

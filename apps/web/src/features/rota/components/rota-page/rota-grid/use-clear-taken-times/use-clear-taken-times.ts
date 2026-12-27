@@ -15,7 +15,7 @@ type UseClearTakenTimesArguments = {
   closeOfShiftDepartment: CloseOfShiftDepartment;
 };
 
-type Changes = { date?: string; staffMemberId?: string; startTime?: string };
+type Changes = { date?: string; startTime?: string };
 
 export function useClearTakenTimes({ rotaRef, ignoredShiftId, closeOfShiftDepartment }: UseClearTakenTimesArguments) {
   const { getValues, setValue } = useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
