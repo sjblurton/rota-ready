@@ -2,8 +2,8 @@ import { rotaStatus, shiftFormValues, formatLocalDate, type Shift } from '@rota-
 import { useQueries, useSuspenseQuery } from '@tanstack/react-query';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import {
-  refreshingRotaQuery,
-  rotaStatusesQuery,
+  pollingRotaQuery,
+  refreshingRotaStatusesQuery,
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
@@ -19,7 +19,7 @@ export interface CoverRequestLine {
 
 function usePublishedDepartments({ venueId, weekStart }: RotaRef) {
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
-  const { data: statuses } = useSuspenseQuery(rotaStatusesQuery({ venueId, weekStart }));
+  const { data: statuses } = useSuspenseQuery(refreshingRotaStatusesQuery({ venueId, weekStart }));
   const published = departments.filter(({ id }) =>
     statuses.some((each) => each.departmentId === id && each.status === rotaStatus.published),
   );
@@ -29,7 +29,7 @@ function usePublishedDepartments({ venueId, weekStart }: RotaRef) {
 function useShiftsNeedingCover(rotaRef: RotaRef) {
   const { published, hasSeveral } = usePublishedDepartments(rotaRef);
   const rotas = useQueries({
-    queries: published.map(({ id }) => refreshingRotaQuery({ ...rotaRef, departmentId: id })),
+    queries: published.map(({ id }) => pollingRotaQuery({ ...rotaRef, departmentId: id })),
   });
   return published
     .flatMap((department, index) => {

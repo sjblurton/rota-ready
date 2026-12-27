@@ -557,6 +557,12 @@ export async function logIn(page: Page, owner: Owner, venueName: string) {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName, { timeout: 15_000 });
 }
 
+export async function takeBackCoverAsStaffMember(owner: Owner, shift: AsStaffMemberArguments) {
+  await asStaffMember(owner, shift, (staffMember, api, shown) =>
+    staffMember.put(`${api}/shifts/${shift.shiftId}/cover-request`, { data: { asking: false, shown } }),
+  );
+}
+
 export function weekHeadingName(weekStart: string) {
   const onComputer = formatLocalDate(weekStart, { withYear: true });
   return new RegExp(String.raw`^Week of (?:${onComputer}$|${formatDayOfMonth(weekStart)}(?: \S+)? to )`);

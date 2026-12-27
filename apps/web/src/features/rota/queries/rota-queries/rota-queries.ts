@@ -99,6 +99,14 @@ export function refreshingRotaQuery(rotaRef: RotaRef) {
   });
 }
 
+export function pollingRotaQuery(rotaRef: RotaRef) {
+  return queryOptions({
+    ...rotaQuery(rotaRef),
+    staleTime: JUST_FETCHED_MS,
+    refetchInterval: PUBLISHED_ROTA_REFRESH_MS,
+  });
+}
+
 function setRota(queryClient: QueryClient, rotaRef: RotaRef, update: (rota: Rota) => Rota) {
   queryClient.setQueryData(rotaQuery(rotaRef).queryKey, (rota) => rota && update(rota));
   refreshDaysWorked(queryClient, rotaRef.venueId);
