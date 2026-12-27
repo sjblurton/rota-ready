@@ -8,6 +8,22 @@ function dismissedKey(staffMemberId: string) {
   return `rota-ready:staff-app-not-now:${staffMemberId}`;
 }
 
+function wasDismissed(staffMemberId: string) {
+  try {
+    return localStorage.getItem(dismissedKey(staffMemberId)) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function rememberDismissal(staffMemberId: string) {
+  try {
+    localStorage.setItem(dismissedKey(staffMemberId), 'yes');
+  } catch {
+    return;
+  }
+}
+
 function isRunningAsApp() {
   const { standalone } = navigator as Navigator & { standalone?: boolean };
   return standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -15,10 +31,10 @@ function isRunningAsApp() {
 
 export function useInstallOffer(staffMemberId: string) {
   const showInstallPrompt = useInstallPrompt();
-  const [isDismissed, setIsDismissed] = useState(() => localStorage.getItem(dismissedKey(staffMemberId)) !== null);
+  const [isDismissed, setIsDismissed] = useState(() => wasDismissed(staffMemberId));
 
   function dismiss() {
-    localStorage.setItem(dismissedKey(staffMemberId), 'yes');
+    rememberDismissal(staffMemberId);
     setIsDismissed(true);
   }
 

@@ -5,9 +5,17 @@ function storageKey(staffMemberId: string) {
 type RememberStaffAppTokenArguments = { staffMemberId: string; token: string };
 
 export function rememberStaffAppToken({ staffMemberId, token }: RememberStaffAppTokenArguments) {
-  localStorage.setItem(storageKey(staffMemberId), token);
+  try {
+    localStorage.setItem(storageKey(staffMemberId), token);
+  } catch {
+    return;
+  }
 }
 
 export function staffAppToken(staffMemberId: string) {
-  return localStorage.getItem(storageKey(staffMemberId));
+  try {
+    return localStorage.getItem(storageKey(staffMemberId));
+  } catch {
+    return null;
+  }
 }

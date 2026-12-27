@@ -10,6 +10,8 @@ import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { AskForCoverForm } from './ask-for-cover-form/ask-for-cover-form';
 
+type AskedAbout = { shift: StaffLinkShift; day: string; times: string };
+
 interface AskForCoverDialogProps {
   token: string;
   shift: StaffLinkShift;
@@ -21,10 +23,11 @@ interface AskForCoverDialogProps {
 
 export function AskForCoverDialog({ token, shift, day, times, triggerRef, onAnswered }: AskForCoverDialogProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+  const [asking, setAsking] = useState<AskedAbout | null>(null);
+  const asked = asking ?? { shift, day, times };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={asking !== null} onOpenChange={(open) => setAsking(open ? { shift, day, times } : null)}>
       <DialogTrigger asChild>
         <Button
           ref={triggerRef}
@@ -38,10 +41,10 @@ export function AskForCoverDialog({ token, shift, day, times, triggerRef, onAnsw
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t('staffLink.page.askForCoverTitle', { day })}</DialogTitle>
-          <DialogDescription>{t('staffLink.page.askForCoverDescription', { times })}</DialogDescription>
+          <DialogTitle>{t('staffLink.page.askForCoverTitle', { day: asked.day })}</DialogTitle>
+          <DialogDescription>{t('staffLink.page.askForCoverDescription', { times: asked.times })}</DialogDescription>
         </DialogHeader>
-        <AskForCoverForm token={token} shift={shift} onDone={() => setOpen(false)} onAnswered={onAnswered} />
+        <AskForCoverForm token={token} shift={asked.shift} onDone={() => setAsking(null)} onAnswered={onAnswered} />
       </DialogContent>
     </Dialog>
   );
