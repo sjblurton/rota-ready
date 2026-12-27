@@ -29,7 +29,6 @@ export function AddStaffMemberForm({ venueId, departmentId, onAdded, layout = 'i
     resolver: zodResolver(staffMemberDetailsSchema),
     defaultValues: emptyStaffMember,
   });
-  const unsavedChangesRef = useUnsavedChangesRef(form.formState.isDirty);
   const add = useAddStaffMember(venueId, {
     form,
     onSuccess: (added) => {
@@ -38,6 +37,7 @@ export function AddStaffMemberForm({ venueId, departmentId, onAdded, layout = 'i
       onAdded?.(added);
     },
   });
+  const unsavedChangesRef = useUnsavedChangesRef({ hasChanges: form.formState.isDirty, isSaving: add.isPending });
 
   function onSubmit(details: StaffMemberDetails) {
     add.mutate(details);

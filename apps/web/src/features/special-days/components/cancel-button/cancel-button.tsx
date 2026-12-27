@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/shadcn/components/ui/button';
+import { DialogCancel } from '@/components/dialog-cancel/dialog-cancel';
 import { DialogClose } from '@/shadcn/components/ui/dialog';
 
 export function CancelButton() {
@@ -7,9 +7,7 @@ export function CancelButton() {
 
   return (
     <DialogClose asChild>
-      <Button type="button" variant="outline">
-        {t('specialDays.form.cancel')}
-      </Button>
+      <DialogCancel>{t('specialDays.form.cancel')}</DialogCancel>
     </DialogClose>
   );
 }

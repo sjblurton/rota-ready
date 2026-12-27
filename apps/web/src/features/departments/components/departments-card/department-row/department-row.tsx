@@ -1,5 +1,7 @@
 import { type Department } from '@rota-ready/shared';
+import { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
+import { IsHeldOpenContext } from '@/lib/hold-open/hold-open';
 import { Button } from '@/shadcn/components/ui/button';
 import { ArchiveDepartmentConfirmation } from './archive-department-confirmation/archive-department-confirmation';
 import { RenameDepartmentForm } from '@/features/departments/components/rename-department-form/rename-department-form';
@@ -16,6 +18,7 @@ type DepartmentRowProps = {
 
 export function DepartmentRow({ venueId, department, action, onEdit, onDone }: DepartmentRowProps) {
   const { t } = useTranslation();
+  const isHeld = useContext(IsHeldOpenContext);
 
   if (action === 'rename') {
     return <RenameDepartmentForm venueId={venueId} department={department} layout="row" onDone={onDone} />;
@@ -32,6 +35,7 @@ export function DepartmentRow({ venueId, department, action, onEdit, onDone }: D
           type="button"
           size="sm"
           variant="ghost"
+          disabled={isHeld}
           aria-label={t('departments.rename.label', { name: department.name })}
           onClick={() => onEdit('rename')}
         >
@@ -41,6 +45,7 @@ export function DepartmentRow({ venueId, department, action, onEdit, onDone }: D
           type="button"
           size="sm"
           variant="ghost"
+          disabled={isHeld}
           aria-label={t('departments.archive.label', { name: department.name })}
           onClick={() => onEdit('archive')}
         >

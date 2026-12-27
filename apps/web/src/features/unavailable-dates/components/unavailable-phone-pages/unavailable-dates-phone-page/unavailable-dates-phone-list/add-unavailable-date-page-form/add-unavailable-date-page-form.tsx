@@ -13,7 +13,7 @@ interface AddUnavailableDatePageFormProps {
 
 export function AddUnavailableDatePageForm({ isSaving, onSave }: AddUnavailableDatePageFormProps) {
   const { t } = useTranslation();
-  const { form, unsavedChangesRef } = useUnavailableDateForm();
+  const { form, unsavedChangesRef } = useUnavailableDateForm({ isSaving });
 
   return (
     <form ref={unsavedChangesRef} noValidate onSubmit={(event) => void form.handleSubmit(onSave)(event)}>

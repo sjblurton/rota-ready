@@ -53,8 +53,8 @@ function useTickOrder(venueId: string, { control, getValues }: NewStaffMemberFor
 export function usePhoneAddStaffMemberForm(venueId: string, { onAdded }: { onAdded: (added: StaffMember) => void }) {
   const form = useForm({ resolver: zodResolver(staffMemberWithRolesSchema), defaultValues: emptyStaffMember });
   const ticking = useTickOrder(venueId, form);
-  const unsavedChangesRef = useUnsavedChangesRef(form.formState.isDirty);
   const add = useAddStaffMember(venueId, { form, onSuccess: onAdded });
+  const unsavedChangesRef = useUnsavedChangesRef({ hasChanges: form.formState.isDirty, isSaving: add.isPending });
 
   return {
     form,

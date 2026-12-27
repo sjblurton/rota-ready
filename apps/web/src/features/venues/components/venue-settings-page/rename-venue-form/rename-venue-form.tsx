@@ -10,6 +10,7 @@ import { FieldGroup } from '@/shadcn/components/ui/field';
 import { VenueNameField } from '@/features/venues/components/venue-name-field/venue-name-field';
 import { useRenameVenue } from '@/features/venues/queries/venue-mutations/venue-mutations';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
+import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 
 type RenameVenueFormProps = {
   venueId: string;
@@ -25,6 +26,7 @@ export function RenameVenueForm({ venueId, layout, onDone }: RenameVenueFormProp
     defaultValues: { name: venue.name },
   });
   const rename = useRenameVenue(venueId, { onSuccess: onDone });
+  const formRef = useUnsavedChangesRef({ hasChanges: false, isSaving: rename.isPending });
 
   function onSubmit(request: RenameVenueRequest) {
     rename.mutate(request);
@@ -49,7 +51,12 @@ export function RenameVenueForm({ venueId, layout, onDone }: RenameVenueFormProp
 
   return (
     <FormProvider {...form}>
-      <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
+      <form
+        ref={formRef}
+        noValidate
+        className="flex flex-col gap-6"
+        onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
+      >
         {layout === 'card' && (
           <>
             {field}

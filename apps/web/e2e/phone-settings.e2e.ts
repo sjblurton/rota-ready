@@ -391,7 +391,8 @@ test.describe.serial('Settings on a phone', () => {
     await dialog('Cook').getByLabel('Name', { exact: true }).fill('Head Cook');
     await dialog('Cook').getByLabel('Department', { exact: true }).selectOption('Kitchen');
     await dialog('Cook').getByRole('button', { name: 'Save', exact: true }).click();
-    await dialog('Cook').getByRole('button', { name: 'Back' }).click();
+    await expect(dialog('Cook').getByRole('button', { name: 'Back' })).toBeDisabled();
+    await page.keyboard.press('Escape');
     await nextFrame();
     await nextFrame();
     await expect(page.getByRole('alertdialog')).toHaveCount(0);

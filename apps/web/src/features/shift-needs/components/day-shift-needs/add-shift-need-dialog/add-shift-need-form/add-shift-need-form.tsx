@@ -2,6 +2,7 @@ import { newShiftNeedFieldValues, type Weekday } from '@rota-ready/shared';
 import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
+import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
@@ -25,6 +26,7 @@ export function AddShiftNeedForm({ department, weekday, onDone }: AddShiftNeedFo
     shiftNeeds: [newShiftNeedFieldValues(firstRole?.id ?? '')],
   });
   const add = useAddShiftNeed(department, { onSuccess: onDone });
+  const formRef = useUnsavedChangesRef({ hasChanges: false, isSaving: add.isPending });
 
   if (!firstRole) {
     return <NoRolesInDepartment />;
@@ -33,6 +35,7 @@ export function AddShiftNeedForm({ department, weekday, onDone }: AddShiftNeedFo
   return (
     <FormProvider {...form}>
       <form
+        ref={formRef}
         noValidate
         className="flex flex-col gap-6"
         onSubmit={(event) => void form.handleSubmit((request) => add.mutate(request))(event)}

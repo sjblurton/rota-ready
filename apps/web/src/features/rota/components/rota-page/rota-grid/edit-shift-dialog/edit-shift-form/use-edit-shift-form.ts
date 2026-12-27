@@ -120,7 +120,7 @@ export function useEditShiftForm({ rotaRef, shift, isOpen, onDone, onAddAnother 
     return isAttached() && isOpen();
   }
   const { isSaving, onSubmit, saveThen } = useSaveEditedShift({ ...edited, rotaRef, isStillShown, onDone });
-  const unsavedChangesRef = useUnsavedChangesRef(isDirty && !isSaving);
+  const unsavedChangesRef = useUnsavedChangesRef({ hasChanges: isDirty && !isSaving, isSaving: isSaving });
 
   function attachForm(element: HTMLFormElement | null) {
     const forgetElement = keepElement(element);

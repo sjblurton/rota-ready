@@ -137,8 +137,26 @@ type ApiFetchArguments = {
   body?: unknown;
 };
 
-async function apiFetch({ method, path, signal, body }: ApiFetchArguments) {
-  const token = await accessToken();
+function rejectedOnAbort(signal: AbortSignal) {
+  return new Promise<never>((_, reject) => {
+    signal.addEventListener('abort', () => reject(new Error('Abandoned before sending')), { once: true });
+  });
+}
+
+async function tokenBeforeGivingUp({ method, path, signal }: ApiFetchArguments) {
+  return Promise.race([accessToken(), rejectedOnAbort(signal)]).catch((error: unknown) => {
+    if (signal.reason !== gaveUpWaiting) {
+      signal.throwIfAborted();
+      throw error;
+    }
+    reportApiNetworkFailure({ method, path });
+    return outageFound(unreachableOutage(), !navigator.onLine);
+  });
+}
+
+async function apiFetch(request: ApiFetchArguments) {
+  const { method, path, signal, body } = request;
+  const token = await tokenBeforeGivingUp(request);
   const headers: Record<string, string> = {};
   if (token) {
     headers.authorization = `Bearer ${token}`;
