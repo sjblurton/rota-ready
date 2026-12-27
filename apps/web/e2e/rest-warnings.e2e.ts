@@ -182,6 +182,35 @@ test.describe.serial('Rest warnings on the Rota', () => {
     await expect(dialog).toHaveCount(0);
   });
 
+  test("changes the warning in Edit Shift as Tuesday's Start changes, before anything is saved", async () => {
+    await samsShift(1, '09:00–17:00').click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    const warning = dialog.getByText(/^Only .+ rest since/);
+    await pickTime(dialog, 'Start', '10:00');
+    await expect(warning).toHaveCount(0);
+    await pickTime(dialog, 'Start', '08:00');
+    await expect(warning).toHaveText(`Only 9h rest since ${formatLocalDate(day(0))}, 15:00–23:00`);
+  });
+
+  test('takes an End hour typed on the keyboard, leaving the minutes alone', async () => {
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    const hour = dialog.getByLabel('End hour');
+    const minutes = dialog.getByLabel('End minutes');
+    await pickTime(dialog, 'Start', '10:00');
+    await hour.focus();
+    await page.keyboard.type('17');
+    await expect(hour).toHaveValue('17');
+    await expect(minutes).toHaveValue('00');
+    await hour.blur();
+    await hour.focus();
+    await page.keyboard.type('22');
+    await expect(hour).toHaveValue('22');
+    await expect(minutes).toHaveValue('00');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+
   test("names Bar when Sam's Thursday Shift starts 7 hours after the Bar Shift ends", async () => {
     await addSamsShift(3, { startTime: '09:00', endTime: '17:00' });
     await expect(samsShift(3, '09:00–17:00')).toHaveAccessibleDescription(

@@ -72,7 +72,7 @@ test.describe.serial('Draft with AI', () => {
     floorRoleId = floor.id;
     await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
     await page.goto(`/venues/${venue.id}/rota/${plannedWeek}`);
-    await expect(page.getByRole('button', { name: 'Copy Last Week' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: /^Week of/ })).toBeVisible();
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
@@ -88,7 +88,12 @@ test.describe.serial('Draft with AI', () => {
     await expect(page.getByRole('button', { name: 'Draft with AI' })).toHaveCount(0);
   });
 
-  test('shows Draft with AI next to Copy Last Week once the Venue is on Preview', async () => {
+  test('shows no Copy Last Week button while last Week has no Shifts', async () => {
+    await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Copy Last Week' })).toHaveCount(0);
+  });
+
+  test('shows the Draft with AI button once the Venue is on Preview', async () => {
     await putVenueOnPlan(venueId, 'preview');
     await page.reload();
     await expect(page.getByRole('button', { name: 'Draft with AI' })).toBeVisible();
@@ -96,7 +101,7 @@ test.describe.serial('Draft with AI', () => {
 
   test('shows no Draft with AI button on this Week, which has started', async () => {
     await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
-    await expect(page.getByRole('button', { name: 'Copy Last Week' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Draft with AI' })).toHaveCount(0);
     await page.goto(`/venues/${venueId}/rota/${plannedWeek}`);
   });

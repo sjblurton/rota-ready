@@ -167,7 +167,7 @@ The dialog bricks are built, and `AlertDialog` is the global confirm's own (`com
 
 **Back button.** The phone's Back button closes the topmost open dialog, whatever kind, and stays on the page (`lib/close-on-back/close-on-back.ts`: TanStack Router's `useBlocker` answers Back by sending Escape), so a dialog needs no history code of its own. This needs an earlier page of the app in the tab: on the first page in the tab (a Staff Link opened from a text) Back leaves the page, as it does without a dialog. Adding a history entry to cover that case was tried and removed: it left the wrong screen for the URL after Back and a stray entry after a reload. The phone header's menu closes on Back the same way, through its own root (`back-closing-menu`).
 
-**Focus on a phone.** A full-screen dialog opens with focus on its title, so no keyboard comes up until the person taps a field. `DialogContent` does this, and the ring shows only to someone using the keyboard. Don't focus a field as a form mounts: use `useFocusOnMount`, which does it on a computer only. A yes-or-no question keeps its own focus.
+**Focus on a phone.** A full-screen dialog opens with focus on its title, so no keyboard comes up until the person taps a field. `DialogContent` does this, and the ring shows only to someone using the keyboard. Don't focus a field as a form mounts: use `useFocusOnMount`, which does it on a computer only. The exception is a dialog that only asks for one new thing, such as Add a Role: its `onOpenAutoFocus` focuses the field on both layouts, so it is ready to type in. A yes-or-no question keeps its own focus.
 
 ## List rows
 

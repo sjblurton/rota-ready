@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { addDays } from '@rota-ready/shared';
 import { RotaStatus, type Rota, type Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db, DbClient } from '#src/lib/db.js';
@@ -11,7 +12,7 @@ import {
   weekStartDate,
   type RotaDepartment,
 } from '#src/modules/rotas/rota-data.js';
-import { findShiftsOfRota } from '#src/modules/shifts/shift-data.js';
+import { findShiftsOfRota, hasLiveShiftsOfActiveStaffInWeek } from '#src/modules/shifts/shift-data.js';
 import { findNotifiedShiftsOfRota } from '#src/modules/shift-notifications/shift-notification-data.js';
 import { notificationOf } from '#src/modules/shift-notifications/shift-notification.js';
 import {
@@ -61,12 +62,13 @@ export function createGetRotaService({ db, clock, bankHolidays }: GetRotaService
   return async function getRota(venue: Venue, department: RotaDepartment, weekStart: string) {
     const now = clock.now();
     const { rota, rows, isSaved } = await readRota(db, { department, weekStart, now });
-    const [shifts, notified, departmentClose, bankHolidaysInWeek, otherCloses] = await Promise.all([
+    const [shifts, notified, departmentClose, bankHolidaysInWeek, otherCloses, lastWeekHasShifts] = await Promise.all([
       isSaved ? findShiftsOfRota(db, rota.id) : [],
       isSaved ? findNotifiedShiftsOfRota(db, rota.id) : [],
       closesOf(db, venue, department.id),
       bankHolidays.inWeek(venue, weekStart),
       closesOfOtherDepartments(db, venue, department.id),
+      hasLiveShiftsOfActiveStaffInWeek(db, { departmentId: department.id, weekStart: addDays(weekStart, -7) }),
     ]);
     return {
       rota,
@@ -84,6 +86,7 @@ export function createGetRotaService({ db, clock, bankHolidays }: GetRotaService
         const { removedFrom } = notificationOf(shift, rota.status);
         return removedFrom ? [{ id: shift.id, ...removedFrom }] : [];
       }),
+      lastWeekHasShifts,
       closedDates: closedDatesIn(weekStart, departmentClose),
       bankHolidays: bankHolidaysInWeek,
       specialDays: specialDaysIn(weekStart, departmentClose),

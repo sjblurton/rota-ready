@@ -1,4 +1,4 @@
-import { formatDate, formatLocalDate } from '@rota-ready/shared';
+import { formatDate } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Item } from '@/components/item/item';
@@ -16,6 +16,7 @@ import { groupShiftsByWeek } from './group-shifts-by-week/group-shifts-by-week';
 import { RespondToShift } from './respond-to-shift/respond-to-shift';
 import { unseenShifts } from './unseen-shifts/unseen-shifts';
 import { useSeenAll } from './use-seen-all/use-seen-all';
+import { weekLabel } from './week-label/week-label';
 import { ShiftResponseBadge } from '@/features/staff-links/components/shift-response-badge/shift-response-badge';
 import { staffLinkPageQuery } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 
@@ -28,9 +29,7 @@ export function UpcomingShifts({ token }: { token: string }) {
   const { seenAll, isBusy, isMarking, outcome } = useSeenAll(token);
 
   const weeks = groupShiftsByWeek(shifts, timeZone);
-  const firstYear = weeks[0]?.weekStart.slice(0, 4);
-  const weekLabel = (weekStart: string) =>
-    formatLocalDate(weekStart, { withYear: weekStart.slice(0, 4) !== firstYear });
+  const firstWeekStart = weeks[0]?.weekStart ?? '';
   const unseenCount = unseenShifts(shifts).length;
 
   return (
@@ -39,7 +38,7 @@ export function UpcomingShifts({ token }: { token: string }) {
       {weeks.map(({ weekStart, shifts: weekShifts }) => (
         <section key={weekStart} aria-labelledby={`week-${weekStart}`} className="flex flex-col gap-3">
           <h3 id={`week-${weekStart}`} className="text-sm font-semibold text-muted-foreground">
-            {t('staffLink.page.weekOf', { date: weekLabel(weekStart) })}
+            {t('staffLink.page.weekOf', { date: weekLabel({ weekStart, firstWeekStart }) })}
           </h3>
           <ItemGroup aria-labelledby={`week-${weekStart}`} layout="cards">
             {weekShifts.map((shift) => {

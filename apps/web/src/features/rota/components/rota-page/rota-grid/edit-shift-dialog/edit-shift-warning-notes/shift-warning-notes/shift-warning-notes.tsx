@@ -2,12 +2,9 @@ import { shiftMarks } from '@/features/rota/utils/shift-marks/shift-marks';
 import type { ShiftWarningSentence } from '@/features/rota/components/rota-page/rota-grid/use-shift-warnings/use-shift-warnings';
 
 export function ShiftWarningNotes({ sentences }: { sentences: ShiftWarningSentence[] }) {
-  if (sentences.length === 0) {
-    return null;
-  }
   const { icon: WarningIcon } = shiftMarks.warning;
   return (
-    <ul className="flex flex-col gap-2">
+    <ul aria-live="polite" className={sentences.length === 0 ? 'sr-only' : 'flex flex-col gap-2'}>
       {sentences.map((sentence) => (
         <li
           key={sentence.id}

@@ -139,6 +139,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart', 
         unavailableWarnings: [],
         unavailable: { dates: [], everyWeek: [] },
         closes: [expect.objectContaining({ days: expect.any(Array) })],
+        lastWeekHasShifts: false,
       });
     });
 

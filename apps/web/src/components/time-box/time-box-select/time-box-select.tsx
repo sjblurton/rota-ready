@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import type { KeyboardEventHandler, Ref } from 'react';
 import { NativeSelect } from '@/components/native-select/native-select';
 import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import type { TimeBoxChoice } from '../time-box-choices/time-box-choices';
@@ -9,6 +9,7 @@ type TimeBoxSelectProps = {
   choices: TimeBoxChoice[];
   onChange: (value: string) => void;
   onBlur: (() => void) | undefined;
+  onKeyDown?: KeyboardEventHandler<HTMLSelectElement>;
   invalid: boolean | undefined;
   describedBy: string | undefined;
   disabled?: boolean;
@@ -21,6 +22,7 @@ export function TimeBoxSelect({
   choices,
   onChange,
   onBlur,
+  onKeyDown,
   invalid,
   describedBy,
   disabled,
@@ -35,6 +37,7 @@ export function TimeBoxSelect({
       aria-describedby={describedBy}
       disabled={disabled}
       onBlur={onBlur}
+      onKeyDown={onKeyDown}
       value={value}
       onChange={(event) => onChange(event.target.value)}
     >

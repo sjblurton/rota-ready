@@ -90,6 +90,7 @@ test.describe.serial('The phone Rota bar', () => {
     slowCopyWeek = addDays(emptyWeek, 77);
     const departmentPath = await firstDepartmentPath(owner, venueId);
     const weeksWithAShift = [
+      addDays(emptyWeek, -7),
       draftWeek,
       publishedWeek,
       oneShiftWeek,
@@ -236,6 +237,12 @@ test.describe.serial('The phone Rota bar', () => {
     await expect(inMore('Add someone to the Rota')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(moreScreen()).toBeHidden();
+  });
+
+  test('shows no Copy Last Week button on a Week with nothing before it to copy', async () => {
+    await openWeek(addDays(emptyWeek, 98));
+    await expect(moreButton()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Copy Last Week' })).toHaveCount(0);
   });
 
   test('copies last Week from the big button on an empty Week', async () => {

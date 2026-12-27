@@ -28,8 +28,8 @@ describe("when a Bank Holiday's Special Day of the same name has its own times",
   const periods = [{ opensAt: '12:00', closesAt: '15:00' }];
   const parts = dayAboutParts({ day: christmas, specialDay: specialDay('Christmas Day', periods) });
 
-  it('keeps the Special Day for its times', () => {
-    expect(parts).toContainEqual({ kind: 'specialDay', name: 'Christmas Day', changedPeriods: periods });
+  it('keeps the Special Day for its times, without saying the name again', () => {
+    expect(parts).toContainEqual({ kind: 'specialDay', name: null, changedPeriods: periods });
   });
 });
 
