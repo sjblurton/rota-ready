@@ -11,8 +11,8 @@ export function useCloseDownPhoneForm({ venueId, department, onDone }: UseCloseD
     resolver: zodResolver(closeDownTimeRequestSchema),
     defaultValues: { closeDownMinutes: department.closeDownMinutes },
   });
-  const formRef = useUnsavedChangesRef(form.formState.isDirty);
   const save = useSetCloseDownTime({ venueId, departmentId: department.id }, { onSuccess: onDone });
+  const formRef = useUnsavedChangesRef({ hasChanges: form.formState.isDirty, isSaving: save.isPending });
 
   return {
     formRef,

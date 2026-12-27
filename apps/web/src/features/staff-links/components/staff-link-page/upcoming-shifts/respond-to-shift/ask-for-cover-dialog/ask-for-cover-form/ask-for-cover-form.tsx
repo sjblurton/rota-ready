@@ -13,6 +13,7 @@ import { DialogClose } from '@/shadcn/components/ui/dialog';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/components/input/input';
 import { useSetCoverRequest } from '@/features/staff-links/queries/staff-link-mutations/staff-link-mutations';
+import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 
 interface AskForCoverFormProps {
   token: string;
@@ -27,13 +28,19 @@ export function AskForCoverForm({ token, shift, onDone, onAnswered }: AskForCove
   const form = useForm({ resolver: zodResolver(coverFormSchema), defaultValues: { reason: '' } });
   const { errors } = form.formState;
   const ask = useSetCoverRequest(token, shift, { onSuccess: onDone, onAnswered });
+  const formRef = useUnsavedChangesRef({ hasChanges: false, isSaving: ask.isPending });
 
   function onSubmit({ reason }: z.output<typeof coverFormSchema>) {
     ask.mutate({ asking: true, reason });
   }
 
   return (
-    <form noValidate className="flex flex-col gap-6" onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
+    <form
+      ref={formRef}
+      noValidate
+      className="flex flex-col gap-6"
+      onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
+    >
       <DialogBody>
         <FieldGroup>
           <Field data-invalid={!!errors.reason}>

@@ -365,7 +365,7 @@ test.describe.serial('The day sheet', () => {
     await expect(wednesdaySheet).toBeVisible();
   });
 
-  test('says someone else changed the Shift when Edit Shift is closed with Escape before the refusal comes back', async () => {
+  test('keeps Edit Shift open until the refusal comes back, then says someone else changed the Shift', async () => {
     const thursday = addDays(week, 3);
     const shift = await addShift(
       owner,
@@ -390,14 +390,14 @@ test.describe.serial('The day sheet', () => {
     slowSave.arm();
     await edit.getByRole('button', { name: 'Save changes' }).click();
     await page.keyboard.press('Escape');
-    await expect(edit).toBeHidden();
-    const refetched = page.waitForResponse(
-      (response) => response.request().method() === 'GET' && /\/rotas\/[\d-]+$/.test(new URL(response.url()).pathname),
-    );
+    await expect(edit).toHaveAttribute('data-state', 'open');
     slowSave.release();
-    await refetched;
-    await expect(page.getByText('Someone else changed this Shift while you had it open.')).toBeVisible();
-    await expect(page.getByRole('alertdialog')).toBeHidden();
+    const changed = page.getByRole('alertdialog');
+    await expect(changed).toContainText(
+      "They saved it while you had it open. This is what is different now. Your change wasn't saved.",
+    );
+    await changed.getByRole('button', { name: 'OK' }).click();
+    await expect(edit).toBeHidden();
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await deleteShift(owner, { venueId, shift });
   });
@@ -494,7 +494,7 @@ test.describe.serial('The day sheet', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
   });
 
-  test('puts focus on the Working heading when Add is closed before the save lands', async () => {
+  test('keeps Add a Shift open until it saves, then puts focus on the new Shift', async () => {
     await resizeWindow(page, phone);
     const sunday = addDays(week, 6);
     await page.goto(`/venues/${venueId}/rota/${week}`);
@@ -510,15 +510,15 @@ test.describe.serial('The day sheet', () => {
     slowSave.arm();
     await add.getByRole('button', { name: 'Add Shift' }).click();
     await page.keyboard.press('Escape');
-    await expect(add).toBeHidden();
-    await expect(leosAdd).toBeFocused();
+    await expect(add).toHaveAttribute('data-state', 'open');
     slowSave.release();
+    await expect(add).toBeHidden();
     await expect(leosAdd).toHaveCount(0);
-    await expect(sundaySheet.getByRole('heading', { name: 'Working', exact: true })).toBeFocused();
+    await expect(sundaySheet.getByRole('button', { name: /^Edit Leo Grant/ })).toBeFocused();
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 
-  test('puts focus on the Working heading when Edit Shift is closed before the save moves the row away', async () => {
+  test('keeps Edit Shift open until the save moves the row away, then puts focus on the Working heading', async () => {
     await resizeWindow(page, phone);
     const monday = addDays(week, 7);
     const leo = await staffMemberNamed(owner, { venueId, name: 'Leo Grant' });
@@ -537,8 +537,9 @@ test.describe.serial('The day sheet', () => {
     slowSave.arm();
     await edit.getByRole('button', { name: 'Save changes' }).click();
     await page.keyboard.press('Escape');
-    await expect(leosEdit).toBeFocused();
+    await expect(edit).toHaveAttribute('data-state', 'open');
     slowSave.release();
+    await expect(edit).toBeHidden();
     await expect(leosEdit).toHaveCount(0);
     await expect(mondaySheet.getByRole('heading', { name: 'Working', exact: true })).toBeFocused();
     await page.unrouteAll({ behavior: 'ignoreErrors' });

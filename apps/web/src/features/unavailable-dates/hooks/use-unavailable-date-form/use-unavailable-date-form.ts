@@ -11,12 +11,12 @@ export type UnavailableDateFormController = UseFormReturn<UnavailableDateForm, u
 
 export const blankUnavailableDateForm: UnavailableDateForm = { firstDate: '', lastDate: '', note: '' };
 
-export function useUnavailableDateForm() {
+export function useUnavailableDateForm({ isSaving = false }: { isSaving?: boolean } = {}) {
   const form: UnavailableDateFormController = useForm({
     resolver: zodResolver(unavailableDateRequestSchema),
     defaultValues: blankUnavailableDateForm,
   });
-  const unsavedChangesRef = useUnsavedChangesRef(form.formState.isDirty);
+  const unsavedChangesRef = useUnsavedChangesRef({ hasChanges: form.formState.isDirty, isSaving: isSaving });
 
   return { form, unsavedChangesRef };
 }

@@ -76,6 +76,6 @@ export function useAddShiftForm({ rotaRef, staffMember, day, onDone }: UseAddShi
   const { form, closeOfShiftDepartment, timeZone } = useNewShiftForm(rotaRef, staffMember, day);
   const { isDirty } = form.formState;
   const { isPending, onSubmit } = useSendNewShift({ rotaRef, form, timeZone, onDone });
-  const unsavedChangesRef = useUnsavedChangesRef(isDirty && !isPending);
+  const unsavedChangesRef = useUnsavedChangesRef({ hasChanges: isDirty && !isPending, isSaving: isPending });
   return { form, closeOfShiftDepartment, unsavedChangesRef, isPending, onSubmit };
 }

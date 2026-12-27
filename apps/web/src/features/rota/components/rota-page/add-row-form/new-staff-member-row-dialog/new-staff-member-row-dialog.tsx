@@ -40,7 +40,7 @@ export function NewStaffMemberRowDialog({ rotaRef, onAdded }: NewStaffMemberRowD
           <FullSizeButton
             type="button"
             variant="outline"
-            className="self-start max-lg:w-full"
+            className="self-start max-lg:w-full max-lg:py-2 max-lg:whitespace-normal"
             disabled={isAtLimit}
             aria-describedby={isAtLimit ? limitId : undefined}
           >

@@ -46,7 +46,8 @@ function useRoleDetailsForm(role: Role) {
   const [name, departmentId] = useWatch({ control: form.control, name: ['name', 'departmentId'] });
   const changes = roleChanges(role, { name, departmentId });
   const hasChanges = changes.name !== undefined || changes.departmentId !== undefined;
-  const formRef = useUnsavedChangesRef(hasChanges);
+  const isSaving = useIsChangingRole(role.id);
+  const formRef = useUnsavedChangesRef({ hasChanges, isSaving });
 
   useFocusOnMount(form.setFocus, 'name', { shouldSelect: true });
 

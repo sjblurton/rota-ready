@@ -25,6 +25,7 @@ export function useAddRoleForm(venueId: string, { onAdded }: UseAddRoleFormArgum
     doesPickDepartment: departments.length > 1,
     isFull,
     isAddDisabled: isFull || add.isPending,
+    isAdding: add.isPending,
     register: form.register,
     setFocus: form.setFocus,
     nameError: form.formState.errors.name,
