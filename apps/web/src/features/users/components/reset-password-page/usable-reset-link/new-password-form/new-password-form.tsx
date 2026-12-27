@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { FieldError } from '@/components/field-error/field-error';
 import { FullSizeButton } from '@/components/full-size-button/full-size-button';
-import { Input } from '@/components/input/input';
+import { PasswordInput } from '@/features/users/components/password-input/password-input';
 import { PageCardTitle } from '@/components/page-card-title/page-card-title';
 import { Card, CardContent, CardHeader } from '@/shadcn/components/ui/card';
 import { Field, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
@@ -43,14 +43,7 @@ export function NewPasswordForm({ save }: { save: (password: string) => Promise<
             <FieldGroup>
               <Field data-invalid={!!errors.password}>
                 <FieldLabel htmlFor="password">{t('auth.resetPassword.password')}</FieldLabel>
-                <Input
-                  id="password"
-                  type="password"
-                  autoComplete="new-password"
-                  aria-invalid={!!errors.password}
-                  aria-describedby="password-error"
-                  {...form.register('password')}
-                />
+                <PasswordInput field={form.register('password')} purpose="new-password" invalid={!!errors.password} />
                 <FieldError id="password-error" errors={[errors.password]} />
               </Field>
               <FieldError>{errors.root?.message}</FieldError>

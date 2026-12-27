@@ -115,6 +115,9 @@
   "auth": {
     "email": "Email",
     "password": "Password",
+    "showPassword": "Show",
+    "hidePassword": "Hide",
+    "showPasswordOf": " password",
     "logOut": "Log out",
     "logIn": {
       "title": "Log in",

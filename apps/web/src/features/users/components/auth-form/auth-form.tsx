@@ -9,6 +9,7 @@ import { Button } from '@/shadcn/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/shadcn/components/ui/card';
 import { Field, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/components/input/input';
+import { PasswordInput } from '@/features/users/components/password-input/password-input';
 import { PageCardTitle } from '@/components/page-card-title/page-card-title';
 import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 
@@ -20,24 +21,26 @@ interface AuthFormProps {
 
 export function AuthForm({ mode, authenticate, sessionEnded = false }: AuthFormProps) {
   const { t } = useTranslation();
-  const copy = {
-    logIn: {
-      title: t('auth.logIn.title'),
-      submit: t('auth.logIn.submit'),
-      passwordAutoComplete: 'current-password',
-      switchPrompt: t('auth.logIn.noAccount'),
-      switchLink: t('auth.logIn.signUpLink'),
-      switchTo: '/signup',
-    },
-    signUp: {
-      title: t('auth.signUp.title'),
-      submit: t('auth.signUp.submit'),
-      passwordAutoComplete: 'new-password',
-      switchPrompt: t('auth.signUp.haveAccount'),
-      switchLink: t('auth.signUp.logInLink'),
-      switchTo: '/login',
-    },
-  }[mode];
+  const copy = (
+    {
+      logIn: {
+        title: t('auth.logIn.title'),
+        submit: t('auth.logIn.submit'),
+        passwordPurpose: 'sign-in',
+        switchPrompt: t('auth.logIn.noAccount'),
+        switchLink: t('auth.logIn.signUpLink'),
+        switchTo: '/signup',
+      },
+      signUp: {
+        title: t('auth.signUp.title'),
+        submit: t('auth.signUp.submit'),
+        passwordPurpose: 'new-password',
+        switchPrompt: t('auth.signUp.haveAccount'),
+        switchLink: t('auth.signUp.logInLink'),
+        switchTo: '/login',
+      },
+    } as const
+  )[mode];
   const form = useForm({
     resolver: zodResolver(credentialsSchema),
     defaultValues: { email: '', password: '' },
@@ -83,13 +86,10 @@ export function AuthForm({ mode, authenticate, sessionEnded = false }: AuthFormP
               </Field>
               <Field data-invalid={!!errors.password}>
                 <FieldLabel htmlFor="password">{t('auth.password')}</FieldLabel>
-                <Input
-                  id="password"
-                  type="password"
-                  autoComplete={copy.passwordAutoComplete}
-                  aria-invalid={!!errors.password}
-                  aria-describedby="password-error"
-                  {...form.register('password')}
+                <PasswordInput
+                  field={form.register('password')}
+                  purpose={copy.passwordPurpose}
+                  invalid={!!errors.password}
                 />
                 <FieldError id="password-error" errors={[errors.password]} />
               </Field>
