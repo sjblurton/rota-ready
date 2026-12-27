@@ -17,6 +17,7 @@ const rulesThatDoNotSuitUs = [
   'unicorn/prefer-else-if',
   'unicorn/prefer-iterator-to-array',
   'unicorn/prefer-query-selector',
+  'unicorn/prefer-set-methods',
   'unicorn/prefer-switch',
   'unicorn/prefer-ternary',
 ];
@@ -47,6 +48,10 @@ export const unicorn = defineConfig([
       ...off(repeatsAnotherRule),
       ...off(rulesThatDoNotSuitUs),
     },
+  },
+  {
+    files: ['apps/web/**', 'packages/shared/**'],
+    rules: off(['unicorn/prefer-group-by']),
   },
   {
     files: ['packages/shared/src/index.ts'],

@@ -61,7 +61,7 @@ Run up to two at once, on tickets that change different files. The two are agent
 
 **Explore once** when three or more tickets coming up change the same kind of thing, such as a set of shadcn families. Before the first of them, one agent reads the code, changes nothing in the repo, and saves notes in the scratchpad: the commit it read, where things are, the pattern to follow and what surprised it. Each of those briefs points to the notes and says to check them against the code before relying on them, because earlier tickets in the group change it.
 
-The brief is one line plus what ship-ticket can't know: "Read `.claude/skills/ship-ticket/SKILL.md` from `origin/main` (`git fetch -q && git show origin/main:.claude/skills/ship-ticket/SKILL.md`) and follow it for #<n>, running unattended." Add the scratchpad path, answers the Owner already gave, the open PRs it may overlap, and a stacked base if it has one. Use `model: "sonnet"`.
+A brief says what must be true and the limits; how to build it is the sub-agent's choice. It is one line plus what ship-ticket can't know: "Read `.claude/skills/ship-ticket/SKILL.md` from `origin/main` (`git fetch -q && git show origin/main:.claude/skills/ship-ticket/SKILL.md`) and follow it for #<n>, running unattended." Add the scratchpad path, answers the Owner already gave, the open PRs it may overlap, and a stacked base if it has one. Use `model: "sonnet"`.
 
 When two run, tell both: "Another sub-agent is building #<m>. Run heavy tests through `pnpm in-turn`, and pass `--workers=2` to `e2e:isolated`." Two browser runs at once fill the machine's 8 threads. When the Owner says the computer is slow, pause the agent with the most left to do.
 
