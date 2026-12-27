@@ -21,9 +21,16 @@ interface AddStaffMemberFormProps {
   departmentId?: string;
   onAdded?: (added: StaffMember) => void;
   layout?: AddStaffMemberFormLayout;
+  isSavingAfterAdd?: boolean;
 }
 
-export function AddStaffMemberForm({ venueId, departmentId, onAdded, layout = 'inline' }: AddStaffMemberFormProps) {
+export function AddStaffMemberForm({
+  venueId,
+  departmentId,
+  onAdded,
+  layout = 'inline',
+  isSavingAfterAdd = false,
+}: AddStaffMemberFormProps) {
   const { t } = useTranslation();
   const form = useForm({
     resolver: zodResolver(staffMemberDetailsSchema),
@@ -37,7 +44,8 @@ export function AddStaffMemberForm({ venueId, departmentId, onAdded, layout = 'i
       onAdded?.(added);
     },
   });
-  const unsavedChangesRef = useUnsavedChangesRef({ hasChanges: form.formState.isDirty, isSaving: add.isPending });
+  const isSaving = add.isPending || isSavingAfterAdd;
+  const unsavedChangesRef = useUnsavedChangesRef({ hasChanges: form.formState.isDirty, isSaving });
 
   function onSubmit(details: StaffMemberDetails) {
     add.mutate(details);
@@ -61,7 +69,7 @@ export function AddStaffMemberForm({ venueId, departmentId, onAdded, layout = 'i
         {layout === 'inline' ? (
           <>
             {fields}
-            <Button type="submit" className="self-start" disabled={add.isPending}>
+            <Button type="submit" className="self-start" disabled={isSaving}>
               {t('staff.add.submit')}
             </Button>
           </>
@@ -72,7 +80,7 @@ export function AddStaffMemberForm({ venueId, departmentId, onAdded, layout = 'i
               <DialogClose asChild>
                 <DialogCancel>{t('staff.add.cancel')}</DialogCancel>
               </DialogClose>
-              <Button type="submit" disabled={add.isPending}>
+              <Button type="submit" disabled={isSaving}>
                 {t('staff.add.submit')}
               </Button>
             </DialogFooter>

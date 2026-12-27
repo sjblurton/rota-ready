@@ -69,15 +69,13 @@ function useAddRowDialog() {
 
   const openAddRow = () => setRowDialog((current) => ({ isOpen: true, session: current.session + 1 }));
   const closeAddRow = () => setRowDialog((current) => ({ ...current, isOpen: false }));
-  const closeAddRowOpenedAs = (closingSession: number) =>
-    setRowDialog((current) => (current.session === closingSession ? { ...current, isOpen: false } : current));
 
   return {
     isAddRowOpen: isOpen,
     addRowSession: session,
     openAddRow,
     changeAddRowOpen: (isNextOpen: boolean) => (isNextOpen ? openAddRow() : closeAddRow()),
-    closeAddRowOpenedAs,
+    closeAddRow,
   };
 }
 

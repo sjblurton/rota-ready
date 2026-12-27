@@ -56,6 +56,7 @@ export function NewStaffMemberRowDialog({ rotaRef, onAdded }: NewStaffMemberRowD
             layout="dialog"
             venueId={rotaRef.venueId}
             departmentId={rotaRef.departmentId}
+            isSavingAfterAdd={rowMutation.isPending}
             onAdded={(added) => rowMutation.mutate({ staffMemberId: added.id })}
           />
         </DialogContent>

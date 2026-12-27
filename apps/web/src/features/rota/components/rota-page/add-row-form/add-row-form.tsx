@@ -4,6 +4,7 @@ import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { FieldDescription } from '@/components/field-description/field-description';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
+import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 import { Button } from '@/shadcn/components/ui/button';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { AddRowFields } from './add-row-fields/add-row-fields';
@@ -22,6 +23,7 @@ export function AddRowForm({ rotaRef, onAdded }: AddRowFormProps) {
   const rowForm = useAddRowForm(rotaRef, onAdded);
   const { form, onSubmit, isPending, onlyRole, notOnRota, chosenFromElsewhere, asksForRole } = rowForm;
   const canChoose = onlyRole && notOnRota.length > 0;
+  const holdsOpenWhileAddingRef = useUnsavedChangesRef({ hasChanges: false, isSaving: isPending });
   const submit: ComponentProps<'form'>['onSubmit'] = (event) => void form.handleSubmit(onSubmit)(event);
   const newStaffMember = <NewStaffMemberRowDialog rotaRef={rotaRef} onAdded={onAdded} />;
   const addedRole = onlyRole && chosenFromElsewhere && (
@@ -37,12 +39,20 @@ export function AddRowForm({ rotaRef, onAdded }: AddRowFormProps) {
       <>
         <DialogBody>
           {canChoose && (
-            <form id={formId} noValidate className="flex flex-col gap-3" onSubmit={submit}>
+            <form
+              ref={holdsOpenWhileAddingRef}
+              id={formId}
+              noValidate
+              className="flex flex-col gap-3"
+              onSubmit={submit}
+            >
               <AddRowFields rowForm={rowForm} />
               {addedRole}
             </form>
           )}
-          {newStaffMember}
+          <fieldset disabled={isPending} className="contents">
+            {newStaffMember}
+          </fieldset>
         </DialogBody>
         {canChoose && (
           <DialogFooter>
