@@ -303,6 +303,38 @@ test.describe.serial('when the Owner of the busy Venue is signed in', () => {
     await phonePage.close();
   });
 
+  test('Draft with AI, adding someone and Shift Needs on a phone', async ({ browser }) => {
+    const phonePage = await openFixedClockPage(browser, PHONE);
+    await logInAs(phonePage, SEEDED_OWNER);
+    await expect(phonePage.getByRole('heading', { level: 1 })).toHaveText(SEEDED_VENUE, { timeout: 15_000 });
+    await phonePage.goto(`/venues/${venueId}/rota/${draftWeek}`);
+    await expect(phonePage.getByRole('table', { name: 'Rota' })).toBeVisible();
+    const actions = phonePage.getByRole('region', { name: 'Rota actions' });
+    const more = phonePage.getByRole('dialog', { name: 'More' });
+    for (const [action, screen] of [
+      ['Draft with AI', 'phone-draft-with-ai.png'],
+      ['Add someone to the Rota', 'phone-add-someone.png'],
+    ] as const) {
+      await actions.getByRole('button', { name: 'More' }).click();
+      await more.getByRole('button', { name: action }).click();
+      const dialog = phonePage.getByRole('dialog', { name: action });
+      await expect(dialog).toBeVisible();
+      await readyForScreenshot(phonePage);
+      await expect(phonePage).toHaveScreenshot(screen);
+      await dialog.getByRole('button', { name: 'Back' }).click();
+      await expect(dialog).toHaveCount(0);
+    }
+    await phonePage.goto(`/venues/${venueId}`);
+    await phonePage.getByRole('button', { name: /^Opening Hours/ }).click();
+    await phonePage.getByRole('button', { name: /^Friday/ }).click();
+    const friday = phonePage.getByRole('dialog', { name: /^Friday/ });
+    await friday.getByRole('button', { name: /^Shift Need 1:/ }).click();
+    await friday.getByRole('button', { name: 'Add Shift Need' }).scrollIntoViewIfNeeded();
+    await readyForScreenshot(phonePage);
+    await expect(phonePage).toHaveScreenshot('phone-shift-needs.png');
+    await phonePage.close();
+  });
+
   test.describe('when Sam opens their Staff Link', () => {
     for (const [device, screen, options] of [
       ['on a desktop', 'staff-link.png', {}],

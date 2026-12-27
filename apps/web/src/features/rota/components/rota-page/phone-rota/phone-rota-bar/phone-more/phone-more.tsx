@@ -95,9 +95,7 @@ export function PhoneMore({ rotaRef, weekStarted, today }: PhoneMoreProps) {
             <DialogTitle>{t('rota.phone.addSomeone')}</DialogTitle>
             <DialogDescription>{t('rota.phone.addRowDescription')}</DialogDescription>
           </DialogHeader>
-          <DialogBody>
-            <AddRowForm key={addRowSession} rotaRef={rotaRef} onAdded={() => closeAddRowOpenedAs(addRowSession)} />
-          </DialogBody>
+          <AddRowForm key={addRowSession} rotaRef={rotaRef} onAdded={() => closeAddRowOpenedAs(addRowSession)} />
         </DialogContent>
       </Dialog>
     </>

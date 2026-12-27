@@ -18,6 +18,8 @@ import {
   signUpOwner,
   type Owner,
 } from './seed';
+import { expectNothingCutOffSideways } from './phone-fit/check';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Rose & Crown';
 
@@ -62,6 +64,35 @@ test.describe.serial('A Shift Need on a phone', () => {
   test.afterAll(async () => {
     await page.close();
     await owner.api.dispose();
+  });
+
+  test('gives the Shift Need buttons and tick boxes their full size on a small phone with larger text', async ({
+    browserName,
+  }, testInfo) => {
+    await page.getByRole('button', { name: /^Friday/ }).click();
+    const friday = dialog('Friday');
+    await friday.getByRole('button', { name: /^Shift Need 1:/ }).click();
+    const screenWidth = page.viewportSize()?.width ?? 0;
+    for (const name of ['Add Shift Need', 'Remove Shift Need 1']) {
+      const box = await friday.getByRole('button', { name }).boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+      expect(box?.width).toBeGreaterThan(screenWidth * 0.7);
+    }
+    for (const name of ['From opening', 'Until close']) {
+      const box = await friday.getByRole('checkbox', { name }).boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(24);
+    }
+    await screenshotCloseUp(friday, { name: 'shift-need-open', browserName, testInfo });
+    const size = page.viewportSize() ?? { width: 390, height: 844 };
+    await resizeWindow(page, { width: 320, height: 640 });
+    await page.evaluate(() => (document.documentElement.style.fontSize = '150%'));
+    await friday.getByRole('button', { name: 'Remove Shift Need 1' }).scrollIntoViewIfNeeded();
+    await screenshotStep(page, { browserName, testInfo, name: 'small-larger-text' });
+    await expectNothingCutOffSideways(page);
+    await page.evaluate(() => (document.documentElement.style.fontSize = ''));
+    await resizeWindow(page, size);
+    await page.goBack();
+    await expect(friday).toHaveCount(0);
   });
 
   test("lists the day's Shift Needs on its page, above Save at the bottom of the screen", async ({
