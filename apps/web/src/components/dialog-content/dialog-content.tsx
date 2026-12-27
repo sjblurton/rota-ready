@@ -18,7 +18,7 @@ const computerWidth: Record<DialogSize, string> = {
 };
 
 const phoneBox = [
-  'inset-0 flex h-dvh w-full max-w-none! translate-x-0 translate-y-0 flex-col gap-0 rounded-none bg-background p-0 ring-0',
+  'inset-0 flex h-dvh w-full max-w-none! translate-x-0 translate-y-0 flex-col gap-0 overflow-y-auto rounded-none bg-background p-0 ring-0',
   'data-open:animate-none data-closed:animate-none',
   '[&>*:has([data-dialog-footer])]:flex [&>*:has([data-dialog-footer])]:min-h-0 [&>*:has([data-dialog-footer])]:flex-1 [&>*:has([data-dialog-footer])]:flex-col [&>*:has([data-dialog-footer])]:gap-0',
 ].join(' ');

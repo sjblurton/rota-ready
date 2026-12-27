@@ -39,7 +39,7 @@ export function PhoneWeekHeading({
         ref={headingRef}
         tabIndex={-1}
         aria-label={isThisWeek ? t('rota.weekOf', { date: range }) : undefined}
-        className="min-w-0 text-center text-2xl leading-tight font-bold text-balance"
+        className="flex flex-1 justify-center text-center text-2xl leading-tight font-bold text-balance"
       >
         {isThisWeek && range}
         {!isThisWeek && (

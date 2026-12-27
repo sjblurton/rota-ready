@@ -1,16 +1,9 @@
-import { AST_NODE_TYPES, type TSESTree } from '@typescript-eslint/utils';
+import type { TSESTree } from '@typescript-eslint/utils';
 import type { Rule } from 'eslint';
+import { classStringListeners } from './class-strings.ts';
 
 const bracketedTextSize =
   /(?:^|[\s:!])(?:text-\[(?:length:)?|\[font-size:)(?:-?\.?\d|(?:calc|clamp|min|max)\(|(?<=length:)var\()[^\s\]]*\]/;
-
-function isLiteral(node: object): node is TSESTree.Literal {
-  return 'type' in node && node.type === AST_NODE_TYPES.Literal;
-}
-
-function isTemplateElement(node: object): node is TSESTree.TemplateElement {
-  return 'type' in node && node.type === AST_NODE_TYPES.TemplateElement;
-}
 
 export const noBracketedTextSize: Rule.RuleModule = {
   meta: {
@@ -28,17 +21,6 @@ export const noBracketedTextSize: Rule.RuleModule = {
         context.report({ loc, messageId: 'bracketedSize', data: { found } });
       }
     }
-    return {
-      Literal(node: object) {
-        if (isLiteral(node) && typeof node.value === 'string') {
-          check(node, node.value);
-        }
-      },
-      TemplateElement(node: object) {
-        if (isTemplateElement(node)) {
-          check(node, node.value.raw);
-        }
-      },
-    };
+    return classStringListeners(check);
   },
 };
