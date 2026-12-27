@@ -14,6 +14,7 @@ import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { RegenerateStaffLinkDialog } from '../regenerate-staff-link-dialog/regenerate-staff-link-dialog';
 import { StaffLinkUnloaded } from '../staff-link-unloaded/staff-link-unloaded';
+import { useWhatsAppStaffLink } from '../use-whats-app-staff-link/use-whats-app-staff-link';
 
 interface ComputerStaffLinkProps {
   venueId: string;
@@ -25,6 +26,7 @@ export function ComputerStaffLink({ venueId, staffMember, staffLink }: ComputerS
   const { t } = useTranslation();
   const id = useId();
   const copyStaffLink = useCopyStaffLink();
+  const whatsAppUrlFor = useWhatsAppStaffLink(venueId, staffMember);
 
   function renderLink() {
     if (staffLink.isError || !staffLink.data) {
@@ -35,22 +37,33 @@ export function ComputerStaffLink({ venueId, staffMember, staffLink }: ComputerS
       );
     }
     const { token } = staffLink.data;
+    const url = staffLinkUrl(token);
+    const whatsAppUrl = whatsAppUrlFor(token);
     return (
       <>
         <DialogBody>
           <Field>
             <FieldLabel htmlFor={`${id}-url`}>{t('staffLink.url')}</FieldLabel>
-            <Input
-              id={`${id}-url`}
-              readOnly
-              value={staffLinkUrl(token)}
-              onFocus={(event) => event.currentTarget.select()}
-            />
+            <Input id={`${id}-url`} readOnly value={url} onFocus={(event) => event.currentTarget.select()} />
           </Field>
+          <div className="flex gap-2">
+            <Button variant="outline" asChild>
+              <a href={url} target="_blank" rel="noreferrer">
+                {t('staffLink.open')}
+              </a>
+            </Button>
+            {whatsAppUrl && (
+              <Button variant="outline" asChild>
+                <a href={whatsAppUrl} target="_blank" rel="noreferrer">
+                  {t('staffLink.whatsApp')}
+                </a>
+              </Button>
+            )}
+          </div>
         </DialogBody>
         <DialogFooter>
           <RegenerateStaffLinkDialog venueId={venueId} staffMember={staffMember} />
-          <Button onClick={() => void copyStaffLink(token)}>{t('staffLink.copy')}</Button>
+          <Button onClick={() => void copyStaffLink({ token, name: staffMember.name })}>{t('staffLink.copy')}</Button>
         </DialogFooter>
       </>
     );

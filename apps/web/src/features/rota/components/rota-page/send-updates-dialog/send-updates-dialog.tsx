@@ -4,6 +4,7 @@ import { DialogCancel } from '@/components/dialog-cancel/dialog-cancel';
 import { Dialog } from '@/components/dialog/dialog';
 import { HelpLink } from '@/features/help/components/help-link/help-link';
 import { NotifyDialogContent } from '@/features/rota/components/rota-page/notify-dialog-content/notify-dialog-content';
+import { rotaNews } from '@/features/rota/components/rota-page/notified-week/notified-week';
 import { NotifyResultList } from '@/features/rota/components/rota-page/notify-result-list/notify-result-list';
 import { useSendUpdates } from '@/features/rota/components/rota-page/notify-staff-mutations/notify-staff-mutations';
 import { RotaActionButton } from '@/features/rota/components/rota-page/rota-action-button/rota-action-button';
@@ -21,7 +22,7 @@ export function SendUpdatesDialog({ rotaRef, today }: SendUpdatesDialogProps) {
   const { t } = useTranslation();
   const hasUnsentChanges = useHasUnsentChanges(rotaRef);
   const { open, changeOpen, confirm, isPending, result, notified } = useNotifyDialog(useSendUpdates, rotaRef);
-  const { staffNotifiedBy, timeZone } = useRotaWeek(rotaRef);
+  const { staffNotifiedBy, timeZone, venueName } = useRotaWeek(rotaRef);
 
   if (!hasUnsentChanges && !open) {
     return null;
@@ -50,11 +51,15 @@ export function SendUpdatesDialog({ rotaRef, today }: SendUpdatesDialogProps) {
           }
           buttons={
             <DialogClose asChild>
-              <Button>{t('rota.sendUpdates.done')}</Button>
+              <Button variant={notified.length > 0 ? 'outline' : 'default'}>{t('rota.sendUpdates.done')}</Button>
             </DialogClose>
           }
         >
-          <NotifyResultList timeZone={timeZone} result={result} />
+          <NotifyResultList
+            timeZone={timeZone}
+            week={{ news: rotaNews.updated, venueName, weekStart: rotaRef.weekStart }}
+            result={result}
+          />
           <HelpLink task="change-a-published-week" />
         </NotifyDialogContent>
       ) : (

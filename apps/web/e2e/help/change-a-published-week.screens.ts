@@ -123,9 +123,15 @@ test.describe.serial('Change a published Week', () => {
     await confirm.click();
   });
 
-  test('6. click Copy link next to each Staff Member listed', async () => {
+  test('6. click Message the group, or send a Staff Link', async () => {
     const copyLink = confirmDialog().getByRole('button', { name: `Copy ${STAFF_MEMBER}'s Staff Link` });
     await expect(copyLink).toBeVisible();
-    await expectHelpScreenshot(page, { task: TASK, stepNumber: 6, targets: [copyLink], padding: { x: 450, y: 200 } });
+    const messageGroup = confirmDialog().getByRole('link', { name: 'Message the group' });
+    await expectHelpScreenshot(page, {
+      task: TASK,
+      stepNumber: 6,
+      targets: [messageGroup],
+      padding: { x: 450, y: 200 },
+    });
   });
 });

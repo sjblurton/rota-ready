@@ -130,9 +130,30 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/s
             {
               notifiedBy: 'rota_ready',
               emails: [
-                { staffMemberId: alex.id, name: 'Alex Smith', status: 'sent', staffLinkToken: null, updates: [] },
-                { staffMemberId: jo.id, name: 'Jo Bloggs', status: 'sent', staffLinkToken: null, updates: [] },
-                { staffMemberId: sam.id, name: 'Sam Jones', status: 'sent', staffLinkToken: null, updates: [] },
+                {
+                  staffMemberId: alex.id,
+                  name: 'Alex Smith',
+                  status: 'sent',
+                  phone: null,
+                  staffLinkToken: expect.any(String),
+                  updates: [],
+                },
+                {
+                  staffMemberId: jo.id,
+                  name: 'Jo Bloggs',
+                  status: 'sent',
+                  phone: null,
+                  staffLinkToken: expect.any(String),
+                  updates: [],
+                },
+                {
+                  staffMemberId: sam.id,
+                  name: 'Sam Jones',
+                  status: 'sent',
+                  phone: null,
+                  staffLinkToken: expect.any(String),
+                  updates: [],
+                },
               ],
             },
           ]);

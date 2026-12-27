@@ -256,14 +256,14 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toContainText(`Updates for the Week of ${formatLocalDate(nextWeek, { withYear: true })}`);
     await expect(dialog.getByRole('list', { name: 'Send these yourself' }).getByRole('listitem')).toHaveText([
-      `Jo Bloggs${thursday}, 18:00–23:00: newCopy link`,
-      `Sam Jones${wednesday}, 13:00–18:00: was 12:00–18:00${thursday}, 18:00–23:00: removedCopy link`,
+      `Jo Bloggs${thursday}, 18:00–23:00: newCopy linkOpen`,
+      `Sam Jones${wednesday}, 13:00–18:00: was 12:00–18:00${thursday}, 18:00–23:00: removedCopy linkOpen`,
     ]);
   });
 
   test("copies Jo's Staff Link from the update list", async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: "Copy Jo Bloggs's Staff Link" }).click();
-    await expect(toast()).toHaveText('Link copied');
+    await expect(toast()).toHaveText("Jo Bloggs's link copied");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(josLink);
     await dismissToasts();
   });

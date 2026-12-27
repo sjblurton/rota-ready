@@ -1,6 +1,13 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate } from '@rota-ready/shared';
-import { fastForwardOnceApiIsIdle, openJourneyPage, openPageIn, screenshotStep, phoneOptions } from './journey-page';
+import {
+  fastForwardOnceApiIsIdle,
+  openJourneyPage,
+  openPageIn,
+  screenshotStep,
+  screenshotCloseUp,
+  phoneOptions,
+} from './journey-page';
 import {
   addRole,
   addShift,
@@ -84,6 +91,7 @@ test.describe.serial('Publishing and Staff Links', () => {
       name: 'Sam Jones',
       roleId: floor.id,
       email: 'sam@example.com',
+      phone: '07700 900102',
     });
     await addShift(owner, venue, {
       staffMemberId: sam.id,
@@ -155,18 +163,19 @@ test.describe.serial('Publishing and Staff Links', () => {
     );
   });
 
-  test('Publishes the Week and lists Sam to notify, with a Copy link button', async () => {
+  test('Publishes the Week and lists Sam to notify, with buttons for their Staff Link', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toContainText(`Published the Week of ${formatLocalDate(plannedWeek, { withYear: true })}`);
     await expect(dialog.getByRole('list', { name: 'Send these yourself' }).getByRole('listitem')).toHaveText([
-      'Sam JonesCopy link',
+      'Sam JonesCopy linkOpenWhatsApp',
     ]);
   });
 
   test("copies Sam's Staff Link from the Publish result, which opens Sam's page", async ({ browser }) => {
     await page.getByRole('alertdialog').getByRole('button', { name: "Copy Sam Jones's Staff Link" }).click();
-    await expect(toast()).toHaveText('Link copied');
+    await expect(toast()).toHaveText("Sam Jones's link copied");
+    await expect(page.getByRole('alertdialog').getByRole('listitem')).toContainText('Link copied');
     samsPublishedLink = await page.evaluate(() => navigator.clipboard.readText());
     await dismissToasts();
     const linkWindow = await browser.newContext(phoneOptions(browser));
@@ -211,9 +220,19 @@ test.describe.serial('Publishing and Staff Links', () => {
     samsLink = samsPublishedLink;
   });
 
+  test("offers Open and WhatsApp beside Sam's Staff Link", async ({ browserName }, testInfo) => {
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('link', { name: 'Open' })).toHaveAttribute('href', samsLink);
+    const href = await dialog.getByRole('link', { name: 'WhatsApp' }).getAttribute('href');
+    const message = new URL(href ?? '');
+    expect(message.pathname).toBe('/447700900102');
+    expect(message.searchParams.get('text')).toContain(samsLink);
+    await screenshotCloseUp(dialog, { name: 'staff-link-dialog', browserName, testInfo });
+  });
+
   test("copies Sam's Staff Link", async () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Copy link' }).click();
-    await expect(toast()).toHaveText('Link copied');
+    await expect(toast()).toHaveText("Sam Jones's link copied");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(samsLink);
     await dismissToasts();
   });
