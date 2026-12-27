@@ -19,7 +19,7 @@ const phoneSpaces: Record<DialogSpace, string> = {
 
 const phoneLayout = [
   'mx-0 mt-auto mb-0 flex-row flex-wrap gap-2.5 rounded-none border-t bg-background',
-  '[&>button]:min-h-[50px] [&>button]:flex-1 [&>button]:text-base [&>button]:font-semibold [&>button:last-child]:flex-[2]',
+  '[&>button]:min-h-12.5 [&>button]:flex-1 [&>button]:text-base [&>button]:font-semibold [&>button:last-child]:flex-[2]',
 ].join(' ');
 
 const phoneLayouts: Partial<Record<DialogFooterLayout, string>> = {
