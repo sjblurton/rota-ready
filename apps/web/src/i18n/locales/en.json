@@ -739,7 +739,8 @@
       "noShiftsIn": "{{name}} has no Shifts in {{department}} yet.",
       "closedUsualWeek": "Closed on {{weekdays}}, so Until close isn't offered.",
       "departmentClosedUsualWeek": "The {{department}} is closed on {{weekdays}}, so Until close isn't offered.",
-      "closedSpecialDay": "Closed that day for a Special Day, so Until close isn't offered."
+      "closedSpecialDay": "Closed that day for a Special Day, so Until close isn't offered.",
+      "taken": "Already working"
     },
     "editShift": {
       "needsCover": "Needs cover: “{{reason}}”",

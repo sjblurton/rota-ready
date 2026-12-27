@@ -5,6 +5,8 @@ import type { z } from 'zod';
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { recentShiftTimesQuery } from '@/features/rota/queries/recent-shift-times-queries/recent-shift-times-queries';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { useClearTakenTimes } from '@/features/rota/components/rota-page/rota-grid/use-clear-taken-times/use-clear-taken-times';
+import { useIsTakenQuickTime } from './use-is-taken-quick-time';
 import { quickTimesOf, type QuickTime } from './quick-times-of/quick-times-of';
 
 export type UseRecentShiftTimesArguments = {
@@ -24,9 +26,12 @@ export function useRecentShiftTimes({ rotaRef, staffMemberId, closeOfShiftDepart
     recentShiftTimesQuery({ venueId: rotaRef.venueId, departmentId: departmentClose.departmentId, staffMemberId }),
   );
   const quick = recent && quickTimesOf({ recent, date, departmentClose });
+  const isTaken = useIsTakenQuickTime({ rotaRef, departmentClose });
+  const clearTakenTimes = useClearTakenTimes({ rotaRef, ignoredShiftId: undefined, closeOfShiftDepartment });
 
   function isChosen(time: QuickTime) {
-    return startTime === time.startTime && untilClose === time.untilClose && (untilClose || endTime === time.endTime);
+    const isFilledIn = startTime === time.startTime && untilClose === time.untilClose;
+    return isFilledIn && (untilClose || endTime === time.endTime) && !isTaken(time);
   }
 
   function choose(time: QuickTime) {
@@ -35,6 +40,7 @@ export function useRecentShiftTimes({ rotaRef, staffMemberId, closeOfShiftDepart
     setValue('startTime', time.startTime, { shouldDirty: true });
     setValue('endTime', time.untilClose ? '' : time.endTime, { shouldDirty: true });
     setValue('untilClose', time.untilClose, { shouldDirty: true });
+    void clearTakenTimes();
   }
 
   return {
@@ -43,6 +49,7 @@ export function useRecentShiftTimes({ rotaRef, staffMemberId, closeOfShiftDepart
     choices: quick?.choices ?? [],
     closedDay: quick?.closedDay ?? null,
     department: departmentClose.departmentNameIfSeveral,
+    isTaken,
     isChosen,
     choose,
   };

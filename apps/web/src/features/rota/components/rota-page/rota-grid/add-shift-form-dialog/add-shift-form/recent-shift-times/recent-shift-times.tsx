@@ -16,7 +16,7 @@ interface RecentShiftTimesProps {
 export function RecentShiftTimes({ rotaRef, staffMember, closeOfShiftDepartment }: RecentShiftTimesProps) {
   const { t } = useTranslation();
   const titleId = useId();
-  const { isPending, isOwn, choices, closedDay, department, isChosen, choose } = useRecentShiftTimes({
+  const { isPending, isOwn, choices, closedDay, department, isTaken, isChosen, choose } = useRecentShiftTimes({
     rotaRef,
     staffMemberId: staffMember.id,
     closeOfShiftDepartment,
@@ -72,11 +72,15 @@ export function RecentShiftTimes({ rotaRef, staffMember, closeOfShiftDepartment 
             key={label(time)}
             type="button"
             variant="outline"
-            className="h-9 flex-auto border-2 border-transparent bg-shift font-semibold text-shift-foreground tabular-nums hover:border-shift-border hover:bg-shift hover:text-shift-foreground max-lg:h-13 max-lg:text-base aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:border-primary aria-pressed:hover:bg-primary aria-pressed:hover:text-primary-foreground"
+            className="h-9 flex-auto border-2 border-transparent bg-shift font-semibold text-shift-foreground tabular-nums hover:border-shift-border hover:bg-shift hover:text-shift-foreground disabled:border-dashed disabled:border-border disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 max-lg:h-13 max-lg:text-base aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:border-primary aria-pressed:hover:bg-primary aria-pressed:hover:text-primary-foreground"
             aria-pressed={isChosen(time)}
+            disabled={isTaken(time)}
             onClick={() => choose(time)}
           >
-            {label(time)}
+            <span className="flex flex-col leading-tight">
+              <span>{label(time)}</span>
+              {isTaken(time) && <span className="text-xs font-normal">{t('rota.recentTimes.taken')}</span>}
+            </span>
           </Button>
         ))}
       </div>

@@ -103,4 +103,23 @@ test.describe.serial('Recent times across Departments on a phone', () => {
     await expect(roles.getByRole('list', { name: 'Roles in Kitchen' })).toContainText('Cook');
     await expect(page.getByText('Something went wrong')).toHaveCount(0);
   });
+
+  test("can't tap a time that overlaps a Shift in another Department", async () => {
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    const day = formatLocalDate(week);
+    await page.getByRole('button', { name: new RegExp(`^Add Shift for ${staffName}, ${day}`) }).click();
+    const usual = addShiftDialog().getByRole('group', { name: 'Usual times in Kitchen' });
+    await expect(usual.getByRole('button', { name: '10:00 to close (22:30) Already working' })).toBeDisabled();
+    await expect(usual.getByRole('button', { name: '10:00 to 18:00' })).toBeEnabled();
+  });
+
+  test("can't tap a time that overlaps a Shift in the same Department", async () => {
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await page.getByRole('button', { name: /^Edit Pat Lee's Shift on/ }).click();
+    await page.getByRole('button', { name: 'Add another Shift' }).click();
+    const recent = addShiftDialog().getByRole('group', { name: "Pat's recent times" });
+    for (const times of ['10:00 to 18:00', '10:00 to close (22:30)']) {
+      await expect(recent.getByRole('button', { name: `${times} Already working` })).toBeDisabled();
+    }
+  });
 });
