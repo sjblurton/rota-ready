@@ -54,3 +54,9 @@ export function appNameFor(venueName: string): string {
   }
   return wordsThatFit(kept.length > 0 ? kept : words);
 }
+
+type VenueStaffApp = { name: string; appName: string | null; appLetters: string | null };
+
+export function staffAppOf({ name, appName, appLetters }: VenueStaffApp) {
+  return { name: appName ?? appNameFor(name), letters: appLetters ?? appLettersFor(name) };
+}

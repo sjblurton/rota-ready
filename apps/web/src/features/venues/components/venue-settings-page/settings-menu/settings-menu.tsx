@@ -9,6 +9,7 @@ import { RolesPhoneList } from '@/features/staff-members/components/roles-phone-
 import { ItemGroup } from '@/components/item-group/item-group';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 import { RenameVenueForm } from '../rename-venue-form/rename-venue-form';
+import { StaffAppForm } from '../staff-app-form/staff-app-form';
 import { SettingsMenuLine } from './settings-menu-line/settings-menu-line';
 import { useKeepListsLoaded } from './use-keep-lists-loaded/use-keep-lists-loaded';
 import { useSettingsSummaries } from './use-settings-summaries/use-settings-summaries';
@@ -24,6 +25,9 @@ export function SettingsMenu({ venueId }: { venueId: string }) {
       <ItemGroup aria-label={t('venue.nav.settings')} layout="gutter-rows">
         <SettingsMenuLine heading={t('venue.name')} summary={summaries.venueName}>
           {(close) => <RenameVenueForm venueId={venueId} layout="dialog" onDone={close} />}
+        </SettingsMenuLine>
+        <SettingsMenuLine heading={t('venue.staffApp.title')} summary={summaries.staffApp}>
+          {(close) => <StaffAppForm venueId={venueId} layout="dialog" onDone={close} />}
         </SettingsMenuLine>
         <SettingsMenuLine heading={t('departments.card.title')} summary={summaries.departments}>
           {() => <DepartmentsPhoneList venueId={venueId} />}

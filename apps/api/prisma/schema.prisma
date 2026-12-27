@@ -27,6 +27,8 @@ model Venue {
   timeZone         String            @map("time_zone")
   plan             Plan              @default(free)
   bankHolidayArea  BankHolidayArea   @default(england_and_wales) @map("bank_holiday_area")
+  appName          String?           @map("app_name")
+  appLetters       String?           @map("app_letters")
   createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz
   members          VenueMember[]
   staffMembers     StaffMember[]

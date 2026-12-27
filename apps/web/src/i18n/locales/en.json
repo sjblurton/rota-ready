@@ -78,6 +78,8 @@
     "tooLong_one": "Use {{count}} character or fewer.",
     "tooLong_other": "Use {{count}} characters or fewer.",
     "venueNameTooLong": "$t(validation.tooLong, {\"count\": {{venueNameMaxLength}} })",
+    "appLettersTooLong": "Use one or two characters.",
+    "appNameTooLong": "Use up to 12 characters.",
     "staffMemberNameTooLong": "$t(validation.tooLong, {\"count\": {{staffMemberNameMaxLength}} })",
     "roleNameTooLong": "$t(validation.tooLong, {\"count\": {{roleNameMaxLength}} })",
     "departmentNameTooLong": "$t(validation.tooLong, {\"count\": {{departmentNameMaxLength}} })",
@@ -188,6 +190,18 @@
     "rename": {
       "title": "Rename venue",
       "submit": "Save name",
+      "save": "Save"
+    },
+    "staffApp": {
+      "title": "Staff app",
+      "summary": "{{name}}, {{letters}}",
+      "icon": "App icon with the letters {{letters}}",
+      "letters": "App letters",
+      "lettersHint": "One or two characters, on the icon.",
+      "name": "App name",
+      "nameHint": "Up to 12 characters, under the icon.",
+      "installed": "Phones that already have the app may keep the old ones.",
+      "submit": "Save staff app",
       "save": "Save"
     },
     "nav": {

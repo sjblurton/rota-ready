@@ -43,6 +43,8 @@ const FIELDS_A_MANAGER_MAY_GET = new Set([
   'plan',
   'canDraftRota',
   'memberRole',
+  'staffApp',
+  'letters',
   'closeDownMinutes',
   'departmentId',
   'status',

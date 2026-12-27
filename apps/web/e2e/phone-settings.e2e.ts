@@ -21,7 +21,16 @@ function everything(screen: { width: number; height: number }) {
 
 const venueName = 'The Bell';
 const phone390 = { width: 390, height: 844 };
-const menuLines = ['Venue name', 'Departments', 'Roles', 'Managers', 'Opening Hours', 'Special Days', 'Bank Holidays'];
+const menuLines = [
+  'Venue name',
+  'Staff app',
+  'Departments',
+  'Roles',
+  'Managers',
+  'Opening Hours',
+  'Special Days',
+  'Bank Holidays',
+];
 
 test.describe.serial('Settings on a phone', () => {
   let context: BrowserContext;
