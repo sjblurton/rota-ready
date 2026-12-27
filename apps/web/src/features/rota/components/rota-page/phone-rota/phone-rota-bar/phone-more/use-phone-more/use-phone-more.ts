@@ -92,10 +92,10 @@ export function usePhoneMore({ rotaRef, weekStarted, dates }: UsePhoneMoreArgume
   const { closeMoreThenFocus, ...moreScreen } = useMoreScreen(focusRota);
   const { openAddRow, ...rowDialog } = useAddRowDialog();
 
-  function copy() {
+  function copy(button: HTMLButtonElement) {
     const willMoreGo = !canDraft && !canAdd;
     closeMoreThenFocus(willMoreGo ? 'rota' : 'more');
-    copyLastWeek.mutate();
+    copyLastWeek.copy(button);
   }
   function draft() {
     closeMoreThenFocus('next-dialog');

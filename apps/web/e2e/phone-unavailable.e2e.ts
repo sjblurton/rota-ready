@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page, type Route } from '@playwright/test';
-import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openPageIn, screenshotCloseUp, screenshotStep, fastForwardOnceApiIsIdle } from './journey-page';
 import {
   addRole,
   addStaffMember,
@@ -126,9 +126,14 @@ test.describe.serial('Unavailable lists on a phone', () => {
 
   test('moves focus to a neighbouring row after removing one, then to Add dates', async () => {
     const removes = datesList().getByRole('button', { name: /^Remove/ });
-    await removes.nth(1).click();
+    await removes.nth(1).focus();
+    await page.keyboard.down('Enter');
     await expect(removes).toHaveCount(2);
     await expect(removes.nth(1)).toBeFocused();
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await fastForwardOnceApiIsIdle(page, 0);
+    await expect(removes).toHaveCount(2);
     await removes.nth(1).click();
     await expect(removes).toHaveCount(1);
     await expect(removes.first()).toBeFocused();

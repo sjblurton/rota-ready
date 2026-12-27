@@ -64,7 +64,12 @@ export function PhoneMore({ rotaRef, weekStarted, today }: PhoneMoreProps) {
           <DialogBody>
             <div className="flex flex-col gap-3">
               {canCopy && (
-                <BigButton variant="outline" className="min-h-17" disabled={isCopying} onClick={copy}>
+                <BigButton
+                  variant="outline"
+                  className="min-h-17"
+                  disabled={isCopying}
+                  onClick={(event) => copy(event.currentTarget)}
+                >
                   {isCopying && <LoaderCircleIcon aria-hidden="true" className="animate-spin" />}
                   {t('rota.copyLastWeek.button')}
                 </BigButton>
