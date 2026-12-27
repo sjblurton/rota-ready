@@ -55,5 +55,6 @@ After a later push changes one of those screens, retake its picture.
 
 - `phone/rota.html`: the phone Rota, 390 × 844. Edit Shift and Add a Shift (`#edit-shift`, `#edit-shift-warnings`, `#edit-shift-next-day`, `#add-shift`, `#add-shift-unavailable`) also at 360 × 800.
 - `phone/staff-and-settings.html`: Staff and Settings, 390 × 844.
+- `compare/compare.html`: everyone's last 4 Weeks side by side (#1195), 390 × 844 and 360 × 800: `#rota`, `#compare`, `#person`, `#new-venue`. Its **Mock-up only** switch shows the three places it could open from.
 
-In both, tap through it in a browser. Each screen's `#<state>` is the key of its entry in the file's `STATES`. On a phone, a full screen has a back arrow at the top left and no ✕ (#996).
+In all of them, tap through it in a browser. Each screen's `#<state>` is the key of its entry in the file's `STATES`. On a phone, a full screen has a back arrow at the top left and no ✕ (#996).
