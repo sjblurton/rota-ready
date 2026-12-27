@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { DialogDescription } from '@/components/dialog-description/dialog-description';
 import { DialogHeader } from '@/components/dialog-header/dialog-header';
 import { DialogTitle } from '@/components/dialog-title/dialog-title';
-import { Button } from '@/shadcn/components/ui/button';
+import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { DialogTrigger } from '@/shadcn/components/ui/dialog';
@@ -37,15 +37,15 @@ export function NewStaffMemberRowDialog({ rotaRef, onAdded }: NewStaffMemberRowD
     <div className="flex flex-col gap-1">
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
-          <Button
+          <FullSizeButton
             type="button"
             variant="outline"
-            className="self-start"
+            className="self-start max-lg:w-full"
             disabled={isAtLimit}
             aria-describedby={isAtLimit ? limitId : undefined}
           >
             {t('rota.addRow.newStaffMember')}
-          </Button>
+          </FullSizeButton>
         </DialogTrigger>
         <DialogContent size="wide">
           <DialogHeader>
