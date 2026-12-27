@@ -80,6 +80,10 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/c
       });
     });
 
+    it("doesn't list Alex, who only works a Bar Role, on Kitchen's Rota", async () => {
+      expect(await response.json()).toMatchObject({ rota: { rows: [{ staffMemberId: sam.id }] } });
+    });
+
     it("leaves Bar's Rota empty", async () => {
       const barRota = await app.request('GET', rotaPath({ venueId: venue.id, departmentId: bar.id }), { as: OWNER });
       expect(await barRota.json()).toMatchObject({ shifts: [] });
