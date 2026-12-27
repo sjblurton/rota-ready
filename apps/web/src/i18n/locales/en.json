@@ -794,8 +794,8 @@
       "title_other": "Remove {{name}} and their {{count}} Shifts?",
       "description_one": "Their Shift on this Rota is deleted too. This can't be undone.",
       "description_other": "Their Shifts on this Rota are deleted too. This can't be undone.",
-      "descriptionPublished_one": "Their Shift on this Rota is deleted too, and they're told when you Send Updates.",
-      "descriptionPublished_other": "Their Shifts on this Rota are deleted too, and they're told when you Send Updates.",
+      "descriptionPublished_one": "Their Shift on this Rota is deleted too. Their Staff Link shows it as removed once you Send Updates.",
+      "descriptionPublished_other": "Their Shifts on this Rota are deleted too. Their Staff Link shows them as removed once you Send Updates.",
       "confirm": "Remove"
     },
     "shiftChanged": {
@@ -836,7 +836,10 @@
       "addAShift": "Add a Shift before you Publish.",
       "title": "Publish the Week of {{date}}?",
       "phoneTitle": "Publish this Rota?",
-      "description": "You can still change Shifts afterwards, but you can't unpublish a Rota.",
+      "description": {
+        "owner": "Rota Ready won't message anyone. Next, you can message your staff group on WhatsApp and send each person their Staff Link. You can still change Shifts afterwards, but you can't unpublish a Rota.",
+        "rota_ready": "Each Staff Member with Shifts on this Rota who has an email address is emailed their Staff Link. The next screen has the link to send anyone else. You can still change Shifts afterwards, but you can't unpublish a Rota."
+      },
       "canStillPublish": "You can still publish.",
       "warningsListLabel": "Open warnings",
       "confirm": "Publish",
@@ -859,8 +862,8 @@
       "title": "Send updates for the Week of {{date}}?",
       "phoneTitle": "Send updates for this Rota?",
       "description": {
-        "owner": "Everyone affected by a Changed or Removed Shift is marked as notified. Next you'll see who they are, what changed for each, and their Staff Link to send them.",
-        "rota_ready": "Each Staff Member affected by a Changed or Removed Shift who has an email address gets one email with their Staff Link and what changed. For anyone without one, you'll see what changed and a Copy link button."
+        "owner": "Rota Ready won't message anyone, but Staff Links will show the changes. Next, you can see what changed for each person, message your staff group on WhatsApp and send Staff Links.",
+        "rota_ready": "Each Staff Member affected by a new, Changed or Removed Shift who has an email address is emailed their Staff Link and what changed. For anyone else, the next screen has what changed and their link to send."
       },
       "confirm": "Send Updates",
       "sending": "Sending…",
@@ -887,7 +890,7 @@
       "button": "Discard changes",
       "title": "Discard unsent changes for the Week of {{date}}?",
       "phoneTitle": "Discard unsent changes for this Rota?",
-      "consequence": "The Rota goes back to what staff were last told, and nobody is notified. Your changes to notes and Roles stay, but a Shift that changed hands gets its old Role back. You can't undo this.",
+      "consequence": "The Rota goes back to what Staff Links show now, and nobody is notified. Your changes to notes and Roles stay, but a Shift that changed hands gets its old Role back. You can't undo this.",
       "confirm": "Discard changes",
       "shift": "{{name}}, {{day}}, {{times}}",
       "delete": "Delete: {{shift}}",
@@ -1260,7 +1263,7 @@
       "name": "Pro",
       "comingSoon": "Coming soon",
       "description": "For busier Venues, or more than one.",
-      "notifications": "Rota Ready emails each Staff Member their Staff Link on Publish, and what changed on Send Updates",
+      "notifications": "Rota Ready emails each Staff Member who has an email address their Staff Link on Publish, and what changed on Send Updates",
       "reminders": "An email Reminder the day before each Shift",
       "staff": "Unlimited Staff Members",
       "texts": "Optional texts for notifications and Reminders, paid per text, up to a monthly limit you set",
@@ -1549,7 +1552,7 @@
       "title": "Publish and send Staff Links",
       "steps": {
         "publish": "Click **Publish**, once the Week has Shifts and looks right.",
-        "confirm": "Click **Publish** again to confirm.",
+        "confirm": "Click **Publish** again to confirm. On Free, Rota Ready won't message anyone.",
         "copy": "Click **Message the group** to tell your staff group on WhatsApp that the Rota is out.",
         "send": "Send a **Staff Link** to anyone new, or who asks for theirs, with **WhatsApp** or **Copy link**.",
         "later": "To find a link again, click **Staff Link** on their row on the Staff tab."
@@ -1572,7 +1575,7 @@
       },
       "tips": {
         "pending": "Not seen means they haven't tapped Seen all yet. On Free, Rota Ready doesn't remind them, so message anyone still Not seen.",
-        "changed": "Change a Shift's day, times or Staff Member and it shows **Changed** and **Not seen** until you click **Send Updates**, which tells them. A Shift you add shows **New** instead of **Changed**.",
+        "changed": "Change a Shift's day, times or Staff Member and it shows **Changed** and **Not seen**. Click **Send Updates** to put it on their Staff Link. On Free, tell them yourself. A Shift you add shows **New** instead of **Changed**.",
         "departments": "If you have Departments, each tab shows its own Shifts and answers, so check every tab."
       }
     },
@@ -1583,7 +1586,7 @@
         "edit": "Change its day, times or Staff Member, then click **Save changes**.",
         "changed": "The Shift shows **Changed** and **Not seen** on your Rota. Staff still see the old Shift.",
         "sendUpdates": "Click **Send Updates**.",
-        "confirm": "Click **Send Updates** again to confirm.",
+        "confirm": "Click **Send Updates** again to confirm. On Free, Rota Ready won't message anyone.",
         "tell": "Click **Message the group** to say the Rota has changed, and send a Staff Link with **WhatsApp** or **Copy link** to anyone who needs it."
       },
       "tips": {
@@ -1591,7 +1594,7 @@
         "removed": "Delete a Shift, or give it to someone else, and it shows **Removed** for the person who had it. If someone else has it now, it shows **Changed** for them.",
         "notes": "Changing only a Shift's notes or Role doesn't mark it Changed, so Send Updates doesn't list it.",
         "live": "Staff keep seeing the old Shift on their Staff Link until you click **Send Updates**, so click it once you've made all your changes.",
-        "discard": "Changed your mind? Before you send, click **Discard changes** to put the Week back to what staff were last told. On a phone, it's under **More**.",
+        "discard": "Changed your mind? Before you send, click **Discard changes** to put the Week back to what Staff Links show. On a phone, it's under **More**.",
         "departments": "If you have Departments, click **Send Updates** on each Department's tab."
       }
     },
@@ -1616,7 +1619,7 @@
     "plans": {
       "title": "Free and Pro",
       "free": "Free costs nothing: one Venue, up to {{staffMemberLimit}} Staff Members, weekly Rotas, Publish, Copy Last Week and Send Updates. You send each Staff Link yourself.",
-      "pro": "Pro is coming soon. Rota Ready will email each Staff Member their Staff Link and what changed, send a Reminder the day before each Shift, and remove the Staff Member limit."
+      "pro": "Pro is coming soon. Rota Ready will email each Staff Member who has an email address their Staff Link and what changed, send a Reminder the day before each Shift, and remove the Staff Member limit."
     }
   },
   "privacy": {

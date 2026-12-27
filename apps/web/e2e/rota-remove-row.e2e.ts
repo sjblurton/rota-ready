@@ -93,7 +93,7 @@ test.describe.serial('Remove from Rota', () => {
     await page.reload();
     await removeButton('Kim Lee').click();
     await expect(confirmDialog()).toContainText(
-      "Their Shift on this Rota is deleted too, and they're told when you Send Updates.",
+      'Their Shift on this Rota is deleted too. Their Staff Link shows it as removed once you Send Updates.',
     );
     await confirmDialog().getByRole('button', { name: 'Remove' }).click();
     await expect(rotaRow('Kim Lee')).toContainText('Removed from Rota');

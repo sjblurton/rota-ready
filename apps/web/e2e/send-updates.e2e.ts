@@ -242,11 +242,15 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await privateWindow.close();
   });
 
-  test('asks for confirmation before sending updates', async () => {
+  test('asks for confirmation before sending updates', async ({ browserName }, testInfo) => {
     await page.getByRole('button', { name: 'Send Updates' }).click();
     await expect(page.getByRole('alertdialog')).toContainText(
       `Send updates for the Week of ${formatLocalDate(nextWeek, { withYear: true })}?`,
     );
+    await expect(page.getByRole('alertdialog')).toContainText(
+      "Rota Ready won't message anyone, but Staff Links will show the changes. Next, you can see what changed for each person",
+    );
+    await screenshotCloseUp(page.getByRole('alertdialog'), { name: 'send-updates-question', browserName, testInfo });
   });
 
   test('Sends Updates and lists Jo and Sam to notify, with what changed for each', async () => {

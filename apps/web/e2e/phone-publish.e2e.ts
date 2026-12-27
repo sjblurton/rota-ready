@@ -237,6 +237,12 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
     await screenshotStep(page, { browserName, testInfo });
   });
 
+  test('says who is emailed, and that the next screen has the link for anyone else', async () => {
+    await expect(dialog()).toContainText(
+      'Each Staff Member with Shifts on this Rota who has an email address is emailed their Staff Link. The next screen has the link to send anyone else.',
+    );
+  });
+
   test('takes each name out of its lines', async () => {
     const warnings = dialog().getByRole('list', { name: 'Open warnings' });
     await expect(warnings.locator('li li')).toHaveCount(12);
@@ -364,6 +370,9 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
     await expect(dialog()).toHaveAccessibleName('Send updates for this Rota?');
     await expect(dialog()).toContainText(dates);
     await expect(dialog().getByRole('button', { name: 'Cancel' })).toHaveCount(0);
+    await expect(dialog()).toContainText(
+      'Each Staff Member affected by a new, Changed or Removed Shift who has an email address is emailed their Staff Link and what changed.',
+    );
     await screenshotStep(page, { browserName, testInfo });
   });
 
