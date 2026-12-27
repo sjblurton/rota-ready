@@ -35,10 +35,11 @@ export function AddRowForm({ rotaRef, onAdded }: AddRowFormProps) {
   );
 
   if (isPhone) {
+    const showsForm = canChoose || isPending;
     return (
       <>
         <DialogBody>
-          {canChoose && (
+          {showsForm && (
             <form
               ref={holdsOpenWhileAddingRef}
               id={formId}
@@ -54,7 +55,7 @@ export function AddRowForm({ rotaRef, onAdded }: AddRowFormProps) {
             {newStaffMember}
           </fieldset>
         </DialogBody>
-        {canChoose && (
+        {showsForm && (
           <DialogFooter>
             <Button type="submit" form={formId} disabled={isPending}>
               {t('rota.phone.addToRota')}

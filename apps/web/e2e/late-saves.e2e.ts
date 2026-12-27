@@ -8,6 +8,7 @@ import {
   addStaffMember,
   createVenue,
   logIn,
+  publishWeek,
   putVenueOnPlan,
   signUpOwner,
   thisWeekShownTo,
@@ -279,6 +280,7 @@ test.describe('Add someone to the Rota while it saves, on a phone', () => {
   let page: Page;
   let owner: Owner;
   let venueId: string;
+  let roleId: string;
   let week: string;
 
   const addSomeone = () => page.getByRole('dialog', { name: 'Add someone to the Rota', exact: true });
@@ -294,8 +296,8 @@ test.describe('Add someone to the Rota while it saves, on a phone', () => {
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     venueId = (await createVenue(owner, { name: venueName, timeZone })).id;
-    const role = await addRole(owner, { venueId, name: 'Bartender' });
-    await addStaffMember(owner, venueId, { name: staffName, roleId: role.id });
+    roleId = (await addRole(owner, { venueId, name: 'Bartender' })).id;
+    await addStaffMember(owner, venueId, { name: staffName, roleId });
     page = await openJourneyPage(browser, phoneOptions(browser));
     await logIn(page, owner, venueName);
     week = await thisWeekShownTo(page, venueId);
@@ -346,6 +348,43 @@ test.describe('Add someone to the Rota while it saves, on a phone', () => {
     release();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(rota()).toContainText(staffName);
+  });
+
+  test('stays held when the Rota reloads with the new row before the save answers', async () => {
+    const published = addDays(week, 21);
+    const sam = await addStaffMember(owner, venueId, { name: 'Sam Poole', roleId });
+    await addShift(
+      owner,
+      { id: venueId, timeZone },
+      { staffMemberId: sam.id, date: published, startTime: '10:00', endTime: '15:00' },
+    );
+    await publishWeek(owner, { venueId, weekStart: published });
+    await page.clock.install();
+    await page.goto(`/venues/${venueId}/rota/${published}`);
+    await page.getByRole('button', { name: new RegExp(`^${staffName}`) }).click();
+    await page.getByRole('button', { name: 'Remove from this Week' }).click();
+    await openAddSomeone(3);
+    const form = addSomeone();
+    await form.getByLabel('Staff Member').selectOption({ label: staffName });
+    const { promise: released, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
+    const { promise: stored, resolve: onStored }: PromiseWithResolvers<void> = Promise.withResolvers();
+    await page.route(/\/rows$/, async (route) => {
+      const response = await route.fetch();
+      onStored();
+      await released;
+      await route.fulfill({ response });
+    });
+    await form.getByRole('button', { name: 'Add to the Rota' }).click();
+    await stored;
+    const reloaded = page.waitForResponse((response) => response.url().endsWith(`/rotas/${published}`));
+    await page.clock.fastForward('00:31');
+    await reloaded;
+    await expect(page.getByRole('table', { name: 'Rota', includeHidden: true })).toContainText(staffName);
+    await expect(wayOut(form, 'Back')).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(form).toHaveAttribute('data-state', 'open');
+    release();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 });
 
