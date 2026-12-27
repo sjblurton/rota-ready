@@ -28,6 +28,9 @@ export function SettingsOnComputer({ venueId }: { venueId: string }) {
             </CardContent>
           </Card>
           <DepartmentsCard venueId={venueId} />
+        </div>
+        <div className="flex flex-col gap-6 lg:col-span-2">
+          <RolesCard venueId={venueId} />
           <Card>
             <CardHeader>
               <CardTitle>
@@ -38,9 +41,6 @@ export function SettingsOnComputer({ venueId }: { venueId: string }) {
               <StaffAppForm venueId={venueId} layout="card" />
             </CardContent>
           </Card>
-        </div>
-        <div className="lg:col-span-2">
-          <RolesCard venueId={venueId} />
         </div>
       </div>
       <ManagersCard venueId={venueId} />

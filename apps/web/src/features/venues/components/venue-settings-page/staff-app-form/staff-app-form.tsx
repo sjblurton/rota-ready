@@ -11,6 +11,15 @@ import { FieldGroup } from '@/shadcn/components/ui/field';
 import { AppIconPreview } from './app-icon-preview/app-icon-preview';
 import { useStaffAppForm } from './use-staff-app-form';
 
+const layoutLooks = {
+  card: {
+    iconAndFields: 'flex items-center gap-6',
+    fields: 'grid flex-1 grid-cols-2 items-start gap-4',
+    save: 'self-start',
+  },
+  dialog: { iconAndFields: 'flex flex-col gap-5', fields: 'flex flex-col gap-5', save: '' },
+};
+
 type StaffAppFormProps = {
   venueId: string;
   layout: 'card' | 'dialog';
@@ -27,39 +36,45 @@ export function StaffAppForm({ venueId, layout, onDone }: StaffAppFormProps) {
     dialog: t('venue.staffApp.save'),
   };
 
+  const looks = layoutLooks[layout];
+
   const save = (
-    <Button type="submit" disabled={isSaving}>
+    <Button type="submit" className={looks.save} disabled={isSaving}>
       {saveLabels[layout]}
     </Button>
   );
 
   const fields = (
     <FieldGroup>
-      <AppIconPreview letters={letters} />
-      <Field data-invalid={!!errors.letters}>
-        <FieldLabel htmlFor="app-letters">{t('venue.staffApp.letters')}</FieldLabel>
-        <Input
-          id="app-letters"
-          autoComplete="off"
-          aria-invalid={!!errors.letters}
-          aria-describedby="app-letters-hint app-letters-error"
-          {...form.register('letters')}
-        />
-        <FieldDescription id="app-letters-hint">{t('venue.staffApp.lettersHint')}</FieldDescription>
-        <FieldError id="app-letters-error" errors={[errors.letters]} />
-      </Field>
-      <Field data-invalid={!!errors.name}>
-        <FieldLabel htmlFor="app-name">{t('venue.staffApp.name')}</FieldLabel>
-        <Input
-          id="app-name"
-          autoComplete="off"
-          aria-invalid={!!errors.name}
-          aria-describedby="app-name-hint app-name-error"
-          {...form.register('name')}
-        />
-        <FieldDescription id="app-name-hint">{t('venue.staffApp.nameHint')}</FieldDescription>
-        <FieldError id="app-name-error" errors={[errors.name]} />
-      </Field>
+      <div className={looks.iconAndFields}>
+        <AppIconPreview letters={letters} />
+        <div className={looks.fields}>
+          <Field data-invalid={!!errors.letters}>
+            <FieldLabel htmlFor="app-letters">{t('venue.staffApp.letters')}</FieldLabel>
+            <Input
+              id="app-letters"
+              autoComplete="off"
+              aria-invalid={!!errors.letters}
+              aria-describedby="app-letters-hint app-letters-error"
+              {...form.register('letters')}
+            />
+            <FieldDescription id="app-letters-hint">{t('venue.staffApp.lettersHint')}</FieldDescription>
+            <FieldError id="app-letters-error" errors={[errors.letters]} />
+          </Field>
+          <Field data-invalid={!!errors.name}>
+            <FieldLabel htmlFor="app-name">{t('venue.staffApp.name')}</FieldLabel>
+            <Input
+              id="app-name"
+              autoComplete="off"
+              aria-invalid={!!errors.name}
+              aria-describedby="app-name-hint app-name-error"
+              {...form.register('name')}
+            />
+            <FieldDescription id="app-name-hint">{t('venue.staffApp.nameHint')}</FieldDescription>
+            <FieldError id="app-name-error" errors={[errors.name]} />
+          </Field>
+        </div>
+      </div>
       <p className="text-sm text-muted-foreground">{t('venue.staffApp.installed')}</p>
     </FieldGroup>
   );
