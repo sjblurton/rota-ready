@@ -37,6 +37,7 @@ interface ShiftDetails {
   endTime: string;
   roleId?: string;
   notes?: string;
+  departmentName?: string;
   untilClose?: boolean;
 }
 
@@ -294,6 +295,16 @@ export async function firstDepartmentPath(owner: Owner, venueId: string) {
 
 type SetOpeningHoursArguments = { weekdays: number[]; periods: { opensAt: string; closesAt: string }[] };
 
+type DepartmentPathArguments = { venueId: string; departmentName?: string | undefined };
+
+async function departmentPathOf(owner: Owner, { venueId, departmentName }: DepartmentPathArguments) {
+  if (!departmentName) {
+    return firstDepartmentPath(owner, venueId);
+  }
+  const { id } = await departmentNamed(owner, { venueId, departmentName });
+  return `/api/venues/${venueId}/departments/${id}`;
+}
+
 export async function setOpeningHours(owner: Owner, venueId: string, openingHours: SetOpeningHoursArguments) {
   await ok(await owner.api.put(`${await firstDepartmentPath(owner, venueId)}/opening-hours`, { data: openingHours }));
 }
@@ -405,7 +416,7 @@ export async function addShift(owner: Owner, venue: AddShiftArguments, details: 
     notes: '',
     ...details,
   });
-  const departmentPath = await firstDepartmentPath(owner, venue.id);
+  const departmentPath = await departmentPathOf(owner, { venueId: venue.id, departmentName: details.departmentName });
   return shiftSchema.parse(
     await ok(await owner.api.post(`${departmentPath}/rotas/${weekStart}/shifts`, { data: shift })),
   );
@@ -432,10 +443,10 @@ export async function deleteShift(owner: Owner, details: Pick<ChangeShiftArgumen
   await ok(await owner.api.delete(shiftPathFor(details)));
 }
 
-type PublishWeekArguments = { venueId: string; weekStart: string };
+type PublishWeekArguments = { venueId: string; weekStart: string; departmentName?: string };
 
-export async function publishWeek(owner: Owner, { venueId, weekStart }: PublishWeekArguments) {
-  await ok(await owner.api.post(`${await firstDepartmentPath(owner, venueId)}/rotas/${weekStart}/publish`));
+export async function publishWeek(owner: Owner, { weekStart, ...department }: PublishWeekArguments) {
+  await ok(await owner.api.post(`${await departmentPathOf(owner, department)}/rotas/${weekStart}/publish`));
 }
 
 type StaffLinkOfArguments = { venueId: string; staffMemberId: string };

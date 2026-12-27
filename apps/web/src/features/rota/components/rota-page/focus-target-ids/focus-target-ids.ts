@@ -15,3 +15,7 @@ export function dayEditButtonId(shiftId: string) {
 export function dayAddButtonId(staffMemberId: string) {
   return `day-add-${staffMemberId}`;
 }
+
+export function coverRequestButtonId(shiftId: string) {
+  return `cover-request-${shiftId}`;
+}
