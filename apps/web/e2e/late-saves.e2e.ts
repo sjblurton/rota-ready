@@ -8,6 +8,7 @@ import {
   addStaffMember,
   createVenue,
   logIn,
+  publishWeek,
   putVenueOnPlan,
   signUpOwner,
   thisWeekShownTo,
@@ -268,4 +269,160 @@ test.describe('Cancel in a computer dialog that is saving', () => {
       await expect(form).toBeHidden();
     });
   }
+});
+
+async function chooseRole(page: Page, form: Locator, role: string) {
+  await form.getByRole('combobox', { name: 'Role', exact: true }).click();
+  await page.getByRole('option', { name: role, exact: true }).click();
+}
+
+test.describe('Add someone to the Rota while it saves, on a phone', () => {
+  let page: Page;
+  let owner: Owner;
+  let venueId: string;
+  let roleId: string;
+  let week: string;
+
+  const addSomeone = () => page.getByRole('dialog', { name: 'Add someone to the Rota', exact: true });
+  const newStaffMember = () => page.getByRole('dialog', { name: 'Add a new Staff Member', exact: true });
+  const rota = () => page.getByRole('table', { name: 'Rota' });
+
+  async function openAddSomeone(weeksAhead: number) {
+    await page.goto(`/venues/${venueId}/rota/${addDays(week, 7 * weeksAhead)}`);
+    await page.getByRole('button', { name: 'More' }).click();
+    await page.getByRole('button', { name: 'Add someone to the Rota' }).click();
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    venueId = (await createVenue(owner, { name: venueName, timeZone })).id;
+    roleId = (await addRole(owner, { venueId, name: 'Bartender' })).id;
+    await addStaffMember(owner, venueId, { name: staffName, roleId });
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await logIn(page, owner, venueName);
+    week = await thisWeekShownTo(page, venueId);
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test('keeps a new Staff Member open until they are on the Rota', async () => {
+    await openAddSomeone(1);
+    await addSomeone().getByRole('button', { name: 'Add a new Staff Member' }).click();
+    const form = newStaffMember();
+    await form.getByLabel('Name').fill('Jo Bloggs');
+    await chooseRole(page, form, 'Bartender');
+    const release = await holdSaves(page, '/rows');
+    const rowSent = page.waitForRequest((request) => request.url().endsWith('/rows') && request.method() === 'POST');
+    await form.getByRole('button', { name: 'Add staff member' }).click();
+    await rowSent;
+    await expect(wayOut(form, 'Back')).toBeDisabled();
+    await expect(form.getByRole('button', { name: 'Add staff member' })).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(form).toHaveAttribute('data-state', 'open');
+    release();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(rota()).toContainText('Jo Bloggs');
+  });
+
+  test('keeps a new Staff Member from being started while someone is being added', async () => {
+    await page.goto(`/venues/${venueId}/rota/${addDays(week, 14)}`);
+    await page.getByRole('button', { name: new RegExp(`^${staffName}`) }).click();
+    await page.getByRole('button', { name: 'Remove from this Week' }).click();
+    await openAddSomeone(2);
+    const form = addSomeone();
+    await form.getByLabel('Staff Member').selectOption({ label: staffName });
+    const release = await holdSaves(page, '/rows');
+    await form.getByRole('button', { name: 'Add to the Rota' }).click();
+    await expect(wayOut(form, 'Back')).toBeDisabled();
+    await expect(form.getByRole('button', { name: 'Add a new Staff Member' })).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(form).toHaveAttribute('data-state', 'open');
+    release();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(rota()).toContainText(staffName);
+  });
+
+  test('stays held when the Rota reloads with the new row before the save answers', async () => {
+    const published = addDays(week, 21);
+    const sam = await addStaffMember(owner, venueId, { name: 'Sam Poole', roleId });
+    await addShift(
+      owner,
+      { id: venueId, timeZone },
+      { staffMemberId: sam.id, date: published, startTime: '10:00', endTime: '15:00' },
+    );
+    await publishWeek(owner, { venueId, weekStart: published });
+    await page.clock.install();
+    await page.goto(`/venues/${venueId}/rota/${published}`);
+    await page.getByRole('button', { name: new RegExp(`^${staffName}`) }).click();
+    await page.getByRole('button', { name: 'Remove from this Week' }).click();
+    await openAddSomeone(3);
+    const form = addSomeone();
+    await form.getByLabel('Staff Member').selectOption({ label: staffName });
+    const { promise: released, resolve: release }: PromiseWithResolvers<void> = Promise.withResolvers();
+    const { promise: stored, resolve: onStored }: PromiseWithResolvers<void> = Promise.withResolvers();
+    await page.route(/\/rows$/, async (route) => {
+      const response = await route.fetch();
+      onStored();
+      await released;
+      await route.fulfill({ response });
+    });
+    await form.getByRole('button', { name: 'Add to the Rota' }).click();
+    await stored;
+    const reloaded = page.waitForResponse((response) => response.url().endsWith(`/rotas/${published}`));
+    await page.clock.fastForward('00:31');
+    await reloaded;
+    await expect(page.getByRole('table', { name: 'Rota', includeHidden: true })).toContainText(staffName);
+    await expect(wayOut(form, 'Back')).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(form).toHaveAttribute('data-state', 'open');
+    release();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+});
+
+test.describe('A new Staff Member being added to the Rota, on a computer', () => {
+  let page: Page;
+  let owner: Owner;
+  let venueId: string;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    venueId = (await createVenue(owner, { name: venueName, timeZone })).id;
+    await addRole(owner, { venueId, name: 'Bartender' });
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+    await thisWeekShownTo(page, venueId);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test('stays open until they are on the Rota', async ({ browserName }, testInfo) => {
+    await page.getByRole('button', { name: 'Add a new Staff Member' }).click();
+    const form = page.getByRole('dialog', { name: 'Add a new Staff Member', exact: true });
+    await form.getByLabel('Name').fill('Jo Bloggs');
+    await chooseRole(page, form, 'Bartender');
+    const release = await holdSaves(page, '/rows');
+    const rowSent = page.waitForRequest((request) => request.url().endsWith('/rows') && request.method() === 'POST');
+    await form.getByRole('button', { name: 'Add staff member' }).click();
+    await rowSent;
+    await expect(wayOut(form, 'Cancel')).toBeDisabled();
+    await expect(wayOut(form, 'Close')).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(form).toHaveAttribute('data-state', 'open');
+    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+    release();
+    await expect(form).toBeHidden();
+    await expect(page.getByRole('table', { name: 'Rota' })).toContainText('Jo Bloggs');
+  });
 });

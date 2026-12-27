@@ -43,7 +43,7 @@ export function PhoneMore({ rotaRef, weekStarted, today }: PhoneMoreProps) {
     isAddRowOpen,
     addRowSession,
     changeAddRowOpen,
-    closeAddRowOpenedAs,
+    closeAddRow,
   } = usePhoneMore({ rotaRef, weekStarted, dates });
 
   return (
@@ -100,7 +100,7 @@ export function PhoneMore({ rotaRef, weekStarted, today }: PhoneMoreProps) {
             <DialogTitle>{t('rota.phone.addSomeone')}</DialogTitle>
             <DialogDescription>{t('rota.phone.addRowDescription')}</DialogDescription>
           </DialogHeader>
-          <AddRowForm key={addRowSession} rotaRef={rotaRef} onAdded={() => closeAddRowOpenedAs(addRowSession)} />
+          <AddRowForm key={addRowSession} rotaRef={rotaRef} onAdded={closeAddRow} />
         </DialogContent>
       </Dialog>
     </>
