@@ -33,8 +33,8 @@ export function StaffMemberHoursForm({
     resolver: zodResolver(staffMemberHoursSchema),
     defaultValues: { targetHours: staffMember.targetHours, maximumHours: staffMember.maximumHours },
   });
-  const unsavedChangesRef = useUnsavedChangesRef(form.formState.isDirty);
   const save = useSetStaffMemberHours({ venueId, staffMemberId: staffMember.id }, { onSuccess: onDone });
+  const unsavedChangesRef = useUnsavedChangesRef({ hasChanges: form.formState.isDirty, isSaving: save.isPending });
 
   useFocusOnMount(form.setFocus, 'targetHours');
 

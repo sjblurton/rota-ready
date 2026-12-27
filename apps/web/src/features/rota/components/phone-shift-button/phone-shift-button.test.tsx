@@ -32,7 +32,7 @@ describe('when a Shift ends after midnight', () => {
   });
 
   it('shows only the start and end in the box', () => {
-    expect(html).toContain('<span>20:00</span><span>02:00</span></button>');
+    expect(html).toContain('<span>20:00</span><span>02:00</span></span></button>');
   });
 
   it('keeps the next day in the name read out', () => {

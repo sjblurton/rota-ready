@@ -39,8 +39,8 @@ export function StaffMemberNoteForm({ venueId, staffMember, draftsWithAi, layout
   });
   const note = useWatch({ control: form.control, name: 'note' }) ?? '';
   const { errors } = form.formState;
-  const unsavedChangesRef = useUnsavedChangesRef(form.formState.isDirty);
   const save = useSetStaffMemberNote({ venueId, staffMemberId: staffMember.id }, { onSuccess: onDone });
+  const unsavedChangesRef = useUnsavedChangesRef({ hasChanges: form.formState.isDirty, isSaving: save.isPending });
 
   useFocusOnMount(form.setFocus, 'note');
 

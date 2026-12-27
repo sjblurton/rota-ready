@@ -1,6 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { expectTime, openJourneyPage, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
+import {
+  expectTime,
+  openJourneyPage,
+  screenshotCloseUp,
+  screenshotStep,
+  pickTime,
+  fastForwardOnceApiIsIdle,
+} from './journey-page';
 import {
   addRole,
   addStaffMember,
@@ -154,13 +161,28 @@ test.describe.serial("A Staff Member's Unavailable every week", () => {
     ]);
   });
 
-  test('removes every day after 22:00', async () => {
-    await susansList().getByRole('button', { name: 'Remove Every day after 22:00' }).click();
+  test('removes only every day after 22:00, however long Enter is held on its Remove', async () => {
+    await susansList().getByRole('button', { name: 'Remove Every day after 22:00' }).focus();
+    await page.keyboard.down('Enter');
+    await expect(susansList().getByRole('button', { name: 'Remove Mon–Fri before 12:00' })).toBeFocused();
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await fastForwardOnceApiIsIdle(page, 0);
     await expect(susansList().getByRole('listitem')).toHaveText([
       'Mon–Fri before 12:00Remove',
       'TuesdaysRemove',
       'Saturdays 09:00–13:30Remove',
     ]);
+    await expect(susansList().getByRole('button', { name: 'Remove Mon–Fri before 12:00' })).toBeFocused();
+  });
+
+  test('lets a held Tab carry on past the Remove that took focus', async () => {
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.down('Tab');
+    await expect(susansList().getByRole('button', { name: 'Remove Mon–Fri before 12:00' })).toBeFocused();
+    await page.keyboard.down('Tab');
+    await page.keyboard.up('Tab');
+    await expect(susansList().getByRole('button', { name: 'Remove Tuesdays' })).toBeFocused();
   });
 
   test('summarises every week before the dates in the Unavailable column once the section is closed, and starts its name with them', async () => {

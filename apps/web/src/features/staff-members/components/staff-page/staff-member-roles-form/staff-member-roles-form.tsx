@@ -29,8 +29,11 @@ export function StaffMemberRolesForm({ venueId, staffMember, layout, onDone }: S
   const id = useId();
   const { form, roles, ticked, isTicked, tick, roleIdsRef, usualRole } = useRoleChoice(venueId, staffMember);
   const { errors } = form.formState;
-  const unsavedChangesRef = useUnsavedChangesRef(form.formState.isDirty);
   const rolesMutation = useSetStaffMemberRoles({ venueId, staffMemberId: staffMember.id }, { onSuccess: onDone });
+  const unsavedChangesRef = useUnsavedChangesRef({
+    hasChanges: form.formState.isDirty,
+    isSaving: rolesMutation.isPending,
+  });
 
   useFocusOnMount(form.setFocus, 'roleIds');
 

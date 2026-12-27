@@ -1,4 +1,5 @@
 import type { UnavailableDate } from '@rota-ready/shared';
+import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import { Item } from '@/components/item/item';
@@ -12,12 +13,14 @@ import { useRemoveUnavailableDate } from '@/features/unavailable-dates/queries/u
 type UnavailableDateRowProps = {
   venueId: string;
   unavailableDate: UnavailableDate;
+  removeRef: Ref<HTMLButtonElement>;
+  onRemoved: () => void;
 };
 
-export function UnavailableDateRow({ venueId, unavailableDate }: UnavailableDateRowProps) {
+export function UnavailableDateRow({ venueId, unavailableDate, removeRef, onRemoved }: UnavailableDateRowProps) {
   const { t } = useTranslation();
   const { datesOf } = useUnavailableDateText(venueId);
-  const remove = useRemoveUnavailableDate(venueId, unavailableDate);
+  const remove = useRemoveUnavailableDate(venueId, unavailableDate, { onSuccess: onRemoved });
   const dates = datesOf(unavailableDate);
 
   return (
@@ -28,11 +31,13 @@ export function UnavailableDateRow({ venueId, unavailableDate }: UnavailableDate
       </ItemContent>
       <ItemActions>
         <Button
+          ref={removeRef}
           variant="ghost"
           size="sm"
+          className="aria-disabled:opacity-50"
           aria-label={t('unavailableDates.removeLabel', { dates })}
-          disabled={remove.isPending}
-          onClick={() => remove.mutate()}
+          aria-disabled={remove.isPending}
+          onClick={remove.isPending ? undefined : () => remove.mutate()}
         >
           {t('unavailableDates.remove')}
         </Button>

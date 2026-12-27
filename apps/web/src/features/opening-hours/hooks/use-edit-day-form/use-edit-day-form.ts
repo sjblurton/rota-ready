@@ -29,7 +29,7 @@ export function useEditDayForm({ department, weekday, shiftNeeds, onDone }: UseE
   });
   const isClosed = useWatch({ control: form.control, name: 'periods' }).length === 0;
   const save = useSetOpeningHours(department, { withShiftNeeds: hasShiftNeeds, onSuccess: onDone });
-  const unsavedChangesRef = useUnsavedChangesRef(form.formState.isDirty);
+  const unsavedChangesRef = useUnsavedChangesRef({ hasChanges: form.formState.isDirty, isSaving: save.isPending });
 
   function onSubmit(request: UsualDayRequest) {
     save.mutate(hasShiftNeeds ? request : { weekdays: request.weekdays, periods: request.periods });

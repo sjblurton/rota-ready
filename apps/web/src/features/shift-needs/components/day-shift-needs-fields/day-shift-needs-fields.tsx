@@ -3,6 +3,7 @@ import { useFieldArray, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Accordion, AccordionContent, AccordionItem } from '@/shadcn/components/ui/accordion';
 import { Button } from '@/shadcn/components/ui/button';
+import { DestructiveButton } from '@/components/destructive-button/destructive-button';
 import { FieldDescription } from '@/components/field-description/field-description';
 import { FieldLegend } from '@/components/field-legend/field-legend';
 import { FieldSet } from '@/components/field-set/field-set';
@@ -12,7 +13,19 @@ import { useDepartmentRoles } from '@/features/shift-needs/hooks/use-department-
 import { ShiftNeedSummary } from './shift-need-summary/shift-need-summary';
 import { useExpandedShiftNeeds } from './use-expanded-shift-needs';
 
-export function DayShiftNeedsFields({ department }: { department: DepartmentRef }) {
+const phoneButton = 'h-11 w-full text-base font-semibold';
+
+const buttonClasses = {
+  compact: { add: 'self-start', remove: 'self-start' },
+  card: { add: phoneButton, remove: phoneButton },
+};
+
+interface DayShiftNeedsFieldsProps {
+  department: DepartmentRef;
+  look?: keyof typeof buttonClasses;
+}
+
+export function DayShiftNeedsFields({ department, look = 'compact' }: DayShiftNeedsFieldsProps) {
   const { t } = useTranslation();
   const [firstRole] = useDepartmentRoles(department);
   const { control } = useFormContext<UsualDayForm>();
@@ -27,6 +40,11 @@ export function DayShiftNeedsFields({ department }: { department: DepartmentRef 
         <Accordion type="multiple" value={expanded} onValueChange={setExpanded} className="gap-2">
           {shiftNeedRows.fields.map((row, index) => {
             const number = index + 1;
+            const shiftNeedRemoveProps = {
+              className: buttonClasses[look].remove,
+              'aria-label': t('shiftNeeds.day.removeLabel', { number }),
+              onClick: () => shiftNeedRows.remove(index),
+            };
             return (
               <AccordionItem key={row.id} value={row.id} className="rounded-md border px-3">
                 <ShiftNeedSummary department={department} name={`shiftNeeds.${index}`} number={number} />
@@ -35,15 +53,15 @@ export function DayShiftNeedsFields({ department }: { department: DepartmentRef 
                     <FieldLegend look="hidden">{t('shiftNeeds.day.shiftNeedLegend', { number })}</FieldLegend>
                     <ShiftNeedFields department={department} name={`shiftNeeds.${index}`} />
                   </FieldSet>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="self-start"
-                    aria-label={t('shiftNeeds.day.removeLabel', { number })}
-                    onClick={() => shiftNeedRows.remove(index)}
-                  >
-                    {t('shiftNeeds.day.remove')}
-                  </Button>
+                  {look === 'card' ? (
+                    <DestructiveButton type="button" {...shiftNeedRemoveProps}>
+                      {t('shiftNeeds.day.remove')}
+                    </DestructiveButton>
+                  ) : (
+                    <Button type="button" {...shiftNeedRemoveProps} variant="ghost">
+                      {t('shiftNeeds.day.remove')}
+                    </Button>
+                  )}
                 </AccordionContent>
               </AccordionItem>
             );
@@ -54,7 +72,7 @@ export function DayShiftNeedsFields({ department }: { department: DepartmentRef 
         <Button
           type="button"
           variant="outline"
-          className="self-start"
+          className={buttonClasses[look].add}
           onClick={() => shiftNeedRows.append(newShiftNeedFieldValues(firstRole.id))}
         >
           {t('shiftNeeds.day.add')}

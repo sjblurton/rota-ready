@@ -138,7 +138,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await expect(list().getByRole('button', { name: /Rae Role/ })).toHaveCount(0);
   });
 
-  test('leaves the ticks alone when a new Role saves after they went back from it', async () => {
+  test('keeps Add a Role open while it saves, then ticks the new Role beside the others', async () => {
     const rolesRequest = '**/roles';
     const held = Promise.withResolvers<undefined>();
     await page.route(rolesRequest, async (route) => {
@@ -152,12 +152,13 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await addScreen().getByRole('button', { name: 'Add a Role' }).click();
     await addRoleScreen().getByLabel('New Role').fill('Runner');
     await addRoleScreen().getByRole('button', { name: 'Add Role' }).click();
-    await addRoleScreen().getByRole('button', { name: 'Back' }).click();
-    await expect(addRoleScreen()).toBeHidden();
-    await tick('Chef').check();
+    await expect(addRoleScreen().getByRole('button', { name: 'Back' })).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(addRoleScreen()).toHaveAttribute('data-state', 'open');
     held.resolve(undefined);
-    await expect(tick('Runner')).toBeVisible();
-    await expect(tick('Runner')).not.toBeChecked();
+    await expect(addRoleScreen()).toBeHidden();
+    await expect(tick('Runner')).toBeChecked();
+    await tick('Chef').check();
     await expect(tick('Chef')).toBeChecked();
     await page.unroute(rolesRequest);
     await addScreen().getByRole('button', { name: 'Back' }).click();
@@ -189,7 +190,8 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     const submit = addScreen().getByRole('button', { name: 'Add', exact: true });
     await submit.click();
     await expect(submit).toBeDisabled();
-    await addScreen().getByRole('button', { name: 'Back' }).click();
+    await expect(addScreen().getByRole('button', { name: 'Back' })).toBeDisabled();
+    await page.keyboard.press('Escape');
     await letTwoFramesPass();
     await expect(leaveQuestion()).toHaveCount(0);
     await page.goBack();

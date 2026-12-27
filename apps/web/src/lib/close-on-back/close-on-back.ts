@@ -6,7 +6,7 @@ export function useCloseOnBack({ open }: { open: boolean }) {
       if (action !== 'BACK') {
         return false;
       }
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
       return true;
     },
     enableBeforeUnload: false,

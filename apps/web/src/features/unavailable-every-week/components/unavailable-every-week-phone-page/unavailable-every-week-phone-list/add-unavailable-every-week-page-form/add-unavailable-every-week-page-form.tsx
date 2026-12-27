@@ -13,7 +13,7 @@ interface AddUnavailableEveryWeekPageFormProps {
 
 export function AddUnavailableEveryWeekPageForm({ isSaving, onSave }: AddUnavailableEveryWeekPageFormProps) {
   const { t } = useTranslation();
-  const { form, unsavedChangesRef } = useUnavailableEveryWeekForm();
+  const { form, unsavedChangesRef } = useUnavailableEveryWeekForm({ isSaving });
 
   return (
     <form ref={unsavedChangesRef} noValidate onSubmit={(event) => void form.handleSubmit(onSave)(event)}>

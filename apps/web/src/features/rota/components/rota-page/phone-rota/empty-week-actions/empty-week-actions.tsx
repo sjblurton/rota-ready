@@ -22,7 +22,7 @@ export function EmptyWeekActions({ rotaRef, weekStarted }: EmptyWeekActionsProps
 
   return (
     <div className="flex flex-col gap-2.5 border-b py-3.5">
-      <BigButton disabled={copyLastWeek.isPending} onClick={() => copyLastWeek.mutate()}>
+      <BigButton disabled={copyLastWeek.isPending} onClick={(event) => copyLastWeek.copy(event.currentTarget)}>
         {copyLastWeek.isPending && <LoaderCircleIcon aria-hidden="true" className="animate-spin" />}
         {t('rota.copyLastWeek.button')}
       </BigButton>

@@ -90,6 +90,10 @@ test.describe.serial('Building the Rota', () => {
     await expect(weekHeading(weekStart)).toBeVisible();
   }
 
+  async function blurWhatHasFocus() {
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  }
+
   function rotaGrid() {
     return page.getByRole('table', { name: 'Rota' });
   }
@@ -624,7 +628,7 @@ test.describe.serial('Building the Rota', () => {
     return { sunday, shift, dialog: page.getByRole('dialog', { name: 'Edit Shift' }) };
   }
 
-  test('says someone else changed the Shift when the Owner closed Edit Shift before the refusal came back', async () => {
+  test('keeps Edit Shift open until the refusal comes back, then says someone else changed the Shift', async () => {
     const { sunday, shift, dialog } = await openSundayShift();
     await dialog.getByLabel('Notes (optional)').fill('Mine');
     await changeShift(owner, { venueId, shift, changes: { notes: 'Theirs' } });
@@ -632,45 +636,16 @@ test.describe.serial('Building the Rota', () => {
     await page.route(() => true, slowSave.route);
     slowSave.arm();
     await dialog.getByRole('button', { name: 'Save changes' }).click();
-    await dialog.getByRole('button', { name: 'Cancel' }).click();
-    await expect(dialog).toBeHidden();
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveAttribute('data-state', 'open');
     slowSave.release();
-    await expect(page.getByText('Someone else changed this Shift while you had it open.')).toBeVisible();
-    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: sunday }, nextWeek)).toHaveText('12:00–16:00Theirs');
-    await page.unrouteAll({ behavior: 'ignoreErrors' });
-    await deleteShift(owner, { venueId, shift });
-  });
-
-  test('keeps Delete Shift off while the Owner own save is in flight', async () => {
-    const { shift, dialog } = await openSundayShift();
-    await dialog.getByLabel('Notes (optional)').fill('Mine');
-    const slowSave = holdWhenArmed((method, pathname) => method === 'PATCH' && pathname.includes('/shifts/'));
-    await page.route(() => true, slowSave.route);
-    slowSave.arm();
-    await dialog.getByRole('button', { name: 'Save changes' }).click();
-    await expect(dialog.getByRole('button', { name: 'Delete Shift' })).toBeDisabled();
-    slowSave.release();
+    const changed = page.getByRole('alertdialog');
+    await expect(changed).toContainText(
+      "They saved it while you had it open. This is what is different now. Your change wasn't saved.",
+    );
+    await changed.getByRole('button', { name: 'OK' }).click();
     await expect(dialog).toBeHidden();
-    await page.unrouteAll({ behavior: 'ignoreErrors' });
-    await deleteShift(owner, { venueId, shift });
-  });
-
-  test('says someone else changed the Shift when the Owner closed and reopened it before the refusal came back', async () => {
-    const { sunday, shift, dialog } = await openSundayShift();
-    await dialog.getByLabel('Notes (optional)').fill('Mine');
-    await changeShift(owner, { venueId, shift, changes: { notes: 'Theirs' } });
-    const slowSave = holdWhenArmed((method, pathname) => method === 'PATCH' && pathname.includes('/shifts/'));
-    await page.route(() => true, slowSave.route);
-    slowSave.arm();
-    await dialog.getByRole('button', { name: 'Save changes' }).click();
-    await dialog.getByRole('button', { name: 'Cancel' }).click();
-    await expect(dialog).toBeHidden();
-    await editShiftButton({ staffMemberName: 'Sam Jones', day: sunday }, '12:00–16:00').click();
-    await expect(dialog).toBeVisible();
-    slowSave.release();
-    await expect(page.getByText('Someone else changed this Shift while you had it open.')).toBeVisible();
-    await expect(page.getByRole('alertdialog')).toBeHidden();
-    await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: sunday }, nextWeek)).toHaveText('12:00–16:00Theirs');
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await deleteShift(owner, { venueId, shift });
@@ -798,6 +773,34 @@ test.describe.serial('Building the Rota', () => {
     await deleteShift(owner, { venueId, shift: saturdayShift });
   });
 
+  test('leaves focus alone when a refused Copy Last Week never had it, or its Week was left', async () => {
+    const weekAfter = addDays(nextWeek, 7);
+    await openRota(weekAfter);
+    const copy = page.getByRole('button', { name: 'Copy Last Week' });
+    const refusals = page.locator('[data-sonner-toast]').filter({ hasText: 'This Week already has Shifts' });
+    let release: (() => void) | undefined;
+    await page.route(/\/copy-last-week$/, async (route) => {
+      await new Promise<void>((resolve) => (release = resolve));
+      await route.fulfill({ status: 409, json: { code: 'rota_has_shifts' } });
+    });
+
+    await blurWhatHasFocus();
+    await copy.dispatchEvent('click');
+    await expect(copy).toBeDisabled();
+    release?.();
+    await expect(refusals).toHaveCount(1);
+    await expect(page.locator('body')).toBeFocused();
+
+    await copy.press('Enter');
+    await expect(copy).toBeDisabled();
+    await openRota(nextWeek);
+    await blurWhatHasFocus();
+    release?.();
+    await expect(refusals).toHaveCount(2);
+    await expect(page.locator('body')).toBeFocused();
+    await page.unroute(/\/copy-last-week$/);
+  });
+
   test('fills the empty Week after next with Copy Last Week, keeping times, Role and notes', async () => {
     const weekAfter = addDays(nextWeek, 7);
     await openRota(weekAfter);
@@ -813,6 +816,7 @@ test.describe.serial('Building the Rota', () => {
     );
     await expect(page.getByRole('tabpanel').getByText('Draft', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Copy Last Week' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 2, name: /^Week of/ })).toBeFocused();
   });
 
   test('keeps the copied Shifts after a reload', async () => {

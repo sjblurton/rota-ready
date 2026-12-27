@@ -21,7 +21,12 @@ export function CopyLastWeekButton({ rotaRef }: CopyLastWeekButtonProps) {
 
   return (
     <>
-      <Button size="sm" variant="outline" disabled={copyLastWeek.isPending} onClick={() => copyLastWeek.mutate()}>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={copyLastWeek.isPending}
+        onClick={(event) => copyLastWeek.copy(event.currentTarget)}
+      >
         {t('rota.copyLastWeek.button')}
       </Button>
       <HelpLink task="copy-last-week" />
