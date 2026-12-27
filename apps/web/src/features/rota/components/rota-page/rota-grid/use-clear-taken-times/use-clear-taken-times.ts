@@ -15,15 +15,13 @@ type UseClearTakenTimesArguments = {
   closeOfShiftDepartment: CloseOfShiftDepartment;
 };
 
-type Changes = { date?: string; startTime?: string };
-
 export function useClearTakenTimes({ rotaRef, ignoredShiftId, closeOfShiftDepartment }: UseClearTakenTimesArguments) {
   const { getValues, setValue } = useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
   const queryClient = useQueryClient();
   const dayFor = useDayOfStaffMemberFor({ rotaRef, ignoredShiftId });
 
-  return async function clearTakenTimes(changes: Changes) {
-    const asked = { ...getValues(), ...changes };
+  return async function clearTakenTimes() {
+    const asked = { ...getValues() };
     if (!asked.staffMemberId || !isLocalDate(asked.date)) {
       return;
     }
