@@ -406,21 +406,30 @@ test.describe.serial('Building the Rota', () => {
     await expectTime(dialog, 'End', '17:00');
   });
 
-  test('clears the Start and End and marks the time when the new Staff Member is already working that time', async () => {
+  test('keeps the times and marks the time when the new Staff Member is already working that time', async () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Staff Member').selectOption({ label: 'Alex Smith' });
-    await expect(dialog.getByLabel('Start hour')).toHaveValue('');
-    await expect(dialog.getByLabel('End hour')).toHaveValue('');
-    await expect(dialog.getByLabel('Start hour').locator('option[value="09"]')).toHaveText('09 · working');
+    await expectTime(dialog, 'Start', '09:00');
+    await expectTime(dialog, 'End', '17:00');
     await expect(dialog.getByText('Already working 09:00 to 17:00')).toBeVisible();
+  });
+
+  test('keeps the times when the Day changes, and refuses to save over a Shift on that day', async () => {
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Day').selectOption({ label: formatLocalDate(addDays(nextWeek, 1)) });
+    await expect(dialog.getByText('Already working 09:00 to 17:00')).toHaveCount(0);
+    await dialog.getByLabel('Day').selectOption({ label: formatLocalDate(nextWeek) });
+    await expectTime(dialog, 'Start', '09:00');
+    await expectTime(dialog, 'End', '17:00');
+    await expect(dialog.getByText('Already working 09:00 to 17:00')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(dialog.getByText('This Staff Member already has a Shift at that time.')).toBeVisible();
   });
 
   test('moves the Shift to another Staff Member and another day', async () => {
     const tuesday = addDays(nextWeek, 1);
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Day').selectOption({ label: formatLocalDate(tuesday) });
-    await pickTime(dialog, 'Start', '09:00');
-    await pickTime(dialog, 'End', '17:00');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
     await expect(rotaCell({ staffMemberName: 'Alex Smith', day: tuesday }, nextWeek)).toHaveText('09:00–17:00');
@@ -892,5 +901,33 @@ test.describe.serial('Building the Rota', () => {
     await expect(rotaGrid().getByRole('row', { name: 'Kim Lee' })).toBeVisible();
     await openRota(addDays(thisWeek, 7));
     await expect(rotaGrid().getByRole('row', { name: 'Kim Lee' })).toBeVisible();
+  });
+
+  test('lists someone removed from a Week again after Copy Last Week, under Not working', async ({
+    browserName,
+  }, testInfo) => {
+    const removedFrom = addDays(thisWeek, 35);
+    const copiedInto = addDays(removedFrom, 7);
+    const alex = await staffMemberNamed(owner, { venueId, name: 'Alex Smith' });
+    await addShift(
+      owner,
+      { id: venueId, timeZone: 'Europe/London' },
+      { staffMemberId: alex.id, date: removedFrom, startTime: '09:00', endTime: '17:00' },
+    );
+    await page.goto(`/venues/${venueId}/rota/${removedFrom}`);
+    await page.getByRole('button', { name: 'Remove Jo Bloggs from the Rota' }).click();
+    await expect(rotaGrid().getByRole('row', { name: 'Jo Bloggs' })).toHaveCount(0);
+    await openRota(copiedInto);
+    await expect(rotaGrid().getByRole('row', { name: 'Jo Bloggs' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Copy Last Week' }).click();
+    await expect(rotaGrid().getByRole('row', { name: 'Jo Bloggs' })).toBeVisible();
+    await page
+      .getByRole('columnheader')
+      .filter({ hasText: formatLocalDate(copiedInto) })
+      .getByRole('button')
+      .click();
+    const notWorking = page.getByRole('list', { name: 'Not working', exact: true });
+    await expect(notWorking).toContainText('Jo Bloggs');
+    await screenshotCloseUp(page.getByRole('dialog'), { name: 'not-working', browserName, testInfo });
   });
 });

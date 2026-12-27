@@ -221,13 +221,14 @@ test.describe.serial('The Getting started page', () => {
     await screenshotCloseUp(steps.first(), { name: 'first-step', browserName, testInfo });
   });
 
-  test('ends Copy last week with Tips on the empty Week, overlapping Shifts and Departments', async ({
+  test('ends Copy last week with Tips on the empty Week, overlapping Shifts, empty rows and Departments', async ({
     browserName,
   }, testInfo) => {
     const tipItems = page.getByRole('main').locator('ul > li');
     await expect(tipItems).toHaveText([
       /only shows on a Draft Week with no Shifts/,
       /would overlap one the Staff Member already has is left out.*the \+ on the day/,
+      /Look for empty rows: everyone in the Department gets one/,
       /each Department's tab copies its own last Week/,
     ]);
     await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), {

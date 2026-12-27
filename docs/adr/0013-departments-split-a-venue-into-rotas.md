@@ -6,7 +6,7 @@ Rota Ready assumed one Rota per Venue per Week. Real venues are run in parts: th
 
 **A Shift records its Department.** It's set from the Shift's Role when the Shift is made, and doesn't follow the Role if the Role later moves, so Published Rotas and Send Updates never shift under anyone.
 
-**A Rota lists its Staff Members as Rota Rows**, instead of every Staff Member at the Venue being a row. A Week's Rota starts with the previous Week's Rota Rows, Copy Last Week copies them, and adding a Shift adds the row. The migration gives each existing Week a row for everyone with a Shift in it, and the current and future Weeks a row for every Staff Member who isn't archived, so the grid looks the same the day after.
+**A Rota lists its Staff Members as Rota Rows**, instead of every Staff Member at the Venue being a row. A Week's Rota starts with the previous Week's Rota Rows, Copy Last Week copies them and also lists everyone else who works one of the Department's Roles (#1187), so nobody removed for a holiday stays missing, and adding a Shift adds the row. The migration gives each existing Week a row for everyone with a Shift in it, and the current and future Weeks a row for every Staff Member who isn't archived, so the grid looks the same the day after.
 
 **What stays with the Venue:** Special Days and Bank Holidays (closed on Christmas Day means closed everywhere), Staff Members, the Plan, and Free's 15 Staff Members, each counted once whatever Departments they work in. Departments are on every Plan.
 
@@ -19,6 +19,6 @@ Rota Ready assumed one Rota per Venue per Week. Real venues are run in parts: th
 - **Departments optional, Roles allowed outside one:** no migration for small venues, but every Rota, Shift and setting would have two shapes. Rejected for "always at least one, hidden while there's one".
 - **One Venue-wide Rota grouped by Department, Publish still all-or-nothing:** simpler, but the kitchen still couldn't Publish without the bar, which is the problem. Rejected.
 - **A Role shared by several Departments:** saves a duplicate "Runner", but then a Shift's Role no longer says which Rota it's on, and someone has to choose every time. Rejected; a Venue makes "Restaurant Runner" and "Bar Runner".
-- **Rows from Roles (everyone who can work a Department's Roles):** nothing to add by hand, but cross-trained staff fill every grid with empty rows. Rejected for Rota Rows that carry over.
+- **Rows from Roles (everyone who can work a Department's Roles):** nothing to add by hand, but cross-trained staff fill every grid with empty rows. Rejected for Rota Rows that carry over. Copy Last Week is the exception (#1187): there an empty row is easier to remove than a missing person is to notice.
 - **Moving a Role moves its existing Shifts:** keeps Departments tidy, but would move Published Shifts between Rotas with different Published and notified states. Rejected.
 - **Special Days per Department:** a late private party in the bar only. Left for later if anyone asks; for now a Special Day applies to every Department. Superseded by ADR-0016: a Special Day can now set each Department's hours.

@@ -65,4 +65,21 @@ describe('Rota Rows of POST /api/venues/:venueId/departments/:departmentId/rotas
       expect(result.rota.shifts.map(({ staffMemberId }) => staffMemberId)).toEqual([jo.id]);
     });
   });
+
+  describe('when Sam was removed from last Week, and Pat, who has since left, was too', () => {
+    let result: CopyResult;
+
+    beforeEach(async () => {
+      await createArchivedStaffMember(app.db, venue.id, PAT);
+      const lastWeek = await createRotaFor(app.db, { venueId: venue.id, weekStart: LAST_WEEK });
+      await createShift(app.db, { rota: lastWeek, staffMemberId: jo.id, ...LAST_MONDAY_9_TO_5 });
+      const response = await app.request('POST', `${await rotaPath(THIS_WEEK)}/copy-last-week`, { as: OWNER });
+      result = (await response.json()) as CopyResult;
+    });
+
+    it('lists Sam again with no Shifts, and not Pat', () => {
+      expect(result.rota.rows.map(({ staffMemberId }) => staffMemberId).toSorted()).toEqual([sam.id, jo.id].toSorted());
+      expect(result.rota.shifts.map(({ staffMemberId }) => staffMemberId)).toEqual([jo.id]);
+    });
+  });
 });
