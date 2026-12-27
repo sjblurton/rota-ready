@@ -74,3 +74,60 @@ describe('when an agent runs git config in a worktree', () => {
     });
   });
 });
+
+function block(shell, ...lines) {
+  return [`${shell} <<'BLOCK'`, ...lines, 'BLOCK'].join('\n');
+}
+
+describe('when a block reaches a worktree through `cd`', () => {
+  let root;
+  let clone;
+  let missing;
+
+  beforeEach(() => {
+    root = mkdtempSync(path.join(tmpdir(), 'guard-hook-'));
+    clone = path.join(root, 'clone');
+    missing = path.join(root, 'not-yet-made');
+    execFileSync('git', ['init', '-q', '-b', 'main', clone]);
+  });
+
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+  const makeThenMerge = () => ['pnpm wt made', `cd ${missing}`, 'git merge origin/main'];
+
+  describe.each([
+    ['stops on error', () => block('bash -euo pipefail', ...makeThenMerge())],
+    ['is piped on', () => block('bash -e', ...makeThenMerge()).replace("'BLOCK'", "'BLOCK' 2>&1 | tail")],
+    [
+      'holds another heredoc',
+      () => block('bash -e', `cd ${missing}`, 'git commit -F - <<EOF', 'a message', 'EOF', 'git merge origin/main'),
+    ],
+  ])('when the heredoc %s', (_shape, command) => {
+    let result;
+
+    beforeEach(() => {
+      result = runHook(command(), clone);
+    });
+
+    it('lets the block run', () => {
+      expect(result.status).toBe(0);
+    });
+  });
+
+  describe.each([
+    ['the heredoc does not stop on error', () => block('bash -uo pipefail', ...makeThenMerge())],
+    ['the block has no `cd`', () => block('bash -e', 'git merge origin/main')],
+    ['a command follows a block that did the `cd`', () => `${block('bash -e', `cd ${root}`)}\ngit merge origin/main`],
+  ])('when %s', (_situation, command) => {
+    let result;
+
+    beforeEach(() => {
+      result = runHook(command(), clone);
+    });
+
+    it('blocks the merge', () => {
+      expect(result.status).toBe(2);
+    });
+  });
+});
