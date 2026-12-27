@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { shiftSchema, shiftTimesResponseSchema } from './shift.js';
+import { staffAppSchema } from '../staff/staff-app.js';
 import { optionalText, validationMessage } from '../system/validation.js';
 
 export const DECLINE_REASON_MAX_LENGTH = 200;
@@ -40,6 +41,7 @@ export const staffLinkPageSchema = z.object({
   venueName: z.string(),
   timeZone: z.string(),
   showsDepartments: z.boolean(),
+  app: staffAppSchema,
   shifts: z.array(staffLinkShiftSchema),
   removedShifts: z.array(removedShiftSchema),
 });

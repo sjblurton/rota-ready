@@ -21,6 +21,7 @@ type ServerSentEvent = { event: string; data: unknown };
 type ContractResponse =
   | { readonly status: 200 | 201; readonly schema: z.ZodType }
   | { readonly status: 200; readonly events: z.ZodType<ServerSentEvent> }
+  | { readonly status: 200; readonly contentType: 'image/svg+xml' }
   | { readonly status: 204 };
 
 export interface AnyContract {
@@ -70,7 +71,9 @@ type Replied<C extends AnyContract> = C['response'] extends { schema: infer Sche
   ? { ok: true; body: z.input<Schema> }
   : C['response'] extends { events: infer Events extends z.ZodType }
     ? { ok: true; events: EventRun<z.input<Events>> }
-    : { ok: true };
+    : C['response'] extends { contentType: string }
+      ? { ok: true; body: string }
+      : { ok: true };
 
 export type RefusedWithDetails = Refused<ApiErrorCode> & { details?: Omit<ApiErrorResponse, 'code'> };
 
@@ -235,6 +238,10 @@ async function handle({
   const { response } = declared;
   if ('events' in response && 'events' in result) {
     await sendEvents({ res, schema: response.events, run: result.events, pingIntervalMs });
+    return;
+  }
+  if ('contentType' in response && 'body' in result) {
+    res.status(response.status).type(response.contentType).send(result.body);
     return;
   }
   if (!('schema' in response)) {

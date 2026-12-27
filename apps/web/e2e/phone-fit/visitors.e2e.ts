@@ -27,6 +27,12 @@ async function openStaffLink(page: Page, seeded: Seeded, owner: Owner) {
   await expect(page.getByRole('button', { name: /^Ask for cover for your Shift/ })).toBeVisible();
 }
 
+async function openStaffLinkOnAnIphone(page: Page, seeded: Seeded, owner: Owner) {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'iPhone' }));
+  await openStaffLink(page, seeded, owner);
+  await expect(page.getByRole('button', { name: 'Install my Shifts' })).toBeVisible();
+}
+
 const publicScreens: PhoneScreen[] = [
   { name: 'the landing page', open: (page) => openPath(page, '/') },
   { name: 'sign up', open: (page) => openPath(page, '/signup') },
@@ -52,6 +58,15 @@ const publicScreens: PhoneScreen[] = [
       await openStaffLink(page, seeded, owner);
       await page.getByRole('button', { name: /^Ask for cover for your Shift/ }).click();
       await expect(page.getByRole('dialog')).toBeVisible();
+    },
+  },
+  { name: 'the Staff Link with Install my Shifts', open: openStaffLinkOnAnIphone },
+  {
+    name: 'the iPhone guide to installing',
+    open: async (page, seeded, owner) => {
+      await openStaffLinkOnAnIphone(page, seeded, owner);
+      await page.getByRole('button', { name: 'Install my Shifts' }).click();
+      await expect(page.getByRole('dialog', { name: 'Install my Shifts' })).toBeVisible();
     },
   },
 ];

@@ -1195,6 +1195,21 @@
       "seenReload_one": "{{count}} Shift marked Seen. Reload the page to see the latest Shifts.",
       "seenReload_other": "{{count}} Shifts marked Seen. Reload the page to see the latest Shifts.",
       "seenNoneReload": "We couldn't check your Shifts. Reload the page to see the latest."
+    },
+    "install": {
+      "title": "Your Shifts, one tap away",
+      "description": "Put them on your Home Screen as {{appName}}.",
+      "button": "Install my Shifts",
+      "notNow": "Not now",
+      "iphone": {
+        "title": "Install my Shifts",
+        "share": "1. Tap Share in your browser. In Safari you may need to tap ••• first.",
+        "shareIcon": "Share",
+        "add": "2. Scroll down, tap Add to Home Screen, then tap Add.",
+        "addIcon": "Add to Home Screen"
+      },
+      "forgottenTitle": "Open your Staff Link again",
+      "forgottenDescription": "This phone no longer knows which Shifts are yours. Tap the link your manager sent you, then come back here."
     }
   },
   "landing": {
@@ -1646,7 +1661,7 @@
     },
     "device": {
       "title": "On your device",
-      "body": "When you log in, your browser keeps your login session in its local storage, so you stay logged in. Rota Ready also remembers the last Week you opened, in storage your browser clears when you close the tab. There are no cookies for adverts or tracking, so there is nothing to accept."
+      "body": "When you log in, your browser keeps your login session in its local storage, so you stay logged in. Rota Ready also remembers the last Week you opened, in storage your browser clears when you close the tab. There are no cookies for adverts or tracking, so there is nothing to accept. If you open a Staff Link, your browser also keeps that link in its local storage, so that Install my Shifts on your Home Screen can open your Shifts, and remembers if you tapped Not now."
     },
     "who": {
       "title": "Who handles it",

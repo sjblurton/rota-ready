@@ -81,6 +81,11 @@ function successResponse({ response }: AnyContract) {
       },
     };
   }
+  if ('contentType' in response) {
+    return {
+      '200': { description: 'OK', content: { [response.contentType]: { schema: { type: 'string' } } } },
+    };
+  }
   return {
     [String(response.status)]: {
       description: 'OK',
