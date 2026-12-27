@@ -150,7 +150,6 @@ export function useRotaWeek(rotaRef: RotaRef) {
     closes: rota.closes,
     staffMembers,
     timeZone: venue.timeZone,
-    venueName: venue.name,
     staffNotifiedBy: planAllows[venue.plan].staffNotifiedBy,
   };
 }

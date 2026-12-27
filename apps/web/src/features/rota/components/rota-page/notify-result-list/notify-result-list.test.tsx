@@ -1,4 +1,10 @@
-import { emailStatus, notifiedBy, shiftUpdateKind, type StaffLinkEmailWithUpdates } from '@rota-ready/shared';
+import {
+  emailStatus,
+  notifiedBy,
+  publishResultSchema,
+  shiftUpdateKind,
+  type StaffLinkEmailWithUpdates,
+} from '@rota-ready/shared';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import '@/i18n/i18n';
@@ -137,5 +143,60 @@ describe('when the Free result list has one Staff Member to send their link', ()
 
   it('shows what changed for them', () => {
     expect(html).toContain('Mon 16 Nov, 10:00–17:00: new');
+  });
+});
+
+describe('when the Venue has more than one Department', () => {
+  const html = renderToStaticMarkup(
+    <NotifyResultList
+      timeZone="Europe/London"
+      week={{ ...week, departmentName: 'Kitchen' }}
+      result={{ notifiedBy: notifiedBy.rota_ready, emails }}
+    />,
+  );
+
+  it('names the Department in the group message', () => {
+    expect(messagesOf(html)[0]).toContain('The Kitchen Rota at The Crown for the week of Mon 16 Nov is out.');
+  });
+
+  it('names the Department in the message to one person', () => {
+    expect(messagesOf(html)[1]).toContain('Hi Sam, the Kitchen Rota at The Crown for the week of Mon 16 Nov is out.');
+  });
+});
+
+describe('when the API still running has not sent phone numbers, or a Staff Link token for someone emailed', () => {
+  const result = publishResultSchema.parse({
+    notifiedBy: notifiedBy.rota_ready,
+    emails: [
+      {
+        staffMemberId: '3f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a',
+        name: 'Sam Jones',
+        status: emailStatus.sent,
+        staffLinkToken: null,
+      },
+      {
+        staffMemberId: '4f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a',
+        name: 'Kit Quiet',
+        status: emailStatus.no_email,
+        staffLinkToken: 'kit-token',
+      },
+    ],
+  });
+  const html = renderToStaticMarkup(<NotifyResultList timeZone="Europe/London" week={week} result={result} />);
+
+  it('lists the one who was emailed', () => {
+    expect(html).toContain('Sam Jones');
+  });
+
+  it('offers no link for the one with no token', () => {
+    expect(html).not.toContain('Copy Sam Jones');
+  });
+
+  it('offers Copy link for the one with a token', () => {
+    expect(html).toContain('Copy Kit Quiet&#x27;s Staff Link');
+  });
+
+  it('offers no WhatsApp chat without a phone number', () => {
+    expect(html).not.toContain('WhatsApp Kit Quiet');
   });
 });

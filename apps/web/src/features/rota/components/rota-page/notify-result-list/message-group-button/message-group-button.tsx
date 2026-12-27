@@ -4,9 +4,15 @@ import { whatsAppShareUrl } from '@/features/staff-links/utils/whats-app/whats-a
 import { Button } from '@/shadcn/components/ui/button';
 import type { NotifiedWeek } from '@/features/rota/components/rota-page/notified-week/notified-week';
 
-export function MessageGroupButton({ week: { news, venueName, weekStart } }: { week: NotifiedWeek }) {
+export function MessageGroupButton({ week }: { week: NotifiedWeek }) {
+  const { news, venueName, departmentName, weekStart } = week;
   const { t } = useTranslation();
-  const message = t(`rota.notify.whatsApp.group.${news}`, { venueName, date: formatLocalDate(weekStart) });
+  const message = t(`rota.notify.whatsApp.group.${news}`, {
+    context: departmentName ? 'department' : '',
+    department: departmentName ?? '',
+    venueName,
+    date: formatLocalDate(weekStart),
+  });
 
   return (
     <div className="flex shrink-0 flex-col gap-2">

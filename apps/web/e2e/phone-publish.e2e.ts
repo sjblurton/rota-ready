@@ -3,6 +3,7 @@ import { addDays, formatWeekRange } from '@rota-ready/shared';
 import { resizeWindow } from './resize-window';
 import { openPageIn, phoneOptions, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
+  addDepartment,
   addRole,
   addShift,
   addStaffMember,
@@ -346,7 +347,8 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
     expect(await list.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
     const buttons = await list.getByRole('button').or(list.getByRole('link')).all();
     for (const button of buttons) {
-      await expect(button).toBeInViewport();
+      await button.scrollIntoViewIfNeeded();
+      await expect(button).toBeInViewport({ ratio: 1 });
       expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     }
     await screenshotStep(page, { browserName, testInfo });
@@ -440,5 +442,14 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
     await question.getByRole('button', { name: 'Close' }).click();
     await expect(question).toHaveCount(0);
     await computer.close();
+  });
+
+  test('names the Department in the group message once the Venue has two', async () => {
+    await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
+    await changeKitsEnd(new Date(Date.parse(kitsShift.endsAt) + 10_800_000));
+    await bar().getByRole('button', { name: 'Send Updates' }).click();
+    await dialog().getByRole('button', { name: 'Send Updates' }).click();
+    const message = await whatsAppMessageOf(dialog().getByRole('link', { name: 'Message the group' }));
+    expect(message.text).toContain(`The Kitchen Rota at ${venueName} for the week of`);
   });
 });

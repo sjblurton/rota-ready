@@ -5,7 +5,7 @@ import { DialogCancel } from '@/components/dialog-cancel/dialog-cancel';
 import { Dialog } from '@/components/dialog/dialog';
 import { HelpLink } from '@/features/help/components/help-link/help-link';
 import { NotifyDialogContent } from '@/features/rota/components/rota-page/notify-dialog-content/notify-dialog-content';
-import { rotaNews } from '@/features/rota/components/rota-page/notified-week/notified-week';
+import { rotaNews, useNotifiedWeek } from '@/features/rota/components/rota-page/notified-week/notified-week';
 import { NotifyResultList } from '@/features/rota/components/rota-page/notify-result-list/notify-result-list';
 import { usePublishRota } from '@/features/rota/components/rota-page/notify-staff-mutations/notify-staff-mutations';
 import { PublishWarnings } from '@/features/rota/components/rota-page/publish-warnings/publish-warnings';
@@ -29,7 +29,8 @@ export function PublishRotaDialog({ rotaRef, today }: PublishRotaDialogProps) {
   const { t } = useTranslation();
   const confirmNoteId = useId();
   const { isBlocked, noteKey } = usePublishBlock(rotaRef);
-  const { status, timeZone, venueName } = useRotaWeek(rotaRef);
+  const { status, timeZone } = useRotaWeek(rotaRef);
+  const week = useNotifiedWeek(rotaRef, rotaNews.published);
   const { open, changeOpen, confirm, isPending, result, notified } = useNotifyDialog(usePublishRota, rotaRef);
   const { refreshOnOpen, rotaIsFresh } = useRotaRefreshOnOpen(rotaRef);
   const isPublished = status === rotaStatus.published;
@@ -77,11 +78,7 @@ export function PublishRotaDialog({ rotaRef, today }: PublishRotaDialogProps) {
             </DialogClose>
           }
         >
-          <NotifyResultList
-            timeZone={timeZone}
-            week={{ news: rotaNews.published, venueName, weekStart: rotaRef.weekStart }}
-            result={result}
-          />
+          <NotifyResultList timeZone={timeZone} week={week} result={result} />
           <HelpLink task="publish-and-send-staff-links" />
         </NotifyDialogContent>
       ) : (
