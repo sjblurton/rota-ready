@@ -893,4 +893,32 @@ test.describe.serial('Building the Rota', () => {
     await openRota(addDays(thisWeek, 7));
     await expect(rotaGrid().getByRole('row', { name: 'Kim Lee' })).toBeVisible();
   });
+
+  test('lists someone removed from a Week again after Copy Last Week, under Not working', async ({
+    browserName,
+  }, testInfo) => {
+    const removedFrom = addDays(thisWeek, 35);
+    const copiedInto = addDays(removedFrom, 7);
+    const alex = await staffMemberNamed(owner, { venueId, name: 'Alex Smith' });
+    await addShift(
+      owner,
+      { id: venueId, timeZone: 'Europe/London' },
+      { staffMemberId: alex.id, date: removedFrom, startTime: '09:00', endTime: '17:00' },
+    );
+    await page.goto(`/venues/${venueId}/rota/${removedFrom}`);
+    await page.getByRole('button', { name: 'Remove Jo Bloggs from the Rota' }).click();
+    await expect(rotaGrid().getByRole('row', { name: 'Jo Bloggs' })).toHaveCount(0);
+    await openRota(copiedInto);
+    await expect(rotaGrid().getByRole('row', { name: 'Jo Bloggs' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Copy Last Week' }).click();
+    await expect(rotaGrid().getByRole('row', { name: 'Jo Bloggs' })).toBeVisible();
+    await page
+      .getByRole('columnheader')
+      .filter({ hasText: formatLocalDate(copiedInto) })
+      .getByRole('button')
+      .click();
+    const notWorking = page.getByRole('list', { name: 'Not working', exact: true });
+    await expect(notWorking).toContainText('Jo Bloggs');
+    await screenshotCloseUp(page.getByRole('dialog'), { name: 'not-working', browserName, testInfo });
+  });
 });

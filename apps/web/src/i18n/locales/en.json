@@ -1519,6 +1519,7 @@
       "tips": {
         "emptyWeek": "**Copy Last Week** only shows on a Draft Week with no Shifts. Click it before you add a Shift of your own.",
         "overlap": "A Shift that would overlap one the Staff Member already has is left out, and the Rota says how many. Add those yourself with the + on the day.",
+        "emptyRows": "Look for empty rows: everyone in the Department gets one, even if you removed them last Week. Give them a Shift with the + on the day.",
         "departments": "If you have Departments, each Department's tab copies its own last Week, so click **Copy Last Week** on each tab."
       }
     },

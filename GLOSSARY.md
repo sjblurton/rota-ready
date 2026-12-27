@@ -137,7 +137,7 @@ The saved record of who changed a Rota, when, and what it said before and after.
 _Avoid_: Audit log, activity, usage (what Rota Ready records about how the app is used)
 
 **Copy Last Week**:
-Filling an empty Draft Rota with the same Department's previous Week's Rota Rows and Shifts, moved forward by seven days. A Shift that would overlap one the Staff Member already has, in any Department, is left out.
+Filling an empty Draft Rota with the same Department's previous Week's Rota Rows and Shifts, moved forward by seven days. Every other Staff Member who works one of the Department's Roles and isn't archived is listed too, with no Shifts. A Shift that would overlap one the Staff Member already has, in any Department, is left out.
 
 ## Staff responses
 
