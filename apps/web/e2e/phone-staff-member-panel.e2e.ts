@@ -389,7 +389,7 @@ test.describe.serial('The phone Staff Member panel', () => {
     await openPanelOf('Ana Ash');
     await panelOf('Ana Ash').getByRole('button', { name: 'Remove from this Week' }).click();
     const confirmation = page.getByRole('alertdialog');
-    await expect(confirmation).toContainText('told when you Send Updates');
+    await expect(confirmation).toContainText('Their Staff Link shows it as removed once you Send Updates.');
     await expect(confirmation.getByRole('button', { name: 'Cancel' })).toBeVisible();
     await confirmation.getByRole('button', { name: 'Remove', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
