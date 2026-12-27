@@ -10,14 +10,15 @@ export function useStaffAppForm(venueId: string, onDone: (() => void) | undefine
   const { data: venue } = useSuspenseQuery(venueQuery(venueId));
   const form = useForm({
     resolver: zodResolver(changeStaffAppRequestSchema),
-    defaultValues: venue.staffApp,
+    values: venue.staffApp,
+    resetOptions: { keepDirtyValues: true },
   });
   const change = useChangeStaffApp(venueId, { onSuccess: onDone });
   const formRef = useUnsavedChangesRef({ hasChanges: false, isSaving: change.isPending });
   const letters = useWatch({ control: form.control, name: 'letters' });
 
   function save(request: ChangeStaffAppRequest) {
-    change.mutate(request);
+    change.mutate(request, { onSuccess: () => form.reset(request, { keepValues: true, keepDirtyValues: false }) });
   }
 
   return {

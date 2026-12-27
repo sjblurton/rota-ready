@@ -89,3 +89,75 @@ test.describe.serial('The Owner changes the staff app', () => {
     await expect(page.getByRole('region', { name: 'Your Shifts, one tap away' })).toContainText('as Lion Staff.');
   });
 });
+
+test.describe.serial('The Owner renames the Venue with the Staff app card on screen', () => {
+  let context: BrowserContext;
+  let page: Page;
+  let owner: Owner;
+
+  function card() {
+    return page.locator('[data-slot="card"]').filter({ has: page.getByRole('heading', { name: 'Staff app' }) });
+  }
+
+  async function rename(venueName: string) {
+    await page.getByLabel('Venue name').fill(venueName);
+    await page.getByRole('button', { name: 'Save name' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
+  }
+
+  async function saveStaffApp() {
+    const saved = page.waitForResponse((response) => response.url().endsWith('/staff-app'));
+    await card().getByRole('button', { name: 'Save staff app' }).click();
+    await saved;
+    await expect(card().getByRole('button', { name: 'Save staff app' })).toBeEnabled();
+  }
+
+  async function expectStaffApp({ letters, name }: { letters: string; name: string }) {
+    await expect(card().getByLabel('App letters')).toHaveValue(letters);
+    await expect(card().getByLabel('App name')).toHaveValue(name);
+    await expect(card().getByRole('img', { name: `App icon with the letters ${letters}` })).toBeVisible();
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: 'The Red Lion', timeZone: 'Europe/London' });
+    context = await browser.newContext();
+    page = await openPageIn(context);
+    await logIn(page, owner, 'The Red Lion');
+    await page.goto(`/venues/${venue.id}`);
+    await page.getByRole('tab', { name: 'Settings' }).click();
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+    await owner.api.dispose();
+  });
+
+  test('the card follows the new name', async () => {
+    await expectStaffApp({ letters: 'RL', name: 'The Red Lion' });
+    await rename('The Old Mill');
+    await expectStaffApp({ letters: 'OM', name: 'The Old Mill' });
+  });
+
+  test('saving only new letters leaves the name following the Venue', async () => {
+    await card().getByLabel('App letters').fill('M');
+    await saveStaffApp();
+    await rename('The Coach House');
+    await expectStaffApp({ letters: 'M', name: 'Coach House' });
+  });
+
+  test('keeps what is typed and not saved, and follows a field typed back to what it was', async () => {
+    await card().getByLabel('App letters').fill('QQ');
+    await card().getByLabel('App name').fill('Something');
+    await card().getByLabel('App name').fill('Coach House');
+    await rename('The Red Lion');
+    await expectStaffApp({ letters: 'QQ', name: 'The Red Lion' });
+  });
+
+  test('follows the Venue again after saving what its name already gives', async () => {
+    await card().getByLabel('App letters').fill('RL');
+    await saveStaffApp();
+    await rename('The Old Mill');
+    await expectStaffApp({ letters: 'OM', name: 'The Old Mill' });
+  });
+});
