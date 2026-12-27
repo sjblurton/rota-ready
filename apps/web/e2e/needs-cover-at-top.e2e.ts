@@ -36,7 +36,10 @@ test.describe.serial('Cover requests at the top of the Week', () => {
   let samAsks: () => Promise<void>;
   let kimAsks: () => Promise<void>;
   let kitchenId: string;
-  let weekOfShifts: (weekStart: string) => Promise<{ kimAsks: () => Promise<void>; kimTakesBack: () => Promise<void> }>;
+  let weekOfShifts: (
+    weekStart: string,
+    options?: { isBarPublished?: boolean },
+  ) => Promise<{ kimAsks: () => Promise<void>; kimTakesBack: () => Promise<void> }>;
 
   function needsCover() {
     return page.getByRole('region', { name: 'Needs cover' });
@@ -86,7 +89,7 @@ test.describe.serial('Cover requests at the top of the Week', () => {
     const kimsLink = await staffLinkOf(owner, { venueId, staffMemberId: kim.id });
     samAsks = () => askForCoverAsStaffMember(owner, { staffLink: samsLink, shiftId: samsShift.id, reason: 'Dentist' });
     kimAsks = () => askForCoverAsStaffMember(owner, { staffLink: kimsLink, shiftId: kimsShift.id });
-    weekOfShifts = async (weekStart) => {
+    weekOfShifts = async (weekStart, { isBarPublished = true } = {}) => {
       await addShift(owner, venue, { ...times, staffMemberId: sam.id, date: weekStart });
       const shift = await addShift(owner, venue, {
         ...times,
@@ -94,7 +97,9 @@ test.describe.serial('Cover requests at the top of the Week', () => {
         date: addDays(weekStart, 1),
         departmentName: 'Kitchen',
       });
-      await publishWeek(owner, { venueId, weekStart });
+      if (isBarPublished) {
+        await publishWeek(owner, { venueId, weekStart });
+      }
       const asked = { staffLink: kimsLink, shiftId: shift.id };
       return {
         kimAsks: () => askForCoverAsStaffMember(owner, asked),
@@ -204,5 +209,32 @@ test.describe.serial('Cover requests at the top of the Week', () => {
     await fastForwardOnceApiIsIdle(page, 30_000);
     await expect(editShift()).not.toContainText('Needs cover');
     await expect(editShift().getByLabel('Notes (optional)')).toHaveValue('Ask Alex first');
+  });
+
+  test('stays Published when a status check from before Publish answers after it', async () => {
+    const draftWeek = addDays(week, 28);
+    await weekOfShifts(draftWeek, { isBarPublished: false });
+    await page.goto(`/venues/${venueId}/rota/${draftWeek}`);
+    await resizeWindow(page, { width: 1280, height: 800 });
+    const barTab = page.getByRole('tab', { name: /^Bar/ });
+    await expect(barTab).toContainText('Draft');
+    let answerLate: (() => Promise<void>) | undefined;
+    await page.route(
+      `**/rotas/${draftWeek}/statuses`,
+      async (route) => {
+        const answeredBeforePublish = await route.fetch();
+        answerLate = () => route.fulfill({ response: answeredBeforePublish });
+      },
+      { times: 1 },
+    );
+    await fastForwardOnceApiIsIdle(page, 30_000);
+    await expect.poll(() => answerLate).toBeDefined();
+    await page.getByRole('button', { name: 'Publish' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();
+    await expect(barTab).toContainText('Published');
+    await answerLate?.();
+    await fastForwardOnceApiIsIdle(page, 0);
+    await expect(barTab).toContainText('Published');
   });
 });

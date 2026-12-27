@@ -361,13 +361,13 @@ export function useHasUnsentChanges(rotaRef: RotaRef) {
   );
 }
 
-export function markRotaPublished(queryClient: QueryClient, rotaRef: RotaRef) {
+export async function markRotaPublished(queryClient: QueryClient, rotaRef: RotaRef) {
+  const statusesKey = rotaStatusesQuery({ venueId: rotaRef.venueId, weekStart: rotaRef.weekStart }).queryKey;
+  await queryClient.cancelQueries({ queryKey: statusesKey, exact: true });
   setRota(queryClient, rotaRef, (rota) => ({ ...rota, status: rotaStatus.published }));
-  queryClient.setQueryData(
-    rotaStatusesQuery({ venueId: rotaRef.venueId, weekStart: rotaRef.weekStart }).queryKey,
-    (statuses) =>
-      statuses?.map((each) =>
-        each.departmentId === rotaRef.departmentId ? { ...each, status: rotaStatus.published } : each,
-      ),
+  queryClient.setQueryData(statusesKey, (statuses) =>
+    statuses?.map((each) =>
+      each.departmentId === rotaRef.departmentId ? { ...each, status: rotaStatus.published } : each,
+    ),
   );
 }

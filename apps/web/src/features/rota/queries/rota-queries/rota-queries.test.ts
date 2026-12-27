@@ -208,7 +208,7 @@ describe('when a Draft is Published during a refetch', () => {
     queryClient.setQueryData(queryKey, rotaWith([], rotaStatus.draft));
     refetchRota(queryClient, rotaRef);
     await settle();
-    markRotaPublished(queryClient, rotaRef);
+    await markRotaPublished(queryClient, rotaRef);
     network.answer(0, rotaWith([], rotaStatus.draft));
     await settle();
   });
