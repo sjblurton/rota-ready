@@ -78,6 +78,8 @@
     "tooLong_one": "Use {{count}} character or fewer.",
     "tooLong_other": "Use {{count}} characters or fewer.",
     "venueNameTooLong": "$t(validation.tooLong, {\"count\": {{venueNameMaxLength}} })",
+    "appLettersTooLong": "Use one or two characters.",
+    "appNameTooLong": "Use up to 12 characters.",
     "staffMemberNameTooLong": "$t(validation.tooLong, {\"count\": {{staffMemberNameMaxLength}} })",
     "roleNameTooLong": "$t(validation.tooLong, {\"count\": {{roleNameMaxLength}} })",
     "departmentNameTooLong": "$t(validation.tooLong, {\"count\": {{departmentNameMaxLength}} })",
