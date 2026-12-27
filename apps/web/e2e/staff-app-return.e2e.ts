@@ -1,0 +1,167 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import type { Shift } from '@rota-ready/shared';
+import { openPageIn, phoneOptions } from './journey-page';
+import {
+  addRole,
+  addShift,
+  addStaffMember,
+  changeShift,
+  createVenue,
+  firstDepartmentPath,
+  publishWeek,
+  signUpOwner,
+  staffLinkOf,
+  type Owner,
+} from './seed';
+
+const WEEK = '2030-06-03';
+const IPHONE_USER_AGENT =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+const STAFF_PAGE_REQUEST = /\/api\/staff-links\/[^/]+$/;
+
+function blockStorage() {
+  Object.defineProperty(globalThis, 'localStorage', {
+    get: () => {
+      throw new DOMException('Site data is blocked', 'SecurityError');
+    },
+  });
+}
+
+async function setVisibility(page: Page, state: 'hidden' | 'visible') {
+  await page.evaluate((visibility) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+  }, state);
+}
+
+async function comeBackTo(page: Page) {
+  await setVisibility(page, 'hidden');
+  await setVisibility(page, 'visible');
+}
+
+function shiftCard(page: Page) {
+  return page.getByRole('listitem').first();
+}
+
+test.describe.serial('A Staff Member comes back to their Shifts', () => {
+  let owner: Owner;
+  let venueId: string;
+  let staffMemberId: string;
+  let staffLink: string;
+  let shift: Shift;
+  let context: BrowserContext;
+  let page: Page;
+
+  async function ownerMovesTheShift(startHour: string, endHour: string) {
+    shift = await changeShift(owner, {
+      venueId,
+      shift,
+      changes: { startsAt: `${WEEK}T${startHour}:00:00.000Z`, endsAt: `${WEEK}T${endHour}:00:00.000Z` },
+    });
+    const path = await firstDepartmentPath(owner, venueId);
+    expect((await owner.api.post(`${path}/rotas/${WEEK}/send-updates`)).ok()).toBe(true);
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: 'The Red Lion', timeZone: 'Europe/London' });
+    venueId = venue.id;
+    const role = await addRole(owner, { venueId, name: 'Floor' });
+    staffMemberId = (await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: role.id })).id;
+    shift = await addShift(owner, venue, { staffMemberId, date: WEEK, startTime: '18:00', endTime: '23:00' });
+    await publishWeek(owner, { venueId, weekStart: WEEK });
+    staffLink = await staffLinkOf(owner, { venueId, staffMemberId });
+    context = await browser.newContext(phoneOptions(browser));
+    page = await openPageIn(context);
+    await page.goto(staffLink);
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+    await owner.api.dispose();
+  });
+
+  test('shows the latest Shifts on coming back, still Not seen', async () => {
+    await expect(shiftCard(page)).toContainText('18:00–23:00');
+    await ownerMovesTheShift('09', '14');
+
+    await comeBackTo(page);
+
+    await expect(shiftCard(page)).toContainText('10:00–15:00');
+    await expect(shiftCard(page)).toContainText('Not seen');
+  });
+
+  test('keeps Ask for cover as it was opened, and refuses it if the Shift has moved since', async () => {
+    await page.getByRole('button', { name: /^Ask for cover for your Shift/ }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Reason (optional)').fill('Family wedding');
+    await ownerMovesTheShift('11', '16');
+
+    const refetched = page.waitForResponse((response) => STAFF_PAGE_REQUEST.test(response.url()));
+    await comeBackTo(page);
+    await refetched;
+
+    await expect(page.getByText('12:00–17:00', { exact: true })).toBeAttached();
+    await expect(dialog).toContainText('10:00–15:00');
+    await expect(dialog.getByLabel('Reason (optional)')).toHaveValue('Family wedding');
+    await dialog.getByRole('button', { name: 'Ask for cover' }).click();
+    await expect(page.getByText('This Shift was just updated.', { exact: false })).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    await expect(shiftCard(page)).not.toContainText('Asked for cover');
+  });
+
+  test('keeps an answer when the fetch that started on coming back arrives after it', async () => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let markFetched!: () => void;
+    const fetchedBeforeTheAnswer = new Promise<void>((resolve) => (markFetched = resolve));
+    await page.route(STAFF_PAGE_REQUEST, async (route) => {
+      const response = await route.fetch();
+      markFetched();
+      await held;
+      await route.fulfill({ response }).catch(() => undefined);
+    });
+    await comeBackTo(page);
+    await fetchedBeforeTheAnswer;
+
+    await page.getByRole('button', { name: /^Ask for cover for your Shift/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Ask for cover' }).click();
+    await expect(shiftCard(page)).toContainText('Asked for cover');
+    const delivered = page.waitForResponse((response) => STAFF_PAGE_REQUEST.test(response.url()));
+    release();
+    await delivered;
+
+    await expect(shiftCard(page)).toContainText('Asked for cover');
+    await page.unroute(STAFF_PAGE_REQUEST);
+  });
+
+  test('shows the installed app its Shifts once the Staff Link has been opened again', async () => {
+    await page.evaluate(() => localStorage.clear());
+    await page.goto(`/my-shifts/${staffMemberId}`);
+    await expect(page.getByRole('heading', { name: 'Open your Staff Link again' })).toBeVisible();
+    const browserTab = await context.newPage();
+    await browserTab.goto(staffLink);
+    await expect(shiftCard(browserTab)).toBeVisible();
+
+    await comeBackTo(page);
+
+    await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
+    await expect(shiftCard(page)).toContainText('12:00–17:00');
+    await browserTab.close();
+  });
+
+  test('shows the Shifts on a phone that will not store anything', async ({ browser }) => {
+    const blocked = await browser.newContext({ ...phoneOptions(browser), userAgent: IPHONE_USER_AGENT });
+    await blocked.addInitScript(blockStorage);
+    const blockedPage = await openPageIn(blocked);
+
+    await blockedPage.goto(staffLink);
+
+    await expect(shiftCard(blockedPage)).toContainText('12:00–17:00');
+    await blockedPage.getByRole('button', { name: 'Not now' }).click();
+    await expect(blockedPage.getByRole('button', { name: 'Not now' })).toHaveCount(0);
+    await blockedPage.goto(`/my-shifts/${staffMemberId}`);
+    await expect(blockedPage.getByRole('heading', { name: 'Open your Staff Link again' })).toBeVisible();
+    await blocked.close();
+  });
+});

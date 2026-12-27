@@ -11,6 +11,7 @@ import {
   staffMemberPath,
   type StaffMemberRef,
 } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
+import { staffAppToken } from '@/features/staff-links/utils/staff-app-token/staff-app-token';
 import { apiGet, hasErrorCode, isApiDown } from '@/lib/api/api';
 
 const MAX_RETRIES = 3;
@@ -46,9 +47,19 @@ export function staffLinkPageQuery(token: string) {
   return queryOptions({
     queryKey: ['staff-links', token],
     queryFn: () => apiGet(staffLinkPagePath(token), staffLinkPageSchema),
-    staleTime: 'static',
+    staleTime: Infinity,
+    refetchOnWindowFocus: 'always',
     retry: (failureCount, error) =>
       !hasErrorCode(error, apiErrorCode.not_found) && !isApiDown(error) && failureCount < MAX_RETRIES,
+  });
+}
+
+export function staffAppTokenQuery(staffMemberId: string) {
+  return queryOptions({
+    queryKey: ['staff-app-token', staffMemberId],
+    queryFn: () => staffAppToken(staffMemberId),
+    staleTime: Infinity,
+    refetchOnWindowFocus: 'always',
   });
 }
 

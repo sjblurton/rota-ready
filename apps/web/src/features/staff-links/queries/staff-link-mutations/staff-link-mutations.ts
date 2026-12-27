@@ -18,6 +18,7 @@ import {
   refetchStaffLinkPage,
   refetchStaffLinkPageInTime,
   resetStaffLinkPage,
+  staffLinkPageQuery,
   coverRequestPath,
   staffLinkPath,
 } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
@@ -67,7 +68,8 @@ export function useSetCoverRequest(
         { ...answer, shown: { startsAt: shift.startsAt, endsAt: shift.endsAt, untilClose: shift.untilClose } },
         staffLinkShiftSchema,
       ),
-    onSuccess: (updated) => {
+    onSuccess: async (updated) => {
+      await queryClient.cancelQueries({ queryKey: staffLinkPageQuery(token).queryKey });
       replaceStaffLinkShift(queryClient, token, updated);
       onAnswered?.();
       onSuccess?.();
