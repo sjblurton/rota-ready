@@ -30,14 +30,11 @@ export function TimeBox({ label, field, markOf, runsFrom, invalid, describedBy }
   const { t } = useTranslation();
   const picked = { time: field.value, runsFrom, markOf };
   const { hour, minutes } = timeBoxChoices({ ...picked, t });
-  const typeHour = useHourTyping({
-    time: field.value,
-    onType: (typed) => {
-      const time = timeAfterHourTyped({ ...picked, time: typed.timeBefore, hour: typed.hour, choices: hour.choices });
-      if (time !== null) {
-        field.onChange(time);
-      }
-    },
+  const typing = useHourTyping((typed) => {
+    const time = timeAfterHourTyped({ ...picked, hour: typed, choices: hour.choices });
+    if (time !== null) {
+      field.onChange(time);
+    }
   });
 
   return (
@@ -52,9 +49,15 @@ export function TimeBox({ label, field, markOf, runsFrom, invalid, describedBy }
           label={t('timeBox.hour', { name: label })}
           value={hour.value}
           choices={hour.choices}
-          onChange={(value) => field.onChange(timeAfterHourChange({ ...picked, value }))}
-          onBlur={field.onBlur}
-          onKeyDown={typeHour}
+          onChange={(value) => {
+            typing.discard();
+            field.onChange(timeAfterHourChange({ ...picked, value }));
+          }}
+          onBlur={() => {
+            typing.save();
+            field.onBlur?.();
+          }}
+          onKeyDown={typing.type}
           invalid={invalid}
           describedBy={describedBy}
         />

@@ -1,28 +1,74 @@
 import { useRef, type KeyboardEvent } from 'react';
 
-const SECOND_DIGIT_WITHIN_MS = 1500;
-const LAST_HOUR = 23;
+const NEXT_DIGIT_WITHIN_MS = 1500;
+const LARGEST_TENS_DIGIT = 2;
+const KEYS_THAT_CHOOSE_ANOTHER_HOUR = new Set([
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+  'Escape',
+]);
 
-type TypedHour = { digit: string; timeBefore: string; typedAt: number };
+type HeldDigit = { digit: string; wait: ReturnType<typeof setTimeout> };
 
-type UseHourTypingArguments = { time: string; onType: (typed: { hour: string; timeBefore: string }) => void };
+export function useHourTyping(onHour: (hour: string) => void) {
+  const held = useRef<HeldDigit>(null);
+  const hourTypedAt = useRef(-Infinity);
 
-export function useHourTyping({ time, onType }: UseHourTypingArguments) {
-  const firstDigit = useRef<TypedHour>(null);
+  function takeHeldDigit() {
+    const first = held.current;
+    held.current = null;
+    clearTimeout(first?.wait);
+    return first?.digit;
+  }
 
-  return function typeHour(event: KeyboardEvent<HTMLSelectElement>) {
+  function save() {
+    const digit = takeHeldDigit();
+    hourTypedAt.current = -Infinity;
+    if (digit !== undefined) {
+      onHour(digit.padStart(2, '0'));
+    }
+  }
+
+  function discard() {
+    takeHeldDigit();
+    hourTypedAt.current = -Infinity;
+  }
+
+  function typeDigit(digit: string, typedAt: number) {
+    if (typedAt - hourTypedAt.current < NEXT_DIGIT_WITHIN_MS) {
+      hourTypedAt.current = typedAt;
+      return;
+    }
+    const first = takeHeldDigit();
+    if (first === undefined && Number(digit) <= LARGEST_TENS_DIGIT) {
+      held.current = { digit, wait: setTimeout(save, NEXT_DIGIT_WITHIN_MS) };
+      return;
+    }
+    hourTypedAt.current = typedAt;
+    onHour(`${first ?? ''}${digit}`.padStart(2, '0'));
+  }
+
+  function type(event: KeyboardEvent<HTMLSelectElement>) {
+    if (event.key === 'Enter') {
+      save();
+      return;
+    }
+    if (KEYS_THAT_CHOOSE_ANOTHER_HOUR.has(event.key)) {
+      discard();
+      return;
+    }
     if (!/^\d$/.test(event.key) || event.ctrlKey || event.metaKey || event.altKey) {
       return;
     }
     event.preventDefault();
-    const first = firstDigit.current;
-    const isSecond =
-      first !== null &&
-      event.timeStamp - first.typedAt < SECOND_DIGIT_WITHIN_MS &&
-      Number(first.digit + event.key) <= LAST_HOUR;
-    const timeBefore = isSecond ? first.timeBefore : time;
-    firstDigit.current = isSecond ? null : { digit: event.key, timeBefore, typedAt: event.timeStamp };
-    const digits = isSecond ? first.digit + event.key : event.key;
-    onType({ hour: digits.padStart(2, '0'), timeBefore });
-  };
+    typeDigit(event.key, event.timeStamp);
+  }
+
+  return { type, save, discard };
 }

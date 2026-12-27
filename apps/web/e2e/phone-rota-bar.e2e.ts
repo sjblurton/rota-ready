@@ -239,8 +239,8 @@ test.describe.serial('The phone Rota bar', () => {
     await expect(moreScreen()).toBeHidden();
   });
 
-  test('shows no Copy Last Week button on a Week with nothing before it to copy', async () => {
-    await openWeek(addDays(emptyWeek, 98));
+  test('shows no Copy Last Week button on a Week with no Shifts before it', async () => {
+    await openWeek(addDays(emptyWeek, -14));
     await expect(moreButton()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Copy Last Week' })).toHaveCount(0);
   });

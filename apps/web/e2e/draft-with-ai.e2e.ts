@@ -88,7 +88,7 @@ test.describe.serial('Draft with AI', () => {
     await expect(page.getByRole('button', { name: 'Draft with AI' })).toHaveCount(0);
   });
 
-  test('shows no Copy Last Week button while last Week has no Shifts', async () => {
+  test('shows no Copy Last Week button while no earlier Week has Shifts', async () => {
     await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Copy Last Week' })).toHaveCount(0);
   });

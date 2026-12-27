@@ -20,6 +20,10 @@ export function dailyRestWarningsOfTimes({
     endsAt: new Date(other.endsAt),
     other,
   }));
+  const hasOverlap = timeline.some(({ startsAt, endsAt }) => startsAt < chosen.endsAt && endsAt > chosen.startsAt);
+  if (hasOverlap) {
+    return [];
+  }
   return dailyRestBreaches<{ startsAt: Date; endsAt: Date; other: WorkedShift | null }>([...timeline, chosen]).flatMap(
     ({ before, after, restMinutes }): DailyRestWarning[] => {
       const warning = { rule: restRule.daily_rest, shiftId, restMinutes };
