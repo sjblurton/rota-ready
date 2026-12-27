@@ -21,7 +21,7 @@ export function useClearTakenTimes({ rotaRef, ignoredShiftId, closeOfShiftDepart
   const dayFor = useDayOfStaffMemberFor({ rotaRef, ignoredShiftId });
 
   return async function clearTakenTimes() {
-    const asked = { ...getValues() };
+    const asked = getValues();
     if (!asked.staffMemberId || !isLocalDate(asked.date)) {
       return;
     }
