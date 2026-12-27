@@ -67,6 +67,15 @@ test.describe.serial('Typing an hour', () => {
     await leave(startHour());
   });
 
+  test('takes an End hour of 17 and then 22, leaving the minutes alone', async () => {
+    for (const hour of ['17', '22']) {
+      await typeInto(endHour(), hour);
+      await expect(endHour()).toHaveValue(hour);
+      await expect(endMinutes()).toHaveValue('00');
+      await leave(endHour());
+    }
+  });
+
   test('takes the hour alone from four digits typed in a row', async () => {
     await typeInto(endHour(), '2230');
     await expect(endHour()).toHaveValue('22');

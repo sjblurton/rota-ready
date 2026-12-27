@@ -27,8 +27,7 @@ export function useShiftWarnings(rotaRef: RotaRef, shift: Shift) {
     isUnavailable: unavailable !== null,
     isOverMaximumHours: maximumHours !== null,
     sentences,
-    restSentences,
-    maximumHoursSentences,
+    sentencesTheFormDoesNotShow: [...restSentences, ...maximumHoursSentences],
     describedBy: sentences.length > 0 ? sentences.map((sentence) => sentence.id).join(' ') : undefined,
   };
 }

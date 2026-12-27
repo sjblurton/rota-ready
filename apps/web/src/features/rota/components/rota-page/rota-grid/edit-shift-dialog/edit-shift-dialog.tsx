@@ -10,7 +10,7 @@ import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { type ShiftSummary } from './delete-shift-dialog/delete-shift-dialog';
 import { EditShiftForm } from './edit-shift-form/edit-shift-form';
 import { PhoneShiftMarkList } from './phone-shift-mark-list/phone-shift-mark-list';
-import { EditShiftWarningNotes } from './edit-shift-warning-notes/edit-shift-warning-notes';
+import { ShiftWarningNotes } from './shift-warning-notes/shift-warning-notes';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { useShiftWarnings } from '@/features/rota/components/rota-page/rota-grid/use-shift-warnings/use-shift-warnings';
 import { useShiftSummary } from '@/features/rota/components/rota-page/rota-grid/use-shift-summary/use-shift-summary';
@@ -64,12 +64,8 @@ export function EditShiftDialog({ rotaRef, shift, times, onAddAnother, children 
             }
           >
             {isPhone && <PhoneShiftMarkList rotaRef={rotaRef} shift={shift} />}
-            <EditShiftWarningNotes
-              rotaRef={rotaRef}
-              shift={shift}
-              closeWarnings={isPhone ? closeWarnings : []}
-              savedRestSentences={warnings.restSentences}
-              maximumHoursSentences={warnings.maximumHoursSentences}
+            <ShiftWarningNotes
+              sentences={[...(isPhone ? closeWarnings : []), ...warnings.sentencesTheFormDoesNotShow]}
             />
           </EditShiftForm>
         </LeaveGuardContext>

@@ -1,16 +1,45 @@
 import {
   isLocalDate,
+  shiftEndsAt,
   unavailableClashesOf,
   unavailableOfStaffMember,
+  wallClockTimeSchema,
   wholeDaysOf,
   type UnavailableClash,
 } from '@rota-ready/shared';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import {
-  chosenShiftTimes,
-  type ShiftFormTimes,
-} from '@/features/rota/components/rota-page/rota-grid/chosen-shift-times/chosen-shift-times';
+  shiftStartsAt,
+  untilCloseEndsAt,
+} from '@/features/rota/components/rota-page/rota-grid/until-close-ends-at/until-close-ends-at';
 import type { ShiftDepartmentClose } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
+
+interface ShiftFormTimes {
+  date: string;
+  startTime: string;
+  endTime: string;
+  untilClose: boolean | undefined;
+}
+
+function isTime(time: string) {
+  return wallClockTimeSchema.safeParse(time).success;
+}
+
+function chosenShiftTimes(
+  { date, startTime, endTime, untilClose }: ShiftFormTimes,
+  departmentClose: ShiftDepartmentClose,
+) {
+  const { timeZone } = departmentClose;
+  const startsAt = shiftStartsAt({ date, startTime }, timeZone);
+  if (!startsAt) {
+    return null;
+  }
+  if (untilClose) {
+    const closesAt = untilCloseEndsAt({ date, startTime }, departmentClose);
+    return closesAt ? { startsAt, endsAt: closesAt } : null;
+  }
+  return isTime(endTime) ? { startsAt, endsAt: shiftEndsAt({ localDate: date, startTime, endTime, timeZone }) } : null;
+}
 
 type UseUnavailableClashesOfShiftArguments = {
   rotaRef: RotaRef;

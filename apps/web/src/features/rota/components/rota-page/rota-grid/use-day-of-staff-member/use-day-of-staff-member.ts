@@ -9,9 +9,9 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useFormContext, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
+import { retryUnlessNotFound } from '@/lib/api/api';
 import { busyTimesQuery } from '@/features/rota/components/rota-page/rota-grid/busy-times-queries/busy-times-queries';
-import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { useNeighbouringWeeks } from '@/features/rota/components/rota-page/rota-grid/use-neighbouring-weeks/use-neighbouring-weeks';
+import { rotaQuery, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import type { DayOfStaffMember } from '@/features/rota/components/rota-page/rota-grid/taken-times/taken-times';
 
 type UseDayOfStaffMemberArguments = { rotaRef: RotaRef; ignoredShiftId: string | undefined };
@@ -27,7 +27,14 @@ export function useDayOfStaffMemberFor({
   ignoredShiftId,
 }: UseDayOfStaffMemberArguments): (day: DayArguments) => DayOfStaffMember | null {
   const { shifts, unavailable, timeZone } = useRotaWeek(rotaRef);
-  const { lastWeek, nextWeek } = useNeighbouringWeeks(rotaRef);
+  const { data: lastWeek } = useQuery({
+    ...rotaQuery({ ...rotaRef, weekStart: addDays(rotaRef.weekStart, -7) }),
+    retry: retryUnlessNotFound,
+  });
+  const { data: nextWeek } = useQuery({
+    ...rotaQuery({ ...rotaRef, weekStart: addDays(rotaRef.weekStart, 7) }),
+    retry: retryUnlessNotFound,
+  });
   return ({ date, staffMemberId, busyTimes }) => {
     if (!staffMemberId || !isLocalDate(date)) {
       return null;
