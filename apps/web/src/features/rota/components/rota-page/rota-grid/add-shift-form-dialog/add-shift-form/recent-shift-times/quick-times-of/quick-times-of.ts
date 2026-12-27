@@ -1,4 +1,4 @@
-import { closedDayIn, formatTime, localDateOf, shiftTimesIssue, type RecentShiftTimes } from '@rota-ready/shared';
+import { formatTime, localDateOf, shiftTimesIssue, type RecentShiftTimes } from '@rota-ready/shared';
 import type { ShiftDepartmentClose } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import {
   shiftStartsAt,
@@ -32,11 +32,8 @@ export function quickTimesOf({ recent, date, departmentClose }: QuickTimesOfArgu
   const set: QuickTime[] = recent.times.map((times) => ({ ...times, untilClose: false }));
   const { closingStartTime } = recent;
   if (closingStartTime === null) {
-    return { choices: set, closedDay: null };
+    return set;
   }
   const closing = toClose({ date, startTime: closingStartTime, departmentClose });
-  if (closing) {
-    return { choices: [...set, closing], closedDay: null };
-  }
-  return { choices: set, closedDay: closedDayIn(date, departmentClose) };
+  return closing ? [...set, closing] : set;
 }

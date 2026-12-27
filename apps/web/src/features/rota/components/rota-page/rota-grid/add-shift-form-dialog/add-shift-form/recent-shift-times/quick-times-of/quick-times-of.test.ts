@@ -32,10 +32,7 @@ describe('quickTimesOf', () => {
     });
 
     it('offers until close with the time it ends that day', () => {
-      expect(quick.choices).toEqual([
-        set,
-        { untilClose: true, startTime: '15:00', endTime: '23:30', endsNextDay: false },
-      ]);
+      expect(quick).toEqual([set, { untilClose: true, startTime: '15:00', endTime: '23:30', endsNextDay: false }]);
     });
   });
 
@@ -45,7 +42,7 @@ describe('quickTimesOf', () => {
     });
 
     it('says the Shift ends the next day', () => {
-      expect(quick.choices[1]).toEqual({ untilClose: true, startTime: '15:00', endTime: '00:30', endsNextDay: true });
+      expect(quick[1]).toEqual({ untilClose: true, startTime: '15:00', endTime: '00:30', endsNextDay: true });
     });
   });
 
@@ -54,8 +51,8 @@ describe('quickTimesOf', () => {
       quick = quickTimesOf({ recent, date: '2026-11-16', departmentClose });
     });
 
-    it('offers only the set times, and says why', () => {
-      expect(quick).toEqual({ choices: [set], closedDay: { closedBy: 'usualWeek', weekday: 1 } });
+    it('offers only the set times', () => {
+      expect(quick).toEqual([set]);
     });
   });
 
@@ -65,7 +62,7 @@ describe('quickTimesOf', () => {
     });
 
     it('offers only the set times', () => {
-      expect(quick).toEqual({ choices: [set], closedDay: null });
+      expect(quick).toEqual([set]);
     });
   });
 });

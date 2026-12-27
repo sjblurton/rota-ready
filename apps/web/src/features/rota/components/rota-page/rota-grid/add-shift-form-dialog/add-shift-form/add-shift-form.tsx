@@ -50,7 +50,7 @@ export function AddShiftForm({ rotaRef, staffMember, day, onDone }: AddShiftForm
             <FieldError errors={[form.formState.errors.root]} />
           </FieldGroup>
         </DialogBody>
-        <DialogFooter>
+        <DialogFooter pinned>
           <DialogClose asChild>
             <DialogCancel>{t('rota.addShift.cancel')}</DialogCancel>
           </DialogClose>

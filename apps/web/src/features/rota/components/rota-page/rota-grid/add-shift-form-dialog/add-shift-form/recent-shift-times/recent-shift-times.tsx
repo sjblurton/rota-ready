@@ -1,4 +1,4 @@
-import { closedBy, firstNameOf, weekdaySchema, type ClosedDay, type StaffMember } from '@rota-ready/shared';
+import { firstNameOf, type StaffMember } from '@rota-ready/shared';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
@@ -16,7 +16,7 @@ interface RecentShiftTimesProps {
 export function RecentShiftTimes({ rotaRef, staffMember, closeOfShiftDepartment }: RecentShiftTimesProps) {
   const { t } = useTranslation();
   const titleId = useId();
-  const { isPending, isOwn, choices, closedDay, department, isTaken, isChosen, choose } = useRecentShiftTimes({
+  const { isPending, isOwn, choices, department, isTaken, isChosen, choose } = useRecentShiftTimes({
     rotaRef,
     staffMemberId: staffMember.id,
     closeOfShiftDepartment,
@@ -25,7 +25,7 @@ export function RecentShiftTimes({ rotaRef, staffMember, closeOfShiftDepartment 
   if (isPending) {
     return <div aria-hidden="true" className="h-16 animate-pulse rounded-md bg-muted max-lg:h-36" />;
   }
-  if (!closedDay && choices.length === 0) {
+  if (choices.length === 0) {
     return null;
   }
   const name = firstNameOf(staffMember.name);
@@ -51,16 +51,6 @@ export function RecentShiftTimes({ rotaRef, staffMember, closeOfShiftDepartment 
       : t('rota.recentTimes.noShiftsIn', { name, department });
   }
 
-  function whyNotUntilClose(day: ClosedDay) {
-    if (day.closedBy === closedBy.specialDay) {
-      return t('rota.recentTimes.closedSpecialDay');
-    }
-    const weekdays = t(`rota.shiftNotice.weekdays.${weekdaySchema.parse(day.weekday)}`);
-    return department === null
-      ? t('rota.recentTimes.closedUsualWeek', { weekdays })
-      : t('rota.recentTimes.departmentClosedUsualWeek', { weekdays, department });
-  }
-
   return (
     <div role="group" aria-labelledby={titleId} className="flex flex-col gap-2">
       <span id={titleId} className="text-sm font-medium max-lg:text-base">
@@ -84,8 +74,7 @@ export function RecentShiftTimes({ rotaRef, staffMember, closeOfShiftDepartment 
           </Button>
         ))}
       </div>
-      {!isOwn && choices.length > 0 && <p className="text-sm text-muted-foreground">{noShifts()}</p>}
-      {closedDay && <p className="text-sm text-muted-foreground">{whyNotUntilClose(closedDay)}</p>}
+      {!isOwn && <p className="text-sm text-muted-foreground">{noShifts()}</p>}
     </div>
   );
 }

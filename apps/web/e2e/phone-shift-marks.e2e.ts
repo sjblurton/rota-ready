@@ -185,7 +185,7 @@ test.describe.serial('Shift marks on the phone Rota', () => {
     await shiftOf('Dan Price').click();
     await expect(listedMarks()).toHaveText(['Seen']);
     await expect(
-      editShift().getByText('Closed that day for a Special Day. You can still save this Shift.'),
+      editShift().getByText('Closed that day for a Special Day. You can still save this Shift, but not Until close.'),
     ).toBeInViewport();
     await expect(editShift()).toContainText(formatLocalDate(addDays(week, 2)));
   });

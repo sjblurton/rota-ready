@@ -163,7 +163,7 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
   test('warns that the Venue is closed on Sundays when adding a Shift that day', async () => {
     await addSamsShift({ day: addDays(plannedWeek, 6), startTime: '12:00', endTime: '18:00' });
     await expect(addShiftDialog().getByRole('listitem')).toHaveText([
-      'Closed on Sundays in the usual week. You can still save this Shift.',
+      'Closed on Sundays in the usual week. You can still save this Shift, but not Until close.',
     ]);
   });
 
@@ -185,7 +185,7 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
       .getByLabel('Day')
       .selectOption({ label: formatLocalDate(addDays(plannedWeek, 2)) });
     await expect(editShiftDialog().getByRole('listitem')).toHaveText([
-      'Closed that day for a Special Day. You can still save this Shift.',
+      'Closed that day for a Special Day. You can still save this Shift, but not Until close.',
     ]);
     await editShiftDialog().getByRole('button', { name: 'Cancel' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
