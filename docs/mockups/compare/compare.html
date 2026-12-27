@@ -107,7 +107,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:start;
 .sq{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:4px;border:1.5px solid oklch(.72 0 0);background:var(--bg)}
 .sq.worked{background:var(--green);border-color:var(--green)}
 .sq.away{border-color:oklch(.45 0 0);background:repeating-linear-gradient(45deg,var(--bg) 0 3px,oklch(.55 0 0) 3px 5px)}
-.sq.draft{border-width:2px;border-style:dashed}.sq.draft.worked{background:oklch(.78 .065 172);border-color:var(--green)}
+.sq.planned{border:2px dashed var(--green);background:oklch(.68 .08 172)}
 .sq.none{border:0;background:none}.sq.none::after{content:"";width:5px;height:5px;border-radius:50%;background:oklch(.45 0 0)}
 .weeks{display:grid;grid-template-columns:repeat(var(--n),24px);gap:3px;align-items:center}.weeks.days{position:static;border:0;padding:0;background:none}
 .sat-sun{display:grid;grid-template-columns:22px auto;gap:3px 4px;align-items:center;font-size:11px;color:var(--soft)}
@@ -241,7 +241,7 @@ const PAST=[
  [h('1.15.22 2.15.22 3.10.16 5.16.0'),h('1.15.22 2.15.22 4.16.0 6.10.16'),h('1.15.22 3.10.16 4.16.0 5.16.0')],
  [[],[],[]],
  [h('1.10.15 6.11.17'),h('1.10.15 2.10.15'),h('1.10.15 6.11.17')]];
-const AWAY={4:{2:[0,1,2,3,4,5,6]},7:{0:[1,2]}},FIRST={10:3},ALSOBAR={8:true},BARCLOSE=[1380,1380,1380,1380,1440,1440,1350];
+const AWAY={4:{2:[0,1,2,3,4,5,6]},7:{0:[1,2]}},FIRST={10:3},BARCLOSE=[1380,1380,1380,1380,1440,1440,1350];
 let newVenue=false,version='all',metric='hours';
 const timeline=i=>i<3?PAST.map((p,n)=>p[i].map(([d,s,e,bar])=>({p:n,d,s,e,c:e===0,bar}))):null;
 const shiftsIn=(i,p)=>i<3?timeline(i)[p]:weeks[i-3].filter(x=>x.p===p);
@@ -251,22 +251,24 @@ const isDraft=i=>i>=3&&!WEEKS[i-3].published;
 // Late: finishes at or after that Department's close that day (the end of Opening Hours, before Close-down Time).
 const isLate=x=>x.c||end(x)>=(x.bar?BARCLOSE[x.d]:CLOSE[x.d]-30);
 const lengthOf=x=>x.c&&x.bar?BARCLOSE[x.d]+30-x.s:len(x);
-function window4(at){const to=at+3;return newVenue?[to]:[to-3,to-2,to-1,to]}
+function window4(at){const to=at+3,all=[to-3,to-2,to-1,to];if(!newVenue)return all;const onRecord=all.filter(i=>i>=4);return onRecord.length?onRecord:[to]}
 const onRow=(i,p)=>shiftsIn(i,p).length>0||(i<3?i>=(FIRST[p]??0):!off.has((i-3)+':'+p));
 const awayOn=(i,p,d)=>i<3?!!AWAY[p]?.[i]?.includes(d):STAFF[p].un[i-3]?.[d]===all;
 function numbers(p,at){const weeksShown=window4(at),mine=weeksShown.filter(i=>onRow(i,p)),list=mine.flatMap(i=>shiftsIn(i,p));
  const days=d=>mine.filter(i=>shiftsIn(i,p).some(x=>x.d===d)).length;
  const away=weeksShown.map(i=>[0,1,2,3,4,5,6].filter(d=>awayOn(i,p,d)).length),whole=away.filter(n=>n===7).length,part=away.filter(n=>n<7).reduce((a,b)=>a+b,0);
- const notes=newVenue?[]:[whole&&`Unavailable ${whole} ${whole===1?'Week':'Weeks'}`,part&&`Unavailable ${part} ${part===1?'day':'days'}`,FIRST[p]!==undefined&&FIRST[p]>weeksShown[0]&&`First on a Rota ${titleOf(FIRST[p])}`,ALSOBAR[p]&&'Includes Bar Shifts'].filter(Boolean);
- return{hours:list.reduce((a,x)=>a+lengthOf(x),0),late:list.filter(isLate).length,sat:days(5),sun:days(6),of:mine.length,notes}}
+ const bar=list.some(x=>x.bar);
+ const notes=newVenue?[]:[whole&&`Unavailable ${whole} ${whole===1?'Week':'Weeks'}`,part&&`Unavailable ${part} ${part===1?'day':'days'}`,FIRST[p]!==undefined&&FIRST[p]>weeksShown[0]&&`First on a Rota ${titleOf(FIRST[p])}`,bar&&'Includes Bar Shifts'].filter(Boolean);
+ return{hours:list.reduce((a,x)=>a+lengthOf(x),0),late:list.filter(isLate).length,sat:days(5),sun:days(6),of:mine.length,notes,bar}}
 const saturdayOf=i=>i<3?['5 Dec','12 Dec','19 Dec'][i]:WEEKS[i-3].dates[5];
-const WORDS={worked:'Worked',off:'Off',away:'Unavailable',none:'Not on a Rota'};
-const stateOf=(i,p,d)=>shiftsIn(i,p).some(x=>x.d===d)?'worked':!onRow(i,p)?'none':awayOn(i,p,d)?'away':'off';
-const wordOf=(i,k)=>!isDraft(i)?WORDS[k]:k==='worked'?'Planned':k==='none'?WORDS.none:WORDS[k]+', Draft';
-const square=(i,k)=>`<span class="sq ${k}${isDraft(i)&&k!=='none'?' draft':''}" aria-hidden="true"></span>`;
-const strip=(p,d,dates)=>`<span class="weeks" role="img" aria-label="${d===5?'Saturdays':'Sundays'}: ${dates.map(i=>`${saturdayOf(i)} weekend ${wordOf(i,stateOf(i,p,d))}`).join(', ')}">${dates.map(i=>square(i,stateOf(i,p,d))).join('')}</span>`;
+const WORDS={worked:'Worked',planned:'Planned',off:'Off',away:'Unavailable',none:'Not on a Rota'};
+const isPlanned=(i,d)=>i>3||(i===3&&d>=WEEKS[0].today);
+const hasPlanned=dates=>dates.some(i=>isPlanned(i,6));
+const stateOf=(i,p,d)=>shiftsIn(i,p).some(x=>x.d===d)?(isPlanned(i,d)?'planned':'worked'):!onRow(i,p)?'none':awayOn(i,p,d)?'away':'off';
+const square=k=>`<span class="sq ${k}" aria-hidden="true"></span>`;
+const strip=(p,d,dates)=>`<span class="weeks" role="img" aria-label="${d===5?'Saturdays':'Sundays'}: ${dates.map(i=>`${saturdayOf(i)} weekend${isDraft(i)?', Draft,':''} ${WORDS[stateOf(i,p,d)]}`).join(', ')}">${dates.map(i=>square(stateOf(i,p,d))).join('')}</span>`;
 const headOf=(dates,title,extra='')=>`<div class="colhead ${extra?'big-head':''}"><span>${title}</span><span style="display:flex;gap:10px;align-items:flex-end">${extra?'':'<span></span>'}<span class="weeks" style="--n:${dates.length}" aria-hidden="true">${dates.map(i=>`<span>${saturdayOf(i).split(' ')[0]}<small>${isDraft(i)?'Draft':''}</small></span>`).join('')}</span>${extra}</span></div>`;
-const legend=draft=>`<div class="legend">${['worked','off','away','none'].map(k=>`<span><span class="sq ${k}" aria-hidden="true"></span>${WORDS[k]}</span>`).join('')}${draft?'<span><span class="sq worked draft" aria-hidden="true"></span>Planned in the Draft</span>':''}</div>`;
+const legend=planned=>`<div class="legend">${['worked','off','away','none'].map(k=>`<span><span class="sq ${k}" aria-hidden="true"></span>${WORDS[k]}</span>`).join('')}${planned?`<span>${square('planned')}${WORDS.planned}</span>`:''}</div>`;
 const person=(p,inner,side='')=>`<li><div class="what"><button data-person="${p}">${STAFF[p].n}</button>${inner}</div>${side}</li>`;
 const noteOf=list=>list.length?`<span class="note">${list.join(' · ')}</span>`:'';
 const barOf=(value,max,text,cls='')=>`<span class="bar-row ${cls}">${value?`<i style="--f:${value/max}" aria-hidden="true"></i>`:''}${text}</span>`;
@@ -274,22 +276,22 @@ const kitchen=()=>STAFF.map((s,p)=>p).filter(p=>window4(wk).some(i=>onRow(i,p)))
 const rangeText=at=>{const all=window4(at);return`${titleOf(all[0])} to ${endOfWeek(all.at(-1))}`};
 const METRICS={hours:'Hours',late:'Late',sat:'Saturdays',sun:'Sundays'};
 function compareView(){const at=wk,dates=window4(at),n=dates.length,people=kitchen(),x=Object.fromEntries(people.map(p=>[p,numbers(p,at)]));
- const top=k=>Math.max(...people.map(p=>x[p][k])),maxH=top('hours'),maxL=top('late'),draft=dates.some(isDraft);
- const lead=newVenue?'<p class="key" style="margin:0 0 8px">Only this Draft is on record.</p>':'';
+ const top=k=>Math.max(...people.map(p=>x[p][k])),maxH=top('hours'),maxL=top('late'),drafts=dates.filter(isDraft).map(i=>WEEKS[i-3].title);
+ const lead=newVenue&&n===1&&isDraft(dates[0])?'<p class="key" style="margin:0 0 8px">Only this Draft is on record.</p>':'';
  const lateNote='<p class="key">Late: finishes at or after the Kitchen’s close. Shifts in every Department count.</p>';
  let body;
- if(version==='all'){body=`${lead}${legend(draft)}${headOf(dates,'Hours, then late Shifts')}<ul class="ppl" style="--n:${n}">${people.map(p=>person(p,`${barOf(x[p].hours,maxH,`${dur(x[p].hours)}<span class="sr"> hours</span>`)}${barOf(x[p].late,maxL,`${x[p].late} late`,'late')}${noteOf(x[p].notes)}`,`<div class="sat-sun"><span aria-hidden="true">Sat</span>${strip(p,5,dates)}<span aria-hidden="true">Sun</span>${strip(p,6,dates)}</div>`)).join('')}</ul>${lateNote}`}
+ if(version==='all'){body=`${lead}${legend(hasPlanned(dates))}${headOf(dates,'Hours, then late Shifts')}<ul class="ppl" style="--n:${n}">${people.map(p=>person(p,`${barOf(x[p].hours,maxH,`${dur(x[p].hours)}<span class="sr"> hours</span>`)}${barOf(x[p].late,maxL,`${x[p].late} late`,'late')}${noteOf(x[p].notes)}`,`<div class="sat-sun"><span aria-hidden="true">Sat</span>${strip(p,5,dates)}<span aria-hidden="true">Sun</span>${strip(p,6,dates)}</div>`)).join('')}</ul>${lateNote}`}
  else{const seg=`<div class="seg" role="group" aria-label="Show">${Object.entries(METRICS).map(([k,t])=>`<button data-metric="${k}" aria-pressed="${k===metric}">${t}</button>`).join('')}</div>`;
   if(metric==='hours'||metric==='late'){const late=metric==='late';
-   body=`${lead}${seg}${draft&&!newVenue?`<p class="key" style="margin:0 0 6px">Includes the Draft for ${titleOf(dates.at(-1))} to ${endOfWeek(dates.at(-1))}.</p>`:''}<ul class="ppl big">${people.map(p=>person(p,`${barOf(x[p][metric],late?maxL:maxH,late?`${x[p].late}<span class="sr"> late Shifts</span>`:`${dur(x[p].hours)}<span class="sr"> hours</span>`)}${noteOf(x[p].notes)}`)).join('')}</ul>${late?lateNote:''}`}
+   body=`${lead}${seg}${drafts.length&&!lead?`<p class="key" style="margin:0 0 6px">Includes the ${drafts.length>1?'Drafts':'Draft'} for ${drafts.join(' and ')}.</p>`:''}<ul class="ppl big">${people.map(p=>person(p,`${barOf(x[p][metric],late?maxL:maxH,late?`${x[p].late}<span class="sr"> late Shifts</span>`:`${dur(x[p].hours)}<span class="sr"> hours</span>`)}${noteOf(x[p].notes)}`)).join('')}</ul>${late?lateNote:''}`}
   else{const d=metric==='sat'?5:6;
-   body=`${lead}${seg}${legend(draft)}${headOf(dates,'Weekend of','<span class="gap"></span>')}<ul class="ppl big squares" style="--n:${n}">${people.map(p=>person(p,noteOf(ALSOBAR[p]&&!newVenue?['Includes Bar Shifts']:[]),`${strip(p,d,dates)}<span class="count">${x[p][metric]} of ${x[p].of}</span>`)).join('')}</ul>`}}
- show(n===1?'1 Week':'Last 4 Weeks',`Kitchen · ${rangeText(at)}`,body,'');
+   body=`${lead}${seg}${legend(hasPlanned(dates))}${headOf(dates,'Weekend of','<span class="gap"></span>')}<ul class="ppl big squares" style="--n:${n}">${people.map(p=>person(p,noteOf(x[p].bar?['Includes Bar Shifts']:[]),`${strip(p,d,dates)}<span class="count">${x[p][metric]} of ${x[p].of}</span>`)).join('')}</ul>`}}
+ show(n===4?'Last 4 Weeks':n===1?'1 Week':`${n} Weeks`,`Kitchen · ${rangeText(at)}`,body,'');
  $('dlg').insertAdjacentHTML('beforeend',`<div class="versions" role="group" aria-label="Mock-up only: version"><span>Mock-up only</span><button data-version="all" aria-pressed="${version==='all'}">1. Everything</button><button data-version="one" aria-pressed="${version==='one'}">2. One thing at a time</button></div>`)}
 function redraw(focus){const top=$('dlg').querySelector('.body').scrollTop;compareView();$('dlg').querySelector('.body').scrollTop=top;$('dlg').querySelector(focus).focus({preventScroll:true})}
 function weekendsHtml(p){const dates=window4(wk).toReversed(),x=numbers(p,wk);
- const cell=(i,d)=>{const k=stateOf(i,p,d);return`<td class="day">${square(i,k)}${wordOf(i,k).replace(', Draft','')}</td>`};
- return`<h3 style="margin-top:0">Weekends</h3><table><thead><tr><th>Weekend</th><th>Saturday</th><th>Sunday</th></tr></thead><tbody>${dates.map(i=>`<tr><td>${saturdayOf(i)}${isDraft(i)?' <span class="badge">Draft</span>':''}</td>${cell(i,5)}${cell(i,6)}</tr>`).join('')}</tbody></table><p class="soft" style="margin-top:8px">Worked ${x.sat+x.sun} of ${x.of*2} weekend days on record${dates.some(isDraft)?', the Draft included':''}.</p>`}
+ const cell=(i,d)=>{const k=stateOf(i,p,d);return`<td class="day">${square(k)}${WORDS[k]}</td>`};
+ return`<h3 style="margin-top:0">Weekends</h3><table><thead><tr><th>Weekend</th><th>Saturday</th><th>Sunday</th></tr></thead><tbody>${dates.map(i=>`<tr><td>${saturdayOf(i)}${isDraft(i)?' <span class="badge">Draft</span>':''}</td>${cell(i,5)}${cell(i,6)}</tr>`).join('')}</tbody></table><p class="soft" style="margin-top:8px">${hasPlanned(dates)?'Worked or planned':'Worked'} ${x.sat+x.sun} of ${x.of*2} weekend days on record${dates.some(isDraft)?', the Draft included':''}.</p>`}
 function openCompare(){go(compareView)}
 function drawCompare(){$('cmpbtn').innerHTML=icon('M4 20V10M10 20V4M16 20v-7M22 20H2')+'Compare'}
 function draw(){
@@ -391,7 +393,7 @@ const awayText=(p,d)=>(unOf(p,d)||[]).map(([a,b])=>a===0&&b===DAY?'Unavailable a
 function dayView(d){const on=shifts.filter(x=>x.d===d).sort((a,b)=>a.s-b.s),free=onRota().filter(p=>!on.some(x=>x.p===p)),un=p=>awayText(p,d)?`<small class="un">${awayText(p,d)}</small>`:'';
  show(day(d),(about=>(about?`<span class="about">${about}</span>`:'')+`${new Set(on.map(x=>x.p)).size} working`)([d===W().today&&'Today',W().bank[d]&&'Bank Holiday: '+W().bank[d],W().special?.[d],W().closed.includes(d)&&'Closed'].filter(Boolean).join(' · ')),`<h3 style="margin-top:0">Working</h3><ul class="list">${on.map(x=>`<li><div><b>${STAFF[x.p].n}</b><small>${STAFF[x.p].r}, ${times(x)}</small>${un(x.p)}</div><button data-shift="${x.id}" aria-label="Edit ${STAFF[x.p].n}'s shift">Edit</button></li>`).join('')||'<li class="soft">Nobody yet</li>'}</ul><h3>Not working</h3><ul class="list">${free.map(p=>`<li><div><b>${STAFF[p].n}</b><small>${STAFF[p].r}, <span class="${hours(p)>STAFF[p].m*60?'over':''}">${dur(hours(p))} of ${STAFF[p].t}h</span></small>${un(p)}</div><button data-add="${p},${d}" aria-label="Add a shift for ${STAFF[p].n}">Add</button></li>`).join('')}</ul>`,`<button data-day="${(d+6)%7}">‹ ${DAYS[(d+6)%7]}</button><button data-day="${(d+1)%7}">${DAYS[(d+1)%7]} ›</button>`)}
 function personView(p){const s=STAFF[p],mine=of(p),mark=c=>c==='x'?'<b>Worked</b>':'Off';
- const big=BIG.map(([n,w,thisIn],i)=>({n,w,now:thisIn.includes(wk),c:HOL[p][i]})).filter(b=>b.c!=='-').sort((a,b)=>b.now-a.now);
+ const big=newVenue?[]:BIG.map(([n,w,thisIn],i)=>({n,w,now:thisIn.includes(wk),c:HOL[p][i]})).filter(b=>b.c!=='-').sort((a,b)=>b.now-a.now);
  show(s.n,`${s.r}, ${dur(hours(p))} this Week. Target ${s.t}h, maximum ${s.m}h.`,`${weekendsHtml(p)}${big.length?`<h3>Bank Holidays and big days</h3><table><thead><tr><th>Day</th><th>Last time</th></tr></thead><tbody>${big.map(b=>`<tr><td>${b.n}${b.now?' (this Week)':''}<small>${b.w}</small></td><td>${mark(b.c)}</td></tr>`).join('')}</tbody></table>`:''}<h3>This Week</h3><ul class="list">${mine.map(x=>`<li><div><b>${DAYS[x.d]}</b> ${times(x)}, ${dur(len(x))}</div><button data-shift="${x.id}" aria-label="Edit ${day(x.d)}">Edit</button></li>`).join('')||'<li class="soft">No Shifts</li>'}</ul>${removed(p)||mine.some(x=>x.d<W().today)?'':`<button class="remove" data-remove="${p}">Remove from this Week</button>`}`,``)}
 function askRemove(p){const n=of(p).length;confirmBox(`Remove ${STAFF[p].n}${n?` and their ${n} ${n===1?'Shift':'Shifts'}`:''}?`,n?(W().published?'Their Shifts on this Rota are deleted too, and they’re told when you Send Updates.':'Their Shifts on this Rota are deleted too. This can’t be undone.'):'They come off this Week’s Rota.','Remove',`data-yes="${p}"`)}
 function helpView(){const sw=(style,i,text)=>`<li><span class="sw" style="${style}">${i}</span>${text}</li>`,seen=W().published;
@@ -435,7 +437,7 @@ const STATES={
  'one-thing':['One thing at a time',shows('one','hours')],
  'saturdays':['Saturdays alone',shows('one','sat')],
  'person':['A person’s weekends',shows('all','hours',()=>go(()=>personView(10)))],
- 'new-venue':['No history yet',later(()=>{newVenue=true;version='all';draw();go(compareView)})]};
+ 'new-venue':['No history yet',later(()=>{newVenue=true;version='all';weeks[0]=[];last[0]=[];draw();go(compareView)})]};
 function state(name){const then=()=>{reset();tab('Rota');menu(false);$('warn').open=false;scrollTo(0,0);STATES[name][1]()};if($('dlg').open){shut();setTimeout(then,50)}else then()}
 $('states').innerHTML=Object.entries(STATES).map(([k,[t]])=>`<button data-state="${k}">${t}</button>`).join('');
 $('undo').onclick=()=>{weeks=before;$('toast').hidden=true;draw();if(views.length)views.at(-1)()};
