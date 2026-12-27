@@ -6,5 +6,5 @@ export function StaffAppHead({ app }: { app: StaffApp }) {
   if (isIphone()) {
     return <IphoneAppHead app={app} />;
   }
-  return <link rel="manifest" href={`/api/staff-apps/${app.id}/manifest`} />;
+  return <link rel="manifest" href={`/api/staff-apps/${app.id}/manifest`} crossOrigin="use-credentials" />;
 }
