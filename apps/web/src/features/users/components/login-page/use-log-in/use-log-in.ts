@@ -1,20 +1,19 @@
 import type { Credentials } from '@rota-ready/shared';
-import { useNavigate, useRouter } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { forgetViewedWeeks } from '@/features/rota/utils/last-viewed-week/last-viewed-week';
 import { formMessageOrToast } from '@/features/users/utils/auth-error-message/auth-error-message';
+import { returnPath } from '@/features/users/utils/return-path/return-path';
 import { supabase } from '@/lib/supabase/supabase';
-import { returnPath } from './return-path/return-path';
 
 function useOpenAfterLogIn(returnTo: string | undefined) {
   const navigate = useNavigate();
-  const router = useRouter();
 
   return async function openAfterLogIn() {
     const path = returnPath({ returnTo, origin: location.origin });
     if (path) {
-      router.history.push(path);
+      await navigate({ href: path });
       return;
     }
     await navigate({ to: '/' });

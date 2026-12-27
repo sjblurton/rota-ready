@@ -25,6 +25,18 @@ test.describe.serial('Logging in from a link', () => {
     await page.getByLabel('Password').fill(owner.password);
   }
 
+  async function holdApi() {
+    const answered = Promise.withResolvers<undefined>();
+    await page.route('**/api/**', async (route) => {
+      await answered.promise;
+      await route.continue();
+    });
+    return async () => {
+      answered.resolve(undefined);
+      await page.unrouteAll({ behavior: 'wait' });
+    };
+  }
+
   async function logOut() {
     await page.getByRole('button', { name: 'Log out' }).click();
     await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
@@ -70,13 +82,32 @@ test.describe.serial('Logging in from a link', () => {
     await expect(page.getByLabel('Password')).toHaveValue('correct-horse');
   });
 
-  test('opens the linked Week after logging in', async () => {
+  test('opens the linked Week after logging in, with Log in held while it loads', async () => {
     await page.goto(weekPath);
     await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
     await fillLogInForm();
+    const answerTheApi = await holdApi();
+    const signedIn = page.waitForResponse('**/auth/v1/token*');
     await page.getByRole('button', { name: 'Log in' }).click();
+    await signedIn;
+    await expect(page.getByRole('button', { name: 'Log in' })).toBeDisabled({ timeout: 500 });
+    await answerTheApi();
     await expect(page.getByRole('heading', { level: 2, name: weekHeadingName(laterWeek) })).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`${weekPath}$`));
+  });
+
+  test('opens the linked Week from the login address while already logged in', async () => {
+    const unvisitedWeek = addDays(laterWeek, 7);
+    const unvisitedPath = `${weekPath.slice(0, -laterWeek.length)}${unvisitedWeek}`;
+    await page.goto(`/login?returnTo=${encodeURIComponent(unvisitedPath)}`);
+    await expect(page.getByRole('heading', { level: 2, name: weekHeadingName(unvisitedWeek) })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${unvisitedPath}$`));
+  });
+
+  test('stays in the app from a login address that asks for another site while logged in', async ({ baseURL }) => {
+    await page.goto(`/login?returnTo=${encodeURIComponent('//example.com')}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
+    expect(new URL(page.url()).origin).toBe(new URL(String(baseURL)).origin);
   });
 
   for (const outside of ['https://example.com/', '//example.com/', '/\\example.com/']) {
