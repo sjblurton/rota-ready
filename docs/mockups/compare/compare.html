@@ -237,24 +237,23 @@ const isDraft=i=>i>=3&&!WEEKS[i-3].published;
 const isLate=x=>x.c||end(x)>=(x.bar?BARCLOSE[x.d]:CLOSE[x.d]-30);
 const lengthOf=x=>x.c&&x.bar?BARCLOSE[x.d]+30-x.s:len(x);
 function window4(at){const to=at+3;return newVenue?[to]:[to-3,to-2,to-1,to]}
-function numbers(p,at){const all=window4(at),mine=all.filter(i=>i>=(FIRST[p]??0)),list=mine.flatMap(i=>shiftsIn(i,p));
+const onRow=(i,p)=>shiftsIn(i,p).length>0||(i<3?i>=(FIRST[p]??0):!off.has((i-3)+':'+p));
+function numbers(p,at){const weeksShown=window4(at),mine=weeksShown.filter(i=>onRow(i,p)),list=mine.flatMap(i=>shiftsIn(i,p));
  const days=d=>mine.filter(i=>shiftsIn(i,p).some(x=>x.d===d)).length;
- const away=all.map(i=>i<3?(AWAY[p]?.[i]||0):Object.values(STAFF[p].un[i-3]).filter(u=>u===allDay).length),whole=away.filter(n=>n===7).length,part=away.filter(n=>n<7).reduce((a,b)=>a+b,0);
- const notes=[!newVenue&&whole&&`Unavailable all of ${whole} ${whole===1?'Week':'Weeks'}`,!newVenue&&part&&`Unavailable ${part} ${part===1?'day':'days'}`,!newVenue&&FIRST[p]!==undefined&&FIRST[p]>all[0]&&`First on a Rota ${titleOf(FIRST[p])}`,ALSOBAR[p]&&!newVenue&&'Includes Bar Shifts'].filter(Boolean);
+ const away=weeksShown.map(i=>i<3?(AWAY[p]?.[i]||0):Object.values(STAFF[p].un[i-3]).filter(u=>u===all).length),whole=away.filter(n=>n===7).length,part=away.filter(n=>n<7).reduce((a,b)=>a+b,0);
+ const notes=[!newVenue&&whole&&`Unavailable all of ${whole} ${whole===1?'Week':'Weeks'}`,!newVenue&&part&&`Unavailable ${part} ${part===1?'day':'days'}`,!newVenue&&FIRST[p]!==undefined&&FIRST[p]>weeksShown[0]&&`First on a Rota ${titleOf(FIRST[p])}`,ALSOBAR[p]&&!newVenue&&'Includes Bar Shifts'].filter(Boolean);
  return{hours:list.reduce((a,x)=>a+lengthOf(x),0),late:list.filter(isLate).length,sat:days(5),sun:days(6),of:mine.length,notes}}
 const rangeText=at=>{const all=window4(at);return`${titleOf(all[0])} to ${endOfWeek(all.at(-1))}`};
-let cmpWeek=1;
-function compareView(){const at=cmpWeek,all=window4(at),last=all.at(-1),n=all.length;
+function compareView(){const at=wk,all=window4(at),last=all.at(-1),n=all.length;
  const range=`${titleOf(last)} to ${endOfWeek(last)}`;
  const lead=newVenue?`<p class="range"><span class="badge">Draft</span><span>Only the Draft for ${range} is on record, so these numbers are for 1 Week.</span></p>`:isDraft(last)?`<p class="range"><span class="badge">Draft</span><span>Counts the Draft for ${range}.${shiftsOfWeek(at)?'':' It has no Shifts yet.'}</span></p>`:`<p class="range"><span class="badge pub">Published</span><span>Up to and including ${range}.</span></p>`;
  show(n===1?'1 Week':'Last 4 Weeks',`Kitchen · ${rangeText(at)}`,`${lead}<table class="cmp"><thead><tr><th>Name</th><th>Hours</th><th>Late</th><th>Sat</th><th>Sun</th></tr></thead><tbody>${kitchen().map(p=>{const x=numbers(p,at);return`<tr${x.notes.length?' class="who"':''}><td><button data-person="${p}">${STAFF[p].n}</button></td><td>${dur(x.hours)}</td><td>${x.late}</td><td>${x.sat} of ${x.of}</td><td>${x.sun} of ${x.of}</td></tr>${x.notes.length?`<tr class="note"><td colspan="5">${x.notes.join(' · ')}</td></tr>`:''}`}).join('')}</tbody></table><div class="key"><p><b>Late</b>: Shifts that finish at or after the Kitchen’s close that day.</p><p><b>Sat</b> and <b>Sun</b>: Weeks they worked that day.</p><p>Shifts in every Department count.</p></div>`,'')}
 const shiftsOfWeek=at=>weeks[at].length;
-const kitchen=()=>STAFF.map((s,p)=>p).filter(p=>!off.has(cmpWeek+':'+p));
-function weekendsHtml(p){const at=views.length&&cmpOpen()?cmpWeek:wk,all=window4(at).toReversed(),x=numbers(p,at);
- const word=(i,d)=>i<(FIRST[p]??0)&&!newVenue?'No record':shiftsIn(i,p).some(z=>z.d===d)?(i>=4?'<b>Working</b>':'<b>Worked</b>'):'Off';
+const kitchen=()=>STAFF.map((s,p)=>p).filter(p=>window4(wk).some(i=>onRow(i,p)));
+function weekendsHtml(p){const all=window4(wk).toReversed(),x=numbers(p,wk);
+ const word=(i,d)=>!onRow(i,p)?'No record':shiftsIn(i,p).some(z=>z.d===d)?(i>=4?'<b>Working</b>':'<b>Worked</b>'):'Off';
  return`<h3 style="margin-top:0">Weekends</h3><table><thead><tr><th>Weekend</th><th>Saturday</th><th>Sunday</th></tr></thead><tbody>${all.map(i=>`<tr><td>${i<3?['5 Dec','12 Dec','19 Dec'][i]:WEEKS[i-3].dates[5]}${isDraft(i)?' <span class="badge">Draft</span>':''}</td><td>${word(i,5)}</td><td>${word(i,6)}</td></tr>`).join('')}</tbody></table><p class="soft" style="margin-top:8px">Worked ${x.sat+x.sun} of ${x.of*2} weekend days on record${all.some(isDraft)?', the Draft included':''}.</p>`}
-const cmpOpen=()=>views.some(v=>v===compareView);
-function openCompare(){cmpWeek=$('staffpage').hidden?wk:1;go(compareView)}
+function openCompare(){if(!$('staffpage').hidden){wk=1;draw()}go(compareView)}
 function drawCompare(){const b=$('cmpbtn');b.hidden=place!=='A';b.innerHTML=icon('M4 20V10M10 20V4M16 20v-7M22 20H2')+'Compare';
  document.querySelectorAll('[data-place]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.place===place))}
 function drawStaff(){$('staffpage').innerHTML=`${place==='C'?'<button class="compare" data-compare>Compare hours and weekends</button>':''}${STAFF.map((s,p)=>`<div class="staffrow"><div><b>${s.n}</b><small>Kitchen: ${s.r}<br>${s.t} target, ${s.m} max hours</small></div><span aria-hidden="true">›</span></div>`).join('')}`}
@@ -398,9 +397,9 @@ const openFrom=()=>{if(place==='C')tab('Staff');if(place==='B')go(moreView)};
 function setPlace(x){place=x;reset();tab('Rota');scrollTo(0,0);if(x==='C')tab('Staff')}
 const STATES={
  'rota':['Start',later(openFrom)],
- 'compare':['The comparison',later(()=>{cmpWeek=1;go(compareView)})],
- 'person':['A person’s weekends',later(()=>{cmpWeek=1;go(compareView);go(()=>personView(10))})],
- 'new-venue':['No history yet',later(()=>{newVenue=true;cmpWeek=1;draw();go(compareView)})]};
+ 'compare':['The comparison',later(()=>go(compareView))],
+ 'person':['A person’s weekends',later(()=>{go(compareView);go(()=>personView(10))})],
+ 'new-venue':['No history yet',later(()=>{newVenue=true;draw();go(compareView)})]};
 function state(name){const then=()=>{reset();tab('Rota');menu(false);$('warn').open=false;scrollTo(0,0);STATES[name][1]()};if($('dlg').open){shut();setTimeout(then,50)}else then()}
 $('states').innerHTML=Object.entries(STATES).map(([k,[t]])=>`<button data-state="${k}">${t}</button>`).join('');
 $('undo').onclick=()=>{weeks=before;$('toast').hidden=true;draw();if(views.length)views.at(-1)()};
