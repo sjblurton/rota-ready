@@ -403,6 +403,10 @@ const shiftBox = cva('border-2 border-transparent bg-shift text-shift-foreground
 
 Text uses the named sizes: `text-xs` (12 px), `text-sm` (14), `text-base` (16), `text-lg` (18), `text-xl` (20), `text-2xl` (24) and up. Round a mock-up's size to the nearest one. A pixel or two of difference is expected. `code-style/no-bracketed-text-size` fails a size in brackets, such as `text-[13px]`, anywhere in `apps/web/src` outside `src/shadcn/`. A bracketed colour, such as `text-[color:var(--x)]`, passes. `text-shift-box` is our own, set in `src/index.css` for the text inside a phone Shift box: `text-xs` that stops growing with the reader's text size when the box runs out of width. It only works inside an `@container`. Don't use it elsewhere.
 
+## Sizes
+
+Heights, widths, padding, gaps, borders and rounded corners use Tailwind's normal sizes, such as `h-12.5`, `gap-1`, `border-x-2` and `rounded-xl`. Round a mock-up's size to the nearest one. `code-style/no-bracketed-pixel-size` fails a pixel size in brackets, such as `h-[50px]`, anywhere in `apps/web/src` outside `src/shadcn/`, and names the size to use. A `calc()`, `min()` or `max()` sum that needs the screen's size, the safe area or half a gap passes, and so does a breakpoint such as `min-[390px]:`.
+
 ## Colour
 
 The theme has nine state colours (ADR-0014). Each has three tokens: `--x` for the background tint, `--x-foreground` for text and icons on it, and `--x-border` for borders, stripes and rings. Use them through Tailwind classes, such as `bg-today text-today-foreground border-today-border`.

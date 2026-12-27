@@ -22,7 +22,7 @@ const phoneSpaces: Record<DialogSpace, string> = {
 };
 
 const phoneLayout = [
-  'min-h-0 flex-1 overflow-y-auto text-base [&_input]:text-base [&_textarea]:text-base',
+  'relative min-h-0 flex-1 overflow-y-auto text-base [&_input]:text-base [&_textarea]:text-base',
   '[&:not(:has(~[data-dialog-footer]))]:pb-[max(1rem,env(safe-area-inset-bottom))]',
 ].join(' ');
 

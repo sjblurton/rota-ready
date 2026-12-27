@@ -23,6 +23,7 @@ import { resizeWindow } from './resize-window';
 const venueName = 'The Kestrel';
 const timeZone = 'Europe/London';
 const longDepartment = 'Front of house, the long bar and the garden';
+const phone320 = { width: 320, height: 640 };
 const phone360 = { width: 360, height: 740 };
 const phone390 = { width: 390, height: 844 };
 const people = ['Ann Archer', 'Ben Bright', 'Cat Cole', 'Dev Dunn', 'Eve Ellis', 'Fay Ford', 'Gus Gray', 'Hal Hart'];
@@ -214,6 +215,24 @@ test.describe.serial('The top of the phone Rota', () => {
     expect(next.x + next.width).toBeLessThanOrEqual(phone360.width);
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
     await screenshotCloseUp(page.getByRole('main'), { name: 'heading-across-a-year', browserName, testInfo });
+  });
+
+  test('keeps a Week across a year between the arrows at 320 px with 200% text', async ({ browserName }, testInfo) => {
+    await resizeWindow(page, phone320);
+    const week = nextWeekCrossingAYear(thisWeek);
+    await openWeek(week);
+    await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+    const title = await boxOf(heading(week));
+    const previous = await boxOf(page.getByRole('link', { name: 'Previous Week' }));
+    const next = await boxOf(page.getByRole('link', { name: 'Next Week' }));
+    expect(previous.x).toBeGreaterThanOrEqual(0);
+    expect(title.x).toBeGreaterThanOrEqual(previous.x + previous.width);
+    expect(title.x + title.width).toBeLessThanOrEqual(next.x);
+    expect(next.x + next.width).toBeLessThanOrEqual(phone320.width);
+    expect(Math.min(previous.width, next.width)).toBeGreaterThanOrEqual(44);
+    expect(await heading(week).evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'heading-large-text', browserName, testInfo });
+    await resizeWindow(page, phone360);
   });
 
   test('cuts a long Department name short and keeps the badge on screen', async ({ browserName }, testInfo) => {

@@ -39,7 +39,11 @@ export const webItems = defineConfig([
   },
   {
     files: ['apps/web/src/**/*.{ts,tsx}'],
-    rules: { 'code-style/one-class-condition': 'error', 'code-style/no-bracketed-text-size': 'error' },
+    rules: {
+      'code-style/one-class-condition': 'error',
+      'code-style/no-bracketed-text-size': 'error',
+      'code-style/no-bracketed-pixel-size': 'error',
+    },
   },
   {
     files: ['apps/web/src/**/*.tsx'],

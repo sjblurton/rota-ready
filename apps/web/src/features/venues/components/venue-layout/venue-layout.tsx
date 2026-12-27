@@ -45,7 +45,7 @@ export function VenueLayout({ venueId, children }: VenueLayoutProps) {
       <Tabs value={tab} activationMode="manual" className="relative">
         <TabsList
           aria-label={t('venue.nav.label')}
-          className="max-lg:-mx-3 max-lg:w-auto max-lg:rounded-[10px] max-lg:group-data-horizontal/tabs:h-12.5 max-lg:*:text-base max-lg:*:text-foreground max-lg:*:data-active:font-semibold sm:max-lg:-mx-7"
+          className="max-lg:-mx-3 max-lg:w-auto max-lg:rounded-lg max-lg:group-data-horizontal/tabs:h-12.5 max-lg:*:text-base max-lg:*:text-foreground max-lg:*:data-active:font-semibold sm:max-lg:-mx-7"
         >
           <TabsTrigger value="rota" asChild>
             <Link to="/venues/$venueId/rota" params={{ venueId }}>

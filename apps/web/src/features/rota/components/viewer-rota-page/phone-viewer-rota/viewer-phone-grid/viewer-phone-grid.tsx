@@ -27,7 +27,7 @@ export function ViewerPhoneGrid({ rota, days, timeZone }: ViewerPhoneGridProps) 
     cell: (day) => ({
       tint: tintOf(day),
       content: (
-        <div className="flex h-full flex-col gap-[3px]">
+        <div className="flex h-full flex-col gap-1">
           {rota.shifts
             .filter(
               (shift) =>

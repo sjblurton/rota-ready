@@ -74,9 +74,9 @@ export function PhoneGridTable({ days, rows, renderDayHead, notice }: PhoneGridT
                   <td
                     key={day.date}
                     className={cn(
-                      'h-full px-[1.5px] pt-[3px] pb-[5px] align-top',
+                      'h-full px-px pt-1 pb-1 align-top',
                       tint,
-                      day.isToday && 'border-x-[1.5px] border-x-today-border',
+                      day.isToday && 'border-x border-x-today-border',
                     )}
                   >
                     {content}

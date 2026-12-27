@@ -18,7 +18,7 @@ export function PanelRemoveFromRotaButton({ rotaRef, staffMember, beforeRemoving
     <Button
       type="button"
       variant="destructive"
-      className="h-[50px] w-full shrink-0 bg-destructive bg-clip-border text-base font-semibold text-white hover:bg-destructive/90"
+      className="h-12.5 w-full shrink-0 bg-destructive bg-clip-border text-base font-semibold text-white hover:bg-destructive/90"
       aria-haspopup={popup}
       disabled={isPending}
       onClick={onClick}

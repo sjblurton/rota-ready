@@ -4,6 +4,7 @@ import { controllerInEndpointFolder } from './rules/controller-in-endpoint-folde
 import { endpointFolderHoldsOnlyLayers } from './rules/endpoint-folder-holds-only-layers.ts';
 import { iconButtonHasName } from './rules/icon-button-has-name.ts';
 import { itemFolders } from './rules/item-folders.ts';
+import { noBracketedPixelSize } from './rules/no-bracketed-pixel-size.ts';
 import { noBracketedTextSize } from './rules/no-bracketed-text-size.ts';
 import { noBrickClassName } from './rules/no-brick-class-name.ts';
 import { noDirectRoute } from './rules/no-direct-route.ts';
@@ -26,6 +27,7 @@ export function codeStylePlugin(root: string): ESLint.Plugin {
       'no-native-date-input': noNativeDateInput,
       'no-brick-class-name': noBrickClassName,
       'no-bracketed-text-size': noBracketedTextSize,
+      'no-bracketed-pixel-size': noBracketedPixelSize,
       'private-children': privateChildren(root),
       'item-folders': itemFolders(root),
       'controller-in-endpoint-folder': controllerInEndpointFolder(root),

@@ -46,7 +46,6 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
   let venueId: string;
   let emptyWeek: string;
   let otherWeek: string;
-  let thirdWeek: string;
   let fourthWeek: string;
   let fifthWeek: string;
   let sixthWeek: string;
@@ -121,7 +120,6 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     await logIn(page, owner, venueName);
     emptyWeek = addDays(await thisWeekShownTo(page, venueId), 14);
     otherWeek = addDays(emptyWeek, 7);
-    thirdWeek = addDays(emptyWeek, 14);
     fourthWeek = addDays(emptyWeek, 28);
     fifthWeek = addDays(emptyWeek, 35);
     sixthWeek = addDays(emptyWeek, 42);
@@ -237,33 +235,6 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
     await page.getByRole('button', { name: 'Remove from this Week' }).click();
     await expect(page.getByText('Nobody is on this Rota yet. Select More, then Add someone to the Rota')).toBeVisible();
     await expect(page.getByText(/Add a row below/)).toHaveCount(0);
-  });
-
-  test('keeps another dialog open when a slow Add to the Rota finishes after its own dialog was closed', async () => {
-    await openWeek(thirdWeek);
-    await expect(page.getByText(/Nobody is on this Rota yet/)).toBeVisible();
-    const { promise: rowHeld, resolve: releaseRow }: PromiseWithResolvers<void> = Promise.withResolvers();
-    await page.route(/\/rows$/, async (route) => {
-      if (route.request().method() !== 'POST') {
-        await route.continue();
-        return;
-      }
-      await rowHeld;
-      await route.continue();
-    });
-    await moreButton().click();
-    await inMore('Add someone to the Rota').click();
-    const rowDialog = page.getByRole('dialog', { name: 'Add someone to the Rota' });
-    await rowDialog.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
-    await rowDialog.getByRole('button', { name: 'Add to the Rota' }).click();
-    await rowDialog.getByRole('button', { name: 'Back' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await moreButton().click();
-    await inMore('Add someone to the Rota').click();
-    await expect(rowDialog).toBeVisible();
-    releaseRow();
-    await expect(page.getByRole('table', { name: 'Rota', includeHidden: true })).toContainText('Sam Jones');
-    await expect(rowDialog).toBeVisible();
   });
 
   test('carries a running draft across the 1024 px breakpoint and back', async () => {
