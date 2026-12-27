@@ -41,9 +41,5 @@ export function passwordResetRequester() {
     showSent();
   }
 
-  function close() {
-    latest += 1;
-  }
-
-  return { request, close };
+  return { request };
 }

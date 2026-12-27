@@ -115,20 +115,4 @@ describe('passwordResetRequester', () => {
       expect(shown).toEqual(['sent to first@example.com', 'sent to second@example.com']);
     });
   });
-
-  describe.each([
-    { scenario: 'before the fixed time', leftAfter: 0, seen: [] },
-    { scenario: 'before a late failure', leftAfter: RESET_ANSWER_AFTER_MS, seen: ['sent to ana@example.com'] },
-  ])('when the page is left $scenario', ({ leftAfter, seen }) => {
-    beforeEach(async () => {
-      ask(after(RESET_ANSWER_AFTER_MS * 3, offline));
-      await vi.advanceTimersByTimeAsync(leftAfter);
-      requester.close();
-      await vi.advanceTimersByTimeAsync(RESET_ANSWER_AFTER_MS * 30);
-    });
-
-    it('shows nothing more', () => {
-      expect(shown).toEqual(seen);
-    });
-  });
 });
