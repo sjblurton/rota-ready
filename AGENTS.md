@@ -64,7 +64,7 @@ Prettier formats the code (`.prettierrc.json`). Run `pnpm format` before you com
 
 ## Lint
 
-The git commit hook lints the staged files and CI lints everything, so don't run lint yourself. When the hook refuses a commit, fix what it reports; never pass `--no-verify`.
+Run `pnpm lint:changed` before any heavy test (a Playwright run, or Vitest on a whole package): it lints the files changed since `origin/main`, uncommitted and new ones included. CI lints everything, so leave the full `pnpm lint` to it. When the commit hook refuses a commit, fix what it reports; never pass `--no-verify`.
 
 ## Code comments
 
