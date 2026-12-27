@@ -35,28 +35,6 @@ const configWriteOptions = new Set([
 const configOptionsWithValue = new Set(['--file', '-f', '--blob', '--type', '--default', '--comment']);
 const unresolvable = Symbol('unresolvable');
 
-function stopOnErrorHeredoc(lineTokens) {
-  const shellAt = lineTokens.findIndex((token) => typeof token === 'string' && shells.has(path.basename(token)));
-  if (shellAt === -1) {
-    return null;
-  }
-  const rest = lineTokens.slice(shellAt + 1);
-  const end = rest.findIndex((token) => typeof token !== 'string');
-  const words = end === -1 ? rest : rest.slice(0, end);
-  const opener = words.findIndex((word) => word.startsWith('<<'));
-  if (opener === -1 || words.every((word) => !/^-[a-z]*e/.test(word))) {
-    return null;
-  }
-  const [, tabs, inline] = /^<<(-?)(.*)$/.exec(words[opener]);
-  return { delimiter: inline || words[opener + 1], tabs: tabs ? '\t*' : '' };
-}
-
-function readHeredoc(command, from, { delimiter, tabs }) {
-  const rest = command.slice(from);
-  const closing = new RegExp(`^${tabs}${RegExp.escape(delimiter)}$`, 'm').exec(rest);
-  return closing && { script: rest.slice(0, closing.index), end: from + closing.index + closing[0].length };
-}
-
 function tokenize(command) {
   const tokens = [];
   let word = null;
@@ -100,14 +78,7 @@ function tokenize(command) {
     }
     if (controlOperators.has(char)) {
       pushWord();
-      const lineStart = tokens.findLastIndex((token) => token.operator === '\n') + 1;
-      const opened = char === '\n' && stopOnErrorHeredoc(tokens.slice(lineStart));
       tokens.push({ operator: char });
-      const heredoc = opened && readHeredoc(command, index + 1, opened);
-      if (heredoc) {
-        tokens.push({ script: heredoc.script }, { operator: char });
-        index = heredoc.end;
-      }
       continue;
     }
     if (/\s/.test(char)) {
@@ -125,13 +96,9 @@ function splitIntoSimpleCommands(tokens) {
   for (const token of tokens) {
     if (typeof token === 'string') {
       commands.at(-1).words.push(token);
-      continue;
-    }
-    if (token.operator) {
+    } else {
       commands.push({ words: [], after: token.operator });
-      continue;
     }
-    commands.at(-1).script = token.script;
   }
   return commands;
 }
@@ -281,20 +248,13 @@ function takeAssignmentsAndPrefixes(words, variables) {
   return { command, assignments };
 }
 
-function findBlockedGitCommand(shellCommand, startDirectory, { stopsOnError = false } = {}) {
+function findBlockedGitCommand(shellCommand, startDirectory) {
   const variables = new Map();
   let directory = startDirectory;
-  let shouldStopOnError = stopsOnError;
+  let shouldStopOnError = false;
   const directoriesOutsideSubshells = [];
   const simpleCommands = splitIntoSimpleCommands(tokenize(shellCommand));
-  for (const { words: rawWords, after, script } of simpleCommands) {
-    if (script !== undefined) {
-      const blocked = findBlockedGitCommand(script, directory, { stopsOnError: true });
-      if (blocked) {
-        return blocked;
-      }
-      continue;
-    }
+  for (const { words: rawWords, after } of simpleCommands) {
     if (after === '(') {
       directoriesOutsideSubshells.push(directory);
     }
