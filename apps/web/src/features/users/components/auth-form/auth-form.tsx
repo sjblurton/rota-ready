@@ -98,6 +98,11 @@ export function AuthForm({ mode, authenticate, sessionEnded = false }: AuthFormP
             <FullSizeButton type="submit" disabled={isSubmitting}>
               {copy.submit}
             </FullSizeButton>
+            {mode === 'logIn' && (
+              <FullSizeButton asChild variant="link" className="self-center max-lg:px-0">
+                <Link to="/forgot-password">{t('auth.logIn.forgotPassword')}</Link>
+              </FullSizeButton>
+            )}
             {mode === 'signUp' && (
               <p className="text-center text-sm text-muted-foreground">
                 <Link to="/privacy" className="underline underline-offset-4">

@@ -34,3 +34,12 @@ function confirmationLinkIn(email: MailpitMessage) {
   }
   return link.replaceAll('&amp;', '&');
 }
+
+export async function newestPasswordResetLink(address: string) {
+  const [newest] = await emailsTo(address);
+  const link = /https?:\/\/[^\s"'<>()[\]]+\/reset-password#token_hash=[^\s"'<>()[\]]+/.exec(newest?.Text ?? '')?.[0];
+  if (!link) {
+    throw new Error(`No password reset link has reached ${address}: ${newest?.Text ?? ''}`);
+  }
+  return link;
+}

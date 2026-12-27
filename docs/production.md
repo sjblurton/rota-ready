@@ -60,6 +60,7 @@ Rota Ready is a free proof of concept, with no paid Supabase plan and no paid em
 | Phone confirmation (Supabase: Authentication → Sign In / Providers → Phone → Confirm phone) | Not checked | Measured locally (#38): Supabase only stops revealing existing Users at sign-up when this and email confirmation are both on, even with SMS off. Locally it's `[auth.sms] enable_confirmations` in `supabase/config.toml` |
 | Auth email sender (Supabase: Authentication → Emails → SMTP Settings) | Supabase's built-in sender until the steps below are done, then Resend | The built-in sender only reaches the project's team members and is rate-limited, so confirmation emails can't reach real Users. Resend sends from `noreply@rotaready.dev` once that domain is verified |
 | App email sender (Render `rota-ready-api`: `SMTP_URL`, `EMAIL_FROM`) | Resend's test sender, `onboarding@resend.dev` | Only Pro Venues send emails (#134), and no Venue can become Pro yet. Pro's Publish and Send Updates emails would only reach the Resend account's own address (see `EMAIL_FROM` above) |
+| Password reset email (Supabase: Authentication → Emails → Templates → Reset Password) | Supabase's own wording until [Turning on password reset](#turning-on-password-reset) is done | The repo's wording, in `supabase/templates/recovery.html`, links to our page with a one-time token after `#`, so a scanner that opens the link doesn't use it up. With Supabase's own wording, the link logs the person in and asks for no new password |
 | Site URL (Supabase: Authentication → URL Configuration) | `https://rotaready.dev` | Where links in Supabase's auth emails point |
 
 ### Turning on email confirmation
@@ -78,3 +79,19 @@ The app is ready for confirmation: with it on, sign-up shows **Check your email*
 7. **Check it.** Sign up with a real address, check the email arrives, follow the link and land on **Set up your Venue**.
 
 Supabase limits its Auth emails (30 an hour on a custom SMTP sender by default, adjustable under Authentication → Rate Limits). A User who asks for more sees **Too many attempts**.
+
+### Turning on password reset
+
+Log in has **Forgot password?**, and the emailed link lands on `/reset-password` on the Site URL. The page says the same thing whether or not an email went out, so a missing setting shows as an email that never arrives. Do these in order, all before the PR that adds the page is merged. Nobody can ask for a reset from the app until then, so the new wording affects nobody early.
+
+1. **Supabase: send Auth email over Resend**, steps 1 to 3 of [Turning on email confirmation](#turning-on-email-confirmation). The built-in sender only reaches the project's team members, and a new free project can't edit its templates without its own SMTP.
+2. **Supabase: check the Site URL** is `https://rotaready.dev`, with no `/` on the end (Authentication → URL Configuration).
+3. **Resend: leave click tracking off** for `rotaready.dev`. Tracking rewrites the link through Resend, which would then see the token.
+4. **Supabase: use our wording.** In Authentication → Emails → Templates → Reset Password, set the subject to `Reset your Rota Ready password` and the body to the whole of [`supabase/templates/recovery.html`](../supabase/templates/recovery.html).
+5. **Check it, once deployed.** Ask for a reset for your own address, open the link, choose a password and land on your Venue.
+
+With Supabase's own wording instead, the link logs the person in without asking for a new password.
+
+Asking again is limited by Supabase: one email a minute to an address, 30 requests in 5 minutes from one IP address, and the hourly email limit under Authentication → Rate Limits. A link works once, for as long as **Email OTP Expiration** says (1 hour by default).
+
+Changing the password signs the User out everywhere else. Another device can carry on for up to an hour, until its access token runs out.
