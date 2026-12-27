@@ -7,7 +7,7 @@ const phoneDim = 'bg-black/50 supports-backdrop-filter:backdrop-blur-none';
 
 const phoneBox = [
   'fixed top-1/2 left-1/2 z-50 flex w-[min(340px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col',
-  'max-h-[calc(100dvh-32px)] overflow-y-auto rounded-xl bg-popover p-[min(--spacing(5),7vw)] text-popover-foreground outline-none',
+  'max-h-[calc(100dvh-32px)] overflow-y-auto rounded-xl bg-popover p-5 text-popover-foreground outline-none',
   'duration-100 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95',
   'data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
 ].join(' ');

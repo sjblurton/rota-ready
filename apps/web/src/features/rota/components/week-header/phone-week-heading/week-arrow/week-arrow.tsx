@@ -12,7 +12,7 @@ interface WeekArrowProps {
 
 export function WeekArrow({ venueId, weekStart, department, label, icon: Icon }: WeekArrowProps) {
   return (
-    <Button variant="ghost" className="h-11 w-[min(--spacing(11),14vw)] shrink-0 px-0 text-muted-foreground" asChild>
+    <Button variant="ghost" className="h-11 w-11 min-w-5 shrink px-0 text-muted-foreground" asChild>
       <Link
         to="/venues/$venueId/rota/$weekStart"
         params={{ venueId, weekStart }}

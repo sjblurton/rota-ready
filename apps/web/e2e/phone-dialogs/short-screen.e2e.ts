@@ -1,5 +1,5 @@
 import { ROLE_LIMIT } from '@rota-ready/shared';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { addRole } from '../seed';
 import { onAPhone, phoneWidths, expectAbove, keyboardOpenHeight, phoneHeight } from './setup';
 
@@ -118,3 +118,46 @@ for (const width of phoneWidths) {
     });
   });
 }
+
+test.describe.serial('Dialogs on a 320 px wide phone, 640 px tall, with 200% text', () => {
+  const height = 640;
+  const phone = onAPhone(320);
+  const { dialog, setScreen, expectInsideTheScreen } = phone;
+
+  async function openTheShift() {
+    await phone.page.goto(phone.rotaUrl);
+    await setScreen({ width: 320, height });
+    await phone.page.addStyleTag({ content: 'html { font-size: 200%; }' });
+    await phone.editShiftButton().click();
+    await expect(dialog()).toBeVisible();
+  }
+
+  async function scrollDownFrom(target: Locator) {
+    await target.hover();
+    await phone.page.mouse.wheel(0, 100_000);
+  }
+
+  test('the Owner can scroll to Save changes and press it', async () => {
+    await openTheShift();
+    const save = dialog().getByRole('button', { name: 'Save changes' });
+    await scrollDownFrom(dialog().getByRole('button', { name: 'Add another Shift' }));
+
+    await expectInsideTheScreen(save, height);
+    await save.click();
+
+    await expect(phone.page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('the Owner can scroll to Delete on the question and press it', async () => {
+    await openTheShift();
+    await dialog().getByRole('button', { name: 'Delete Shift' }).click();
+    const question = phone.page.getByRole('alertdialog');
+    const confirm = question.getByRole('button', { name: 'Delete' });
+    await scrollDownFrom(question.getByRole('heading'));
+
+    await expectInsideTheScreen(confirm, height);
+    await confirm.click();
+
+    await expect(phone.editShiftButton()).toHaveCount(0);
+  });
+});

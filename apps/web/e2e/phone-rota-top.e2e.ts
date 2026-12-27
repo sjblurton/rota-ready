@@ -225,8 +225,11 @@ test.describe.serial('The top of the phone Rota', () => {
     const title = await boxOf(heading(week));
     const previous = await boxOf(page.getByRole('link', { name: 'Previous Week' }));
     const next = await boxOf(page.getByRole('link', { name: 'Next Week' }));
+    expect(previous.x).toBeGreaterThanOrEqual(0);
     expect(title.x).toBeGreaterThanOrEqual(previous.x + previous.width);
     expect(title.x + title.width).toBeLessThanOrEqual(next.x);
+    expect(next.x + next.width).toBeLessThanOrEqual(phone320.width);
+    expect(Math.min(previous.width, next.width)).toBeGreaterThanOrEqual(44);
     expect(await heading(week).evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
     await screenshotCloseUp(page.getByRole('main'), { name: 'heading-large-text', browserName, testInfo });
     await resizeWindow(page, phone360);
