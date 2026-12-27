@@ -11,6 +11,7 @@ const recent: RecentShiftTimes = {
 const departmentClose = {
   timeZone: 'Europe/London',
   closeDownMinutes: 30,
+  departmentId: '7c0e1c5a-3d1f-4a43-8d0b-5a1d5b2f9e11',
   departmentNameIfSeveral: null,
   days: [
     { date: '2026-11-16', closedDay: { closedBy: 'usualWeek' as const, weekday: 1 }, closesAt: [] },

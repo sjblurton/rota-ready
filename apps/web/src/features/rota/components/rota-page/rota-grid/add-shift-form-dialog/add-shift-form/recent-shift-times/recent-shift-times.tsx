@@ -23,7 +23,7 @@ export function RecentShiftTimes({ rotaRef, staffMember, closeOfShiftDepartment 
   });
 
   if (isPending) {
-    return <div aria-hidden="true" className="h-16 animate-pulse rounded-md bg-muted max-lg:h-20" />;
+    return <div aria-hidden="true" className="h-16 animate-pulse rounded-md bg-muted max-lg:h-36" />;
   }
   if (!closedDay && choices.length === 0) {
     return null;

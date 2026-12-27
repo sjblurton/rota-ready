@@ -3,9 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useFormContext, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
+import { recentShiftTimesQuery } from '@/features/rota/queries/recent-shift-times-queries/recent-shift-times-queries';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { quickTimesOf, type QuickTime } from './quick-times-of/quick-times-of';
-import { recentShiftTimesQuery } from './recent-shift-times-query/recent-shift-times-query';
 
 export type UseRecentShiftTimesArguments = {
   rotaRef: RotaRef;
@@ -19,8 +19,10 @@ export function useRecentShiftTimes({ rotaRef, staffMemberId, closeOfShiftDepart
     control,
     name: ['date', 'startTime', 'endTime', 'untilClose', 'roleId'],
   });
-  const { data: recent, isPending } = useQuery(recentShiftTimesQuery({ ...rotaRef, staffMemberId }));
   const departmentClose = closeOfShiftDepartment({ staffMemberId, roleId: roleId || null });
+  const { data: recent, isPending } = useQuery(
+    recentShiftTimesQuery({ venueId: rotaRef.venueId, departmentId: departmentClose.departmentId, staffMemberId }),
+  );
   const quick = recent && quickTimesOf({ recent, date, departmentClose });
 
   function isChosen(time: QuickTime) {
