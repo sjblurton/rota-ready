@@ -14,7 +14,7 @@ import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
 import { RegenerateStaffLinkDialog } from '../regenerate-staff-link-dialog/regenerate-staff-link-dialog';
 import { StaffLinkUnloaded } from '../staff-link-unloaded/staff-link-unloaded';
-import { useWhatsAppStaffLink } from '../use-whats-app-staff-link/use-whats-app-staff-link';
+import { WhatsAppButton } from '../whats-app-button/whats-app-button';
 
 interface ComputerStaffLinkProps {
   venueId: string;
@@ -26,7 +26,6 @@ export function ComputerStaffLink({ venueId, staffMember, staffLink }: ComputerS
   const { t } = useTranslation();
   const id = useId();
   const copyStaffLink = useCopyStaffLink();
-  const whatsAppUrlFor = useWhatsAppStaffLink(venueId, staffMember);
 
   function renderLink() {
     if (staffLink.isError || !staffLink.data) {
@@ -38,7 +37,6 @@ export function ComputerStaffLink({ venueId, staffMember, staffLink }: ComputerS
     }
     const { token } = staffLink.data;
     const url = staffLinkUrl(token);
-    const whatsAppUrl = whatsAppUrlFor(token);
     return (
       <>
         <DialogBody>
@@ -52,13 +50,7 @@ export function ComputerStaffLink({ venueId, staffMember, staffLink }: ComputerS
                 {t('staffLink.open')}
               </a>
             </Button>
-            {whatsAppUrl && (
-              <Button variant="outline" asChild>
-                <a href={whatsAppUrl} target="_blank" rel="noreferrer">
-                  {t('staffLink.whatsApp')}
-                </a>
-              </Button>
-            )}
+            <WhatsAppButton venueId={venueId} staffMember={staffMember} token={token} />
           </div>
         </DialogBody>
         <DialogFooter>

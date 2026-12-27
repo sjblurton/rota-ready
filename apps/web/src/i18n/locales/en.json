@@ -1218,7 +1218,9 @@
       "seenNoneReload": "We couldn't check your Shifts. Reload the page to see the latest."
     },
     "whatsApp": "WhatsApp",
-    "whatsAppMessage": "Hi {{firstName}}, here's your link to see your Shifts at {{venueName}}: {{url}}"
+    "whatsAppMessage": "Hi {{firstName}}, here's your link to see your Shifts at {{venueName}}: {{url}}",
+    "chooseInWhatsApp": "Choose in WhatsApp",
+    "chooseInWhatsAppLabel": "Choose in WhatsApp who gets {{name}}'s Staff Link"
   },
   "landing": {
     "logIn": "Log in",
@@ -1551,7 +1553,7 @@
         "publish": "Click **Publish**, once the Week has Shifts and looks right.",
         "confirm": "Click **Publish** again to confirm.",
         "copy": "Click **Message the group** to tell your staff group on WhatsApp that the Rota is out.",
-        "send": "Send a **Staff Link** to anyone new, or who asks for theirs, with **WhatsApp** or **Copy link**.",
+        "send": "Send a **Staff Link** to anyone new, or who asks for theirs, with **WhatsApp** or **Copy link**. Without a mobile number, use **Choose in WhatsApp** and pick their chat.",
         "later": "To find a link again, click **Staff Link** on their row on the Staff tab."
       },
       "tips": {
@@ -1677,7 +1679,7 @@
       "supabase": "Supabase stores the database and handles log-in, on servers in Ireland. It keeps a record of each login session, including the IP address and browser, to keep accounts secure.",
       "render": "Render runs Rota Ready's servers, in Frankfurt, Germany.",
       "resend": "Resend sends Rota Ready's emails, such as Shift updates to Staff Members.",
-      "whatsApp": "If you tap WhatsApp beside a Staff Member, their phone number and Staff Link are passed to WhatsApp, which Meta runs.",
+      "whatsApp": "If you tap WhatsApp or Choose in WhatsApp for a Staff Member, their Staff Link is passed to WhatsApp, which Meta runs. WhatsApp also gets their phone number if the button opens their chat.",
       "draft": "Draft with AI is switched off here. If it is switched on, drafting a Week sends that Week's Staff Members and Shifts to Anthropic, which runs the Claude AI.",
       "nobody": "No analytics, advertising or error-tracking service gets your data, and we never sell it. Only the person who runs Rota Ready can read the usage and error records."
     },

@@ -206,8 +206,8 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
   test("doesn't show the reassigned Shift on Jo's Staff Link page until Send Updates", async () => {
     await page.getByRole('tab', { name: 'Staff' }).click();
     await page.getByRole('button', { name: 'Staff Link for Jo Bloggs' }).click();
-    await expect(page.getByRole('dialog').getByLabel('Link')).toHaveValue(/\/s\/[\w-]{43}$/);
-    josLink = await page.getByRole('dialog').getByLabel('Link').inputValue();
+    await expect(page.getByRole('dialog').getByLabel('Link', { exact: true })).toHaveValue(/\/s\/[\w-]{43}$/);
+    josLink = await page.getByRole('dialog').getByLabel('Link', { exact: true }).inputValue();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
     await staffLinkPage.goto(josLink);
@@ -256,8 +256,8 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toContainText(`Updates for the Week of ${formatLocalDate(nextWeek, { withYear: true })}`);
     await expect(dialog.getByRole('list', { name: 'Send these yourself' }).getByRole('listitem')).toHaveText([
-      `Jo Bloggs${thursday}, 18:00–23:00: newCopy linkOpen`,
-      `Sam Jones${wednesday}, 13:00–18:00: was 12:00–18:00${thursday}, 18:00–23:00: removedCopy linkOpen`,
+      `Jo Bloggs${thursday}, 18:00–23:00: newCopy linkOpenChoose in WhatsApp`,
+      `Sam Jones${wednesday}, 13:00–18:00: was 12:00–18:00${thursday}, 18:00–23:00: removedCopy linkOpenChoose in WhatsApp`,
     ]);
   });
 
@@ -440,5 +440,18 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: monday })).toHaveText('10:00–17:00Not seenNew');
     const samsRow = rotaGrid().getByRole('row', { name: 'Sam Jones' });
     await screenshotCloseUp(samsRow, { name: 'new-and-changed', browserName, testInfo });
+  });
+
+  test("offers to choose the chat in Jo's Staff Link, with no phone number saved", async ({
+    browserName,
+  }, testInfo) => {
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await page.getByRole('button', { name: 'Staff Link for Jo Bloggs' }).click();
+    const dialog = page.getByRole('dialog');
+    const choose = dialog.getByRole('link', { name: "Choose in WhatsApp who gets Jo Bloggs's Staff Link" });
+    const message = new URL((await choose.getAttribute('href')) ?? '');
+    expect(message.pathname).toBe('/');
+    expect(message.searchParams.get('text')).toContain(josLink);
+    await screenshotCloseUp(dialog, { name: 'staff-link-dialog-no-phone', browserName, testInfo });
   });
 });

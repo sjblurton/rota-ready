@@ -73,7 +73,7 @@ The screenshots come from the real app. To take them again, see [Retake the READ
 - **Pro** is coming soon. Rota Ready emails each Staff Member their Staff Link and what changed, sends an email Reminder the day before each Shift, and allows unlimited Staff Members. Texts are optional, paid per text up to a monthly limit the Owner sets. More than one Venue, and Managers, come in a later version.
 
 <p align="center">
-  <img src="docs/images/send-updates.webp" alt="The Updates dialog on Free after Send Updates, with a Message the group button above two Staff Members with a removed, a new and a changed Shift, each with Copy link, Open and WhatsApp buttons" width="420">
+  <img src="docs/images/send-updates.webp" alt="The Updates dialog on Free after Send Updates, with a Message the group button above two Staff Members with a removed, a new and a changed Shift, each with Copy link and Open, and WhatsApp or Choose in WhatsApp" width="420">
   <br>
   <em>On Free, Send Updates writes the group message for you, then lists what changed for each person, with their Staff Link to send</em>
 </p>
