@@ -52,7 +52,10 @@ export function DialogContent({ size = 'normal', closeDisabled = false, children
     >
       {children}
       {isPhone && (
-        <div className="shrink-0 px-4 pb-2 empty:hidden">
+        <div
+          data-dialog-api-status
+          className="shrink-0 px-4 pb-2 empty:hidden [body:has([data-question-api-status])_&]:hidden"
+        >
           <ApiStatusMessage />
         </div>
       )}

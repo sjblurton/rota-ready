@@ -1,6 +1,23 @@
 import type { RefObject } from 'react';
 import { useElementReferences } from '@/lib/use-element-references/use-element-references';
 
+function ignoreHeldEnter(target: HTMLElement) {
+  const listening = new AbortController();
+  const { signal } = listening;
+  const stopListening = () => listening.abort();
+  target.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key === 'Enter' && event.repeat) {
+        event.preventDefault();
+      }
+    },
+    { signal },
+  );
+  target.addEventListener('keyup', stopListening, { signal });
+  target.addEventListener('blur', stopListening, { signal });
+}
+
 export function useFocusAfterRemoving(items: { id: string }[], whenNoneLeft: RefObject<HTMLElement | null>) {
   const rowButtons = useElementReferences();
 
@@ -17,7 +34,11 @@ export function useFocusAfterRemoving(items: { id: string }[], whenNoneLeft: Ref
       return;
     }
     const target = nearestFreeButton(removedId) ?? whenNoneLeft.current;
-    target?.focus({ preventScroll: true });
+    if (!target) {
+      return;
+    }
+    ignoreHeldEnter(target);
+    target.focus({ preventScroll: true });
   }
 
   return { buttonRef: rowButtons.register, focusAfterRemoving };

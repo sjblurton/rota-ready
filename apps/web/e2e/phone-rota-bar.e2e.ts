@@ -243,6 +243,7 @@ test.describe.serial('The phone Rota bar', () => {
     await page.getByRole('main').getByRole('button', { name: 'Copy Last Week' }).click();
     await expect(page.getByRole('button', { name: /Ana Ash's Shift on .*09:00–13:00/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Copy Last Week' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 2 })).toBeFocused();
   });
 
   test('copies last Week from More, closing More and returning focus to it', async () => {
