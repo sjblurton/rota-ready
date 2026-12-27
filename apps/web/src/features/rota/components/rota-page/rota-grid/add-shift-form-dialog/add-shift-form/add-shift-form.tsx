@@ -11,6 +11,7 @@ import { FieldGroup } from '@/shadcn/components/ui/field';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
 import { ShiftFormNotices } from '@/features/rota/components/rota-page/rota-grid/shift-form-notices/shift-form-notices';
+import { RecentShiftTimes } from './recent-shift-times/recent-shift-times';
 import { useAddShiftForm } from './use-add-shift-form';
 
 interface AddShiftFormProps {
@@ -39,6 +40,11 @@ export function AddShiftForm({ rotaRef, staffMember, day, onDone }: AddShiftForm
       >
         <DialogBody>
           <FieldGroup>
+            <RecentShiftTimes
+              rotaRef={rotaRef}
+              staffMember={staffMember}
+              closeOfShiftDepartment={closeOfShiftDepartment}
+            />
             <ShiftFormNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
             <ShiftFields rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
             <FieldError errors={[form.formState.errors.root]} />

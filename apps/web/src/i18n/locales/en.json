@@ -728,6 +728,19 @@
       "submit": "Add Shift",
       "cancel": "Cancel"
     },
+    "recentTimes": {
+      "own": "{{name}}'s recent times",
+      "usual": "Usual times",
+      "usualIn": "Usual times in {{department}}",
+      "set": "{{start}} to {{end}}",
+      "toClose": "{{start}} to close ({{end}})",
+      "toCloseNextDay": "{{start}} to close ({{end}} next day)",
+      "noShifts": "{{name}} has no Shifts yet.",
+      "noShiftsIn": "{{name}} has no Shifts in {{department}} yet.",
+      "closedUsualWeek": "Closed on {{weekdays}}, so Until close isn't offered.",
+      "departmentClosedUsualWeek": "The {{department}} is closed on {{weekdays}}, so Until close isn't offered.",
+      "closedSpecialDay": "Closed that day for a Special Day, so Until close isn't offered."
+    },
     "editShift": {
       "needsCover": "Needs cover: “{{reason}}”",
       "label": "Edit {{name}}'s Shift on {{day}}, {{times}}",
@@ -1497,14 +1510,14 @@
       "steps": {
         "day": "Click the **+** on the day, in the Staff Member's row.",
         "role": "Pick the **Role** for the Shift.",
-        "times": "Pick the **Start** and **End** times.",
+        "times": "Tap a recent time, or pick the **Start** and **End** times.",
         "save": "Click **Add Shift**.",
         "result": "The Shift shows on the Rota. Click it to change or delete it.",
         "daySheet": "Tap a day's heading to see who works that day and who could."
       },
       "tips": {
         "overnight": "A Shift that ends after midnight is an Overnight Shift. Pick an End hour marked **next day**, such as 02.",
-        "untilClose": "Tick **Until close** to end the Shift when the Department closes. It moves with your Opening Hours.",
+        "untilClose": "Tick **Until close**, or tap a time to close, to end the Shift when the Department closes. It moves with your Opening Hours.",
         "rest": "A **Rest** badge means less than {{dailyRestHours}} hours off between working days, or no {{weeklyRestHours}}-hour break in the Week. You can still save and Publish.",
         "hours": "An **Unavailable** or **Max hours** badge is a warning, not a block. Click the Shift to see why, or read the warnings above the grid. Each Staff Member's hours for the Week show under their name."
       }
