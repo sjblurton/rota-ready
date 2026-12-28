@@ -1,6 +1,5 @@
 import { minutesWorked, weekStartOf } from '@rota-ready/shared';
-
-const MINUTES_PER_HOUR = 60;
+import { duration } from './draft-duration.js';
 
 interface BookedShift {
   startsAt: Date;
@@ -16,13 +15,13 @@ export function shiftsOfWeek<Shift extends BookedShift>(
   return shifts.filter(({ startsAt }) => weekStartOf(startsAt, timeZone) === weekStart);
 }
 
-export function hoursBooked(shifts: BookedShift[]) {
-  return minutesWorked(shifts) / MINUTES_PER_HOUR;
+export function timeBooked(shifts: BookedShift[]) {
+  return duration(minutesWorked(shifts));
 }
 
-type AddedReplyArguments = { staffMember: string; booked: number; maximum: number | null };
+type AddedReplyArguments = { staffMember: string; shifts: BookedShift[]; maximumMinutes: number | null };
 
-export function addedReply({ staffMember, booked, maximum }: AddedReplyArguments) {
-  const ofMaximum = maximum === null ? '' : ` of ${maximum}`;
-  return `Added. ${staffMember}: ${booked}${ofMaximum} h`;
+export function addedReply({ staffMember, shifts, maximumMinutes }: AddedReplyArguments) {
+  const ofMaximum = maximumMinutes === null ? '' : ` of ${duration(maximumMinutes)}`;
+  return `Added. ${staffMember}: ${timeBooked(shifts)}${ofMaximum}`;
 }

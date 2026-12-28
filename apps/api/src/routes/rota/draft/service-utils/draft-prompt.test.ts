@@ -214,8 +214,8 @@ describe('draftPrompt', () => {
 
     it('gives each Staff Member a short key with Roles, usual Role, hours and Unavailable time', () => {
       expect(blockOf({ prompt: drafted.prompt, tag: 'staff' }).split('\n')).toEqual([
-        '- s1: Priya Shah; can work: Head Chef; usual Role: Head Chef; Target Hours: 40; Maximum Hours: 48; booked this Week: 0 h; Unavailable this Week: Wed 23 Dec all day',
-        '- s2: Tom Okafor; can work: Chef; usual Role: Chef; Target Hours: 37.5; Maximum Hours: not set; booked this Week: 0 h; Unavailable this Week: Mon 21 Dec until 12:00, Tue 22 Dec until 12:00, Wed 23 Dec until 12:00, Thu 24 Dec until 12:00, Fri 25 Dec until 12:00',
+        '- s1: Priya Shah; can work: Head Chef; usual Role: Head Chef; Target Hours: 40; Maximum Hours: 48; booked this Week: 0 min; Unavailable this Week: Wed 23 Dec all day',
+        '- s2: Tom Okafor; can work: Chef; usual Role: Chef; Target Hours: 37.5; Maximum Hours: not set; booked this Week: 0 min; Unavailable this Week: Mon 21 Dec until 12:00, Tue 22 Dec until 12:00, Wed 23 Dec until 12:00, Thu 24 Dec until 12:00, Fri 25 Dec until 12:00',
       ]);
     });
 
@@ -300,11 +300,11 @@ describe('draftPrompt', () => {
     });
 
     it("totals only the Week's Shifts, split by Department", () => {
-      expect(bookedOf('s1', drafted)).toBe('booked this Week: 19.5 h (Kitchen 11 h, Bar 8.5 h)');
+      expect(bookedOf('s1', drafted)).toBe('booked this Week: 19 h 30 min (Kitchen 11 h, Bar 8 h 30 min)');
     });
 
     it('counts an Until Close Shift to its end, with no split for this Department alone', () => {
-      expect(bookedOf('s2', drafted)).toBe('booked this Week: 7.5 h');
+      expect(bookedOf('s2', drafted)).toBe('booked this Week: 7 h 30 min');
     });
   });
 

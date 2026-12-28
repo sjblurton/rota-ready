@@ -22,7 +22,7 @@ import {
   type StaffMemberUnavailable,
 } from '@rota-ready/shared';
 import type { ModelTool } from '#src/lib/answer-model.js';
-import { hoursBooked, shiftsOfWeek } from './draft-booked-hours.js';
+import { shiftsOfWeek, timeBooked } from './draft-booked-hours.js';
 
 export const DRAFT_PAST_WEEKS = 8;
 
@@ -292,12 +292,12 @@ function bookedText(staffMemberId: string, { weekStart, shifts, venue, departmen
   const booked = shiftsOfWeek(shifts, { weekStart, timeZone: venue.timeZone }).filter(
     (shift) => shift.staffMemberId === staffMemberId,
   );
-  const total = `${hoursBooked(booked)} h`;
+  const total = timeBooked(booked);
   if (booked.every(({ departmentId }) => departmentId === department.id)) {
     return total;
   }
   const split = [...Map.groupBy(booked, ({ department: { name } }) => name)].map(
-    ([name, ofDepartment]) => `${name} ${hoursBooked(ofDepartment)} h`,
+    ([name, ofDepartment]) => `${name} ${timeBooked(ofDepartment)}`,
   );
   return `${total} (${split.join(', ')})`;
 }

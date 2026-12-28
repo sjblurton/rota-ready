@@ -58,6 +58,11 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
     return shifts.map(({ startsAt }) => startsAt);
   }
 
+  async function draftNextWeek() {
+    response = await app.request('POST', `${path}/rotas/${NEXT_WEEK}/draft`, { as: OWNER, body: {} });
+    await response.text();
+  }
+
   function draftRun() {
     return app.db.draftRun.findFirstOrThrow();
   }
@@ -180,9 +185,35 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
 
     it("states Sam's new total across both Departments after each one", () => {
       expect(app.answerModel.toolCallReplies.map(({ reply }) => reply)).toEqual([
-        'Added. Sam Jones: 14 of 20 h',
-        'Added. Sam Jones: 18 of 20 h',
+        'Added. Sam Jones: 14 h of 20 h',
+        'Added. Sam Jones: 18 h of 20 h',
       ]);
+    });
+  });
+
+  describe('when a Shift until close ends off the quarter hour, after a 20 minute Close-down Time', () => {
+    const TUESDAY_4_TO_CLOSE = { ...TUESDAY_9_TO_5, start: '16:00', end: 'close' };
+
+    beforeEach(async () => {
+      await app.db.department.updateMany({ where: { venueId: venue.id }, data: { closeDownMinutes: 20 } });
+      await app.request('PUT', `${path}/opening-hours`, {
+        as: OWNER,
+        body: { weekdays: [2], periods: [{ opensAt: '12:00', closesAt: '23:00' }] },
+      });
+      app.answerModel.callToolWith([[TUESDAY_4_TO_CLOSE]]);
+      await draftNextWeek();
+      app.answerModel.callToolWith([[]]);
+      await draftNextWeek();
+    });
+
+    it('states the new total in hours and minutes in the reply', () => {
+      expect(app.answerModel.toolCallReplies[0]?.reply).toBe('Added. Sam Jones: 13 h 20 min');
+    });
+
+    it('states the total and its split in hours and minutes in the next prompt', () => {
+      expect(app.answerModel.toolCallRequests[1]?.prompt).toContain(
+        'booked this Week: 13 h 20 min (Kitchen 7 h 20 min, Bar 6 h);',
+      );
     });
   });
 });

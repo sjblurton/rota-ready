@@ -28,7 +28,6 @@ import {
 } from '#src/modules/rotas/rota-data.js';
 import { findLiveShiftsOfStaffBetween, type ShiftWithRole } from '#src/modules/shifts/shift-data.js';
 import { closesOf, untilCloseEnd } from '#src/modules/until-close/until-close.js';
-import { hoursFromMinutes } from '#src/modules/staff-members/weekly-hours.js';
 import { lockActiveStaffMemberUntilCommit } from '#src/modules/staff-members/staff-member-data.js';
 import { shareVenueUntilCommit } from '#src/modules/venues/venue-data.js';
 import {
@@ -36,7 +35,7 @@ import {
   findActiveRoleOfDepartment,
   findStaffMemberForRules,
 } from '#src/routes/rota/draft/draft-data.js';
-import { addedReply, hoursBooked, shiftsOfWeek } from './draft-booked-hours.js';
+import { addedReply, shiftsOfWeek } from './draft-booked-hours.js';
 import { skipReplies } from './draft-skip-reply.js';
 
 export type SavedProposal =
@@ -139,8 +138,8 @@ async function checkRulesOf(
       department: name,
     })),
   });
-  const booked = hoursBooked(shiftsOfWeek([...around, times], { weekStart, timeZone: venue.timeZone }));
-  return { reasons, hours: { booked, maximum: hoursFromMinutes(staffMember.maximumMinutes) } };
+  const booked = shiftsOfWeek([...around, times], { weekStart, timeZone: venue.timeZone });
+  return { reasons, week: { shifts: booked, maximumMinutes: staffMember.maximumMinutes } };
 }
 
 export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {
@@ -176,7 +175,7 @@ export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {
       return refuse({ code: shiftSkipCode.bad_times });
     }
     const times = { staffMemberId, startsAt, endsAt };
-    const { reasons, hours } = await checkRulesOf(tx, { context, times, roleId: role.id });
+    const { reasons, week } = await checkRulesOf(tx, { context, times, roleId: role.id });
     if (reasons.length > 0) {
       return refuse(...reasons);
     }
@@ -218,7 +217,7 @@ export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {
         after: shiftSnapshotOf(shift),
       },
     );
-    const reply = addedReply({ staffMember: context.staffNameOf.get(proposal.staff_member) ?? '', ...hours });
+    const reply = addedReply({ staffMember: context.staffNameOf.get(proposal.staff_member) ?? '', ...week });
     return { ok: true as const, shift, rotaStatus: rota.status, reply };
   }
 
