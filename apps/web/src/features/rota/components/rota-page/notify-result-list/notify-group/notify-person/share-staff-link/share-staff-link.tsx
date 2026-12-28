@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { ItemDescription } from '@/components/item-description/item-description';
 import { ItemFooter } from '@/components/item-footer/item-footer';
 import { staffLinkUrl } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
-import { whatsAppChatUrl } from '@/features/staff-links/utils/whats-app/whats-app';
+import { whatsAppChatUrl, whatsAppShareUrl } from '@/features/staff-links/utils/whats-app/whats-app';
 import { Button } from '@/shadcn/components/ui/button';
+import { cn } from '@/shadcn/lib/utils';
 import { rotaNews, type NotifiedWeek } from '@/features/rota/components/rota-page/notified-week/notified-week';
 import { useSharedLink } from './use-shared-link/use-shared-link';
 
@@ -28,16 +29,11 @@ export function ShareStaffLink({ week, name, phone, token }: ShareStaffLinkProps
     date: formatLocalDate(week.weekStart),
     url,
   };
-  const whatsAppUrl = whatsAppChatUrl({
-    phone,
-    text:
-      week.news === rotaNews.published && week.departmentName
-        ? t('rota.notify.whatsApp.person.published_department', {
-            ...messageValues,
-            department: week.departmentName,
-          })
-        : t(`rota.notify.whatsApp.person.${week.news}`, messageValues),
-  });
+  const text =
+    week.news === rotaNews.published && week.departmentName
+      ? t('rota.notify.whatsApp.person.published_department', { ...messageValues, department: week.departmentName })
+      : t(`rota.notify.whatsApp.person.${week.news}`, messageValues);
+  const chatUrl = whatsAppChatUrl({ phone, text });
 
   return (
     <ItemFooter>
@@ -56,19 +52,17 @@ export function ShareStaffLink({ week, name, phone, token }: ShareStaffLinkProps
             {t('staffLink.open')}
           </a>
         </Button>
-        {whatsAppUrl && (
-          <Button variant="outline" size="sm" className={BUTTON_SIZE} asChild>
-            <a
-              href={whatsAppUrl}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={t('rota.notify.whatsAppLabel', { name })}
-              onClick={markOpenedInWhatsApp}
-            >
-              {t('staffLink.whatsApp')}
-            </a>
-          </Button>
-        )}
+        <Button variant="outline" size="sm" className={cn(BUTTON_SIZE, !chatUrl && 'col-span-3')} asChild>
+          <a
+            href={chatUrl ?? whatsAppShareUrl(text)}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={t(chatUrl ? 'rota.notify.whatsAppLabel' : 'staffLink.chooseInWhatsAppLabel', { name })}
+            onClick={markOpenedInWhatsApp}
+          >
+            {t(chatUrl ? 'staffLink.whatsApp' : 'staffLink.chooseInWhatsApp')}
+          </a>
+        </Button>
       </div>
       {shared && (
         <ItemDescription>

@@ -308,8 +308,8 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
     ]);
     await expect(dialog().getByRole('list', { name: 'Emailed' }).getByRole('listitem')).toHaveText([
       'Dan PriceSentCopy linkOpenWhatsApp',
-      'Ellie WardSentCopy linkOpen',
-      'Priya Venkataraghavan-MontgomeryshireSentCopy linkOpen',
+      'Ellie WardSentCopy linkOpenChoose in WhatsApp',
+      'Priya Venkataraghavan-MontgomeryshireSentCopy linkOpenChoose in WhatsApp',
     ]);
     await expect(dialog().getByRole('alert')).toHaveCount(0);
     await screenshotStep(page, { browserName, testInfo });
@@ -344,6 +344,16 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
       browserName,
       testInfo,
     });
+  });
+
+  test('lets the Owner choose the chat for someone with no mobile number', async () => {
+    const priya = emailed('Priya');
+    const message = await whatsAppMessageOf(
+      priya.getByRole('link', { name: /^Choose in WhatsApp who gets Priya .+'s Staff Link$/ }),
+    );
+    expect(message.number).toBe('');
+    expect(message.text).toMatch(/^Hi Priya, the Rota at .+ See your Shifts here: http.+\/s\/[\w-]{43}$/);
+    await expect(priya).toContainText('Opened in WhatsApp');
   });
 
   test('fits the buttons on the narrowest phone, then closes', async ({ browserName }, testInfo) => {
@@ -460,5 +470,19 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
     await dialog().getByRole('button', { name: 'Send Updates' }).click();
     const message = await whatsAppMessageOf(dialog().getByRole('link', { name: 'Message the group' }));
     expect(message.text).toContain(`The Kitchen Rota at ${venueName} for the week of`);
+  });
+
+  test("lets the Owner choose the chat from a Staff Member's Staff Link on a phone", async ({
+    browserName,
+  }, testInfo) => {
+    await page.goto(`/venues/${venueId}/staff`);
+    await page.getByRole('button', { name: /Ellie Ward/ }).click();
+    await page.getByRole('dialog', { name: 'Ellie Ward' }).getByRole('button', { name: 'Staff Link' }).click();
+    const staffLink = page.getByRole('dialog', { name: 'Staff Link', exact: true });
+    const choose = staffLink.getByRole('link', { name: "Choose in WhatsApp who gets Ellie Ward's Staff Link" });
+    const message = await whatsAppMessageOf(choose);
+    expect(message.number).toBe('');
+    expect(message.text).toMatch(/^Hi Ellie, here's your link .+\/s\/[\w-]{43}$/);
+    await screenshotStep(page, { browserName, testInfo });
   });
 });

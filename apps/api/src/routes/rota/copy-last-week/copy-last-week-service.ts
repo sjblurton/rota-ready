@@ -26,6 +26,7 @@ import {
   createShifts,
   findLiveShiftsOfActiveStaffInWeek,
   findRowsOfWeek,
+  findStaffMemberIdsOfDepartment,
   type ShiftToCopy,
 } from './copy-last-week-data.js';
 
@@ -129,15 +130,14 @@ export function createCopyLastWeekService({ db, clock }: CreateCopyLastWeekServi
         weekStart: lastWeekStart,
       });
       const lastWeekRows = await findRowsOfWeek(tx, department, lastWeekStart);
-      const activeOnLastWeek = await lockActiveStaffMembersUntilCommit(tx, venue.id, lastWeekRows);
+      const departmentStaff = await findStaffMemberIdsOfDepartment(tx, department.id);
+      const activeToList = await lockActiveStaffMembersUntilCommit(tx, venue.id, [...lastWeekRows, ...departmentStaff]);
       const departmentClose = await closesOf(tx, venue, department.id);
       const copies = lastWeek.map((shift) => copyOneWeekLater(shift, rota, departmentClose)).filter(fitsInOneShift);
       const withoutIds = await withoutClashes(tx, venue.id, copies);
       const toCreate = withoutIds.map((copy) => ({ ...copy, id: randomUUID() }));
       const rowsBefore = new Set(await findRowsOfRota(tx, rota.id));
-      const rowStaffMemberIds = [
-        ...new Set([...activeOnLastWeek, ...toCreate.map(({ staffMemberId }) => staffMemberId)]),
-      ];
+      const rowStaffMemberIds = [...new Set([...activeToList, ...toCreate.map(({ staffMemberId }) => staffMemberId)])];
       await addRotaRows(tx, rota.id, rowStaffMemberIds);
       await createShifts(tx, toCreate);
       await recordRotaHistory(tx, clock.now(), {

@@ -17,10 +17,11 @@ export function dayAboutParts({ day, specialDay }: DayAboutPartsArguments): DayA
   if (day?.bankHolidayTitle) {
     parts.push({ kind: 'bankHoliday', title: day.bankHolidayTitle });
   }
-  const saysMoreThanTheBankHoliday =
-    specialDay && (specialDay.changedPeriods.length > 0 || specialDay.name !== day?.bankHolidayTitle);
+  const isNamedForTheBankHoliday = specialDay?.name === day?.bankHolidayTitle;
+  const saysMoreThanTheBankHoliday = specialDay && (specialDay.changedPeriods.length > 0 || !isNamedForTheBankHoliday);
   if (saysMoreThanTheBankHoliday) {
-    parts.push({ kind: 'specialDay', name: specialDay.name, changedPeriods: specialDay.changedPeriods });
+    const name = isNamedForTheBankHoliday ? null : specialDay.name;
+    parts.push({ kind: 'specialDay', name, changedPeriods: specialDay.changedPeriods });
   }
   if (day?.isClosed) {
     parts.push({ kind: 'closed' });

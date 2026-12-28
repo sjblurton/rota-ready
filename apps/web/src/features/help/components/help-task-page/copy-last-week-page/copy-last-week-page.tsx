@@ -15,6 +15,7 @@ export function CopyLastWeekPage() {
       tips={[
         t('help.copyLastWeek.tips.emptyWeek'),
         t('help.copyLastWeek.tips.overlap'),
+        t('help.copyLastWeek.tips.emptyRows'),
         t('help.copyLastWeek.tips.departments'),
       ]}
     />

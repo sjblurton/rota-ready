@@ -219,8 +219,8 @@ test.describe.serial('Publishing and Staff Links', () => {
     await page.getByRole('tab', { name: 'Staff' }).click();
     await page.getByRole('button', { name: 'Staff Link for Sam Jones' }).click();
     await expect(page.getByRole('dialog')).toContainText("Sam Jones's Staff Link");
-    await expect(page.getByRole('dialog').getByLabel('Link')).toHaveValue(/\/s\/[\w-]{43}$/);
-    await expect(page.getByRole('dialog').getByLabel('Link')).toHaveValue(samsPublishedLink);
+    await expect(page.getByRole('dialog').getByLabel('Link', { exact: true })).toHaveValue(/\/s\/[\w-]{43}$/);
+    await expect(page.getByRole('dialog').getByLabel('Link', { exact: true })).toHaveValue(samsPublishedLink);
     samsLink = samsPublishedLink;
   });
 
@@ -262,8 +262,8 @@ test.describe.serial('Publishing and Staff Links', () => {
   test('makes a new Staff Link and shows it', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Make a new link' }).click();
     await expect(page.getByRole('alertdialog')).toBeHidden();
-    await expect(page.getByRole('dialog').getByLabel('Link')).not.toHaveValue(samsLink);
-    await expect(page.getByRole('dialog').getByLabel('Link')).toHaveValue(/\/s\/[\w-]{43}$/);
+    await expect(page.getByRole('dialog').getByLabel('Link', { exact: true })).not.toHaveValue(samsLink);
+    await expect(page.getByRole('dialog').getByLabel('Link', { exact: true })).toHaveValue(/\/s\/[\w-]{43}$/);
   });
 
   test("says the old Staff Link isn't valid once there's a new one", async () => {
@@ -274,7 +274,7 @@ test.describe.serial('Publishing and Staff Links', () => {
   });
 
   test("opens Sam's page from the new Staff Link", async () => {
-    samsNewLink = await page.getByRole('dialog').getByLabel('Link').inputValue();
+    samsNewLink = await page.getByRole('dialog').getByLabel('Link', { exact: true }).inputValue();
     staffLinkPage = await openPageIn(privateWindow);
     await staffLinkPage.goto(samsNewLink);
     await expect(staffLinkPage.getByRole('heading', { level: 1 })).toHaveText('Hi Sam');

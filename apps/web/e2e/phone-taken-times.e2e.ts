@@ -305,16 +305,26 @@ test.describe.serial('Hours someone already works on a phone', () => {
     await expect(endHours.locator('option[value="03"]')).toBeEnabled();
   });
 
-  test('clears a taken Start and End when the Staff Member changes, and not before', async () => {
+  test('keeps the times through two Staff Member changes, and refuses to save an overlap', async ({
+    browserName,
+  }, testInfo) => {
     await page.goto(`/venues/${venueId}/rota/${week}`);
     await page
       .getByRole('button', { name: new RegExp(`^Edit ${staffName}'s Shift on ${formatLocalDate(day)}, 09:00`) })
       .click();
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await dialog.getByLabel('Staff Member').selectOption({ label: nedName });
+    await expect(dialog.getByText('Already working 09:00 to 14:00')).toBeVisible();
+    await expectTime(dialog, 'Start', '09:00');
+    await expectTime(dialog, 'End', '14:00');
+    await dialog.getByLabel('Staff Member').selectOption({ label: nightOwlName });
     await expectTime(dialog, 'Start', '09:00');
     await expectTime(dialog, 'End', '14:00');
     await dialog.getByLabel('Staff Member').selectOption({ label: nedName });
-    await expect(dialog.getByLabel('Start hour')).toHaveValue('');
-    await expect(dialog.getByLabel('End hour')).toHaveValue('');
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(dialog.getByText('This Staff Member already has a Shift at that time.')).toBeVisible();
+    await expectTime(dialog, 'Start', '09:00');
+    await expectTime(dialog, 'End', '14:00');
+    await screenshotStep(page, { browserName, testInfo });
   });
 });

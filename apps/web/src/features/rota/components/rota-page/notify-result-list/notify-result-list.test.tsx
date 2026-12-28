@@ -70,10 +70,24 @@ describe('when the Pro result list has one Staff Member emailed, one with no ema
     expect(html).toContain('Open Sam Jones&#x27;s Staff Link');
   });
 
-  it('offers WhatsApp only for the one with a mobile number', () => {
+  it('offers WhatsApp to their chat only for the one with a mobile number', () => {
     expect([...html.matchAll(/aria-label="WhatsApp ([^"]+) their Staff Link"/g)].map(([, name]) => name)).toEqual([
       'Sam Jones',
     ]);
+  });
+
+  it('offers to choose the chat for the one with a landline and the one with no number', () => {
+    expect(
+      [...html.matchAll(/aria-label="Choose in WhatsApp who gets ([^"]+?)&#x27;s Staff Link"/g)].map(
+        ([, name]) => name,
+      ),
+    ).toEqual(['Kit Quiet', 'Jo Bloggs']);
+  });
+
+  it('writes their own message, with their first name and Staff Link, when the chat is to be chosen', () => {
+    expect(messagesOf(html)[1]).toBe(
+      'https://wa.me/?text=Hi Kit, the Rota at The Crown for the week of Mon 16 Nov is out. See your Shifts here: http://localhost:3000/s/kit-token',
+    );
   });
 
   it('writes a group message with no Staff Link in it', () => {
@@ -82,8 +96,8 @@ describe('when the Pro result list has one Staff Member emailed, one with no ema
     );
   });
 
-  it('writes the person their own message with their Staff Link', () => {
-    expect(messagesOf(html)[1]).toBe(
+  it('writes to the chat of the one with a mobile number', () => {
+    expect(messagesOf(html)[3]).toBe(
       'https://wa.me/447700900101?text=Hi Sam, the Rota at The Crown for the week of Mon 16 Nov is out. See your Shifts here: http://localhost:3000/s/sam-token',
     );
   });
@@ -160,7 +174,7 @@ describe('when the Venue has more than one Department', () => {
   });
 
   it('names the Department in the message to one person', () => {
-    expect(messagesOf(html)[1]).toContain('Hi Sam, the Kitchen Rota at The Crown for the week of Mon 16 Nov is out.');
+    expect(messagesOf(html)[3]).toContain('Hi Sam, the Kitchen Rota at The Crown for the week of Mon 16 Nov is out.');
   });
 });
 
@@ -196,7 +210,7 @@ describe('when the API still running has not sent phone numbers, or a Staff Link
     expect(html).toContain('Copy Kit Quiet&#x27;s Staff Link');
   });
 
-  it('offers no WhatsApp chat without a phone number', () => {
-    expect(html).not.toContain('WhatsApp Kit Quiet');
+  it('offers to choose the chat without a phone number', () => {
+    expect(html).toContain('Choose in WhatsApp who gets Kit Quiet&#x27;s Staff Link');
   });
 });
