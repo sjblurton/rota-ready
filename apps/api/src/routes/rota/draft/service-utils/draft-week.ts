@@ -1,6 +1,7 @@
 import { addDays, unavailableOfStaffMember, zonedTimeToUtc } from '@rota-ready/shared';
 import type { Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
+import { findActiveDepartments } from '#src/modules/departments/department-data.js';
 import { closesOf } from '#src/modules/until-close/until-close.js';
 import { findUnavailableOfVenueInWeek, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { findSpecialDaysFrom } from '#src/modules/special-days/special-day-data.js';
@@ -45,7 +46,8 @@ type PromptForWeekArguments = {
 };
 
 export async function promptForWeek(db: Db, { venue, department, weekStart, instructions }: PromptForWeekArguments) {
-  const [staff, roles, shiftNeeds, departmentClose, specialDays, pastWeeks] = await Promise.all([
+  const [departments, staff, roles, shiftNeeds, departmentClose, specialDays, pastWeeks] = await Promise.all([
+    findActiveDepartments(db, venue.id),
     staffToDraft(db, { venue, department, weekStart }),
     findActiveRolesOfDepartment(db, department.id),
     findShiftNeedsOfDepartment(db, department),
@@ -65,7 +67,7 @@ export async function promptForWeek(db: Db, { venue, department, weekStart, inst
   });
   return draftPrompt({
     venue,
-    department,
+    department: departments.length === 1 ? { ...department, name: venue.name } : department,
     weekStart,
     roles,
     shiftNeeds,

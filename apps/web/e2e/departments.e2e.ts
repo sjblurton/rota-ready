@@ -72,21 +72,21 @@ test.describe.serial('Adding, renaming and archiving Departments on the Settings
     await expect(roleBadges('Roles')).toHaveText(['Bartender', 'Chef']);
   });
 
-  test('asks what the current Department should be called, prefilled Main', async () => {
+  test("asks what the Venue's current Rota should be called, starting empty", async () => {
     await page.getByRole('button', { name: 'Add a Department' }).click();
-    await expect(dialog().getByLabel("You're splitting your Rota. What should the current one be called?")).toHaveValue(
-      'Main',
-    );
+    const currentName = dialog().getByLabel(`What should ${venueName}'s current Rota be called?`);
+    await expect(currentName).toHaveValue('');
+    await expect(currentName).toHaveAttribute('placeholder', 'e.g. Kitchen');
   });
 
   test('refuses a new Department with the name chosen for the current one', async () => {
-    await dialog().getByLabel("You're splitting your Rota. What should the current one be called?").fill('Kitchen');
+    await dialog().getByLabel(`What should ${venueName}'s current Rota be called?`).fill('Kitchen');
     await dialog().getByLabel('Name of the new Department').fill('kitchen');
     await dialog().getByRole('button', { name: 'Add Department' }).click();
     await expect(dialog().getByText('This Venue already has a Department with that name.')).toBeVisible();
   });
 
-  test('adds Bar and renames Main to Kitchen in one go', async () => {
+  test('adds Bar and names the current Department Kitchen in one go', async () => {
     await dialog().getByLabel('Name of the new Department').fill('Bar');
     await dialog().getByRole('button', { name: 'Add Department' }).click();
     await expect(dialog()).toHaveCount(0);

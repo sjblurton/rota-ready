@@ -8,7 +8,7 @@ import { AddShiftFormDialog } from '../../add-shift-form-dialog/add-shift-form-d
 import { DaySheetHeadingContext } from '@/features/rota/components/rota-page/rota-grid/day-sheet-heading/day-sheet-heading';
 import { PanelBody } from '@/features/rota/components/panel-body/panel-body';
 import { useDaySheetDialogs } from './use-day-sheet-dialogs';
-import { DayBankHolidayButton } from './day-bank-holiday-button/day-bank-holiday-button';
+import { DaySpecialDayButton } from './day-special-day-button/day-special-day-button';
 import { NotWorkingRow } from './not-working-row/not-working-row';
 import { WorkingRow } from './working-row/working-row';
 
@@ -27,7 +27,7 @@ export function DaySheetBody({ rotaRef, today, date, headingRef }: DaySheetBodyP
   return (
     <DaySheetHeadingContext value={headingRef}>
       <PanelBody>
-        <DayBankHolidayButton key={date} rotaRef={rotaRef} today={today} date={date} />
+        <DaySpecialDayButton key={date} rotaRef={rotaRef} today={today} date={date} />
         <DayWorkingSection headingRef={headingRef} isNobodyWorking={working.length === 0}>
           {working.map((each) => (
             <WorkingRow

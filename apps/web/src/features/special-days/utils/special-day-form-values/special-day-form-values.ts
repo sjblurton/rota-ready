@@ -31,14 +31,20 @@ function departmentsFormValues(departments: Department[], specialDay: SpecialDay
   return departments.map((department) => departmentFormValues(department, specialDay));
 }
 
-export function newSpecialDayFormValues(bankHoliday: BankHoliday | null, departments: Department[]): SpecialDayForm {
+type NewSpecialDayFormValuesArguments = { date: string; bankHoliday: BankHoliday | null; departments: Department[] };
+
+export function newSpecialDayFormValues({
+  date,
+  bankHoliday,
+  departments,
+}: NewSpecialDayFormValuesArguments): SpecialDayForm {
   const closed = {
     hours: specialDayHours.closed,
     periods: [blankPeriod],
     departments: departmentsFormValues(departments, null),
   };
   if (!bankHoliday) {
-    return { date: '', note: '', repeatsEveryYear: false, ...closed };
+    return { date, note: '', repeatsEveryYear: false, ...closed };
   }
   return { date: bankHoliday.date, note: bankHoliday.title, repeatsEveryYear: true, ...closed };
 }

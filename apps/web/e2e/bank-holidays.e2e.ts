@@ -712,7 +712,7 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
       await resizeWindow(page, phoneScreen);
     });
 
-    test('offers nothing on a day that is already a Special Day, or on an ordinary day', async () => {
+    test('offers nothing on a day that is already a Special Day, and offers it on an ordinary day', async () => {
       await page.getByRole('button', { name: /^Previous day/ }).click();
       const closedStAndrews = new RegExp(`Bank Holiday: ${stAndrews().title} · Special Day · Closed`);
       await expect(daySheet(stAndrews().date)).toHaveAccessibleDescription(closedStAndrews);
@@ -720,10 +720,10 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
       await page.getByRole('button', { name: /^Next day/ }).click();
       await page.getByRole('button', { name: /^Next day/ }).click();
       await expect(daySheet(addDays(thisWeek, 9))).toBeVisible();
-      await expect(offer()).toHaveCount(0);
+      await expect(offer()).toBeVisible();
     });
 
-    test('offers nothing on a Bank Holiday already gone by', async () => {
+    test('offers nothing on a day already gone by', async () => {
       await backCloses(page.getByRole('dialog'));
       await page.getByRole('link', { name: 'Previous Week' }).click();
       await expect(dayHeading(thisWeek)).toBeVisible();

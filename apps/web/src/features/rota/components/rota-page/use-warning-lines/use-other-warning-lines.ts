@@ -1,4 +1,4 @@
-import { formatDate, localDateOf } from '@rota-ready/shared';
+import { closeRunPastIn, formatDate, formatTime, localDateOf } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
@@ -20,13 +20,15 @@ export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
     unavailableWarnings,
     shifts,
     closedDates,
+    closes,
+    specialDays,
     staffMembers,
     staffMembersOnRota,
     staffMembersRemovedFromRota,
     timeZone,
   } = useRotaWeek(rotaRef);
   const { data: departments } = useSuspenseQuery(departmentsQuery(rotaRef.venueId));
-  const closedName =
+  const departmentName =
     departments.length === 1
       ? t('rota.departmentClosedWarning.theVenue')
       : (departments.find(({ id }) => id === rotaRef.departmentId)?.name ?? '');
@@ -35,6 +37,7 @@ export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
   const duration = useDurationText();
   const clashText = useUnavailableClashText();
   const shiftTimes = useShiftTimesFormat(timeZone);
+  const departmentCloses = closes.find(({ departmentId }) => departmentId === rotaRef.departmentId);
   const nameOf = (staffMemberId: string) => staffMembers.find(({ id }) => id === staffMemberId)?.name ?? '';
   const rowOrder = (staffMemberId: string) => staffMembersOnRota.findIndex(({ id }) => id === staffMemberId);
   const personOf = (staffMemberId: string) => ({
@@ -96,10 +99,10 @@ export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
     .map((shift) =>
       shiftLine(shift, {
         kind: 'department-closed',
-        text: t('rota.departmentClosedWarning.line', { ...shiftOn(shift), department: closedName }),
+        text: t('rota.departmentClosedWarning.line', { ...shiftOn(shift), department: departmentName }),
         textWithoutName: t('rota.departmentClosedWarning.lineWithoutName', {
           ...shiftOn(shift),
-          department: closedName,
+          department: departmentName,
         }),
       }),
     );
@@ -121,7 +124,31 @@ export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
         textWithoutName: t('rota.notFollowingCloseWarning.lineWithoutName', shiftOn(shift)),
       }),
     );
-  return [...maximumHours, ...unavailable, ...closed, ...noCloseTime, ...notFollowingClose]
+  const changedHoursDates = new Set(
+    specialDays.filter(({ changedPeriods }) => changedPeriods.length > 0).map(({ date }) => date),
+  );
+  const pastClose = shiftsOnGrid
+    .filter((shift) => changedHoursDates.has(localDateOf(new Date(shift.startsAt), timeZone)))
+    .flatMap((shift) => {
+      const times = {
+        startsAt: new Date(shift.startsAt),
+        endsAt: new Date(shift.endsAt),
+        untilClose: shift.untilClose,
+      };
+      const closesAt = departmentCloses && closeRunPastIn(times, { ...departmentCloses, timeZone });
+      if (!closesAt) {
+        return [];
+      }
+      const values = { ...shiftOn(shift), department: departmentName, closesAt: formatTime(closesAt, { timeZone }) };
+      return [
+        shiftLine(shift, {
+          kind: 'past-close',
+          text: t('rota.pastCloseWarning.line', values),
+          textWithoutName: t('rota.pastCloseWarning.lineWithoutName', values),
+        }),
+      ];
+    });
+  return [...maximumHours, ...unavailable, ...closed, ...noCloseTime, ...notFollowingClose, ...pastClose]
     .toSorted((a, b) => (a.order[0] ?? 0) - (b.order[0] ?? 0) || (a.order[1] ?? 0) - (b.order[1] ?? 0))
     .map(({ order: _order, ...line }) => line);
 }

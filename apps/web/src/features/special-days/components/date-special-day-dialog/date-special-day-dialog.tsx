@@ -11,27 +11,26 @@ import { EditSpecialDayForm } from '@/features/special-days/components/edit-spec
 import { LeaveGuardContext } from '@/lib/leave-guard-context/leave-guard-context';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { DialogTrigger } from '@/shadcn/components/ui/dialog';
-import { useBankHolidaySpecialDayDialog } from './use-bank-holiday-special-day-dialog';
+import { useDateSpecialDayDialog } from './use-date-special-day-dialog';
 
-type BankHolidaySpecialDayDialogProps = {
+type DateSpecialDayDialogProps = {
   venueId: string;
-  bankHoliday: BankHoliday;
+  date: string;
+  bankHoliday: BankHoliday | null;
   children: ReactNode;
   onCloseAutoFocus?: (event: Event) => void;
 };
 
-export function BankHolidaySpecialDayDialog({
+export function DateSpecialDayDialog({
   venueId,
+  date,
   bankHoliday,
   children,
   onCloseAutoFocus,
-}: BankHolidaySpecialDayDialogProps) {
+}: DateSpecialDayDialogProps) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
-  const { isOpen, changeOpen, close, leaveGuard, specialDay } = useBankHolidaySpecialDayDialog(
-    venueId,
-    bankHoliday.date,
-  );
+  const { isOpen, changeOpen, close, leaveGuard, specialDay } = useDateSpecialDayDialog(venueId, date);
 
   return (
     <Dialog open={isOpen} onOpenChange={changeOpen}>
@@ -49,7 +48,7 @@ export function BankHolidaySpecialDayDialog({
           {specialDay ? (
             <EditSpecialDayForm venueId={venueId} specialDay={specialDay} onDone={close} />
           ) : (
-            <AddSpecialDayForm venueId={venueId} bankHoliday={bankHoliday} onDone={close} />
+            <AddSpecialDayForm venueId={venueId} date={date} bankHoliday={bankHoliday} onDone={close} />
           )}
         </LeaveGuardContext>
       </DialogContent>
