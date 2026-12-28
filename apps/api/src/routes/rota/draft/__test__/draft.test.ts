@@ -140,7 +140,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
 
     it('tells the model which Shifts were added and why the rest were not', () => {
       expect(app.answerModel.toolCallReplies).toEqual([
-        { accepted: true, reply: 'Added.' },
+        { accepted: true, reply: 'Added. Sam Jones: 14 h' },
         { accepted: false, reply: 's1 already has a Shift at that time, in the Bar Department.' },
         { accepted: false, reply: 's9 is not a Staff Member in <staff>.' },
         { accepted: false, reply: '"Bartender" is not one of this Department\'s Roles.' },
@@ -165,6 +165,24 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
         cacheReadTokens: 800,
         cacheWriteTokens: 400,
       });
+    });
+  });
+
+  describe('when the model adds two Shifts for Sam, who has a Maximum Hours and a Bar Shift', () => {
+    const THURSDAY_UNTIL_1 = { ...TUESDAY_9_TO_5, date: '2026-01-15', end: '13:00' };
+
+    beforeEach(async () => {
+      await app.db.staffMember.update({ where: { id: sam.id }, data: { maximumMinutes: 20 * 60 } });
+      app.answerModel.callToolWith([[TUESDAY_9_TO_5, THURSDAY_UNTIL_1]]);
+      response = await app.request('POST', `${path}/rotas/${NEXT_WEEK}/draft`, { as: OWNER, body: {} });
+      await response.text();
+    });
+
+    it("states Sam's new total across both Departments after each one", () => {
+      expect(app.answerModel.toolCallReplies.map(({ reply }) => reply)).toEqual([
+        'Added. Sam Jones: 14 of 20 h',
+        'Added. Sam Jones: 18 of 20 h',
+      ]);
     });
   });
 });

@@ -22,6 +22,7 @@ import {
   type StaffMemberUnavailable,
 } from '@rota-ready/shared';
 import type { ModelTool } from '#src/lib/answer-model.js';
+import { hoursBooked, shiftsOfWeek } from './draft-booked-hours.js';
 
 export const DRAFT_PAST_WEEKS = 8;
 
@@ -287,17 +288,32 @@ function hoursText(hours: number | null) {
   return hours === null ? 'not set' : String(hours);
 }
 
-type StaffLineArguments = { key: string; staffMember: StaffMemberToDraft; weekStart: string };
+function bookedText(staffMemberId: string, { weekStart, shifts, venue, department }: WeekToDraft) {
+  const booked = shiftsOfWeek(shifts, { weekStart, timeZone: venue.timeZone }).filter(
+    (shift) => shift.staffMemberId === staffMemberId,
+  );
+  const total = `${hoursBooked(booked)} h`;
+  if (booked.every(({ departmentId }) => departmentId === department.id)) {
+    return total;
+  }
+  const split = [...Map.groupBy(booked, ({ department: { name } }) => name)].map(
+    ([name, ofDepartment]) => `${name} ${hoursBooked(ofDepartment)} h`,
+  );
+  return `${total} (${split.join(', ')})`;
+}
 
-function staffLine({ key, staffMember, weekStart }: StaffLineArguments) {
-  const { name, roles, usualRole, targetHours, maximumHours, unavailable } = staffMember;
+type StaffLineArguments = { key: string; staffMember: StaffMemberToDraft; week: WeekToDraft };
+
+function staffLine({ key, staffMember, week }: StaffLineArguments) {
+  const { id, name, roles, usualRole, targetHours, maximumHours, unavailable } = staffMember;
   return [
     `- ${key}: ${name}`,
     `can work: ${roles.join(', ')}`,
     ...(roles.includes(usualRole) ? [`usual Role: ${usualRole}`] : []),
     `Target Hours: ${hoursText(targetHours)}`,
     `Maximum Hours: ${hoursText(maximumHours)}`,
-    `Unavailable this Week: ${unavailableText(weekStart, unavailable)}`,
+    `booked this Week: ${bookedText(id, week)}`,
+    `Unavailable this Week: ${unavailableText(week.weekStart, unavailable)}`,
   ].join('; ');
 }
 
@@ -341,7 +357,7 @@ function pastWeeksBlock(pastWeeks: PastWeek[], context: Context) {
 }
 
 export function draftPrompt(week: WeekToDraft): DraftPrompt {
-  const { department, weekStart, staff, venue, instructions } = week;
+  const { department, staff, venue, instructions } = week;
   const keyed = staff.map((staffMember, index) => ({ key: `s${index + 1}`, staffMember }));
   const context: Context = {
     timeZone: venue.timeZone,
@@ -354,7 +370,7 @@ export function draftPrompt(week: WeekToDraft): DraftPrompt {
     block(
       'staff',
       linesOr(
-        keyed.map(({ key, staffMember }) => staffLine({ key, staffMember, weekStart })),
+        keyed.map(({ key, staffMember }) => staffLine({ key, staffMember, week })),
         "(no Staff Members work this Department's Roles)",
       ),
     ),

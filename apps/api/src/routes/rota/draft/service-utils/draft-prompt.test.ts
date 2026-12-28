@@ -132,6 +132,12 @@ describe('the system prompt', () => {
   });
 });
 
+function bookedOf(key: string, { prompt }: DraftPrompt) {
+  const lines = blockOf({ prompt: prompt, tag: 'staff' }).split('\n');
+  const line = lines.find((staffLine) => staffLine.startsWith(`- ${key}:`));
+  return line?.split('; ').find((part) => part.startsWith('booked this Week:'));
+}
+
 describe('draftPrompt', () => {
   let drafted: DraftPrompt;
 
@@ -208,8 +214,8 @@ describe('draftPrompt', () => {
 
     it('gives each Staff Member a short key with Roles, usual Role, hours and Unavailable time', () => {
       expect(blockOf({ prompt: drafted.prompt, tag: 'staff' }).split('\n')).toEqual([
-        '- s1: Priya Shah; can work: Head Chef; usual Role: Head Chef; Target Hours: 40; Maximum Hours: 48; Unavailable this Week: Wed 23 Dec all day',
-        '- s2: Tom Okafor; can work: Chef; usual Role: Chef; Target Hours: 37.5; Maximum Hours: not set; Unavailable this Week: Mon 21 Dec until 12:00, Tue 22 Dec until 12:00, Wed 23 Dec until 12:00, Thu 24 Dec until 12:00, Fri 25 Dec until 12:00',
+        '- s1: Priya Shah; can work: Head Chef; usual Role: Head Chef; Target Hours: 40; Maximum Hours: 48; booked this Week: 0 h; Unavailable this Week: Wed 23 Dec all day',
+        '- s2: Tom Okafor; can work: Chef; usual Role: Chef; Target Hours: 37.5; Maximum Hours: not set; booked this Week: 0 h; Unavailable this Week: Mon 21 Dec until 12:00, Tue 22 Dec until 12:00, Wed 23 Dec until 12:00, Thu 24 Dec until 12:00, Fri 25 Dec until 12:00',
       ]);
     });
 
@@ -268,6 +274,37 @@ describe('draftPrompt', () => {
         'The Monday after the Week:',
         '- Mon 28 Dec (2026-12-28), 12:00–20:00: s2, Chef',
       ]);
+    });
+  });
+
+  describe('when the Staff Members have Shifts in and around the Week', () => {
+    beforeEach(() => {
+      const shiftOfPriya = (startsAt: string, endsAt: string, department = KITCHEN) =>
+        shiftOf({ staffMember: PRIYA, startsAt, endsAt, department });
+      drafted = draftPrompt(
+        weekOf(CHRISTMAS_WEEK, {
+          shifts: [
+            shiftOfPriya('2026-12-20T12:00:00Z', '2026-12-20T20:00:00Z'),
+            shiftOfPriya('2026-12-22T09:00:00Z', '2026-12-22T20:00:00Z'),
+            shiftOfPriya('2026-12-23T12:00:00Z', '2026-12-23T20:30:00Z', BAR),
+            shiftOf({
+              staffMember: TOM,
+              startsAt: '2026-12-27T17:00:00Z',
+              endsAt: '2026-12-28T00:30:00Z',
+              untilClose: true,
+            }),
+            shiftOfPriya('2026-12-28T12:00:00Z', '2026-12-28T20:00:00Z'),
+          ],
+        }),
+      );
+    });
+
+    it("totals only the Week's Shifts, split by Department", () => {
+      expect(bookedOf('s1', drafted)).toBe('booked this Week: 19.5 h (Kitchen 11 h, Bar 8.5 h)');
+    });
+
+    it('counts an Until Close Shift to its end, with no split for this Department alone', () => {
+      expect(bookedOf('s2', drafted)).toBe('booked this Week: 7.5 h');
     });
   });
 
