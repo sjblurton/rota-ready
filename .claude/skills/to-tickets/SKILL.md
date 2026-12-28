@@ -97,7 +97,7 @@ Each screen's name, then its screenshot.
 
 ## Tests
 
-Which behaviour gets a journey step and which gets an API, unit or hook test, chosen by `.claude/skills/scenario-tests/SKILL.md` (*Rota Ready specifics*).
+Which behaviour gets a journey step and which gets an API, unit or hook test, chosen by `.claude/skills/scenario-tests/SKILL.md` (*Rota Ready specifics*) and `react.md` beside it (*Whether to add one*).
 
 ## Blocked by
 

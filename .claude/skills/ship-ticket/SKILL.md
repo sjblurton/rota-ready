@@ -59,7 +59,7 @@ Done when the work in front of you fits one PR.
 
 A UI ticket builds towards the mock-up it or its parent links. When `docs/mockups/README.md`, **Design check**, covers the ticket, start the check before writing code.
 
-Also before writing code, settle where the tests go: follow the ticket's **Tests** section, or when it has none, choose by *Rota Ready specifics* in `.claude/skills/scenario-tests/SKILL.md` and say which you chose in the PR body. Write each test so it fails without the change. For any test that could pass by accident, prove it with `pnpm prove-red <file> <old> <new> -- <test command>`, paths from the repo root.
+Also before writing code, settle where the tests go: follow the ticket's **Tests** section, or when it has none, choose by *Rota Ready specifics* in `.claude/skills/scenario-tests/SKILL.md`, read the files it names for that kind of test, and say which you chose in the PR body. Write each test so it fails without the change. For any test that could pass by accident, prove it with `pnpm prove-red <file> <old> <new> -- <test command>`, paths from the repo root.
 
 - **Only your tests here:** on this machine, run only the test files you add or change, Vitest and Playwright alike. CI runs every existing one on the PR. The other files to run here are one that shows a screen you changed (`screens.md`) and one CI failed on, while you fix it.
 - **Lint, then heavy tests in turn:** run `pnpm lint:changed` before the first heavy test and again after later edits. Put `pnpm in-turn`, run from the repo root, in front of every Playwright run and every Vitest run of a whole package or more (`pnpm test`, `pnpm test:coverage`, `pnpm test:migrations`). Typecheck and single Vitest files run directly.
