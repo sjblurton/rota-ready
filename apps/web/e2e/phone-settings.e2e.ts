@@ -463,7 +463,7 @@ test.describe.serial('Settings on a phone', () => {
 
   async function addRoleFromTheFooter(department: string, name: string) {
     await dialog('Roles').getByRole('button', { name: 'Add a Role' }).click();
-    await expect(dialog('Add a Role').getByRole('heading', { name: 'Add a Role' })).toBeFocused();
+    await expect(dialog('Add a Role').getByLabel('New Role')).toBeFocused();
     await dialog('Add a Role').getByLabel('New Role').fill(name);
     await dialog('Add a Role').getByLabel('Department').selectOption(department);
     await dialog('Add a Role').getByRole('button', { name: 'Add Role' }).click();
@@ -474,7 +474,7 @@ test.describe.serial('Settings on a phone', () => {
   test('adds a Role and the Roles line counts it', async ({ browserName }, testInfo) => {
     await line('Roles').click();
     await dialog('Roles').getByRole('button', { name: 'Add a Role' }).click();
-    await expect(dialog('Add a Role').getByRole('heading', { name: 'Add a Role' })).toBeFocused();
+    await expect(dialog('Add a Role').getByLabel('New Role')).toBeFocused();
     await screenshotCloseUp(dialog('Add a Role'), { name: 'add-role', browserName, testInfo });
     await pressBack();
     await expect(dialog('Add a Role')).toBeHidden();

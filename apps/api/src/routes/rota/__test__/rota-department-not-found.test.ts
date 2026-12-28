@@ -161,6 +161,7 @@ describe('/api/venues/:venueId/departments/:departmentId/rotas/:weekStart', () =
           unavailableWarnings: [],
           unavailable: { dates: [], everyWeek: [] },
           closes: expect.any(Array),
+          hasEarlierShifts: false,
         },
       ]);
     });
