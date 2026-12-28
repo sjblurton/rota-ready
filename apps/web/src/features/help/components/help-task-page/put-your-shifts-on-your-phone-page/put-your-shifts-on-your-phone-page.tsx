@@ -17,6 +17,7 @@ export function PutYourShiftsOnYourPhonePage() {
         t('help.putYourShiftsOnYourPhone.steps.icon'),
       ]}
       tips={[
+        t('help.putYourShiftsOnYourPhone.tips.wrongIcon'),
         t('help.putYourShiftsOnYourPhone.tips.private'),
         t('help.putYourShiftsOnYourPhone.tips.notNow'),
         t('help.putYourShiftsOnYourPhone.tips.editActions'),

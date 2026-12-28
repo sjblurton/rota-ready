@@ -1776,13 +1776,14 @@
       "title": "Staff: put your Shifts on your phone",
       "steps": {
         "open": "Open the **Staff Link** your manager sent you, and tap **Install my Shifts**.",
-        "androidAsks": "**Android:** if a box asks to install, tap **Install**. If you see two steps instead, open your browser's menu (⋮ or ☰).",
+        "androidAsks": "**Android:** go back to the tab with your Shifts. Tap **Install** if a box asks, or open your browser's menu (⋮ or ☰).",
         "androidMenu": "**Android:** in that menu, tap **Add to Home screen** or **Install**, then confirm.",
-        "iphoneShare": "**iPhone:** in Safari, tap **•••** then **Share**. If you already see the Share button, tap that.",
+        "iphoneShare": "**iPhone:** in Safari, go back to the tab with your Shifts. Tap **•••** then **Share**, or the Share button if you see it.",
         "iphoneAdd": "**iPhone:** tap **Add to Home Screen**, leave **Open as Web App** on, then tap **Add**.",
         "icon": "Tap the new icon on your phone's Home Screen to see your Shifts, without logging in."
       },
       "tips": {
+        "wrongIcon": "If the new icon opens this help page, remove it from your Home Screen, then add it again from the tab with your Shifts.",
         "private": "Don't use a private or incognito tab, or your phone may not let you install. Open your Staff Link in a normal tab.",
         "notNow": "If you tapped **Not now**, use the **Install my Shifts** link at the bottom of your Staff Link.",
         "editActions": "**iPhone:** if **Add to Home Screen** isn't in the list, tap **Edit Actions** at the bottom and add it.",
