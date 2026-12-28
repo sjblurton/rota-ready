@@ -153,9 +153,11 @@ export function latestShiftEnd(closesAt: Date[], closeDownMinutes: number): Date
   return lastClose ? new Date(lastClose.getTime() + closeDownMinutes * MINUTE_MS) : null;
 }
 
-export function closeRunPastIn(shift: { startsAt: Date; endsAt: Date }, weekCloses: WeekCloses): Date | null {
+type ShiftRunningPastClose = { startsAt: Date; endsAt: Date; untilClose: boolean };
+
+export function closeRunPastIn(shift: ShiftRunningPastClose, weekCloses: WeekCloses): Date | null {
   const day = closesOfDay(localDateOf(shift.startsAt, weekCloses.timeZone), weekCloses);
-  if (!day || day.closedDay) {
+  if (!day || day.closedDay || shift.untilClose) {
     return null;
   }
   const closesAt = day.closesAt.map((closeAt) => new Date(closeAt));

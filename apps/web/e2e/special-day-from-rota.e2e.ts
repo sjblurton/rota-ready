@@ -123,7 +123,7 @@ test.describe.serial('Make an ordinary Saturday a Special Day from the Rota', ()
     await page.goto(`/venues/${venueId}`);
     await page.getByRole('button', { name: /^Edit the Special Day on/ }).click();
     const dialog = page.getByRole('dialog');
-    await pickTime(dialog, 'Closes', '23:00');
+    await pickTime(dialog, 'Closes', '22:00');
     await dialog.getByRole('button', { name: 'Save' }).click();
     await expect(dialog).toHaveCount(0);
     await page.goto(`/venues/${venueId}/rota/${week}`);

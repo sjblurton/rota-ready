@@ -128,14 +128,13 @@ export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
     specialDays.filter(({ changedPeriods }) => changedPeriods.length > 0).map(({ date }) => date),
   );
   const pastClose = shiftsOnGrid
-    .filter(
-      (shift) =>
-        !shift.noCloseTime &&
-        !shift.notFollowingClose &&
-        changedHoursDates.has(localDateOf(new Date(shift.startsAt), timeZone)),
-    )
+    .filter((shift) => changedHoursDates.has(localDateOf(new Date(shift.startsAt), timeZone)))
     .flatMap((shift) => {
-      const times = { startsAt: new Date(shift.startsAt), endsAt: new Date(shift.endsAt) };
+      const times = {
+        startsAt: new Date(shift.startsAt),
+        endsAt: new Date(shift.endsAt),
+        untilClose: shift.untilClose,
+      };
       const closesAt = departmentCloses && closeRunPastIn(times, { ...departmentCloses, timeZone });
       if (!closesAt) {
         return [];
