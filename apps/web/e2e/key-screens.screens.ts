@@ -282,7 +282,7 @@ test.describe.serial('when the Owner of the busy Venue is signed in', () => {
 
   test("a Staff Member's Staff Link", async () => {
     await page.getByRole('button', { name: 'Staff Link for Sam Jones' }).click();
-    const link = page.getByRole('dialog').getByLabel('Link');
+    const link = page.getByRole('dialog').getByLabel('Link', { exact: true });
     await expect(link).toHaveValue(/\/s\/[\w-]{43}$/);
     samsStaffLink = await link.inputValue();
     await screenshotAndClose(page.getByRole('dialog'), 'staff-link-dialog.png', { mask: [link] });

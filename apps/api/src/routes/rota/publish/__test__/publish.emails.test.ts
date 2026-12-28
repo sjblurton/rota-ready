@@ -92,12 +92,20 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
       });
     });
 
-    it('responds with 200 and Sam as emailed by Rota Ready, with no Staff Link token', async () => {
+    it('responds with 200 and Sam as emailed by Rota Ready, with their Staff Link token', async () => {
       expect([response.status, await response.json()]).toEqual([
         200,
         {
           notifiedBy: 'rota_ready',
-          emails: [{ staffMemberId: sam.id, name: SAM.name, status: 'sent', staffLinkToken: null }],
+          emails: [
+            {
+              staffMemberId: sam.id,
+              name: SAM.name,
+              status: 'sent',
+              phone: null,
+              staffLinkToken: await staffLinkTokenOf(app, { venueId: ownVenue.id, staffMemberId: sam.id }),
+            },
+          ],
         },
       ]);
     });
@@ -203,8 +211,20 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
             {
               notifiedBy: 'rota_ready',
               emails: [
-                { staffMemberId: jo.id, name: JO.name, status: 'sent', staffLinkToken: null },
-                { staffMemberId: sam.id, name: SAM.name, status: 'sent', staffLinkToken: null },
+                {
+                  staffMemberId: jo.id,
+                  name: JO.name,
+                  status: 'sent',
+                  phone: null,
+                  staffLinkToken: await staffLinkTokenOf(app, { venueId: ownVenue.id, staffMemberId: jo.id }),
+                },
+                {
+                  staffMemberId: sam.id,
+                  name: SAM.name,
+                  status: 'sent',
+                  phone: null,
+                  staffLinkToken: await staffLinkTokenOf(app, { venueId: ownVenue.id, staffMemberId: sam.id }),
+                },
               ],
             },
           ]);
@@ -260,9 +280,16 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
                 staffMemberId: kit.id,
                 name: KIT.name,
                 status: 'no_email',
+                phone: null,
                 staffLinkToken: await staffLinkTokenOf(app, { venueId: ownVenue.id, staffMemberId: kit.id }),
               },
-              { staffMemberId: sam.id, name: SAM.name, status: 'sent', staffLinkToken: null },
+              {
+                staffMemberId: sam.id,
+                name: SAM.name,
+                status: 'sent',
+                phone: null,
+                staffLinkToken: await staffLinkTokenOf(app, { venueId: ownVenue.id, staffMemberId: sam.id }),
+              },
             ],
           },
         ]);

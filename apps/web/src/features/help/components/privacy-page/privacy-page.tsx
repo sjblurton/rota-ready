@@ -99,6 +99,7 @@ export function PrivacyPage({ loggedIn }: { loggedIn: boolean }) {
             <p>{t('privacy.who.supabase')}</p>
             <p>{t('privacy.who.render')}</p>
             <p>{t('privacy.who.resend')}</p>
+            <p>{t('privacy.who.whatsApp')}</p>
             <p>{t('privacy.who.draft')}</p>
             <p>{t('privacy.who.nobody')}</p>
           </div>
