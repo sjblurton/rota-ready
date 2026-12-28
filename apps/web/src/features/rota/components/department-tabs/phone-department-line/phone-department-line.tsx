@@ -18,7 +18,7 @@ export function PhoneDepartmentLine({ rotaRef, status, children }: PhoneDepartme
       <span className="flex shrink-0">
         <RotaStatusBadge status={status} />
       </span>
-      <IgnoreClicksWhileLeaving>
+      <IgnoreClicksWhileLeaving leaving="rota">
         <CompareDialog rotaRef={rotaRef} />
       </IgnoreClicksWhileLeaving>
     </div>

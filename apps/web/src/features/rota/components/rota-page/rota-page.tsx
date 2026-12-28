@@ -46,13 +46,13 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
             department={department}
             headingRef={focusTargets.register(weekHeadingId)}
           />
-          <IgnoreClicksWhileLeaving>
+          <IgnoreClicksWhileLeaving leaving="week">
             <WeekCoverRequests key={weekStart} rotaRef={rotaRef} />
           </IgnoreClicksWhileLeaving>
           <DepartmentTabs rotaRef={rotaRef} status={rota.status}>
             <RotaDraft key={rotaKey} rotaRef={rotaRef}>
               {isPhone ? (
-                <IgnoreClicksWhileLeaving>
+                <IgnoreClicksWhileLeaving leaving="rota">
                   <PhoneRota rotaRef={rotaRef} weekStarted={hasWeekStarted} today={today} />
                 </IgnoreClicksWhileLeaving>
               ) : (

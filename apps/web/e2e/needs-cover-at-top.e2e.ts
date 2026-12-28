@@ -607,4 +607,37 @@ test.describe.serial('Cover requests at the top of the Week', () => {
     await fastForwardOnceApiIsIdle(page, 30_000);
     await expect(requests()).toHaveText([`Jo Park needs cover in Garden on ${formatLocalDate(newWeek)}`]);
   });
+
+  test.describe('when a request is tapped while a Draft Department loads', () => {
+    let releaseDepartment: () => void;
+
+    test.beforeAll(async () => {
+      const shownWeek = addDays(week, 133);
+      await threeRequests(shownWeek);
+      const cellar = await addDepartment(owner, venueId, { name: 'Cellar' });
+      const { promise: departmentHeld, resolve }: PromiseWithResolvers<void> = Promise.withResolvers();
+      releaseDepartment = resolve;
+      await resizeWindow(page, { width: 390, height: 844 });
+      await page.goto(`/venues/${venueId}/rota/${shownWeek}`);
+      await fold(3).click();
+      await settledBox(names().last());
+      await page.route(`**/departments/${cellar.id}/rotas/${shownWeek}`, async (route) => {
+        await departmentHeld;
+        await route.continue();
+      });
+      await pauseClockWhereItIs(page);
+      await page.getByRole('combobox', { name: 'Department' }).selectOption(cellar.id);
+      await names().filter({ hasText: 'Kim Lee' }).click();
+      await page.clock.resume();
+    });
+
+    test.afterAll(async () => {
+      releaseDepartment();
+      await page.unrouteAll({ behavior: 'wait' });
+    });
+
+    test('opens its Shift', async () => {
+      await expect(editShift()).toContainText('Kim Lee');
+    });
+  });
 });

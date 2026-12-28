@@ -1,12 +1,17 @@
 import type { MouseEvent, ReactNode } from 'react';
-import { useIsLeavingRota } from './use-is-leaving-rota/use-is-leaving-rota';
+import { useIsLeaving, type Leavable } from './use-is-leaving/use-is-leaving';
 
-export function IgnoreClicksWhileLeaving({ children }: { children: ReactNode }) {
-  const isLeavingRota = useIsLeavingRota();
+interface IgnoreClicksWhileLeavingProps {
+  leaving: Leavable;
+  children: ReactNode;
+}
+
+export function IgnoreClicksWhileLeaving({ leaving, children }: IgnoreClicksWhileLeavingProps) {
+  const isLeaving = useIsLeaving(leaving);
 
   function ignore(event: MouseEvent<HTMLElement>) {
     const isOnThePage = event.target instanceof Node && event.currentTarget.contains(event.target);
-    if (!isLeavingRota || !isOnThePage) {
+    if (!isLeaving || !isOnThePage) {
       return;
     }
     event.preventDefault();
