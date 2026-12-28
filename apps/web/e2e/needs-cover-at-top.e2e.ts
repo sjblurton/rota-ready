@@ -33,6 +33,11 @@ const venueName = 'The Black Swan';
 const timeZone = 'Europe/London';
 const times = { startTime: '12:00', endTime: '18:00' };
 
+async function pauseClockWhereItIs(page: Page) {
+  const shownTime = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(shownTime + 1000);
+}
+
 test.describe.serial('Cover requests at the top of the Week', () => {
   let page: Page;
   let owner: Owner;
@@ -381,6 +386,7 @@ test.describe.serial('Cover requests at the top of the Week', () => {
         await weekHeld;
         await route.continue();
       });
+      await pauseClockWhereItIs(page);
       await page.getByRole('link', { name: 'Next Week' }).press('Enter');
       return releaseWeek;
     }
@@ -395,6 +401,7 @@ test.describe.serial('Cover requests at the top of the Week', () => {
       test.afterAll(async () => {
         releaseWeek();
         await page.unrouteAll({ behavior: 'wait' });
+        await page.clock.resume();
       });
 
       test('keeps the focus on Next Week', async () => {
@@ -414,14 +421,20 @@ test.describe.serial('Cover requests at the top of the Week', () => {
       test.afterAll(async () => {
         releaseWeek();
         await page.unrouteAll({ behavior: 'wait' });
+        await page.clock.resume();
       });
 
       test('opens no Shift', async () => {
         await expect(editShift()).toHaveCount(0, { timeout: 300 });
       });
 
+      test('still shows the Week being left', async () => {
+        await expect(page.getByRole('heading', { name: weekHeadingName(listedWeek) })).toBeVisible();
+      });
+
       test.describe('when the next Week then arrives', () => {
-        test.beforeAll(() => {
+        test.beforeAll(async () => {
+          await page.clock.resume();
           releaseWeek();
         });
 
@@ -442,10 +455,15 @@ test.describe.serial('Cover requests at the top of the Week', () => {
       test.afterAll(async () => {
         releaseWeek();
         await page.unrouteAll({ behavior: 'wait' });
+        await page.clock.resume();
       });
 
       test('opens no Shift', async () => {
         await expect(editShift()).toHaveCount(0, { timeout: 300 });
+      });
+
+      test('still shows the Week being left', async () => {
+        await expect(page.getByRole('heading', { name: weekHeadingName(listedWeek) })).toBeVisible();
       });
     });
   });

@@ -1,5 +1,4 @@
 import { HelpLink } from '@/features/help/components/help-link/help-link';
-import { IgnoreClicksWhileLeaving } from '@/features/rota/components/ignore-clicks-while-leaving/ignore-clicks-while-leaving';
 import { Card, CardContent, CardHeader } from '@/shadcn/components/ui/card';
 import type { DraftLayoutProps } from '../draft-layout';
 
@@ -24,7 +23,7 @@ export function ComputerDraftCard({
         <form noValidate className="flex flex-col gap-3" onSubmit={onSubmit}>
           {instructions}
           <div className="flex flex-wrap gap-2">
-            <IgnoreClicksWhileLeaving>{draftButton}</IgnoreClicksWhileLeaving>
+            {draftButton}
             {stopButton}
           </div>
         </form>

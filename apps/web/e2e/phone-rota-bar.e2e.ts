@@ -27,6 +27,11 @@ async function expectTapTarget(button: Locator) {
   await expect.poll(async () => (await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(minimumTapHeight);
 }
 
+async function pauseClockWhereItIs(page: Page) {
+  const shownTime = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(shownTime + 1000);
+}
+
 test.describe.serial('The phone Rota bar', () => {
   let context: BrowserContext;
   let page: Page;
@@ -281,11 +286,13 @@ test.describe.serial('The phone Rota bar', () => {
 
   async function pressNextWeekAndHoldIt() {
     const { promise: weekHeld, resolve: releaseWeek }: PromiseWithResolvers<void> = Promise.withResolvers();
+    await page.clock.install();
     await openWeek(draftWeek);
     await page.route(new RegExp(`/api/.*/${publishedWeek}`), async (route) => {
       await weekHeld;
       await route.continue();
     });
+    await pauseClockWhereItIs(page);
     await page.getByRole('link', { name: 'Next Week' }).click();
     return releaseWeek;
   }
@@ -301,14 +308,20 @@ test.describe.serial('The phone Rota bar', () => {
     test.afterAll(async () => {
       releaseWeek();
       await page.unrouteAll({ behavior: 'wait' });
+      await page.clock.resume();
     });
 
     test('opens nothing', async () => {
       await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 300 });
     });
 
+    test('still shows the Week being left', async () => {
+      await expect(page.getByRole('heading', { name: weekHeadingName(draftWeek) })).toBeVisible();
+    });
+
     test.describe('when the next Week then arrives and More is tapped again', () => {
       test.beforeAll(async () => {
+        await page.clock.resume();
         releaseWeek();
         await page.getByRole('heading', { name: weekHeadingName(publishedWeek) }).waitFor();
         await moreButton().click();
@@ -335,10 +348,15 @@ test.describe.serial('The phone Rota bar', () => {
     test.afterAll(async () => {
       releaseWeek();
       await page.unrouteAll({ behavior: 'wait' });
+      await page.clock.resume();
     });
 
     test('opens nothing', async () => {
       await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 300 });
+    });
+
+    test('still shows the Week being left', async () => {
+      await expect(page.getByRole('heading', { name: weekHeadingName(draftWeek) })).toBeVisible();
     });
   });
 

@@ -12,7 +12,6 @@ import type { ReactNode, Ref } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
-import { IgnoreClicksWhileLeaving } from '@/features/rota/components/ignore-clicks-while-leaving/ignore-clicks-while-leaving';
 import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldDescription, FieldLabel } from '@/shadcn/components/ui/field';
 import { Textarea } from '@/components/textarea/textarea';
@@ -128,13 +127,11 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
           {state.status === draftStatus.failed && (
             <p className="text-sm text-destructive">{apiErrorCodeMessage(t, state.code)}</p>
           )}
-          <IgnoreClicksWhileLeaving>
-            {retryCanFix(state.status === draftStatus.failed ? state.code : undefined) && (
-              <FullSizeButton type="button" variant="outline" size="sm" onClick={onRetry}>
-                {t('rota.draft.retry')}
-              </FullSizeButton>
-            )}
-          </IgnoreClicksWhileLeaving>
+          {retryCanFix(state.status === draftStatus.failed ? state.code : undefined) && (
+            <FullSizeButton type="button" variant="outline" size="sm" onClick={onRetry}>
+              {t('rota.draft.retry')}
+            </FullSizeButton>
+          )}
         </div>
       )}
       <div aria-live="polite" aria-atomic="true" className="sr-only">
