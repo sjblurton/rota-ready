@@ -1,4 +1,4 @@
-import { venueSchema, type MemberRole } from '@rota-ready/shared';
+import { staffAppOf, venueSchema, type MemberRole } from '@rota-ready/shared';
 import type { Plan, Venue } from '#src/generated/prisma/client.js';
 
 type VenueCheck = (venue: { plan: Plan }) => boolean;
@@ -7,7 +7,8 @@ export interface VenueFeatures {
   canDraftRota: VenueCheck;
 }
 
-export function toVenue({ id, name, timeZone, plan }: Venue, features: VenueFeatures, role: MemberRole) {
+export function toVenue(venue: Venue, features: VenueFeatures, role: MemberRole) {
+  const { id, name, timeZone, plan } = venue;
   return venueSchema.parse({
     id,
     name,
@@ -15,5 +16,6 @@ export function toVenue({ id, name, timeZone, plan }: Venue, features: VenueFeat
     plan,
     canDraftRota: features.canDraftRota({ plan }),
     memberRole: role,
+    staffApp: staffAppOf(venue),
   });
 }

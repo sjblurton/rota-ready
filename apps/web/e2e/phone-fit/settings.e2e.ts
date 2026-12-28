@@ -20,6 +20,7 @@ describeOnPhones(
       name: 'Venue name',
       open: (page, seeded) => openLine(page, seeded, { line: /^Venue name/, title: 'Venue name' }),
     },
+    { name: 'Staff app', open: (page, seeded) => openLine(page, seeded, { line: /^Staff app/, title: 'Staff app' }) },
     { name: 'Departments', open: (page, seeded) => openLine(page, seeded, departments) },
     {
       name: 'a Department',

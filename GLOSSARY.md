@@ -8,6 +8,10 @@ Weekly staff scheduling for UK bars and restaurants: an owner builds a week of s
 A single bar or restaurant, with its own timezone, staff and rotas. The boundary nothing crosses: every other thing belongs to exactly one Venue.
 _Avoid_: Business, site, location, tenant (in UI copy)
 
+**App name** and **App letters**:
+What a Venue's staff app is called on a phone (up to 12 characters) and the one or two characters on its icon. Both come from the Venue's name unless the Owner sets their own.
+_Avoid_: Initials, short name, app title
+
 **Department**:
 An area of a Venue that has its own Rota each Week, such as Kitchen, Bar or Floor. Each Role belongs to exactly one Department, and each Department has its own Opening Hours and Close-down Time. Every Venue has at least one Department, "Main" until the Owner renames it; while a Venue has only one, nobody sees Departments at all. Staff Members belong to the Venue, not a Department, and work in any Department whose Roles they work.
 _Avoid_: Section (a kitchen section is closer to a Role), team, area, Rota (when you mean the Department)

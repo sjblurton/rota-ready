@@ -17,6 +17,7 @@ function useVenueAndDepartmentsSummaries(venueId: string) {
 
   return {
     venueName: venue.name,
+    staffApp: t('venue.staffApp.summary', venue.staffApp),
     departments:
       departments.length > 1
         ? departments.map((department) => department.name).join(', ')

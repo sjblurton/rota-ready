@@ -123,6 +123,7 @@ describe('/api/venues', () => {
             plan: 'free',
             canDraftRota: false,
             memberRole: 'owner',
+            staffApp: { name: 'Crown', letters: 'C' },
           });
         });
       });

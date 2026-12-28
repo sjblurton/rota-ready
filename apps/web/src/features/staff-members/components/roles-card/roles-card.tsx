@@ -13,7 +13,7 @@ export function RolesCard({ venueId }: { venueId: string }) {
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
 
   return (
-    <Card className="h-full">
+    <Card>
       <CardHeader>
         <CardTitle>
           <h2>{t('roles.card.title')}</h2>
