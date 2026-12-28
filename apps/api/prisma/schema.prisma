@@ -338,6 +338,7 @@ model SpecialDay {
   id                 String                 @id @default(uuid()) @db.Uuid
   venueId            String                 @map("venue_id") @db.Uuid
   date               DateTime               @db.Date
+  originalDate       DateTime?              @map("original_date") @db.Date
   note               String?
   repeatsEveryYear   Boolean                @default(false) @map("repeats_every_year")
   repeatsUntil       DateTime?              @map("repeats_until") @db.Date

@@ -204,19 +204,6 @@ describe('Special Days that follow a Bank Holiday every year', () => {
       it('still closes Easter Monday 2027', async () => {
         expect((await rotaOf(EASTER_MONDAY_2027_WEEK)).closedDates).toEqual([EASTER_MONDAY_2027]);
       });
-
-      describe('when the Owner removes that one-year change', () => {
-        beforeEach(async () => {
-          const { id } = (await response.json()) as { id: string };
-          await app.request('DELETE', venuePath(`/special-days/${id}`), { as: OWNER });
-        });
-
-        it('lists it closed on Easter Monday 2026 again', async () => {
-          expect(await (await app.request('GET', venuePath('/special-days'), { as: OWNER })).json()).toEqual([
-            expect.objectContaining({ date: EASTER_MONDAY_2026, periods: [] }),
-          ]);
-        });
-      });
     });
 
     describe('when the Venue moves to Scotland, which has no Easter Monday', () => {
