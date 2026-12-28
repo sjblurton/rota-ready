@@ -104,16 +104,6 @@
       "count": 108
     }
   },
-  "apps/web/e2e/managers-view-departments.e2e.ts": {
-    "code-style/no-action-in-test": {
-      "count": 52
-    }
-  },
-  "apps/web/e2e/managers-view.e2e.ts": {
-    "code-style/no-action-in-test": {
-      "count": 45
-    }
-  },
   "apps/web/e2e/managers.e2e.ts": {
     "code-style/no-action-in-test": {
       "count": 15
@@ -362,11 +352,6 @@
   "apps/web/e2e/phone-unavailable.e2e.ts": {
     "code-style/no-action-in-test": {
       "count": 36
-    }
-  },
-  "apps/web/e2e/phone-viewer-long-name.e2e.ts": {
-    "code-style/no-action-in-test": {
-      "count": 6
     }
   },
   "apps/web/e2e/publish-and-staff-links.e2e.ts": {

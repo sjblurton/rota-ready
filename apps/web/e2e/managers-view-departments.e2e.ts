@@ -18,6 +18,29 @@ import {
 const venueName = 'The Rose & Crown';
 const timeZone = 'Europe/London';
 
+function departmentTab(onPage: Page, name: string) {
+  return onPage.getByRole('tab', { name: new RegExp(`^${name}`) });
+}
+
+function weekHeading(onPage: Page) {
+  return onPage.getByRole('heading', { level: 2, name: /^Week of / });
+}
+
+function pageHeading(onPage: Page) {
+  return onPage.getByRole('heading', { level: 1 });
+}
+
+function notFoundMessage(onPage: Page) {
+  return onPage.getByText("We couldn't find this page");
+}
+
+async function submitLogin(onPage: Page, who: Owner) {
+  await onPage.goto('/login');
+  await onPage.getByLabel('Email').fill(who.email);
+  await onPage.getByLabel('Password').fill(who.password);
+  await onPage.getByRole('button', { name: 'Log in' }).click();
+}
+
 test.describe.serial('A Manager who can view two Departments', () => {
   let page: Page;
   let owner: Owner;
@@ -46,6 +69,8 @@ test.describe.serial('A Manager who can view two Departments', () => {
     await giveManagerAccess(manager, kitchen.id, 'view');
     await giveManagerAccess(manager, bar.id, 'view');
     page = await openJourneyPage(browser);
+    await submitLogin(page, manager);
+    await page.waitForURL(/\/rota\//);
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
@@ -58,144 +83,222 @@ test.describe.serial('A Manager who can view two Departments', () => {
     await manager.api.dispose();
   });
 
-  test('lands on the Rota with a tab for each Department they can view', async () => {
-    await page.goto('/login');
-    await page.getByLabel('Email').fill(manager.email);
-    await page.getByLabel('Password').fill(manager.password);
-    await page.getByRole('button', { name: 'Log in' }).click();
-    await expect(page.getByRole('tab', { name: /^Kitchen/ })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole('tab', { name: /^Bar/ })).toBeVisible();
+  async function archiveAsOwner(departmentId: string) {
+    const archived = await owner.api.post(`/api/venues/${venueId}/departments/${departmentId}/archive`);
+    expect(archived.status()).toBe(204);
+  }
+
+  test('lands on the Rota with a tab for each Department', async () => {
+    await expect(departmentTab(page, 'Kitchen')).toBeVisible({ timeout: 15_000 });
+    await expect(departmentTab(page, 'Bar')).toBeVisible();
   });
 
-  test('loses the tab of a Department it loses access to, and gains one it is given, within 30 seconds', async () => {
-    await removeManagerAccessTo(manager, bar.id);
-    await fastForwardOnceApiIsIdle(page, 31_000);
-    await expect(page.getByRole('tab', { name: /^Bar/ })).toHaveCount(0);
-    await giveManagerAccess(manager, bar.id, 'view');
-    await fastForwardOnceApiIsIdle(page, 31_000);
-    await expect(page.getByRole('tab', { name: /^Bar/ })).toBeVisible();
+  test.describe('when the Owner takes their access to the Bar away', () => {
+    test.beforeAll(async () => {
+      await expect(departmentTab(page, 'Bar')).toBeVisible();
+      await removeManagerAccessTo(manager, bar.id);
+      await fastForwardOnceApiIsIdle(page, 31_000);
+    });
+
+    test('loses the Bar tab within 30 seconds', async () => {
+      await expect(departmentTab(page, 'Bar')).toHaveCount(0);
+    });
+
+    test.describe('when the Owner gives it back', () => {
+      test.beforeAll(async () => {
+        await expect(departmentTab(page, 'Bar')).toHaveCount(0);
+        await giveManagerAccess(manager, bar.id, 'view');
+        await fastForwardOnceApiIsIdle(page, 31_000);
+      });
+
+      test('gains the Bar tab within 30 seconds', async () => {
+        await expect(departmentTab(page, 'Bar')).toBeVisible();
+      });
+    });
   });
 
-  test('is taken to the Department they can still view when coming back to one they lost access to while away from the Rota', async () => {
-    await page.getByRole('tab', { name: /^Bar/ }).click();
-    await expect(page).toHaveURL(new RegExp(`department=${bar.id}`));
-    await page.getByRole('banner').getByRole('link', { name: 'Help' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Getting started' })).toBeVisible();
-    await removeManagerAccessTo(manager, bar.id);
-    await fastForwardOnceApiIsIdle(page, 3000);
-    await page.goBack();
-    await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
-    await expect(page).not.toHaveURL(new RegExp(bar.id));
-    await expect(page.getByText("We couldn't find this page")).toHaveCount(0);
+  test.describe('when they leave the Bar for Help, lose access to it, and go back', () => {
+    test.beforeAll(async () => {
+      await departmentTab(page, 'Bar').click();
+      await expect(page).toHaveURL(new RegExp(`department=${bar.id}`));
+      await page.getByRole('banner').getByRole('link', { name: 'Help' }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Getting started' })).toBeVisible();
+      await removeManagerAccessTo(manager, bar.id);
+      await fastForwardOnceApiIsIdle(page, 3000);
+      await page.goBack();
+    });
+
+    test.afterAll(async () => {
+      await giveManagerAccess(manager, bar.id, 'view');
+    });
+
+    test("is taken to the Department they can still view, not to a page that can't be found", async () => {
+      await expect(weekHeading(page)).toBeVisible();
+      await expect(page).not.toHaveURL(new RegExp(bar.id));
+      await expect(notFoundMessage(page)).toHaveCount(0);
+    });
   });
 
-  test('stays on the Department being shown when moving to another Week, even when another one is given', async ({
-    browser,
-    baseURL,
-  }) => {
-    const kitchenOnly = await signUpManager({ baseURL, venueId });
-    const barOnlyPage = await openJourneyPage(browser);
-    await giveManagerAccess(kitchenOnly, bar.id, 'view');
-    await barOnlyPage.goto('/login');
-    await barOnlyPage.getByLabel('Email').fill(kitchenOnly.email);
-    await barOnlyPage.getByLabel('Password').fill(kitchenOnly.password);
-    await barOnlyPage.getByRole('button', { name: 'Log in' }).click();
-    await expect(barOnlyPage.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible({ timeout: 15_000 });
-    await giveManagerAccess(kitchenOnly, kitchen.id, 'view');
-    await fastForwardOnceApiIsIdle(barOnlyPage, 31_000);
-    await expect(barOnlyPage.getByRole('tab', { name: /^Kitchen/ })).toBeVisible();
-    await goToWeek(barOnlyPage, { link: 'Next Week', weekStart: nextWeek });
-    await expect(barOnlyPage).toHaveURL(new RegExp(`department=${bar.id}`));
-    await barOnlyPage.close();
-    await kitchenOnly.api.dispose();
+  test.describe('when another Manager, on the Bar, is given the Kitchen too', () => {
+    let barManager: Owner;
+    let barPage: Page;
+
+    test.beforeAll(async ({ browser, baseURL }) => {
+      barManager = await signUpManager({ baseURL, venueId });
+      barPage = await openJourneyPage(browser);
+      await giveManagerAccess(barManager, bar.id, 'view');
+      await submitLogin(barPage, barManager);
+      await expect(weekHeading(barPage)).toBeVisible({ timeout: 15_000 });
+      await giveManagerAccess(barManager, kitchen.id, 'view');
+      await fastForwardOnceApiIsIdle(barPage, 31_000);
+    });
+
+    test.afterAll(async () => {
+      await barPage.close();
+      await barManager.api.dispose();
+    });
+
+    test('gains the Kitchen tab within 30 seconds', async () => {
+      await expect(departmentTab(barPage, 'Kitchen')).toBeVisible();
+    });
+
+    test.describe('when they move to another Week', () => {
+      test.beforeAll(async () => {
+        await expect(departmentTab(barPage, 'Kitchen')).toBeVisible();
+        await goToWeek(barPage, { link: 'Next Week', weekStart: nextWeek });
+      });
+
+      test('stays on the Bar', async () => {
+        await expect(barPage).toHaveURL(new RegExp(`department=${bar.id}`));
+      });
+    });
   });
 
-  test('stays on the Rota of a Department the Owner archives, since the Rota still answers', async () => {
-    await giveManagerAccess(manager, bar.id, 'view');
-    await fastForwardOnceApiIsIdle(page, 31_000);
-    await page.getByRole('tab', { name: /^Bar/ }).click();
-    await expect(page).toHaveURL(new RegExp(`department=${bar.id}`));
-    expect((await owner.api.post(`/api/venues/${venueId}/departments/${bar.id}/archive`)).status()).toBe(204);
-    await fastForwardOnceApiIsIdle(page, 31_000);
-    await expect(page.getByRole('tab', { name: /^Bar/ })).toHaveCount(0);
-    await expect(page).toHaveURL(new RegExp(`department=${bar.id}`));
-    await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
-    await expect(page.getByText("We couldn't find this page")).toHaveCount(0);
+  test.describe('when the Owner archives the Bar while they are on its Rota', () => {
+    test.beforeAll(async () => {
+      await fastForwardOnceApiIsIdle(page, 31_000);
+      await departmentTab(page, 'Bar').click();
+      await expect(page).toHaveURL(new RegExp(`department=${bar.id}`));
+      await archiveAsOwner(bar.id);
+      await fastForwardOnceApiIsIdle(page, 31_000);
+    });
+
+    test('loses the Bar tab, but stays on its Rota, which still answers', async () => {
+      await expect(departmentTab(page, 'Bar')).toHaveCount(0);
+      await expect(page).toHaveURL(new RegExp(`department=${bar.id}`));
+      await expect(weekHeading(page)).toBeVisible();
+      await expect(notFoundMessage(page)).toHaveCount(0);
+    });
   });
 
-  test('sees the load error with Try again, never an empty page, when the landing cannot be worked out, then reaches the waiting page', async ({
-    browserName,
-  }, testInfo) => {
-    await page.route('**/api/venues', (route) => route.fulfill({ status: 400, json: { code: 'invalid_request' } }));
-    await removeManagerAccess(manager);
-    await fastForwardOnceApiIsIdle(page, 31_000);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText("This page didn't load");
-    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
-    await screenshotCloseUp(page.locator('body'), { name: 'page-load-error-whole-page', browserName, testInfo });
-    await page.unroute('**/api/venues');
-    await page.getByRole('button', { name: 'Try again' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`You manage ${venueName}`);
+  test.describe('when all their access goes and the page to send them to cannot be worked out', () => {
+    test.beforeAll(async () => {
+      await page.route('**/api/venues', (route) => route.fulfill({ status: 400, json: { code: 'invalid_request' } }));
+      await removeManagerAccess(manager);
+      await fastForwardOnceApiIsIdle(page, 31_000);
+    });
+
+    test.afterAll(async () => {
+      await page.unroute('**/api/venues');
+    });
+
+    test('is told the page did not load, with Try again, never an empty page', async ({ browserName }, testInfo) => {
+      await expect(pageHeading(page)).toHaveText("This page didn't load");
+      await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+      await screenshotCloseUp(page.locator('body'), { name: 'page-load-error-whole-page', browserName, testInfo });
+    });
+
+    test.describe('when it can be worked out again and they press Try again', () => {
+      test.beforeAll(async () => {
+        await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+        await page.unroute('**/api/venues');
+        await page.getByRole('button', { name: 'Try again' }).click();
+      });
+
+      test('reaches the waiting page', async () => {
+        await expect(pageHeading(page)).toHaveText(`You manage ${venueName}`);
+      });
+    });
   });
 
-  test.describe('and clicks to another Week before the 30-second refresh', () => {
-    let browser: Browser;
-    let baseURL: string | undefined;
+  test.describe('when another Manager changes Week before the 30-second refresh', () => {
     let other: Owner;
     let otherPage: Page;
 
-    test.beforeEach(async ({ browser: launched, baseURL: base }) => {
-      browser = launched;
-      baseURL = base;
+    async function signUpAndOpen(browser: Browser, baseURL: string | undefined) {
       other = await signUpManager({ baseURL, venueId });
       otherPage = await openJourneyPage(browser);
-    });
-
-    test.afterEach(async () => {
-      await otherPage.close();
-      await other.api.dispose();
-    });
-
-    async function logInAndOpen(tab: RegExp | null) {
-      await otherPage.goto('/login');
-      await otherPage.getByLabel('Email').fill(other.email);
-      await otherPage.getByLabel('Password').fill(other.password);
-      await otherPage.getByRole('button', { name: 'Log in' }).click();
-      await expect(otherPage.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible({ timeout: 15_000 });
-      if (tab) {
-        await otherPage.getByRole('tab', { name: tab }).click();
-      }
     }
 
-    test('reaches the waiting page when access to their only Department is gone', async () => {
-      const grill = await addDepartment(owner, venueId, { name: 'Grill' });
-      await giveManagerAccess(other, grill.id, 'view');
-      await logInAndOpen(null);
-      await removeManagerAccess(other);
-      await clickWeekLinkWithoutWaiting(otherPage, { link: 'Next Week' });
-      await expect(otherPage.getByRole('heading', { level: 1 })).toHaveText(`You manage ${venueName}`);
+    async function logInToRota() {
+      await submitLogin(otherPage, other);
+      await expect(weekHeading(otherPage)).toBeVisible({ timeout: 15_000 });
+    }
+
+    async function closeAndDispose() {
+      await otherPage.close();
+      await other.api.dispose();
+    }
+
+    test.describe('when their only Department has been taken away', () => {
+      test.beforeAll(async ({ browser, baseURL }) => {
+        await signUpAndOpen(browser, baseURL);
+        const grill = await addDepartment(owner, venueId, { name: 'Grill' });
+        await giveManagerAccess(other, grill.id, 'view');
+        await logInToRota();
+        await removeManagerAccess(other);
+        await clickWeekLinkWithoutWaiting(otherPage, { link: 'Next Week' });
+      });
+
+      test.afterAll(closeAndDispose);
+
+      test('reaches the waiting page', async () => {
+        await expect(pageHeading(otherPage)).toHaveText(`You manage ${venueName}`);
+      });
     });
 
-    test('reaches the Rota of the Department they still have when another is gone', async () => {
-      const cafe = await addDepartment(owner, venueId, { name: 'Cafe' });
-      await giveManagerAccess(other, kitchen.id, 'view');
-      await giveManagerAccess(other, cafe.id, 'view');
-      await logInAndOpen(/^Cafe/);
-      await expect(otherPage).toHaveURL(new RegExp(`department=${cafe.id}`));
-      await removeManagerAccessTo(other, cafe.id);
-      await clickWeekLinkWithoutWaiting(otherPage, { link: 'Next Week' });
-      await expect(otherPage.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
-      await expect(otherPage).not.toHaveURL(new RegExp(cafe.id));
-      await expect(otherPage.getByText("We couldn't find this page")).toHaveCount(0);
+    test.describe('when the Department they are on has been taken away, and they still have the Kitchen', () => {
+      let cafe: { id: string };
+
+      test.beforeAll(async ({ browser, baseURL }) => {
+        await signUpAndOpen(browser, baseURL);
+        cafe = await addDepartment(owner, venueId, { name: 'Cafe' });
+        await giveManagerAccess(other, kitchen.id, 'view');
+        await giveManagerAccess(other, cafe.id, 'view');
+        await logInToRota();
+        await departmentTab(otherPage, 'Cafe').click();
+        await expect(otherPage).toHaveURL(new RegExp(`department=${cafe.id}`));
+        await removeManagerAccessTo(other, cafe.id);
+        await clickWeekLinkWithoutWaiting(otherPage, { link: 'Next Week' });
+      });
+
+      test.afterAll(closeAndDispose);
+
+      test("reaches the Rota of the Department they still have, not a page that can't be found", async () => {
+        await expect(weekHeading(otherPage)).toBeVisible();
+        await expect(otherPage).not.toHaveURL(new RegExp(cafe.id));
+        await expect(notFoundMessage(otherPage)).toHaveCount(0);
+      });
     });
 
-    test('still sees the Rota of their only Department after the Owner archives it and the list refreshes', async () => {
-      const pass = await addDepartment(owner, venueId, { name: 'Pass' });
-      await giveManagerAccess(other, pass.id, 'view');
-      await logInAndOpen(null);
-      expect((await owner.api.post(`/api/venues/${venueId}/departments/${pass.id}/archive`)).status()).toBe(204);
-      await fastForwardOnceApiIsIdle(otherPage, 31_000);
-      await goToWeek(otherPage, { link: 'Next Week', weekStart: nextWeek });
-      await expect(otherPage).toHaveURL(new RegExp(`department=${pass.id}`));
+    test.describe('when the Owner has archived their only Department and the list has refreshed', () => {
+      let pass: { id: string };
+
+      test.beforeAll(async ({ browser, baseURL }) => {
+        await signUpAndOpen(browser, baseURL);
+        pass = await addDepartment(owner, venueId, { name: 'Pass' });
+        await giveManagerAccess(other, pass.id, 'view');
+        await logInToRota();
+        await archiveAsOwner(pass.id);
+        await fastForwardOnceApiIsIdle(otherPage, 31_000);
+        await goToWeek(otherPage, { link: 'Next Week', weekStart: nextWeek });
+      });
+
+      test.afterAll(closeAndDispose);
+
+      test('still sees its Rota on the new Week', async () => {
+        await expect(otherPage).toHaveURL(new RegExp(`department=${pass.id}`));
+      });
     });
   });
 });

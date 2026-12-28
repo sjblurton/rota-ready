@@ -24,6 +24,14 @@ test.describe.serial('The view-only phone grid with a long name', () => {
   let venueId: string;
   let thisWeek: string;
 
+  function cutName() {
+    return page.getByRole('table', { name: 'Rota' }).getByText(longName, { exact: true });
+  }
+
+  function shiftDialog() {
+    return page.getByRole('dialog', { name: 'Shift' });
+  }
+
   test.beforeAll(async ({ browser, baseURL }) => {
     const owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone });
@@ -67,30 +75,59 @@ test.describe.serial('The view-only phone grid with a long name', () => {
     await page.context().close();
   });
 
-  test('shows the whole name when the cut name is tapped', async () => {
-    await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
-    const grid = page.getByRole('table', { name: 'Rota' });
-    const name = grid.getByText(longName, { exact: true });
-    const box = await name.boundingBox();
-    expect(box?.height ?? 0).toBeLessThan(30);
-    expect(await name.evaluate((line) => line.scrollWidth > line.clientWidth)).toBe(true);
-    await name.tap();
-    await expect(page.locator('[data-slot="popover-content"]')).toHaveText(longName);
-  });
+  test.describe('when a Manager opens the Published Week', () => {
+    test.beforeAll(async () => {
+      await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
+      await expect(cutName()).toBeVisible();
+    });
 
-  test('opens a tapped Shift full screen, and closes it on Back without leaving the Week', async ({
-    browserName,
-  }, testInfo) => {
-    await goToWeek(page, { link: 'Next Week', weekStart: addDays(thisWeek, 7) });
-    await goToWeek(page, { link: 'Previous Week', weekStart: thisWeek });
-    const week = page.url();
-    await page.getByRole('button', { name: /^View .* Shift on/ }).tap();
-    const shift = page.getByRole('dialog', { name: 'Shift' });
-    await expect(shift).toContainText('Cook');
-    expect(await shift.boundingBox()).toEqual({ x: 0, y: 0, width: 360, height: 740 });
-    await screenshotCloseUp(shift, { name: 'viewer-shift', browserName, testInfo });
-    await page.goBack();
-    await expect(shift).toBeHidden();
-    await expect(page).toHaveURL(week);
+    test('sees the name cut short on one line', async () => {
+      const box = await cutName().boundingBox();
+      expect(box?.height ?? 0).toBeLessThan(30);
+      expect(await cutName().evaluate((line) => line.scrollWidth > line.clientWidth)).toBe(true);
+    });
+
+    test.describe('when they tap the cut name', () => {
+      test.beforeAll(async () => {
+        await cutName().tap();
+      });
+
+      test.afterAll(async () => {
+        await page.keyboard.press('Escape');
+      });
+
+      test('reads the whole name', async () => {
+        await expect(page.locator('[data-slot="popover-content"]')).toHaveText(longName);
+      });
+    });
+
+    test.describe('when they go to the next Week and back, then tap the Shift', () => {
+      let week: string;
+
+      test.beforeAll(async () => {
+        await goToWeek(page, { link: 'Next Week', weekStart: addDays(thisWeek, 7) });
+        await goToWeek(page, { link: 'Previous Week', weekStart: thisWeek });
+        week = page.url();
+        await page.getByRole('button', { name: /^View .* Shift on/ }).tap();
+      });
+
+      test('reads its Role on the whole screen', async ({ browserName }, testInfo) => {
+        await expect(shiftDialog()).toContainText('Cook');
+        expect(await shiftDialog().boundingBox()).toEqual({ x: 0, y: 0, width: 360, height: 740 });
+        await screenshotCloseUp(shiftDialog(), { name: 'viewer-shift', browserName, testInfo });
+      });
+
+      test.describe('when they press the Back button', () => {
+        test.beforeAll(async () => {
+          await expect(shiftDialog()).toContainText('Cook');
+          await page.goBack();
+        });
+
+        test('closes the Shift without leaving the Week', async () => {
+          await expect(shiftDialog()).toBeHidden();
+          await expect(page).toHaveURL(week);
+        });
+      });
+    });
   });
 });
