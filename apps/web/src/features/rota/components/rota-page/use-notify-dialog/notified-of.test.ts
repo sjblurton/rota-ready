@@ -2,7 +2,12 @@ import { notifiedBy, type PublishResult } from '@rota-ready/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { notifiedOf } from './notified-of';
 
-const ANA = { staffMemberId: '0f8fad5b-d9cb-469f-a165-70867728950e', name: 'Ana', staffLinkToken: 'token-ana' };
+const ANA = {
+  staffMemberId: '0f8fad5b-d9cb-469f-a165-70867728950e',
+  name: 'Ana',
+  phone: null,
+  staffLinkToken: 'token-ana',
+};
 
 describe('notifiedOf', () => {
   let result: PublishResult;

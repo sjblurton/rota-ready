@@ -129,7 +129,7 @@ A Rota whose Shifts staff can see and respond to. A Published Rota can still be 
 _Avoid_: Live, sent, final
 
 **Publish**:
-Making a Department's Draft Rota Published and notifying each Staff Member with Shifts on it of their Staff Link: on Free the Owner tells them, on Pro Rota Ready does.
+Making a Department's Draft Rota Published, so each Staff Member with Shifts on it can see them on their Staff Link. On Pro, Rota Ready emails the link to those with an email address and the Owner sends it to the others. On Free, Rota Ready sends nothing and the Owner sends the links.
 _Avoid_: Send, release
 
 **Suggested Shift**:
@@ -141,7 +141,7 @@ The saved record of who changed a Rota, when, and what it said before and after.
 _Avoid_: Audit log, activity, usage (what Rota Ready records about how the app is used)
 
 **Copy Last Week**:
-Filling an empty Draft Rota with the same Department's previous Week's Rota Rows and Shifts, moved forward by seven days. A Shift that would overlap one the Staff Member already has, in any Department, is left out.
+Filling an empty Draft Rota with the same Department's previous Week's Rota Rows and Shifts, moved forward by seven days. Every other Staff Member who works one of the Department's Roles and isn't archived is listed too, with no Shifts. A Shift that would overlap one the Staff Member already has, in any Department, is left out.
 
 ## Staff responses
 
@@ -162,7 +162,7 @@ How a Shift shows once it has started while its Shift Response is still Not seen
 _Avoid_: Missed, expired, no-show (it says nothing about whether they turned up)
 
 **Changed Shift**:
-A Shift in a Published Rota whose date, time or Staff Member has been changed since the affected staff were last notified, by the Owner on Free or by Rota Ready on Pro. Switching a Shift to or from Until Close counts as a change of time; an Until Close Shift's end moving with its Department's close does not, because staff still see "until close". Staff keep seeing the Shift as it was until Send Updates. The Shift Response resets to Not seen when the update is sent, not when the Owner edits: until then a Staff Member can still answer the version they see, and the Owner's Rota shows the Changed Shift as Not seen straight away. Changing notes or Role is not a change of this kind and resets nothing.
+A Shift in a Published Rota whose date, time or Staff Member has been changed since the affected staff were last Notified. Switching a Shift to or from Until Close counts as a change of time; an Until Close Shift's end moving with its Department's close does not, because staff still see "until close". Staff keep seeing the Shift as it was until Send Updates. The Shift Response resets to Not seen when the update is sent, not when the Owner edits: until then a Staff Member can still answer the version they see, and the Owner's Rota shows the Changed Shift as Not seen straight away. Changing notes or Role is not a change of this kind and resets nothing.
 _Avoid_: Edited shift, dirty shift
 
 **Removed Shift**:
@@ -170,8 +170,11 @@ What a Staff Member sees, once Send Updates has run, when a Shift they were noti
 _Avoid_: Cancelled shift
 
 **Send Updates**:
-Notifying only the Staff Members affected by Changed Shifts and Removed Shifts since they were last notified: on Free the Owner tells them, on Pro Rota Ready does. Either way, they then count as notified, and their Staff Link shows the changes whether or not an email reached them.
+Putting the changes since the last Publish or Send Updates, Shifts added since included, on the affected Staff Members' Staff Links. On Pro, Rota Ready emails those with an email address. On Free, Rota Ready sends nothing and the Owner tells them.
 _Avoid_: Republish, notify all
+
+**Notified**:
+A Staff Member is Notified of a Shift once Publish or Send Updates has put it on their Staff Link, on every Plan. It doesn't mean a message reached them, so what people read says someone was told or emailed only when an email was sent.
 
 **Discard Changes**:
 Putting one Department's Published Rota for a Week back to what staff were last notified of: Changed Shifts go back, deleted Shifts and removed Staff Members return, and Shifts added since are deleted. Nobody is notified, and Shift Responses, Cover Requests and notes stay as they are. A change that can't go back, such as to a Shift that has started, stays. Not the **Discard changes** button on "Leave without saving?", which drops only what was typed into an open form.

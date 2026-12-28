@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import type { Shift } from '@rota-ready/shared';
+import { staffLinkPageSchema, type Shift } from '@rota-ready/shared';
 import { openPageIn, phoneOptions } from './journey-page';
 import {
   addRole,
@@ -62,6 +62,14 @@ test.describe.serial('A Staff Member comes back to their Shifts', () => {
     expect((await owner.api.post(`${path}/rotas/${WEEK}/send-updates`)).ok()).toBe(true);
   }
 
+  async function askForCoverElsewhere(isAsking: boolean) {
+    const link = `/api/staff-links${new URL(staffLink).pathname.slice('/s'.length)}`;
+    const { shifts } = staffLinkPageSchema.parse(await (await owner.api.get(link)).json());
+    const [{ id, startsAt, endsAt, untilClose }] = shifts as [(typeof shifts)[number]];
+    const answer = { asking: isAsking, ...(isAsking && { reason: '' }), shown: { startsAt, endsAt, untilClose } };
+    expect((await owner.api.put(`${link}/shifts/${id}/cover-request`, { data: answer })).ok()).toBe(true);
+  }
+
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: 'The Red Lion', timeZone: 'Europe/London' });
@@ -110,6 +118,44 @@ test.describe.serial('A Staff Member comes back to their Shifts', () => {
     await expect(shiftCard(page)).not.toContainText('Asked for cover');
   });
 
+  test('keeps Ask for cover open, reason and all, when the Shift is asked about elsewhere meanwhile', async () => {
+    const trigger = page.getByRole('button', { name: /^Ask for cover for your Shift/ });
+    const dialog = page.getByRole('dialog');
+    await trigger.click();
+    await dialog.getByRole('button', { name: 'Back' }).click();
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await dialog.getByLabel('Reason (optional)').fill('Family wedding');
+    await askForCoverElsewhere(true);
+
+    await comeBackTo(page);
+
+    await expect(page.getByText("It's still your Shift.", { exact: false })).toBeAttached();
+    await expect(dialog.getByLabel('Reason (optional)')).toHaveValue('Family wedding');
+    await dialog.getByRole('button', { name: 'Back' }).click();
+    await askForCoverElsewhere(false);
+    await comeBackTo(page);
+    await expect(trigger).toBeVisible();
+  });
+
+  test('keeps the new times of a Shift that moved, then started, while Ask for cover was open', async () => {
+    await page.getByRole('button', { name: /^Ask for cover for your Shift/ }).click();
+    await ownerMovesTheShift('13', '18');
+    await comeBackTo(page);
+    await expect(page.getByText('14:00–19:00', { exact: true })).toBeAttached();
+    const coverRequest = /\/cover-request$/;
+    await page.route(coverRequest, (route) => route.fulfill({ status: 409, json: { code: 'shift_started' } }));
+
+    await page.getByRole('dialog').getByRole('button', { name: 'Ask for cover' }).click();
+
+    await expect(shiftCard(page)).toContainText('This Shift has started.');
+    await expect(shiftCard(page)).toContainText('14:00–19:00');
+    await page.unroute(coverRequest);
+    await ownerMovesTheShift('11', '16');
+    await comeBackTo(page);
+    await expect(shiftCard(page)).toContainText('12:00–17:00');
+  });
+
   test('keeps an answer when the fetch that started on coming back arrives after it', async () => {
     let release!: () => void;
     const held = new Promise<void>((resolve) => (release = resolve));
@@ -148,6 +194,34 @@ test.describe.serial('A Staff Member comes back to their Shifts', () => {
     await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
     await expect(shiftCard(page)).toContainText('12:00–17:00');
     await browserTab.close();
+  });
+
+  test('opens the new Staff Link in the installed app after the old one was replaced', async () => {
+    const path = `/api/venues/${venueId}/staff-members/${staffMemberId}/staff-link/regenerate`;
+    expect((await owner.api.post(path)).ok()).toBe(true);
+    await page.reload();
+    await expect(page.getByRole('heading', { name: "This link isn't valid" })).toBeVisible();
+    staffLink = await staffLinkOf(owner, { venueId, staffMemberId });
+    const browserTab = await context.newPage();
+    await browserTab.goto(staffLink);
+    await expect(shiftCard(browserTab)).toBeVisible();
+    await browserTab.close();
+
+    await comeBackTo(page);
+
+    await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
+  });
+
+  test('loads the installed app again on Try again', async () => {
+    await page.route(STAFF_PAGE_REQUEST, (route) => route.fulfill({ status: 500, json: {} }));
+    await page.reload();
+    const tryAgain = page.getByRole('button', { name: 'Try again' });
+    await expect(tryAgain).toBeVisible({ timeout: 20_000 });
+    await page.unroute(STAFF_PAGE_REQUEST);
+
+    await tryAgain.click();
+
+    await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
   });
 
   test('shows the Shifts on a phone that will not store anything', async ({ browser }) => {

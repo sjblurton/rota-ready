@@ -1,13 +1,13 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-interface IphoneGuideStepProps {
+interface GuideStepProps {
   icon: LucideIcon;
   iconName: string;
   children: ReactNode;
 }
 
-export function IphoneGuideStep({ icon: Icon, iconName, children }: IphoneGuideStepProps) {
+export function GuideStep({ icon: Icon, iconName, children }: GuideStepProps) {
   return (
     <li className="flex flex-col gap-3">
       <p className="text-base">{children}</p>

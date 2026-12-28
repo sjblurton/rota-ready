@@ -24,13 +24,43 @@ describe("when a Venue's app gets its letters from the Venue's name", () => {
 
 describe("when a Venue's app gets its name from the Venue's name", () => {
   it.each([
-    ['The Red Lion', 'The Red Lion'],
+    ['The Red Lion', 'Red Lion'],
+    ['Old Red Lion', 'Red Lion'],
+    ['The Old Red Lion', 'Red Lion'],
     ['Ye Old White Hart', 'White Hart'],
-    ['The Rose & Crown', 'Rose Crown'],
+    ['THE CROWN', 'CROWN'],
+  ])('drops the opening words of %s, giving %s', (venueName, name) => {
+    expect(appNameFor(venueName)).toBe(name);
+  });
+
+  it.each([
+    ['The Old Mill', 'Old Mill'],
+    ['Ye Olde Tavern', 'Olde Tavern'],
+  ])('keeps the old of %s, which has one other word, giving %s', (venueName, name) => {
+    expect(appNameFor(venueName)).toBe(name);
+  });
+
+  it.each([
+    ['Fox and Cat', 'Fox and Cat'],
+    ['The Rose & Crown', 'Rose & Crown'],
+    ['Cat at a Bar', 'Cat at a Bar'],
+  ])('keeps the joining words of %s while it fits, giving %s', (venueName, name) => {
+    expect(appNameFor(venueName)).toBe(name);
+  });
+
+  it.each([
+    ['The Fox and Hounds', 'Fox Hounds'],
     ['The Duke of Wellington', 'Duke'],
     ['The Llanfairpwllgwyngyll Arms', 'Llanfairpwll'],
-    ['The Old and the Olde', 'The Old and'],
+    ['The Old Waterfront', 'Waterfront'],
   ])('shortens %s to %s when it is over 12 characters', (venueName, name) => {
+    expect(appNameFor(venueName)).toBe(name);
+  });
+
+  it.each([
+    ['The Old', 'The Old'],
+    ['The Old and the Olde', 'The Old and'],
+  ])('keeps something of %s, made only of left-out words, giving %s', (venueName, name) => {
     expect(appNameFor(venueName)).toBe(name);
   });
 });

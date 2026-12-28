@@ -27,6 +27,7 @@ const staffLinkEmailSchema = z.object({
   staffMemberId: z.uuid(),
   name: z.string(),
   status: emailStatusSchema,
+  phone: z.string().nullable().optional(),
   staffLinkToken: z.string().nullable(),
 });
 
@@ -39,6 +40,7 @@ export type StaffLinkEmailWithUpdates = z.infer<typeof staffLinkEmailWithUpdates
 const staffMemberToNotifySchema = z.object({
   staffMemberId: z.uuid(),
   name: z.string(),
+  phone: z.string().nullable().optional(),
   staffLinkToken: z.string(),
 });
 

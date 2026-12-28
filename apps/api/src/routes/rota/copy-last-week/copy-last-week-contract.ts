@@ -7,7 +7,7 @@ export const copyLastWeekContract = contract({
   access: 'venueOwner',
   summary: "Copy last Week's Shifts into an empty draft Rota",
   description:
-    "Copies the Shifts of the Department's Rota one Week earlier, and the Staff Members on it, onto this Week. It skips the Shifts that no longer fit and reports how many.",
+    "Copies the Shifts of the Department's Rota one Week earlier, and the Staff Members on it, onto this Week, and lists every other Staff Member who works one of the Department's Roles. It skips the Shifts that no longer fit and reports how many.",
   params: departmentWeekPathSchema,
   records: ['activeDepartmentInPath'],
   response: { status: 200, schema: copyLastWeekResultSchema },

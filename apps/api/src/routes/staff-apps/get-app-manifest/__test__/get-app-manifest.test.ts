@@ -29,8 +29,8 @@ describe('GET /api/staff-apps/:staffMemberId/manifest', () => {
         id: `/my-shifts/${sam.id}`,
         start_url: `/my-shifts/${sam.id}`,
         scope: `/my-shifts/${sam.id}`,
-        name: 'The Red Lion',
-        short_name: 'The Red Lion',
+        name: 'Red Lion',
+        short_name: 'Red Lion',
         display: 'standalone',
         icons: [
           { src: `/api/staff-apps/${sam.id}/icon`, purpose: 'any' },
