@@ -24,6 +24,7 @@ const foregroundReviewWithFindings = /completed \(forked execution\)[\s\S]*```js
 const reviewedAnotherBranch = /Could not read GitHub pull request/;
 const scriptFile = /\.(?:[mc]?js|tsx?)$/;
 const documentationPath = /\.md$|^(?:docs|\.claude)\//;
+const changesThatKeepThePath = new Set(['ADDED', 'MODIFIED', 'DELETED']);
 
 const codeReview = {
   skill: 'code-review',
@@ -32,7 +33,7 @@ const codeReview = {
 };
 
 function standardsReviewOf(pullRequest) {
-  const report = new RegExp(String.raw`Standards review of #${pullRequest}: finished(?!\d)`);
+  const report = new RegExp(String.raw`Standards review of (?:#|https:\S*?/pull/)+${pullRequest}: finished`);
   const isReport = (result) => report.test(result);
   return { skill: 'standards-review', isForegroundReport: isReport, isBackgroundReport: isReport };
 }
@@ -135,8 +136,8 @@ function viewPullRequest(pullRequest, directory, fields) {
   return spawnSync('gh', ['pr', 'view', pullRequest, ...fields], { cwd: directory, encoding: 'utf8', timeout: 30_000 });
 }
 
-function isDocumentation(filePath) {
-  return !scriptFile.test(filePath) && documentationPath.test(filePath);
+function isDocumentation({ path, changeType }) {
+  return changesThatKeepThePath.has(changeType) && !scriptFile.test(path) && documentationPath.test(path);
 }
 
 function isDocumentationOnly(pullRequest, directory) {
@@ -145,7 +146,7 @@ function isDocumentationOnly(pullRequest, directory) {
     return false;
   }
   const { changedFiles, files } = JSON.parse(stdout);
-  return files.length > 0 && files.length === changedFiles && files.every(({ path }) => isDocumentation(path));
+  return files.length > 0 && files.length === changedFiles && files.every(isDocumentation);
 }
 
 function needsStandardsReview(pullRequest) {

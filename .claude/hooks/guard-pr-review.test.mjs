@@ -75,8 +75,8 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     );
   }
 
-  function pullRequestChanges(files, changedFiles = files.length) {
-    const answer = { changedFiles, files: files.map((file) => ({ path: file })) };
+  function pullRequestChanges(files, changedFiles = files.length, changeType = 'MODIFIED') {
+    const answer = { changedFiles, files: files.map((file) => ({ path: file, changeType })) };
     writeFileSync(path.join(root, 'files.json'), JSON.stringify(answer));
   }
 
@@ -431,6 +431,17 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       expect(runHook('gh pr ready 12', [...codeReviewed, ...waited]).status).toBe(0);
     });
 
+    it.each([['##12'], ['#https://github.com/a/b/pull/12']])(
+      'lets the PR out of draft after a report that echoes the argument, `%s`',
+      (echoed) => {
+        const standards = [
+          standardsReviewStarted('12'),
+          standardsReviewNotified(`Standards review of ${echoed}: finished`),
+        ];
+        expect(runHook('gh pr ready 12', [...codeReviewed, ...standards]).status).toBe(0);
+      },
+    );
+
     it.each([
       ['only started', [standardsReviewStarted('12'), reviewResult('launched in the background', 'standards-1')]],
       ['ran in the session', [standardsReviewStarted('12'), reviewResult('Launching skill', 'standards-1')]],
@@ -438,7 +449,10 @@ describe('when an agent opens a PR or takes one out of draft', () => {
         'could not read the diff',
         [standardsReviewStarted('12'), standardsReviewNotified('Standards review of #12: not run, HTTP 401')],
       ],
-      ['reported on another PR', [standardsReviewStarted('12'), standardsReviewNotified(`${finished}3`)]],
+      [
+        'reported on another PR',
+        [standardsReviewStarted('12'), standardsReviewNotified('Standards review of #123: finished')],
+      ],
       ['reviewed another PR', [standardsReviewStarted('123'), standardsReviewNotified(finished)]],
     ])('blocks after a standards review that %s', (_how, standards) => {
       expect(runHook('gh pr ready 12', [...codeReviewed, ...standards]).status).toBe(2);
@@ -458,6 +472,16 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       const result = runHook('gh pr ready 12', standardsReviewed);
       expect(result.status).toBe(2);
       expect(result.stderr).toContain('no finished code-review run');
+    });
+  });
+
+  describe('when a file was renamed into documentation', () => {
+    beforeEach(() => {
+      pullRequestChanges(['docs/old-script.txt'], 1, 'RENAMED');
+    });
+
+    it('asks for a standards review', () => {
+      expect(runHook('gh pr ready 12', [reviewStarted('12'), reviewFinished]).status).toBe(2);
     });
   });
 

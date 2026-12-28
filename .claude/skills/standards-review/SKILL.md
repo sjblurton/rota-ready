@@ -3,31 +3,37 @@ name: standards-review
 description: Check a PR's diff against the repo's written rules. Use with the PR number before `gh pr ready`, beside `code-review`.
 argument-hint: <PR number>
 context: fork
+agent: Explore
 model: sonnet
 effort: medium
 disallowed-tools: Agent, Edit, Write, NotebookEdit
 ---
 
-# Standards review of PR #$ARGUMENTS
+# Standards review of a PR
+
+The argument is `$ARGUMENTS`. `<n>` below is the PR number in it, digits only: `12` for `12`, `#12` or a PR URL.
 
 Find where this PR's diff breaks a rule the repo has written down. `code-review` hunts bugs and checks the ticket, and CI runs lint, types and tests, so both are theirs. One pass, done by you alone. Report only: the PR, its comments and the working tree stay as they are.
+
+Keep what you read small. Read each thing once, printed straight to you, in commands whose output stays under 25,000 characters.
 
 ## 1. Read the diff
 
 ```bash
-gh pr view $ARGUMENTS --json headRefOid,files
-gh pr diff $ARGUMENTS
+gh pr view <n> --json baseRefName,baseRefOid,headRefOid
+git fetch -q origin <baseRefName> pull/<n>/head
+git diff --stat <baseRefOid>...<headRefOid> -- . ':(exclude)*.png' ':(exclude)*.webp' ':(exclude)*.gif' ':(exclude)pnpm-lock.yaml' ':(exclude)eslint-suppressions.json' ':(exclude)*.gen.ts' ':(exclude)docs/mockups'
 ```
 
-When either fails, report `Standards review of #$ARGUMENTS: not run, <the error>` and stop.
+Then run the same `git diff` without `--stat`, a few paths at a time, until every file listed is read. When a command fails, report `Standards review of #<n>: not run, <the error>` and stop.
 
 ## 2. Read the rules that match
 
-`git fetch -q`, then read each file whose row matches a changed file, and no other rule file: `git show origin/main:<file>`.
+Read each file whose row matches a changed file, whole, and no other rule file: `git show origin/main:<file>`.
 
 | A changed file | Rule file |
 | --- | --- |
-| Any that isn't documentation | `CODING_STANDARDS.md` |
+| Any that isn't documentation | `AGENTS.md`, `CODING_STANDARDS.md` |
 | A test, or a helper only tests use | `.claude/skills/scenario-tests/SKILL.md` |
 | … in `apps/api` | `.claude/skills/scenario-tests/api.md` |
 | … in `apps/web/e2e` | `.claude/skills/scenario-tests/playwright.md` |
@@ -37,17 +43,19 @@ When either fails, report `Standards review of #$ARGUMENTS: not run, <the error>
 | A hook, or a component with state, effects, handlers, queries or mutations | `.claude/skills/writing-hooks/SKILL.md` |
 | A migration | `docs/adr/0006-hosting-on-render-with-migrations-from-github-actions.md` |
 
-The rules in `AGENTS.md` count too. When no row matches, there is nothing to find.
+When no row matches, there is nothing to find.
 
 ## 3. Check
 
-Hold the added and changed lines against every rule you read. A line the PR left alone counts only where a rule says a changed thing must move as a whole, such as an old journey test. To see around a hunk, read the file at the PR's head: `git fetch -q origin pull/$ARGUMENTS/head`, then `git show <headRefOid>:<path>`.
+Take one rule file at a time and go through it rule by rule, checking every changed file against each, its imports and added test steps included. Done when no rule you read is left unchecked.
+
+Hold the added and changed lines against every rule you read, from the diff. A line the PR left alone counts only where a rule says a changed thing must move as a whole, such as an old journey test. Open a file at the head only to confirm a finding you already have, and only the lines you need: `git show <headRefOid>:<path> | sed -n <from>,<to>p`.
 
 A finding needs both quotes, copied exactly: the rule's sentence from its file, and the line that breaks it. Where you can't quote a sentence that the line plainly breaks, there is no finding, and a finding you would hedge ("arguably", "a weaker case") is left out. Where a rule allows an exception, check the code for it first.
 
 ## 4. Report
 
-One entry per rule broken, listing every place. Line numbers are the file's at the head (`git show <headRefOid>:<path> | grep -n`), not the diff's.
+One entry per rule broken, listing every place. Line numbers are the file's at the head (`git show <headRefOid>:<path> | grep -nF '<the line>'`), not the diff's.
 
 > **`<path>:<line>`** `<the offending line>`
 > Rule (`<rule file>`): "<the sentence>"
@@ -55,4 +63,4 @@ One entry per rule broken, listing every place. Line numbers are the file's at t
 
 With nothing to report, write `No findings.` Name the rule files you read in one line. The last line, which the `gh pr ready` hook looks for, is exactly:
 
-`Standards review of #$ARGUMENTS: finished`
+`Standards review of #<n>: finished`
