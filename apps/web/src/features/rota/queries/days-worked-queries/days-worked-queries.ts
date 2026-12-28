@@ -1,4 +1,4 @@
-import { daysWorkedSchema } from '@rota-ready/shared';
+import { departmentDaysWorkedSchema } from '@rota-ready/shared';
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api/api';
 
@@ -23,7 +23,7 @@ export function daysWorkedQuery({ venueId, departmentId, staffMemberId, weekStar
     queryFn: () =>
       apiGet(
         `/api/venues/${venueId}/departments/${departmentId}/staff-members/${staffMemberId}/days-worked/${weekStart}`,
-        daysWorkedSchema,
+        departmentDaysWorkedSchema,
       ),
     retry: false,
   });

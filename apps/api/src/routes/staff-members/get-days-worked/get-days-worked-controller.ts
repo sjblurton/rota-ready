@@ -3,9 +3,8 @@ import { getDaysWorkedContract } from './get-days-worked-contract.js';
 import type { GetDaysWorkedService } from './get-days-worked-service.js';
 
 export function getDaysWorkedController(getDaysWorked: GetDaysWorkedService) {
-  return handlerFor(getDaysWorkedContract, async ({ venue, department, role, userId, params }) => {
+  return handlerFor(getDaysWorkedContract, async ({ venue, role, userId, params }) => {
     const result = await getDaysWorked(venue, {
-      department,
       staffMemberId: params.staffMemberId,
       weekStart: params.weekStart,
       asked: { role, userId },

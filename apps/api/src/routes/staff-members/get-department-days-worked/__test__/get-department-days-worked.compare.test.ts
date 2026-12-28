@@ -1,4 +1,4 @@
-import type { Comparison, DaysWorked } from '@rota-ready/shared';
+import type { Comparison, DepartmentDaysWorked } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
@@ -20,7 +20,7 @@ const DRAFT_WEEK = '2026-12-28';
 
 describe('GET .../days-worked/:weekStart beside GET .../comparisons/:weekStart', () => {
   let app: TestApp;
-  let weekends: DaysWorked['weekends'];
+  let weekends: DepartmentDaysWorked['weekends'];
   let compared: Comparison;
 
   beforeEach(async () => {
@@ -63,7 +63,7 @@ describe('GET .../days-worked/:weekStart beside GET .../comparisons/:weekStart',
       as: OWNER,
     });
     const everyone = await app.request('GET', `${under}/comparisons/${DRAFT_WEEK}`, { as: OWNER });
-    ({ weekends } = (await person.json()) as DaysWorked);
+    ({ weekends } = (await person.json()) as DepartmentDaysWorked);
     compared = (await everyone.json()) as Comparison;
   });
 

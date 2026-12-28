@@ -27,6 +27,14 @@ describe.each<{ name: string; weekends: Weekend[]; says: string }>([
     says: 'Worked 1 of 2 weekend days on record, the Draft included.',
   },
   {
+    name: 'they are not on the Draft Week',
+    weekends: [
+      ['not_on_rota', 'not_on_rota', true],
+      ['worked', 'off', false],
+    ],
+    says: 'Worked 1 of 2 weekend days on record.',
+  },
+  {
     name: 'a day is still to come',
     weekends: [['planned', 'off', false]],
     says: 'Worked or planned 1 of 2 weekend days on record.',

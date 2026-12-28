@@ -1,4 +1,4 @@
-import { addDays, formatYearlyDate, type DaysWorked } from '@rota-ready/shared';
+import { addDays, formatYearlyDate, type DepartmentDaysWorked } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { WeekendSquare } from '@/features/rota/components/weekend-square/weekend-square';
 import { Badge } from '@/shadcn/components/ui/badge';
@@ -8,7 +8,7 @@ import { WeekendsTotal } from './weekends-total/weekends-total';
 const SATURDAY = 5;
 const DAYS = ['saturday', 'sunday'] as const;
 
-export function WeekendsTable({ weekends }: { weekends: DaysWorked['weekends'] }) {
+export function WeekendsTable({ weekends }: { weekends: DepartmentDaysWorked['weekends'] }) {
   const { t } = useTranslation();
   return (
     <section className="@container flex flex-col gap-2">

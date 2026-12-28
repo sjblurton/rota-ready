@@ -9,7 +9,6 @@ import {
   createShift,
   createUser,
   createVenueFor,
-  firstDepartmentOf,
 } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
@@ -38,14 +37,13 @@ const GOV_UK = {
 };
 
 function thisWeekend({ weekends }: DaysWorked) {
-  return weekends[0] && [weekends[0].saturday, weekends[0].sunday];
+  return weekends[0] && [weekends[0].saturday.state, weekends[0].sunday.state];
 }
 
-describe('GET /api/venues/:venueId/departments/:departmentId/staff-members/:staffMemberId/days-worked/:weekStart', () => {
+describe('GET /api/venues/:venueId/staff-members/:staffMemberId/days-worked/:weekStart', () => {
   let app: TestApp;
   let venue: { id: string };
   let sam: { id: string };
-  let kitchen: { id: string };
   let bar: { id: string };
   let barRole: { name: string };
 
@@ -56,7 +54,6 @@ describe('GET /api/venues/:venueId/departments/:departmentId/staff-members/:staf
     await createUser(app.db, OWNER);
     venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
     sam = await createActiveStaffMember(app.db, venue.id, SAM);
-    kitchen = await firstDepartmentOf(app.db, venue.id);
     bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
     barRole = await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
   });
@@ -66,7 +63,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/staff-members/:staf
   async function daysWorkedIn(weekStart: string) {
     const response = await app.request(
       'GET',
-      `/api/venues/${venue.id}/departments/${kitchen.id}/staff-members/${sam.id}/days-worked/${weekStart}`,
+      `/api/venues/${venue.id}/staff-members/${sam.id}/days-worked/${weekStart}`,
       { as: OWNER },
     );
     return { status: response.status, body: (await response.json()) as DaysWorked };
@@ -126,15 +123,18 @@ describe('GET /api/venues/:venueId/departments/:departmentId/staff-members/:staf
       ({ body } = await daysWorkedIn(THIS_WEEK));
     });
 
-    it('gives the 4 Weeks, newest first, counting the Draft, and not a Shift they asked for cover on', () => {
-      expect(
-        body.weekends.map(({ weekStart, isDraft, saturday, sunday }) => [weekStart, isDraft, saturday, sunday]),
-      ).toEqual([
-        ['2026-12-28', true, 'off', 'off'],
-        ['2026-12-21', true, 'worked', 'off'],
-        ['2026-12-14', false, 'off', 'off'],
-        ['2026-12-07', false, 'off', 'worked'],
+    it('says a Shift with a Cover Request is off, so is a Published Rota with no Shift, a request the previous API version reset is worked, and a Draft is no record', () => {
+      expect(body.weekends.map(({ saturday, sunday }) => [saturday.date, saturday.state, sunday.state])).toEqual([
+        ['2027-01-02', 'no_record', 'no_record'],
+        ['2026-12-26', 'no_record', 'no_record'],
+        ['2026-12-19', 'off', 'off'],
+        ['2026-12-12', 'off', 'worked'],
+        ['2026-12-05', 'off', 'worked'],
       ]);
+    });
+
+    it('counts the worked days of the four weekends before, among those with a record', () => {
+      expect(body.lastWeekendDays).toEqual({ worked: 2, recorded: 6 });
     });
   });
 
@@ -142,7 +142,6 @@ describe('GET /api/venues/:venueId/departments/:departmentId/staff-members/:staf
     let body: DaysWorked;
 
     beforeEach(async () => {
-      await publishedRotaWith('2026-12-21');
       await publishedRotaWith(THIS_WEEK, ['2027-01-02']);
       const barRota = await createPublishedRotaFor(app.db, {
         venueId: venue.id,
@@ -159,9 +158,9 @@ describe('GET /api/venues/:venueId/departments/:departmentId/staff-members/:staf
       ({ body } = await daysWorkedIn(THIS_WEEK));
     });
 
-    it('says planned for this weekend, and worked for the Bar Shift', () => {
-      expect(body.weekends.slice(0, 2).map(({ saturday, sunday }) => [saturday, sunday])).toEqual([
-        ['planned', 'off'],
+    it('says working for this weekend, and worked for the Bar Shift', () => {
+      expect(body.weekends.slice(0, 2).map(({ saturday, sunday }) => [saturday.state, sunday.state])).toEqual([
+        ['working', 'off'],
         ['off', 'worked'],
       ]);
     });
@@ -206,7 +205,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/staff-members/:staf
     });
   });
 
-  describe('when the Week is ahead and every weekend has a Shift', () => {
+  describe('when the Week is ahead and every weekend day counted is worked or still to come', () => {
     let body: DaysWorked;
 
     beforeEach(async () => {
@@ -217,13 +216,8 @@ describe('GET /api/venues/:venueId/departments/:departmentId/staff-members/:staf
       ({ body } = await daysWorkedIn('2027-01-11'));
     });
 
-    it('says planned for the days still to come', () => {
-      expect(body.weekends.map(({ saturday, sunday }) => [saturday, sunday])).toEqual([
-        ['off', 'off'],
-        ['planned', 'planned'],
-        ['planned', 'planned'],
-        ['worked', 'worked'],
-      ]);
+    it('counts the days still to come as worked', () => {
+      expect(body.lastWeekendDays).toEqual({ worked: 8, recorded: 8 });
     });
   });
 
@@ -240,7 +234,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/staff-members/:staf
     });
 
     it('counts it, like the Shift list does', async () => {
-      expect(thisWeekend((await daysWorkedIn(THIS_WEEK)).body)).toEqual(['off', 'planned']);
+      expect(thisWeekend((await daysWorkedIn(THIS_WEEK)).body)).toEqual(['off', 'working']);
     });
   });
 
@@ -268,37 +262,16 @@ describe('GET /api/venues/:venueId/departments/:departmentId/staff-members/:staf
       ({ body } = await daysWorkedIn(THIS_WEEK));
     });
 
-    it('says off for the Week on screen, which they would be listed on', () => {
-      expect(body.weekends).toEqual([{ weekStart: THIS_WEEK, isDraft: true, saturday: 'off', sunday: 'off' }]);
+    it('says no record for every day, never off', () => {
+      const states = [
+        ...body.weekends.flatMap(({ saturday, sunday }) => [saturday.state, sunday.state]),
+        ...body.bigDays.map(({ lastTime }) => lastTime.state),
+      ];
+      expect(new Set(states)).toEqual(new Set(['no_record']));
     });
 
-    it('says no record for every big day, never off', () => {
-      expect(new Set(body.bigDays.map(({ lastTime }) => lastTime.state))).toEqual(new Set(['no_record']));
-    });
-  });
-
-  describe('when a big day’s Shift that needed cover has been given to them and not sent yet', () => {
-    let body: DaysWorked;
-
-    beforeEach(async () => {
-      const jo = await createActiveStaffMember(app.db, venue.id, { ...SAM, name: 'Jo Bloggs', email: null });
-      const rota = await publishedRotaWith('2026-12-21');
-      const shift = await createShift(app.db, {
-        rota,
-        staffMemberId: jo.id,
-        startsAt: '2026-12-25T18:00:00.000Z',
-        endsAt: '2026-12-25T23:00:00.000Z',
-      });
-      const asked = new Date('2026-12-20T10:00:00.000Z');
-      await app.db.shift.update({
-        where: { id: shift.id },
-        data: { coverAskedAt: asked, respondedAt: asked, staffMemberId: sam.id },
-      });
-      ({ body } = await daysWorkedIn(THIS_WEEK));
-    });
-
-    it('counts it for them', () => {
-      expect(body.bigDays.find(({ date }) => date === '2026-12-25')?.lastTime.state).toBe('worked');
+    it('counts none of the weekend days', () => {
+      expect(body.lastWeekendDays).toEqual({ worked: 0, recorded: 0 });
     });
   });
 });

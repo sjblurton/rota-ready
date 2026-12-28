@@ -1,7 +1,7 @@
-import { weekendDayStateSchema, type DaysWorked } from '@rota-ready/shared';
+import { weekendDayStateSchema, type DepartmentDaysWorked } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 
-export function WeekendsTotal({ weekends }: { weekends: DaysWorked['weekends'] }) {
+export function WeekendsTotal({ weekends }: { weekends: DepartmentDaysWorked['weekends'] }) {
   const { t } = useTranslation();
   return <p className="text-sm text-muted-foreground">{message()}</p>;
 
@@ -13,10 +13,12 @@ export function WeekendsTotal({ weekends }: { weekends: DaysWorked['weekends'] }
       return t('rota.staffPanel.weekends.notOnRota');
     }
     const counts = { worked: days.filter((state) => state === worked || state === planned).length, recorded };
-    const hasDraft = weekends.some(({ isDraft }) => isDraft);
+    const hasCountedDraft = weekends.some(
+      ({ isDraft, saturday, sunday }) => isDraft && (saturday !== not_on_rota || sunday !== not_on_rota),
+    );
     if (days.includes(planned)) {
-      return t(hasDraft ? 'rota.staffPanel.weekends.plannedDraft' : 'rota.staffPanel.weekends.planned', counts);
+      return t(hasCountedDraft ? 'rota.staffPanel.weekends.plannedDraft' : 'rota.staffPanel.weekends.planned', counts);
     }
-    return t(hasDraft ? 'rota.staffPanel.weekends.workedDraft' : 'rota.staffPanel.weekends.worked', counts);
+    return t(hasCountedDraft ? 'rota.staffPanel.weekends.workedDraft' : 'rota.staffPanel.weekends.worked', counts);
   }
 }

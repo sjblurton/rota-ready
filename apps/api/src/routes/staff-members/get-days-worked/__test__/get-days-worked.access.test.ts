@@ -26,11 +26,10 @@ const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phon
 const JO = { name: 'Jo Bloggs', role: 'Kitchen', email: 'jo@example.com', phone: null };
 const WEEK = '2026-12-28';
 
-describe('GET /api/venues/:venueId/departments/:departmentId/staff-members/:staffMemberId/days-worked/:weekStart: who may ask', () => {
+describe('GET /api/venues/:venueId/staff-members/:staffMemberId/days-worked/:weekStart: who may ask', () => {
   let app: TestApp;
   let venue: { id: string };
   let sam: { id: string };
-  let kitchen: { id: string };
 
   beforeEach(async () => {
     app = await startTestApp();
@@ -39,32 +38,29 @@ describe('GET /api/venues/:venueId/departments/:departmentId/staff-members/:staf
     }
     venue = await moveVenueToPro(app.db, (await createVenueFor(app.db, OWNER.id, { name: 'The Crown' })).id);
     sam = await createActiveStaffMember(app.db, venue.id, SAM);
-    kitchen = await firstDepartmentOf(app.db, venue.id);
+    const department = await firstDepartmentOf(app.db, venue.id);
     for (const [manager, level] of [
       [EDITOR, 'edit'],
       [VIEWER, 'view'],
     ] as const) {
       await createManagerFor(app.db, { userId: manager.id, venueId: venue.id });
-      await giveDepartmentAccess(app.db, { userId: manager.id, departmentId: kitchen.id, level });
+      await giveDepartmentAccess(app.db, { userId: manager.id, departmentId: department.id, level });
     }
     await createManagerFor(app.db, { userId: NO_ACCESS.id, venueId: venue.id });
   });
 
   afterEach(() => app.close());
 
-  type AskArguments = {
-    as?: { id: string; email: string };
-    venueId?: string;
-    staffMemberId?: string;
-    departmentId?: string;
-  };
+  type AskArguments = { as?: { id: string; email: string }; venueId?: string; staffMemberId?: string };
 
-  function pathTo({ venueId = venue.id, staffMemberId = sam.id, departmentId = kitchen.id }: AskArguments) {
-    return `/api/venues/${venueId}/departments/${departmentId}/staff-members/${staffMemberId}/days-worked/${WEEK}`;
-  }
-
-  async function ask({ as, ...at }: AskArguments) {
-    const response = await app.request('GET', pathTo(at), { ...(as && { as }) });
+  async function ask({ as, venueId = venue.id, staffMemberId = sam.id }: AskArguments) {
+    const response = await app.request(
+      'GET',
+      `/api/venues/${venueId}/staff-members/${staffMemberId}/days-worked/${WEEK}`,
+      {
+        ...(as && { as }),
+      },
+    );
     return response.status;
   }
 
@@ -154,28 +150,15 @@ describe('GET /api/venues/:venueId/departments/:departmentId/staff-members/:staf
         startsAt: '2026-12-26T18:00:00.000Z',
         endsAt: '2026-12-26T23:00:00.000Z',
       });
-      await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: '2026-12-21', departmentId: kitchen.id });
-      await app.db.rotaRow.createMany({
-        data: (await app.db.rota.findMany({ where: { departmentId: kitchen.id } })).map(({ id }) => ({
-          rotaId: id,
-          staffMemberId: sam.id,
-        })),
-      });
-      body = await (await app.request('GET', pathTo({}), { as: EDITOR })).text();
+      body = await (
+        await app.request('GET', `/api/venues/${venue.id}/staff-members/${sam.id}/days-worked/2026-12-28`, {
+          as: EDITOR,
+        })
+      ).text();
     });
 
     it('counts the Shift and says nothing of the other Department', () => {
-      expect([body.includes('"planned"'), body.includes(barDepartmentId)]).toEqual([true, false]);
-    });
-
-    it('sends the weekend days and nothing else, with no big days', () => {
-      expect(JSON.parse(body)).toEqual({
-        weekends: [
-          { weekStart: WEEK, isDraft: true, saturday: 'off', sunday: 'off' },
-          { weekStart: '2026-12-21', isDraft: false, saturday: 'planned', sunday: 'off' },
-        ],
-        bigDays: [],
-      });
+      expect([body.includes('"worked"'), body.includes(barDepartmentId)]).toEqual([true, false]);
     });
   });
 
@@ -193,21 +176,6 @@ describe('GET /api/venues/:venueId/departments/:departmentId/staff-members/:staf
     });
   });
 
-  describe('when that Manager asks through a Department they cannot edit', () => {
-    it('gets a 404, though the Staff Member is one they can see', async () => {
-      const bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
-      expect(await ask({ as: EDITOR, departmentId: bar.id })).toBe(404);
-    });
-  });
-
-  describe('when the Owner asks through a Department of another Venue', () => {
-    it('gets a 404', async () => {
-      const otherVenue = await createVenueFor(app.db, OTHER_OWNER.id, { name: 'The Anchor' });
-      const otherDepartment = await firstDepartmentOf(app.db, otherVenue.id);
-      expect(await ask({ as: OWNER, departmentId: otherDepartment.id })).toBe(404);
-    });
-  });
-
   describe('when the Manager can edit an active Department too, and their first Department is archived', () => {
     it('gets a 404 for a Staff Member who works only in the archived one', async () => {
       const bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
@@ -217,7 +185,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/staff-members/:staf
         where: { id: department.id },
         data: { archivedAt: new Date('2026-12-01T00:00:00.000Z') },
       });
-      expect(await ask({ as: EDITOR, departmentId: bar.id })).toBe(404);
+      expect(await ask({ as: EDITOR })).toBe(404);
     });
   });
 
