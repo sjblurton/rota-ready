@@ -36,6 +36,12 @@ if [ "$IS_FORK" = true ]; then
   exit 0
 fi
 
+if [ "$(git log -1 --format=%ae)" = "$bot_email" ] && { [ "${NEEDS_ACCEPTING:-}" = true ] || [ -n "${TOKEN:-}" ]; }; then
+  echo "::error::Screens changed again on CI's own screens commit, so a screen isn't the same from run to run. CI didn't push, to avoid a loop: make that screen deterministic."
+  echo "outcome=repeat" >> "$output"
+  exit 1
+fi
+
 if [ "${NEEDS_ACCEPTING:-}" = true ]; then
   names=$(git diff --cached --name-only --relative="$dir" HEAD | sed 's/\.png$//' | paste -sd ' ' | sed 's/ /, /g')
   message="This dependency update changed these pictures of the app: $names."
@@ -51,12 +57,6 @@ if [ -z "${TOKEN:-}" ]; then
   echo "::warning::Screens changed, but the SCREENS_PUSH_TOKEN secret isn't set, so CI didn't commit them. Download the changed-screens artifact to see them, and run bash .github/scripts/screens-token-wizard.sh to set the token up."
   echo "outcome=no-token" >> "$output"
   exit 0
-fi
-
-if [ "$(git log -1 --format=%ae)" = "$bot_email" ]; then
-  echo "::error::Screens changed again on CI's own screens commit, so a screen isn't the same from run to run. CI didn't push, to avoid a loop: make that screen deterministic."
-  echo "outcome=repeat" >> "$output"
-  exit 1
 fi
 
 message=(-m "test(screens): update the key screens CI took")

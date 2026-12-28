@@ -122,6 +122,34 @@ describe('push-screens', () => {
     });
   });
 
+  describe("when a screen changed again on CI's own screens commit of a dependency update", () => {
+    let result;
+
+    beforeEach(() => {
+      git(
+        '-c',
+        'user.email=41898282+github-actions[bot]@users.noreply.github.com',
+        'commit',
+        '-q',
+        '--allow-empty',
+        '-m',
+        'screens',
+      );
+      result = pushScreens({ NEEDS_ACCEPTING: 'true', RUN_URL: 'https://example.com/run/1' });
+    });
+
+    it('fails', () => {
+      expect(result.status).toBe(1);
+    });
+
+    it('says the screen is unstable rather than asking for the label', () => {
+      expect([readFileSync(output, 'utf8'), result.stdout.includes('accept-screens')]).toEqual([
+        'outcome=repeat\n',
+        false,
+      ]);
+    });
+  });
+
   describe('when a dependency update changed no screen', () => {
     it('passes', () => {
       writeFileSync(path.join(repository, 'screens', 'home.png'), 'before');

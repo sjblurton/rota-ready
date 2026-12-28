@@ -14,18 +14,19 @@
 ## What the Owner does with a bot PR
 
 1. Open the PR and read the release notes Dependabot links.
-2. Wait for CI. A bot's PR has no Actions secrets, so CI can't commit changed key screens to it (`push-screens.sh` reports `no-token` and passes). Read the CI report comment: if it lists changed screens, the update changes how a screen looks, and the in-app help pages show those pictures. Merging without them leaves the old pictures on `main` until the next PR's CI commits them. Put the new ones on the bot's branch first. From a worktree on the bot's branch (or ask Claude to do it):
-   ```bash
-   gh run download <run id from the CI report> -n changed-screens -D /tmp/changed-screens
-   for f in /tmp/changed-screens/*.png; do
-     dest=$(find apps/web/e2e/__screens__ -name "$(basename "$f")")
-     if [ -z "$dest" ]; then echo "no committed copy of $f"; else cp "$f" "$dest"; fi
-   done
-   git add apps/web/e2e/__screens__
-   git commit -m "test(screens): update the key screens CI took"
-   git push origin HEAD:refs/heads/<the bot's branch>
-   ```
-   The artifact holds the PNGs CI's Chromium drew, flat by file name, so the loop finds each committed copy by name. Don't retake them locally: CI's runner draws them differently ([Key screens](testing-and-ci.md#key-screens)). A "no committed copy" line means a new screen: stop and look. Your push starts a new run; wait for it, because Dependabot may stop rebasing a branch someone else pushed to, so rebase it yourself if `main` moves. If the run reports `unchanged` the pictures match.
+2. Wait for CI. If the update changes a picture (a key screen, help screenshot or component), **Key screens** fails and nothing is committed to the branch. The job's error and the CI report comment name the pictures and link the `changed-screens` download ([Dependency updates](testing-and-ci.md#dependency-updates)). Look at them, then:
+   - **A screen is broken:** don't merge. Fix it with a commit on the bot's branch, or close the PR.
+   - **The new pictures are right:** add the `accept-screens` label. CI commits them to the branch and runs again, and **Files changed** shows each one before and after.
+   - **The PR changes anything under `.github/`**, such as a GitHub Actions update: the label is refused. From a worktree on the bot's branch (or ask Claude to do it), copy the download over the committed pictures. It keeps their folders.
+     ```bash
+     download=$(mktemp -d)
+     gh run download <run id from the CI report> -n changed-screens -D "$download"
+     cp -R "$download"/. apps/web/e2e/__screens__/
+     git add apps/web/e2e/__screens__
+     git commit -m "test(screens): update the key screens CI took"
+     git push origin HEAD:refs/heads/<the bot's branch>
+     ```
+     Don't retake the pictures locally: CI's runner draws them differently ([Key screens](testing-and-ci.md#key-screens)). Your push starts a new run, which should pass. Dependabot may stop rebasing a branch someone else pushed to, so rebase it yourself if `main` moves.
 3. Merge it, or close it. Closing a major-version PR with `@dependabot ignore this major version` stops Dependabot proposing it again.
 
 ## pnpm's release-age check
