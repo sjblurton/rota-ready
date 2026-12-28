@@ -67,13 +67,15 @@ type EndpointInput<C extends AnyContract> = {
 
 export type EventRun<Event> = (send: (event: Event) => void, signal: AbortSignal) => Promise<void>;
 
-type Replied<C extends AnyContract> = C['response'] extends { schema: infer Schema extends z.ZodType }
-  ? { ok: true; body: z.input<Schema> }
-  : C['response'] extends { events: infer Events extends z.ZodType }
-    ? { ok: true; events: EventRun<z.input<Events>> }
-    : C['response'] extends { contentType: string }
-      ? { ok: true; body: string }
-      : { ok: true };
+type JsonReply<R> = R extends { schema: infer Schema extends z.ZodType } ? { ok: true; body: z.input<Schema> } : never;
+type EventsReply<R> = R extends { events: infer Events extends z.ZodType }
+  ? { ok: true; events: EventRun<z.input<Events>> }
+  : never;
+type TextReply<R> = R extends { contentType: string } ? { ok: true; body: string } : never;
+type EmptyReply<R> = R extends { status: 204 } ? { ok: true } : never;
+
+export type Replied<C extends AnyContract> =
+  JsonReply<C['response']> | EventsReply<C['response']> | TextReply<C['response']> | EmptyReply<C['response']>;
 
 export type RefusedWithDetails = Refused<ApiErrorCode> & { details?: Omit<ApiErrorResponse, 'code'> };
 
