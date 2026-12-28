@@ -143,17 +143,17 @@ test.describe.serial('Adding the same Shift on several days on a phone', () => {
     await expect(dialog().getByText("We couldn't confirm whether these were added")).toContainText(
       `${dayOfWeek(SATURDAY)} and ${dayOfWeek(SUNDAY)}`,
     );
-    await expect(dialog().getByRole('button', { name: 'Try again' })).toBeInViewport({ ratio: 1 });
+    await expect(dialog().getByRole('button', { name: 'Try again', exact: true })).toBeInViewport({ ratio: 1 });
     await expect(dialog().getByText("won't be added")).toHaveCount(0);
     await screenshotCloseUp(dialog(), { name: 'unconfirmed', browserName, testInfo });
     await page.unroute('**/shift-days');
     await page.context().setOffline(true);
-    await dialog().getByRole('button', { name: 'Try again' }).click();
+    await dialog().getByRole('button', { name: 'Try again', exact: true }).click();
 
     await expect(dialog().getByText("We couldn't confirm whether these were added")).toBeVisible();
     await expect(dialog().getByText('nothing was added')).toHaveCount(0);
     await page.context().setOffline(false);
-    await dialog().getByRole('button', { name: 'Try again' }).click();
+    await dialog().getByRole('button', { name: 'Try again', exact: true }).click();
 
     await expect(dialog()).toHaveCount(0);
     await expect(page.locator('[data-sonner-toast]').filter({ hasText: '2 Shifts added' }).last()).toBeVisible();
@@ -172,11 +172,11 @@ test.describe.serial('Adding the same Shift on several days on a phone', () => {
       await route.abort('failed');
     });
     await dialog().getByRole('button', { name: 'Add 2 Shifts' }).click();
-    await expect(dialog().getByRole('button', { name: 'Try again' })).toBeVisible();
+    await expect(dialog().getByRole('button', { name: 'Try again', exact: true })).toBeVisible();
     await page.unroute('**/shift-days');
     await dialog().getByLabel('Notes (optional)').fill('Open up');
 
-    await expect(dialog().getByRole('button', { name: 'Try again' })).toHaveCount(0);
+    await expect(dialog().getByRole('button', { name: 'Try again', exact: true })).toHaveCount(0);
     await expect(dialog().getByText("We couldn't confirm whether these were added")).toHaveCount(0);
     await expect(dayButton(TUESDAY)).toContainText('Shift');
     await expect(dayButton(WEDNESDAY)).toContainText('Shift');
