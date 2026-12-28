@@ -10,7 +10,7 @@ import {
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { useDailyRestSentence } from '@/features/rota/components/rota-page/rota-grid/shift-rest-sentences/shift-rest-sentences';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { keptAnswer, type KeptAnswer } from './kept-answer/kept-answer';
+import { holdsSavedShift, shownRestWarnings, type ShownRestWarnings } from './shown-rest-warnings/shown-rest-warnings';
 
 type UseShiftAsItWouldSaveArguments = {
   closeOfShiftDepartment: CloseOfShiftDepartment;
@@ -23,25 +23,34 @@ function useShiftAsItWouldSave({ closeOfShiftDepartment, shiftId }: UseShiftAsIt
     control,
     name: ['staffMemberId', 'date', 'startTime', 'endTime', 'untilClose', 'roleId'],
   });
-  const values = { staffMemberId, date, startTime, endTime, untilClose, roleId, notes: '' };
-  const complete = shiftFormSchema(closeOfShiftDepartment).safeParse(values);
+  const values = { staffMemberId, date, startTime, endTime, untilClose, roleId };
+  const complete = shiftFormSchema(closeOfShiftDepartment).safeParse({ ...values, notes: '' });
   const request: RestBeforeSavingRequest | null = complete.success ? { ...complete.data, shiftId } : null;
-  return { staffMemberId, request };
+  return { values, request };
 }
 
-type RestBeforeSaving = { restWarnings: ShortRest[] };
+type SavedShortRest = { values: Parameters<typeof holdsSavedShift>[1]; restWarnings: ShortRest[] };
 
-function useKeptRestAnswer(rotaRef: RotaRef, request: RestBeforeSavingRequest | null) {
+type UseShownRestWarningsArguments = ReturnType<typeof useShiftAsItWouldSave> & {
+  rotaRef: RotaRef;
+  saved: SavedShortRest | null;
+};
+
+function useShownRestWarnings({ rotaRef, values, request, saved }: UseShownRestWarningsArguments) {
   const { data } = useQuery(restBeforeSavingQuery(rotaRef, request));
-  const [kept, setKept] = useState<KeptAnswer<RestBeforeSaving> | null>(null);
-  const next = keptAnswer({ kept, request, answer: data });
-  if (next !== kept) {
-    setKept(next);
+  const [shown, setShown] = useState<ShownRestWarnings | null>(null);
+  const next = shownRestWarnings({
+    shown,
+    staffMemberId: values.staffMemberId,
+    canBeSaved: request !== null,
+    answer: data?.restWarnings,
+    saved: saved && holdsSavedShift(values, saved.values) ? saved.restWarnings : null,
+  });
+  if (JSON.stringify(next) !== JSON.stringify(shown)) {
+    setShown(next);
   }
-  return next?.answer;
+  return next.restWarnings;
 }
-
-type SavedShortRest = { staffMemberId: string; restWarnings: ShortRest[] };
 
 type UseRestSentencesOfFormArguments = UseShiftAsItWouldSaveArguments & {
   rotaRef: RotaRef;
@@ -56,8 +65,6 @@ export function useRestSentencesOfForm({
 }: UseRestSentencesOfFormArguments): string[] {
   const { timeZone } = useRotaWeek(rotaRef);
   const sentence = useDailyRestSentence(timeZone);
-  const { staffMemberId, request } = useShiftAsItWouldSave({ closeOfShiftDepartment, shiftId });
-  const answer = useKeptRestAnswer(rotaRef, request);
-  const stillSaved = saved?.staffMemberId === staffMemberId ? saved.restWarnings : [];
-  return (answer?.restWarnings ?? stillSaved).map(sentence);
+  const shiftAsItWouldSave = useShiftAsItWouldSave({ closeOfShiftDepartment, shiftId });
+  return useShownRestWarnings({ ...shiftAsItWouldSave, rotaRef, saved }).map(sentence);
 }

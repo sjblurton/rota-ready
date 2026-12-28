@@ -227,6 +227,13 @@ test.describe.serial('Rest warnings on the Rota', () => {
     await dialog.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
     await expect(dialog).toContainText('Only 10h rest since');
     await page.unroute('**/rest-warnings');
+    await pickTime(dialog, 'Start', '10:00');
+    await expect(dialog).not.toContainText('rest since');
+    await pickTime(dialog, 'End', '08:00');
+    await expect(dialog).not.toContainText('rest since');
+    await pickTime(dialog, 'Start', '09:00');
+    await pickTime(dialog, 'End', '17:00');
+    await expect(dialog).toContainText('Only 10h rest since');
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toHaveCount(0);
   });
