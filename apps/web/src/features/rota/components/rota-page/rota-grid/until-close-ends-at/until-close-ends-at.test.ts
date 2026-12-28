@@ -6,6 +6,7 @@ const departmentClose: ShiftDepartmentClose = {
   timeZone: 'Europe/London',
   closeDownMinutes: 30,
   days: [{ date: '2026-07-20', closedDay: null, closesAt: ['2026-07-20T21:00:00.000Z'] }],
+  departmentId: '7c0e1c5a-3d1f-4a43-8d0b-5a1d5b2f9e11',
   departmentNameIfSeveral: null,
 };
 

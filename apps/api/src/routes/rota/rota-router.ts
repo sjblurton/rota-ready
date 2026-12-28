@@ -34,6 +34,9 @@ import { createDiscardChangesService } from '#src/routes/rota/discard-changes/di
 import { previewDiscardContract } from '#src/routes/rota/preview-discard/preview-discard-contract.js';
 import { previewDiscardController } from '#src/routes/rota/preview-discard/preview-discard-controller.js';
 import { createPreviewDiscardService } from '#src/routes/rota/preview-discard/preview-discard-service.js';
+import { getRecentShiftTimesContract } from '#src/routes/rota/get-recent-shift-times/get-recent-shift-times-contract.js';
+import { getRecentShiftTimesController } from '#src/routes/rota/get-recent-shift-times/get-recent-shift-times-controller.js';
+import { createGetRecentShiftTimesService } from '#src/routes/rota/get-recent-shift-times/get-recent-shift-times-service.js';
 import { getRotaContract } from '#src/routes/rota/get-rota/get-rota-contract.js';
 import { getRotaController } from '#src/routes/rota/get-rota/get-rota-controller.js';
 import { createGetRotaService } from '#src/routes/rota/get-rota/get-rota-service.js';
@@ -59,9 +62,11 @@ export function shiftEndpoints({ db, clock }: ShiftEndpointsArguments): Endpoint
   const add = addShiftController(createAddShiftService({ db, clock }), clock);
   const edit = editShiftController(createEditShiftService({ db, clock }), clock);
   const remove = deleteShiftController(createDeleteShiftService({ db, clock }));
+  const recentTimes = getRecentShiftTimesController(createGetRecentShiftTimesService({ db }));
   return {
     tag: 'Shifts',
     endpoints: [
+      endpoint(getRecentShiftTimesContract, recentTimes),
       endpoint(addShiftContract, add.inDepartment),
       endpoint(editShiftContract, edit.inDepartment),
       endpoint(deleteShiftContract, remove.inDepartment),

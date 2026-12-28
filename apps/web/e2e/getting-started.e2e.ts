@@ -44,7 +44,7 @@ const copyLastWeekSteps = [
 const buildAWeekSteps = [
   "Click the + on the day, in the Staff Member's row.",
   'Pick the Role for the Shift.',
-  'Pick the Start and End times.',
+  'Tap a recent time, or pick the Start and End times.',
   'Click Add Shift.',
   'The Shift shows on the Rota. Click it to change or delete it.',
   "Tap a day's heading to see who works that day and who could.",

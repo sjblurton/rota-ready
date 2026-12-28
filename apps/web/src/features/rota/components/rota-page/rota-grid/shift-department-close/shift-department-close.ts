@@ -10,6 +10,7 @@ import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 
 export interface ShiftDepartmentClose extends WeekCloses {
+  departmentId: string;
   departmentNameIfSeveral: string | null;
 }
 
@@ -21,6 +22,7 @@ function useShiftDepartmentCloses(rotaRef: RotaRef): (departmentId: string) => S
   return (departmentId) => {
     const departmentCloses = closes.find((each) => each.departmentId === departmentId);
     return {
+      departmentId,
       timeZone,
       closeDownMinutes: departmentCloses?.closeDownMinutes ?? DEFAULT_CLOSE_DOWN_MINUTES,
       days: departmentCloses?.days ?? [],
