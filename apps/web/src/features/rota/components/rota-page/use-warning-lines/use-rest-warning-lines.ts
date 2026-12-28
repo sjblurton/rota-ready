@@ -2,7 +2,7 @@ import { WEEKLY_REST_HOURS, formatDate, otherShiftComes, restRule } from '@rota-
 import { useTranslation } from 'react-i18next';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
-import { useDurationText } from '@/features/rota/components/rota-page/duration-text/duration-text';
+import { useDurationText } from '@/features/rota/hooks/duration-text/duration-text';
 import { rotaRowNameId, shiftButtonId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
 
 import type { WarningLine } from './warning-line';

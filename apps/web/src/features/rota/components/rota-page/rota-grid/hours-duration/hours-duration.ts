@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useDurationText } from '@/features/rota/components/rota-page/duration-text/duration-text';
+import { useDurationText } from '@/features/rota/hooks/duration-text/duration-text';
 
 const MINUTES_PER_HOUR = 60;
 

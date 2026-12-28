@@ -42,7 +42,7 @@ export function DepartmentTabs({ rotaRef, status, refreshing = false, children }
   if (departments.length < 2) {
     return (
       <div className="flex flex-col gap-4 max-lg:gap-2">
-        {isPhone && <PhoneDepartmentLine status={status} />}
+        {isPhone && <PhoneDepartmentLine rotaRef={rotaRef} status={status} />}
         {children}
       </div>
     );
@@ -55,7 +55,7 @@ export function DepartmentTabs({ rotaRef, status, refreshing = false, children }
   return (
     <Tabs value={departmentId} activationMode="manual">
       {isPhone ? (
-        <PhoneDepartmentLine status={statusOf(chosenId)}>
+        <PhoneDepartmentLine rotaRef={rotaRef} status={statusOf(chosenId)}>
           <NativeSelect
             look="fits-chosen"
             aria-label={t('rota.departmentTabs')}

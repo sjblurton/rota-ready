@@ -187,7 +187,10 @@ export async function findSpecialDayCloses(
   venue: SpecialDayVenueKey,
   departmentId: string,
 ): Promise<DepartmentSpecialDayRule[]> {
-  const rows = await db.specialDay.findMany({ where: { venueId: venue.id }, select: specialDayColumns });
+  const rows = await db.specialDay.findMany({
+    where: { venueId: venue.id },
+    select: { ...specialDayColumns, departments: { ...specialDayColumns.departments, where: { departmentId } } },
+  });
   return specialDayRulesOfDepartment(departmentId, await storedSpecialDaysOf(db, venue, rows));
 }
 

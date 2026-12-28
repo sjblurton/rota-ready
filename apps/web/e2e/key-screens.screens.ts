@@ -232,6 +232,13 @@ test.describe.serial('when the Owner of the busy Venue is signed in', () => {
     await expect(page).toHaveScreenshot('rota-draft-week.png', { fullPage: true });
   });
 
+  test('Compare shows the last 4 Weeks with the Draft', async () => {
+    await page.getByRole('button', { name: 'Compare' }).click();
+    const compared = page.getByRole('dialog').getByRole('list', { name: 'Staff Members compared' });
+    await expect(compared).toBeVisible();
+    await screenshotAndClose(page.getByRole('dialog'), 'compare.png');
+  });
+
   test('adding a Shift', async () => {
     await page.getByRole('button', { name: `Add Shift for Priya Shah, ${formatLocalDate(draftWeek)}` }).click();
     await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toBeVisible();

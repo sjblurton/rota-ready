@@ -46,6 +46,9 @@ import { createGetPublishedWeekService } from '#src/routes/rota/get-published-we
 import { getPublishedRotaContract } from '#src/routes/rota/get-published-rota/get-published-rota-contract.js';
 import { getPublishedRotaController } from '#src/routes/rota/get-published-rota/get-published-rota-controller.js';
 import { createGetPublishedRotaService } from '#src/routes/rota/get-published-rota/get-published-rota-service.js';
+import { getComparisonContract } from '#src/routes/rota/get-comparison/get-comparison-contract.js';
+import { getComparisonController } from '#src/routes/rota/get-comparison/get-comparison-controller.js';
+import { createGetComparisonService } from '#src/routes/rota/get-comparison/get-comparison-service.js';
 import { getRotaStatusesContract } from '#src/routes/rota/get-rota-statuses/get-rota-statuses-contract.js';
 import { getRotaStatusesController } from '#src/routes/rota/get-rota-statuses/get-rota-statuses-controller.js';
 import { createGetRotaStatusesService } from '#src/routes/rota/get-rota-statuses/get-rota-statuses-service.js';
@@ -107,6 +110,7 @@ export function rotaEndpoints(dependencies: RotaEndpointsDependencies): Endpoint
   const getPublishedRota = getPublishedRotaController(createGetPublishedRotaService({ db, clock, bankHolidays }));
   const getRotaStatuses = getRotaStatusesController(createGetRotaStatusesService({ db }));
   const getPublishedWeek = getPublishedWeekController(createGetPublishedWeekService({ db }));
+  const getComparison = getComparisonController(createGetComparisonService({ db, clock }));
   const newRow = addRowController(createAddRowService({ db, clock }));
   const rowRemoval = removeRowController(createRemoveRowService({ db, clock }));
   const publish = publishController(createPublishService({ db, clock, staffLinkKey, emailSender, webUrl, logger }));
@@ -129,6 +133,7 @@ export function rotaEndpoints(dependencies: RotaEndpointsDependencies): Endpoint
       endpoint(getRotaStatusesContract, getRotaStatuses),
       endpoint(getPublishedRotaContract, getPublishedRota),
       endpoint(getPublishedWeekContract, getPublishedWeek),
+      endpoint(getComparisonContract, getComparison),
       endpoint(addRowContract, newRow.inDepartment),
       endpoint(removeRowContract, rowRemoval.inDepartment),
       endpoint(publishContract, publish.inDepartment),
