@@ -51,8 +51,18 @@ type RecordsFitParams<C extends AnyContract> = [Parsed<C['params']>] extends [Re
 
 type StatusesFromTable<C extends AnyContract> = { readonly errors: ErrorStatuses<keyof C['errors'] & ApiErrorCode> };
 
+type ResponseKey = 'schema' | 'events' | 'contentType';
+
+type NoneBut<Key extends ResponseKey> = Partial<Record<Exclude<ResponseKey, Key>, never>>;
+
+type OneKindOfResponse = {
+  readonly response:
+    | ({ status: 204 } & NoneBut<never>)
+    | ({ status: 200 | 201 } & (NoneBut<'schema'> | NoneBut<'events'> | NoneBut<'contentType'>));
+};
+
 export function contract<const C extends AnyContract>(
-  declared: C & ParamsMatchingPath<C['path']> & RecordsFitParams<C> & StatusesFromTable<C>,
+  declared: C & ParamsMatchingPath<C['path']> & RecordsFitParams<C> & StatusesFromTable<C> & OneKindOfResponse,
 ): C {
   return declared;
 }
