@@ -423,34 +423,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: ./.github/actions/install-and-start-supabase
+      - uses: ./.github/actions/take-screens
 
-      - name: Read the Playwright version
-        id: playwright
-        run: |
-          version=$(pnpm --filter @rota-ready/web exec playwright --version | sed -n 's/^Version \([0-9][0-9.]*\)$/\1/p')
-          if [ -z "$version" ]; then
-            echo "::error::Could not read the Playwright version, so Chromium's cache key would be wrong"; exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Restore Playwright's Chromium from the cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-
-      - name: Install Playwright's Chromium and its system libraries
-        run: pnpm --filter @rota-ready/web exec playwright install --with-deps chromium
-
-      - name: Take the key screens at a fixed instant, rewriting each baseline that changed
-        run: pnpm --filter @rota-ready/web screens --update-snapshots=changed
-
-      - name: Commit the changed screens to the PR branch, unless it's a fork or the token isn't set
+      - name: Commit the changed screens to the PR branch, or fail a dependency update that changed one
         id: push
         run: .github/scripts/push-screens.sh apps/web/e2e/__screens__
         env:
-          TOKEN: ${{ secrets.SCREENS_PUSH_TOKEN }}
+          NEEDS_ACCEPTING: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
+          TOKEN: ${{ github.event.pull_request.user.login != 'dependabot[bot]' && secrets.SCREENS_PUSH_TOKEN || '' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           TOKEN_EXPIRES: ${{ vars.SCREENS_PUSH_TOKEN_EXPIRES }}
           IS_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
           REPOSITORY: ${{ github.repository }}

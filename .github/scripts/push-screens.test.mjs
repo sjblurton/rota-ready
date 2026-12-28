@@ -47,7 +47,7 @@ describe('push-screens', () => {
     rmSync(repository, { recursive: true, force: true });
   });
 
-  describe("when a Dependabot PR's run has no SCREENS_PUSH_TOKEN and a screen changed", () => {
+  describe('when a PR has no SCREENS_PUSH_TOKEN and a screen changed', () => {
     let result;
 
     beforeEach(() => {
@@ -64,6 +64,69 @@ describe('push-screens', () => {
 
     it('commits nothing', () => {
       expect(git('rev-list', '--count', 'HEAD').stdout.trim()).toBe('1');
+    });
+  });
+
+  describe('when a dependency update changed a screen and added a help picture', () => {
+    let result;
+
+    beforeEach(() => {
+      mkdirSync(path.join(repository, 'screens', 'help'));
+      writeFileSync(path.join(repository, 'screens', 'help', 'step-1.png'), 'new');
+      result = pushScreens({ TOKEN: 'token', NEEDS_ACCEPTING: 'true', RUN_URL: 'https://example.com/run/1' });
+    });
+
+    it('fails', () => {
+      expect(result.status).toBe(1);
+    });
+
+    it('names the pictures, where to see them and how to accept them', () => {
+      expect(result.stdout).toMatch(
+        /help\/step-1, home\..*https:\/\/example\.com\/run\/1.*add the accept-screens label/,
+      );
+    });
+
+    it('says they need accepting', () => {
+      expect(readFileSync(output, 'utf8')).toBe('outcome=needs-accepting\n');
+    });
+
+    it('commits nothing', () => {
+      expect(git('rev-list', '--count', 'HEAD').stdout.trim()).toBe('1');
+    });
+  });
+
+  describe("when a Dependabot PR's pictures are accepted", () => {
+    let remote;
+
+    beforeEach(() => {
+      remote = mkdtempSync(path.join(tmpdir(), 'push-screens-remote-'));
+      spawnSync('git', ['init', '-q', '--bare', remote]);
+      pushScreens({
+        TOKEN: 'token',
+        GIT_CONFIG_COUNT: '1',
+        GIT_CONFIG_KEY_0: `url.${remote}.insteadOf`,
+        GIT_CONFIG_VALUE_0: 'https://x-access-token:token@github.com/owner/repo.git',
+      });
+    });
+
+    afterEach(() => {
+      rmSync(remote, { recursive: true, force: true });
+    });
+
+    it('pushes a commit that Dependabot may rebase over', () => {
+      const message = spawnSync('git', ['log', '-1', '--format=%B', 'dependabot/npm_and_yarn/x'], {
+        cwd: remote,
+        encoding: 'utf8',
+      });
+      expect(message.stdout.trim()).toBe('test(screens): update the key screens CI took\n\n[dependabot skip]');
+    });
+  });
+
+  describe('when a dependency update changed no screen', () => {
+    it('passes', () => {
+      writeFileSync(path.join(repository, 'screens', 'home.png'), 'before');
+      const result = pushScreens({ NEEDS_ACCEPTING: 'true' });
+      expect([result.status, readFileSync(output, 'utf8')]).toEqual([0, 'outcome=unchanged\n']);
     });
   });
 

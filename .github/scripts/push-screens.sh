@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Usage: push-screens.sh <screens dir>
 # Commits the screens this run rewrote to the PR branch, pushing with SCREENS_PUSH_TOKEN so the new commit gets its own CI run.
-# Fails only when the token is set but the push fails, or the screens changed again on CI's own commit.
-# Writes outcome=unchanged|pushed|no-token|main|fork|repeat|push-failed (and commit=<sha> when pushed) to GITHUB_OUTPUT.
+# Fails when NEEDS_ACCEPTING is true and a screen changed, when the token is set but the push fails,
+# or when the screens changed again on CI's own commit.
+# Writes outcome=unchanged|pushed|needs-accepting|no-token|main|fork|repeat|push-failed (and commit=<sha> when pushed) to GITHUB_OUTPUT.
 set -euo pipefail
 
 dir=$1
@@ -35,6 +36,17 @@ if [ "$IS_FORK" = true ]; then
   exit 0
 fi
 
+if [ "${NEEDS_ACCEPTING:-}" = true ]; then
+  names=$(git diff --cached --name-only --relative="$dir" HEAD | sed 's/\.png$//' | paste -sd ' ' | sed 's/ /, /g')
+  message="This dependency update changed these pictures of the app: $names."
+  message+="%0ASee them: the CI report comment on the PR links them, and they are the changed-screens download at the bottom of $RUN_URL"
+  message+="%0AIf a screen is broken: don't merge until it is fixed on this branch."
+  message+="%0AIf the new pictures are right: add the accept-screens label to the PR. CI then commits them and runs again, and Files changed shows each one before and after."
+  echo "::error title=Pictures changed::$message"
+  echo "outcome=needs-accepting" >> "$output"
+  exit 1
+fi
+
 if [ -z "${TOKEN:-}" ]; then
   echo "::warning::Screens changed, but the SCREENS_PUSH_TOKEN secret isn't set, so CI didn't commit them. Download the changed-screens artifact to see them, and run bash .github/scripts/screens-token-wizard.sh to set the token up."
   echo "outcome=no-token" >> "$output"
@@ -47,7 +59,11 @@ if [ "$(git log -1 --format=%ae)" = "$bot_email" ]; then
   exit 1
 fi
 
-git -c user.name="$bot_name" -c user.email="$bot_email" commit --quiet -m "test(screens): update the key screens CI took"
+message=(-m "test(screens): update the key screens CI took")
+if [[ $BRANCH == dependabot/* ]]; then
+  message+=(-m "[dependabot skip]")
+fi
+git -c user.name="$bot_name" -c user.email="$bot_email" commit --quiet "${message[@]}"
 if ! git push --quiet "https://x-access-token:${TOKEN}@github.com/${REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"; then
   echo "::error::CI couldn't push the changed screens. Either the branch moved on, and the newer commit's run takes them again, or SCREENS_PUSH_TOKEN has expired or lost Contents write: renew it with bash .github/scripts/screens-token-wizard.sh"
   echo "outcome=push-failed" >> "$output"
