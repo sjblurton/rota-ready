@@ -24,6 +24,11 @@ export const playwrightRules = defineConfig([
   },
   {
     files: ['apps/web/e2e/**/*.ts'],
+    ignores: ['**/*.test.ts'],
+    rules: { 'code-style/no-week-link-click': 'error' },
+  },
+  {
+    files: ['apps/web/e2e/**/*.ts'],
     ignores: ['apps/web/e2e/resize-window.ts'],
     rules: {
       'no-restricted-properties': [

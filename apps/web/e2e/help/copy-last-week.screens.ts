@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays } from '@rota-ready/shared';
 import { expectHelpOverview, expectHelpScreenshot, openSeededVenue, thisWeek } from '../help-screen';
+import { goToWeek } from '../seed';
 
 const TASK = 'copy-last-week';
 const weekWithShifts = addDays(thisWeek, 14);
@@ -29,7 +30,7 @@ test.describe.serial('Copy last week', () => {
 
   test('1. click Next Week', async () => {
     await expectHelpScreenshot(page, { task: TASK, stepNumber: 1, targets: [nextWeek()], padding: { x: 300, y: 90 } });
-    await nextWeek().click();
+    await goToWeek(page, { link: 'Next Week', weekStart: addDays(weekWithShifts, 7) });
     await expect(copyLastWeek()).toBeVisible();
   });
 
