@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import type { MouseEvent, ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 import { Button } from '@/shadcn/components/ui/button';
 import type { FirstStepKey } from '../use-first-steps';
@@ -8,7 +8,8 @@ type OpenFirstStepProps = {
   venueId: string;
   step: FirstStepKey;
   look: 'row' | 'next';
-  onOpenDialog: (step: FirstStepKey, event: MouseEvent<HTMLElement>) => void;
+  onOpenDialog: (step: FirstStepKey) => void;
+  ref?: Ref<HTMLButtonElement>;
   children: ReactNode;
 };
 
@@ -23,7 +24,7 @@ const looks = {
   next: { Component: FullSizeButton, props: { className: 'w-full' } },
 } as const;
 
-export function OpenFirstStep({ venueId, step, look, onOpenDialog, children }: OpenFirstStepProps) {
+export function OpenFirstStep({ venueId, step, look, onOpenDialog, ref, children }: OpenFirstStepProps) {
   const { Component, props } = looks[look];
 
   if (step === 'staff') {
@@ -45,7 +46,7 @@ export function OpenFirstStep({ venueId, step, look, onOpenDialog, children }: O
     );
   }
   return (
-    <Component {...props} onClick={(event) => onOpenDialog(step, event)}>
+    <Component {...props} ref={ref} onClick={() => onOpenDialog(step)}>
       {children}
     </Component>
   );

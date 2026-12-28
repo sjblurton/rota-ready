@@ -7,9 +7,8 @@ export function VenueSettingsPage({ venueId }: { venueId: string }) {
   const isPhone = usePhoneLayout();
 
   return (
-    <div className="flex flex-col gap-4 lg:gap-6">
-      <FirstSteps venueId={venueId} />
+    <FirstSteps venueId={venueId}>
       {isPhone ? <SettingsMenu venueId={venueId} /> : <SettingsOnComputer venueId={venueId} />}
-    </div>
+    </FirstSteps>
   );
 }

@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays } from '@rota-ready/shared';
-import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openJourneyPage, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
 import { resizeWindow } from './resize-window';
 import {
+  addRole,
   addShift,
   addStaffMember,
   createVenue,
@@ -99,6 +100,11 @@ test.describe.serial('the first steps of a new Venue', () => {
     await expect(list().getByRole('button', { name: /^Roles ?, done$/ })).toBeVisible();
   });
 
+  test('moves focus to the Roles row, as the button that opened Roles now goes to Staff', async () => {
+    await expect(list().getByRole('link', { name: 'Add staff' })).toBeVisible();
+    await expect(list().getByRole('button', { name: /^Roles ?, done$/ })).toBeFocused();
+  });
+
   test('opens the Staff tab from the Staff step, and ticks it once someone is added', async () => {
     await step('Staff').click();
     await expect(page).toHaveURL(/\/staff$/);
@@ -127,5 +133,52 @@ test.describe.serial('the first steps of a new Venue', () => {
     await answered;
     await expect(page.getByRole('list', { name: 'Settings' })).toBeVisible();
     await expect(list()).toHaveCount(0);
+  });
+});
+
+test.describe.serial('finishing the last first step in its dialog', () => {
+  let owner: Owner;
+  let page: Page;
+
+  function dialog(name: string) {
+    return page.getByRole('dialog', { name, exact: true });
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone });
+    const chef = await addRole(owner, { venueId: venue.id, name: 'Chef' });
+    const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: chef.id });
+    await addShift(owner, venue, { staffMemberId: sam.id, date: '2027-09-07', startTime: '12:00', endTime: '20:00' });
+    await publishWeek(owner, { venueId: venue.id, weekStart: '2027-09-06' });
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+    await page.getByRole('tab', { name: 'Settings' }).click();
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test('takes the list away on closing Opening Hours, and moves focus to Settings', async () => {
+    const list = page.getByRole('region', { name: 'Get your first Rota out' });
+    await list.getByRole('button', { name: 'Set Opening Hours' }).click();
+    await dialog('Opening Hours')
+      .getByRole('button', { name: /^Tuesday/ })
+      .click();
+    await dialog('Tuesday').getByRole('button', { name: 'Add opening period' }).click();
+    const period = dialog('Tuesday').getByRole('group', { name: 'Opening period 1' });
+    await pickTime(period, 'Opens', '12:00');
+    await pickTime(period, 'Closes', '22:00');
+    await dialog('Tuesday').getByRole('button', { name: 'Save' }).click();
+    await expect(dialog('Tuesday')).toHaveCount(0);
+    await dialog('Opening Hours').getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(list).toHaveCount(0);
+    await expect(page.getByRole('group', { name: 'Settings', exact: true })).toBeFocused();
   });
 });
