@@ -5,7 +5,7 @@ import { useIsSavingSpecialDay } from '@/features/special-days/queries/special-d
 import { specialDaysQuery } from '@/features/special-days/queries/special-day-queries/special-day-queries';
 import { usePhoneLine } from '@/lib/use-phone-line/use-phone-line';
 
-export function useBankHolidaySpecialDayDialog(venueId: string, date: string) {
+export function useDateSpecialDayDialog(venueId: string, date: string) {
   const line = usePhoneLine(useIsSavingSpecialDay(venueId));
   const { data: specialDays } = useSuspenseQuery(specialDaysQuery(venueId));
   const [openedFor, setOpenedFor] = useState<SpecialDay>();

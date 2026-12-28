@@ -1,23 +1,24 @@
 import { useTranslation } from 'react-i18next';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { BankHolidaySpecialDayDialog } from '@/features/special-days/components/bank-holiday-special-day-dialog/bank-holiday-special-day-dialog';
+import { DateSpecialDayDialog } from '@/features/special-days/components/date-special-day-dialog/date-special-day-dialog';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { Button } from '@/shadcn/components/ui/button';
-import { useDayBankHolidayButton } from './use-day-bank-holiday-button';
+import { useDaySpecialDayButton } from './use-day-special-day-button';
 
-type DayBankHolidayButtonProps = { rotaRef: RotaRef; today: string; date: string };
+type DaySpecialDayButtonProps = { rotaRef: RotaRef; today: string; date: string };
 
-export function DayBankHolidayButton({ rotaRef, today, date }: DayBankHolidayButtonProps) {
+export function DaySpecialDayButton({ rotaRef, today, date }: DaySpecialDayButtonProps) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
-  const { bankHoliday, isSpecialDay, focusWhenButtonGone } = useDayBankHolidayButton({ rotaRef, today, date });
-  if (!bankHoliday) {
+  const { canOpen, bankHoliday, isSpecialDay, focusWhenButtonGone } = useDaySpecialDayButton({ rotaRef, today, date });
+  if (!canOpen) {
     return null;
   }
 
   return (
-    <BankHolidaySpecialDayDialog
+    <DateSpecialDayDialog
       venueId={rotaRef.venueId}
+      date={date}
       bankHoliday={bankHoliday}
       onCloseAutoFocus={focusWhenButtonGone}
     >
@@ -26,6 +27,6 @@ export function DayBankHolidayButton({ rotaRef, today, date }: DayBankHolidayBut
           {t('specialDays.fromBankHoliday.button')}
         </Button>
       )}
-    </BankHolidaySpecialDayDialog>
+    </DateSpecialDayDialog>
   );
 }

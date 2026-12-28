@@ -21,12 +21,13 @@ import { withBankHoliday } from '@/features/special-days/utils/with-bank-holiday
 interface AddSpecialDayFormProps {
   venueId: string;
   bankHoliday: BankHoliday | null;
+  date?: string;
   onDone: () => void;
 }
 
-export function AddSpecialDayForm({ venueId, bankHoliday, onDone }: AddSpecialDayFormProps) {
+export function AddSpecialDayForm({ venueId, bankHoliday, date = '', onDone }: AddSpecialDayFormProps) {
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
-  const form = useSpecialDayForm(newSpecialDayFormValues(bankHoliday, departments));
+  const form = useSpecialDayForm(newSpecialDayFormValues({ date, bankHoliday, departments }));
   const add = useAddSpecialDay(venueId, { form, onSuccess: onDone });
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();

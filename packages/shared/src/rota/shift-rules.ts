@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { dailyRestBreaches } from './rest.js';
 import { maximumHoursBreach } from './maximum-hours.js';
-import { closedDayOn, closesOn, type DepartmentClose } from './shift-times.js';
+import { closedDayOn, closesOn, latestShiftEnd, type DepartmentClose } from './shift-times.js';
 import { unavailableClashesOf, type Interval, type StaffMemberUnavailable } from '../staff/unavailable-clash.js';
 import { isLocalDate, localDateOf, weekStartOf } from '../time/week.js';
 
@@ -92,12 +92,11 @@ function venueClosedRule({ shift, timeZone, departmentClose }: ShiftRuleInput): 
   if (closedDayOn(date, departmentClose)) {
     return [{ code: shiftRuleCode.venue_closed, date }];
   }
-  const lastClose = closesOn(date, departmentClose).at(-1);
-  if (!lastClose) {
+  const latestEnd = latestShiftEnd(closesOn(date, departmentClose), departmentClose.closeDownMinutes);
+  if (!latestEnd) {
     return [];
   }
-  const latestEnd = lastClose.getTime() + departmentClose.closeDownMinutes * MINUTE_MS;
-  const minutesPast = Math.ceil((shift.endsAt.getTime() - latestEnd) / MINUTE_MS);
+  const minutesPast = Math.ceil((shift.endsAt.getTime() - latestEnd.getTime()) / MINUTE_MS);
   return minutesPast > 0 ? [{ code: shiftRuleCode.venue_closed, date, minutes: minutesPast }] : [];
 }
 

@@ -7,14 +7,11 @@ import { DaySheetHeadingContext } from '@/features/rota/components/rota-page/rot
 import { rotaQuery, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { specialDaysQuery } from '@/features/special-days/queries/special-day-queries/special-day-queries';
 
-type UseDayBankHolidayButtonArguments = { rotaRef: RotaRef; today: string; date: string };
+type UseDaySpecialDayButtonArguments = { rotaRef: RotaRef; today: string; date: string };
 
-function useOfferedBankHoliday({ rotaRef, today, date }: UseDayBankHolidayButtonArguments) {
+function useBankHolidayOn(rotaRef: RotaRef, date: string) {
   const { bankHolidays } = useRotaWeek(rotaRef);
-  if (date < today) {
-    return undefined;
-  }
-  return bankHolidays.find((bankHoliday) => bankHoliday.date === date);
+  return bankHolidays.find((bankHoliday) => bankHoliday.date === date) ?? null;
 }
 
 function useSpecialDaysOnceTheFormCanOpen(venueId: string, isOffered: boolean) {
@@ -50,14 +47,16 @@ function useFocusWhenButtonGone(rotaRef: RotaRef, date: string) {
   };
 }
 
-export function useDayBankHolidayButton({ rotaRef, today, date }: UseDayBankHolidayButtonArguments) {
-  const bankHoliday = useOfferedBankHoliday({ rotaRef, today, date });
-  const specialDays = useSpecialDaysOnceTheFormCanOpen(rotaRef.venueId, bankHoliday !== undefined);
+export function useDaySpecialDayButton({ rotaRef, today, date }: UseDaySpecialDayButtonArguments) {
+  const isOffered = date >= today;
+  const bankHoliday = useBankHolidayOn(rotaRef, date);
+  const specialDays = useSpecialDaysOnceTheFormCanOpen(rotaRef.venueId, isOffered);
   const { specialDays: rotaSpecialDays } = useRotaWeek(rotaRef);
   const focusWhenButtonGone = useFocusWhenButtonGone(rotaRef, date);
 
   return {
-    bankHoliday: specialDays && bankHoliday,
+    canOpen: isOffered && specialDays !== undefined,
+    bankHoliday,
     isSpecialDay: isAlreadySpecialDay({ date, rotaSpecialDays, specialDays: specialDays ?? [] }),
     focusWhenButtonGone,
   };
