@@ -1772,6 +1772,25 @@
         "badge": "The AI can be wrong, so check every Shift before you Publish. Staff never see **Drafted by AI**."
       }
     },
+    "putYourShiftsOnYourPhone": {
+      "title": "Staff: put your Shifts on your phone",
+      "steps": {
+        "open": "Open the **Staff Link** your manager sent you, and tap **Install my Shifts**.",
+        "androidAsks": "**Android:** go back to the tab with your Shifts. Tap **Install** if a box asks, or open your browser's menu (⋮ or ☰).",
+        "androidMenu": "**Android:** in that menu, tap **Add to Home screen** or **Install**, then confirm.",
+        "iphoneShare": "**iPhone:** in Safari, go back to the tab with your Shifts. Tap **•••** then **Share**, or the Share button if you see it.",
+        "iphoneAdd": "**iPhone:** tap **Add to Home Screen**, leave **Open as Web App** on, then tap **Add**.",
+        "icon": "Tap the new icon on your phone's Home Screen to see your Shifts, without logging in."
+      },
+      "tips": {
+        "wrongIcon": "If the new icon opens this help page, remove it from your Home Screen, then add it again from the tab with your Shifts.",
+        "private": "Don't use a private or incognito tab, or your phone may not let you install. Open your Staff Link in a normal tab.",
+        "notNow": "If you tapped **Not now**, use the **Install my Shifts** link at the bottom of your Staff Link.",
+        "editActions": "**iPhone:** if **Add to Home Screen** isn't in the list, tap **Edit Actions** at the bottom and add it.",
+        "forgotten": "If the app says **Open your Staff Link again**, tap the link your manager sent you, then open the app again.",
+        "newLink": "If your manager sends you a new Staff Link, open it on your phone. On an iPhone, add it to your Home Screen again."
+      }
+    },
     "plans": {
       "title": "Free and Pro",
       "free": "Free costs nothing: one Venue, up to {{staffMemberLimit}} Staff Members, weekly Rotas, Publish, Copy Last Week and Send Updates. You send each Staff Link yourself.",

@@ -51,6 +51,12 @@ const pages: Record<HelpTaskSlug, LazyExoticComponent<ComponentType<{ loggedIn: 
       default: module.DraftAWeekWithAiPage,
     })),
   ),
+
+  'put-your-shifts-on-your-phone': lazy(() =>
+    import('./put-your-shifts-on-your-phone-page/put-your-shifts-on-your-phone-page').then((module) => ({
+      default: module.PutYourShiftsOnYourPhonePage,
+    })),
+  ),
 };
 
 const slugsWithRotaKey = new Set<HelpTaskSlug>(['build-a-week', 'see-whos-confirmed']);

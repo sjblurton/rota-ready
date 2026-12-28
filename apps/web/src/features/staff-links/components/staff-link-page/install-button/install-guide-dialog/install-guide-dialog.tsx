@@ -6,6 +6,7 @@ import { DialogHeader } from '@/components/dialog-header/dialog-header';
 import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { HelpLink } from '@/features/help/components/help-link/help-link';
 import { isIphone } from '../../is-iphone/is-iphone';
 import { AndroidGuideSteps } from './android-guide-steps/android-guide-steps';
 import { IphoneGuideSteps } from './iphone-guide-steps/iphone-guide-steps';
@@ -22,6 +23,7 @@ export function InstallGuideDialog({ children }: { children: ReactNode }) {
         </DialogHeader>
         <DialogBody gap="loose">
           <ol className="flex flex-col gap-6">{isIphone() ? <IphoneGuideSteps /> : <AndroidGuideSteps />}</ol>
+          <HelpLink task="put-your-shifts-on-your-phone" />
         </DialogBody>
       </DialogContent>
     </Dialog>
