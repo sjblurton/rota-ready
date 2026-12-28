@@ -7,8 +7,11 @@ export function shiftDayTagOf({ refusal, closedDay, unavailable, worked }: Shift
   if (closedDay) {
     return 'closed';
   }
-  if (refusal) {
+  if (refusal?.kind === 'noClose') {
     return 'late';
+  }
+  if (refusal) {
+    return refusal.kind === 'tooLong' ? 'tooLong' : 'badTimes';
   }
   if (unavailable) {
     return unavailable.allDay ? 'off' : 'partOff';

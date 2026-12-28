@@ -85,6 +85,26 @@ describe('shiftDayOf', () => {
     });
   });
 
+  describe('when the clocks going back make set times longer than a Shift can be', () => {
+    beforeEach(() => {
+      day = dayOf('2027-10-30', { startTime: '12:00', endTime: '04:00', untilClose: false });
+    });
+
+    it('refuses the day as too long', () => {
+      expect(day.refusal).toEqual({ kind: 'tooLong' });
+    });
+  });
+
+  describe('when the same set times do not cross the clock change', () => {
+    beforeEach(() => {
+      day = dayOf('2027-10-29', { startTime: '12:00', endTime: '04:00', untilClose: false });
+    });
+
+    it('takes the day', () => {
+      expect(day.refusal).toBeNull();
+    });
+  });
+
   describe('when no times are chosen yet', () => {
     beforeEach(() => {
       day = dayOf('2026-11-16', { startTime: '', endTime: '', untilClose: true });

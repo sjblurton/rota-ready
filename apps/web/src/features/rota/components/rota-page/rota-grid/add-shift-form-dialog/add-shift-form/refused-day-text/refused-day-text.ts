@@ -29,7 +29,10 @@ export function useRefusedDayText({ staffMemberName, departmentName, timeZone }:
         end: formatTime(endsAt, { timeZone }),
       });
     }
-    return day.refusal?.kind === 'tooLong' ? t('rota.addDays.reason.tooLong') : noCloseText(day);
+    if (day.refusal?.kind === 'tooLong') {
+      return t('rota.addDays.reason.tooLong');
+    }
+    return day.refusal?.kind === 'badTimes' ? t('rota.addDays.reason.badTimes') : noCloseText(day);
   }
 
   function fromServer({ code, otherDepartmentShift }: RefusedShiftDay) {

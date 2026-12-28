@@ -80,7 +80,9 @@ function useNewShiftForm({ rotaRef, staffMember, day, pickedDays, closeOfShiftDe
   });
   const chosen = { startTime, endTime, untilClose: untilClose === true, roleId: roleId ?? '' };
   const departmentClose = closeOfShiftDepartment({ staffMemberId: staffMember.id, roleId: roleId || null });
-  return { form, plan: planFor(chosen), isUntilClose: chosen.untilClose, departmentClose };
+  const notes = useWatch({ control: form.control, name: 'notes' });
+  const formAsShown = JSON.stringify([pickedDays, chosen, notes]);
+  return { form, formAsShown, plan: planFor(chosen), isUntilClose: chosen.untilClose, departmentClose };
 }
 
 type ShiftForm = Parameters<typeof useShiftMutation>[0]['form'];
@@ -119,7 +121,7 @@ export function useAddShiftForm({ rotaRef, staffMember, day, onDone }: UseAddShi
   const [pickedDays, setPickedDays] = useState([day]);
   const { staffMembers, timeZone } = useRotaWeek(rotaRef);
   const closeOfShiftDepartment = useCloseOfNewShiftDepartment(rotaRef, staffMembers);
-  const { form, plan, isUntilClose, departmentClose } = useNewShiftForm({
+  const { form, formAsShown, plan, isUntilClose, departmentClose } = useNewShiftForm({
     rotaRef,
     staffMember,
     day,
@@ -133,11 +135,7 @@ export function useAddShiftForm({ rotaRef, staffMember, day, onDone }: UseAddShi
   };
   const reasons = useRefusedDayText(names);
   const single = useSendNewShift({ rotaRef, form, timeZone, onDone });
-  const several = useSendShiftDays({
-    rotaRef,
-    ...names,
-    onDone,
-  });
+  const several = useSendShiftDays({ rotaRef, ...names, formAsShown, onDone });
   const isPending = single.isPending || several.isPending;
   const hasPickedOtherDays = pickedDays.length !== 1 || pickedDays[0] !== day;
   const unsavedChangesRef = useUnsavedChangesRef({
@@ -153,9 +151,6 @@ export function useAddShiftForm({ rotaRef, staffMember, day, onDone }: UseAddShi
       : [...pickedDays, date].toSorted();
     setPickedDays(next);
     form.clearErrors();
-    if (several.failure || several.unconfirmedDays) {
-      several.reset();
-    }
     const [first] = next;
     if (first) {
       form.setValue('date', first);
@@ -163,12 +158,13 @@ export function useAddShiftForm({ rotaRef, staffMember, day, onDone }: UseAddShi
   }
 
   function onSubmit(request: ShiftRequest) {
-    several.reset();
     if (!isSeveralDays) {
+      several.reset();
       single.send(request);
       return;
     }
     several.send({
+      formAsSent: formAsShown,
       shifts: addable.flatMap(({ times }) => (times ? [toShiftRequest(request, times)] : [])),
       refusedByTheForm: plan
         .filter((each) => each.isPicked && each.refusal)

@@ -35,7 +35,7 @@ export function ShiftDays({ days, timeZone, isUntilClose, onToggle, children }: 
         <span id={titleId} className="text-sm font-medium max-lg:text-base">
           {t('rota.addDays.days')}
         </span>
-        <div className="grid grid-cols-7 gap-1 max-lg:-mx-2 max-lg:gap-0.5">
+        <div className="grid grid-cols-7 gap-1 max-lg:gap-0.5">
           {days.map((day) => (
             <ShiftDayButton key={day.date} day={day} timeZone={timeZone} onToggle={onToggle} />
           ))}

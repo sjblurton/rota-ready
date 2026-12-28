@@ -32,14 +32,14 @@ export function ShiftDayButton({ day, timeZone, onToggle }: ShiftDayButtonProps)
     <Button
       type="button"
       variant="outline"
-      className={`h-auto min-h-16 min-w-0 flex-col gap-0 px-0 py-1 text-xs leading-tight font-normal ${day.refusal ? looks.refused : looks.free}`}
+      className={`h-auto min-h-16 min-w-0 flex-col justify-start gap-0 px-0.5 py-1 text-xs leading-tight font-normal ${day.refusal ? looks.refused : looks.free}`}
       aria-pressed={day.isPicked}
       aria-label={[formatLocalDate(day.date), notes.join(' · ')].filter(Boolean).join(', ')}
       onClick={() => onToggle(day.date)}
     >
       <span>{formatShortWeekday(day.date)}</span>
       <span className="text-base font-bold">{formatDayOfMonth(day.date)}</span>
-      <span className="h-4">{tag && t(`rota.addDays.tag.${tag}`)}</span>
+      <span className="min-h-4 whitespace-normal">{tag && t(`rota.addDays.tag.${tag}`)}</span>
     </Button>
   );
 }

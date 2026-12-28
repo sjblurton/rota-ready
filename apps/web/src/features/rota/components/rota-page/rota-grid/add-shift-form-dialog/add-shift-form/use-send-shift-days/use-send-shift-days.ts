@@ -14,7 +14,7 @@ import {
   shiftDaysPath,
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
-import { ApiError, apiPost, wasNotSentBecauseOffline } from '@/lib/api/api';
+import { ApiError, apiPost, asFailureAfterEarlierRequest, wasNotSentBecauseOffline } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { useRefusedDayText } from '@/features/rota/components/rota-page/rota-grid/add-shift-form-dialog/add-shift-form/refused-day-text/refused-day-text';
 
@@ -22,13 +22,16 @@ const PREDICTED_REFUSALS_SHOWN_FOR_MS = 12_000;
 
 export type RefusedDay = { date: string; reason: string };
 
-export type ShiftDaysToSend = { shifts: ShiftRequest[]; refusedByTheForm: RefusedDay[] };
+export type ShiftDaysToSend = { shifts: ShiftRequest[]; refusedByTheForm: RefusedDay[]; formAsSent: string };
+
+type SentShiftDays = ShiftDaysToSend & { mayFollowSavedSend: boolean };
 
 type UseSendShiftDaysArguments = {
   rotaRef: RotaRef;
   staffMemberName: string;
   departmentName: string | null;
   timeZone: string;
+  formAsShown: string;
   onDone: () => void;
 };
 
@@ -42,6 +45,7 @@ export function useSendShiftDays({
   staffMemberName,
   departmentName,
   timeZone,
+  formAsShown,
   onDone,
 }: UseSendShiftDaysArguments) {
   const { t, i18n } = useTranslation();
@@ -58,7 +62,15 @@ export function useSendShiftDays({
   }
 
   const send = useMutation({
-    mutationFn: ({ shifts }: ShiftDaysToSend) => apiPost(shiftDaysPath(rotaRef), { shifts }, shiftDaysSchema),
+    mutationFn: async ({ shifts, mayFollowSavedSend }: SentShiftDays) => {
+      const answer = apiPost(shiftDaysPath(rotaRef), { shifts }, shiftDaysSchema);
+      if (!mayFollowSavedSend) {
+        return answer;
+      }
+      return answer.catch((error: unknown) => {
+        throw asFailureAfterEarlierRequest(error);
+      });
+    },
     onSuccess: ({ added, refused }, { refusedByTheForm }) => {
       for (const shift of added) {
         addShiftToRota(queryClient, rotaRef, shift);
@@ -94,7 +106,13 @@ export function useSendShiftDays({
     return refused.map((day) => ({ date: dayOf(day.startsAt), reason: reasons.fromServer(day) }));
   }
 
+  const isAboutTheFormShown = send.variables?.formAsSent === formAsShown;
+  const isUnconfirmed = isAboutTheFormShown && send.isError && mayHaveBeenSaved(send.error);
+
   function failureMessage() {
+    if (!isAboutTheFormShown) {
+      return null;
+    }
     if (send.isError) {
       return wasNotSentBecauseOffline(send.error) ? t('rota.addDays.offline') : null;
     }
@@ -105,14 +123,13 @@ export function useSendShiftDays({
     return [t('rota.addDays.noneAdded'), notAdded(refused)].filter(Boolean).join(' ');
   }
 
-  const unconfirmedDays =
-    send.isError && mayHaveBeenSaved(send.error)
-      ? listed(send.variables.shifts.map((shift) => formatLocalDate(dayOf(shift.startsAt))))
-      : null;
+  const unconfirmedDays = isUnconfirmed
+    ? listed(send.variables.shifts.map((shift) => formatLocalDate(dayOf(shift.startsAt))))
+    : null;
 
   return {
-    send: send.mutate,
-    sendAgain: () => send.variables && send.mutate(send.variables),
+    send: (shiftDays: ShiftDaysToSend) => send.mutate({ ...shiftDays, mayFollowSavedSend: isUnconfirmed }),
+    sendAgain: () => send.variables && send.mutate({ ...send.variables, mayFollowSavedSend: true }),
     reset: send.reset,
     isPending: send.isPending,
     unconfirmedDays,

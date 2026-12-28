@@ -736,8 +736,10 @@
         "off": "Off",
         "partOff": "Part off",
         "closed": "Closed",
-        "working": "Working",
-        "late": "Late"
+        "working": "Shift",
+        "late": "Late",
+        "tooLong": "Too long",
+        "badTimes": "Times"
       },
       "alreadyHas": "Already has {{start}} to {{end}}",
       "closed": "Venue closed",
@@ -756,7 +758,7 @@
         "departmentClosed": "The {{department}} is closed on {{weekdays}}, so there's no close to end at",
         "closedSpecialDay": "Closed for a Special Day, so there's no close to end at",
         "noClose": "There's no close after this start",
-        "tooLong": "Until close would make it too long",
+        "tooLong": "It would be longer than 16 hours",
         "badTimes": "The times aren't allowed"
       },
       "added_one": "{{count}} Shift added: {{days}}",

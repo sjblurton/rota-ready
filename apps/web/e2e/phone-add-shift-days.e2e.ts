@@ -21,6 +21,7 @@ test.describe.serial('Adding the same Shift on several days on a phone', () => {
   let page: Page;
   let owner: Owner;
   let week: string;
+  let venueId: string;
 
   const dayOfWeek = (day: number) => formatLocalDate(addDays(week, day));
   const [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY] = [0, 1, 2, 3, 4, 5, 6];
@@ -59,6 +60,7 @@ test.describe.serial('Adding the same Shift on several days on a phone', () => {
       staffMemberId: priya.id,
       entry: { days: 'sunday', time: 'all_day' },
     });
+    venueId = venue.id;
     page = await openJourneyPage(browser, phoneOptions(browser));
     await logIn(page, owner, venueName);
     week = addDays(await thisWeekShownTo(page, venue.id), 7);
@@ -145,11 +147,38 @@ test.describe.serial('Adding the same Shift on several days on a phone', () => {
     await expect(dialog().getByText("won't be added")).toHaveCount(0);
     await screenshotCloseUp(dialog(), { name: 'unconfirmed', browserName, testInfo });
     await page.unroute('**/shift-days');
+    await page.context().setOffline(true);
+    await dialog().getByRole('button', { name: 'Try again' }).click();
+
+    await expect(dialog().getByText("We couldn't confirm whether these were added")).toBeVisible();
+    await expect(dialog().getByText('nothing was added')).toHaveCount(0);
+    await page.context().setOffline(false);
     await dialog().getByRole('button', { name: 'Try again' }).click();
 
     await expect(dialog()).toHaveCount(0);
     await expect(page.locator('[data-sonner-toast]').filter({ hasText: '2 Shifts added' }).last()).toBeVisible();
     await expect(shiftButton(SATURDAY, '15:00–close')).toHaveCount(1);
     await expect(shiftButton(SUNDAY, '15:00–close')).toHaveCount(1);
+  });
+
+  test('drops the unconfirmed message once the form changes, and shows the days it saved', async () => {
+    week = addDays(week, 7);
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await openAddShift(TUESDAY);
+    await dayButton(WEDNESDAY).click();
+    await dialog().getByRole('button', { name: '10:00 to 18:00', exact: true }).click();
+    await page.route('**/shift-days', async (route) => {
+      await route.fetch();
+      await route.abort('failed');
+    });
+    await dialog().getByRole('button', { name: 'Add 2 Shifts' }).click();
+    await expect(dialog().getByRole('button', { name: 'Try again' })).toBeVisible();
+    await page.unroute('**/shift-days');
+    await dialog().getByLabel('Notes (optional)').fill('Open up');
+
+    await expect(dialog().getByRole('button', { name: 'Try again' })).toHaveCount(0);
+    await expect(dialog().getByText("We couldn't confirm whether these were added")).toHaveCount(0);
+    await expect(dayButton(TUESDAY)).toContainText('Shift');
+    await expect(dayButton(WEDNESDAY)).toContainText('Shift');
   });
 });

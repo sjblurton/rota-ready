@@ -5,6 +5,7 @@ import {
   shiftEndsAt,
   shiftTimesIssue,
   unavailableClashesOf,
+  validationMessage,
   wallClockTimeSchema,
   type ClosedDay,
   type Interval,
@@ -19,7 +20,8 @@ import {
 } from '@/features/rota/components/rota-page/rota-grid/until-close-ends-at/until-close-ends-at';
 import type { UnavailableDay } from '@/features/rota/components/rota-page/rota-grid/unavailable-on-rota/unavailable-on-rota';
 
-type ShiftDayRefusal = { kind: 'noClose' } | { kind: 'tooLong' } | { kind: 'overlaps'; shift: Interval };
+type ShiftDayRefusal =
+  { kind: 'noClose' } | { kind: 'tooLong' } | { kind: 'badTimes' } | { kind: 'overlaps'; shift: Interval };
 
 export interface ShiftDay {
   date: string;
@@ -67,8 +69,9 @@ function refusalOf({ times, shifts, ...chosen }: RefusalOfArguments): ShiftDayRe
   if (!times) {
     return null;
   }
-  if (chosen.untilClose && shiftTimesIssue(times.startsAt, times.endsAt)) {
-    return { kind: 'tooLong' };
+  const issue = shiftTimesIssue(times.startsAt, times.endsAt);
+  if (issue) {
+    return { kind: issue === validationMessage.shiftTooLong ? 'tooLong' : 'badTimes' };
   }
   const shift = shifts.find((each) => each.startsAt < times.endsAt && times.startsAt < each.endsAt);
   return shift ? { kind: 'overlaps', shift } : null;
