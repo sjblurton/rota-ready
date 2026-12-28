@@ -4,7 +4,7 @@ import type { Db } from '#src/lib/db.js';
 import { saveStaffApp } from './change-staff-app-data.js';
 
 function ownChoice(chosen: string, fromVenueName: string) {
-  return chosen === fromVenueName ? null : chosen;
+  return chosen === '' || chosen === fromVenueName ? null : chosen;
 }
 
 export function createChangeStaffAppService({ db }: { db: Db }) {

@@ -60,7 +60,7 @@ describe('PUT /api/venues/:venueId/staff-app', () => {
 
   describe('when the letters are characters that mean something in SVG', () => {
     beforeEach(async () => {
-      await change({ letters: '<&', name: 'The Red Lion' });
+      await change({ letters: '<&', name: 'Red Lion' });
     });
 
     it('draws them as text', async () => {
@@ -70,23 +70,33 @@ describe('PUT /api/venues/:venueId/staff-app', () => {
 
   describe("when the Owner saves what the Venue's name already gives", () => {
     beforeEach(async () => {
-      await change({ letters: 'RL', name: 'The Red Lion' });
+      await change({ letters: 'RL', name: 'Red Lion' });
       await app.request('PATCH', `/api/venues/${venueId}`, { as: OWNER, body: { name: 'The Old Mill' } });
     });
 
     it('keeps following the Venue name after a rename', async () => {
-      expect([await manifestName(), await storedStaffApp()]).toEqual([
-        'The Old Mill',
-        { appName: null, appLetters: null },
-      ]);
+      expect([await manifestName(), await storedStaffApp()]).toEqual(['Old Mill', { appName: null, appLetters: null }]);
+    });
+  });
+
+  describe('when the Owner clears both after choosing their own', () => {
+    beforeEach(async () => {
+      await change({ letters: 'L', name: 'Lion Staff' });
+      response = await change({ letters: ' ', name: '' });
+    });
+
+    it("goes back to the ones made from the Venue's name", async () => {
+      expect(await response.json()).toMatchObject({ staffApp: { letters: 'RL', name: 'Red Lion' } });
+    });
+
+    it('stores neither, so they follow a rename', async () => {
+      expect(await storedStaffApp()).toEqual({ appName: null, appLetters: null });
     });
   });
 
   describe.each([
     { what: 'three App letters', body: { letters: 'ABC', name: 'Lion' } },
-    { what: 'no App letters', body: { letters: ' ', name: 'Lion' } },
     { what: 'an App name over 12 characters', body: { letters: 'L', name: 'The Red Lions' } },
-    { what: 'no App name', body: { letters: 'L', name: '' } },
   ])('when the Owner sends $what', ({ body }) => {
     beforeEach(async () => {
       response = await change(body);

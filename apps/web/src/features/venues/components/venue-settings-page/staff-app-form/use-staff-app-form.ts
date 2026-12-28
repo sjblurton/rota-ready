@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { changeStaffAppRequestSchema, type ChangeStaffAppRequest } from '@rota-ready/shared';
+import { appLettersFor, appNameFor, changeStaffAppRequestSchema, type ChangeStaffAppRequest } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { useChangeStaffApp } from '@/features/venues/queries/venue-mutations/venue-mutations';
@@ -17,14 +17,19 @@ export function useStaffAppForm(venueId: string, onDone: (() => void) | undefine
   const formRef = useUnsavedChangesRef({ hasChanges: false, isSaving: change.isPending });
   const letters = useWatch({ control: form.control, name: 'letters' });
 
+  const automatic = { letters: appLettersFor(venue.name), name: appNameFor(venue.name) };
+
   function save(request: ChangeStaffAppRequest) {
-    change.mutate(request, { onSuccess: () => form.reset(request, { keepValues: true, keepDirtyValues: false }) });
+    change.mutate(request, {
+      onSuccess: (saved) => form.reset(saved.staffApp, { keepDirtyValues: false, keepFieldsRef: true }),
+    });
   }
 
   return {
     form,
     formRef,
-    letters: letters.trim(),
+    automatic,
+    letters: letters.trim() || automatic.letters,
     isSaving: change.isPending,
     onSubmit: form.handleSubmit(save),
   };

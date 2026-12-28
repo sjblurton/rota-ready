@@ -9,7 +9,7 @@ A single bar or restaurant, with its own timezone, staff and rotas. The boundary
 _Avoid_: Business, site, location, tenant (in UI copy)
 
 **App name** and **App letters**:
-What a Venue's staff app is called on a phone (up to 12 characters) and the one or two characters on its icon. Both come from the Venue's name until the Owner changes them.
+What a Venue's staff app is called on a phone (up to 12 characters) and the one or two characters on its icon. Both come from the Venue's name unless the Owner sets their own.
 _Avoid_: Initials, short name, app title
 
 **Department**:

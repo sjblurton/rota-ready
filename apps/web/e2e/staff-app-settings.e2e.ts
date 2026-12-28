@@ -43,11 +43,11 @@ test.describe.serial('The Owner changes the staff app', () => {
   });
 
   test('starts from the Venue name, beside a picture of the icon', async ({ browserName }, testInfo) => {
-    await expect(settingsLine()).toContainText('The Red Lion, RL');
+    await expect(settingsLine()).toContainText('Red Lion, RL');
     await screenshotStep(page, { browserName, testInfo, name: 'menu', viewportOnly: true });
     await settingsLine().click();
     await expect(dialog().getByLabel('App letters')).toHaveValue('RL');
-    await expect(dialog().getByLabel('App name')).toHaveValue('The Red Lion');
+    await expect(dialog().getByLabel('App name')).toHaveValue('Red Lion');
     await expect(iconWith('RL')).toBeVisible();
     await expect(dialog()).toContainText('Phones that already have the app may keep the old ones.');
     await screenshotStep(page, { browserName, testInfo, name: 'form', viewportOnly: true });
@@ -134,9 +134,9 @@ test.describe.serial('The Owner renames the Venue with the Staff app card on scr
   });
 
   test('the card follows the new name', async () => {
-    await expectStaffApp({ letters: 'RL', name: 'The Red Lion' });
+    await expectStaffApp({ letters: 'RL', name: 'Red Lion' });
     await rename('The Old Mill');
-    await expectStaffApp({ letters: 'OM', name: 'The Old Mill' });
+    await expectStaffApp({ letters: 'OM', name: 'Old Mill' });
   });
 
   test('saving only new letters leaves the name following the Venue', async () => {
@@ -151,13 +151,26 @@ test.describe.serial('The Owner renames the Venue with the Staff app card on scr
     await card().getByLabel('App name').fill('Something');
     await card().getByLabel('App name').fill('Coach House');
     await rename('The Red Lion');
-    await expectStaffApp({ letters: 'QQ', name: 'The Red Lion' });
+    await expectStaffApp({ letters: 'QQ', name: 'Red Lion' });
+  });
+
+  test('goes back to the automatic ones when the fields are cleared and saved', async ({ browserName }, testInfo) => {
+    await card().getByLabel('App letters').fill('Z');
+    await card().getByLabel('App name').fill('Our Lion');
+    await saveStaffApp();
+    await card().getByLabel('App letters').clear();
+    await card().getByLabel('App name').clear();
+    await expect(card().getByRole('img', { name: 'App icon with the letters RL' })).toBeVisible();
+    await expect(card()).toContainText('Leave empty to use Red Lion.');
+    await screenshotCloseUp(card(), { name: 'cleared', browserName, testInfo });
+    await saveStaffApp();
+    await expectStaffApp({ letters: 'RL', name: 'Red Lion' });
   });
 
   test('follows the Venue again after saving what its name already gives', async () => {
     await card().getByLabel('App letters').fill('RL');
     await saveStaffApp();
     await rename('The Old Mill');
-    await expectStaffApp({ letters: 'OM', name: 'The Old Mill' });
+    await expectStaffApp({ letters: 'OM', name: 'Old Mill' });
   });
 });

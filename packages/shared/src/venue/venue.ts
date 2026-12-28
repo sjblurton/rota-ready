@@ -41,7 +41,6 @@ function shortText({ maxCharacters, tooLong }: ShortTextArguments) {
   return z
     .string()
     .trim()
-    .min(1, validationMessage.required)
     .refine((text) => codePointCount(text) <= maxCharacters, tooLong);
 }
 

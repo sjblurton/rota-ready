@@ -6,7 +6,7 @@ export const changeStaffAppContract = contract({
   path: '/api/venues/{venueId}/staff-app',
   access: 'venueOwner',
   summary: "Change the App letters and App name of a Venue's staff app",
-  description: "A value that matches the one made from the Venue's name keeps following the name.",
+  description: "An empty value, or one that matches the one made from the Venue's name, follows the name.",
   params: venuePathSchema,
   body: changeStaffAppRequestSchema,
   response: { status: 200, schema: venueSchema },

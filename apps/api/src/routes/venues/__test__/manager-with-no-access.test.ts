@@ -42,7 +42,7 @@ describe('a Manager of a Venue who has been given nothing yet', () => {
           plan: 'pro',
           canDraftRota: false,
           memberRole: 'manager',
-          staffApp: { name: 'The Crown', letters: 'C' },
+          staffApp: { name: 'Crown', letters: 'C' },
         },
       ]);
     });

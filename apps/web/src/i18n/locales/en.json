@@ -197,9 +197,9 @@
       "summary": "{{name}}, {{letters}}",
       "icon": "App icon with the letters {{letters}}",
       "letters": "App letters",
-      "lettersHint": "One or two characters, on the icon.",
+      "lettersHint": "One or two characters, on the icon. Leave empty to use {{letters}}.",
       "name": "App name",
-      "nameHint": "Up to 12 characters, under the icon.",
+      "nameHint": "Up to 12 characters, under the icon. Leave empty to use {{name}}.",
       "installed": "Phones that already have the app may keep the old ones.",
       "submit": "Save staff app",
       "save": "Save"

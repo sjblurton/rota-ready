@@ -28,7 +28,7 @@ type StaffAppFormProps = {
 
 export function StaffAppForm({ venueId, layout, onDone }: StaffAppFormProps) {
   const { t } = useTranslation();
-  const { form, formRef, letters, isSaving, onSubmit } = useStaffAppForm(venueId, onDone);
+  const { form, formRef, automatic, letters, isSaving, onSubmit } = useStaffAppForm(venueId, onDone);
   const { errors } = form.formState;
 
   const saveLabels = {
@@ -58,7 +58,9 @@ export function StaffAppForm({ venueId, layout, onDone }: StaffAppFormProps) {
               aria-describedby="app-letters-hint app-letters-error"
               {...form.register('letters')}
             />
-            <FieldDescription id="app-letters-hint">{t('venue.staffApp.lettersHint')}</FieldDescription>
+            <FieldDescription id="app-letters-hint">
+              {t('venue.staffApp.lettersHint', { letters: automatic.letters })}
+            </FieldDescription>
             <FieldError id="app-letters-error" errors={[errors.letters]} />
           </Field>
           <Field data-invalid={!!errors.name}>
@@ -70,7 +72,9 @@ export function StaffAppForm({ venueId, layout, onDone }: StaffAppFormProps) {
               aria-describedby="app-name-hint app-name-error"
               {...form.register('name')}
             />
-            <FieldDescription id="app-name-hint">{t('venue.staffApp.nameHint')}</FieldDescription>
+            <FieldDescription id="app-name-hint">
+              {t('venue.staffApp.nameHint', { name: automatic.name })}
+            </FieldDescription>
             <FieldError id="app-name-error" errors={[errors.name]} />
           </Field>
         </div>
