@@ -5,9 +5,11 @@ import {
   addClosedSpecialDay,
   addDepartment,
   addRole,
+  addShift,
   addStaffMember,
   createVenue,
   logIn,
+  publishWeek,
   setDepartmentHours,
   setStaffMemberRoles,
   signUpOwner,
@@ -90,7 +92,14 @@ test.describe.serial('Settings on a phone', () => {
         closeDownMinutes: 30,
       },
     });
-    await addRole(owner, { venueId, name: 'Chef' });
+    const chef = await addRole(owner, { venueId, name: 'Chef' });
+    const sam = await addStaffMember(owner, venueId, { name: 'Sam', roleId: chef.id });
+    await addShift(
+      owner,
+      { id: venueId, timeZone: 'Europe/London' },
+      { staffMemberId: sam.id, date: '2027-09-07', startTime: '12:00', endTime: '20:00', departmentName: 'Kitchen' },
+    );
+    await publishWeek(owner, { venueId, weekStart: '2027-09-06', departmentName: 'Kitchen' });
     for (const month of ['01', '02', '03', '04', '05', '06', '07', '08']) {
       await addClosedSpecialDay(owner, { venueId, date: `2027-${month}-10` });
     }

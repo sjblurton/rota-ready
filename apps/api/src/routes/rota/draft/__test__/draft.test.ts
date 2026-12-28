@@ -102,6 +102,22 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
 
   afterEach(() => app.close());
 
+  describe('when the Venue has only one Department', () => {
+    beforeEach(async () => {
+      await app.db.department.updateMany({
+        where: { venueId: venue.id, name: 'Bar' },
+        data: { archivedAt: new Date('2026-01-01T00:00:00Z') },
+      });
+      app.answerModel.callToolWith([[TUESDAY_9_TO_5]]);
+      response = await app.request('POST', `${path}/rotas/${NEXT_WEEK}/draft`, { as: OWNER, body: {} });
+      await response.text();
+    });
+
+    it("gives the model the Venue's name in place of the Department's", () => {
+      expect(app.answerModel.toolCallRequests[0]?.prompt).toContain('Venue: The Crown\nDepartment: The Crown\n');
+    });
+  });
+
   describe("when the model proposes a good Shift, one that overlaps a Bar Shift, an unknown key and another Department's Role", () => {
     let body: string;
 
@@ -194,6 +210,10 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
       expect(app.answerModel.toolCallRequests[0]?.prompt).toContain(
         'This Week:\n- Wed 14 Jan (2026-01-14), 12:00–18:00: s1, Bartender, Bar Department',
       );
+    });
+
+    it('names the Department by its own name, as the Venue has two', () => {
+      expect(app.answerModel.toolCallRequests[0]?.prompt).toContain('Venue: The Crown\nDepartment: Kitchen\n');
     });
 
     it('gives the model no email address, phone number or ID', () => {

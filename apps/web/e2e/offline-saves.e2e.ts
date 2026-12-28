@@ -336,6 +336,7 @@ test.describe.serial('Saving with no signal, on a phone', () => {
     await openSettingsPart('Departments');
     await page.getByRole('button', { name: 'Add a Department' }).click();
     const dialog = page.getByRole('dialog', { name: 'Add a Department' });
+    await dialog.getByLabel(`What should ${venueName}'s current Rota be called?`).fill('Kitchen');
     await dialog.getByLabel('Name of the new Department').fill('Bar');
     await page.route(
       (url) => url.pathname.endsWith('/departments'),
