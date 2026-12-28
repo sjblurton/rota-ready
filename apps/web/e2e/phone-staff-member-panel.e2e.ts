@@ -154,6 +154,41 @@ test.describe.serial('The phone Staff Member panel', () => {
     await expect(edit).toBeFocused();
   });
 
+  test('copies the Staff Link from the panel, and Escape, Back and the back arrow close only the link', async ({
+    browserName,
+  }, testInfo) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await openWeek(draftWeek);
+    await page.getByRole('link', { name: 'Previous Week' }).click();
+    await expect(page.getByRole('heading', { name: weekHeadingName(publishedWeek) })).toBeVisible();
+    const rotaUrl = page.url();
+    await openPanelOf('Ana Ash');
+    const opener = panelOf('Ana Ash').getByRole('button', { name: 'Staff Link for Ana Ash' });
+    await expect(opener).toBeInViewport({ ratio: 1 });
+    await screenshotCloseUp(panelOf('Ana Ash'), { name: 'panel-with-staff-link', browserName, testInfo });
+    const link = page.getByRole('dialog', { name: 'Staff Link', exact: true });
+    await opener.click();
+    await expect(link.getByRole('link', { name: 'Open' })).toBeVisible();
+    await expect(link.getByRole('link', { name: 'Choose in WhatsApp who gets Ana Ash' })).toBeVisible();
+    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+    await link.getByRole('button', { name: 'Copy link' }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/s\/[^/]+$/);
+    await page.keyboard.press('Escape');
+    await expect(link).toBeHidden();
+    await expect(opener).toBeFocused();
+    await opener.click();
+    await expect(link).toBeVisible();
+    await page.goBack();
+    await expect(link).toBeHidden();
+    await expect(panelOf('Ana Ash')).toBeVisible();
+    await expect(opener).toBeFocused();
+    await opener.click();
+    await link.getByRole('button', { name: 'Back' }).click();
+    await expect(link).toBeHidden();
+    await expect(opener).toBeFocused();
+    expect(page.url()).toBe(rotaUrl);
+  });
+
   test('closes with the back arrow, with no button to the Rota at the bottom', async () => {
     await openWeek(publishedWeek);
     await openPanelOf('Ana Ash');
@@ -231,7 +266,9 @@ test.describe.serial('The phone Staff Member panel', () => {
   }
 
   for (const size of [phone360, { width: 384, height: 832 }]) {
-    test(`keeps a long name to one line at ${size.width} px, and the panel shows all of it`, async () => {
+    test(`keeps a long name to one line at ${size.width} px, and the panel and Staff Link fit it`, async ({
+      browserName,
+    }, testInfo) => {
       await resizeWindow(page, size);
       await openWeek(draftWeek);
       const nameOf = (name: string) =>
@@ -241,6 +278,19 @@ test.describe.serial('The phone Staff Member panel', () => {
       expect(long?.height ?? 0).toBeLessThanOrEqual((short?.height ?? 0) + 2);
       await openPanelOf('Bartholomew');
       await expect(page.getByRole('dialog', { name: longName })).toBeVisible();
+      const opener = page.getByRole('button', { name: `Staff Link for ${longName}` });
+      await expect(opener).toBeInViewport({ ratio: 1 });
+      await screenshotCloseUp(page.getByRole('dialog', { name: longName }), {
+        name: 'long-name-panel',
+        browserName,
+        testInfo,
+      });
+      await opener.click();
+      const link = page.getByRole('dialog', { name: 'Staff Link', exact: true });
+      await expect(link.getByRole('link', { name: 'Open' })).toBeVisible();
+      await expect.poll(() => link.evaluate((dialog) => dialog.scrollWidth - dialog.clientWidth)).toBe(0);
+      await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+      await link.getByRole('button', { name: 'Back' }).click();
       await page.getByRole('dialog', { name: longName }).getByRole('button', { name: 'Back' }).click();
     });
   }

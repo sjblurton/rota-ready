@@ -1555,7 +1555,7 @@
         "confirm": "Click **Publish** again to confirm.",
         "copy": "Click **Message the group** to tell your staff group on WhatsApp that the Rota is out.",
         "send": "Send a **Staff Link** to anyone new, or who asks for theirs, with **WhatsApp** or **Copy link**. Without a mobile number, use **Choose in WhatsApp** and pick their chat.",
-        "later": "To find a link again, click **Staff Link** on their row on the Staff tab."
+        "later": "To find a link again, click **Staff Link** on their row on the Staff tab, or click their name on the Rota."
       },
       "tips": {
         "check": "You can't unpublish a Rota, so check the Week first. You can still change Shifts afterwards.",

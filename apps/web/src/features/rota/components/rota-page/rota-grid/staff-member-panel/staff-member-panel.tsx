@@ -10,6 +10,7 @@ import { SheetTrigger } from '@/shadcn/components/ui/sheet';
 import { useStaffMemberPanel } from './use-staff-member-panel/use-staff-member-panel';
 import { DaysWorkedSections } from './days-worked-sections/days-worked-sections';
 import { PanelBody } from '@/features/rota/components/panel-body/panel-body';
+import { PanelStaffLink } from './panel-staff-link/panel-staff-link';
 import { PanelWeek } from './panel-week/panel-week';
 import { StaffMemberNameButton } from './staff-member-name-button/staff-member-name-button';
 import { StaffMemberPanelHeader } from './staff-member-panel-header/staff-member-panel-header';
@@ -43,6 +44,7 @@ export function StaffMemberPanel({ rotaRef, staffMember, isRemoved, canRemove, d
         <SideSheetContent onCloseAutoFocus={moveFocusAfterClosing}>
           <StaffMemberPanelHeader rotaRef={rotaRef} staffMember={staffMember} />
           <PanelBody>
+            <PanelStaffLink venueId={rotaRef.venueId} staffMember={staffMember} />
             <PanelWeek
               rotaRef={rotaRef}
               staffMember={staffMember}
@@ -72,6 +74,7 @@ export function StaffMemberPanel({ rotaRef, staffMember, isRemoved, canRemove, d
       <DialogContent onCloseAutoFocus={moveFocusAfterClosing}>
         <StaffMemberPanelHeader rotaRef={rotaRef} staffMember={staffMember} />
         <PanelBody>
+          <PanelStaffLink venueId={rotaRef.venueId} staffMember={staffMember} />
           <DaysWorkedSections venueId={rotaRef.venueId} staffMemberId={staffMember.id} weekStart={rotaRef.weekStart} />
           <PanelWeek
             rotaRef={rotaRef}
