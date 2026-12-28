@@ -48,7 +48,7 @@ export function DayShiftNeedsFields({ department, look = 'compact' }: DayShiftNe
             return (
               <AccordionItem key={row.id} value={row.id} className="rounded-md border px-3">
                 <ShiftNeedSummary department={department} name={`shiftNeeds.${index}`} number={number} />
-                <AccordionContent className="flex flex-col gap-3 pt-1">
+                <AccordionContent className="flex h-auto flex-col gap-3 pt-1">
                   <FieldSet gap="small">
                     <FieldLegend look="hidden">{t('shiftNeeds.day.shiftNeedLegend', { number })}</FieldLegend>
                     <ShiftNeedFields department={department} name={`shiftNeeds.${index}`} />

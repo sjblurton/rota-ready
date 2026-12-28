@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { plan } from '@rota-ready/shared';
 import {
+  expectFullyShown,
   fastForwardOnceApiIsIdle,
   openJourneyPage,
   phoneOptions,
@@ -124,6 +125,19 @@ test.describe.serial('A Shift Need on a phone', () => {
     await expect(dialog('Friday')).toBeHidden();
     await page.getByRole('button', { name: /^Friday/ }).click();
     await expect(dialog('Friday').getByRole('button', { name: /Bar staff, 11:00–15:00, 1 person/ })).toBeVisible();
+  });
+
+  test('shows all of a saved Shift Need when it is tapped, and saves a change to it', async () => {
+    const friday = dialog('Friday');
+    await friday.getByRole('button', { name: /^Shift Need 2: Bar staff, 18:00–23:00, 2 people/ }).click();
+    const shiftNeed = friday.getByRole('group', { name: 'Shift Need 2' });
+    await expectFullyShown(shiftNeed.getByLabel('Role'));
+    await expectFullyShown(friday.getByRole('button', { name: 'Remove Shift Need 2' }));
+    await shiftNeed.getByLabel('How many people').fill('3');
+    await friday.getByRole('button', { name: 'Save' }).click();
+    await expect(friday).toBeHidden();
+    await page.getByRole('button', { name: /^Friday/ }).click();
+    await expect(friday.getByRole('button', { name: /Bar staff, 18:00–23:00, 3 people/ })).toBeVisible();
   });
 });
 
