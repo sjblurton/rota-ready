@@ -56,7 +56,7 @@ Before adding or changing a help page, or changing a screen one shows, read `doc
 
 ## Testing
 
-Every Vitest and Playwright test follows `.claude/skills/scenario-tests/SKILL.md`, including its *Rota Ready specifics* section (no fakes of our own system, a cross-venue 404 test for each venue route, real Postgres).
+Every Vitest and Playwright test follows `.claude/skills/scenario-tests/SKILL.md`, including its *Rota Ready specifics* section (no fakes of our own system, a cross-venue 404 test for each venue route, real Postgres), and the files it says to read for your kind of test.
 
 ## Formatting
 

@@ -1,6 +1,6 @@
 # Coding standards
 
-The judgement calls a reviewer checks in every diff. Each one comes from review comments that kept coming back. `AGENTS.md`, `docs/building-ui.md`, `docs/adr/` and `.claude/skills/scenario-tests/SKILL.md` also apply, and a rule that a lint or CI check enforces isn't repeated here.
+The judgement calls a reviewer checks in every diff. Each one comes from review comments that kept coming back. `AGENTS.md`, `docs/building-ui.md`, `docs/adr/` and `.claude/skills/scenario-tests/` also apply, and a rule that a lint or CI check enforces isn't repeated here.
 
 ## Fixed sets use named values
 
@@ -94,7 +94,7 @@ When a diff adds a control to several screens, or to a screen whose siblings alr
 
 ## A changed journey test moves to the scenario pattern
 
-A diff that changes an old test in `apps/web/e2e` moves that test to *Playwright scenarios* in `.claude/skills/scenario-tests/SKILL.md`. Lint allows the actions an old file already had, so check the changed test itself.
+A diff that changes an old test in `apps/web/e2e` moves that test to *Scenarios* in `.claude/skills/scenario-tests/playwright.md`. Lint allows the actions an old file already had, so check the changed test itself.
 
 ## Function arguments
 
