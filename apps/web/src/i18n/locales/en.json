@@ -796,9 +796,51 @@
     "addShift": {
       "label": "Add Shift for {{name}}, {{day}}",
       "title": "Add a Shift",
-      "description": "{{name}}, {{day}}",
+      "description": "{{name}}",
       "submit": "Add Shift",
       "cancel": "Cancel"
+    },
+    "addDays": {
+      "days": "Days",
+      "pickADay": "Pick a day to add this Shift.",
+      "submit": "Add {{count}} Shifts",
+      "tag": {
+        "off": "Off",
+        "partOff": "Part off",
+        "closed": "Closed",
+        "working": "Shift",
+        "late": "Late",
+        "tooLong": "Too long",
+        "badTimes": "Times"
+      },
+      "alreadyHas": "Already has {{start}} to {{end}}",
+      "closed": "Venue closed",
+      "ends": "Ends {{ends}}.",
+      "endAt": "{{day}} at {{time}}",
+      "endAtNextDay": "{{day}} at {{time}} next day",
+      "endsAtEachClose": "Each day ends at its close plus Close-down Time.",
+      "wontBeAdded": "{{day}} won't be added. {{reason}}.",
+      "started": "{{day}}: this Shift has already started. You can still save it.",
+      "closedSpecialDay": "Closed on {{day}} for a Special Day. You can still save this Shift, but not Until close.",
+      "reason": {
+        "overlaps": "{{name}} already has {{start}} to {{end}}",
+        "overlapsNow": "{{name}} already has a Shift then",
+        "otherDepartment": "{{name}} already has a Shift in {{department}}, {{times}}",
+        "closed": "Closed on {{weekdays}}, so there's no close to end at",
+        "departmentClosed": "The {{department}} is closed on {{weekdays}}, so there's no close to end at",
+        "closedSpecialDay": "Closed for a Special Day, so there's no close to end at",
+        "noClose": "There's no close after this start",
+        "tooLong": "It would be longer than 16 hours",
+        "badTimes": "The times aren't allowed"
+      },
+      "added_one": "{{count}} Shift added: {{days}}",
+      "added_other": "{{count}} Shifts added: {{days}}",
+      "refusedDay": "{{day}} ({{reason}})",
+      "notAdded": "Not added: {{days}}",
+      "noneAdded": "No Shifts were added.",
+      "offline": "You're offline, so nothing was added.",
+      "unconfirmed": "We couldn't confirm whether these were added: {{days}}. Try again. Nothing is added twice.",
+      "sendAgain": "Try again"
     },
     "recentTimes": {
       "own": "{{name}}'s recent times",
@@ -807,6 +849,7 @@
       "set": "{{start}} to {{end}}",
       "toClose": "{{start}} to close ({{end}})",
       "toCloseNextDay": "{{start}} to close ({{end}} next day)",
+      "toCloseVaries": "{{start}} to close",
       "noShifts": "{{name}} has no Shifts yet.",
       "noShiftsIn": "{{name}} has no Shifts in {{department}} yet.",
       "taken": "Already working"
@@ -1637,6 +1680,7 @@
         "daySheet": "Tap a day's heading to see who works that day and who could."
       },
       "tips": {
+        "otherDays": "To give someone the same Shift on other days, tap those days under **Days** before you click **Add Shift**.",
         "overnight": "A Shift that ends after midnight is an Overnight Shift. Pick an End hour marked **next day**, such as 02.",
         "untilClose": "Tick **Until close**, or tap a time to close, to end the Shift when the Department closes. It moves with your Opening Hours.",
         "rest": "A **Rest** badge means less than {{dailyRestHours}} hours off between working days, or no {{weeklyRestHours}}-hour break in the Week. You can still save and Publish.",

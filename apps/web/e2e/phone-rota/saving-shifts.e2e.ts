@@ -103,7 +103,8 @@ test.describe.serial('The phone Rota', () => {
     await edit.getByLabel('Staff Member').selectOption({ label: sixth });
     await edit.getByRole('button', { name: 'Add another Shift' }).click();
     const another = page.getByRole('dialog', { name: 'Add a Shift' });
-    await expect(another).toContainText(`${sixth}, ${tuesday}`);
+    await expect(another).toContainText(sixth);
+    await expect(another.getByRole('button', { name: tuesday })).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('Escape');
     const moved = grid().getByRole('button', { name: new RegExp(`${sixth}'s Shift on ${tuesday}, 09:00–13:00`) });
     await expect(moved).toBeVisible();

@@ -17,6 +17,7 @@ export * from './rota/shift.js';
 export * from './rota/recent-shift-times.js';
 export * from './rota/shift-times.js';
 export * from './rota/shift-form.js';
+export * from './rota/shift-days.js';
 export * from './rota/rota.js';
 export * from './rota/notify-staff.js';
 export * from './rota/discard-changes.js';

@@ -131,7 +131,7 @@ test.describe.serial('The Shift forms on a phone', () => {
     await page.keyboard.press('Escape');
   });
 
-  test('says Unavailable and Already working once, above the fields, in Add another Shift', async ({
+  test('says Unavailable and Already working once, under the days, in Add another Shift', async ({
     browserName,
   }, testInfo) => {
     await resizeWindow(page, phone390);
@@ -141,14 +141,15 @@ test.describe.serial('The Shift forms on a phone', () => {
     const unavailable = add.getByText(/Unavailable (from|after)|is Unavailable/);
     await expect(unavailable).toHaveText(['Unavailable from 22:00']);
     const working = add.getByText('Already working 11:00 to 15:00');
-    const role = await boxOf(add.getByLabel('Role'));
+    const days = await boxOf(add.getByRole('group', { name: 'Days' }));
+    expect((await boxOf(unavailable)).y).toBeGreaterThan(days.y);
     expect((await boxOf(unavailable)).y).toBeLessThan((await boxOf(working)).y);
-    expect((await boxOf(working)).y).toBeLessThan(role.y);
+    expect((await boxOf(working)).y).toBeLessThan((await boxOf(add.getByLabel('Notes (optional)'))).y);
     await screenshotStep(page, { browserName, testInfo, name: 'add-another', viewportOnly: true });
     await pickTime(add, 'Start', '20:00');
     await pickTime(add, 'End', '23:00');
     await expect(unavailable).toHaveText([/Kit Morgan is Unavailable after 22:00/]);
-    expect((await boxOf(unavailable)).y).toBeLessThan((await boxOf(add.getByLabel('Role'))).y);
+    expect((await boxOf(unavailable)).y).toBeLessThan((await boxOf(add.getByLabel('Notes (optional)'))).y);
     await screenshotStep(page, { browserName, testInfo, name: 'add-another-clash', viewportOnly: true });
     await page.keyboard.press('Escape');
     await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();

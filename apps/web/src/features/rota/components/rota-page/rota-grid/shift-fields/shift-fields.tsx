@@ -1,5 +1,5 @@
 import { type shiftFormSchema, type StaffMemberRole } from '@rota-ready/shared';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
@@ -21,9 +21,16 @@ interface ShiftFieldsProps {
   closeOfShiftDepartment: CloseOfShiftDepartment;
   currentRole?: StaffMemberRole;
   ignoredShiftId?: string;
+  children?: ReactNode;
 }
 
-export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole, ignoredShiftId }: ShiftFieldsProps) {
+export function ShiftFields({
+  rotaRef,
+  closeOfShiftDepartment,
+  currentRole,
+  ignoredShiftId,
+  children,
+}: ShiftFieldsProps) {
   const { t } = useTranslation();
   const id = useId();
   const { register, formState } = useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
@@ -106,6 +113,7 @@ export function ShiftFields({ rotaRef, closeOfShiftDepartment, currentRole, igno
           ignoredShiftId={ignoredShiftId}
         />
       </div>
+      {children}
       <Field data-invalid={!!errors.notes}>
         <FieldLabel htmlFor={`${id}-notes`}>{t('rota.shift.notes')}</FieldLabel>
         <Textarea

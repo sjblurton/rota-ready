@@ -601,7 +601,8 @@ test.describe.serial('The day sheet', () => {
       await screenshotCloseUp(edit, { name: `edit-${device}`, browserName, testInfo });
       await edit.getByRole('button', { name: 'Add another Shift' }).click();
       await expect(add).toContainText('Dan Price');
-      await expect(add).toContainText(formatLocalDate(date));
+      const day = formatLocalDate(date);
+      await expect(add.getByRole('button', { name: day })).toHaveAttribute('aria-pressed', 'true');
       await page.keyboard.press('Escape');
       await expect(add).toBeHidden();
       await expect(edits).toBeFocused();
@@ -638,7 +639,8 @@ test.describe.serial('The day sheet', () => {
     await edit.getByLabel('Day').selectOption({ label: formatLocalDate(saturday) });
     await edit.getByRole('button', { name: 'Add another Shift' }).click();
     const add = page.getByRole('dialog', { name: 'Add a Shift' });
-    await expect(add).toContainText(formatLocalDate(saturday));
+    const newDay = formatLocalDate(saturday);
+    await expect(add.getByRole('button', { name: newDay })).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('Escape');
     await expect(add).toBeHidden();
     await expect(fridaySheet.getByRole('button', { name: /^Add Shift for Dan Price/ })).toBeFocused();

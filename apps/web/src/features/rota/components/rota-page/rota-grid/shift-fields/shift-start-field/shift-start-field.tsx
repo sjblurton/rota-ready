@@ -15,6 +15,10 @@ import {
   untilCloseEndsAt,
 } from '@/features/rota/components/rota-page/rota-grid/until-close-ends-at/until-close-ends-at';
 import { useClearTakenTimes } from '@/features/rota/components/rota-page/rota-grid/use-clear-taken-times/use-clear-taken-times';
+import {
+  useIsAddingSeveralDays,
+  usePickedDates,
+} from '@/features/rota/components/rota-page/rota-grid/picked-days/picked-days';
 import { useDayOfStaffMember } from '@/features/rota/components/rota-page/rota-grid/use-day-of-staff-member/use-day-of-staff-member';
 
 type ShiftStartFieldProps = {
@@ -35,11 +39,14 @@ export function ShiftStartField({ rotaRef, closeOfShiftDepartment, ignoredShiftI
   });
   const departmentClose = closeOfShiftDepartment({ staffMemberId, roleId: roleId || null });
   const day = useDayOfStaffMember({ rotaRef, ignoredShiftId });
+  const isSeveralDays = useIsAddingSeveralDays();
+  const pickedDates = usePickedDates(date);
   const clearTakenTimes = useClearTakenTimes({ rotaRef, ignoredShiftId, closeOfShiftDepartment });
-  const markedAs = day
-    ? (time: string) =>
-        startTimeState(time, day, untilClose ? untilCloseEndsAt({ date, startTime: time }, departmentClose) : null)
-    : undefined;
+  const markedAs =
+    day && !isSeveralDays
+      ? (time: string) =>
+          startTimeState(time, day, untilClose ? untilCloseEndsAt({ date, startTime: time }, departmentClose) : null)
+      : undefined;
 
   function onChange(time: string) {
     clearErrors('root');
@@ -47,7 +54,10 @@ export function ShiftStartField({ rotaRef, closeOfShiftDepartment, ignoredShiftI
     if (getValues('endTime') === time) {
       setValue('endTime', '');
     }
-    if (untilClose && isStartAfterClose({ date, startTime: time }, departmentClose)) {
+    const isAfterEveryClose = pickedDates.every((picked) =>
+      isStartAfterClose({ date: picked, startTime: time }, departmentClose),
+    );
+    if (untilClose && isAfterEveryClose) {
       setValue('untilClose', false);
     }
     void clearTakenTimes();

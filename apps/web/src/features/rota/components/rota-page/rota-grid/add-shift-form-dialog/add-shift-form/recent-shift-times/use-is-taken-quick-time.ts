@@ -21,11 +21,11 @@ export function useIsTakenQuickTime({ rotaRef, departmentClose }: UseIsTakenQuic
     }
     const kept = timesToKeep({
       startTime,
-      endTime,
+      endTime: endTime ?? '',
       untilClose,
       day,
       closesAfter: (start) => untilCloseEndsAt({ date, startTime: start }, departmentClose),
     });
-    return kept.startTime !== startTime || kept.endTime !== endTime;
+    return kept.startTime !== startTime || kept.endTime !== (endTime ?? '');
   };
 }

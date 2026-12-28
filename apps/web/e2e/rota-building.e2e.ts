@@ -291,9 +291,11 @@ test.describe.serial('Building the Rota', () => {
   test("opens a dialog fixed to Sam and Sunday from the + in Sam's Sunday, with Sam's usual Role", async () => {
     await openRota(plannedWeek);
     await addShiftButton({ staffMemberName: 'Sam Jones', day: addDays(plannedWeek, 6) }).click();
-    await expect(addShiftDialog()).toContainText(`Sam Jones, ${formatLocalDate(addDays(plannedWeek, 6))}`);
+    await expect(addShiftDialog()).toContainText('Sam Jones');
+    const sunday = formatLocalDate(addDays(plannedWeek, 6));
+    await expect(addShiftDialog().getByRole('button', { name: sunday })).toHaveAttribute('aria-pressed', 'true');
     await expect(addShiftDialog().getByLabel('Staff Member')).toHaveCount(0);
-    await expect(addShiftDialog().getByLabel('Day')).toHaveCount(0);
+    await expect(addShiftDialog().getByLabel('Day', { exact: true })).toHaveCount(0);
     await expect(addShiftDialog().getByLabel('Role', { exact: true }).locator('option:checked')).toHaveText(
       'Floor (usual)',
     );
@@ -858,7 +860,8 @@ test.describe.serial('Building the Rota', () => {
     await screenshotCloseUp(edit, { name: 'edit-shift', browserName, testInfo });
     await splitShiftButton.click();
     await expect(addShiftDialog()).toContainText('Alex Smith');
-    await expect(addShiftDialog()).toContainText(formatLocalDate(weekAfter));
+    const day = formatLocalDate(weekAfter);
+    await expect(addShiftDialog().getByRole('button', { name: day })).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('Escape');
     await expect(addShiftDialog()).toBeHidden();
     await expect(shiftButton).toBeFocused();

@@ -13,6 +13,10 @@ import {
   isStartAfterClose,
   untilCloseEndsAt,
 } from '@/features/rota/components/rota-page/rota-grid/until-close-ends-at/until-close-ends-at';
+import {
+  useIsAddingSeveralDays,
+  usePickedDates,
+} from '@/features/rota/components/rota-page/rota-grid/picked-days/picked-days';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { ShiftEndTimeField } from './shift-end-time-field/shift-end-time-field';
 import { untilCloseLengthMinutes } from './shift-length/shift-length';
@@ -36,7 +40,10 @@ export function ShiftEndField({ rotaRef, closeOfShiftDepartment, ignoredShiftId 
   const error = formState.errors.untilClose;
   const closesAt = untilCloseEndsAt({ date, startTime }, departmentClose);
   const lengthMinutes = untilCloseLengthMinutes({ date, startTime }, departmentClose);
-  const isAfterClose = isStartAfterClose({ date, startTime }, departmentClose);
+  const isSeveralDays = useIsAddingSeveralDays();
+  const isAfterClose = usePickedDates(date).every((picked) =>
+    isStartAfterClose({ date: picked, startTime }, departmentClose),
+  );
   const isDisabled = isAfterClose && !untilClose.field.value;
 
   function onCheckedChange(checked: boolean | 'indeterminate') {
@@ -50,7 +57,8 @@ export function ShiftEndField({ rotaRef, closeOfShiftDepartment, ignoredShiftId 
       {untilClose.field.value ? (
         <Field data-invalid={!!error} width="pair">
           <FieldTitle>{t('rota.shift.endTime')}</FieldTitle>
-          {closesAt && lengthMinutes !== null && !error && (
+          {isSeveralDays && !error && <FieldDescription>{t('rota.addDays.endsAtEachClose')}</FieldDescription>}
+          {!isSeveralDays && closesAt && lengthMinutes !== null && !error && (
             <FieldDescription>
               <span className="block">
                 {t('rota.shift.endsAtClose', {

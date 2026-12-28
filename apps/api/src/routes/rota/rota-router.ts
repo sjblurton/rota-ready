@@ -11,6 +11,9 @@ import { createAddRowService } from '#src/routes/rota/add-row/add-row-service.js
 import { addShiftContract } from '#src/routes/rota/add-shift/add-shift-contract.js';
 import { addShiftController } from '#src/routes/rota/add-shift/add-shift-controller.js';
 import { createAddShiftService } from '#src/routes/rota/add-shift/add-shift-service.js';
+import { addShiftDaysContract } from '#src/routes/rota/add-shift-days/add-shift-days-contract.js';
+import { addShiftDaysController } from '#src/routes/rota/add-shift-days/add-shift-days-controller.js';
+import { createAddShiftDaysService } from '#src/routes/rota/add-shift-days/add-shift-days-service.js';
 import type { DraftAvailability } from '#src/modules/draft/draft-availability.js';
 import type { DraftSettings } from '#src/modules/draft/draft-settings.js';
 import { draftAllowanceContract } from '#src/routes/rota/draft-allowance/draft-allowance-contract.js';
@@ -66,6 +69,7 @@ type ShiftEndpointsArguments = { db: Db; clock: Clock };
 
 export function shiftEndpoints({ db, clock }: ShiftEndpointsArguments): EndpointGroup {
   const add = addShiftController(createAddShiftService({ db, clock }), clock);
+  const severalDays = addShiftDaysController(createAddShiftDaysService({ db, clock }), clock);
   const edit = editShiftController(createEditShiftService({ db, clock }), clock);
   const remove = deleteShiftController(createDeleteShiftService({ db, clock }));
   const recentTimes = getRecentShiftTimesController(createGetRecentShiftTimesService({ db }));
@@ -74,6 +78,7 @@ export function shiftEndpoints({ db, clock }: ShiftEndpointsArguments): Endpoint
     endpoints: [
       endpoint(getRecentShiftTimesContract, recentTimes),
       endpoint(addShiftContract, add.inDepartment),
+      endpoint(addShiftDaysContract, severalDays.inDepartment),
       endpoint(editShiftContract, edit.inDepartment),
       endpoint(deleteShiftContract, remove.inDepartment),
     ],

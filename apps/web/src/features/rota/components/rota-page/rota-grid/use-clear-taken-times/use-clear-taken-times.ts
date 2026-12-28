@@ -7,6 +7,7 @@ import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries'
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { timesToKeep } from '@/features/rota/components/rota-page/rota-grid/taken-times/taken-times';
 import { untilCloseEndsAt } from '@/features/rota/components/rota-page/rota-grid/until-close-ends-at/until-close-ends-at';
+import { useIsAddingSeveralDaysNow } from '@/features/rota/components/rota-page/rota-grid/picked-days/picked-days';
 import { useDayOfStaffMemberFor } from '@/features/rota/components/rota-page/rota-grid/use-day-of-staff-member/use-day-of-staff-member';
 
 type UseClearTakenTimesArguments = {
@@ -19,10 +20,11 @@ export function useClearTakenTimes({ rotaRef, ignoredShiftId, closeOfShiftDepart
   const { getValues, setValue } = useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
   const queryClient = useQueryClient();
   const dayFor = useDayOfStaffMemberFor({ rotaRef, ignoredShiftId });
+  const isAddingSeveralDaysNow = useIsAddingSeveralDaysNow();
 
   return async function clearTakenTimes() {
     const asked = getValues();
-    if (!asked.staffMemberId || !isLocalDate(asked.date)) {
+    if (isAddingSeveralDaysNow() || !asked.staffMemberId || !isLocalDate(asked.date)) {
       return;
     }
     const busyTimes = await queryClient
@@ -33,7 +35,7 @@ export function useClearTakenTimes({ rotaRef, ignoredShiftId, closeOfShiftDepart
       values.staffMemberId !== asked.staffMemberId ||
       values.date !== asked.date ||
       values.startTime !== asked.startTime;
-    if (isStale) {
+    if (isStale || isAddingSeveralDaysNow()) {
       return;
     }
     const day = dayFor({ date: values.date, staffMemberId: values.staffMemberId, busyTimes });

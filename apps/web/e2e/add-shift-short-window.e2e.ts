@@ -92,7 +92,7 @@ test.describe.serial('Add a Shift in a short computer window, on a closed day a 
   });
 
   test('keeps a field reached by Tab above the pinned buttons', async () => {
-    await dialog().getByRole('checkbox', { name: 'Until close' }).focus();
+    await dialog().getByRole('group', { name: 'Days' }).getByRole('button').last().focus();
     await page.keyboard.press('Tab');
     const notes = dialog().getByLabel('Notes (optional)');
     await expect(notes).toBeFocused();

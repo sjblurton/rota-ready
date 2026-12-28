@@ -82,9 +82,9 @@ export function toRemovedShift({
 
 type ShiftRefusal = Exclude<SavedShiftResult, { ok: true }>;
 
-export function shiftRefusal(
-  refused: ShiftRefusal,
-): Refused<ShiftRefusal['code']> & Pick<RefusedWithDetails, 'details'> {
+export function shiftRefusal<Refusal extends ShiftRefusal>(
+  refused: Refusal,
+): Refused<Refusal['code']> & Pick<RefusedWithDetails, 'details'> {
   if (!('otherDepartmentShift' in refused)) {
     return refused;
   }

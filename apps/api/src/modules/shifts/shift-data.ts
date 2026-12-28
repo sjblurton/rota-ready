@@ -110,3 +110,7 @@ export function findOverlappingShift(
 }
 
 export type OverlappingShift = NonNullable<Awaited<ReturnType<typeof findOverlappingShift>>>;
+
+export function createShift(db: DbClient, data: Prisma.ShiftUncheckedCreateInput) {
+  return db.shift.create({ data, include: withShiftRole });
+}

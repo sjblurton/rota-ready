@@ -28,7 +28,7 @@ describe('quickTimesOf', () => {
 
   describe('when the day has a close', () => {
     beforeEach(() => {
-      quick = quickTimesOf({ recent, date: '2026-11-17', departmentClose });
+      quick = quickTimesOf({ recent, dates: ['2026-11-17'], departmentClose });
     });
 
     it('offers until close with the time it ends that day', () => {
@@ -38,7 +38,7 @@ describe('quickTimesOf', () => {
 
   describe('when the close runs past midnight', () => {
     beforeEach(() => {
-      quick = quickTimesOf({ recent, date: '2026-11-18', departmentClose });
+      quick = quickTimesOf({ recent, dates: ['2026-11-18'], departmentClose });
     });
 
     it('says the Shift ends the next day', () => {
@@ -48,7 +48,7 @@ describe('quickTimesOf', () => {
 
   describe('when the day is closed', () => {
     beforeEach(() => {
-      quick = quickTimesOf({ recent, date: '2026-11-16', departmentClose });
+      quick = quickTimesOf({ recent, dates: ['2026-11-16'], departmentClose });
     });
 
     it('offers only the set times', () => {
@@ -58,11 +58,31 @@ describe('quickTimesOf', () => {
 
   describe('when an open day has no close after the start', () => {
     beforeEach(() => {
-      quick = quickTimesOf({ recent, date: '2026-11-19', departmentClose });
+      quick = quickTimesOf({ recent, dates: ['2026-11-19'], departmentClose });
     });
 
     it('offers only the set times', () => {
       expect(quick).toEqual([set]);
+    });
+  });
+
+  describe('when the picked days close at different times', () => {
+    beforeEach(() => {
+      quick = quickTimesOf({ recent, dates: ['2026-11-17', '2026-11-18'], departmentClose });
+    });
+
+    it('offers until close with no end time', () => {
+      expect(quick[1]).toEqual({ untilClose: true, startTime: '15:00', endTime: null, endsNextDay: false });
+    });
+  });
+
+  describe('when one of the picked days has no close', () => {
+    beforeEach(() => {
+      quick = quickTimesOf({ recent, dates: ['2026-11-16', '2026-11-17'], departmentClose });
+    });
+
+    it('offers until close with the end of the day that has one', () => {
+      expect(quick[1]).toEqual({ untilClose: true, startTime: '15:00', endTime: '23:30', endsNextDay: false });
     });
   });
 });

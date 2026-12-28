@@ -34,6 +34,11 @@ const editShiftPath = ({ departmentId, shiftId }: Scene) =>
 const endpoints: [string, Method, (scene: Scene) => string][] = [
   ['add a row', 'POST', ({ departmentId }) => `/departments/${departmentId}/rotas/${WEEK_START}/rows`],
   ['add a Shift', 'POST', ({ departmentId }) => `/departments/${departmentId}/rotas/${WEEK_START}/shifts`],
+  [
+    'add a Shift to several days',
+    'POST',
+    ({ departmentId }) => `/departments/${departmentId}/rotas/${WEEK_START}/shift-days`,
+  ],
   ['edit a Shift', 'PATCH', editShiftPath],
   ['set Opening Hours', 'PUT', ({ departmentId }) => `/departments/${departmentId}/opening-hours`],
   ['add a Shift Need', 'POST', ({ departmentId }) => `/departments/${departmentId}/shift-needs`],

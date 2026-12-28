@@ -42,6 +42,9 @@ export function RecentShiftTimes({ rotaRef, staffMember, closeOfShiftDepartment 
     if (!time.untilClose) {
       return t('rota.recentTimes.set', times);
     }
+    if (time.endTime === null) {
+      return t('rota.recentTimes.toCloseVaries', times);
+    }
     return time.endsNextDay ? t('rota.recentTimes.toCloseNextDay', times) : t('rota.recentTimes.toClose', times);
   }
 

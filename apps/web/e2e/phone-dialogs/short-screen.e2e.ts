@@ -31,8 +31,7 @@ for (const width of phoneWidths) {
       });
 
       test('a field the Owner taps into stays above the buttons', async () => {
-        await dialog().getByLabel('End hour').focus();
-        await phone.page.keyboard.press('Tab');
+        await dialog().getByRole('group', { name: 'Days' }).getByRole('button').last().focus();
         await phone.page.keyboard.press('Tab');
         await expect(dialog().getByLabel('Notes (optional)')).toBeFocused();
         await expectAbove(dialog().getByLabel('Notes (optional)'), footer());

@@ -9,9 +9,13 @@ import { Button } from '@/shadcn/components/ui/button';
 import { DialogClose } from '@/shadcn/components/ui/dialog';
 import { FieldGroup } from '@/shadcn/components/ui/field';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { PickedDaysContext } from '@/features/rota/components/rota-page/rota-grid/picked-days/picked-days';
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
 import { ShiftFormNotices } from '@/features/rota/components/rota-page/rota-grid/shift-form-notices/shift-form-notices';
 import { RecentShiftTimes } from './recent-shift-times/recent-shift-times';
+import { ShiftDayNotices } from './shift-day-notices/shift-day-notices';
+import { ShiftDays } from './shift-days/shift-days';
+import { UnconfirmedShiftDays } from './unconfirmed-shift-days/unconfirmed-shift-days';
 import { useAddShiftForm } from './use-add-shift-form';
 
 interface AddShiftFormProps {
@@ -23,42 +27,79 @@ interface AddShiftFormProps {
 
 export function AddShiftForm({ rotaRef, staffMember, day, onDone }: AddShiftFormProps) {
   const { t } = useTranslation();
-  const { form, closeOfShiftDepartment, unsavedChangesRef, isPending, onSubmit } = useAddShiftForm({
-    rotaRef,
-    staffMember,
-    day,
-    onDone,
-  });
+  const {
+    form,
+    closeOfShiftDepartment,
+    unsavedChangesRef,
+    pickedDays,
+    plan,
+    isUntilClose,
+    toggleDay,
+    isSeveralDays,
+    shiftsToAdd,
+    canSubmit,
+    isLocked,
+    unconfirmedDays,
+    sendAgain,
+    failure,
+    onSubmit,
+    staffMemberName,
+    departmentName,
+    timeZone,
+  } = useAddShiftForm({ rotaRef, staffMember, day, onDone });
 
   return (
-    <FormProvider {...form}>
-      <form
-        ref={unsavedChangesRef}
-        noValidate
-        className="flex flex-col gap-6"
-        onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
-      >
-        <DialogBody>
-          <FieldGroup>
-            <RecentShiftTimes
-              rotaRef={rotaRef}
-              staffMember={staffMember}
-              closeOfShiftDepartment={closeOfShiftDepartment}
-            />
-            <ShiftFormNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
-            <ShiftFields rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
-            <FieldError errors={[form.formState.errors.root]} />
-          </FieldGroup>
-        </DialogBody>
-        <DialogFooter pinned>
-          <DialogClose asChild>
-            <DialogCancel>{t('rota.addShift.cancel')}</DialogCancel>
-          </DialogClose>
-          <Button type="submit" disabled={isPending}>
-            {t('rota.addShift.submit')}
-          </Button>
-        </DialogFooter>
-      </form>
-    </FormProvider>
+    <PickedDaysContext value={pickedDays}>
+      <FormProvider {...form}>
+        <form
+          ref={unsavedChangesRef}
+          noValidate
+          className="flex flex-col gap-6"
+          onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
+        >
+          <DialogBody>
+            <fieldset className="min-w-0" disabled={isLocked}>
+              <FieldGroup>
+                <RecentShiftTimes
+                  rotaRef={rotaRef}
+                  staffMember={staffMember}
+                  closeOfShiftDepartment={closeOfShiftDepartment}
+                />
+                <ShiftFields rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment}>
+                  <ShiftDays days={plan} timeZone={timeZone} isUntilClose={isUntilClose} onToggle={toggleDay}>
+                    {unconfirmedDays ? (
+                      <UnconfirmedShiftDays days={unconfirmedDays} onSendAgain={sendAgain} />
+                    ) : (
+                      <>
+                        {isSeveralDays ? (
+                          <ShiftDayNotices
+                            days={plan}
+                            staffMemberName={staffMemberName}
+                            departmentName={departmentName}
+                            timeZone={timeZone}
+                          />
+                        ) : (
+                          <ShiftFormNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
+                        )}
+                        <FieldError>{failure}</FieldError>
+                      </>
+                    )}
+                  </ShiftDays>
+                </ShiftFields>
+                <FieldError errors={[form.formState.errors.root]} />
+              </FieldGroup>
+            </fieldset>
+          </DialogBody>
+          <DialogFooter pinned>
+            <DialogClose asChild>
+              <DialogCancel>{t('rota.addShift.cancel')}</DialogCancel>
+            </DialogClose>
+            <Button type="submit" disabled={!canSubmit}>
+              {shiftsToAdd > 1 ? t('rota.addDays.submit', { count: shiftsToAdd }) : t('rota.addShift.submit')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </FormProvider>
+    </PickedDaysContext>
   );
 }
