@@ -5,9 +5,9 @@ import { bootstrapCurrentUserQuery } from '@/features/users/queries/current-user
 import { accessToken } from '@/lib/supabase/supabase';
 
 export const Route = createFileRoute('/_authenticated')({
-  beforeLoad: async ({ context }) => {
+  beforeLoad: async ({ context, location }) => {
     if (!(await accessToken())) {
-      throw redirect({ to: '/login' });
+      throw redirect({ to: '/login', search: { returnTo: location.href } });
     }
     const currentUser = await context.queryClient.query(bootstrapCurrentUserQuery);
     return { currentUser };

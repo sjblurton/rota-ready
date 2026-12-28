@@ -5,6 +5,7 @@ import { redirectIfLoggedIn } from '@/features/users/utils/redirect-if-logged-in
 
 const loginSearchSchema = z.object({
   sessionEnded: z.literal(true).optional().catch(undefined),
+  returnTo: z.string().optional().catch(undefined),
 });
 
 export const Route = createFileRoute('/login')({
@@ -14,6 +15,6 @@ export const Route = createFileRoute('/login')({
 });
 
 function LoginRoute() {
-  const { sessionEnded } = Route.useSearch();
-  return <LoginPage sessionEnded={sessionEnded === true} />;
+  const { sessionEnded, returnTo } = Route.useSearch();
+  return <LoginPage sessionEnded={sessionEnded === true} returnTo={returnTo} />;
 }
