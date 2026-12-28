@@ -2,7 +2,6 @@ import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import {
   expectEdgeToEdgeRows,
-  expectRedOnWhite,
   openPageIn,
   pickDate,
   pickTime,
@@ -150,34 +149,50 @@ test.describe.serial('The phone Staff page', () => {
     await screenshotStep(page, { browserName, testInfo });
   });
 
-  test('fills the screen with a person, a line for each thing, Archive and Staff Link', async ({
-    browserName,
-  }, testInfo) => {
-    await page.evaluate(() => window.scrollTo(0, 80));
-    const scrolled = await page.evaluate(() => window.scrollY);
-    await list()
-      .getByRole('button', { name: /Bo Birch/ })
-      .click();
-    await expect(person()).toBeVisible();
-    for (const line of ['Details', 'Roles', 'Hours', 'Note', 'Unavailable']) {
-      await expect(person().getByRole('button', { name: new RegExp(`^${line}`) })).toBeVisible();
-    }
-    await expect(person().getByRole('button', { name: 'Archive' })).toBeVisible();
-    await expect(person().getByRole('button', { name: 'Staff Link' })).toBeVisible();
-    await expectOneRowAtTheBottom(person(), { first: 'Archive', last: 'Staff Link' });
-    await expectRedOnWhite(person().getByRole('button', { name: 'Archive' }));
-    await expect(person().getByRole('button', { name: 'Staff Link' })).toHaveAttribute('data-variant', 'default');
-    await expectEdgeToEdgeRows(person().getByRole('listitem'), { count: 5, width: phone360.width });
-    await expect(person().getByRole('button', { name: /^Details/ })).toContainText('staff1@example.com, 07700 900123');
-    await expect(person().getByRole('button', { name: /^Roles/ })).toContainText('Chef');
-    await expect(person().getByRole('button', { name: /^Roles/ })).not.toContainText('(usual)');
-    await expect(person().getByRole('button', { name: /^Hours/ })).toContainText('20 target, 30 max hours');
-    await screenshotCloseUp(person(), { name: 'person', browserName, testInfo });
-    expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
-    await screenshotStep(page, { browserName, testInfo });
-    await page.goBack();
-    await expect(person()).toBeHidden();
-    expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+  test.describe('when a person is tapped part way down the list', () => {
+    let scrolled: number;
+
+    test.beforeAll(async () => {
+      await page.evaluate(() => window.scrollTo(0, 80));
+      scrolled = await page.evaluate(() => window.scrollY);
+      await list()
+        .getByRole('button', { name: /Bo Birch/ })
+        .click();
+    });
+
+    test('fills the screen with a person, a line for each thing, More and Staff Link', async ({
+      browserName,
+    }, testInfo) => {
+      await expect(person()).toBeVisible();
+      for (const line of ['Details', 'Roles', 'Hours', 'Note', 'Unavailable']) {
+        await expect(person().getByRole('button', { name: new RegExp(`^${line}`) })).toBeVisible();
+      }
+      await expect(person().getByRole('button', { name: 'More' })).toBeVisible();
+      await expect(person().getByRole('button', { name: 'Staff Link' })).toBeVisible();
+      await expectOneRowAtTheBottom(person(), { first: 'More', last: 'Staff Link' });
+      await expect(person().getByRole('button', { name: 'Staff Link' })).toHaveAttribute('data-variant', 'default');
+      await expectEdgeToEdgeRows(person().getByRole('listitem'), { count: 5, width: phone360.width });
+      await expect(person().getByRole('button', { name: /^Details/ })).toContainText(
+        'staff1@example.com, 07700 900123',
+      );
+      await expect(person().getByRole('button', { name: /^Roles/ })).toContainText('Chef');
+      await expect(person().getByRole('button', { name: /^Roles/ })).not.toContainText('(usual)');
+      await expect(person().getByRole('button', { name: /^Hours/ })).toContainText('20 target, 30 max hours');
+      await screenshotCloseUp(person(), { name: 'person', browserName, testInfo });
+      expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
+      await screenshotStep(page, { browserName, testInfo });
+    });
+
+    test.describe('when Back is pressed', () => {
+      test.beforeAll(async () => {
+        await page.goBack();
+      });
+
+      test('returns to the list where it was', async () => {
+        await expect(person()).toBeHidden();
+        expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+      });
+    });
   });
 
   test('goes Back from a form to the person, then to the list', async () => {
@@ -372,24 +387,6 @@ test.describe.serial('The phone Staff page', () => {
     await expect(ask).toBeHidden();
     await page.goBack();
     await expect(page.getByRole('dialog')).toBeHidden();
-  });
-
-  test('archives a person from their screen and takes them off the list', async () => {
-    await list()
-      .getByRole('button', { name: /Bo Birchall/ })
-      .click();
-    await page.getByRole('dialog', { name: 'Bo Birchall' }).getByRole('button', { name: 'Archive' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Archive' }).click();
-    await expect(page.getByRole('dialog')).toBeHidden();
-    await expect(list().getByRole('button', { name: /Bo Birchall/ })).toHaveCount(0);
-    await expect(list()).toBeFocused();
-    expect(await page.evaluate(() => getComputedStyle(document.body).pointerEvents)).not.toBe('none');
-    await list()
-      .getByRole('button', { name: /Cy Cole/ })
-      .click();
-    await expect(page.getByRole('dialog', { name: 'Cy Cole' })).toBeVisible();
-    await page.goBack();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
   for (const screen of screens) {

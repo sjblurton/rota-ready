@@ -290,7 +290,7 @@ test.describe.serial('The phone Staff page with five Departments and long names'
     });
   }
 
-  test('adds someone, changes their Roles, adds a day off and archives them', async ({ browserName }, testInfo) => {
+  test('adds someone, changes their Roles and adds a day off', async ({ browserName }, testInfo) => {
     await page.getByRole('button', { name: 'Add a staff member' }).click();
     const add = screenNamed('Add a staff member');
     await add.getByLabel('Name').fill(addedName);
@@ -321,13 +321,22 @@ test.describe.serial('The phone Staff page with five Departments and long names'
     await goBackFrom(screenNamed('Unavailable'));
     await expect(screenNamed('Unavailable')).toBeHidden();
     await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
-    await screenNamed(addedName)
-      .getByRole('button', { name: `Archive ${addedName}` })
-      .click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Archive' }).click();
-    await expect(page.getByRole('dialog')).toBeHidden();
-    await expect(list().getByRole('button', { name: new RegExp(addedName) })).toHaveCount(0);
-    await expect(list()).toBeFocused();
+  });
+
+  test.describe('when they are then archived from More', () => {
+    test.beforeAll(async () => {
+      await screenNamed(addedName).getByRole('button', { name: 'More' }).click();
+      await screenNamed('More')
+        .getByRole('button', { name: `Archive ${addedName}` })
+        .click();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Archive' }).click();
+    });
+
+    test('takes them off the list and focuses it', async () => {
+      await expect(page.getByRole('dialog')).toBeHidden();
+      await expect(list().getByRole('button', { name: new RegExp(addedName) })).toHaveCount(0);
+      await expect(list()).toBeFocused();
+    });
   });
 
   test('keeps a ticked Role on the form when its Department was added somewhere else', async ({

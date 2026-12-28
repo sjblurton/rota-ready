@@ -326,7 +326,7 @@
   },
   "apps/web/e2e/phone-staff-departments.e2e.ts": {
     "code-style/no-action-in-test": {
-      "count": 59
+      "count": 57
     }
   },
   "apps/web/e2e/phone-staff-member-panel.e2e.ts": {
@@ -336,7 +336,7 @@
   },
   "apps/web/e2e/phone-staff.e2e.ts": {
     "code-style/no-action-in-test": {
-      "count": 88
+      "count": 80
     }
   },
   "apps/web/e2e/phone-swipe.e2e.ts": {

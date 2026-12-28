@@ -4,8 +4,8 @@ import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { ItemGroup } from '@/components/item-group/item-group';
 import { StaffLinkDialog } from '@/features/staff-links/components/staff-link-dialog/staff-link-dialog';
 import { staffMemberSection } from '@/features/staff-members/components/staff-page/staff-member-section/staff-member-section';
-import { ArchiveStaffMemberDialog } from '@/features/staff-members/components/staff-page/archive-staff-member-dialog/archive-staff-member-dialog';
 import { StaffPersonLine } from './staff-person-line/staff-person-line';
+import { StaffPhoneMore } from './staff-phone-more/staff-phone-more';
 
 interface StaffPhonePersonProps {
   venueId: string;
@@ -26,7 +26,7 @@ export function StaffPhonePerson({ venueId, staffMember, onArchived }: StaffPhon
         </ItemGroup>
       </DialogBody>
       <DialogFooter>
-        <ArchiveStaffMemberDialog venueId={venueId} staffMember={staffMember} onArchived={onArchived} />
+        <StaffPhoneMore venueId={venueId} staffMember={staffMember} onArchived={onArchived} />
         <StaffLinkDialog venueId={venueId} staffMember={staffMember} />
       </DialogFooter>
     </>
