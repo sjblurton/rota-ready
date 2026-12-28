@@ -192,6 +192,21 @@ test.describe.serial('Staff Link responses', () => {
     await resizeWindow(page, { width: 1280, height: 800 });
   });
 
+  test('opens the Shift from the message at the top of the Week at phone width', async ({ browserName }, testInfo) => {
+    await resizeWindow(page, { width: 390, height: 844 });
+    const request = page
+      .getByRole('region', { name: 'Needs cover' })
+      .getByRole('button', { name: `Sam Jones needs cover on ${formatLocalDate(addDays(nextWeek, 2))}` });
+    await expect(request).toBeInViewport({ ratio: 1 });
+    await screenshotStep(page, { browserName, testInfo, name: 'rota-390-message' });
+    await request.click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(dialog).toContainText('Needs cover: “Family wedding”');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await resizeWindow(page, { width: 1280, height: 800 });
+  });
+
   test('closes the request on the card when Sam takes it back just after the Shift starts', async ({
     browserName,
   }, testInfo) => {
@@ -224,6 +239,11 @@ test.describe.serial('Staff Link responses', () => {
     await expect(staffLinkShift(wednesday)).not.toContainText('Family wedding');
     await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
     await privateWindow.close();
+  });
+
+  test('takes the message away once Sam has taken the request back', async () => {
+    await fastForwardOnceApiIsIdle(page, 30_000);
+    await expect(page.getByRole('region', { name: 'Needs cover' })).toHaveCount(0);
   });
 
   test("shows the Seen on the Owner's grid after the next refresh", async () => {

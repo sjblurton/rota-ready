@@ -23,14 +23,14 @@ export function usePublishRota(rotaRef: RotaRef, { closeDialog }: UsePublishRota
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => apiPost(publishPath(rotaRef), undefined, publishResultSchema),
-    onSuccess: () => {
-      markRotaPublished(queryClient, rotaRef);
+    onSuccess: async () => {
+      await markRotaPublished(queryClient, rotaRef);
       forgetOtherRotas(queryClient, rotaRef);
       recordUsageEvent(usageEventName.rota_published, rotaRef.venueId);
     },
-    onError: (error) => {
+    onError: async (error) => {
       if (hasErrorCode(error, apiErrorCode.rota_already_published)) {
-        markRotaPublished(queryClient, rotaRef);
+        await markRotaPublished(queryClient, rotaRef);
         forgetOtherRotas(queryClient, rotaRef);
         closeDialog();
         return;
