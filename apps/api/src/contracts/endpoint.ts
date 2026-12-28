@@ -21,6 +21,7 @@ type ServerSentEvent = { event: string; data: unknown };
 type ContractResponse =
   | { readonly status: 200 | 201; readonly schema: z.ZodType }
   | { readonly status: 200; readonly events: z.ZodType<ServerSentEvent> }
+  | { readonly status: 200; readonly contentType: 'image/svg+xml' }
   | { readonly status: 204 };
 
 export interface AnyContract {
@@ -50,8 +51,18 @@ type RecordsFitParams<C extends AnyContract> = [Parsed<C['params']>] extends [Re
 
 type StatusesFromTable<C extends AnyContract> = { readonly errors: ErrorStatuses<keyof C['errors'] & ApiErrorCode> };
 
+type ResponseKey = 'schema' | 'events' | 'contentType';
+
+type NoneBut<Key extends ResponseKey> = Partial<Record<Exclude<ResponseKey, Key>, never>>;
+
+type OneKindOfResponse = {
+  readonly response:
+    | ({ status: 204 } & NoneBut<never>)
+    | ({ status: 200 | 201 } & (NoneBut<'schema'> | NoneBut<'events'> | NoneBut<'contentType'>));
+};
+
 export function contract<const C extends AnyContract>(
-  declared: C & ParamsMatchingPath<C['path']> & RecordsFitParams<C> & StatusesFromTable<C>,
+  declared: C & ParamsMatchingPath<C['path']> & RecordsFitParams<C> & StatusesFromTable<C> & OneKindOfResponse,
 ): C {
   return declared;
 }
@@ -66,11 +77,15 @@ type EndpointInput<C extends AnyContract> = {
 
 export type EventRun<Event> = (send: (event: Event) => void, signal: AbortSignal) => Promise<void>;
 
-type Replied<C extends AnyContract> = C['response'] extends { schema: infer Schema extends z.ZodType }
-  ? { ok: true; body: z.input<Schema> }
-  : C['response'] extends { events: infer Events extends z.ZodType }
-    ? { ok: true; events: EventRun<z.input<Events>> }
-    : { ok: true };
+type JsonReply<R> = R extends { schema: infer Schema extends z.ZodType } ? { ok: true; body: z.input<Schema> } : never;
+type EventsReply<R> = R extends { events: infer Events extends z.ZodType }
+  ? { ok: true; events: EventRun<z.input<Events>> }
+  : never;
+type TextReply<R> = R extends { contentType: string } ? { ok: true; body: string } : never;
+type EmptyReply<R> = R extends { status: 204 } ? { ok: true } : never;
+
+export type Replied<C extends AnyContract> =
+  JsonReply<C['response']> | EventsReply<C['response']> | TextReply<C['response']> | EmptyReply<C['response']>;
 
 export type RefusedWithDetails = Refused<ApiErrorCode> & { details?: Omit<ApiErrorResponse, 'code'> };
 
@@ -235,6 +250,10 @@ async function handle({
   const { response } = declared;
   if ('events' in response && 'events' in result) {
     await sendEvents({ res, schema: response.events, run: result.events, pingIntervalMs });
+    return;
+  }
+  if ('contentType' in response && 'body' in result) {
+    res.status(response.status).type(response.contentType).send(result.body);
     return;
   }
   if (!('schema' in response)) {

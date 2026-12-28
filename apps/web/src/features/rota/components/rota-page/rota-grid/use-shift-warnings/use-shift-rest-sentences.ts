@@ -2,7 +2,7 @@ import { formatDate, otherShiftComes, restRule, type RestWarning } from '@rota-r
 import { useTranslation } from 'react-i18next';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { useDurationText } from '@/features/rota/components/rota-page/duration-text/duration-text';
+import { useDurationText } from '@/features/rota/hooks/duration-text/duration-text';
 
 type DailyRestWarning = Extract<RestWarning, { rule: typeof restRule.daily_rest }>;
 

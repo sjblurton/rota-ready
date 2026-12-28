@@ -22,6 +22,7 @@ import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authentic
 import { Route as AuthenticatedOperatorRouteImport } from './routes/_authenticated/operator'
 import { Route as HelpIndexRouteImport } from './routes/help.index'
 import { Route as HelpTaskRouteImport } from './routes/help.$task'
+import { Route as MyShiftsStaffMemberIdRouteImport } from './routes/my-shifts.$staffMemberId'
 import { Route as STokenRouteImport } from './routes/s.$token'
 import { Route as AuthenticatedVenuesVenueIdRouteImport } from './routes/_authenticated/venues/$venueId'
 import { Route as AuthenticatedVenuesVenueIdIndexRouteImport } from './routes/_authenticated/venues/$venueId.index'
@@ -94,6 +95,11 @@ const HelpTaskRoute = HelpTaskRouteImport.update({
   path: '/help/$task',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MyShiftsStaffMemberIdRoute = MyShiftsStaffMemberIdRouteImport.update({
+  id: '/my-shifts/$staffMemberId',
+  path: '/my-shifts/$staffMemberId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const STokenRoute = STokenRouteImport.update({
   id: '/s/$token',
   path: '/s/$token',
@@ -142,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/operator': typeof AuthenticatedOperatorRoute
   '/help/$task': typeof HelpTaskRoute
+  '/my-shifts/$staffMemberId': typeof MyShiftsStaffMemberIdRoute
   '/s/$token': typeof STokenRoute
   '/help/': typeof HelpIndexRoute
   '/venues/$venueId': typeof AuthenticatedVenuesVenueIdRouteWithChildren
@@ -162,6 +169,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/operator': typeof AuthenticatedOperatorRoute
   '/help/$task': typeof HelpTaskRoute
+  '/my-shifts/$staffMemberId': typeof MyShiftsStaffMemberIdRoute
   '/s/$token': typeof STokenRoute
   '/help': typeof HelpIndexRoute
   '/venues/$venueId/staff': typeof AuthenticatedVenuesVenueIdStaffRoute
@@ -183,6 +191,7 @@ export interface FileRoutesById {
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/operator': typeof AuthenticatedOperatorRoute
   '/help/$task': typeof HelpTaskRoute
+  '/my-shifts/$staffMemberId': typeof MyShiftsStaffMemberIdRoute
   '/s/$token': typeof STokenRoute
   '/help/': typeof HelpIndexRoute
   '/_authenticated/venues/$venueId': typeof AuthenticatedVenuesVenueIdRouteWithChildren
@@ -205,6 +214,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/operator'
     | '/help/$task'
+    | '/my-shifts/$staffMemberId'
     | '/s/$token'
     | '/help/'
     | '/venues/$venueId'
@@ -225,6 +235,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/operator'
     | '/help/$task'
+    | '/my-shifts/$staffMemberId'
     | '/s/$token'
     | '/help'
     | '/venues/$venueId/staff'
@@ -245,6 +256,7 @@ export interface FileRouteTypes {
     | '/_authenticated/onboarding'
     | '/_authenticated/operator'
     | '/help/$task'
+    | '/my-shifts/$staffMemberId'
     | '/s/$token'
     | '/help/'
     | '/_authenticated/venues/$venueId'
@@ -264,6 +276,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignupRoute: typeof SignupRoute
   HelpTaskRoute: typeof HelpTaskRoute
+  MyShiftsStaffMemberIdRoute: typeof MyShiftsStaffMemberIdRoute
   STokenRoute: typeof STokenRoute
   HelpIndexRoute: typeof HelpIndexRoute
 }
@@ -361,6 +374,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HelpTaskRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/my-shifts/$staffMemberId': {
+      id: '/my-shifts/$staffMemberId'
+      path: '/my-shifts/$staffMemberId'
+      fullPath: '/my-shifts/$staffMemberId'
+      preLoaderRoute: typeof MyShiftsStaffMemberIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/s/$token': {
       id: '/s/$token'
       path: '/s/$token'
@@ -456,6 +476,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SignupRoute: SignupRoute,
   HelpTaskRoute: HelpTaskRoute,
+  MyShiftsStaffMemberIdRoute: MyShiftsStaffMemberIdRoute,
   STokenRoute: STokenRoute,
   HelpIndexRoute: HelpIndexRoute,
 }

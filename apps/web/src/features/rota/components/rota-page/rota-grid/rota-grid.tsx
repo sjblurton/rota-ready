@@ -4,6 +4,7 @@ import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries'
 import { DaySheet } from './day-sheet/day-sheet';
 import { ComputerRotaGrid } from './computer-rota-grid/computer-rota-grid';
 import { PhoneRotaGrid } from './phone-rota-grid/phone-rota-grid';
+import { OpenedShiftDialog } from './opened-shift-dialog/opened-shift-dialog';
 
 interface RotaGridProps {
   rotaRef: RotaRef;
@@ -20,6 +21,7 @@ export function RotaGrid({ rotaRef, today, phoneNotice }: RotaGridProps) {
       ) : (
         <ComputerRotaGrid rotaRef={rotaRef} today={today} />
       )}
+      <OpenedShiftDialog rotaRef={rotaRef} />
     </DaySheet>
   );
 }

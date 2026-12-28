@@ -97,7 +97,7 @@ test.describe.serial('A Rota for each Department', () => {
     await page.getByRole('tab', { name: 'Settings' }).click();
     await page.getByRole('button', { name: 'Add a Department' }).click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByLabel("You're splitting your Rota. What should the current one be called?").fill('Kitchen');
+    await dialog.getByLabel(`What should ${venueName}'s current Rota be called?`).fill('Kitchen');
     await dialog.getByLabel('Name of the new Department').fill('Bar');
     await dialog.getByRole('button', { name: 'Add Department' }).click();
     await expect(dialog).toHaveCount(0);

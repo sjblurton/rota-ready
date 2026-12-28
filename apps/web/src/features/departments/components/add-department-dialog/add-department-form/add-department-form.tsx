@@ -1,5 +1,6 @@
 import { newDepartmentSchema, type Department } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +14,7 @@ import { Input } from '@/components/input/input';
 import { NativeSelect } from '@/components/native-select/native-select';
 import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { useAddDepartment } from '@/features/departments/queries/department-mutations/department-mutations';
+import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 
@@ -25,19 +27,20 @@ type AddDepartmentFormProps = {
 export function AddDepartmentForm({ venueId, departments, onDone }: AddDepartmentFormProps) {
   const { t } = useTranslation();
   const id = useId();
+  const { data: venue } = useSuspenseQuery(venueQuery(venueId));
   const [onlyDepartment] = departments.length === 1 ? departments : [];
   const [first] = departments;
   const form = useForm({
     resolver: zodResolver(newDepartmentSchema),
     defaultValues: onlyDepartment
-      ? { name: '', currentDepartmentName: onlyDepartment.name }
+      ? { name: '', currentDepartmentName: '' }
       : { name: '', ...(first && { copyHoursFrom: first.id }) },
   });
   const add = useAddDepartment(venueId, { form, onSuccess: onDone });
   const formRef = useUnsavedChangesRef({ hasChanges: false, isSaving: add.isPending });
   const { errors } = form.formState;
 
-  useFocusOnMount(form.setFocus, onlyDepartment ? 'currentDepartmentName' : 'name', { shouldSelect: true });
+  useFocusOnMount(form.setFocus, onlyDepartment ? 'currentDepartmentName' : 'name');
 
   return (
     <form
@@ -50,9 +53,12 @@ export function AddDepartmentForm({ venueId, departments, onDone }: AddDepartmen
         <FieldGroup>
           {onlyDepartment && (
             <Field data-invalid={!!errors.currentDepartmentName}>
-              <FieldLabel htmlFor={`${id}-current`}>{t('departments.add.splitting')}</FieldLabel>
+              <FieldLabel htmlFor={`${id}-current`}>
+                {t('departments.add.splitting', { venueName: venue.name })}
+              </FieldLabel>
               <Input
                 id={`${id}-current`}
+                placeholder={t('departments.add.currentNamePlaceholder')}
                 aria-invalid={!!errors.currentDepartmentName}
                 aria-describedby={`${id}-current-error`}
                 {...form.register('currentDepartmentName')}

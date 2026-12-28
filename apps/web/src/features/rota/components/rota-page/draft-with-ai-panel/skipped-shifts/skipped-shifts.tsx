@@ -1,7 +1,7 @@
 import { formatLocalDate, shiftSkipCode, UNTIL_CLOSE_END, type ShiftSkip, type SkippedShift } from '@rota-ready/shared';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { useDurationText } from '@/features/rota/components/rota-page/duration-text/duration-text';
+import { useDurationText } from '@/features/rota/hooks/duration-text/duration-text';
 
 type DurationText = (minutes: number) => string;
 

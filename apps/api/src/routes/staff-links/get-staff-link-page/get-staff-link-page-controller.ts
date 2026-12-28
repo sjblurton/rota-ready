@@ -1,4 +1,4 @@
-import { firstNameOf, removedShiftSchema, type ShownShiftTimes } from '@rota-ready/shared';
+import { firstNameOf, staffAppOf, removedShiftSchema, type ShownShiftTimes } from '@rota-ready/shared';
 import type { Clock } from '#src/lib/clock.js';
 import { handlerFor, reply } from '#src/contracts/endpoint.js';
 import { toIsoTimes, toStaffLinkShift } from '#src/modules/staff-links/staff-link-shift-response.js';
@@ -17,6 +17,7 @@ export function getStaffLinkPageController(getStaffLinkPage: GetStaffLinkPageSer
       venueName: staffMember.venue.name,
       timeZone: staffMember.venue.timeZone,
       showsDepartments,
+      app: { id: staffMember.id, ...staffAppOf(staffMember.venue) },
       shifts: shifts.map((shift) => toStaffLinkShift(shift, clock)),
       removedShifts: removedShifts.map(toStaffLinkRemovedShift),
     });

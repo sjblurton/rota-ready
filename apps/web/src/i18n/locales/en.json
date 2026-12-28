@@ -78,6 +78,8 @@
     "tooLong_one": "Use {{count}} character or fewer.",
     "tooLong_other": "Use {{count}} characters or fewer.",
     "venueNameTooLong": "$t(validation.tooLong, {\"count\": {{venueNameMaxLength}} })",
+    "appLettersTooLong": "Use one or two characters.",
+    "appNameTooLong": "Use up to 12 characters.",
     "staffMemberNameTooLong": "$t(validation.tooLong, {\"count\": {{staffMemberNameMaxLength}} })",
     "roleNameTooLong": "$t(validation.tooLong, {\"count\": {{roleNameMaxLength}} })",
     "departmentNameTooLong": "$t(validation.tooLong, {\"count\": {{departmentNameMaxLength}} })",
@@ -188,6 +190,18 @@
     "rename": {
       "title": "Rename venue",
       "submit": "Save name",
+      "save": "Save"
+    },
+    "staffApp": {
+      "title": "Staff app",
+      "summary": "{{name}}, {{letters}}",
+      "icon": "App icon with the letters {{letters}}",
+      "letters": "App letters",
+      "lettersHint": "One or two characters, on the icon. Leave empty to use {{letters}}.",
+      "name": "App name",
+      "nameHint": "Up to 12 characters, under the icon. Leave empty to use {{name}}.",
+      "installed": "Phones that already have the app may keep the old ones.",
+      "submit": "Save staff app",
       "save": "Save"
     },
     "nav": {
@@ -513,6 +527,59 @@
     "shiftInDepartment": "{{shift}} in {{department}}"
   },
   "rota": {
+    "compare": {
+      "button": "Compare",
+      "title_one": "1 Week",
+      "title_other": "Last {{count}} Weeks",
+      "range": "{{first}} to {{last}}",
+      "departmentRange": "{{department}} · {{dates}}",
+      "tryAgain": "Try again",
+      "nobody": "Nobody is on these Rotas yet.",
+      "onlyDraft": "Only this Draft is on record.",
+      "key": "Key",
+      "columns": "Hours, then late Shifts",
+      "list": "Staff Members compared",
+      "ofHours": "hours",
+      "late": "{{count}} late",
+      "saturdayShort": "Sat",
+      "sundayShort": "Sun",
+      "strip": {
+        "saturday": "Saturdays: {{weekends}}",
+        "sunday": "Sundays: {{weekends}}"
+      },
+      "weekend": "{{date}} weekend {{state}}",
+      "draftWeekend": "{{date}} weekend, Draft, {{state}}",
+      "state": {
+        "worked": "Worked",
+        "planned": "Planned",
+        "off": "Off",
+        "unavailable": "Unavailable",
+        "not_on_rota": "Not on a Rota"
+      },
+      "unavailableWeeks_one": "Unavailable {{count}} Week",
+      "unavailableWeeks_other": "Unavailable {{count}} Weeks",
+      "unavailableDays_one": "Unavailable {{count}} day",
+      "unavailableDays_other": "Unavailable {{count}} days",
+      "firstOnRota": "First on a Rota {{date}}",
+      "includesDepartment": "Includes {{department}} Shifts",
+      "lateNote": "Late: finishes at or after closing time, or is until close.",
+      "lateNoteDepartments": "Late: finishes at or after its Department’s closing time, or is until close. Shifts in every Department count."
+    },
+    "coverRequests": {
+      "label": "Needs cover",
+      "one": "{{name}} needs cover on {{day}}",
+      "oneInDepartment": "{{name}} needs cover in {{department}} on {{day}}",
+      "several_one": "{{count}} Shift needs cover",
+      "several_other": "{{count}} Shifts need cover",
+      "tapToSee_one": "{{count}} Shift needs cover. Tap to see.",
+      "tapToSee_other": "{{count}} Shifts need cover. Tap to see.",
+      "none": "No Shifts need cover.",
+      "showAll": "Show all",
+      "hide": "Hide",
+      "someone": "Someone",
+      "line": "{{name}}, {{day}}",
+      "lineInDepartment": "{{name}}, {{department}}, {{day}}"
+    },
     "title": "Rota",
     "weekOf": "Week of {{date}}",
     "previousWeek": "Previous Week",
@@ -565,6 +632,10 @@
       "theVenue": "the Venue",
       "line": "{{name}} has a Shift on {{day}}, {{times}}, but {{department}} is closed",
       "lineWithoutName": "A Shift on {{day}}, {{times}}, but {{department}} is closed"
+    },
+    "pastCloseWarning": {
+      "line": "{{name}} has a Shift on {{day}}, {{times}}, but {{department}} closes at {{closesAt}}",
+      "lineWithoutName": "A Shift on {{day}}, {{times}}, but {{department}} closes at {{closesAt}}"
     },
     "noCloseTimeWarning": {
       "line": "{{name}}: the Until Close Shift on {{day}}, {{times}} has no close time",
@@ -1274,6 +1345,27 @@
       "seenReload_other": "{{count}} Shifts marked Seen. Reload the page to see the latest Shifts.",
       "seenNoneReload": "We couldn't check your Shifts. Reload the page to see the latest."
     },
+    "install": {
+      "title": "Your Shifts, one tap away",
+      "description": "Put them on your Home Screen as {{appName}}.",
+      "button": "Install my Shifts",
+      "notNow": "Not now",
+      "guideTitle": "Install my Shifts",
+      "iphone": {
+        "share": "1. Tap Share in your browser. In Safari you may need to tap ••• first.",
+        "shareIcon": "Share",
+        "add": "2. Scroll down, tap Add to Home Screen, then tap Add.",
+        "addIcon": "Add to Home Screen"
+      },
+      "android": {
+        "menu": "1. Open your browser's menu. Its button is usually ⋮ or ☰, at the top or bottom of the screen.",
+        "menuIcon": "Menu",
+        "add": "2. Choose to install the app or add it to your Home screen, then confirm. Look for Install, Add to Home screen or shortcut. It may be under Add page to.",
+        "addIcon": "Add to Home screen"
+      },
+      "forgottenTitle": "Open your Staff Link again",
+      "forgottenDescription": "This phone no longer knows which Shifts are yours. Tap the link your manager sent you, then come back here."
+    },
     "whatsApp": "WhatsApp",
     "whatsAppMessage": "Hi {{firstName}}, here's your link to see your Shifts at {{venueName}}: {{url}}",
     "chooseInWhatsApp": "Choose in WhatsApp",
@@ -1394,7 +1486,8 @@
       "button": "Add a Department",
       "title": "Add a Department",
       "description": "Each Department has its own Rota each Week, such as Kitchen or Bar.",
-      "splitting": "You're splitting your Rota. What should the current one be called?",
+      "splitting": "What should {{venueName}}'s current Rota be called?",
+      "currentNamePlaceholder": "e.g. Kitchen",
       "name": "Name of the new Department",
       "namePlaceholder": "e.g. Bar",
       "copiesCurrentHours": "It starts with the current Department's Opening Hours and Close-down Time.",
@@ -1554,7 +1647,7 @@
       "steps": {
         "roles": "On the **Settings** tab, go to **Roles** and add the Roles people work, such as Bar or Floor.",
         "openingHours": "Click **Edit** on a day to set its **Opening Hours**. On a phone, tap the day.",
-        "specialDays": "For a date you're closed or open different hours, such as Christmas Day, click **Add Special Day**. On a phone, tap the **Special Days** line, then **Add a Special Day**. Tick **Repeat every year** if it comes round every year.",
+        "specialDays": "For a date you're closed or open different hours, such as Christmas Day, click **Add Special Day**. On a phone, tap the **Special Days** line, then **Add a Special Day**. Tick **Repeat every year** if it comes round every year. You can also open the day on the Rota and click **Make it a Special Day**.",
         "bankHolidays": "Under **Bank Holidays**, choose your part of the UK, then click **Make it a Special Day** next to one to close or change your hours that day every year, even when its date moves, as Easter Monday's does. You can also open its day on the Rota and click **Make it a Special Day**. On a phone, tap the **Bank Holidays** line, then tap one.",
         "departments": "If different people run different parts of your Venue, such as the kitchen and the bar, click **Add a Department** for each. Each Department has its own Opening Hours."
       }
@@ -1628,7 +1721,7 @@
       "steps": {
         "open": "Open a **Published** Week on the Rota.",
         "answer": "Read the badge under each Shift: **Not seen** or **Seen**. On a phone, a tick means Seen and a crossed-out speech bubble means Not seen. Open the Shift to read it in words.",
-        "needsCover": "Click a **Needs cover** badge to read the reason, if they gave one. On a phone, the Shift is purple with a hand: open it to read the reason.",
+        "needsCover": "Click a **Needs cover** badge to read the reason, if they gave one. On a phone, or from the purple message at the top of the Week, open the Shift to read it.",
         "noReply": "**No reply** means the Shift has started and it isn't marked **Seen**."
       },
       "tips": {
@@ -1731,7 +1824,7 @@
     },
     "device": {
       "title": "On your device",
-      "body": "When you log in, your browser keeps your login session in its local storage, so you stay logged in. Rota Ready also remembers the last Week you opened, in storage your browser clears when you close the tab. There are no cookies for adverts or tracking, so there is nothing to accept."
+      "body": "When you log in, your browser keeps your login session in its local storage, so you stay logged in. Rota Ready also remembers the last Week you opened, in storage your browser clears when you close the tab. There are no cookies for adverts or tracking, so there is nothing to accept. If you open a Staff Link, your browser also keeps that link in its local storage, so that Install my Shifts on your Home Screen can open your Shifts, and remembers if you tapped Not now or installed it."
     },
     "who": {
       "title": "Who handles it",
@@ -1765,6 +1858,24 @@
     "cancel": "Cancel",
     "notDone": "Not done: {{title}}",
     "tryAgain": "Try again"
+  },
+  "firstSteps": {
+    "title": "Get your first Rota out",
+    "count": "{{done}} of {{total}}",
+    "done": ", done",
+    "toDo": ", to do",
+    "steps": {
+      "hours": "Opening Hours",
+      "roles": "Roles",
+      "staff": "Staff",
+      "week": "First Week"
+    },
+    "next": {
+      "hours": "Set Opening Hours",
+      "roles": "Add Roles",
+      "staff": "Add staff",
+      "week": "Build your first Week"
+    }
   },
   "settings": {
     "onPhone": {

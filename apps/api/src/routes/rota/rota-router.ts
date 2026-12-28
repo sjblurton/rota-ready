@@ -43,9 +43,15 @@ import { createGetRecentShiftTimesService } from '#src/routes/rota/get-recent-sh
 import { getRotaContract } from '#src/routes/rota/get-rota/get-rota-contract.js';
 import { getRotaController } from '#src/routes/rota/get-rota/get-rota-controller.js';
 import { createGetRotaService } from '#src/routes/rota/get-rota/get-rota-service.js';
+import { getPublishedWeekContract } from '#src/routes/rota/get-published-week/get-published-week-contract.js';
+import { getPublishedWeekController } from '#src/routes/rota/get-published-week/get-published-week-controller.js';
+import { createGetPublishedWeekService } from '#src/routes/rota/get-published-week/get-published-week-service.js';
 import { getPublishedRotaContract } from '#src/routes/rota/get-published-rota/get-published-rota-contract.js';
 import { getPublishedRotaController } from '#src/routes/rota/get-published-rota/get-published-rota-controller.js';
 import { createGetPublishedRotaService } from '#src/routes/rota/get-published-rota/get-published-rota-service.js';
+import { getComparisonContract } from '#src/routes/rota/get-comparison/get-comparison-contract.js';
+import { getComparisonController } from '#src/routes/rota/get-comparison/get-comparison-controller.js';
+import { createGetComparisonService } from '#src/routes/rota/get-comparison/get-comparison-service.js';
 import { getRotaStatusesContract } from '#src/routes/rota/get-rota-statuses/get-rota-statuses-contract.js';
 import { getRotaStatusesController } from '#src/routes/rota/get-rota-statuses/get-rota-statuses-controller.js';
 import { createGetRotaStatusesService } from '#src/routes/rota/get-rota-statuses/get-rota-statuses-service.js';
@@ -108,6 +114,8 @@ export function rotaEndpoints(dependencies: RotaEndpointsDependencies): Endpoint
   const rotaView = getRotaController(createGetRotaService({ db, clock, bankHolidays }), clock);
   const getPublishedRota = getPublishedRotaController(createGetPublishedRotaService({ db, clock, bankHolidays }));
   const getRotaStatuses = getRotaStatusesController(createGetRotaStatusesService({ db }));
+  const getPublishedWeek = getPublishedWeekController(createGetPublishedWeekService({ db }));
+  const getComparison = getComparisonController(createGetComparisonService({ db, clock }));
   const newRow = addRowController(createAddRowService({ db, clock }));
   const rowRemoval = removeRowController(createRemoveRowService({ db, clock }));
   const publish = publishController(createPublishService({ db, clock, staffLinkKey, emailSender, webUrl, logger }));
@@ -129,6 +137,8 @@ export function rotaEndpoints(dependencies: RotaEndpointsDependencies): Endpoint
       endpoint(getRotaContract, rotaView.inDepartment),
       endpoint(getRotaStatusesContract, getRotaStatuses),
       endpoint(getPublishedRotaContract, getPublishedRota),
+      endpoint(getPublishedWeekContract, getPublishedWeek),
+      endpoint(getComparisonContract, getComparison),
       endpoint(addRowContract, newRow.inDepartment),
       endpoint(removeRowContract, rowRemoval.inDepartment),
       endpoint(publishContract, publish.inDepartment),

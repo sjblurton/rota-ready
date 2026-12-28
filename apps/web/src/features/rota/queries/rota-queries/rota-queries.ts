@@ -9,7 +9,14 @@ import {
   type Rota,
   type Shift,
 } from '@rota-ready/shared';
-import { hashKey, queryOptions, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
+import {
+  hashKey,
+  queryOptions,
+  useSuspenseQuery,
+  type QueryClient,
+  type Query,
+  type QueryCache,
+} from '@tanstack/react-query';
 import { refreshDaysWorked } from '@/features/rota/queries/days-worked-queries/days-worked-queries';
 import { refreshRecentShiftTimes } from '@/features/rota/queries/recent-shift-times-queries/recent-shift-times-queries';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
@@ -34,6 +41,21 @@ function refreshShiftHistory(queryClient: QueryClient, venueId: string) {
   refreshRecentShiftTimes(queryClient, venueId);
 }
 
+function refreshOrForgetQuery(cache: QueryCache, query: Query) {
+  const isAnsweringNow = query.state.fetchStatus === 'fetching';
+  if (isAnsweringNow && (query.state.data === undefined || !query.isActive())) {
+    query
+      .fetch()
+      .catch(() => undefined)
+      .then(() => query.fetch(undefined, { cancelRefetch: true }))
+      .catch(() => undefined);
+  } else if (query.isActive()) {
+    query.fetch(undefined, { cancelRefetch: true }).catch(() => undefined);
+  } else if (!isAnsweringNow) {
+    cache.remove(query);
+  }
+}
+
 type RefreshOrForgetArguments = { venueId: string; keep?: string };
 
 function refreshOrForget(queryClient: QueryClient, { venueId, keep }: RefreshOrForgetArguments) {
@@ -41,20 +63,8 @@ function refreshOrForget(queryClient: QueryClient, { venueId, keep }: RefreshOrF
   const cache = queryClient.getQueryCache();
   const rotaQueries = cache.findAll({ queryKey: allRotasKey(venueId) });
   for (const query of rotaQueries) {
-    if (query.queryHash === keep) {
-      continue;
-    }
-    const isAnsweringNow = query.state.fetchStatus === 'fetching';
-    if (isAnsweringNow && (query.state.data === undefined || !query.isActive())) {
-      query
-        .fetch()
-        .catch(() => undefined)
-        .then(() => query.fetch(undefined, { cancelRefetch: true }))
-        .catch(() => undefined);
-    } else if (query.isActive()) {
-      query.fetch(undefined, { cancelRefetch: true }).catch(() => undefined);
-    } else if (!isAnsweringNow) {
-      cache.remove(query);
+    if (query.queryHash !== keep) {
+      refreshOrForgetQuery(cache, query);
     }
   }
 }
@@ -102,6 +112,14 @@ export function refreshingRotaQuery(rotaRef: RotaRef) {
     ...rotaQuery(rotaRef),
     staleTime: (query) => (query.state.data?.status === rotaStatus.published ? JUST_FETCHED_MS : 'static'),
     refetchInterval: (query) => (query.state.data?.status === rotaStatus.published ? PUBLISHED_ROTA_REFRESH_MS : false),
+  });
+}
+
+export function pollingRotaQuery(rotaRef: RotaRef) {
+  return queryOptions({
+    ...rotaQuery(rotaRef),
+    staleTime: JUST_FETCHED_MS,
+    refetchInterval: PUBLISHED_ROTA_REFRESH_MS,
   });
 }
 
@@ -207,7 +225,12 @@ export function addRowToRota(queryClient: QueryClient, rotaRef: RotaRef, staffMe
 
 export function addShiftToRota(queryClient: QueryClient, rotaRef: RotaRef, shift: Shift) {
   if (shift.departmentId !== rotaRef.departmentId) {
-    queryClient.removeQueries({ queryKey: rotaQuery({ ...rotaRef, departmentId: shift.departmentId }).queryKey });
+    const { queryKey } = rotaQuery({ ...rotaRef, departmentId: shift.departmentId });
+    const cache = queryClient.getQueryCache();
+    const otherRota = cache.find({ queryKey, exact: true });
+    if (otherRota) {
+      refreshOrForgetQuery(cache, otherRota);
+    }
     refreshShiftHistory(queryClient, rotaRef.venueId);
     return;
   }
@@ -363,13 +386,13 @@ export function useHasUnsentChanges(rotaRef: RotaRef) {
   );
 }
 
-export function markRotaPublished(queryClient: QueryClient, rotaRef: RotaRef) {
+export async function markRotaPublished(queryClient: QueryClient, rotaRef: RotaRef) {
+  const statusesKey = rotaStatusesQuery({ venueId: rotaRef.venueId, weekStart: rotaRef.weekStart }).queryKey;
+  await queryClient.cancelQueries({ queryKey: statusesKey, exact: true });
   setRota(queryClient, rotaRef, (rota) => ({ ...rota, status: rotaStatus.published }));
-  queryClient.setQueryData(
-    rotaStatusesQuery({ venueId: rotaRef.venueId, weekStart: rotaRef.weekStart }).queryKey,
-    (statuses) =>
-      statuses?.map((each) =>
-        each.departmentId === rotaRef.departmentId ? { ...each, status: rotaStatus.published } : each,
-      ),
+  queryClient.setQueryData(statusesKey, (statuses) =>
+    statuses?.map((each) =>
+      each.departmentId === rotaRef.departmentId ? { ...each, status: rotaStatus.published } : each,
+    ),
   );
 }

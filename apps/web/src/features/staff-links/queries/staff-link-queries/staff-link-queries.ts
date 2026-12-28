@@ -11,6 +11,7 @@ import {
   staffMemberPath,
   type StaffMemberRef,
 } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
+import { staffAppToken } from '@/features/staff-links/utils/staff-app-token/staff-app-token';
 import { apiGet, hasErrorCode, isApiDown } from '@/lib/api/api';
 
 const MAX_RETRIES = 3;
@@ -46,9 +47,19 @@ export function staffLinkPageQuery(token: string) {
   return queryOptions({
     queryKey: ['staff-links', token],
     queryFn: () => apiGet(staffLinkPagePath(token), staffLinkPageSchema),
-    staleTime: 'static',
+    staleTime: Infinity,
+    refetchOnWindowFocus: 'always',
     retry: (failureCount, error) =>
       !hasErrorCode(error, apiErrorCode.not_found) && !isApiDown(error) && failureCount < MAX_RETRIES,
+  });
+}
+
+export function staffAppTokenQuery(staffMemberId: string) {
+  return queryOptions({
+    queryKey: ['staff-app-token', staffMemberId],
+    queryFn: () => staffAppToken(staffMemberId),
+    staleTime: Infinity,
+    refetchOnWindowFocus: 'always',
   });
 }
 
@@ -62,27 +73,33 @@ export function seenShiftsPath(token: string) {
   return `${staffLinkPagePath(token)}/confirm-shifts`;
 }
 
+type UpdateShift = (shift: StaffLinkShift) => StaffLinkShift;
+
+async function updateStaffLinkShifts(queryClient: QueryClient, token: string, update: UpdateShift) {
+  const { queryKey } = staffLinkPageQuery(token);
+  const isFetchOnItsWay = queryClient.isFetching({ queryKey }) > 0;
+  await queryClient.cancelQueries({ queryKey });
+  queryClient.setQueryData(queryKey, (page) => page && { ...page, shifts: page.shifts.map(update) });
+  if (isFetchOnItsWay) {
+    void refetchStaffLinkPage(queryClient, token).catch(() => undefined);
+  }
+}
+
 export function replaceStaffLinkShift(queryClient: QueryClient, token: string, shift: StaffLinkShift) {
-  queryClient.setQueryData(
-    staffLinkPageQuery(token).queryKey,
-    (page) =>
-      page && {
-        ...page,
-        shifts: page.shifts.map((existing) => (existing.id === shift.id ? shift : existing)),
-      },
-  );
+  return updateStaffLinkShifts(queryClient, token, (existing) => (existing.id === shift.id ? shift : existing));
+}
+
+function startedShiftOf({ coverRequest, ...shift }: StaffLinkShift): StaffLinkShift {
+  return { ...shift, started: true, ...(coverRequest && { response: shiftResponse.confirmed }) };
+}
+
+export function markStaffLinkShiftStarted(queryClient: QueryClient, token: string, shiftId: string) {
+  return updateStaffLinkShifts(queryClient, token, (shift) => (shift.id === shiftId ? startedShiftOf(shift) : shift));
 }
 
 export function markStaffLinkShiftsSeen(queryClient: QueryClient, token: string, shiftIds: string[]) {
-  queryClient.setQueryData(
-    staffLinkPageQuery(token).queryKey,
-    (page) =>
-      page && {
-        ...page,
-        shifts: page.shifts.map((shift) =>
-          shiftIds.includes(shift.id) ? { ...shift, response: shiftResponse.confirmed, previous: null } : shift,
-        ),
-      },
+  return updateStaffLinkShifts(queryClient, token, (shift) =>
+    shiftIds.includes(shift.id) ? { ...shift, response: shiftResponse.confirmed, previous: null } : shift,
   );
 }
 

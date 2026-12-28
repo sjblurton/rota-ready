@@ -26,7 +26,7 @@ const venueSetUpSteps = [
   'On the Settings tab, go to Roles and add the Roles people work, such as Bar or Floor.',
   'If different people run different parts of your Venue, such as the kitchen and the bar, click Add a Department for each. Each Department has its own Opening Hours.',
   'Click Edit on a day to set its Opening Hours. On a phone, tap the day.',
-  "For a date you're closed or open different hours, such as Christmas Day, click Add Special Day. On a phone, tap the Special Days line, then Add a Special Day. Tick Repeat every year if it comes round every year.",
+  "For a date you're closed or open different hours, such as Christmas Day, click Add Special Day. On a phone, tap the Special Days line, then Add a Special Day. Tick Repeat every year if it comes round every year. You can also open the day on the Rota and click Make it a Special Day.",
   "Under Bank Holidays, choose your part of the UK, then click Make it a Special Day next to one to close or change your hours that day every year, even when its date moves, as Easter Monday's does. You can also open its day on the Rota and click Make it a Special Day. On a phone, tap the Bank Holidays line, then tap one.",
 ];
 const staffAddingSteps = [
@@ -75,7 +75,7 @@ const draftSteps = [
 const confirmedSteps = [
   'Open a Published Week on the Rota.',
   'Read the badge under each Shift: Not seen or Seen. On a phone, a tick means Seen and a crossed-out speech bubble means Not seen. Open the Shift to read it in words.',
-  'Click a Needs cover badge to read the reason, if they gave one. On a phone, the Shift is purple with a hand: open it to read the reason.',
+  'Click a Needs cover badge to read the reason, if they gave one. On a phone, or from the purple message at the top of the Week, open the Shift to read it.',
   "No reply means the Shift has started and it isn't marked Seen.",
 ];
 function overviewOf(steps: string[]) {
