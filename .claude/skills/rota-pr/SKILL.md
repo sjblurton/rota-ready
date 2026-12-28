@@ -35,7 +35,7 @@ Write one `Closes #<n>` line for each ticket, or `Part of #<n>` when the ticket 
 
 ## Word limit
 
-CI fails a body over 400 words. `.github/scripts/check-pr-description.mjs` counts it, leaving out pictures, link addresses, HTML comments, collapsed `<details>` blocks and the attribution lines.
+CI fails a body over 400 words. `.github/scripts/check-pr-description.mjs` counts it, leaving out pictures, link addresses, the attribution lines, and HTML comments and collapsed `<details>` blocks that start a line.
 
 Something another rule asks you to put in the body, such as why a `useMemo` is there or the deployed PR a `squawk-ignore` relies on, goes in one collapsed block, `<details><summary>For review</summary>`. Test results, how a test was proved to fail and review findings you fixed go in your report, not the body.
 

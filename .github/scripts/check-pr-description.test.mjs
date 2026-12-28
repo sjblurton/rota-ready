@@ -62,3 +62,17 @@ describe.each([
     expect(check({ body: `${'word '.repeat(399)}\n\n${extra}` }).status).toBe(0);
   });
 });
+
+describe.each([
+  ['`<details>` in inline code', 'Put it in a `<details>` block.', '</details>'],
+  ['`<!--` in inline code', 'The template has a `<!--` comment.', '-->'],
+  ['`<details>` starting a line of inline code over two lines', 'Use `the\n<details>` tag.', '</details>'],
+  ['`<details>` in a code fence', '```html\n<details>\n```', '</details>'],
+  ['`<!--` in a code fence', '~~~\n<!--\n~~~', '-->'],
+  ['`<details>` in the middle of a line', 'Put it in a <details> block.', '</details>'],
+  ['an unclosed tag', 'Run it with <scratchpad', 'then >'],
+])('when the description has %s before 401 words', (_what, mention, closingTag) => {
+  it('counts them', () => {
+    expect(check({ body: `${mention}\n\n${overTheLimit}\n\n${closingTag}` }).status).toBe(1);
+  });
+});

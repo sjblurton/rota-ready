@@ -3,17 +3,19 @@ import process from 'node:process';
 const wordLimit = 400;
 const oldHeadings = /^## (?:differences|product gaps) left\b/im;
 const oldHeadingsAllowedUntil = '2027-01-05';
+const codeFence = /^ {0,3}(?<fence>`{3,}(?=[^`\n]*$)|~{3,})[\s\S]*?(?:^ {0,3}\k<fence>[`~]*[ \t\r]*$|(?![\s\S]))/;
+const hiddenBlock = /^ {0,3}(?<hidden><!--[\s\S]*?-->|<details>[\s\S]*?<\/details>)/;
+const inlineCode = /(?<!`)(?<ticks>`+)(?!`)(?:(?!\n[ \t\r]*\n)[\s\S])*?(?<!`)\k<ticks>(?!`)/;
+const codeOrHiddenBlock = new RegExp([codeFence, hiddenBlock, inlineCode].map(({ source }) => source).join('|'), 'gm');
 const notCounted = [
-  /<!--[\s\S]*?-->/g,
-  /<details>[\s\S]*?<\/details>/gi,
-  /!\[[^\]]*\]\([^)]*\)/g,
-  /(?<=\])\([^)]*\)/g,
-  /<\/?[a-z][^>]*>/gi,
+  /!\[[^\]\n]*\]\([^)\n]*\)/g,
+  /(?<=\])\([^)\n]*\)/g,
+  /<\/?[a-z][^>\n]*>/gi,
   /^(?:🤖 Generated with .*|https:\/\/claude\.ai\/code\/session_\w+)\r?$/gm,
 ];
 
 function wordsIn(description) {
-  let counted = description;
+  let counted = description.replaceAll(codeOrHiddenBlock, (...match) => (match.at(-1).hidden ? ' ' : match[0]));
   for (const leftOut of notCounted) {
     counted = counted.replaceAll(leftOut, ' ');
   }
