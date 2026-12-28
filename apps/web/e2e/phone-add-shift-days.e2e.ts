@@ -1,6 +1,6 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
-import { openJourneyPage, phoneOptions, screenshotCloseUp, screenshotStep } from './journey-page';
+import { expectTime, openJourneyPage, phoneOptions, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
   addShift,
@@ -10,6 +10,7 @@ import {
   logIn,
   setOpeningHours,
   signUpOwner,
+  staffMemberNamed,
   thisWeekShownTo,
   type Owner,
 } from './seed';
@@ -180,5 +181,64 @@ test.describe.serial('Adding the same Shift on several days on a phone', () => {
     await expect(dialog().getByText("We couldn't confirm whether these were added")).toHaveCount(0);
     await expect(dayButton(TUESDAY)).toContainText('Shift');
     await expect(dayButton(WEDNESDAY)).toContainText('Shift');
+  });
+
+  test('locks the form while several days save, so a failure is still shown', async () => {
+    week = addDays(week, 7);
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await openAddShift(TUESDAY);
+    await dayButton(WEDNESDAY).click();
+    await dialog().getByRole('button', { name: '10:00 to 18:00', exact: true }).click();
+    const answer = Promise.withResolvers<boolean>();
+    await page.route('**/shift-days', async (route) => {
+      await answer.promise;
+      await route.abort('failed');
+    });
+    await dialog().getByRole('button', { name: 'Add 2 Shifts' }).click();
+
+    for (const locked of [
+      dialog().getByLabel('Notes (optional)'),
+      dialog().getByLabel('Role', { exact: true }),
+      dialog().getByLabel('Start hour'),
+      dialog().getByRole('checkbox', { name: 'Until close' }),
+      dialog().getByRole('button', { name: '10:00 to 18:00', exact: true }),
+      dayButton(THURSDAY),
+    ]) {
+      await expect(locked).toBeDisabled();
+    }
+    answer.resolve(true);
+
+    await expect(dialog().getByRole('button', { name: 'Try again', exact: true })).toBeVisible();
+    await expect(dayButton(THURSDAY)).toBeEnabled();
+    await page.unroute('**/shift-days');
+  });
+
+  test('keeps the times when a second day is picked before the taken times arrive', async () => {
+    week = addDays(week, 7);
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    const thursdayCell = new RegExp(`^Add Shift for ${staffName}, ${dayOfWeek(THURSDAY)}`);
+    await expect(page.getByRole('button', { name: thursdayCell })).toBeVisible();
+    const priya = await staffMemberNamed(owner, { venueId, name: staffName });
+    await addShift(
+      owner,
+      { id: venueId, timeZone: 'Europe/London' },
+      { staffMemberId: priya.id, date: addDays(week, THURSDAY), startTime: '10:00', endTime: '18:00' },
+    );
+    const busyTimes = Promise.withResolvers<boolean>();
+    await page.route('**/busy-times/**', async (route) => {
+      await busyTimes.promise;
+      await route.continue();
+    });
+    await openAddShift(TUESDAY);
+    await dayButton(THURSDAY).click();
+    await dayButton(TUESDAY).click();
+    await pickTime(dialog(), 'Start', '12:00');
+    await dayButton(FRIDAY).click();
+    const answered = page.waitForResponse((response) => response.url().includes('/busy-times/'));
+    busyTimes.resolve(true);
+    await answered;
+
+    await expectTime(dialog(), 'Start', '12:00');
+    await page.unroute('**/busy-times/**');
   });
 });

@@ -1,12 +1,18 @@
 import { createContext, useContext } from 'react';
 
-export const PickedDaysContext = createContext<string[]>([]);
+type PickedDays = { dates: string[]; isSeveralNow: () => boolean };
+
+export const PickedDaysContext = createContext<PickedDays>({ dates: [], isSeveralNow: () => false });
 
 export function useIsAddingSeveralDays() {
-  return useContext(PickedDaysContext).length > 1;
+  return useContext(PickedDaysContext).dates.length > 1;
+}
+
+export function useIsAddingSeveralDaysNow() {
+  return useContext(PickedDaysContext).isSeveralNow;
 }
 
 export function usePickedDates(formDate: string) {
-  const picked = useContext(PickedDaysContext);
-  return picked.length > 0 ? picked : [formDate];
+  const { dates } = useContext(PickedDaysContext);
+  return dates.length > 0 ? dates : [formDate];
 }

@@ -1,7 +1,7 @@
 import { shiftFormSchema, shiftSchema, type ShiftRequest, type StaffMember } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useForm, useWatch, type Resolver } from 'react-hook-form';
 import type { z } from 'zod';
 import {
@@ -119,6 +119,7 @@ type UseAddShiftFormArguments = {
 
 export function useAddShiftForm({ rotaRef, staffMember, day, onDone }: UseAddShiftFormArguments) {
   const [pickedDays, setPickedDays] = useState([day]);
+  const latestPickedDays = useRef(pickedDays);
   const { staffMembers, timeZone } = useRotaWeek(rotaRef);
   const closeOfShiftDepartment = useCloseOfNewShiftDepartment(rotaRef, staffMembers);
   const { form, formAsShown, plan, isUntilClose, departmentClose } = useNewShiftForm({
@@ -149,6 +150,7 @@ export function useAddShiftForm({ rotaRef, staffMember, day, onDone }: UseAddShi
     const next = pickedDays.includes(date)
       ? pickedDays.filter((picked) => picked !== date)
       : [...pickedDays, date].toSorted();
+    latestPickedDays.current = next;
     setPickedDays(next);
     form.clearErrors();
     const [first] = next;
@@ -177,13 +179,14 @@ export function useAddShiftForm({ rotaRef, staffMember, day, onDone }: UseAddShi
     form,
     closeOfShiftDepartment,
     unsavedChangesRef,
-    pickedDays,
+    pickedDays: { dates: pickedDays, isSeveralNow: () => latestPickedDays.current.length > 1 },
     plan,
     isUntilClose,
     toggleDay,
     isSeveralDays,
     shiftsToAdd: isSeveralDays ? addable.length : 1,
     canSubmit: !isPending && pickedDays.length > 0 && !(isSeveralDays && addable.length === 0),
+    isLocked: several.isPending,
     unconfirmedDays: several.unconfirmedDays,
     sendAgain: several.sendAgain,
     failure: several.failure,

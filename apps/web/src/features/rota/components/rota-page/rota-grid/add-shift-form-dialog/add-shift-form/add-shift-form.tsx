@@ -38,6 +38,7 @@ export function AddShiftForm({ rotaRef, staffMember, day, onDone }: AddShiftForm
     isSeveralDays,
     shiftsToAdd,
     canSubmit,
+    isLocked,
     unconfirmedDays,
     sendAgain,
     failure,
@@ -57,35 +58,37 @@ export function AddShiftForm({ rotaRef, staffMember, day, onDone }: AddShiftForm
           onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
         >
           <DialogBody>
-            <FieldGroup>
-              <RecentShiftTimes
-                rotaRef={rotaRef}
-                staffMember={staffMember}
-                closeOfShiftDepartment={closeOfShiftDepartment}
-              />
-              <ShiftFields rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment}>
-                <ShiftDays days={plan} timeZone={timeZone} isUntilClose={isUntilClose} onToggle={toggleDay}>
-                  {unconfirmedDays ? (
-                    <UnconfirmedShiftDays days={unconfirmedDays} onSendAgain={sendAgain} />
-                  ) : (
-                    <>
-                      {isSeveralDays ? (
-                        <ShiftDayNotices
-                          days={plan}
-                          staffMemberName={staffMemberName}
-                          departmentName={departmentName}
-                          timeZone={timeZone}
-                        />
-                      ) : (
-                        <ShiftFormNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
-                      )}
-                      <FieldError>{failure}</FieldError>
-                    </>
-                  )}
-                </ShiftDays>
-              </ShiftFields>
-              <FieldError errors={[form.formState.errors.root]} />
-            </FieldGroup>
+            <fieldset className="min-w-0" disabled={isLocked}>
+              <FieldGroup>
+                <RecentShiftTimes
+                  rotaRef={rotaRef}
+                  staffMember={staffMember}
+                  closeOfShiftDepartment={closeOfShiftDepartment}
+                />
+                <ShiftFields rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment}>
+                  <ShiftDays days={plan} timeZone={timeZone} isUntilClose={isUntilClose} onToggle={toggleDay}>
+                    {unconfirmedDays ? (
+                      <UnconfirmedShiftDays days={unconfirmedDays} onSendAgain={sendAgain} />
+                    ) : (
+                      <>
+                        {isSeveralDays ? (
+                          <ShiftDayNotices
+                            days={plan}
+                            staffMemberName={staffMemberName}
+                            departmentName={departmentName}
+                            timeZone={timeZone}
+                          />
+                        ) : (
+                          <ShiftFormNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
+                        )}
+                        <FieldError>{failure}</FieldError>
+                      </>
+                    )}
+                  </ShiftDays>
+                </ShiftFields>
+                <FieldError errors={[form.formState.errors.root]} />
+              </FieldGroup>
+            </fieldset>
           </DialogBody>
           <DialogFooter pinned>
             <DialogClose asChild>
