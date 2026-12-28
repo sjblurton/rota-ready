@@ -5,7 +5,7 @@ import type { Refused } from '#src/lib/service-result.js';
 import type { NotifiedShiftTimes, ShiftWithRole } from './shift-data.js';
 import { notificationOf } from '#src/modules/shift-notifications/shift-notification.js';
 import type { SavedShiftResult } from './shift-check.js';
-import { isAskedForCover } from './cover-request.js';
+import { isAskedForCover, isCoverStillAsked } from './cover-request.js';
 
 type AnswerColumns = Pick<ShiftWithRole, 'response' | 'respondedAt' | 'coverAskedAt' | 'coverReason'>;
 
@@ -52,7 +52,8 @@ export function toShift({
   const { notified, changed } = notificationOf(shift, rotaStatus);
   return shiftSchema.parse({
     ...shiftFields(shift, now),
-    ...(changed && { response: shiftResponse.pending, coverRequest: undefined }),
+    ...(changed && { response: shiftResponse.pending }),
+    ...(!isCoverStillAsked(shift, rotaStatus) && { coverRequest: undefined }),
     changed,
     ...(changed && !notified && { added: true }),
     noCloseTime,

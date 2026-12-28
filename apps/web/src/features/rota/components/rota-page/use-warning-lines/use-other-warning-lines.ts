@@ -5,7 +5,7 @@ import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
-import { useDurationText } from '@/features/rota/components/rota-page/duration-text/duration-text';
+import { useDurationText } from '@/features/rota/hooks/duration-text/duration-text';
 import { useUnavailableClashText } from '@/features/rota/components/rota-page/unavailable-clash-text/unavailable-clash-text';
 import { rotaRowNameId, shiftButtonId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
 import type { WarningLine } from './warning-line';

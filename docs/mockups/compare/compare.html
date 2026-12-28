@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
 <title>Rota Ready mock-up: Compare the last 4 Weeks</title>
-<meta name="claude:search" content="A tappable phone mock-up that compares everyone in a Department over four Weeks: hours, late Shifts, Saturdays and Sundays. It opens from a Compare button on the Rota, and a switch compares two ways to draw it. All staff and shifts are made up.">
+<meta name="claude:search" content="A tappable phone mock-up that compares everyone in a Department over four Weeks: hours, late Shifts, Saturdays and Sundays. It opens from a Compare button on the Rota. All staff and shifts are made up.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
 <style>
@@ -101,8 +101,6 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:start;
 .mock{border-bottom:2px dashed var(--line);padding:8px 12px 10px;background:var(--fill);font-size:13px;max-width:620px;margin:auto}.mock p{margin:0 0 6px}.mock .cases{display:flex;flex-wrap:wrap;gap:6px}.mock .cases button{flex:1 1 auto}
 .compare{display:flex;align-items:center;gap:5px;font-size:14px;font-weight:600;padding:0 10px;color:var(--green)}.compare svg{width:16px;height:16px}.subrow{height:auto;min-height:44px;gap:8px;padding:0 8px}.subrow select{max-width:40vw}
 .name span{flex:none}
-.versions{display:flex;align-items:center;gap:6px;border-top:2px dashed var(--line);background:var(--fill);padding:6px 12px max(6px,env(safe-area-inset-bottom));font-size:12px}.versions span{flex:none;width:52px;line-height:1.2;font-weight:700}.versions button{flex:1;font-size:13px;padding:2px}
-.versions [aria-pressed=true],.seg [aria-pressed=true]{border:2px solid var(--ink);font-weight:700}
 .legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:8px;font-size:13px}.legend span{display:flex;align-items:center;gap:5px}.legend .sq{width:16px;height:16px}
 .sq{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:4px;border:1.5px solid oklch(.72 0 0);background:var(--bg)}
 .sq.worked{background:var(--green);border-color:var(--green)}
@@ -116,8 +114,6 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:start;
 .ppl button{display:block;border:0;border-radius:0;background:none;padding:0;min-height:20px;line-height:20px;text-align:start;font-weight:650;overflow-wrap:anywhere}.ppl button::after{content:"";position:absolute;inset:0}
 .bar-row{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}.bar-row i{flex:none;height:10px;border-radius:0 4px 4px 0;background:var(--green);width:calc((100% - 62px)*var(--f))}.bar-row.late i{height:5px;border-radius:0 3px 3px 0;width:calc((100% - 62px)*.45*var(--f))}
 .ppl .note{display:block;font-size:12px;line-height:1.35;color:var(--soft)}
-.seg{display:flex;gap:4px;margin-bottom:6px}.seg button{flex:1 1 auto;padding:0 2px;font-size:14px}
-.big li{min-height:52px}.big .bar-row{font-size:14px;line-height:20px}.big .bar-row i{height:18px;width:calc((100% - 62px)*var(--f))}.big.squares .sq{width:30px;height:30px}.big.squares .weeks,.big-head .weeks{grid-template-columns:repeat(var(--n),30px)}.count{flex:none;width:38px;text-align:end;font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}.big-head .gap{width:38px}
 .key{margin-top:14px;font-size:13px;color:var(--soft)}
 td .sq{display:inline-grid;vertical-align:middle;margin-right:6px;width:22px;height:22px}td.day{line-height:1.25}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -242,7 +238,7 @@ const PAST=[
  [[],[],[]],
  [h('1.10.15 6.11.17'),h('1.10.15 2.10.15'),h('1.10.15 6.11.17')]];
 const AWAY={4:{2:[0,1,2,3,4,5,6]},7:{0:[1,2]}},FIRST={10:3},BARCLOSE=[1380,1380,1380,1380,1440,1440,1350];
-let newVenue=false,version='all',metric='hours';
+let newVenue=false;
 const timeline=i=>i<3?PAST.map((p,n)=>p[i].map(([d,s,e,bar])=>({p:n,d,s,e,c:e===0,bar}))):null;
 const shiftsIn=(i,p)=>i<3?timeline(i)[p]:weeks[i-3].filter(x=>x.p===p);
 const titleOf=i=>i<3?OLD[i]:WEEKS[i-3].dates[0];
@@ -267,28 +263,18 @@ const hasPlanned=dates=>dates.some(i=>isPlanned(i,6));
 const stateOf=(i,p,d)=>shiftsIn(i,p).some(x=>x.d===d)?(isPlanned(i,d)?'planned':'worked'):!onRow(i,p)?'none':awayOn(i,p,d)?'away':'off';
 const square=k=>`<span class="sq ${k}" aria-hidden="true"></span>`;
 const strip=(p,d,dates)=>`<span class="weeks" role="img" aria-label="${d===5?'Saturdays':'Sundays'}: ${dates.map(i=>`${saturdayOf(i)} weekend${isDraft(i)?', Draft,':''} ${WORDS[stateOf(i,p,d)]}`).join(', ')}">${dates.map(i=>square(stateOf(i,p,d))).join('')}</span>`;
-const headOf=(dates,title,extra='')=>`<div class="colhead ${extra?'big-head':''}"><span>${title}</span><span style="display:flex;gap:10px;align-items:flex-end">${extra?'':'<span></span>'}<span class="weeks" style="--n:${dates.length}" aria-hidden="true">${dates.map(i=>`<span>${saturdayOf(i).split(' ')[0]}<small>${isDraft(i)?'Draft':''}</small></span>`).join('')}</span>${extra}</span></div>`;
+const headOf=(dates,title)=>`<div class="colhead"><span>${title}</span><span style="display:flex;gap:10px;align-items:flex-end"><span></span><span class="weeks" style="--n:${dates.length}" aria-hidden="true">${dates.map(i=>`<span>${saturdayOf(i).split(' ')[0]}<small>${isDraft(i)?'Draft':''}</small></span>`).join('')}</span></span></div>`;
 const legend=planned=>`<div class="legend">${['worked','off','away','none'].map(k=>`<span><span class="sq ${k}" aria-hidden="true"></span>${WORDS[k]}</span>`).join('')}${planned?`<span>${square('planned')}${WORDS.planned}</span>`:''}</div>`;
 const person=(p,inner,side='')=>`<li><div class="what"><button data-person="${p}">${STAFF[p].n}</button>${inner}</div>${side}</li>`;
 const noteOf=list=>list.length?`<span class="note">${list.join(' · ')}</span>`:'';
 const barOf=(value,max,text,cls='')=>`<span class="bar-row ${cls}">${value?`<i style="--f:${value/max}" aria-hidden="true"></i>`:''}${text}</span>`;
 const kitchen=()=>STAFF.map((s,p)=>p).filter(p=>window4(wk).some(i=>onRow(i,p)));
 const rangeText=at=>{const all=window4(at);return`${titleOf(all[0])} to ${endOfWeek(all.at(-1))}`};
-const METRICS={hours:'Hours',late:'Late',sat:'Saturdays',sun:'Sundays'};
 function compareView(){const at=wk,dates=window4(at),n=dates.length,people=kitchen(),x=Object.fromEntries(people.map(p=>[p,numbers(p,at)]));
- const top=k=>Math.max(...people.map(p=>x[p][k])),maxH=top('hours'),maxL=top('late'),drafts=dates.filter(isDraft).map(i=>WEEKS[i-3].title);
+ const top=k=>Math.max(...people.map(p=>x[p][k])),maxH=top('hours'),maxL=top('late');
  const lead=newVenue&&n===1&&isDraft(dates[0])?'<p class="key" style="margin:0 0 8px">Only this Draft is on record.</p>':'';
  const lateNote='<p class="key">Late: finishes at or after the Kitchen’s close. Shifts in every Department count.</p>';
- let body;
- if(version==='all'){body=`${lead}${legend(hasPlanned(dates))}${headOf(dates,'Hours, then late Shifts')}<ul class="ppl" style="--n:${n}">${people.map(p=>person(p,`${barOf(x[p].hours,maxH,`${dur(x[p].hours)}<span class="sr"> hours</span>`)}${barOf(x[p].late,maxL,`${x[p].late} late`,'late')}${noteOf(x[p].notes)}`,`<div class="sat-sun"><span aria-hidden="true">Sat</span>${strip(p,5,dates)}<span aria-hidden="true">Sun</span>${strip(p,6,dates)}</div>`)).join('')}</ul>${lateNote}`}
- else{const seg=`<div class="seg" role="group" aria-label="Show">${Object.entries(METRICS).map(([k,t])=>`<button data-metric="${k}" aria-pressed="${k===metric}">${t}</button>`).join('')}</div>`;
-  if(metric==='hours'||metric==='late'){const late=metric==='late';
-   body=`${lead}${seg}${drafts.length&&!lead?`<p class="key" style="margin:0 0 6px">Includes the ${drafts.length>1?'Drafts':'Draft'} for ${drafts.join(' and ')}.</p>`:''}<ul class="ppl big">${people.map(p=>person(p,`${barOf(x[p][metric],late?maxL:maxH,late?`${x[p].late}<span class="sr"> late Shifts</span>`:`${dur(x[p].hours)}<span class="sr"> hours</span>`)}${noteOf(x[p].notes)}`)).join('')}</ul>${late?lateNote:''}`}
-  else{const d=metric==='sat'?5:6;
-   body=`${lead}${seg}${legend(hasPlanned(dates))}${headOf(dates,'Weekend of','<span class="gap"></span>')}<ul class="ppl big squares" style="--n:${n}">${people.map(p=>person(p,noteOf(x[p].bar?['Includes Bar Shifts']:[]),`${strip(p,d,dates)}<span class="count">${x[p][metric]} of ${x[p].of}</span>`)).join('')}</ul>`}}
- show(n===4?'Last 4 Weeks':n===1?'1 Week':`${n} Weeks`,`Kitchen · ${rangeText(at)}`,body,'');
- $('dlg').insertAdjacentHTML('beforeend',`<div class="versions" role="group" aria-label="Mock-up only: version"><span>Mock-up only</span><button data-version="all" aria-pressed="${version==='all'}">1. Everything</button><button data-version="one" aria-pressed="${version==='one'}">2. One thing at a time</button></div>`)}
-function redraw(focus){const top=$('dlg').querySelector('.body').scrollTop;compareView();$('dlg').querySelector('.body').scrollTop=top;$('dlg').querySelector(focus).focus({preventScroll:true})}
+ show(n===4?'Last 4 Weeks':n===1?'1 Week':`${n} Weeks`,`Kitchen · ${rangeText(at)}`,`${lead}${legend(hasPlanned(dates))}${headOf(dates,'Hours, then late Shifts')}<ul class="ppl" style="--n:${n}">${people.map(p=>person(p,`${barOf(x[p].hours,maxH,`${dur(x[p].hours)}<span class="sr"> hours</span>`)}${barOf(x[p].late,maxL,`${x[p].late} late`,'late')}${noteOf(x[p].notes)}`,`<div class="sat-sun"><span aria-hidden="true">Sat</span>${strip(p,5,dates)}<span aria-hidden="true">Sun</span>${strip(p,6,dates)}</div>`)).join('')}</ul>${lateNote}`,'')}
 function weekendsHtml(p){const dates=window4(wk).toReversed(),x=numbers(p,wk);
  const cell=(i,d)=>{const k=stateOf(i,p,d);return`<td class="day">${square(k)}${WORDS[k]}</td>`};
  return`<h3 style="margin-top:0">Weekends</h3><table><thead><tr><th>Weekend</th><th>Saturday</th><th>Sunday</th></tr></thead><tbody>${dates.map(i=>`<tr><td>${saturdayOf(i)}${isDraft(i)?' <span class="badge">Draft</span>':''}</td>${cell(i,5)}${cell(i,6)}</tr>`).join('')}</tbody></table><p class="soft" style="margin-top:8px">${hasPlanned(dates)?'Worked or planned':'Worked'} ${x.sat+x.sun} of ${x.of*2} weekend days on record${dates.some(isDraft)?', the Draft included':''}.</p>`}
@@ -410,7 +396,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!e.t
  if(b.id==='menubtn')menu($('menu').hidden);
  else if('close'in k)shut();else if('back'in k)back();else if('say'in k){menu(false);say('This only works in the real app.')}
  else if('help'in k){menu(false);history.pushState({help:1},'');helpView()}else if('leavehelp'in k)history.back();else if(k.tab)tab(k.tab);else if(k.week)goWeek(wk+ +k.week);else if(b.id==='title'){goWeek(0);scrollTo(0,0)}
- else if('compare'in k)openCompare();else if(k.version){version=k.version;redraw(`[data-version=${k.version}]`)}else if(k.metric){metric=k.metric;redraw(`[data-metric=${k.metric}]`)}else if(k.state)state(k.state);
+ else if('compare'in k)openCompare();else if(k.state)state(k.state);
  else if(k.day){const view=()=>dayView(+k.day);b.closest('#dlg')?swap(view):go(view)}else if(k.person)go(()=>personView(+k.person));
  else if(k.shift){const x=shifts.find(x=>x.id===+k.shift);go(()=>edit(x))}
  else if(k.remove)askRemove(+k.remove);else if('no'in k)$('ask').close();
@@ -424,20 +410,18 @@ $('pub').onclick=()=>go(W().published?sendView:()=>publishView());
 let touch=null;
 $('rota').addEventListener('touchstart',e=>touch=e.touches[0],{passive:true});
 $('rota').addEventListener('touchend',e=>{if(!touch)return;const t=e.changedTouches[0],x=t.clientX-touch.clientX,y=t.clientY-touch.clientY;touch=null;if(Math.abs(x)>70&&Math.abs(x)>2*Math.abs(y))goWeek(wk+(x<0?1:-1))});
-const reset=()=>{WEEKS.forEach((w,i)=>w.published=i===0);helpShown(false);weeks=fresh();last=sentBefore();off=new Set();wk=1;newVenue=false;version='all';metric='hours';$('toast').hidden=true};
+const reset=()=>{WEEKS.forEach((w,i)=>w.published=i===0);helpShown(false);weeks=fresh();last=sentBefore();off=new Set();wk=1;newVenue=false;$('toast').hidden=true};
 const later=fn=>()=>{draw();fn()};
 const shiftAt=(p,d)=>shifts.find(x=>x.p===p&&x.d===d);
 const editing=(p,d)=>later(()=>go(()=>edit(shiftAt(p,d))));
 const adding=(p,d)=>later(()=>{const x={id:next++,p,d,s:null,e:null,c:false,a:'',note:''};go(()=>edit(x,true))});
 const clean=()=>{wk=2;weeks[2]=make([[1,2,660,1140],[2,3,660,1140],[3,4,660,960]],200);shifts=weeks[2]};
-const shows=(v,m,more)=>later(()=>{version=v;metric=m;go(compareView);more?.()});
+const shows=more=>later(()=>{go(compareView);more?.()});
 const STATES={
  'rota':['Start',()=>{}],
- 'compare':['The comparison',shows('all','hours')],
- 'one-thing':['One thing at a time',shows('one','hours')],
- 'saturdays':['Saturdays alone',shows('one','sat')],
- 'person':['A person’s weekends',shows('all','hours',()=>go(()=>personView(10)))],
- 'new-venue':['No history yet',later(()=>{newVenue=true;version='all';weeks[0]=[];last[0]=[];draw();go(compareView)})]};
+ 'compare':['The comparison',shows()],
+ 'person':['A person’s weekends',shows(()=>go(()=>personView(10)))],
+ 'new-venue':['No history yet',later(()=>{newVenue=true;weeks[0]=[];last[0]=[];draw();go(compareView)})]};
 function state(name){const then=()=>{reset();tab('Rota');menu(false);$('warn').open=false;scrollTo(0,0);STATES[name][1]()};if($('dlg').open){shut();setTimeout(then,50)}else then()}
 $('states').innerHTML=Object.entries(STATES).map(([k,[t]])=>`<button data-state="${k}">${t}</button>`).join('');
 $('undo').onclick=()=>{weeks=before;$('toast').hidden=true;draw();if(views.length)views.at(-1)()};

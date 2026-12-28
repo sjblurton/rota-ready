@@ -163,6 +163,14 @@ test.describe.serial('Accessibility of the main screens', () => {
     expect(await seriousViolations(page)).toEqual([]);
   });
 
+  test('Compare has no serious or critical axe violations', async () => {
+    await page.getByRole('button', { name: 'Compare' }).click();
+    const compared = page.getByRole('dialog').getByRole('list', { name: 'Staff Members compared' });
+    await expect(compared).toBeVisible();
+    expect(await seriousViolations(page)).toEqual([]);
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  });
+
   test("last Week's Rota, with every day marked Past, has no serious or critical axe violations", async () => {
     await page.goto(`/venues/${venue.id}/rota/${lastWeek}`);
     await expect(page.getByRole('table', { name: 'Rota' }).getByText('Deep clean')).toBeVisible();
