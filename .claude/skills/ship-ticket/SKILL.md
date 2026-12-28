@@ -71,6 +71,17 @@ Also before writing code, settle where the tests go: follow the ticket's **Tests
 
 Done when every acceptance criterion is met, and `pnpm format`, `pnpm lint:changed`, typecheck, `pnpm knip` (unused exports and files, seconds from the repo root), build and every test file you added or changed pass, as do the checks in `screens.md` if it applied. For a docs-only change, the two checks above replace the commands.
 
+## Before the commit
+
+When the PR changes a screen, answer four questions. A change only to the API or docs skips them. Answer each by doing it in the running app (a throwaway journey step will do), and say what you did and what you saw. Reading the code is not checking: for anything you didn't do, "Not checked" is an allowed answer. Fix what you find, then run step 3's checks again. The answers go in your report. Each question left "Not checked" also goes in the PR body's list of gaps as a `- Leave:` bullet (`rota-pr`), so the Owner knows to try it.
+
+1. **Old data.** Open the screen, change something its answer depends on, and look again without reloading. Does it still show the old answer?
+2. **Failure.** Make each request behind your change fail, then hang (`page.route` does both). What does the screen say each time?
+3. **Focus.** With the keyboard only, open, submit and close what you changed, and let it load. After each, what is `document.activeElement`?
+4. **Neighbours.** Click each control inside the part you changed, those you didn't edit included, and find each other place the screen shows the same thing. Does every click still work, and do those places agree?
+
+Done when each question has what you saw, or "Not checked".
+
 ## 4. Commit, push, draft PR
 
 - **Commit** with a conventional message ending `(#<issue>)` and the attribution trailer. When the commit hook refuses, fix what it reports; never pass `--no-verify`.
@@ -81,17 +92,6 @@ Done when every acceptance criterion is met, and `pnpm format`, `pnpm lint:chang
 - **Name any conflict with other open PRs** that touch the same files (`gh pr list`, then `gh pr diff <n> --name-only`), and which PR needs the follow-up edit.
 
 Done when the draft PR is open and the body has only claims you checked.
-
-## Before the hand-back
-
-When the PR changes a screen, answer four questions. A change only to the API or docs skips them. Answer each by doing it in the running app (a throwaway journey step will do), and say what you did and what you saw. Reading the code is not checking: for anything you didn't do, "Not checked" is an allowed answer. Fix what you find and push. The answers go in your report, not the PR body.
-
-1. **Old data.** Open the screen, change something its answer depends on, and look again without reloading. Does it still show the old answer?
-2. **Failure.** Make each request behind your change fail, then hang (`page.route` does both). What does the screen say each time?
-3. **Focus.** With the keyboard only, open, submit and close what you changed, and let it load. After each, what is `document.activeElement`?
-4. **Neighbours.** Click each control inside the part you changed, those you didn't edit included, and find each other place the screen shows the same thing. Does every click still work, and do those places agree?
-
-Done when each question has what you saw, or "Not checked".
 
 ## 5. Hand back
 
