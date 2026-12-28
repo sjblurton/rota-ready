@@ -4,7 +4,10 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HoldOpen } from '@/components/hold-open/hold-open';
 import { useHoldOpen } from '@/lib/hold-open/hold-open';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/shadcn/components/ui/accordion';
+import { Accordion } from '@/components/accordion/accordion';
+import { AccordionContent } from '@/components/accordion-content/accordion-content';
+import { AccordionItem } from '@/components/accordion-item/accordion-item';
+import { AccordionTrigger } from '@/components/accordion-trigger/accordion-trigger';
 import { Button } from '@/shadcn/components/ui/button';
 import { StaffMemberDetailsForm } from '@/features/staff-members/components/staff-page/staff-member-details-form/staff-member-details-form';
 import { StaffMemberHoursForm } from '@/features/staff-members/components/staff-page/staff-member-hours-form/staff-member-hours-form';
@@ -20,9 +23,6 @@ import {
 } from '@/features/staff-members/components/staff-page/staff-member-section/staff-member-section';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 import { UnavailableEveryWeekEditor } from '@/features/unavailable-every-week/components/unavailable-every-week-editor/unavailable-every-week-editor';
-
-const triggerClassName = 'items-center gap-4 rounded-none px-4 py-3 hover:bg-muted/50 hover:no-underline';
-const contentClassName = 'h-auto border-t px-4 pt-4 pb-4';
 
 interface StaffMemberSectionsProps {
   venueId: string;
@@ -75,10 +75,10 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
               setOpen(isSection(value) ? value : '');
             }
           }}
-          className="rounded-md border"
+          layout="framed"
         >
           <AccordionItem value={staffMemberSection.details}>
-            <AccordionTrigger ref={detailsTrigger} className={triggerClassName}>
+            <AccordionTrigger ref={detailsTrigger} look="section">
               <span className="w-24 shrink-0 font-semibold">{t('staff.sections.details')}</span>
               <span className="min-w-0 flex-1 truncate font-normal text-muted-foreground">
                 {staffMember.email && staffMember.phone
@@ -86,7 +86,7 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
                   : (staffMember.email ?? staffMember.phone)}
               </span>
             </AccordionTrigger>
-            <AccordionContent className={contentClassName}>
+            <AccordionContent look="section">
               <StaffMemberDetailsForm
                 venueId={venueId}
                 staffMember={staffMember}
@@ -96,13 +96,13 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
             </AccordionContent>
           </AccordionItem>
           <AccordionItem value={staffMemberSection.roles}>
-            <AccordionTrigger ref={rolesTrigger} className={triggerClassName}>
+            <AccordionTrigger ref={rolesTrigger} look="section">
               <span className="w-24 shrink-0 font-semibold">{t('staff.sections.roles')}</span>
               <span className="min-w-0 flex-1 font-normal">
                 <StaffMemberRoleBadges venueId={venueId} staffMember={staffMember} />
               </span>
             </AccordionTrigger>
-            <AccordionContent className={contentClassName}>
+            <AccordionContent look="section">
               <StaffMemberRolesForm
                 venueId={venueId}
                 staffMember={staffMember}
@@ -112,13 +112,13 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
             </AccordionContent>
           </AccordionItem>
           <AccordionItem value={staffMemberSection.hours}>
-            <AccordionTrigger ref={hoursTrigger} className={triggerClassName}>
+            <AccordionTrigger ref={hoursTrigger} look="section">
               <span className="w-24 shrink-0 font-semibold">{t('staff.sections.hours')}</span>
               <span className="min-w-0 flex-1 truncate font-normal">
                 <StaffMemberHoursSummary staffMember={staffMember} />
               </span>
             </AccordionTrigger>
-            <AccordionContent className={contentClassName}>
+            <AccordionContent look="section">
               <StaffMemberHoursForm
                 venueId={venueId}
                 staffMember={staffMember}
@@ -129,13 +129,13 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
             </AccordionContent>
           </AccordionItem>
           <AccordionItem value={staffMemberSection.note}>
-            <AccordionTrigger ref={noteTrigger} className={triggerClassName}>
+            <AccordionTrigger ref={noteTrigger} look="section">
               <span className="w-24 shrink-0 font-semibold">{t('staff.sections.note')}</span>
               <span className="line-clamp-2 min-w-0 flex-1 font-normal wrap-anywhere text-muted-foreground">
                 {staffMember.note ?? t('staff.note.none')}
               </span>
             </AccordionTrigger>
-            <AccordionContent className={contentClassName}>
+            <AccordionContent look="section">
               <StaffMemberNoteForm
                 venueId={venueId}
                 staffMember={staffMember}
@@ -146,13 +146,13 @@ export function StaffMemberSections({ venueId, staffMember, openFirst, onClose }
             </AccordionContent>
           </AccordionItem>
           <AccordionItem value={staffMemberSection.unavailable}>
-            <AccordionTrigger className={triggerClassName}>
+            <AccordionTrigger look="section">
               <span className="w-24 shrink-0 font-semibold">{t('unavailableDates.heading')}</span>
               <span className="min-w-0 flex-1 truncate font-normal">
                 <UnavailableDatesSummary venueId={venueId} staffMember={staffMember} />
               </span>
             </AccordionTrigger>
-            <AccordionContent className={contentClassName}>
+            <AccordionContent look="section">
               <div className="flex flex-col gap-8">
                 <UnavailableDatesEditor venueId={venueId} staffMember={staffMember} />
                 <UnavailableEveryWeekEditor venueId={venueId} staffMember={staffMember} />

@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import {
+  expectFullyShown,
   openJourneyPage,
   openPageIn,
   openSection,
@@ -121,6 +122,7 @@ test.describe.serial("A Staff Member's hours and note", () => {
     browserName,
   }, testInfo) => {
     await page.getByLabel('Note (optional)').fill(twelveLineNote);
+    await expectFullyShown(page.getByRole('button', { name: 'Save note' }));
     await expect.poll(noteSectionCutsOffItsBottom).toBe(false);
     await screenshotCloseUp(samsSections(), { name: 'long-note-editing', browserName, testInfo });
   });

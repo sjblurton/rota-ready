@@ -1,7 +1,7 @@
 import type { DayShiftNeed, ShiftNeedFieldValues } from '@rota-ready/shared';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { AccordionTrigger } from '@/shadcn/components/ui/accordion';
+import { AccordionTrigger } from '@/components/accordion-trigger/accordion-trigger';
 import type { DepartmentRef } from '@/features/departments/queries/department-queries/department-queries';
 import type {
   FormWithShiftNeeds,
@@ -40,7 +40,7 @@ export function ShiftNeedSummary({ department, name, number }: ShiftNeedSummaryP
   return (
     <AccordionTrigger
       aria-label={t('shiftNeeds.day.summaryLabel', { number, role: roleName, times, count: shiftNeed.headcount })}
-      className="items-center py-2 font-normal hover:no-underline"
+      look="summary"
     >
       <span className="flex flex-1 flex-wrap items-baseline gap-x-3">
         <span className="font-medium">{roleName}</span>
