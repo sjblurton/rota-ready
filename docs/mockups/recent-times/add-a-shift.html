@@ -88,11 +88,9 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:start;
 .dates{font-size:14px;color:var(--soft);margin-top:2px}.lines{margin:12px 0 0;padding-left:20px;font-size:15px}.lines li{margin-bottom:4px}
 #ask{max-height:calc(100% - 32px);overflow-y:auto}#ask .acts button{flex:1 1 auto;padding-inline:8px;line-height:1.25}
 .proto{border:2px dashed var(--line);border-radius:10px;margin:8px 12px;padding:10px}.proto div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.proto button{font-size:14px}
-.switch{flex:none;border-bottom:2px dashed var(--line);padding:6px 12px;background:var(--fill);font-size:13px}.switch div{display:flex;align-items:center;gap:6px;margin:3px 0}.switch span{width:92px;flex:none;color:var(--soft)}.switch button{flex:1;min-height:32px;padding:2px 6px;font-size:13px}.switch [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .quick{margin-bottom:16px}.quick>span,.other>span{display:block;font-weight:550;font-size:15px;margin-bottom:6px}.quick div{display:flex;flex-wrap:wrap;gap:8px}.quick button{flex:1 1 auto;white-space:nowrap;min-height:52px;font-weight:650;font-variant-numeric:tabular-nums;background:var(--shift);border:2px solid transparent}.quick button[aria-pressed=true]{border-color:var(--green);background:var(--green);color:var(--on)}.quick small{display:block;margin-top:6px;font-size:14px;color:var(--soft)}
 .other{margin-bottom:16px}.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.strip button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:62px;padding:4px 0;font-size:13px;line-height:1.2}.strip b{font-size:17px}.strip em{font-style:normal;font-size:10.5px;height:14px}
 .strip [aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--on)}.strip .cant{border-style:dashed;color:var(--soft);background:var(--fill)}.strip .cant[aria-pressed=true]{background:var(--warn);border-color:var(--warnline);color:var(--warnink)}
-.daylist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}.daylist label{display:flex;align-items:center;gap:12px;min-height:52px;margin:0;padding:6px 0;border-bottom:1px solid var(--line)}.daylist input{width:24px;height:24px;flex:none;accent-color:var(--green)}.daylist small{display:block;font-size:14px;font-weight:400;color:var(--soft)}.daylist .cant small{color:var(--warnink);font-weight:600}
 .daysum{font-size:14px;color:var(--soft);margin-top:8px}
 .helplink{display:flex;align-items:center;gap:6px;border:0;background:none;padding:0;margin-top:8px;font-size:14px;color:var(--soft)}.helplink svg{width:16px;height:16px}
 #helppage[hidden]{display:none}#helppage{max-width:620px;margin:auto;padding-bottom:32px}.pubhead{display:flex;align-items:center;gap:8px;min-height:52px;padding:6px 24px;border-bottom:1px solid var(--line)}.pubhead strong{flex:1;font-weight:650}.pubhead button{min-height:32px;padding:2px 10px;font-size:14px}
@@ -235,7 +233,7 @@ const hourOpts=(h,from)=>{const first=from===''?0:Math.floor(from/60);return'<op
 const timeBox=(id,label,v,from='')=>{const h=v===null?'':hm(v).slice(0,2),m=v===null?'00':hm(v).slice(3);return`<div class="tbox" role="group" aria-label="${label}"><select id="${id}h" aria-label="${label} hour">${hourOpts(h,from)}</select><b aria-hidden="true">:</b><select id="${id}m" aria-label="${label} minutes"${h?'':' disabled'}>${['00','15','30','45'].map(n=>`<option${n===m?' selected':''}>${n}</option>`).join('')}</select></div>`};
 const boxed=id=>$(id+'h').value===''?null:+$(id+'h').value*60+ +$(id+'m').value;
 const notice=t=>`<p class="alert notice">${I.warn}<span>${t}</span></p>`;
-let tapAdds=false,dayList=false,picked=new Set();
+let picked=new Set();
 const to=(s,e)=>hm(s)+' to '+hm(e);
 function quickChoices(p,d){const seen=ps=>[weeks[wk],weeks[0]].flatMap(w=>w.filter(x=>ps(x.p)).sort((a,b)=>b.d-a.d||b.s-a.s));
  const own=seen(i=>i===p),list=own.length?own:seen(()=>true),set=list.filter(x=>!x.c),count=k=>set.filter(x=>x.s+'-'+x.e===k).length;
@@ -263,17 +261,14 @@ function restAfter(z,list){const at=y=>y.d*DAY+y.s,mine=list.filter(y=>y.p===z.p
 function add(x){
  const who=STAFF[x.p],choices=quickChoices(x.p,x.d),first=who.n.split(' ')[0],close=closeOf(x.d);
  const chip=(c,i)=>`<button type="button" data-quick="${i}" aria-pressed="false">${c.c?`${hm(c.s)} to close (${hm(close)})`:to(c.s,c.e)}</button>`;
- const quick=`<div class="quick"><span>${choices.own?first+'’s recent times':'Usual times in Kitchen'}</span><div>${choices.times.map(chip).join('')}</div>${choices.own?'':`<small>${first} has no Shifts yet.</small>`}${close===null?`<small>${noClose(x.d)}, so Until close isn’t offered.</small>`:''}${tapAdds?'<small>A tap adds the Shift.</small>':''}</div>`;
- const other=`<div class="other"><span>${tapAdds?'Which days?':'Days'}</span><div id="days2"></div><div id="live" style="margin-top:8px"></div></div>`;
- show('Add a Shift',who.n,`${tapAdds?other+quick:quick}<label>Role<select id="fr"><option>${who.r} (usual)</option><option>New Role…</option></select></label><div class="two"><div class="field"><span>Start</span>${timeBox('fs','Start',x.s)}<small class="err" id="serr" hidden>Choose a time</small></div><div class="field"><span>End</span><div id="endbox">${timeBox('fe','End',x.c?null:x.e,x.s??'')}</div><small id="enote"></small><small class="err" id="eerr" hidden>Choose a time</small></div></div><label class="tick"><input type="checkbox" id="fc"${x.c?' checked':''}>Until close</label>${tapAdds?'':other}<label>Notes (optional)<textarea id="fn" rows="3">${x.note}</textarea></label>`,`<button class="main" id="save">Add Shift</button>`);
- const seg=(name,on,a,b)=>`<div><span>${name}</span><button data-opt="${a[0]}" aria-pressed="${!on}">${a[1]}</button><button data-opt="${b[0]}" aria-pressed="${on}">${b[1]}</button></div>`;
- $('dlg').querySelector('.top').insertAdjacentHTML('afterend',`<div class="switch" aria-label="Mock-up only: compare options">${seg('Tap a time',tapAdds,['fills','A: fills in'],['adds','B: adds it'])}${seg('Days shown',dayList,['row','A: a row'],['list','B: a list'])}</div>`);
+ const quick=`<div class="quick"><span>${choices.own?first+'’s recent times':'Usual times in Kitchen'}</span><div>${choices.times.map(chip).join('')}</div>${choices.own?'':`<small>${first} has no Shifts yet.</small>`}${close===null?`<small>${noClose(x.d)}, so Until close isn’t offered.</small>`:''}</div>`;
+ const other=`<div class="other"><span>Days</span><div id="days2"></div><div id="live" style="margin-top:8px"></div></div>`;
+ show('Add a Shift',who.n,`${quick}<label>Role<select id="fr"><option>${who.r} (usual)</option><option>New Role…</option></select></label><div class="two"><div class="field"><span>Start</span>${timeBox('fs','Start',x.s)}<small class="err" id="serr" hidden>Choose a time</small></div><div class="field"><span>End</span><div id="endbox">${timeBox('fe','End',x.c?null:x.e,x.s??'')}</div><small id="enote"></small><small class="err" id="eerr" hidden>Choose a time</small></div></div><label class="tick"><input type="checkbox" id="fc"${x.c?' checked':''}>Until close</label>${other}<label>Notes (optional)<textarea id="fn" rows="3">${x.note}</textarea></label>`,`<button class="main" id="save">Add Shift</button>`);
  const read=()=>{const s=boxed('fs'),c=$('fc').checked;return{p:x.p,d:x.d,s,e:c?0:boxed('fe'),c,a:'',note:$('fn').value.trim(),drafted:false}};
  const live=()=>{const y=read(),timed=y.s!==null&&(y.c||y.e!==null),all=DAYS.map((_,d)=>onDay(y,d)),sel=all.filter(o=>picked.has(o.d)),ok=sel.filter(o=>!o.cant),bad=sel.filter(o=>o.cant);
   $('endbox').hidden=y.c;$('fsm').disabled=y.s===null;$('fem').disabled=$('feh').value==='';
   $('fc').disabled=!y.c&&sel.every(o=>closeOf(o.d)===null);
-  $('days2').innerHTML=(dayList?`<ul class="daylist">${all.map(o=>`<li class="${o.cant?'cant':''}"><label><input type="checkbox" data-pick="${o.d}"${picked.has(o.d)?' checked':''}><span>${day(o.d)}${o.note||o.cant?`<small>${o.cant?'Can’t add: ':''}${o.note}</small>`:''}</span></label></li>`).join('')}</ul>`
-   :`<div class="strip">${all.map(o=>`<button type="button" class="${o.cant?'cant':''}" data-pick="${o.d}" aria-pressed="${picked.has(o.d)}" aria-label="${day(o.d)}${o.note?', '+o.note:''}">${DAYS[o.d]}<b>${W().dates[o.d].split(' ')[0]}</b><em>${o.tag}</em></button>`).join('')}</div>${y.c&&timed&&ok.length?`<p class="daysum">Ends ${ok.map(o=>`${short2(o.d)} at ${endAt(end(o.z))}`).join(', ')}.</p>`:''}`);
+  $('days2').innerHTML=`<div class="strip">${all.map(o=>`<button type="button" class="${o.cant?'cant':''}" data-pick="${o.d}" aria-pressed="${picked.has(o.d)}" aria-label="${day(o.d)}${o.note?', '+o.note:''}">${DAYS[o.d]}<b>${W().dates[o.d].split(' ')[0]}</b><em>${o.tag}</em></button>`).join('')}</div>${y.c&&timed&&ok.length?`<p class="daysum">Ends ${ok.map(o=>`${short2(o.d)} at ${endAt(end(o.z))}`).join(', ')}.</p>`:''}`;
   const out=bad.map(o=>notice(`<b>${day(o.d)} won’t be added.</b> ${o.cant}.`));
   for(const o of ok){const special=W().special?.[o.d];
    if(o.d<W().today)out.push(notice(`${sel.length>1?day(o.d)+': this':'This'} Shift has already started. You can still save it.`));
@@ -290,8 +285,7 @@ function add(x){
  body.onchange=e=>{const k=e.target.dataset.pick;if(k!==undefined){e.target.checked?picked.add(+k):picked.delete(+k)}else if(e.target.id==='fsh'){const v=$('feh').value;$('feh').innerHTML=hourOpts(v,boxed('fs')??'')}for(const[id,err]of[['fsh','serr'],['feh','eerr']])if($(id).value!=='')$(err).hidden=true;live()};
  body.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset;
   if(k.pick!==undefined){picked.has(+k.pick)?picked.delete(+k.pick):picked.add(+k.pick);live()}
-  else if(k.quick!==undefined){const c=choices.times[k.quick];fill(c);if(tapAdds)addOn(read())}};
- $('dlg').querySelector('.switch').onclick=e=>{const k=e.target.dataset.opt;if(!k)return;const y=read();if(k==='fills'||k==='adds')tapAdds=k==='adds';else dayList=k==='list';swap(()=>add(y))};
+  else if(k.quick!==undefined){const c=choices.times[k.quick];fill(c)}};
  live();
  $('save').onclick=()=>{const y=read(),noStart=y.s===null,noEnd=!y.c&&y.e===null;$('serr').hidden=!noStart;$('eerr').hidden=!noEnd;if(noStart||noEnd)return;addOn(y)}}
 function edit(x,isNew){
@@ -401,9 +395,9 @@ const pick=(...ds)=>{ds.forEach(d=>document.querySelector(`[data-pick="${d}"]`).
 const STATES={
  'rota':['The Draft Week',()=>{}],
  'recent':['Recent times',open(1,2)],
- 'several-days':['A day that can’t take it',open(1,2,()=>{if(!tapAdds)tapQuick(0);pick(3,4)})],
+ 'several-days':['A day that can’t take it',open(1,2,()=>{tapQuick(0);pick(3,4)})],
  'no-close':['A day with no close time',open(1,0)],
- 'early-close':['Until close on several days',open(1,2,()=>{if(!tapAdds){tapQuick(2);pick(0,4)}})],
+ 'early-close':['Until close on several days',open(1,2,()=>{tapQuick(2);pick(0,4)})],
  'new-person':['Someone with no recent times',open(8,2)]};
 function state(name){const then=()=>{reset();tab('Rota');menu(false);$('warn').open=false;scrollTo(0,0);STATES[name][1]();if(!$('dlg').open&&$('helppage').hidden)draw()};if($('dlg').open){shut();setTimeout(then,50)}else then()}
 $('states').innerHTML=Object.entries(STATES).map(([k,[t]])=>`<button data-state="${k}">${t}</button>`).join('');
