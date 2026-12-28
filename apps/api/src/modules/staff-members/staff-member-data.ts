@@ -90,6 +90,9 @@ export function findStaffMemberNames(db: DbClient, venueId: string, ids: string[
   });
 }
 
-export function findVenueNameOfStaffMember(db: DbClient, staffMemberId: string) {
-  return db.staffMember.findUnique({ where: { id: staffMemberId }, select: { venue: { select: { name: true } } } });
+export function findVenueOfStaffMember(db: DbClient, staffMemberId: string) {
+  return db.staffMember.findUnique({
+    where: { id: staffMemberId },
+    select: { venue: { select: { name: true, appName: true, appLetters: true } } },
+  });
 }

@@ -7,6 +7,7 @@ import { UsualWeekCard } from '@/features/opening-hours/components/usual-week-ca
 import { SpecialDaysCard } from '@/features/special-days/components/special-days-card/special-days-card';
 import { RolesCard } from '@/features/staff-members/components/roles-card/roles-card';
 import { RenameVenueForm } from '../rename-venue-form/rename-venue-form';
+import { StaffAppForm } from '../staff-app-form/staff-app-form';
 
 export function SettingsOnComputer({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
@@ -28,8 +29,18 @@ export function SettingsOnComputer({ venueId }: { venueId: string }) {
           </Card>
           <DepartmentsCard venueId={venueId} />
         </div>
-        <div className="lg:col-span-2">
+        <div className="flex flex-col gap-6 lg:col-span-2">
           <RolesCard venueId={venueId} />
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <h2>{t('venue.staffApp.title')}</h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <StaffAppForm venueId={venueId} layout="card" />
+            </CardContent>
+          </Card>
         </div>
       </div>
       <ManagersCard venueId={venueId} />

@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { APP_LETTERS_MAX_LENGTH, APP_NAME_MAX_LENGTH } from './app-name.js';
 import { planSchema } from './plan.js';
-import { validationMessage } from '../system/validation.js';
+import { validationMessage, type ValidationMessageKey } from '../system/validation.js';
 
 export const DEFAULT_TIME_ZONE = 'Europe/London';
 export const VENUE_NAME_MAX_LENGTH = 100;
@@ -30,6 +31,28 @@ export const venueNameSchema = z
   .min(1, validationMessage.required)
   .max(VENUE_NAME_MAX_LENGTH, validationMessage.venueNameTooLong);
 
+function codePointCount(text: string) {
+  return text.match(/./gsu)?.length ?? 0;
+}
+
+type ShortTextArguments = { maxCharacters: number; tooLong: ValidationMessageKey };
+
+function shortText({ maxCharacters, tooLong }: ShortTextArguments) {
+  return z
+    .string()
+    .trim()
+    .refine((text) => codePointCount(text) <= maxCharacters, tooLong);
+}
+
+export const changeStaffAppRequestSchema = z
+  .object({
+    letters: shortText({ maxCharacters: APP_LETTERS_MAX_LENGTH, tooLong: validationMessage.appLettersTooLong }),
+    name: shortText({ maxCharacters: APP_NAME_MAX_LENGTH, tooLong: validationMessage.appNameTooLong }),
+  })
+  .partial();
+
+export type ChangeStaffAppRequest = z.output<typeof changeStaffAppRequestSchema>;
+
 export const memberRoleSchema = z.enum(['owner', 'manager']);
 
 export const memberRole = memberRoleSchema.enum;
@@ -43,6 +66,7 @@ export const venueSchema = z.object({
   plan: planSchema,
   canDraftRota: z.boolean(),
   memberRole: memberRoleSchema,
+  staffApp: z.object({ letters: z.string(), name: z.string() }),
 });
 
 export type Venue = z.infer<typeof venueSchema>;

@@ -1,5 +1,8 @@
 import { endpoint, type EndpointGroup } from '#src/contracts/endpoint.js';
 import type { Db } from '#src/lib/db.js';
+import { changeStaffAppContract } from '#src/routes/venues/change-staff-app/change-staff-app-contract.js';
+import { changeStaffAppController } from '#src/routes/venues/change-staff-app/change-staff-app-controller.js';
+import { createChangeStaffAppService } from '#src/routes/venues/change-staff-app/change-staff-app-service.js';
 import { createVenueContract } from '#src/routes/venues/create-venue/create-venue-contract.js';
 import { createVenueController } from '#src/routes/venues/create-venue/create-venue-controller.js';
 import { createCreateVenueService } from '#src/routes/venues/create-venue/create-venue-service.js';
@@ -24,6 +27,7 @@ export function venueEndpoints({ db, features }: VenueEndpointsArguments): Endpo
       endpoint(createVenueContract, createVenueController(createCreateVenueService({ db }), features)),
       endpoint(getVenueContract, getVenueController(createGetVenueService(), features)),
       endpoint(renameVenueContract, renameVenueController(createRenameVenueService({ db }), features)),
+      endpoint(changeStaffAppContract, changeStaffAppController(createChangeStaffAppService({ db }), features)),
     ],
   };
 }

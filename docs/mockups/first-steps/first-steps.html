@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Rota Ready mock-up: First steps for a new Venue</title>
+<meta name="claude:search" content="A tappable phone mock-up of a short set-up list for a new Venue: Opening Hours, Roles, staff, first Week. Three versions to choose between, and what a one-Department Venue shows instead of the word Main. All data is made up.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
+<style>
+:root{color-scheme:light;--bg:oklch(1 0 0);--ink:oklch(.145 0 0);--soft:oklch(.556 0 0);--line:oklch(.922 0 0);--fill:oklch(.97 0 0);--green:oklch(.4 .085 172);--on:oklch(.985 0 0);--tint:oklch(.935 .023 172)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Geist,system-ui,sans-serif}
+main{max-width:620px;margin:auto;padding-bottom:96px}
+p,h1,h2{margin:0}[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 14px}
+:focus-visible{outline:3px solid var(--green);outline-offset:1px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.soft{color:var(--soft);font-size:14px}
+.go{width:100%;min-height:50px;background:var(--green);border-color:var(--green);color:var(--on);font-weight:600}
+.mock{background:var(--fill);border-bottom:2px dashed var(--line);padding:6px 10px;font-size:13px}
+.mock div{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}.mock b{width:100%}
+.mock button{flex:1 1 auto;min-height:32px;padding:2px 8px;font-size:13px}.mock [aria-pressed=true]{border:2px solid var(--ink);font-weight:700}
+header{display:flex;align-items:center;gap:8px;height:46px;padding:0 6px 0 16px;border-bottom:1px solid var(--line)}
+header strong{flex:1;font-weight:650}.logo{width:24px;height:24px;border-radius:6px;background:var(--green);color:var(--on);display:grid;place-items:center}.logo svg{width:16px;height:16px}
+.icon{width:44px;padding:0;border:0;background:none;display:grid;place-items:center}
+.tabs{display:flex;background:var(--fill);border-radius:10px;padding:3px;margin:6px 12px;height:50px}.tabs button{flex:1;border:0;background:none;padding:0}.tabs [aria-pressed=true]{background:var(--bg);font-weight:600;box-shadow:0 1px 3px #0002}
+.lines{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.lines button{width:100%;display:flex;align-items:center;gap:10px;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:start;padding:10px 15px;min-height:69px}
+.lines span{flex:1}.lines b{display:block;font-weight:600}.lines small{display:block;font-size:14px;color:var(--soft)}.lines svg{width:16px;height:16px;color:var(--soft)}
+.tick{width:28px;height:28px;border-radius:50%;border:2px dashed var(--soft);display:grid;place-items:center;flex:none}
+.done .tick{background:var(--green);border:2px solid var(--green);color:var(--on)}.tick svg{width:16px;height:16px;stroke-width:3;color:var(--on)}
+/* A: card */
+.card{margin:6px 12px 14px;border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 1px 3px #0001}
+.card h2{font-size:16px;display:flex;justify-content:space-between;align-items:center}.card h2 span{font-weight:400;font-size:14px;color:var(--soft)}
+.card ul{list-style:none;margin:6px 0 10px;padding:0}
+.step{width:100%;display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;min-height:48px;text-align:start;font-weight:550}
+.step .name{flex:1}.step svg.chev{width:16px;height:16px;color:var(--soft)}.step.done{color:var(--soft);font-weight:400}
+/* B: bar */
+.strip{display:block;width:calc(100% - 24px);margin:6px 12px 10px;background:var(--tint);border-color:var(--tint);border-radius:10px;padding:10px 12px;text-align:start}
+.segs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}.segs i{height:8px;border-radius:4px;background:var(--bg)}.segs i.done{background:var(--green)}
+.strip span{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600}.strip small{font-weight:400;font-size:14px}
+.sheet{position:fixed;inset:auto 0 0;max-width:620px;margin:auto;background:var(--bg);border-radius:16px 16px 0 0;padding:14px 16px 20px;z-index:4}
+.sheet ul{list-style:none;margin:8px 0 12px;padding:0}.scrim{position:fixed;inset:0;background:#0008;z-index:3;border:0;border-radius:0;width:100%}
+/* C: tiles */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px 12px 10px}
+.tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:104px;border:2px dashed var(--soft);border-radius:14px;font-weight:600}
+.tile svg{width:34px;height:34px}.tile.done{border:2px solid var(--green);background:var(--green);color:var(--on)}
+.tile em{position:absolute;top:6px;right:6px}.tile em svg{width:18px;height:18px;stroke-width:3}
+.tiles .go{grid-column:1/-1}
+.week{display:flex;align-items:center;justify-content:space-between;padding:0 6px}.week h1{font-size:26px}.week button{border:0;font-size:28px;color:var(--soft)}
+.badge{display:block;width:fit-content;margin:2px auto 10px;font-size:13px;font-weight:600;border-radius:99px;padding:2px 10px;background:var(--fill)}
+.empty{padding:24px 16px;text-align:center;color:var(--soft)}
+#toast{position:fixed;left:16px;right:16px;bottom:80px;max-width:588px;margin:auto;padding:10px 14px;background:var(--ink);color:var(--bg);border-radius:10px;font-size:14px;z-index:6}
+.bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line)}.bar div{display:flex;gap:10px;max-width:620px;margin:auto;padding:9px 16px}.bar button{flex:1;min-height:50px;font-weight:600}.bar .go{flex:2}.bar button:disabled{opacity:.45}
+#page{position:fixed;inset:0;background:var(--bg);z-index:5;display:flex;flex-direction:column;max-width:620px;margin:auto}
+#page .top{display:flex;align-items:center;gap:8px;padding:10px 16px 10px 8px;border-bottom:1px solid var(--line)}#page .top h1{font-size:18px}
+#page .body{flex:1;overflow:auto;padding:16px}#page .acts{display:flex;gap:10px;padding:12px 16px 16px;border-top:1px solid var(--line)}#page .acts button{flex:1;min-height:50px;font-weight:600}#page .acts .go{flex:2}
+label{display:block;font-weight:550;font-size:15px;margin-bottom:16px}input{display:block;width:100%;min-height:48px;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:8px;font-weight:400}
+.hint{margin-top:-10px;margin-bottom:16px}
+</style></head><body>
+<aside class="mock" aria-label="Mock-up controls">
+<div><b>Mock-up only. Version:</b><span id="vers" style="display:contents"></span></div>
+<div><b>Show:</b><span id="states" style="display:contents"></span></div>
+</aside>
+<main id="app"></main>
+<div id="over"></div>
+<p id="toast" role="status" hidden></p>
+<script>
+{
+const $=i=>document.getElementById(i);
+const svg=(d,c='')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const tick=svg('m5 13 4 4L19 7'),chev=svg('m9 6 6 6-6 6','chev');
+const STEPS=[
+ {k:'hours',name:'Opening Hours',go:'Set Opening Hours',d:'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 7v5l3 2'},
+ {k:'roles',name:'Roles',go:'Add Roles',d:'M3 12V4h8l10 10-8 8zM8 8h.01'},
+ {k:'staff',name:'Staff',go:'Add staff',d:'M9 4a4 4 0 1 0 0 8 4 4 0 1 0 0-8M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6'},
+ {k:'week',name:'First Week',go:'Build your first Week',d:'M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M9 15l2 2 4-4'}];
+const VERSIONS={a:'A · Card',b:'B · Bar',c:'C · Tiles'};
+/* key: [label, tab, ticked steps, open page] */
+const STATES={new:['New Venue','Settings',[]],half:['Two done','Settings',['hours','roles']],rota:['Rota tab','Rota',['hours','roles']],staff:['Staff tab','Staff',['hours','roles']],
+ sheet:['B: list open','Settings',['hours','roles'],'sheet'],done:['All done','Settings',['hours','roles','staff','week']],
+ 'main-settings':['“Main”: Settings','Settings',[],null],'main-add':['“Main”: Add a Department','Settings',[],'dept']};
+let v='a',state='new',tab='Settings',done=new Set(),page=null,today=false,building=false,said='';
+function load(){const [ver,...rest]=location.hash.slice(1).split('-'),key=rest.join('-');v=VERSIONS[ver]?ver:'a';state=STATES[key]?key:'new';if(state==='sheet')v='b';
+ const s=STATES[state];tab=s[1];done=new Set(s[2]);page=s[3]??null;today=false;building=false;said=''}
+const all=()=>done.size===4,next=()=>STEPS.find(s=>!done.has(s.k));
+const rows=()=>`<ul>${STEPS.map(s=>`<li><button class="step ${done.has(s.k)?'done':''}" data-open="${s.k}"><span class="tick">${done.has(s.k)?tick:''}</span><span class="name">${s.name}</span><span class="sr" hidden>${done.has(s.k)?'done':'to do'}</span>${chev}</button></li>`).join('')}</ul>`;
+const goBtn=()=>`<button class="go" data-open="${next().k}">${next().go}</button>`;
+const card=()=>`<section class="card"><h2>Get your first Rota out <span>${done.size} of 4</span></h2>${rows()}${goBtn()}</section>`;
+const strip=()=>`<button class="strip" data-sheet><div class="segs">${[0,1,2,3].map(i=>`<i class="${i<done.size?'done':''}"></i>`).join('')}</div><span>Next: ${next().name}<small>${done.size} of 4 ›</small></span></button>`;
+const tiles=where=>`<section class="tiles" aria-label="Get your first Rota out">${STEPS.map(s=>`<button class="tile ${done.has(s.k)?'done':''}" data-open="${s.k}" aria-label="${s.name}, ${done.has(s.k)?'done':'to do'}">${done.has(s.k)?`<em>${tick}</em>`:''}${svg(s.d)}${s.name}</button>`).join('')}${where==='Staff'&&next().k==='staff'?'':goBtn()}</section>`;
+function list(where){if(all()||state.startsWith('main'))return'';
+ if(v==='a')return where==='Settings'?card():'';
+ if(v==='b')return strip();
+ return tiles(where)}
+function settings(){const hrs=done.has('hours')?'Closed Monday':(state==='main-settings'&&today?'Main has no Opening Hours':'The Red Lion has no Opening Hours');
+ const l=[['Venue name','The Red Lion'],['Departments','One Department'],['Roles',done.has('roles')?'4 Roles':'No Roles yet','roles'],['Managers','0 Managers'],['Opening Hours',hrs,'hours'],['Special Days','None coming up'],['Bank Holidays','England and Wales']];
+ return`${list('Settings')}<ul class="lines">${l.map(([h,s,k])=>`<li><button ${k?`data-open="${k}"`:h==='Departments'?'data-open="dept"':''}><span><b>${h}</b><small>${s}</small></span>${chev}</button></li>`).join('')}</ul>`}
+function rota(){const t=building&&v==='c'?'':list('Rota');return`${v==='c'?'':t}<div class="week"><button aria-label="Previous Week">‹</button><h1>4 to 10 Jan</h1><button aria-label="Next Week">›</button></div><span class="badge">${done.has('week')?'Published':'Draft'}</span>${v==='c'&&t?t:`<p class="empty">${done.has('staff')?'Priya Shah, Tom Okafor, Ellie Ward':'Add Staff Members to start building the Rota.'}</p>`}
+ <div class="bar"><div><button>More</button><button class="go" data-publish ${done.has('staff')&&!done.has('week')?'':'disabled'}>Publish</button></div></div>`}
+function staff(){const t=list('Staff');return`${t}${done.has('staff')?'<ul class="lines"><li><button><span><b>Priya Shah</b><small>Head Chef</small></span></button></li></ul>':v==='c'&&t?'':'<p class="empty">No Staff Members yet. Add the first one below.</p>'}<div class="bar"><div><button class="go" data-open="staff">Add a staff member</button></div></div>`}
+const PAGES={hours:['Opening Hours','<label>Tuesday to Sunday<input value="11:00 to 23:00"></label><label>Monday<input value="Closed"></label>','Save'],
+ roles:['Roles','<label>New Role<input value="Chef"></label>','Add Role'],
+ staff:['Add a staff member','<label>Name<input value="Priya Shah"></label><label>Role<input value="Head Chef"></label>','Add'],
+ dept:['Add a Department','','Add Department']};
+function dept(){return today
+ ?'<label>You\'re splitting your Rota. What should the current one be called?<input value="Main"></label>'
+ :'<label>What should The Red Lion\'s current Rota be called?<input placeholder="e.g. Kitchen"></label>'
+ }
+function overlay(){
+ if(page==='sheet')return`<button class="scrim" data-close aria-label="Close"></button><section class="sheet" role="dialog" aria-label="Get your first Rota out"><h2 style="font-size:18px">Get your first Rota out</h2>${all()?'':rows()+goBtn()}</section>`;
+ if(!PAGES[page])return'';const[t,b,a]=PAGES[page];
+ return`<div id="page" role="dialog" aria-label="${t}"><div class="top"><button class="icon" data-close aria-label="Back">${svg('M15 5l-7 7 7 7')}</button><h1>${t}</h1></div>${page==='dept'?`<aside class="mock"><div><button data-today aria-pressed="${today}">Mock-up only: ${today?'showing today':'show today'}</button></div></aside>`:''}<div class="body">${page==='dept'?dept()+'<label>Name of the new Department<input placeholder="e.g. Bar"></label><p class="soft hint">It starts with the current Department\'s Opening Hours and Close-down Time.</p>':b}</div><div class="acts"><button data-close>Cancel</button><button class="go" data-save>${a}</button></div></div>`}
+function draw(){
+ $('vers').innerHTML=Object.entries(VERSIONS).map(([k,n])=>`<button data-ver="${k}" aria-pressed="${k===v}">${n}</button>`).join('');
+ $('states').innerHTML=Object.entries(STATES).map(([k,[n]])=>`<button data-state="${k}" aria-pressed="${k===state}">${n}</button>`).join('')+(state==='main-settings'?`<button data-today aria-pressed="${today}">${today?'Showing today':'Show today'}</button>`:'');
+ $('app').innerHTML=`<header><span class="logo">${svg('M5 7h10M5 12h14M5 17h7')}</span><strong>The Red Lion</strong><button class="icon" aria-label="How does this work?">${svg('M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01')}</button><button class="icon" aria-label="Menu">${svg('M4 6h16M4 12h16M4 18h16')}</button></header>
+ <nav class="tabs" aria-label="Page">${['Rota','Settings','Staff'].map(t=>`<button data-tab="${t}" aria-pressed="${t===tab}">${t}</button>`).join('')}</nav>${{Rota:rota,Settings:settings,Staff:staff}[tab]()}`;
+ $('over').innerHTML=overlay();$('toast').textContent=said;$('toast').hidden=!said}
+addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.ver||d.state){const ver=d.ver??v,hash=`#${ver}-${d.state??(state==='sheet'&&ver!=='b'?'half':state)}`;
+  if(location.hash===hash){load();draw()}else location.hash=hash;return}
+ said='';
+ if('today'in d)today=!today;
+ else if(d.tab){tab=d.tab;building=false}
+ else if('sheet'in d)page='sheet';
+ else if('publish'in d)done.add('week');
+ else if(d.open==='week'){tab='Rota';page=null;building=true;scrollTo(0,0)}
+ else if(d.open)page=d.open;
+ else if('close'in d)page=null;
+ else if('save'in d){if(page!=='dept')done.add(page);page=null}
+ else said=`“${b.getAttribute('aria-label')??b.querySelector('b')?.textContent??b.textContent}” is not part of this mock-up.`;
+ draw()});
+addEventListener('hashchange',()=>{load();draw()});
+load();draw();
+}
+</script></body></html>
