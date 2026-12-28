@@ -6,6 +6,7 @@ import {
   changeHoursOf,
   findUpcoming,
   hasRepeatedBefore,
+  moveStartsBack,
   todayAt,
   type SpecialDayKey,
 } from '#src/modules/special-days/special-day-service.js';
@@ -29,6 +30,7 @@ export function createRemoveSpecialDayService({ db, clock }: CreateRemoveSpecial
           await stopRepeatingAfter(tx, { id: key.id, lastDate: addDays(todayAt(clock, key.venue), -1) });
         } else {
           await deleteSpecialDay(tx, key.id);
+          await moveStartsBack(tx, { clock, venue: key.venue });
         }
         return { ok: true as const };
       },

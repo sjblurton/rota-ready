@@ -94,6 +94,30 @@ describe('Special Days that repeat every year, on the Rota', () => {
     });
   });
 
+  describe('when the Owner changes Christmas Day 2026 only, then removes that change', () => {
+    let shift: { id: string };
+
+    beforeEach(async () => {
+      const changed = await app.request('POST', venuePath('/special-days'), {
+        as: OWNER,
+        body: { date: CHRISTMAS_2026, note: null, periods: [{ opensAt: '12:00', closesAt: '16:00' }] },
+      });
+      shift = await addUntilCloseShift({ weekStart: CHRISTMAS_2026_WEEK, startsAt: '2026-12-25T12:00:00.000Z' });
+      const { id } = (await changed.json()) as { id: string };
+      await app.request('DELETE', venuePath(`/special-days/${id}`), { as: OWNER });
+    });
+
+    it('marks Christmas Day 2026 closed on the Rota again', async () => {
+      expect((await rotaOf(CHRISTMAS_2026_WEEK)).closedDates).toEqual([CHRISTMAS_2026]);
+    });
+
+    it('leaves the Until Close Shift on Christmas Day 2026 with no close time', async () => {
+      expect(await shiftOnRota({ weekStart: CHRISTMAS_2026_WEEK, shiftId: shift.id })).toMatchObject({
+        noCloseTime: true,
+      });
+    });
+  });
+
   describe('when the Owner opens Christmas Day 2027 only, 12:00–16:00', () => {
     beforeEach(async () => {
       await app.request('POST', venuePath('/special-days'), {

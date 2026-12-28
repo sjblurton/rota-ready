@@ -18,6 +18,7 @@ import { timeOfDay, wallClockTime } from '#src/modules/opening-hours/opening-hou
 export const specialDayColumns = {
   id: true,
   date: true,
+  originalDate: true,
   note: true,
   repeatsEveryYear: true,
   repeatsUntil: true,
@@ -43,6 +44,7 @@ interface SpecialDayDepartmentRow {
 interface SpecialDayRow {
   id: string;
   date: Date;
+  originalDate: Date | null;
   note: string | null;
   repeatsEveryYear: boolean;
   repeatsUntil: Date | null;
@@ -61,6 +63,7 @@ export type SpecialDayToSave = Omit<SpecialDayRequest, 'followsBankHoliday'> & {
 export interface StoredSpecialDay extends SpecialDayRule {
   id: string;
   departments: SpecialDayDepartment[];
+  originalDate: string | null;
   note: string | null;
   repeatsEveryYear: boolean;
   repeatsUntil: string | null;
@@ -91,12 +94,23 @@ function specialDayDepartmentOf({ departmentId, usualHours, periods }: SpecialDa
 }
 
 function storedSpecialDayOf(
-  { id, date, note, repeatsEveryYear, repeatsUntil, followsBankHoliday, periods, departments }: SpecialDayRow,
+  {
+    id,
+    date,
+    originalDate,
+    note,
+    repeatsEveryYear,
+    repeatsUntil,
+    followsBankHoliday,
+    periods,
+    departments,
+  }: SpecialDayRow,
   bankHolidays: BankHoliday[],
 ): StoredSpecialDay {
   return {
     id,
     date: localDateOfColumn(date),
+    originalDate: originalDate && localDateOfColumn(originalDate),
     note,
     repeatsEveryYear,
     repeatsUntil: repeatsUntil && localDateOfColumn(repeatsUntil),
@@ -236,6 +250,12 @@ type MoveSpecialDayToArguments = { id: string; date: string };
 
 export async function moveSpecialDayTo(db: DbClient, { id, date }: MoveSpecialDayToArguments) {
   await db.specialDay.update({ where: { id }, data: { date: localDateColumn(date) } });
+}
+
+type RememberOriginalDateArguments = { id: string; originalDate: string };
+
+export async function rememberOriginalDate(db: DbClient, { id, originalDate }: RememberOriginalDateArguments) {
+  await db.specialDay.update({ where: { id }, data: { originalDate: localDateColumn(originalDate) } });
 }
 
 type SpecialDayExistsArguments = { venueId: string; id: string };

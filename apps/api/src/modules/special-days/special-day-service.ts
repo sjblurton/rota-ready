@@ -24,6 +24,7 @@ import {
   findSpecialDayOnDate,
   findSpecialDaysFrom,
   moveSpecialDayTo,
+  rememberOriginalDate,
   type SpecialDayToSave,
   type SpecialDayVenueKey,
   type StoredSpecialDay,
@@ -175,8 +176,43 @@ export async function freeDateOrRefuse(
   if (!laterDate) {
     return refuse(apiErrorCode.special_day_taken);
   }
+  await rememberOriginalDate(tx, { id: onDate.id, originalDate: onDate.originalDate ?? onDate.date });
   await moveSpecialDayTo(tx, { id: onDate.id, date: laterDate });
   return null;
+}
+
+type EarlierFreeDateArguments = { venue: SpecialDayVenue; yearly: StoredSpecialDay; today: string };
+
+async function earlierFreeDate(
+  tx: Prisma.TransactionClient,
+  { venue, yearly, today }: EarlierFreeDateArguments,
+): Promise<string | null> {
+  const { originalDate, date } = yearly;
+  if (!originalDate) {
+    return null;
+  }
+  const fromDate = originalDate > today ? originalDate : today;
+  const repeatDates = repeatDatesFrom({ ...yearly, date: originalDate }, fromDate, YEARS_TO_LOOK_AHEAD_FOR_A_FREE_DATE);
+  const earlierDates = repeatDates.filter((repeatDate) => repeatDate < date);
+  for (const earlier of earlierDates) {
+    if (!(await findSpecialDayOnDate(tx, { venue, date: earlier }))) {
+      return earlier;
+    }
+  }
+  return null;
+}
+
+type MoveStartsBackArguments = { clock: Clock; venue: SpecialDayVenue };
+
+export async function moveStartsBack(tx: Prisma.TransactionClient, { clock, venue }: MoveStartsBackArguments) {
+  const today = todayAt(clock, venue);
+  const yearlies = await findRepeatingSpecialDaysFrom(tx, venue, today);
+  for (const yearly of yearlies) {
+    const freeDate = await earlierFreeDate(tx, { venue, yearly, today });
+    if (freeDate) {
+      await moveSpecialDayTo(tx, { id: yearly.id, date: freeDate });
+    }
+  }
 }
 
 export function hasRepeatedBefore(clock: Clock, specialDay: StoredSpecialDay, venue: SpecialDayVenue): boolean {
