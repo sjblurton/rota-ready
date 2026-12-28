@@ -77,8 +77,12 @@ type UpdateShift = (shift: StaffLinkShift) => StaffLinkShift;
 
 async function updateStaffLinkShifts(queryClient: QueryClient, token: string, update: UpdateShift) {
   const { queryKey } = staffLinkPageQuery(token);
+  const isFetchOnItsWay = queryClient.isFetching({ queryKey }) > 0;
   await queryClient.cancelQueries({ queryKey });
   queryClient.setQueryData(queryKey, (page) => page && { ...page, shifts: page.shifts.map(update) });
+  if (isFetchOnItsWay) {
+    void refetchStaffLinkPage(queryClient, token).catch(() => undefined);
+  }
 }
 
 export function replaceStaffLinkShift(queryClient: QueryClient, token: string, shift: StaffLinkShift) {
