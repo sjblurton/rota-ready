@@ -127,7 +127,11 @@ No force push is needed. Re-running the failed job doesn't accept anything. CI r
 
 The commit CI makes says `[dependabot skip]`, so Dependabot may still rebase the branch over it. A rebase drops the pictures, the check goes red again, and you look at the new ones.
 
-The updated dependencies run in one job, which has no secrets. A second job, which installs nothing, commits the PNGs it took.
+The updated npm packages run in one job, which has no secrets. A second job, which installs nothing, commits the PNGs it took.
+
+**The label is refused on a PR that changes anything under `.github/`**, such as a GitHub Actions update, because the committing job would run the updated actions beside the token. A first job, which uses no action, checks the PR's file list with the base branch's `.github/scripts/allow-accepting.sh`. On such a PR, commit the pictures from the `changed-screens` download to `apps/web/e2e/__screens__/` on the branch yourself, or make the same update in a PR of your own, where CI commits them.
+
+A Dependabot branch from before this check still fails on a changed picture, and the error asks you to comment `@dependabot rebase`.
 
 ## Component pictures
 

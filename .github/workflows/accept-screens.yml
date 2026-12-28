@@ -15,12 +15,36 @@ env:
   HUSKY: '0'
 
 jobs:
-  take:
-    name: Take the accepted pictures
+  # Uses no action, so a PR that updates one is refused before the updated version runs.
+  check:
+    name: Check the label can be used here
     if: >-
       github.event.label.name == 'accept-screens'
       && github.event.pull_request.user.login == 'dependabot[bot]'
       && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Refuse a PR that changes anything under .github/
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          gh api "repos/$REPO/contents/.github/scripts/allow-accepting.sh?ref=$BASE_REF" -H 'Accept: application/vnd.github.raw' > "$RUNNER_TEMP/allow-accepting.sh"
+          bash "$RUNNER_TEMP/allow-accepting.sh"
+
+      - name: Take the label off a refused PR
+        if: failure()
+        run: gh api -X DELETE "repos/$REPO/issues/$PR/labels/accept-screens" > /dev/null
+
+  take:
+    name: Take the accepted pictures
+    needs: check
     runs-on: ubuntu-latest
     outputs:
       count: ${{ steps.gather.outputs.count }}
@@ -30,7 +54,28 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
 
-      - uses: ./.github/actions/take-screens
+      - uses: ./.github/actions/install-and-start-supabase
+
+      - name: Read the Playwright version
+        id: playwright
+        run: |
+          version=$(pnpm --filter @rota-ready/web exec playwright --version | sed -n 's/^Version \([0-9][0-9.]*\)$/\1/p')
+          if [ -z "$version" ]; then
+            echo "::error::Could not read the Playwright version, so Chromium's cache key would be wrong"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Playwright's Chromium from the cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Playwright's Chromium and its system libraries
+        run: pnpm --filter @rota-ready/web exec playwright install --with-deps chromium
+
+      - name: Take the key screens at a fixed instant, rewriting each baseline that changed
+        run: pnpm --filter @rota-ready/web screens --update-snapshots=changed
 
       - name: Gather the pictures that changed
         id: gather
@@ -49,7 +94,8 @@ jobs:
           path: ${{ runner.temp }}/accepted/
           retention-days: 1
 
-  # A job of its own, so the token that can push is never on a runner that ran the updated dependencies.
+  # A job of its own, so the token that can push is never on a runner that installed the updated packages.
+  # It does run actions, which is why check refuses a PR that updates one.
   commit:
     name: Commit the accepted pictures
     needs: take

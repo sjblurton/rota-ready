@@ -423,7 +423,28 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: ./.github/actions/take-screens
+      - uses: ./.github/actions/install-and-start-supabase
+
+      - name: Read the Playwright version
+        id: playwright
+        run: |
+          version=$(pnpm --filter @rota-ready/web exec playwright --version | sed -n 's/^Version \([0-9][0-9.]*\)$/\1/p')
+          if [ -z "$version" ]; then
+            echo "::error::Could not read the Playwright version, so Chromium's cache key would be wrong"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Playwright's Chromium from the cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Playwright's Chromium and its system libraries
+        run: pnpm --filter @rota-ready/web exec playwright install --with-deps chromium
+
+      - name: Take the key screens at a fixed instant, rewriting each baseline that changed
+        run: pnpm --filter @rota-ready/web screens --update-snapshots=changed
 
       - name: Commit the changed screens to the PR branch, or fail a dependency update that changed one
         id: push
@@ -436,6 +457,13 @@ jobs:
           IS_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
           REPOSITORY: ${{ github.repository }}
           BRANCH: ${{ github.head_ref }}
+
+      # A branch from before this check has a push-screens.sh that only warns.
+      - name: Fail a dependency update whose branch is older than this check
+        if: github.event.pull_request.user.login == 'dependabot[bot]' && steps.push.outputs.outcome == 'no-token'
+        run: |
+          echo "::error title=Pictures changed::This dependency update changed pictures of the app. Comment '@dependabot rebase' on the PR, and the new run says which ones and what to do."
+          exit 1
 
       - name: List the screens this run and this PR changed
         if: ${{ !cancelled() && steps.push.outputs.outcome != '' }}
