@@ -86,7 +86,11 @@ _Avoid_: Slot, booking, session
 
 **Overnight Shift**:
 A Shift that ends on a later calendar day than it starts, e.g. 20:00–02:00 (+1).
-_Avoid_: Late shift, split shift
+_Avoid_: split shift
+
+**Late Shift**:
+A Shift that finishes at or after its Department's closing time that day, or is Until Close. The closing time is the end of the last opening period, before Close-down Time, on the day the Shift starts. Compare counts each Staff Member's Late Shifts.
+_Avoid_: Closing shift
 
 **Until Close**:
 A Shift that ends when its Department closes instead of at a set time, shown as "18:00–close". Close is the end of the Department's opening period the Shift runs into, plus the Department's Close-down Time. When those hours change, an Until Close Shift that hasn't started moves with them, unless its new end would overlap another of the Staff Member's Shifts: then its end stays where it was and the Rota marks it "Not following close" until the Owner edits it or the hours change again.

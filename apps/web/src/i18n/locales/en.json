@@ -513,6 +513,44 @@
     "shiftInDepartment": "{{shift}} in {{department}}"
   },
   "rota": {
+    "compare": {
+      "button": "Compare",
+      "title_one": "1 Week",
+      "title_other": "Last {{count}} Weeks",
+      "range": "{{first}} to {{last}}",
+      "departmentRange": "{{department}} · {{dates}}",
+      "tryAgain": "Try again",
+      "nobody": "Nobody is on these Rotas yet.",
+      "onlyDraft": "Only this Draft is on record.",
+      "key": "Key",
+      "columns": "Hours, then late Shifts",
+      "list": "Staff Members compared",
+      "ofHours": "hours",
+      "late": "{{count}} late",
+      "saturdayShort": "Sat",
+      "sundayShort": "Sun",
+      "strip": {
+        "saturday": "Saturdays: {{weekends}}",
+        "sunday": "Sundays: {{weekends}}"
+      },
+      "weekend": "{{date}} weekend {{state}}",
+      "draftWeekend": "{{date}} weekend, Draft, {{state}}",
+      "state": {
+        "worked": "Worked",
+        "planned": "Planned",
+        "off": "Off",
+        "unavailable": "Unavailable",
+        "not_on_rota": "Not on a Rota"
+      },
+      "unavailableWeeks_one": "Unavailable {{count}} Week",
+      "unavailableWeeks_other": "Unavailable {{count}} Weeks",
+      "unavailableDays_one": "Unavailable {{count}} day",
+      "unavailableDays_other": "Unavailable {{count}} days",
+      "firstOnRota": "First on a Rota {{date}}",
+      "includesDepartment": "Includes {{department}} Shifts",
+      "lateNote": "Late: finishes at or after closing time, or is until close.",
+      "lateNoteDepartments": "Late: finishes at or after its Department’s closing time, or is until close. Shifts in every Department count."
+    },
     "title": "Rota",
     "weekOf": "Week of {{date}}",
     "previousWeek": "Previous Week",

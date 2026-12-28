@@ -42,6 +42,15 @@ describeOnPhones(
       },
     },
     {
+      name: 'Compare',
+      open: async (page, seeded) => {
+        await openRota(page, seeded);
+        await page.getByRole('button', { name: 'Compare' }).click();
+        const compared = page.getByRole('dialog').getByRole('list', { name: 'Staff Members compared' });
+        await expect(compared).toBeVisible();
+      },
+    },
+    {
       name: "a Staff Member's panel",
       open: async (page, seeded) => {
         await openRota(page, seeded);

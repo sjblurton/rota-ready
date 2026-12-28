@@ -1,7 +1,7 @@
 import { WEEKLY_REST_HOURS } from '@rota-ready/shared';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useDurationText } from '@/features/rota/components/rota-page/duration-text/duration-text';
+import { useDurationText } from '@/features/rota/hooks/duration-text/duration-text';
 import { RestBadge } from '@/features/rota/components/rota-page/rota-grid/rest-badge/rest-badge';
 
 export function WeeklyRestBadge({ longestRestMinutes }: { longestRestMinutes: number }) {
