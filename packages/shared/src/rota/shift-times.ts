@@ -148,6 +148,21 @@ export function closedDayIn(localDate: string, weekCloses: WeekCloses): ClosedDa
   return closesOfDay(localDate, weekCloses)?.closedDay ?? null;
 }
 
+export function latestShiftEnd(closesAt: Date[], closeDownMinutes: number): Date | null {
+  const lastClose = closesAt.at(-1);
+  return lastClose ? new Date(lastClose.getTime() + closeDownMinutes * MINUTE_MS) : null;
+}
+
+export function closeRunPastIn(shift: { startsAt: Date; endsAt: Date }, weekCloses: WeekCloses): Date | null {
+  const day = closesOfDay(localDateOf(shift.startsAt, weekCloses.timeZone), weekCloses);
+  if (!day || day.closedDay) {
+    return null;
+  }
+  const closesAt = day.closesAt.map((closeAt) => new Date(closeAt));
+  const latestEnd = latestShiftEnd(closesAt, weekCloses.closeDownMinutes);
+  return latestEnd && shift.endsAt > latestEnd ? (closesAt.at(-1) ?? null) : null;
+}
+
 type ShiftTimesOneWeekLaterArguments = { startsAt: Date; endsAt: Date };
 
 export function shiftTimesOneWeekLater(

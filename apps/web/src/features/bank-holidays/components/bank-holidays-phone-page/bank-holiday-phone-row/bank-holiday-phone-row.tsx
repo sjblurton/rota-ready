@@ -2,7 +2,7 @@ import { formatLocalDate, specialDayOn, type BankHoliday, type SpecialDay } from
 import { useTranslation } from 'react-i18next';
 import { Item } from '@/components/item/item';
 import { PageRowButton } from '@/components/page-row-button/page-row-button';
-import { BankHolidaySpecialDayDialog } from '@/features/special-days/components/bank-holiday-special-day-dialog/bank-holiday-special-day-dialog';
+import { DateSpecialDayDialog } from '@/features/special-days/components/date-special-day-dialog/date-special-day-dialog';
 
 type BankHolidayPhoneRowProps = {
   venueId: string;
@@ -18,13 +18,13 @@ export function BankHolidayPhoneRow({ venueId, bankHoliday, specialDays, disable
 
   return (
     <Item role="listitem" layout="page-row">
-      <BankHolidaySpecialDayDialog venueId={venueId} bankHoliday={bankHoliday}>
+      <DateSpecialDayDialog venueId={venueId} date={date} bankHoliday={bankHoliday}>
         <PageRowButton
           heading={formatLocalDate(date, { withYear: true })}
           summary={isSet ? t('bankHolidays.onPhone.specialDaySet', { title }) : title}
           disabled={disabled}
         />
-      </BankHolidaySpecialDayDialog>
+      </DateSpecialDayDialog>
     </Item>
   );
 }
