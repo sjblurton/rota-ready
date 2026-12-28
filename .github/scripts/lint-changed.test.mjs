@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -128,6 +128,44 @@ describe('lint-changed', { timeout: 30_000 }, () => {
       change();
 
       expect(lintChanged().status).toBe(0);
+    });
+  });
+
+  describe('when a file has a count of suppressed errors left over', () => {
+    const { lint } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).scripts;
+
+    function lintEverything() {
+      const [command] = lint.split(' && ', 1);
+      return spawnSync(command, {
+        cwd: checkout,
+        shell: true,
+        encoding: 'utf8',
+        env: { ...process.env, PATH: `${path.join(root, 'node_modules/.bin')}:${process.env.PATH}` },
+      }).status;
+    }
+
+    beforeEach(() => {
+      git('switch', '-q', 'main');
+      write('old.js', unused);
+      write('eslint-suppressions.json', '{ "old.js": { "no-unused-vars": { "count": 2 } } }\n');
+      git('add', '.');
+      git('commit', '-q', '-m', 'two tidied');
+      git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+      git('switch', '-q', '-c', 'next');
+    });
+
+    it('passes the full lint, so main still deploys', () => {
+      expect(lintEverything()).toBe(0);
+    });
+
+    it('passes a branch that leaves the file alone', () => {
+      expect(lintChanged().status).toBe(0);
+    });
+
+    it('fails a branch that changes the file', () => {
+      write('old.js', `${unused}// more\n`);
+
+      expect(lintChanged().output).toContain('suppressions left');
     });
   });
 

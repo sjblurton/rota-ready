@@ -92,6 +92,10 @@ Every helper, option, script and config line in the diff is used by the ticket's
 
 When a diff adds a control to several screens, or to a screen whose siblings already have it, put the screens' screenshots side by side, at computer and phone width. It has the same position, wording and look on each. Flag a difference that the ticket doesn't ask for.
 
+## A changed journey test moves to the scenario pattern
+
+A diff that changes an old test in `apps/web/e2e` moves that test to *Playwright scenarios* in `.claude/skills/scenario-tests/SKILL.md`. Lint allows the actions an old file already had, so check the changed test itself.
+
 ## Function arguments
 
 - **Two parameters of the same primitive type become one object.** Two strings, two numbers or two booleans compile in the wrong order, wherever they sit in the list. A database client or transaction stays the first positional value and the rest go in the object: `findRole(db, { venueId, id })`. A function whose parameters a library or the language sets, such as a sort's compare function, keeps them.

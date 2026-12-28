@@ -8,3 +8,4 @@ supabase/
 apps/web/e2e/__screens__/
 docs/images/
 docs/mockups/
+eslint-suppressions.json
