@@ -44,7 +44,7 @@ const copyLastWeekSteps = [
 const buildAWeekSteps = [
   "Click the + on the day, in the Staff Member's row.",
   'Pick the Role for the Shift.',
-  'Pick the Start and End times.',
+  'Tap a recent time, or pick the Start and End times.',
   'Click Add Shift.',
   'The Shift shows on the Rota. Click it to change or delete it.',
   "Tap a day's heading to see who works that day and who could.",
@@ -52,8 +52,9 @@ const buildAWeekSteps = [
 const publishSteps = [
   'Click Publish, once the Week has Shifts and looks right.',
   'Click Publish again to confirm.',
-  'Click Copy link next to a Staff Member, then send it to them, for example on WhatsApp. Do this for each one.',
-  'To find a link again, click Staff Link on their row on the Staff tab.',
+  'Click Message the group to tell your staff group on WhatsApp that the Rota is out.',
+  'Send a Staff Link to anyone new, or who asks for theirs, with WhatsApp or Copy link. Without a mobile number, use Choose in WhatsApp and pick their chat.',
+  'To find a link again, click Staff Link on their row on the Staff tab, or click their name on the Rota.',
 ];
 const changeSteps = [
   'Click a Shift on a Published Week.',
@@ -61,7 +62,7 @@ const changeSteps = [
   'The Shift shows Changed and Not seen on your Rota. Staff still see the old Shift.',
   'Click Send Updates.',
   'Click Send Updates again to confirm.',
-  'Click Copy link next to each Staff Member listed, then tell them what changed.',
+  'Click Message the group to say the Rota has changed, and send a Staff Link with WhatsApp or Copy link to anyone who needs it.',
 ];
 const draftSteps = [
   "Open a Draft Week that hasn't started.",

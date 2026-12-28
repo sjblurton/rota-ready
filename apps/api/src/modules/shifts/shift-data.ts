@@ -12,6 +12,16 @@ export async function hasLiveShifts(db: DbClient, rotaId: string) {
   return (await db.shift.count({ where: { rotaId, deletedAt: null } })) > 0;
 }
 
+type HasShiftsBeforeWeekArguments = { departmentId: string; weekStart: string };
+
+export async function hasShiftsBeforeWeek(db: DbClient, { departmentId, weekStart }: HasShiftsBeforeWeekArguments) {
+  const earlier = await db.shift.findFirst({
+    where: { departmentId, deletedAt: null, rota: { weekStart: { lt: weekStartDate(weekStart) } } },
+    select: { id: true },
+  });
+  return earlier !== null;
+}
+
 export type ShiftTimes = Pick<Shift, 'staffMemberId' | 'startsAt' | 'endsAt'>;
 
 export type NotifiedShiftTimes = ShiftTimes & Pick<Shift, 'untilClose'>;

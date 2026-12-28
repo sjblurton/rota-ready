@@ -55,7 +55,7 @@ After a later push changes one of those screens, retake its picture.
 
 - `phone/rota.html`: the phone Rota, 390 × 844. Edit Shift and Add a Shift (`#edit-shift`, `#edit-shift-warnings`, `#edit-shift-next-day`, `#add-shift`, `#add-shift-unavailable`) also at 360 × 800.
 - `phone/staff-and-settings.html`: Staff and Settings, 390 × 844.
-- `recent-times/add-a-shift.html`: Add a Shift with recent times and other days (#1190), 390 × 844 and 360 × 800: `#recent`, `#several-days`, `#no-close`, `#early-close`, `#new-person`. Its two **Mock-up only** switches compare the choices still to be agreed.
+- `recent-times/add-a-shift.html`: Add a Shift with recent times and other days (#1190), 390 × 844 and 360 × 800: `#recent`, `#several-days`, `#no-close`, `#early-close`, `#new-person`.
 - `compare/compare.html`: everyone's last 4 Weeks as pictures (#1195), 390 × 844 and 360 × 800: `#rota`, `#compare`, `#one-thing`, `#saturdays`, `#person`, `#new-venue`. Its **Mock-up only** switch compares the two versions still to be agreed.
 
 In all of them, tap through it in a browser. Each screen's `#<state>` is the key of its entry in the file's `STATES`. On a phone, a full screen has a back arrow at the top left and no ✕ (#996).

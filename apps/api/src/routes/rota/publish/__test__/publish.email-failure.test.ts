@@ -97,8 +97,20 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
             {
               notifiedBy: 'rota_ready',
               emails: [
-                { staffMemberId: jo.id, name: JO.name, status: 'failed', staffLinkToken: expect.any(String) },
-                { staffMemberId: sam.id, name: SAM.name, status: 'sent', staffLinkToken: null },
+                {
+                  staffMemberId: jo.id,
+                  name: JO.name,
+                  status: 'failed',
+                  phone: null,
+                  staffLinkToken: expect.any(String),
+                },
+                {
+                  staffMemberId: sam.id,
+                  name: SAM.name,
+                  status: 'sent',
+                  phone: null,
+                  staffLinkToken: expect.any(String),
+                },
               ],
             },
           ]);

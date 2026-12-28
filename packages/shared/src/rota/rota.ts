@@ -72,6 +72,7 @@ export const rotaSchema = z.object({
   unavailableWarnings: z.array(unavailableWarningSchema),
   unavailable: weekUnavailableSchema,
   closes: z.array(departmentClosesSchema),
+  hasEarlierShifts: z.boolean().optional(),
 });
 
 export type Rota = z.infer<typeof rotaSchema>;

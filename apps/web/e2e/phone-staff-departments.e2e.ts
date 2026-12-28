@@ -151,7 +151,7 @@ test.describe.serial('The phone Staff page with five Departments and long names'
   test('names the Department beside each Role only while all Departments show', async ({ browserName }, testInfo) => {
     const row = list().getByRole('button', { name: new RegExp(longName) });
     await expect(row).toContainText(`${departments[0]}: Waiter (usual), ${departments[1]}: Chef`);
-    await expect(row).toContainText('No hours set');
+    await expect(row).toContainText('No target or maximum hours');
     await expect(row).toContainText(/Unavailable .*5 Jan.*, Mondays/);
     await expect(page.getByRole('heading', { name: 'Staff', exact: true })).toHaveCount(0);
     expect((await filter().boundingBox())?.height).toBe(48);
@@ -211,7 +211,7 @@ test.describe.serial('The phone Staff page with five Departments and long names'
     await list()
       .getByRole('button', { name: new RegExp(longName) })
       .click();
-    await expect(line(longName, 'Hours')).toContainText('No hours set');
+    await expect(line(longName, 'Hours')).toContainText('No target or maximum hours');
     await expect(line(longName, 'Unavailable')).toContainText(/5 Jan.*, Mondays/);
     await goBackFrom(screenNamed(longName));
     await expect(screenNamed(longName)).toBeHidden();

@@ -14,6 +14,7 @@ export * from './staff/days-worked.js';
 export * from './time/week.js';
 export * from './time/wall-clock-time.js';
 export * from './rota/shift.js';
+export * from './rota/recent-shift-times.js';
 export * from './rota/shift-times.js';
 export * from './rota/shift-form.js';
 export * from './rota/rota.js';
