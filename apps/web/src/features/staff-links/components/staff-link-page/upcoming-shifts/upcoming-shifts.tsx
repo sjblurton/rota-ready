@@ -8,6 +8,8 @@ import { ItemFooter } from '@/components/item-footer/item-footer';
 import { ItemGroup } from '@/components/item-group/item-group';
 import { ItemHeader } from '@/components/item-header/item-header';
 import { ItemTitle } from '@/components/item-title/item-title';
+import { AskForCoverDialog } from './ask-for-cover-dialog/ask-for-cover-dialog';
+import { useAskForCover } from './use-ask-for-cover/use-ask-for-cover';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { SeenAllButton } from './seen-all-button/seen-all-button';
 import { SeenAllFooter } from './seen-all-footer/seen-all-footer';
@@ -27,6 +29,7 @@ export function UpcomingShifts({ token }: { token: string }) {
   } = useSuspenseQuery(staffLinkPageQuery(token));
   const shiftTimes = useShiftTimesFormat(timeZone);
   const { seenAll, isBusy, isMarking, outcome } = useSeenAll(token);
+  const askForCover = useAskForCover();
 
   const weeks = groupShiftsByWeek(shifts, timeZone);
   const firstWeekStart = weeks[0]?.weekStart ?? '';
@@ -69,7 +72,7 @@ export function UpcomingShifts({ token }: { token: string }) {
                   )}
                   <ItemFooter>
                     <ShiftResponseBadge shift={shift} isOwnShift />
-                    <RespondToShift token={token} shift={shift} day={day} times={times} />
+                    <RespondToShift token={token} shift={shift} day={day} times={times} onAsk={askForCover.ask} />
                   </ItemFooter>
                   {shift.coverRequest?.reason && (
                     <ItemDescription look="own-line">{shift.coverRequest.reason}</ItemDescription>
@@ -96,6 +99,7 @@ export function UpcomingShifts({ token }: { token: string }) {
           )}
         </SeenAllFooter>
       )}
+      <AskForCoverDialog token={token} asked={askForCover.asked} open={askForCover.open} onClose={askForCover.close} />
     </div>
   );
 }

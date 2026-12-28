@@ -1,7 +1,8 @@
 import type { StaffLinkShift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { useIsMarkingSeen } from '@/features/staff-links/queries/staff-link-mutations/staff-link-mutations';
-import { AskForCoverDialog } from './ask-for-cover-dialog/ask-for-cover-dialog';
+import type { AskedAbout } from '../ask-for-cover-dialog/ask-for-cover-dialog';
+import { AskForCoverButton } from './ask-for-cover-button/ask-for-cover-button';
 import { CanWorkItButton } from './can-work-it-button/can-work-it-button';
 import { useFocusAfterAnswer } from './use-focus-after-answer/use-focus-after-answer';
 
@@ -10,9 +11,10 @@ interface RespondToShiftProps {
   shift: StaffLinkShift;
   day: string;
   times: string;
+  onAsk: (about: AskedAbout) => void;
 }
 
-export function RespondToShift({ token, shift, day, times }: RespondToShiftProps) {
+export function RespondToShift({ token, shift, day, times, onAsk }: RespondToShiftProps) {
   const { t } = useTranslation();
   const isMarkingSeen = useIsMarkingSeen(token);
   const { focusWhatComesNext, takeFocus, takeFocusOnCard } = useFocusAfterAnswer();
@@ -30,13 +32,10 @@ export function RespondToShift({ token, shift, day, times }: RespondToShiftProps
       {shift.coverRequest ? (
         <CanWorkItButton token={token} shift={shift} day={day} buttonRef={takeFocus} onAnswered={focusWhatComesNext} />
       ) : (
-        <AskForCoverDialog
-          token={token}
-          shift={shift}
+        <AskForCoverButton
           day={day}
-          times={times}
-          triggerRef={takeFocus}
-          onAnswered={focusWhatComesNext}
+          buttonRef={takeFocus}
+          onAsk={(openedBy) => onAsk({ shift, day, times, openedBy, onAnswered: focusWhatComesNext })}
         />
       )}
     </fieldset>

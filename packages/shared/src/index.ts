@@ -39,3 +39,6 @@ export * from './rota/shift-rules.js';
 export * from './system/usage.js';
 export * from './account/manager.js';
 export * from './rota/rota-history.js';
+export * from './venue/app-name.js';
+export * from './venue/app-icon.js';
+export * from './staff/staff-app.js';

@@ -1,0 +1,32 @@
+import { APP_ICON_GREEN, appNameFor } from '@rota-ready/shared';
+import { handlerFor, reply } from '#src/contracts/endpoint.js';
+import { getAppManifestContract } from './get-app-manifest-contract.js';
+import type { GetAppManifestService } from './get-app-manifest-service.js';
+
+function manifestFor(staffMemberId: string, venueName: string) {
+  const start = `/my-shifts/${staffMemberId}`;
+  const icon = { src: `/api/staff-apps/${staffMemberId}/icon`, sizes: 'any', type: 'image/svg+xml' };
+  const name = appNameFor(venueName);
+  return {
+    id: start,
+    start_url: start,
+    scope: start,
+    name,
+    short_name: name,
+    lang: 'en-GB',
+    display: 'standalone' as const,
+    background_color: '#ffffff',
+    theme_color: APP_ICON_GREEN,
+    icons: [
+      { ...icon, purpose: 'any' as const },
+      { ...icon, purpose: 'maskable' as const },
+    ],
+  };
+}
+
+export function getAppManifestController(getAppManifest: GetAppManifestService) {
+  return handlerFor(getAppManifestContract, async ({ params }) => {
+    const found = await getAppManifest(params.staffMemberId);
+    return found.ok ? reply(manifestFor(params.staffMemberId, found.venueName)) : found;
+  });
+}

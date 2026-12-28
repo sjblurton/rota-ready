@@ -6,7 +6,9 @@ import { createRoot } from 'react-dom/client';
 import { isReportedApiFailure, wasNotSentBecauseOffline } from './lib/api/api';
 import { PageLoading } from './components/page-loading/page-loading';
 import { reportCrash, screenPattern, startErrorReporting, venueIdOrNull } from './lib/error-reporting/error-reporting';
+import { listenForInstallPrompt } from './lib/install-prompt/install-prompt';
 import { recordPageView } from './lib/usage/usage';
+import { staffAppToken } from './features/staff-links/utils/staff-app-token/staff-app-token';
 import { i18n } from './i18n/i18n';
 import './index.css';
 import { routeTree } from './routeTree.gen';
@@ -14,6 +16,7 @@ import { routeTree } from './routeTree.gen';
 document.title = i18n.t('app.name');
 
 const STAFF_LINK_ROUTE = '/s/$token';
+const STAFF_APP_ROUTE = '/my-shifts/$staffMemberId';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { networkMode: 'always' }, mutations: { networkMode: 'always' } },
@@ -37,14 +40,18 @@ function currentSite() {
   const matches = router.matchRoutes(pathname, search);
   const venueMatch = matches.find((match) => 'venueId' in match.params);
   const tokenMatch = matches.find((match) => match.fullPath === STAFF_LINK_ROUTE);
-  const staffLinkToken = (tokenMatch?.params as Record<string, unknown> | undefined)?.token;
+  const appMatch = matches.find((match) => match.fullPath === STAFF_APP_ROUTE);
+  const linkToken = (tokenMatch?.params as Record<string, unknown> | undefined)?.token;
+  const staffMemberId = (appMatch?.params as Record<string, unknown> | undefined)?.staffMemberId;
+  const appToken = typeof staffMemberId === 'string' ? staffAppToken(staffMemberId) : null;
   return {
-    staffLinkToken: typeof staffLinkToken === 'string' ? staffLinkToken : null,
+    staffLinkToken: typeof linkToken === 'string' ? linkToken : appToken,
     screen: screenPattern(matches.at(-1)?.fullPath ?? '/'),
     venueId: venueIdOrNull(venueMatch ? (venueMatch.params as Record<string, unknown>).venueId : null),
   };
 }
 
+listenForInstallPrompt();
 startErrorReporting({ isAlreadyHandled: isReportedApiFailure, site: currentSite });
 
 router.subscribe('onResolved', () => recordPageView(currentSite(), router.latestLocation.pathname));

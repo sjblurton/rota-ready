@@ -23,6 +23,7 @@ import { managerEndpoints } from '#src/routes/managers/manager-router.js';
 import { specialDayEndpoints } from '#src/routes/special-days/special-day-router.js';
 import { staffMemberEndpoints } from '#src/routes/staff-members/staff-member-router.js';
 import { shiftNeedEndpoints } from '#src/routes/shift-needs/shift-need-router.js';
+import { staffAppEndpoints } from '#src/routes/staff-apps/staff-app-router.js';
 import { staffLinkEndpoints } from '#src/routes/staff-links/staff-link-router.js';
 import { createNewErrorAlerter } from '#src/modules/error-records/new-error-alert/create-new-error-alerter.js';
 import { createApiErrorRecorder } from '#src/modules/error-records/api-error-recorder.js';
@@ -118,6 +119,7 @@ export function createApp(dependencies: AppDependencies): Express {
     specialDayEndpoints({ db, clock }),
     staffMemberEndpoints({ db, clock, bankHolidays, staffLinkKey }),
     staffLinkEndpoints({ db, clock, mapBrowserStack, alertNewError }),
+    staffAppEndpoints({ db }),
     shiftEndpoints({ db, clock }),
     rotaEndpoints({
       db,
