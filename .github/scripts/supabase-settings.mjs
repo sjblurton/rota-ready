@@ -18,12 +18,16 @@ function settingsFingerprint() {
   return Object.fromEntries(files.map((file) => [file, createHash('sha256').update(readFileSync(file)).digest('hex')]));
 }
 
-function recordPath() {
-  const gitDirectory = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], {
-    encoding: 'utf8',
-  });
+function gitPath(option) {
+  return execFileSync('git', ['rev-parse', '--path-format=absolute', option], { encoding: 'utf8' }).trim();
+}
 
-  return path.join(gitDirectory.trim(), 'supabase-started-with.json');
+function recordPath() {
+  return path.join(gitPath('--git-common-dir'), 'supabase-started-with.json');
+}
+
+function isLinkedWorktree() {
+  return gitPath('--git-dir') !== gitPath('--git-common-dir');
 }
 
 function authContainer() {
@@ -47,6 +51,12 @@ function unlessItFails(read) {
 }
 
 function start(startArguments) {
+  if (unlessItFails(isLinkedWorktree)) {
+    process.stderr.write(
+      'WARNING: this is a worktree. Supabase reads files from the folder it starts in, so start it from the main checkout.\n',
+    );
+  }
+
   const before = unlessItFails(authContainer);
   const settings = unlessItFails(settingsFingerprint);
   const { status, error } = spawnSync('supabase', ['start', ...startArguments], { stdio: 'inherit' });
@@ -81,12 +91,21 @@ function check() {
     return;
   }
 
+  const changedLines = changed.map((file) => `  ${file}`);
   process.stderr.write(
     [
       '',
-      'WARNING: local Supabase is running with different settings from the ones in this folder:',
-      ...changed.map((file) => `  ${file}`),
-      'To load these, run here: pnpm db:stop && pnpm db:start',
+      ...(isLinkedWorktree()
+        ? [
+            'WARNING: local Supabase, which every checkout shares, has different settings from this worktree:',
+            ...changedLines,
+            'To try these, check this branch out in the main checkout.',
+          ]
+        : [
+            'WARNING: local Supabase is running with different settings from the ones in this folder:',
+            ...changedLines,
+            'To load these, run here: pnpm db:stop && pnpm db:start',
+          ]),
       '',
     ].join('\n'),
   );

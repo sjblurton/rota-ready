@@ -60,6 +60,10 @@ describe('supabase-settings', () => {
       run(checkout, 'start');
     });
 
+    it('does not warn about db:start in the main checkout', () => {
+      expect(run(checkout, 'start').stderr).toBe('');
+    });
+
     it('says nothing while the settings are unchanged', () => {
       expect(run(checkout, 'check').stderr).toBe('');
     });
@@ -118,8 +122,19 @@ describe('supabase-settings', () => {
         write('worktree/supabase/config.toml', 'project_id = "app"\n[auth]\n');
       });
 
-      it('warns there', () => {
-        expect(run(worktree, 'check').stderr).toContain('supabase/config.toml');
+      it('warns there that Supabase is shared', () => {
+        const { stderr } = run(worktree, 'check');
+
+        expect(stderr).toContain('supabase/config.toml');
+        expect(stderr).toContain('check this branch out in the main checkout');
+      });
+
+      it('gives no restart command there', () => {
+        expect(run(worktree, 'check').stderr).not.toContain('pnpm db:');
+      });
+
+      it('warns against starting Supabase from there', () => {
+        expect(run(worktree, 'start').stderr).toContain('start it from the main checkout');
       });
 
       it('says nothing in the checkout Supabase was started from', () => {
