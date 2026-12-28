@@ -529,11 +529,6 @@
       "count": 8
     }
   },
-  "apps/web/e2e/staff-without-email.e2e.ts": {
-    "code-style/no-action-in-test": {
-      "count": 16
-    }
-  },
   "apps/web/e2e/typed-hours.e2e.ts": {
     "code-style/no-action-in-test": {
       "count": 20

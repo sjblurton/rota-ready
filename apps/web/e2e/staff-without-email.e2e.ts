@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { addDays } from '@rota-ready/shared';
 import { openJourneyPage, openPageIn, screenshotStep, phoneOptions } from './journey-page';
 import { required } from './required';
@@ -12,10 +12,17 @@ test.describe.serial('A Staff Member without an email address', () => {
   let owner: Owner;
   let venue: { id: string; timeZone: string };
   let shiftWeek: string;
-  let staffLink: string;
 
   function addForm() {
     return page.locator('form').filter({ has: page.getByRole('button', { name: 'Add staff member' }) });
+  }
+
+  function kitsRow() {
+    return page.getByRole('table', { name: 'Staff' }).getByRole('row', { name: /Kit Quiet/ });
+  }
+
+  function publishDialog() {
+    return page.getByRole('alertdialog');
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
@@ -37,43 +44,72 @@ test.describe.serial('A Staff Member without an email address', () => {
     await owner.api.dispose();
   });
 
-  test('adds a Staff Member with only a name and a Role', async () => {
-    await page.getByRole('tab', { name: 'Staff' }).click();
-    await addForm().getByLabel('Name').fill('Kit Quiet');
-    await addForm().getByRole('combobox', { name: 'Role', exact: true }).click();
-    await page.getByRole('option', { name: 'Floor', exact: true }).click();
-    await addForm().getByRole('button', { name: 'Add staff member' }).click();
-    const row = page.getByRole('table', { name: 'Staff' }).getByRole('row', { name: /Kit Quiet/ });
-    await expect(row).toBeVisible();
-    await expect(row.getByRole('button', { name: "Kit Quiet, edit Kit Quiet's details" })).toHaveText('Kit Quiet');
-  });
+  test.describe('when the Owner adds them with only a name and a Role', () => {
+    test.beforeAll(async () => {
+      await page.getByRole('tab', { name: 'Staff' }).click();
+      await addForm().getByLabel('Name').fill('Kit Quiet');
+      await addForm().getByRole('combobox', { name: 'Role', exact: true }).click();
+      await page.getByRole('option', { name: 'Floor', exact: true }).click();
+      await addForm().getByRole('button', { name: 'Add staff member' }).click();
+    });
 
-  test('gives them a Shift and Publishes the Week', async () => {
-    const staffMember = await owner.api.get(`/api/venues/${venue.id}/staff-members`);
-    const [maybeKit] = (await staffMember.json()) as { id: string }[];
-    const kit = required(maybeKit, 'Kit Quiet was not added');
-    await addShift(owner, venue, { staffMemberId: kit.id, date: shiftWeek, startTime: '09:00', endTime: '17:00' });
-    await page.getByRole('tab', { name: 'Rota' }).click();
-    await page.waitForURL(rotaWeekUrl);
-    await goToWeek(page, { link: 'Next Week', weekStart: addDays(shiftWeek, -7) });
-    await goToWeek(page, { link: 'Next Week', weekStart: shiftWeek });
-    await page.getByRole('button', { name: 'Publish' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
-    await expect(page.getByRole('alertdialog').getByRole('list', { name: 'Send these yourself' })).toContainText(
-      'Kit Quiet',
-    );
-  });
+    test('lists them by name on the Staff tab', async () => {
+      await expect(kitsRow()).toBeVisible();
+      await expect(kitsRow().getByRole('button', { name: "Kit Quiet, edit Kit Quiet's details" })).toHaveText(
+        'Kit Quiet',
+      );
+    });
 
-  test('copies their link, which opens their Shifts', async ({ browser }) => {
-    await page.getByRole('alertdialog').getByRole('button', { name: "Copy Kit Quiet's Staff Link" }).click();
-    staffLink = await page.evaluate(() => navigator.clipboard.readText());
-    const linkWindow = await browser.newContext(phoneOptions(browser));
-    const linkPage = await openPageIn(linkWindow);
-    await linkPage.goto(staffLink);
-    await expect(linkPage.getByRole('heading', { level: 1 })).toHaveText('Hi Kit');
-    await expect(linkPage.getByRole('region', { name: 'Your upcoming Shifts' }).getByRole('listitem')).toContainText([
-      '09:00–17:00',
-    ]);
-    await linkWindow.close();
+    test.describe('when the Owner Publishes a Week with a Shift for them', () => {
+      test.beforeAll(async () => {
+        await expect(kitsRow()).toBeVisible();
+        const staffMembers = await owner.api.get(`/api/venues/${venue.id}/staff-members`);
+        const [maybeKit] = (await staffMembers.json()) as { id: string }[];
+        const kit = required(maybeKit, 'Kit Quiet was not added');
+        await addShift(owner, venue, {
+          staffMemberId: kit.id,
+          date: shiftWeek,
+          startTime: '09:00',
+          endTime: '17:00',
+        });
+        await page.getByRole('tab', { name: 'Rota' }).click();
+        await page.waitForURL(rotaWeekUrl);
+        await goToWeek(page, { link: 'Next Week', weekStart: addDays(shiftWeek, -7) });
+        await goToWeek(page, { link: 'Next Week', weekStart: shiftWeek });
+        await page.getByRole('button', { name: 'Publish' }).click();
+        await publishDialog().getByRole('button', { name: 'Publish' }).click();
+      });
+
+      test('asks the Owner to send them their Staff Link themselves', async () => {
+        await expect(publishDialog().getByRole('list', { name: 'Send these yourself' })).toContainText('Kit Quiet');
+      });
+
+      test.describe('when they open the link the Owner copies for them, on their phone', () => {
+        let phone: BrowserContext;
+        let staffPage: Page;
+
+        test.beforeAll(async ({ browser }) => {
+          await publishDialog().getByRole('button', { name: "Copy Kit Quiet's Staff Link" }).click();
+          const staffLink = await page.evaluate(() => navigator.clipboard.readText());
+          phone = await browser.newContext(phoneOptions(browser));
+          staffPage = await openPageIn(phone);
+          await staffPage.goto(staffLink);
+        });
+
+        test.afterAll(async () => {
+          await phone.close();
+        });
+
+        test('greets them by their first name', async () => {
+          await expect(staffPage.getByRole('heading', { level: 1 })).toHaveText('Hi Kit');
+        });
+
+        test('shows them their Shift', async () => {
+          await expect(
+            staffPage.getByRole('region', { name: 'Your upcoming Shifts' }).getByRole('listitem'),
+          ).toContainText(['09:00–17:00']);
+        });
+      });
+    });
   });
 });
