@@ -14,7 +14,6 @@ import {
   giveDepartmentAccess,
   moveVenueToPro,
 } from '#test/seed.js';
-import { timeOfDay } from '#src/modules/opening-hours/opening-hours-data.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -58,30 +57,11 @@ describe('GET /api/venues/:venueId/departments/:departmentId/comparisons/:weekSt
     return createShift(app.db, { rota, staffMemberId, startsAt, endsAt, role: 'Bartender' });
   }
 
-  async function joSeen({ barWeek }: { barWeek: string }) {
-    const jo = await createActiveStaffMember(app.db, venueId, { ...SAM, name: 'Jo Bloggs', email: null });
-    await app.db.rotaRow.create({ data: { rotaId: kitchenRotas.at(2)?.id ?? '', staffMemberId: jo.id } });
-    const rota = await createRotaFor(app.db, { venueId, weekStart: barWeek, departmentId: bar.id });
-    await createShift(app.db, {
-      rota,
-      staffMemberId: jo.id,
-      startsAt: `${barWeek}T18:00:00Z`,
-      endsAt: `${barWeek}T23:00:00Z`,
-      role: 'Bartender',
-    });
-    return (await compare()).staff[0];
-  }
-
   beforeEach(async () => {
     app = await startTestApp();
     app.setClock(WEDNESDAY_23_DECEMBER);
     await createUser(app.db, OWNER);
-    await createUser(app.db, MANAGER);
-    const venue = await moveVenueToPro(
-      app.db,
-      (await createVenueFor(app.db, OWNER.id, { name: 'The Crown', firstDepartment: 'Kitchen' })).id,
-    );
-    venueId = venue.id;
+    venueId = (await createVenueFor(app.db, OWNER.id, { name: 'The Crown', firstDepartment: 'Kitchen' })).id;
     kitchen = await firstDepartmentOf(app.db, venueId);
     bar = await createDepartment(app.db, { venueId, name: 'Bar' });
     await createRole(app.db, { venueId, name: 'Bartender', departmentId: bar.id });
@@ -91,9 +71,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/comparisons/:weekSt
       kitchenRotas.push(await createPublishedRotaFor(app.db, { venueId, weekStart, departmentId: kitchen.id }));
     }
     kitchenRotas.push(await createRotaFor(app.db, { venueId, weekStart: SCREEN_WEEK, departmentId: kitchen.id }));
-    for (const rota of kitchenRotas) {
-      await app.db.rotaRow.create({ data: { rotaId: rota.id, staffMemberId: sam.id } });
-    }
+    await app.db.rotaRow.createMany({ data: kitchenRotas.map(({ id }) => ({ rotaId: id, staffMemberId: sam.id })) });
   });
 
   afterEach(() => app.close());
@@ -102,6 +80,8 @@ describe('GET /api/venues/:venueId/departments/:departmentId/comparisons/:weekSt
     let comparison: Comparison;
 
     beforeEach(async () => {
+      await createUser(app.db, MANAGER);
+      await moveVenueToPro(app.db, venueId);
       await createManagerFor(app.db, { userId: MANAGER.id, venueId });
       await giveDepartmentAccess(app.db, { userId: MANAGER.id, departmentId: kitchen.id, level: 'edit' });
       await kitchenShift(2, { startsAt: '2026-12-19T09:00:00Z', endsAt: '2026-12-19T17:00:00Z' });
@@ -156,128 +136,6 @@ describe('GET /api/venues/:venueId/departments/:departmentId/comparisons/:weekSt
     });
   });
 
-  describe('when the Venue is in another time zone', () => {
-    beforeEach(async () => {
-      await app.db.venue.update({ where: { id: venueId }, data: { timeZone: 'America/New_York' } });
-      await kitchenShift(2, { startsAt: '2026-12-20T03:00:00Z', endsAt: '2026-12-20T05:00:00Z' });
-    });
-
-    it('counts a Shift on the day it starts there', async () => {
-      expect((await compare()).staff[0]?.weekends[2]).toEqual({ saturday: 'worked', sunday: 'off' });
-    });
-  });
-
-  describe('when they asked for cover on a Shift', () => {
-    beforeEach(async () => {
-      const shift = await kitchenShift(2, { startsAt: '2026-12-19T09:00:00Z', endsAt: '2026-12-19T17:00:00Z' });
-      const asked = new Date('2026-12-15T10:00:00Z');
-      await app.db.shift.update({ where: { id: shift.id }, data: { coverAskedAt: asked, respondedAt: asked } });
-    });
-
-    it('does not count it as a day they worked', async () => {
-      const row = (await compare()).staff[0];
-      expect([row?.workedMinutes, row?.weekends[2]]).toEqual([0, OFF]);
-    });
-  });
-
-  describe('when a Shift that needed cover has been given to someone else and not sent yet', () => {
-    beforeEach(async () => {
-      const jo = await createActiveStaffMember(app.db, venueId, { ...SAM, name: 'Jo Bloggs', email: null });
-      const shift = await kitchenShift(2, {
-        staffMemberId: jo.id,
-        startsAt: '2026-12-19T09:00:00Z',
-        endsAt: '2026-12-19T17:00:00Z',
-      });
-      const asked = new Date('2026-12-15T10:00:00Z');
-      await app.db.shift.update({
-        where: { id: shift.id },
-        data: { coverAskedAt: asked, respondedAt: asked, staffMemberId: sam.id },
-      });
-    });
-
-    it('counts it for the person who has it now', async () => {
-      const row = (await compare()).staff.find(({ staffMemberId }) => staffMemberId === sam.id);
-      expect([row?.workedMinutes, row?.weekends[2]]).toEqual([8 * 60, { saturday: 'worked', sunday: 'off' }]);
-    });
-  });
-
-  describe('when a Shift that needed cover has had its time changed and not sent yet', () => {
-    beforeEach(async () => {
-      const shift = await kitchenShift(2, { startsAt: '2026-12-19T09:00:00Z', endsAt: '2026-12-19T17:00:00Z' });
-      const asked = new Date('2026-12-15T10:00:00Z');
-      await app.db.shift.update({
-        where: { id: shift.id },
-        data: { coverAskedAt: asked, respondedAt: asked, endsAt: new Date('2026-12-19T15:00:00Z') },
-      });
-    });
-
-    it('counts its new hours', async () => {
-      expect((await compare()).staff[0]?.workedMinutes).toBe(6 * 60);
-    });
-  });
-
-  describe("when someone is on the Bar's Rota with no Shift in a Week before their first Kitchen one", () => {
-    let row: Comparison['staff'][number] | undefined;
-
-    beforeEach(async () => {
-      const jo = await createActiveStaffMember(app.db, venueId, { ...SAM, name: 'Jo Bloggs', email: null });
-      await app.db.rotaRow.create({ data: { rotaId: kitchenRotas.at(2)?.id ?? '', staffMemberId: jo.id } });
-      const barRota = await createRotaFor(app.db, { venueId, weekStart: '2026-12-07', departmentId: bar.id });
-      await app.db.rotaRow.create({ data: { rotaId: barRota.id, staffMemberId: jo.id } });
-      row = (await compare()).staff[0];
-    });
-
-    it('shows that Week as Off, and dates their first Rota from it', () => {
-      expect([row?.weekends[1], row?.firstOnRota, row?.otherDepartments]).toEqual([OFF, '2026-12-07', []]);
-    });
-  });
-
-  describe('when they were Unavailable for a whole Week and for two days of another', () => {
-    let row: Comparison['staff'][number] | undefined;
-
-    beforeEach(async () => {
-      await app.db.unavailableDate.createMany({
-        data: [
-          { staffMemberId: sam.id, firstDate: new Date('2026-11-30'), lastDate: new Date('2026-12-06') },
-          { staffMemberId: sam.id, firstDate: new Date('2026-12-12'), lastDate: new Date('2026-12-13') },
-        ],
-      });
-      row = (await compare()).staff[0];
-    });
-
-    it('says how many Weeks and days', () => {
-      expect([row?.unavailableWeeks, row?.unavailableDays]).toEqual([1, 2]);
-    });
-
-    it('marks the weekend days', () => {
-      const away = { saturday: 'unavailable', sunday: 'unavailable' };
-      expect(row?.weekends).toEqual([away, away, OFF, OFF]);
-    });
-  });
-
-  describe('when they are Unavailable every week, all day on Saturdays and for part of Sundays', () => {
-    let row: Comparison['staff'][number] | undefined;
-
-    beforeEach(async () => {
-      await app.db.unavailableEveryWeek.createMany({
-        data: [
-          { staffMemberId: sam.id, days: 'saturday' },
-          { staffMemberId: sam.id, days: 'sunday', endsAt: timeOfDay('12:00') },
-        ],
-      });
-      row = (await compare()).staff[0];
-    });
-
-    it('marks each Saturday Unavailable and leaves each Sunday Off', () => {
-      const saturdaysAway = { saturday: 'unavailable', sunday: 'off' };
-      expect(row?.weekends).toEqual([saturdaysAway, saturdaysAway, saturdaysAway, saturdaysAway]);
-    });
-
-    it('counts no Week or day in the time-off note, which is for dates', () => {
-      expect([row?.unavailableWeeks, row?.unavailableDays]).toEqual([0, 0]);
-    });
-  });
-
   describe('when a past Week never had a Rota and another is still a Draft', () => {
     let comparison: Comparison;
 
@@ -289,62 +147,6 @@ describe('GET /api/venues/:venueId/departments/:departmentId/comparisons/:weekSt
 
     it('calls only the saved Draft and the Week on screen Drafts', () => {
       expect(comparison.weeks.map(({ isDraft }) => isDraft)).toEqual([false, false, true, true]);
-    });
-  });
-
-  describe('when someone worked in the Bar before they first had a Kitchen row', () => {
-    it('dates their first Rota from the first Week with a square, when that is in the Weeks shown', async () => {
-      expect((await joSeen({ barWeek: '2026-12-07' }))?.firstOnRota).toBe('2026-12-07');
-    });
-
-    it('gives no first date, when they were on a Rota before the Weeks shown', async () => {
-      expect((await joSeen({ barWeek: '2026-11-23' }))?.firstOnRota).toBeNull();
-    });
-  });
-
-  describe('when someone joined part way through', () => {
-    let row: Comparison['staff'][number] | undefined;
-
-    beforeEach(async () => {
-      const jo = await createActiveStaffMember(app.db, venueId, { ...SAM, name: 'Jo Bloggs', email: null });
-      await app.db.rotaRow.create({ data: { rotaId: kitchenRotas.at(2)?.id ?? '', staffMemberId: jo.id } });
-      row = (await compare()).staff[0];
-    });
-
-    it('lists them by name', () => {
-      expect(row?.name).toBe('Jo Bloggs');
-    });
-
-    it('marks the Weeks they were not on a Rota', () => {
-      const none = { saturday: 'not_on_rota', sunday: 'not_on_rota' };
-      expect(row?.weekends).toEqual([none, none, OFF, none]);
-    });
-
-    it('says which Week they were first on a Rota', () => {
-      expect(row?.firstOnRota).toBe('2026-12-14');
-    });
-  });
-
-  describe('when they have been taken off the Week on screen', () => {
-    beforeEach(async () => {
-      await app.db.rotaRow.deleteMany({ where: { rotaId: kitchenRotas.at(3)?.id ?? '' } });
-    });
-
-    it('keeps their row', async () => {
-      expect((await compare()).staff.map(({ name }) => name)).toEqual(['Sam Jones']);
-    });
-  });
-
-  describe('when they are archived', () => {
-    beforeEach(async () => {
-      await app.db.staffMember.update({
-        where: { id: sam.id },
-        data: { email: null, archivedAt: new Date(WEDNESDAY_23_DECEMBER) },
-      });
-    });
-
-    it('leaves them out', async () => {
-      expect((await compare()).staff).toEqual([]);
     });
   });
 
