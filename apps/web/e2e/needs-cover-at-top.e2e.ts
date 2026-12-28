@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import {
   fastForwardOnceApiIsIdle,
@@ -25,6 +25,8 @@ import {
   type Owner,
 } from './seed';
 import { resizeWindow } from './resize-window';
+import { settledBox } from './phone-dialogs/setup';
+import { centreOf } from './swipe';
 
 const venueName = 'The Black Swan';
 const timeZone = 'Europe/London';
@@ -343,6 +345,92 @@ test.describe.serial('Cover requests at the top of the Week', () => {
     await fold(2).click();
     await expect(requests()).toHaveCount(2);
     await expect(requests().first()).toBeFocused();
+  });
+
+  async function holdWeek(weekStart: string) {
+    const { promise: weekHeld, resolve: releaseWeek }: PromiseWithResolvers<void> = Promise.withResolvers();
+    await page.route(new RegExp(`/api/.*/${weekStart}`), async (route) => {
+      await weekHeld;
+      await route.continue();
+    });
+    return releaseWeek;
+  }
+
+  async function scrollBehind(target: Locator, cover: Locator) {
+    await expect
+      .poll(async () => {
+        const [behind, front] = [await centreOf(target), await centreOf(cover)];
+        await page.evaluate((distance) => window.scrollBy(0, distance), behind.y - front.y);
+        return Math.abs(behind.y - front.y);
+      })
+      .toBeLessThan(2);
+  }
+
+  test('ignores a tap on a request while the next Week loads, and still changes Week', async () => {
+    const leftWeek = addDays(week, 91);
+    const followingWeek = addDays(leftWeek, 7);
+    await threeRequests(leftWeek);
+    await resizeWindow(page, { width: 360, height: 740 });
+    await page.goto(`/venues/${venueId}/rota/${leftWeek}`);
+    await fold(3).click();
+    const kimsRow = names().filter({ hasText: 'Kim Lee' });
+    await settledBox(kimsRow);
+    const kimsRequest = await centreOf(kimsRow);
+    const releaseWeek = await holdWeek(followingWeek);
+    const nextWeek = page.getByRole('link', { name: 'Next Week' });
+    await nextWeek.press('Enter');
+    await expect(nextWeek).toBeFocused({ timeout: 300 });
+    await page.mouse.click(kimsRequest.x, kimsRequest.y);
+    await expect(page).not.toHaveURL(/department=/, { timeout: 300 });
+    await expect(editShift()).toHaveCount(0, { timeout: 300 });
+    releaseWeek();
+    await expect(page.getByRole('heading', { name: weekHeadingName(followingWeek) })).toBeVisible();
+    await page.unrouteAll();
+  });
+
+  test('ignores a tap on the bar while the next Week loads, with a request behind it', async () => {
+    const coveredWeek = addDays(week, 105);
+    const followingWeek = addDays(coveredWeek, 7);
+    await threeRequests(coveredWeek);
+    await resizeWindow(page, { width: 360, height: 740 });
+    await page.goto(`/venues/${venueId}/rota/${coveredWeek}`);
+    await fold(3).click();
+    const more = page.getByRole('region', { name: 'Rota actions' }).getByRole('button', { name: 'More' });
+    await resizeWindow(page, { width: 360, height: 220 });
+    await settledBox(names().last());
+    await scrollBehind(names().filter({ hasText: 'Alex Green' }), more);
+    const tap = await centreOf(more);
+    const releaseWeek = await holdWeek(followingWeek);
+    await page.getByRole('link', { name: 'Next Week' }).dispatchEvent('click');
+    await page.mouse.click(tap.x, tap.y);
+    await expect(editShift()).toHaveCount(0, { timeout: 300 });
+    releaseWeek();
+    await expect(page.getByRole('heading', { name: weekHeadingName(followingWeek) })).toBeVisible();
+    await page.unrouteAll();
+    await resizeWindow(page, { width: 390, height: 844 });
+  });
+
+  test('ignores a tap on the bar while the next Week loads, with the Department picker behind it', async () => {
+    const pickerWeek = addDays(week, 119);
+    const followingWeek = addDays(pickerWeek, 7);
+    await threeRequests(pickerWeek);
+    await resizeWindow(page, { width: 360, height: 740 });
+    await page.goto(`/venues/${venueId}/rota/${pickerWeek}`);
+    await fold(3).click();
+    const more = page.getByRole('region', { name: 'Rota actions' }).getByRole('button', { name: 'More' });
+    const picker = page.getByRole('combobox', { name: 'Departments' });
+    await resizeWindow(page, { width: 360, height: 220 });
+    await settledBox(names().last());
+    await scrollBehind(picker, more);
+    const tap = { x: (await centreOf(picker)).x, y: (await centreOf(more)).y };
+    const releaseWeek = await holdWeek(followingWeek);
+    await page.getByRole('link', { name: 'Next Week' }).dispatchEvent('click');
+    await page.mouse.click(tap.x, tap.y);
+    await expect(picker).not.toBeFocused({ timeout: 300 });
+    releaseWeek();
+    await expect(page.getByRole('heading', { name: weekHeadingName(followingWeek) })).toBeVisible();
+    await page.unrouteAll();
+    await resizeWindow(page, { width: 390, height: 844 });
   });
 
   test('lists two requests with no fold', async ({ browserName }, testInfo) => {

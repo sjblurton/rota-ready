@@ -7,13 +7,13 @@ import { PhoneRota } from './phone-rota/phone-rota';
 import { PageHelpLink } from '@/features/help/components/page-help-link/page-help-link';
 import { DepartmentTabs } from '@/features/rota/components/department-tabs/department-tabs';
 import { SwipeWeeks } from '@/features/rota/components/swipe-weeks/swipe-weeks';
+import { InertWhileLeaving } from '@/features/rota/components/inert-while-leaving/inert-while-leaving';
 import { RotaDraft } from './rota-draft/rota-draft';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { refreshingRotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useElementReferences } from '@/lib/use-element-references/use-element-references';
 import { weekHeadingId } from './focus-target-ids/focus-target-ids';
 import { RotaFocusTargetsContext } from './use-rota-focus-targets/use-rota-focus-targets';
-import { useIsLeavingRota } from './use-is-leaving-rota/use-is-leaving-rota';
 import { WeekCoverRequests } from './week-cover-requests/week-cover-requests';
 import { OpenedShiftContext, type OpenedShift } from './use-opened-shift/use-opened-shift';
 
@@ -28,7 +28,6 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
   const { venueId, weekStart } = rotaRef;
   const { data: rota } = useSuspenseQuery(refreshingRotaQuery(rotaRef));
   const isPhone = usePhoneLayout();
-  const isLeavingRota = useIsLeavingRota();
   const focusTargets = useElementReferences();
   const [opened, setOpened] = useState<OpenedShift | null>(null);
   const hasWeekStarted = weekStart <= thisWeekStart;
@@ -38,7 +37,9 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
     <RotaFocusTargetsContext value={focusTargets}>
       <OpenedShiftContext value={{ opened, setOpened }}>
         <SwipeWeeks rotaRef={rotaRef}>
-          <PageHelpLink task={rota.status === rotaStatus.published ? 'see-whos-confirmed' : 'build-a-week'} />
+          <InertWhileLeaving>
+            <PageHelpLink task={rota.status === rotaStatus.published ? 'see-whos-confirmed' : 'build-a-week'} />
+          </InertWhileLeaving>
           <WeekHeader
             venueId={venueId}
             weekStart={rota.weekStart}
@@ -47,17 +48,19 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
             department={department}
             headingRef={focusTargets.register(weekHeadingId)}
           />
-          <WeekCoverRequests key={weekStart} rotaRef={rotaRef} />
+          <InertWhileLeaving>
+            <WeekCoverRequests key={weekStart} rotaRef={rotaRef} />
+          </InertWhileLeaving>
           <DepartmentTabs rotaRef={rotaRef} status={rota.status}>
-            <div className="contents" inert={isLeavingRota}>
-              <RotaDraft key={rotaKey} rotaRef={rotaRef}>
-                {isPhone ? (
-                  <PhoneRota rotaRef={rotaRef} weekStarted={hasWeekStarted} today={today} />
-                ) : (
+            <RotaDraft key={rotaKey} rotaRef={rotaRef}>
+              {isPhone ? (
+                <PhoneRota rotaRef={rotaRef} weekStarted={hasWeekStarted} today={today} />
+              ) : (
+                <InertWhileLeaving>
                   <ComputerRota rotaRef={rotaRef} weekStarted={hasWeekStarted} today={today} />
-                )}
-              </RotaDraft>
-            </div>
+                </InertWhileLeaving>
+              )}
+            </RotaDraft>
           </DepartmentTabs>
         </SwipeWeeks>
       </OpenedShiftContext>

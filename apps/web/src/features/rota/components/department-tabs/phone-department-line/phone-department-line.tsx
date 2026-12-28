@@ -1,6 +1,7 @@
 import type { Rota } from '@rota-ready/shared';
 import type { ReactNode } from 'react';
 import { CompareDialog } from '@/features/rota/components/compare-dialog/compare-dialog';
+import { InertWhileLeaving } from '@/features/rota/components/inert-while-leaving/inert-while-leaving';
 import { RotaStatusBadge } from '@/features/rota/components/rota-status-badge/rota-status-badge';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 
@@ -17,7 +18,9 @@ export function PhoneDepartmentLine({ rotaRef, status, children }: PhoneDepartme
       <span className="flex shrink-0">
         <RotaStatusBadge status={status} />
       </span>
-      <CompareDialog rotaRef={rotaRef} />
+      <InertWhileLeaving>
+        <CompareDialog rotaRef={rotaRef} />
+      </InertWhileLeaving>
     </div>
   );
 }
