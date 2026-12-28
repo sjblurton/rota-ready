@@ -65,19 +65,23 @@ export const noWeekLinkClick: Rule.RuleModule = {
       return definition?.type === 'Variable' ? (definition.node.init ?? undefined) : undefined;
     }
 
-    function isWeekName(node: Node): boolean {
+    function isWeekName(node: Node, seen: Set<Node>): boolean {
+      if (seen.has(node)) {
+        return false;
+      }
+      seen.add(node);
       if (node.type === 'Literal') {
         const text = node.value instanceof RegExp ? node.value.source : node.value;
         return WEEK_LINK_NAMES.some((name) => text === name);
       }
       if (node.type === 'ConditionalExpression') {
-        return isWeekName(node.consequent) || isWeekName(node.alternate);
+        return isWeekName(node.consequent, seen) || isWeekName(node.alternate, seen);
       }
       const value = node.type === 'Identifier' ? valueOf(node.name, node) : undefined;
-      return value !== undefined && isWeekName(value);
+      return value !== undefined && isWeekName(value, seen);
     }
 
-    function asksForAWeekLink({ arguments: parameters }: CallNode) {
+    function asksForAWeekLink({ arguments: parameters }: CallNode, seen: Set<Node>) {
       const [role, options] = parameters;
       if (role?.type !== 'Literal' || role.value !== 'link' || options?.type !== 'ObjectExpression') {
         return false;
@@ -87,14 +91,18 @@ export const noWeekLinkClick: Rule.RuleModule = {
           property.type === 'Property' &&
           property.key.type === 'Identifier' &&
           property.key.name === 'name' &&
-          isWeekName(property.value),
+          isWeekName(property.value, seen),
       );
     }
 
-    function isWeekLink(node: Node): boolean {
+    function isWeekLink(node: Node, seen: Set<Node>): boolean {
+      if (seen.has(node)) {
+        return false;
+      }
+      seen.add(node);
       if (node.type === 'Identifier') {
         const value = valueOf(node.name, node);
-        return value !== undefined && isWeekLink(value);
+        return value !== undefined && isWeekLink(value, seen);
       }
       if (node.type !== 'CallExpression') {
         return false;
@@ -103,13 +111,13 @@ export const noWeekLinkClick: Rule.RuleModule = {
       if (callee.type === 'Identifier') {
         const helper = valueOf(callee.name, node);
         const returned = helper && returnedBy(helper);
-        return returned !== undefined && isWeekLink(returned);
+        return returned !== undefined && isWeekLink(returned, seen);
       }
       if (callee.type !== 'MemberExpression' || callee.object.type === 'Super') {
         return false;
       }
       const isGetByRole = callee.property.type === 'Identifier' && callee.property.name === 'getByRole';
-      return (isGetByRole && asksForAWeekLink(node)) || isWeekLink(callee.object);
+      return (isGetByRole && asksForAWeekLink(node, seen)) || isWeekLink(callee.object, seen);
     }
 
     return {
@@ -118,7 +126,7 @@ export const noWeekLinkClick: Rule.RuleModule = {
         if (callee.type !== 'MemberExpression' || callee.object.type === 'Super') {
           return;
         }
-        if (followsALink(node) && isWeekLink(callee.object)) {
+        if (followsALink(node) && isWeekLink(callee.object, new Set())) {
           context.report({ node, messageId: 'weekLinkClick' });
         }
       },

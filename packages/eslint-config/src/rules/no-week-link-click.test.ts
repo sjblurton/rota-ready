@@ -24,6 +24,16 @@ new RuleTester({
     },
     { name: 'a button called Today', code: inAHook("await page.getByRole('button', { name: /Today/ }).click();") },
     { name: 'a key that does not follow a link', code: inAHook(`await ${nextWeek}.press('Tab');`) },
+    {
+      name: 'a helper that returns a call to itself',
+      code: 'function row(n) {\n  return row(n - 1).first();\n}\nrow(2).click();',
+    },
+    {
+      name: 'two helpers that call each other',
+      code: 'const odd = () => even();\nconst even = () => odd();\nodd().click();',
+    },
+    { name: 'a locator that names itself', code: 'const row = row.first();\nrow.click();' },
+    { name: 'a link name that names itself', code: "const name = name;\npage.getByRole('link', { name }).click();" },
     { name: 'a method every object has', code: inAHook("body.toString('utf8');") },
     { name: 'another event', code: inAHook(`await ${nextWeek}.dispatchEvent('focus');`) },
   ],
