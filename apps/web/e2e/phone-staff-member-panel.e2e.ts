@@ -1,4 +1,4 @@
-import { addDays } from '@rota-ready/shared';
+import { addDays, formatYearlyDate } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { openPageIn, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
 import {
@@ -41,6 +41,12 @@ test.describe.serial('The phone Staff Member panel', () => {
 
   function panelOf(name: string) {
     return page.getByRole('dialog', { name });
+  }
+
+  function weekendRowOf(name: string, week: string) {
+    return panelOf(name)
+      .getByRole('row')
+      .filter({ hasText: formatYearlyDate(addDays(week, SATURDAY)) });
   }
 
   async function openPanelOf(name: string) {
@@ -104,9 +110,8 @@ test.describe.serial('The phone Staff Member panel', () => {
     const panel = panelOf('Ana Ash');
     await expect(panel).toContainText('Chef, 4h this Week. Target 10h, maximum 20h.');
     await expect(panel.getByRole('heading', { name: 'Weekends' })).toBeVisible();
-    await expect(panel.getByRole('row', { name: /This one/ })).toContainText('Working');
-    await expect(panel.getByRole('row', { name: /This one/ })).toContainText('Off');
-    await expect(panel.getByText('No record for the last 8 weekend days.')).toBeVisible();
+    await expect(weekendRowOf('Ana Ash', publishedWeek).getByRole('cell')).toHaveText([/./, 'Planned', 'Off']);
+    await expect(panel.getByText('Worked or planned 1 of 2 weekend days on record.')).toBeVisible();
     await expect(panel.getByRole('heading', { name: 'Bank Holidays and big days' })).toBeVisible();
     await expect(panel.getByRole('heading', { name: 'This Week' })).toBeVisible();
     await expect(panel.getByRole('list', { name: 'This Week' }).getByRole('listitem')).toHaveText([
@@ -125,12 +130,16 @@ test.describe.serial('The phone Staff Member panel', () => {
     await expect(details).toHaveAccessibleDescription('Opens their weekends and Bank Holidays');
   });
 
-  test('says “No record”, never “Off”, for weekends before there was a Published Rota', async () => {
-    await openWeek(publishedWeek);
+  test('counts a Draft Week, marked as one, and leaves out Weeks before the first Rota', async () => {
+    await openWeek(draftWeek);
     await openPanelOf('Ana Ash');
     const weekends = panelOf('Ana Ash').getByRole('table').first();
-    await expect(weekends.getByRole('cell', { name: 'No record', exact: true })).toHaveCount(8);
-    await expect(weekends.getByRole('cell', { name: 'Off', exact: true })).toHaveCount(1);
+    await expect(weekends.getByRole('row')).toHaveCount(3);
+    await expect(weekendRowOf('Ana Ash', draftWeek)).toContainText('Draft');
+    await expect(weekendRowOf('Ana Ash', publishedWeek)).not.toContainText('Draft');
+    await expect(panelOf('Ana Ash')).toContainText(
+      'Worked or planned 2 of 4 weekend days on record, the Draft included.',
+    );
   });
 
   test('opens a Shift from the panel with a tap target of at least 44 px, and returns to the panel', async () => {
@@ -196,14 +205,14 @@ test.describe.serial('The phone Staff Member panel', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
-  test('says no record for a Draft Week, and removes a Staff Member with no Shifts from the Rota', async ({
+  test('marks a Draft Week’s weekend, and removes a Staff Member with no Shifts from the Rota', async ({
     browserName,
   }, testInfo) => {
     await openWeek(draftWeek);
     await openPanelOf('Bo Birch');
     const panel = panelOf('Bo Birch');
     await expect(panel.getByText('No Shifts on this Rota this Week.')).toBeVisible();
-    await expect(panel.getByRole('row', { name: /This one/ })).toContainText('No record');
+    await expect(weekendRowOf('Bo Birch', draftWeek).getByRole('cell')).toHaveText([/Draft/, 'Off', 'Off']);
     await screenshotStep(page, { browserName, testInfo });
     await panel.getByRole('button', { name: 'Remove from this Week' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);

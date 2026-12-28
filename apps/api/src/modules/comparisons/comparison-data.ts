@@ -1,4 +1,3 @@
-import { DepartmentAccessLevel } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 import { localDateColumn, localDateOfColumn } from '#src/lib/local-date-column.js';
 import { unavailableDateColumns, unavailableDateOf } from '#src/modules/unavailable-dates/unavailable-date-data.js';
@@ -6,13 +5,6 @@ import {
   unavailableEveryWeekColumns,
   unavailableEveryWeekOf,
 } from '#src/modules/unavailable-every-week/unavailable-every-week-data.js';
-
-type CanEditDepartmentArguments = { userId: string; departmentId: string };
-
-export async function canEditDepartment(db: DbClient, { userId, departmentId }: CanEditDepartmentArguments) {
-  const found = await db.departmentAccess.count({ where: { userId, departmentId, level: DepartmentAccessLevel.edit } });
-  return found > 0;
-}
 
 export async function findFirstWeekOnRecord(db: DbClient, departmentId: string) {
   const first = await db.rota.findFirst({

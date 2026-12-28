@@ -53,7 +53,11 @@ export function ComparisonView({ rotaRef }: { rotaRef: RotaRef }) {
         )}
         {comparison.isPending && <p className="text-muted-foreground">{t('loading.title')}</p>}
         {comparison.data && (
-          <ComparisonPeople comparison={comparison.data} hasSeveralDepartments={hasSeveralDepartments} />
+          <ComparisonPeople
+            rotaRef={rotaRef}
+            comparison={comparison.data}
+            hasSeveralDepartments={hasSeveralDepartments}
+          />
         )}
       </DialogBody>
     </>

@@ -539,6 +539,7 @@
       "key": "Key",
       "columns": "Hours, then late Shifts",
       "list": "Staff Members compared",
+      "personWeekends": "Weekends and Bank Holidays",
       "ofHours": "hours",
       "late": "{{count}} late",
       "saturdayShort": "Sat",
@@ -847,10 +848,11 @@
         "weekend": "Weekend",
         "saturday": "Saturday",
         "sunday": "Sunday",
-        "thisOne": "This one",
-        "total": "Worked {{worked}} of the last 8 weekend days.",
-        "totalOnRecord": "Worked {{worked}} of the {{recorded}} weekend days on record, out of the last 8.",
-        "noRecord": "No record for the last 8 weekend days."
+        "worked": "Worked {{worked}} of {{recorded}} weekend days on record.",
+        "workedDraft": "Worked {{worked}} of {{recorded}} weekend days on record, the Draft included.",
+        "planned": "Worked or planned {{worked}} of {{recorded}} weekend days on record.",
+        "plannedDraft": "Worked or planned {{worked}} of {{recorded}} weekend days on record, the Draft included.",
+        "notOnRota": "Not on a Rota for any of these weekends."
       },
       "bigDays": {
         "heading": "Bank Holidays and big days",

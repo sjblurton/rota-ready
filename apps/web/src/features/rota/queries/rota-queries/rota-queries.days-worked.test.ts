@@ -26,7 +26,7 @@ const shift = {
   departmentId: rotaRef.departmentId,
 } as unknown as Shift;
 
-const daysWorked = daysWorkedQuery({ venueId: rotaRef.venueId, staffMemberId: samId, weekStart: rotaRef.weekStart });
+const daysWorked = daysWorkedQuery({ ...rotaRef, staffMemberId: samId });
 
 function emptyRota() {
   return rotaSchema.parse({
@@ -57,7 +57,6 @@ describe('when the Owner changes the Rota while a Staff Member’s days worked a
     queryClient.setQueryData(rotaQuery(rotaRef).queryKey, emptyRota());
     queryClient.setQueryData(daysWorked.queryKey, {
       weekends: [],
-      lastWeekendDays: { worked: 0, recorded: 0 },
       bigDays: [],
     });
   });

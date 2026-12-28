@@ -17,6 +17,7 @@ import {
   setStaffMemberRoles,
   signUpOwner,
   thisWeekShownTo,
+  weekHeadingName,
   type Owner,
 } from './seed';
 
@@ -40,6 +41,20 @@ test.describe.serial('Comparing the last 4 Weeks', () => {
 
   function rowOf(name: string) {
     return compareDialog().getByRole('listitem').filter({ hasText: name });
+  }
+
+  function nameOf(name: string) {
+    return compareDialog().getByRole('button', { name });
+  }
+
+  function weekendsOf(name: string) {
+    return page.getByRole('dialog', { name });
+  }
+
+  function weekendRow(name: string, weekStart: string) {
+    return weekendsOf(name)
+      .getByRole('row')
+      .filter({ hasText: saturday(weekStart) });
   }
 
   async function openCompare() {
@@ -151,12 +166,50 @@ test.describe.serial('Comparing the last 4 Weeks', () => {
     await screenshotCloseUp(rowOf('Alexandra'), { name: 'unavailable', browserName, testInfo });
   });
 
+  test('opens a name’s weekends with dates, with the Draft Saturday marked', async ({ browserName }, testInfo) => {
+    await nameOf('Marek Nowak').click();
+    await expect(weekendRow('Marek Nowak', week)).toContainText('Draft');
+    await expect(weekendRow('Marek Nowak', week).getByRole('cell').nth(1)).toHaveText('Planned');
+    await expect(weekendRow('Marek Nowak', addDays(week, -14)).getByRole('cell').nth(1)).toHaveText('Worked');
+    await expect(weekendsOf('Marek Nowak')).toContainText(
+      'Worked or planned 2 of 4 weekend days on record, the Draft included.',
+    );
+    await screenshotCloseUp(weekendsOf('Marek Nowak'), { name: 'weekends', browserName, testInfo });
+  });
+
+  test('closes the weekends back to Compare, on the name that was chosen', async () => {
+    await weekendsOf('Marek Nowak').getByRole('button', { name: 'Close' }).click();
+    await expect(weekendsOf('Marek Nowak')).toBeHidden();
+    await expect(nameOf('Marek Nowak')).toBeFocused();
+  });
+
   test('fills the screen on a phone, and opens from the Department line', async () => {
     await compareDialog().getByRole('button', { name: 'Close' }).click();
     await expect(compareDialog()).toBeHidden();
     await resizeWindow(page, phone);
+    await page.getByRole('link', { name: 'Previous Week' }).click();
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    await expect(page.getByRole('heading', { name: weekHeadingName(week) })).toBeVisible();
     await openCompare();
     await expect(rowOf('Marek Nowak')).toContainText('45h');
+  });
+
+  test('opens the weekends from anywhere on the row, and the back arrow returns to it', async ({
+    browserName,
+  }, testInfo) => {
+    await rowOf('Marek Nowak').click();
+    await expect(weekendRow('Marek Nowak', week)).toContainText('Draft');
+    await screenshotCloseUp(weekendsOf('Marek Nowak'), { name: 'phone-weekends', browserName, testInfo });
+    await weekendsOf('Marek Nowak').getByRole('button', { name: 'Back' }).click();
+    await expect(nameOf('Marek Nowak')).toBeFocused();
+  });
+
+  test('returns to Compare with the phone’s Back button', async () => {
+    await nameOf('Jo Bloggs').click();
+    await expect(weekendsOf('Jo Bloggs')).toBeVisible();
+    await page.goBack();
+    await expect(weekendsOf('Jo Bloggs')).toBeHidden();
+    await expect(nameOf('Jo Bloggs')).toBeFocused();
   });
 
   test('goes back to the Rota', async () => {

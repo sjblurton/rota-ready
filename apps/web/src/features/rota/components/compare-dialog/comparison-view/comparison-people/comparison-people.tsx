@@ -1,15 +1,21 @@
 import { weekendDayStateSchema, type Comparison } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { ComparedPerson } from './compared-person/compared-person';
 import { ComparisonLegend } from './comparison-legend/comparison-legend';
 import { WeekHeads } from './week-heads/week-heads';
 
 interface ComparisonPeopleProps {
+  rotaRef: RotaRef;
   comparison: Comparison;
   hasSeveralDepartments: boolean;
 }
 
-export function ComparisonPeople({ comparison: { weeks, staff }, hasSeveralDepartments }: ComparisonPeopleProps) {
+export function ComparisonPeople({
+  rotaRef,
+  comparison: { weeks, staff },
+  hasSeveralDepartments,
+}: ComparisonPeopleProps) {
   const { t } = useTranslation();
   if (staff.length === 0) {
     return <p className="text-muted-foreground">{t('rota.compare.nobody')}</p>;
@@ -34,6 +40,7 @@ export function ComparisonPeople({ comparison: { weeks, staff }, hasSeveralDepar
         {staff.map((person) => (
           <ComparedPerson
             key={person.staffMemberId}
+            rotaRef={rotaRef}
             person={person}
             weeks={weeks}
             mostMinutes={mostMinutes}
