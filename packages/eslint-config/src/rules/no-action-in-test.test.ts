@@ -112,14 +112,17 @@ const helperModules = readdirSync(journeys, { recursive: true, encoding: 'utf8' 
 function actingExportsOf(file: string) {
   const source = readFileSync(`${journeys}/${file}`, 'utf8');
   const exported = [...source.matchAll(/^export (?:async )?function (\w+)/gm)].map(([, name = '']) => name);
-  return exported.filter((name) => {
-    const messages = new Linter().verify(`${source}\ntest('t', async () => {\n  await ${name}();\n});\n`, {
-      languageOptions: { parser: tseslint.parser },
-      plugins: { local: { rules: { 'no-action-in-test': noActionInTest } } },
-      rules: { 'local/no-action-in-test': 'error' },
-    });
-    return messages.some((message) => message.ruleId);
+  if (exported.length === 0) {
+    return [];
+  }
+  const calls = exported.map((name) => `test('t', async () => { await ${name}(); });`);
+  const messages = new Linter().verify([source, ...calls].join('\n'), {
+    languageOptions: { parser: tseslint.parser },
+    plugins: { local: { rules: { 'no-action-in-test': noActionInTest } } },
+    rules: { 'local/no-action-in-test': 'error' },
   });
+  const firstCallLine = source.split('\n').length + 1;
+  return exported.filter((_name, index) => messages.some((message) => message.line === firstCallLine + index));
 }
 
 describe("when the journeys' shared helpers are read", () => {
