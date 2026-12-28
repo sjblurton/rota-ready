@@ -144,16 +144,20 @@ async function removeRings(page: Page) {
   });
 }
 
-type ExpectHelpOverviewArguments = { task: string; steps: { stepNumber: number; target: Locator }[] };
+type ExpectHelpOverviewArguments = {
+  task: string;
+  steps: { stepNumber: number; target: Locator }[];
+  fullPage?: boolean;
+};
 
-export async function expectHelpOverview(page: Page, { task, steps }: ExpectHelpOverviewArguments) {
+export async function expectHelpOverview(page: Page, { task, steps, fullPage = true }: ExpectHelpOverviewArguments) {
   await page.mouse.move(0, 0);
   await page.evaluate(() => document.fonts.ready);
   for (const { stepNumber, target } of steps) {
     const box = await boxAround([target]);
     await drawRing(page, { box, stepNumber, position: 'absolute', badgeOnTop: true });
   }
-  await expect(page).toHaveScreenshot(['help', task, `${task}-overview.png`], { fullPage: true, scale: 'device' });
+  await expect(page).toHaveScreenshot(['help', task, `${task}-overview.png`], { fullPage, scale: 'device' });
   await removeRings(page);
 }
 

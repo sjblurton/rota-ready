@@ -2,13 +2,22 @@ import { useTranslation } from 'react-i18next';
 import { BOLD_MARK, BoldedText } from './bolded-text';
 import { helpOverviewUrl, helpScreenshotUrl } from './help-screenshot';
 import type { HelpTaskSlug } from '@/features/help/utils/help-tasks/help-tasks';
+import { cn } from '@/shadcn/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
 
-type HelpTaskStepsProps = { task: HelpTaskSlug; steps: string[]; tips: string[] };
+const pictureWidths = { computer: 'w-full', phone: 'mx-auto w-full max-w-sm' } as const;
 
-export function HelpTaskSteps({ task, steps, tips }: HelpTaskStepsProps) {
+type HelpTaskStepsProps = {
+  task: HelpTaskSlug;
+  steps: string[];
+  tips: string[];
+  takenOn?: keyof typeof pictureWidths;
+};
+
+export function HelpTaskSteps({ task, steps, tips, takenOn = 'computer' }: HelpTaskStepsProps) {
   const { t } = useTranslation();
   const overview = helpOverviewUrl(task);
+  const pictureClassName = cn('rounded-lg border', pictureWidths[takenOn]);
   const plainSteps = steps.map((step) => step.replaceAll(BOLD_MARK, ''));
 
   return (
@@ -17,7 +26,7 @@ export function HelpTaskSteps({ task, steps, tips }: HelpTaskStepsProps) {
         <img
           src={overview}
           alt={t('help.overviewAlt', { steps: plainSteps.map((step, index) => `${index + 1}. ${step}`).join(' ') })}
-          className="w-full rounded-lg border"
+          className={pictureClassName}
         />
       )}
       <ol className="flex list-decimal flex-col gap-10 pl-6 marker:font-semibold marker:text-foreground">
@@ -30,7 +39,7 @@ export function HelpTaskSteps({ task, steps, tips }: HelpTaskStepsProps) {
                   <BoldedText text={step} />
                 </p>
                 {screenshot && (
-                  <img src={screenshot} alt={plainSteps[index]} className="w-full rounded-lg border" loading="lazy" />
+                  <img src={screenshot} alt={plainSteps[index]} className={pictureClassName} loading="lazy" />
                 )}
               </div>
             </li>
