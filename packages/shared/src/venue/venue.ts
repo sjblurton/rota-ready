@@ -44,10 +44,12 @@ function shortText({ maxCharacters, tooLong }: ShortTextArguments) {
     .refine((text) => codePointCount(text) <= maxCharacters, tooLong);
 }
 
-export const changeStaffAppRequestSchema = z.object({
-  letters: shortText({ maxCharacters: APP_LETTERS_MAX_LENGTH, tooLong: validationMessage.appLettersTooLong }),
-  name: shortText({ maxCharacters: APP_NAME_MAX_LENGTH, tooLong: validationMessage.appNameTooLong }),
-});
+export const changeStaffAppRequestSchema = z
+  .object({
+    letters: shortText({ maxCharacters: APP_LETTERS_MAX_LENGTH, tooLong: validationMessage.appLettersTooLong }),
+    name: shortText({ maxCharacters: APP_NAME_MAX_LENGTH, tooLong: validationMessage.appNameTooLong }),
+  })
+  .partial();
 
 export type ChangeStaffAppRequest = z.output<typeof changeStaffAppRequestSchema>;
 

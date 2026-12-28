@@ -9,7 +9,7 @@ import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-
 export function useStaffAppForm(venueId: string, onDone: (() => void) | undefined) {
   const { data: venue } = useSuspenseQuery(venueQuery(venueId));
   const form = useForm({
-    resolver: zodResolver(changeStaffAppRequestSchema),
+    resolver: zodResolver(changeStaffAppRequestSchema.required()),
     values: venue.staffApp,
     resetOptions: { keepDirtyValues: true },
   });
@@ -19,9 +19,16 @@ export function useStaffAppForm(venueId: string, onDone: (() => void) | undefine
 
   const automatic = { letters: appLettersFor(venue.name), name: appNameFor(venue.name) };
 
-  function save(request: ChangeStaffAppRequest) {
-    change.mutate(request, {
-      onSuccess: (saved) => form.reset(saved.staffApp, { keepDirtyValues: false, keepFieldsRef: true }),
+  function save(values: Required<ChangeStaffAppRequest>) {
+    const { dirtyFields } = form.formState;
+    const changed = (['letters', 'name'] as const).filter((field) => dirtyFields[field]);
+    change.mutate(Object.fromEntries(changed.map((field) => [field, values[field]])), {
+      onSuccess: (saved) => {
+        const untouchedSince = changed.filter((field) => form.getValues(field).trim() === values[field]);
+        for (const field of untouchedSince) {
+          form.resetField(field, { defaultValue: saved.staffApp[field] });
+        }
+      },
     });
   }
 

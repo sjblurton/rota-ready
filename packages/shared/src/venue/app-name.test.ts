@@ -18,9 +18,9 @@ describe("when a Venue's app gets its letters from the Venue's name", () => {
   });
 
   it.each([
-    ['The Duke of Wellington', 'D'],
-    ['The Llanfairpwllgwyngyll Arms', 'L'],
-  ])('takes them from the app name when %s is cut to fit, giving %s', (venueName, letters) => {
+    ['The Duke of Wellington', 'DW'],
+    ['Fisherman-and-Sons', 'FS'],
+  ])('takes them from the whole of %s, though the app name is cut, giving %s', (venueName, letters) => {
     expect(appLettersFor(venueName)).toBe(letters);
   });
 

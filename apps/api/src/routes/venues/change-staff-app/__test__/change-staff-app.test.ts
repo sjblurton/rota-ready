@@ -13,7 +13,7 @@ describe('PUT /api/venues/:venueId/staff-app', () => {
   let venueId: string;
   let samId: string;
 
-  function change(body: { letters: string; name: string }, as = OWNER) {
+  function change(body: { letters?: string; name?: string }, as = OWNER) {
     return app.request('PUT', `/api/venues/${venueId}/staff-app`, { as, body });
   }
 
@@ -76,6 +76,17 @@ describe('PUT /api/venues/:venueId/staff-app', () => {
 
     it('keeps following the Venue name after a rename', async () => {
       expect([await manifestName(), await storedStaffApp()]).toEqual(['Old Mill', { appName: null, appLetters: null }]);
+    });
+  });
+
+  describe('when the Owner sends only the App letters', () => {
+    beforeEach(async () => {
+      await change({ name: 'Lion Staff' });
+      response = await change({ letters: 'L' });
+    });
+
+    it('leaves the App name as stored', async () => {
+      expect(await storedStaffApp()).toEqual({ appName: 'Lion Staff', appLetters: 'L' });
     });
   });
 

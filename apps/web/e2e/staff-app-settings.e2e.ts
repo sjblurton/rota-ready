@@ -94,6 +94,7 @@ test.describe.serial('The Owner renames the Venue with the Staff app card on scr
   let context: BrowserContext;
   let page: Page;
   let owner: Owner;
+  let venueId: string;
 
   function card() {
     return page.locator('[data-slot="card"]').filter({ has: page.getByRole('heading', { name: 'Staff app' }) });
@@ -103,6 +104,11 @@ test.describe.serial('The Owner renames the Venue with the Staff app card on scr
     await page.getByLabel('Venue name').fill(venueName);
     await page.getByRole('button', { name: 'Save name' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(venueName);
+  }
+
+  async function renameElsewhere(name: string) {
+    const response = await owner.api.patch(`/api/venues/${venueId}`, { data: { name } });
+    expect(response.ok()).toBe(true);
   }
 
   async function saveStaffApp() {
@@ -121,6 +127,7 @@ test.describe.serial('The Owner renames the Venue with the Staff app card on scr
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: 'The Red Lion', timeZone: 'Europe/London' });
+    venueId = venue.id;
     context = await browser.newContext();
     page = await openPageIn(context);
     await logIn(page, owner, 'The Red Lion');
@@ -172,5 +179,29 @@ test.describe.serial('The Owner renames the Venue with the Staff app card on scr
     await saveStaffApp();
     await rename('The Old Mill');
     await expectStaffApp({ letters: 'OM', name: 'Old Mill' });
+  });
+
+  test('keeps a Venue name changed elsewhere in charge when only the letters are saved', async () => {
+    await renameElsewhere('The Coach House');
+    await card().getByLabel('App letters').fill('X');
+    await saveStaffApp();
+    await expectStaffApp({ letters: 'X', name: 'Coach House' });
+  });
+
+  test('keeps what is typed in the other field while a save is running', async () => {
+    const held = Promise.withResolvers<undefined>();
+    await page.route('**/staff-app', async (route) => {
+      await held.promise;
+      await route.continue();
+    });
+    await card().getByLabel('App letters').fill('Y');
+    const saved = page.waitForResponse((response) => response.url().endsWith('/staff-app'));
+    await card().getByRole('button', { name: 'Save staff app' }).click();
+    await expect(card().getByRole('button', { name: 'Save staff app' })).toBeDisabled();
+    await card().getByLabel('App name').fill('Typed since');
+    held.resolve(undefined);
+    await saved;
+    await expect(card().getByRole('button', { name: 'Save staff app' })).toBeEnabled();
+    await expectStaffApp({ letters: 'Y', name: 'Typed since' });
   });
 });

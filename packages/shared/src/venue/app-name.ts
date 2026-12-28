@@ -27,6 +27,13 @@ function wordsForLetters(words: string[]) {
   return kept;
 }
 
+export function appLettersFor(venueName: string): string {
+  return wordsForLetters(wordsOf(venueName))
+    .slice(0, APP_LETTERS_MAX_LENGTH)
+    .map((word) => String.fromCodePoint(word.codePointAt(0) ?? 0).toUpperCase())
+    .join('');
+}
+
 function wordsThatFit(words: string[]) {
   let count = words.length;
   while (words.slice(0, count).join(' ').length > APP_NAME_MAX_LENGTH) {
@@ -69,13 +76,6 @@ export function appNameFor(venueName: string): string {
     return first.slice(0, APP_NAME_MAX_LENGTH);
   }
   return wordsThatFit(candidates);
-}
-
-export function appLettersFor(venueName: string): string {
-  return wordsForLetters(wordsOf(appNameFor(venueName)))
-    .slice(0, APP_LETTERS_MAX_LENGTH)
-    .map((word) => String.fromCodePoint(word.codePointAt(0) ?? 0).toUpperCase())
-    .join('');
 }
 
 type VenueStaffApp = { name: string; appName: string | null; appLetters: string | null };
