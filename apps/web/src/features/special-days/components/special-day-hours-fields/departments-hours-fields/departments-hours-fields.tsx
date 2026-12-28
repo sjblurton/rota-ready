@@ -1,6 +1,7 @@
 import type { Department } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
-import { Accordion, AccordionItem } from '@/shadcn/components/ui/accordion';
+import { Accordion } from '@/components/accordion/accordion';
+import { AccordionItem } from '@/components/accordion-item/accordion-item';
 import { FieldDescription } from '@/components/field-description/field-description';
 import { FieldLegend } from '@/components/field-legend/field-legend';
 import { FieldSet } from '@/components/field-set/field-set';
@@ -15,8 +16,8 @@ export function DepartmentsHoursFields({ venueId, departments }: DepartmentsHour
   const { expanded, setExpanded } = useExpandedDepartments(departments);
   const isPhone = usePhoneLayout();
   const looks = isPhone
-    ? { legend: 'strong' as const, list: '-mx-4 w-auto border-y', row: 'px-3.5' }
-    : { legend: 'medium' as const, list: 'gap-2', row: 'rounded-md border px-3' };
+    ? { legend: 'strong' as const, list: 'page-rows' as const, row: 'page-row' as const }
+    : { legend: 'medium' as const, list: 'cards' as const, row: 'card' as const };
 
   return (
     <FieldSet gap="small">
@@ -24,9 +25,9 @@ export function DepartmentsHoursFields({ venueId, departments }: DepartmentsHour
         {t('specialDays.form.departments')}
       </FieldLegend>
       <FieldDescription>{t('specialDays.form.departmentsDescription')}</FieldDescription>
-      <Accordion type="multiple" value={expanded} onValueChange={setExpanded} className={looks.list}>
+      <Accordion type="multiple" value={expanded} onValueChange={setExpanded} layout={looks.list}>
         {departments.map((department, index) => (
-          <AccordionItem key={department.id} value={department.id} className={looks.row}>
+          <AccordionItem key={department.id} value={department.id} look={looks.row}>
             <DepartmentHoursFields venueId={venueId} department={department} index={index} />
           </AccordionItem>
         ))}

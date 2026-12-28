@@ -39,6 +39,10 @@ export const helpTasks = [
     slug: 'draft-a-week-with-ai',
     titleKey: 'help.draftAWeekWithAi.title',
   },
+  {
+    slug: 'put-your-shifts-on-your-phone',
+    titleKey: 'help.putYourShiftsOnYourPhone.title',
+  },
 ] as const satisfies readonly HelpTaskDefinition[];
 
 export type HelpTask = (typeof helpTasks)[number];

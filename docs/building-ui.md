@@ -173,6 +173,12 @@ The dialog bricks are built, and `AlertDialog` is the global confirm's own (`com
 
 The Item parts are bricks too: `Item`, `ItemGroup`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`, `ItemHeader` and `ItemFooter`, each from its own folder in `components/`. A phone list is edge to edge with a line between rows: `ItemGroup`'s `layout="page-rows"` (`top-page-rows` when it starts the page), each row an `Item` with `layout="page-row"` holding a `PageRowButton`, whose `summary` is optional. `layout="ruled"`, on both `ItemGroup` and `Item`, is a sheet's list with a line under each row and the list's own side padding kept. Lint fails an import of these names from shadcn's `item`, and a `className` on one of the bricks.
 
+## Accordions
+
+`Accordion`, `AccordionItem`, `AccordionTrigger` and `AccordionContent` are bricks, each from its own folder in `components/`. `Accordion`'s `layout` is `framed` (one box round the sections), `cards` or `page-rows` (edge to edge on a phone). `AccordionItem`'s `look` covers `card`, `page-row` and the Rota's `warning-line` and `needs-cover-line`. `AccordionTrigger`'s covers a Staff Member's `section`, the three form summaries (`summary`, `spaced-summary`, `tall-summary`) and the Rota's `line`, which hides the chevron. `AccordionContent`'s is `section`, `fields` or `close-fields`. Lint fails an import of these names from shadcn's `accordion`, and a `className` on one of the bricks.
+
+`AccordionContent` always sets `h-auto`. shadcn gives the content's inner box the height Radix measured, so anything that grows after the section opens, or is measured wrongly, is cut off, and Playwright still counts a cut-off field as visible.
+
 ## Red buttons
 
 A button that archives, deletes or removes something is a `DestructiveButton` (`components/destructive-button/`), so no caller writes the red classes. On a phone it is white with red text, the same as the red button in a yes-or-no question (`components/destructive-looks/`), and it stays red under a mouse pointer. On a computer it is shadcn's `destructive` button.
@@ -361,7 +367,7 @@ Show a success toast (`toast.success`) only when nothing on the page changes to 
 Use the first option that works. Each one costs more at upgrade time than the one before.
 
 1. **The theme.** Colours, radius, fonts and spacing are design tokens in `apps/web/src/index.css`. Changing a token changes every component, and costs nothing at upgrade time.
-2. **`className` where it is used.** Every component merges `className` with its own classes using `cn` (tailwind-merge), so a conflicting class wins. Use this for anything contextual, such as a width in one layout. A part with a brick is the exception: the brick takes no `className`, so give it a named prop instead (ADR-0028). The dialog, sheet, Item and form box (`Input`, `Textarea`, `NativeSelect`) parts work this way, and the other families follow in their own tickets.
+2. **`className` where it is used.** Every component merges `className` with its own classes using `cn` (tailwind-merge), so a conflicting class wins. Use this for anything contextual, such as a width in one layout. A part with a brick is the exception: the brick takes no `className`, so give it a named prop instead (ADR-0028). The accordion, dialog, sheet, Item and form box (`Input`, `Textarea`, `NativeSelect`) parts work this way, and the other families follow in their own tickets.
 3. **Composition.** Build the behaviour from the component's parts where it is needed, for example `Field`, `FieldLabel`, `Input` and `FieldError` for a form field. See [Composing instead of wrapping](#composing-instead-of-wrapping).
 4. **Our own component.** When the first three aren't enough, build a product component in `components/` that uses the shadcn one. `components/field-error/field-error.tsx` is the example: it translates each message, then hands it to shadcn's `FieldError`.
 

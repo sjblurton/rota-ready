@@ -1,14 +1,16 @@
 import type { ReactNode } from 'react';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/shadcn/components/ui/accordion';
-import { cn } from '@/shadcn/lib/utils';
+import { Accordion } from '@/components/accordion/accordion';
+import { AccordionContent } from '@/components/accordion-content/accordion-content';
+import { AccordionItem } from '@/components/accordion-item/accordion-item';
+import { AccordionTrigger } from '@/components/accordion-trigger/accordion-trigger';
 
-const tones = {
-  warning: 'bg-warning text-warning-foreground',
-  needsCover: 'bg-needs-cover text-needs-cover-foreground',
-};
+const itemLooks = {
+  warning: 'warning-line',
+  needsCover: 'needs-cover-line',
+} as const;
 
 interface AccordionLineProps {
-  tone: keyof typeof tones;
+  tone: keyof typeof itemLooks;
   icon?: ReactNode;
   label: ReactNode;
   isOpen?: boolean;
@@ -23,14 +25,14 @@ export function AccordionLine({ tone, icon, label, isOpen, onOpenChange, childre
   };
   return (
     <Accordion type="single" collapsible {...controlled}>
-      <AccordionItem value="line" className={cn('px-4', tones[tone])}>
-        <AccordionTrigger className="min-h-11 items-center justify-start text-base font-semibold **:data-[slot=accordion-trigger-icon]:hidden">
+      <AccordionItem value="line" look={itemLooks[tone]}>
+        <AccordionTrigger look="line">
           <span className="flex items-center gap-2">
             {icon}
             {label}
           </span>
         </AccordionTrigger>
-        <AccordionContent className="h-auto">{children}</AccordionContent>
+        <AccordionContent>{children}</AccordionContent>
       </AccordionItem>
     </Accordion>
   );

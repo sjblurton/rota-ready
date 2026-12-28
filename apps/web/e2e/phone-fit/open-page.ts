@@ -9,6 +9,7 @@ export const helpTasks = [
   'see-whos-confirmed',
   'change-a-published-week',
   'draft-a-week-with-ai',
+  'put-your-shifts-on-your-phone',
 ];
 
 export async function openPath(page: Page, path: string) {

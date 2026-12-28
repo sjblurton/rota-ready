@@ -73,7 +73,7 @@ test.describe.serial('The Paid extra badge on Draft a week with AI', () => {
           await putVenueOnPlan(venueId, plan);
           await page.goto('/help');
           await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting started');
-          await expect(page.getByRole('region', { name: 'Pick a task' }).getByRole('link')).toHaveCount(8);
+          await expect(page.getByRole('region', { name: 'Pick a task' }).getByRole('link')).toHaveCount(9);
         });
 
         test(`${shown ? 'shows' : 'hides'} Paid extra on the card`, async () => {

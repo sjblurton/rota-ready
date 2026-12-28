@@ -8,7 +8,8 @@ import { useId } from 'react';
 import { useController, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
-import { AccordionContent, AccordionTrigger } from '@/shadcn/components/ui/accordion';
+import { AccordionContent } from '@/components/accordion-content/accordion-content';
+import { AccordionTrigger } from '@/components/accordion-trigger/accordion-trigger';
 import { Field } from '@/components/field/field';
 import { FieldLabel } from '@/components/field-label/field-label';
 import { FieldLegend } from '@/components/field-legend/field-legend';
@@ -51,14 +52,14 @@ export function DepartmentHoursFields({ venueId, department, index }: Department
   const summary = choiceText(hours.field.value, 'summary');
   const looks = isPhone
     ? {
-        trigger: 'min-h-16',
+        triggerLook: 'tall-summary' as const,
         text: 'flex min-w-0 flex-1 flex-col gap-0.5 wrap-anywhere',
         name: 'text-base font-semibold',
         selectLook: 'full-tall' as const,
         ownHours: { gap: 'small', frame: 'none' } as const,
       }
     : {
-        trigger: '',
+        triggerLook: 'spaced-summary' as const,
         text: 'flex flex-1 flex-wrap items-baseline justify-between gap-x-3',
         name: 'font-medium',
         selectLook: 'full' as const,
@@ -69,14 +70,14 @@ export function DepartmentHoursFields({ venueId, department, index }: Department
     <>
       <AccordionTrigger
         aria-label={t('specialDays.form.departmentSummaryLabel', { department: department.name, summary })}
-        className={`items-center gap-2 py-2 font-normal hover:no-underline ${looks.trigger}`}
+        look={looks.triggerLook}
       >
         <span className={looks.text}>
           <span className={looks.name}>{department.name}</span>
           <span className="text-muted-foreground">{summary}</span>
         </span>
       </AccordionTrigger>
-      <AccordionContent className="flex h-auto flex-col gap-4 pt-1">
+      <AccordionContent look="fields">
         <Field>
           <FieldLabel htmlFor={id} look="hidden">
             {department.name}

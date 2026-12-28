@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import {
+  expectFullyShown,
   fastForwardOnceApiIsIdle,
   openJourneyPage,
   phoneOptions,
@@ -290,6 +291,11 @@ test.describe.serial('Cover requests at the top of the Week', () => {
     await fold(3).click();
     await expect(fold(3)).toHaveAttribute('aria-expanded', 'true');
     await expect(names()).toHaveCount(3);
+    await expectFullyShown(
+      names()
+        .last()
+        .getByText(/^Alex Green/),
+    );
     await screenshotStep(page, { browserName, testInfo, name: 'open-390' });
   });
 

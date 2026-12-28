@@ -1,7 +1,9 @@
 import { newShiftNeedFieldValues, type UsualDayForm } from '@rota-ready/shared';
 import { useFieldArray, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Accordion, AccordionContent, AccordionItem } from '@/shadcn/components/ui/accordion';
+import { Accordion } from '@/components/accordion/accordion';
+import { AccordionContent } from '@/components/accordion-content/accordion-content';
+import { AccordionItem } from '@/components/accordion-item/accordion-item';
 import { Button } from '@/shadcn/components/ui/button';
 import { DestructiveButton } from '@/components/destructive-button/destructive-button';
 import { FieldDescription } from '@/components/field-description/field-description';
@@ -37,7 +39,7 @@ export function DayShiftNeedsFields({ department, look = 'compact' }: DayShiftNe
       <FieldLegend look="heading">{t('shiftNeeds.day.legend')}</FieldLegend>
       <FieldDescription>{t('shiftNeeds.day.description')}</FieldDescription>
       {shiftNeedRows.fields.length > 0 && (
-        <Accordion type="multiple" value={expanded} onValueChange={setExpanded} className="gap-2">
+        <Accordion type="multiple" value={expanded} onValueChange={setExpanded} layout="cards">
           {shiftNeedRows.fields.map((row, index) => {
             const number = index + 1;
             const shiftNeedRemoveProps = {
@@ -46,9 +48,9 @@ export function DayShiftNeedsFields({ department, look = 'compact' }: DayShiftNe
               onClick: () => shiftNeedRows.remove(index),
             };
             return (
-              <AccordionItem key={row.id} value={row.id} className="rounded-md border px-3">
+              <AccordionItem key={row.id} value={row.id} look="card">
                 <ShiftNeedSummary department={department} name={`shiftNeeds.${index}`} number={number} />
-                <AccordionContent className="flex h-auto flex-col gap-3 pt-1">
+                <AccordionContent look="close-fields">
                   <FieldSet gap="small">
                     <FieldLegend look="hidden">{t('shiftNeeds.day.shiftNeedLegend', { number })}</FieldLegend>
                     <ShiftNeedFields department={department} name={`shiftNeeds.${index}`} />

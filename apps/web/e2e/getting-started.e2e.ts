@@ -21,6 +21,7 @@ const taskCards: (string | RegExp)[] = [
   "See who's seen their Shifts",
   'Change a published Week',
   /^Draft a week with AI\s*Paid extra$/,
+  'Staff: put your Shifts on your phone',
 ];
 const venueSetUpSteps = [
   'On the Settings tab, go to Roles and add the Roles people work, such as Bar or Floor.',
