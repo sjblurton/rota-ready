@@ -26,9 +26,10 @@ test.describe.serial('A Staff Member opens help from their Staff Link without si
     await context.close();
   });
 
-  test('the install guide opens the help page in a new tab', async () => {
+  test('the install guide opens the help page in a new tab', async ({ browserName }, testInfo) => {
     await page.getByRole('button', { name: 'Install my Shifts' }).click();
     const link = page.getByRole('dialog').getByRole('link', { name: /^How does this work\?/ });
+    await screenshotStep(page, { browserName, testInfo, name: 'guide-with-help', viewportOnly: true });
     [help] = await Promise.all([context.waitForEvent('page'), link.click()]);
     await expect(help.getByRole('heading', { level: 1 })).toHaveText('Staff: put your Shifts on your phone');
   });
