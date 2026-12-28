@@ -171,7 +171,7 @@
   },
   "apps/web/e2e/phone-dialogs/bricks.e2e.ts": {
     "code-style/no-action-in-test": {
-      "count": 5
+      "count": 2
     }
   },
   "apps/web/e2e/phone-dialogs/errors.e2e.ts": {
@@ -186,7 +186,7 @@
   },
   "apps/web/e2e/phone-dialogs/questions.e2e.ts": {
     "code-style/no-action-in-test": {
-      "count": 21
+      "count": 16
     }
   },
   "apps/web/e2e/phone-dialogs/rota-dialogs.e2e.ts": {

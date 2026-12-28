@@ -87,18 +87,24 @@ for (const width of phoneWidths) {
       await screenshotCloseUp(question('Leave without saving?'), { name: 'large-text', browserName, testInfo });
     });
 
-    test('wraps a long name that has no spaces', async () => {
+    test.describe('when Archive is asked for someone with a long name that has no spaces', () => {
       const name = 'Wolfeschlegelsteinhausenbergerdorff';
-      const floor = await roleNamed(phone.owner, { venueId: phone.venue.id, name: 'Floor' });
-      await addStaffMember(phone.owner, phone.venue.id, { name, roleId: floor.id });
-      await phone.page.goto(`/venues/${phone.venue.id}`);
-      await phone.page.getByRole('tab', { name: 'Staff' }).click();
-      await phone.page.getByRole('button', { name: new RegExp(name) }).click();
-      await phone.page.getByRole('dialog').getByRole('button', { name: 'Archive' }).click();
-      await waitForAnimations(question(`Archive ${name}?`));
 
-      const overflow = await question(`Archive ${name}?`).evaluate((box) => box.scrollWidth - box.clientWidth);
-      expect(overflow).toBe(0);
+      test.beforeAll(async () => {
+        const floor = await roleNamed(phone.owner, { venueId: phone.venue.id, name: 'Floor' });
+        await addStaffMember(phone.owner, phone.venue.id, { name, roleId: floor.id });
+        await phone.page.goto(`/venues/${phone.venue.id}`);
+        await phone.page.getByRole('tab', { name: 'Staff' }).click();
+        await phone.page.getByRole('button', { name: new RegExp(name) }).click();
+        await phone.page.getByRole('dialog').getByRole('button', { name: 'More' }).click();
+        await phone.page.getByRole('button', { name: `Archive ${name}` }).click();
+        await waitForAnimations(question(`Archive ${name}?`));
+      });
+
+      test('wraps the name inside the question', async () => {
+        const overflow = await question(`Archive ${name}?`).evaluate((box) => box.scrollWidth - box.clientWidth);
+        expect(overflow).toBe(0);
+      });
     });
   });
 }

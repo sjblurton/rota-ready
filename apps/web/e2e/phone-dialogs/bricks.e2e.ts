@@ -75,21 +75,26 @@ for (const width of phoneWidths) {
     const phone = onAPhone(width);
     const { footer } = phone;
 
-    test('puts the first button at one share and the main button at two, 50 px tall', async () => {
-      await phone.page.goto(`/venues/${phone.venue.id}`);
-      await phone.page.getByRole('tab', { name: 'Staff' }).click();
-      await phone.page
-        .getByRole('list', { name: 'Staff' })
-        .getByRole('button', { name: /Sam Jones/ })
-        .click();
-      await settledBox(phone.page.getByRole('dialog', { name: 'Sam Jones' }));
-      const archive = await footer().getByRole('button', { name: 'Archive' }).boundingBox();
-      const staffLink = await footer().getByRole('button', { name: 'Staff Link' }).boundingBox();
-      expect(archive?.height).toBe(50);
-      expect(staffLink?.height).toBe(50);
-      expect(staffLink?.y).toBe(archive?.y);
-      expect((staffLink?.width ?? 0) / (archive?.width ?? 1)).toBeCloseTo(2, 0);
-      expect((staffLink?.y ?? 0) + (staffLink?.height ?? 0)).toBeGreaterThan(phoneHeight - 40);
+    test.describe("when a Staff Member's screen is open", () => {
+      test.beforeAll(async () => {
+        await phone.page.goto(`/venues/${phone.venue.id}`);
+        await phone.page.getByRole('tab', { name: 'Staff' }).click();
+        await phone.page
+          .getByRole('list', { name: 'Staff' })
+          .getByRole('button', { name: /Sam Jones/ })
+          .click();
+        await settledBox(phone.page.getByRole('dialog', { name: 'Sam Jones' }));
+      });
+
+      test('puts the first button at one share and the main button at two, 50 px tall', async () => {
+        const more = await footer().getByRole('button', { name: 'More' }).boundingBox();
+        const staffLink = await footer().getByRole('button', { name: 'Staff Link' }).boundingBox();
+        expect(more?.height).toBe(50);
+        expect(staffLink?.height).toBe(50);
+        expect(staffLink?.y).toBe(more?.y);
+        expect((staffLink?.width ?? 0) / (more?.width ?? 1)).toBeCloseTo(2, 0);
+        expect((staffLink?.y ?? 0) + (staffLink?.height ?? 0)).toBeGreaterThan(phoneHeight - 40);
+      });
     });
   });
 }
