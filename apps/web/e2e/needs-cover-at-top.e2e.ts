@@ -321,6 +321,30 @@ test.describe.serial('Cover requests at the top of the Week', () => {
     await expect(page.getByRole('heading', { name: weekHeadingName(shownWeek) })).toBeFocused();
   });
 
+  test('moves the focus to a request when a refresh turns the closed line into the list', async () => {
+    const closedWeek = addDays(week, 70);
+    const asks = await threeRequests(closedWeek);
+    await resizeWindow(page, { width: 390, height: 844 });
+    await page.goto(`/venues/${venueId}/rota/${closedWeek}`);
+    await fold(3).focus();
+    await asks.takeBacks.alex();
+    await fastForwardOnceApiIsIdle(page, 30_000);
+    await expect(requests()).toHaveCount(2);
+    await expect(requests().first()).toBeFocused();
+  });
+
+  test('moves the focus to a request when the Owner closes a list that has two left', async () => {
+    const openWeek = addDays(week, 77);
+    const asks = await threeRequests(openWeek);
+    await page.goto(`/venues/${venueId}/rota/${openWeek}`);
+    await fold(3).click();
+    await asks.takeBacks.alex();
+    await fastForwardOnceApiIsIdle(page, 30_000);
+    await fold(2).click();
+    await expect(requests()).toHaveCount(2);
+    await expect(requests().first()).toBeFocused();
+  });
+
   test('lists two requests with no fold', async ({ browserName }, testInfo) => {
     const twoWeek = addDays(week, 42);
     const asks = await threeRequests(twoWeek);
@@ -346,30 +370,59 @@ test.describe.serial('Cover requests at the top of the Week', () => {
     await screenshotStep(page, { browserName, testInfo, name: 'open-1280' });
   });
 
-  test('leaves out a name it cannot find, and asks for the Staff Members only once', async () => {
+  async function askedByAStaffMemberNewToThePage(weekStart: string, name: string) {
+    const added = await addStaffMember(owner, venueId, { name, roleId: floorId });
+    const shift = await addShift(
+      owner,
+      { id: venueId, timeZone },
+      { ...times, staffMemberId: added.id, date: weekStart },
+    );
+    await publishWeek(owner, { venueId, weekStart });
+    const staffLink = await staffLinkOf(owner, { venueId, staffMemberId: added.id });
+    await askForCoverAsStaffMember(owner, { staffLink, shiftId: shift.id });
+    await fastForwardOnceApiIsIdle(page, 30_000);
+  }
+
+  async function openDraftWeek(weekStart: string) {
+    await weekOfShifts(weekStart, { isBarPublished: false });
+    await publishWeek(owner, { venueId, weekStart, departmentName: 'Kitchen' });
+    await page.goto(`/venues/${venueId}/rota/${weekStart}`);
+    await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
+  }
+
+  test('shows Someone for a name it cannot find, and asks for the Staff Members only once', async () => {
     const goneWeek = addDays(week, 56);
-    await weekOfShifts(goneWeek, { isBarPublished: false });
-    await publishWeek(owner, { venueId, weekStart: goneWeek, departmentName: 'Kitchen' });
     const staffMembers = `**/venues/${venueId}/staff-members`;
     let asked = 0;
-    await page.goto(`/venues/${venueId}/rota/${goneWeek}`);
-    await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
+    await openDraftWeek(goneWeek);
     await page.route(staffMembers, (route) => {
       asked += 1;
       return route.fulfill({ json: [] });
     });
-    const gus = await addStaffMember(owner, venueId, { name: 'Gus Hall', roleId: floorId });
-    const shift = await addShift(owner, { id: venueId, timeZone }, { ...times, staffMemberId: gus.id, date: goneWeek });
-    await publishWeek(owner, { venueId, weekStart: goneWeek });
-    const gusLink = await staffLinkOf(owner, { venueId, staffMemberId: gus.id });
-    await askForCoverAsStaffMember(owner, { staffLink: gusLink, shiftId: shift.id });
-    await fastForwardOnceApiIsIdle(page, 30_000);
+    await askedByAStaffMemberNewToThePage(goneWeek, 'Gus Hall');
+    await expect(requests()).toHaveText([`Someone needs cover in Bar on ${formatLocalDate(goneWeek)}`]);
     await expect.poll(() => asked).toBe(1);
     await fastForwardOnceApiIsIdle(page, 30_000);
     await fastForwardOnceApiIsIdle(page, 0);
     expect(asked).toBe(1);
-    await expect(needsCover()).toHaveCount(0);
     await page.unroute(staffMembers);
+  });
+
+  test('asks for the Staff Members again after that fails, until it has them', async () => {
+    const failedWeek = addDays(week, 84);
+    const staffMembers = `**/venues/${venueId}/staff-members`;
+    let failures = 0;
+    await openDraftWeek(failedWeek);
+    await page.route(staffMembers, (route) => {
+      failures += 1;
+      return route.fulfill({ status: 503, json: { code: 'internal_error' } });
+    });
+    await askedByAStaffMemberNewToThePage(failedWeek, 'Ira Stone');
+    await expect.poll(() => failures, { timeout: 20_000 }).toBe(4);
+    await expect(requests()).toHaveText([`Someone needs cover in Bar on ${formatLocalDate(failedWeek)}`]);
+    await page.unroute(staffMembers);
+    await fastForwardOnceApiIsIdle(page, 30_000);
+    await expect(requests()).toHaveText([`Ira Stone needs cover in Bar on ${formatLocalDate(failedWeek)}`]);
   });
 
   test('names a Staff Member and a Department added elsewhere while the page is open', async () => {

@@ -67,7 +67,7 @@ export function WeekCoverRequests({ rotaRef }: { rotaRef: RotaRef }) {
       className="overflow-hidden rounded-sm bg-needs-cover text-needs-cover-foreground max-lg:-mx-(--page-gutter) max-lg:rounded-none"
     >
       {isFold ? (
-        <div ref={keepFocus}>
+        <div key="fold" ref={keepFocus}>
           <AccordionLine
             tone="needsCover"
             icon={<Hand aria-hidden="true" className="size-4.5 shrink-0" />}
@@ -79,7 +79,7 @@ export function WeekCoverRequests({ rotaRef }: { rotaRef: RotaRef }) {
           </AccordionLine>
         </div>
       ) : (
-        <div className="p-1 max-lg:px-(--page-gutter)">
+        <div key="plain" className="p-1 max-lg:px-(--page-gutter)">
           {count > 1 && <p className="px-3 pt-2 text-sm font-medium">{t('rota.coverRequests.several', { count })}</p>}
           {list}
         </div>

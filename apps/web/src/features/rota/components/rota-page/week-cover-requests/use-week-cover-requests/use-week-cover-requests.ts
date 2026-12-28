@@ -14,7 +14,7 @@ export interface CoverRequestLine {
   departmentId: string;
   department: string | undefined;
   shiftId: string;
-  name: string;
+  name: string | undefined;
   day: string;
 }
 
@@ -57,13 +57,12 @@ export function useWeekCoverRequests(rotaRef: RotaRef) {
     staffMemberIds: shiftsNeedingCover.map(({ shift }) => shift.staffMemberId).filter((id) => !names.has(id)),
     departmentIds: unknownDepartmentIds,
   });
-  const requests: CoverRequestLine[] = shiftsNeedingCover.flatMap(({ shift, departmentId, department }) => {
-    const name = names.get(shift.staffMemberId);
-    if (name === undefined) {
-      return [];
-    }
-    const day = formatLocalDate(shiftFormValues({ shift, timeZone: venue.timeZone }).date);
-    return [{ departmentId, department, shiftId: shift.id, name, day }];
-  });
+  const requests: CoverRequestLine[] = shiftsNeedingCover.map(({ shift, departmentId, department }) => ({
+    departmentId,
+    department,
+    shiftId: shift.id,
+    name: names.get(shift.staffMemberId),
+    day: formatLocalDate(shiftFormValues({ shift, timeZone: venue.timeZone }).date),
+  }));
   return { requests, isFirstLoad };
 }

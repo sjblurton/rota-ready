@@ -1,6 +1,8 @@
-import { useQuery, type QueryClient } from '@tanstack/react-query';
+import { useQuery, type Query, type QueryClient } from '@tanstack/react-query';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
+
+const RETRY_MS = 30_000;
 
 type UnknownIds = { venueId: string; staffMemberIds: string[]; departmentIds: string[] };
 
@@ -15,6 +17,7 @@ function onceForIds({ list, ids, venueId, fetch }: ListFetch) {
     },
     enabled: ids.length > 0,
     staleTime: 'static' as const,
+    refetchInterval: ({ state }: Query<null>) => (state.status === 'error' ? RETRY_MS : false),
   };
 }
 

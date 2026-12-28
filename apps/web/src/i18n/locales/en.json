@@ -524,6 +524,7 @@
       "none": "No Shifts need cover.",
       "showAll": "Show all",
       "hide": "Hide",
+      "someone": "Someone",
       "line": "{{name}}, {{day}}",
       "lineInDepartment": "{{name}}, {{department}}, {{day}}"
     },

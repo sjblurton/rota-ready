@@ -16,7 +16,7 @@ export function CoverRequestList({ requests, isShortWording, rowRef, onOpen }: C
   const { t } = useTranslation();
   const focusTargets = useRotaFocusTargets();
 
-  function labelOf({ name, department, day }: CoverRequestLine) {
+  function labelOf({ name = t('rota.coverRequests.someone'), department, day }: CoverRequestLine) {
     if (isShortWording) {
       return department
         ? t('rota.coverRequests.lineInDepartment', { name, department, day })
