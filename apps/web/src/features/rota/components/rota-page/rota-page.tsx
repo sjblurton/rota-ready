@@ -37,9 +37,7 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
     <RotaFocusTargetsContext value={focusTargets}>
       <OpenedShiftContext value={{ opened, setOpened }}>
         <SwipeWeeks rotaRef={rotaRef}>
-          <IgnoreClicksWhileLeaving>
-            <PageHelpLink task={rota.status === rotaStatus.published ? 'see-whos-confirmed' : 'build-a-week'} />
-          </IgnoreClicksWhileLeaving>
+          <PageHelpLink task={rota.status === rotaStatus.published ? 'see-whos-confirmed' : 'build-a-week'} />
           <WeekHeader
             venueId={venueId}
             weekStart={rota.weekStart}
@@ -52,15 +50,15 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
             <WeekCoverRequests key={weekStart} rotaRef={rotaRef} />
           </IgnoreClicksWhileLeaving>
           <DepartmentTabs rotaRef={rotaRef} status={rota.status}>
-            <IgnoreClicksWhileLeaving>
-              <RotaDraft key={rotaKey} rotaRef={rotaRef}>
-                {isPhone ? (
+            <RotaDraft key={rotaKey} rotaRef={rotaRef}>
+              {isPhone ? (
+                <IgnoreClicksWhileLeaving>
                   <PhoneRota rotaRef={rotaRef} weekStarted={hasWeekStarted} today={today} />
-                ) : (
-                  <ComputerRota rotaRef={rotaRef} weekStarted={hasWeekStarted} today={today} />
-                )}
-              </RotaDraft>
-            </IgnoreClicksWhileLeaving>
+                </IgnoreClicksWhileLeaving>
+              ) : (
+                <ComputerRota rotaRef={rotaRef} weekStarted={hasWeekStarted} today={today} />
+              )}
+            </RotaDraft>
           </DepartmentTabs>
         </SwipeWeeks>
       </OpenedShiftContext>
