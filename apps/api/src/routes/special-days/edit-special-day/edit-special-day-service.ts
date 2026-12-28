@@ -85,9 +85,7 @@ export function createEditSpecialDayService({ db, clock }: CreateEditSpecialDayS
         if (hasRepeatedBefore(clock, upcoming.specialDay, key.venue)) {
           await archivePastYears(tx, key.venue, upcoming.specialDay);
         }
-        if (!upcoming.specialDay.repeatsEveryYear) {
-          await moveStartsBack(tx, { clock, venue: key.venue });
-        }
+        await moveStartsBack(tx, { clock, venue: key.venue });
         return { ok: true as const, specialDay: await shown(tx, { clock, venue: key.venue, specialDay }) };
       },
     });

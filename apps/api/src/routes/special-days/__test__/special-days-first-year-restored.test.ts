@@ -10,6 +10,7 @@ const CHRISTMAS_2027 = '2027-12-25';
 const CHRISTMAS_2028 = '2028-12-25';
 const EASTER_MONDAY_2026 = '2026-04-06';
 const EASTER_MONDAY_2027 = '2027-03-29';
+const SEVENTH_OF_APRIL_2026 = '2026-04-07';
 const SIXTH_OF_APRIL_2027 = '2027-04-06';
 const OPEN_12_TO_16 = [{ opensAt: '12:00', closesAt: '16:00' }];
 const OPEN_18_TO_21 = [{ opensAt: '18:00', closesAt: '21:00' }];
@@ -252,6 +253,24 @@ describe("Removing a change to a yearly Special Day's first year", () => {
 
     it('still starts the yearly one in 2027', async () => {
       expect(await datesAndNotes()).toEqual([[CHRISTMAS_2027, 'Christmas Day']]);
+    });
+  });
+
+  describe('when a change to Easter Monday 2026 becomes a yearly 6 April and then moves to 7 April', () => {
+    beforeEach(async () => {
+      await app.request('GET', `/api/venues/${venue.id}/bank-holidays`, { as: OWNER });
+      await add(EASTER_MONDAY_CLOSED);
+      const oneOff = await openOneYear(EASTER_MONDAY_2026);
+      const stocktake = { note: 'Stocktake', periods: [], repeatsEveryYear: true };
+      await edit(oneOff.id, { ...stocktake, date: EASTER_MONDAY_2026 });
+      await edit(oneOff.id, { ...stocktake, date: SEVENTH_OF_APRIL_2026 });
+    });
+
+    it('closes Easter Monday from 2026 again', async () => {
+      expect(await datesAndNotes()).toEqual([
+        [EASTER_MONDAY_2026, 'Easter Monday'],
+        [SEVENTH_OF_APRIL_2026, 'Stocktake'],
+      ]);
     });
   });
 
