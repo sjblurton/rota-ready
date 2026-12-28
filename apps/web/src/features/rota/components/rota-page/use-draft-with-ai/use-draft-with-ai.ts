@@ -13,7 +13,6 @@ import {
   draftPath,
   refetchDraftAllowance,
   refetchRotaAfterShiftsChange,
-  forgetOtherRotas,
   refetchOrForgetRota,
   addShiftToRota,
   type RotaRef,
@@ -144,7 +143,6 @@ export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) =
   function onAction(action: DraftAction) {
     if (action.event === draftEventName.shift) {
       addShiftToRota(queryClient, rotaRef, action.data);
-      forgetOtherRotas(queryClient, rotaRef);
     }
     if (isDraftEnd(action)) {
       inFlight.current = null;

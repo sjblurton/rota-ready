@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Request } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import {
   STUB_DRAFT_SHIFT,
@@ -8,13 +8,17 @@ import {
   STUB_HOLD_UNTIL_RELEASED,
   STUB_PROPOSE_FIRST_SHIFT_TWICE,
 } from './anthropic-stub';
-import { openJourneyPage, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
+import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
 import {
+  addDepartment,
   addRole,
+  addRoleToDepartment,
+  addShift,
   addShiftNeed,
   addStaffMember,
   createVenue,
   logIn,
+  publishWeek,
   putVenueOnPlan,
   signUpOwner,
   thisWeekShownTo,
@@ -34,6 +38,8 @@ test.describe.serial('Draft with AI', () => {
   let thisWeek: string;
   let plannedWeek: string;
   let floorRoleId: string;
+  let kitchenId: string;
+  let chefId: string;
 
   function panel() {
     return page.getByRole('region', { name: 'Draft with AI' });
@@ -287,5 +293,69 @@ test.describe.serial('Draft with AI', () => {
     await expect(panel().getByText('1 Shift added')).toBeVisible();
     await panel().getByRole('button', { name: 'Stop' }).click();
     await expect(spokenBy()).toHaveText('Stopped: 1 Shift added');
+  });
+
+  async function kitchenRotaRequestsDuring(weekStart: string, draft: () => Promise<void>) {
+    await addShift(
+      owner,
+      { id: venueId, timeZone: 'Europe/London' },
+      {
+        staffMemberId: chefId,
+        date: weekStart,
+        startTime: '12:00',
+        endTime: '18:00',
+        departmentName: 'Kitchen',
+      },
+    );
+    await publishWeek(owner, { venueId, weekStart, departmentName: 'Kitchen' });
+    await page.goto(`/venues/${venueId}/rota/${weekStart}`);
+    await openPanel();
+    await fastForwardOnceApiIsIdle(page, 0);
+    let asked = 0;
+    const count = (request: Request) => {
+      if (request.url().endsWith(`/departments/${kitchenId}/rotas/${weekStart}`)) {
+        asked += 1;
+      }
+    };
+    page.on('request', count);
+    await draft();
+    await fastForwardOnceApiIsIdle(page, 0);
+    page.off('request', count);
+    return asked;
+  }
+
+  async function draftWith(instructions: string) {
+    await instructionsBox().fill(`${instructions} ${crypto.randomUUID()}`);
+    await panel().getByRole('button', { name: 'Draft', exact: true }).click();
+  }
+
+  test("asks for another Department's Rota once when a draft finishes", async () => {
+    const kitchen = await addDepartment(owner, venueId, { name: 'Kitchen', currentDepartmentName: 'Bar' });
+    kitchenId = kitchen.id;
+    const chef = await addRoleToDepartment(owner, { venueId, name: 'Chef', departmentName: 'Kitchen' });
+    chefId = (await addStaffMember(owner, venueId, { name: 'Kim Lee', roleId: chef.id })).id;
+    const asked = await kitchenRotaRequestsDuring(addDays(plannedWeek, 42), async () => {
+      await draftWith('Three days.');
+      await expect(spokenBy()).toHaveText('Finished: 3 Shifts added');
+    });
+    expect(asked).toBe(1);
+  });
+
+  test("asks for another Department's Rota once when a draft is stopped", async () => {
+    const asked = await kitchenRotaRequestsDuring(addDays(plannedWeek, 49), async () => {
+      await draftWith(STUB_HOLD_AFTER_ONE_SHIFT);
+      await expect(panel().getByText('1 Shift added')).toBeVisible();
+      await panel().getByRole('button', { name: 'Stop' }).click();
+      await expect(spokenBy()).toHaveText('Stopped: 1 Shift added');
+    });
+    expect(asked).toBe(1);
+  });
+
+  test("asks for another Department's Rota once when a draft fails", async () => {
+    const asked = await kitchenRotaRequestsDuring(addDays(plannedWeek, 56), async () => {
+      await draftWith(STUB_FAIL_ONCE_AFTER_ONE_SHIFT);
+      await expect(panel().getByRole('button', { name: 'Retry' })).toBeVisible();
+    });
+    expect(asked).toBe(1);
   });
 });

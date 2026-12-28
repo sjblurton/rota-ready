@@ -27,6 +27,8 @@ import {
 import { resizeWindow } from './resize-window';
 
 const venueName = 'The Black Swan';
+const timeZone = 'Europe/London';
+const times = { startTime: '12:00', endTime: '18:00' };
 
 test.describe.serial('Cover requests at the top of the Week', () => {
   let page: Page;
@@ -36,6 +38,7 @@ test.describe.serial('Cover requests at the top of the Week', () => {
   let samAsks: () => Promise<void>;
   let kimAsks: () => Promise<void>;
   let kitchenId: string;
+  let floorId: string;
   let weekOfShifts: (
     weekStart: string,
     options?: { isBarPublished?: boolean },
@@ -74,9 +77,10 @@ test.describe.serial('Cover requests at the top of the Week', () => {
 
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
-    const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    const venue = await createVenue(owner, { name: venueName, timeZone });
     venueId = venue.id;
     const floor = await addRole(owner, { venueId, name: 'Floor' });
+    floorId = floor.id;
     const kitchen = await addDepartment(owner, venueId, { name: 'Kitchen', currentDepartmentName: 'Bar' });
     kitchenId = kitchen.id;
     const chef = await addRoleToDepartment(owner, { venueId, name: 'Chef', departmentName: 'Kitchen' });
@@ -86,7 +90,6 @@ test.describe.serial('Cover requests at the top of the Week', () => {
     page = await openJourneyPage(browser, phoneOptions(browser));
     await logIn(page, owner, venueName);
     week = addDays(await thisWeekShownTo(page, venueId), 14);
-    const times = { startTime: '12:00', endTime: '18:00' };
     const samsShift = await addShift(owner, venue, { ...times, staffMemberId: sam.id, date: week });
     const kimsShift = await addShift(owner, venue, {
       ...times,
@@ -341,5 +344,51 @@ test.describe.serial('Cover requests at the top of the Week', () => {
     await expect(line).toHaveAccessibleName('3 Shifts need cover Hide');
     await expect(names()).toHaveCount(3);
     await screenshotStep(page, { browserName, testInfo, name: 'open-1280' });
+  });
+
+  test('leaves out a name it cannot find, and asks for the Staff Members only once', async () => {
+    const goneWeek = addDays(week, 56);
+    await weekOfShifts(goneWeek, { isBarPublished: false });
+    await publishWeek(owner, { venueId, weekStart: goneWeek, departmentName: 'Kitchen' });
+    const staffMembers = `**/venues/${venueId}/staff-members`;
+    let asked = 0;
+    await page.goto(`/venues/${venueId}/rota/${goneWeek}`);
+    await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
+    await page.route(staffMembers, (route) => {
+      asked += 1;
+      return route.fulfill({ json: [] });
+    });
+    const gus = await addStaffMember(owner, venueId, { name: 'Gus Hall', roleId: floorId });
+    const shift = await addShift(owner, { id: venueId, timeZone }, { ...times, staffMemberId: gus.id, date: goneWeek });
+    await publishWeek(owner, { venueId, weekStart: goneWeek });
+    const gusLink = await staffLinkOf(owner, { venueId, staffMemberId: gus.id });
+    await askForCoverAsStaffMember(owner, { staffLink: gusLink, shiftId: shift.id });
+    await fastForwardOnceApiIsIdle(page, 30_000);
+    await expect.poll(() => asked).toBe(1);
+    await fastForwardOnceApiIsIdle(page, 30_000);
+    await fastForwardOnceApiIsIdle(page, 0);
+    expect(asked).toBe(1);
+    await expect(needsCover()).toHaveCount(0);
+    await page.unroute(staffMembers);
+  });
+
+  test('names a Staff Member and a Department added elsewhere while the page is open', async () => {
+    const newWeek = addDays(week, 63);
+    await weekOfShifts(newWeek);
+    await page.goto(`/venues/${venueId}/rota/${newWeek}`);
+    await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
+    await addDepartment(owner, venueId, { name: 'Garden' });
+    const host = await addRoleToDepartment(owner, { venueId, name: 'Host', departmentName: 'Garden' });
+    const jo = await addStaffMember(owner, venueId, { name: 'Jo Park', roleId: host.id });
+    const shift = await addShift(
+      owner,
+      { id: venueId, timeZone },
+      { ...times, staffMemberId: jo.id, date: newWeek, departmentName: 'Garden' },
+    );
+    await publishWeek(owner, { venueId, weekStart: newWeek, departmentName: 'Garden' });
+    const josLink = await staffLinkOf(owner, { venueId, staffMemberId: jo.id });
+    await askForCoverAsStaffMember(owner, { staffLink: josLink, shiftId: shift.id });
+    await fastForwardOnceApiIsIdle(page, 30_000);
+    await expect(requests()).toHaveText([`Jo Park needs cover in Garden on ${formatLocalDate(newWeek)}`]);
   });
 });

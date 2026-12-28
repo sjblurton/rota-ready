@@ -8,12 +8,13 @@ import {
 } from '@/features/rota/queries/rota-queries/rota-queries';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
+import { useFetchUnknownAgain } from './use-fetch-unknown-again/use-fetch-unknown-again';
 
 export interface CoverRequestLine {
   departmentId: string;
   department: string | undefined;
   shiftId: string;
-  name: string | undefined;
+  name: string;
   day: string;
 }
 
@@ -23,11 +24,14 @@ function usePublishedDepartments({ venueId, weekStart }: RotaRef) {
   const published = departments.filter(({ id }) =>
     statuses.some((each) => each.departmentId === id && each.status === rotaStatus.published),
   );
-  return { published, hasSeveral: departments.length > 1 };
+  const unknownDepartmentIds = statuses
+    .filter(({ departmentId }) => departments.every(({ id }) => id !== departmentId))
+    .map(({ departmentId }) => departmentId);
+  return { published, hasSeveral: departments.length > 1, unknownDepartmentIds };
 }
 
 function useShiftsNeedingCover(rotaRef: RotaRef) {
-  const { published, hasSeveral } = usePublishedDepartments(rotaRef);
+  const { published, hasSeveral, unknownDepartmentIds } = usePublishedDepartments(rotaRef);
   const rotas = useQueries({
     queries: published.map(({ id }) => pollingRotaQuery({ ...rotaRef, departmentId: id })),
   });
@@ -40,19 +44,26 @@ function useShiftsNeedingCover(rotaRef: RotaRef) {
         .map((shift) => ({ shift, departmentId: department.id, department: hasSeveral ? department.name : undefined }));
     })
     .toSorted((first, second) => first.shift.startsAt.localeCompare(second.shift.startsAt));
-  return { shiftsNeedingCover, isFirstLoad };
+  return { shiftsNeedingCover, isFirstLoad, unknownDepartmentIds };
 }
 
 export function useWeekCoverRequests(rotaRef: RotaRef) {
   const { data: staffMembers } = useSuspenseQuery(staffMembersQuery(rotaRef.venueId));
   const { data: venue } = useSuspenseQuery(venueQuery(rotaRef.venueId));
-  const { shiftsNeedingCover, isFirstLoad } = useShiftsNeedingCover(rotaRef);
-  const requests: CoverRequestLine[] = shiftsNeedingCover.map(({ shift, departmentId, department }) => ({
-    departmentId,
-    department,
-    shiftId: shift.id,
-    name: staffMembers.find(({ id }) => id === shift.staffMemberId)?.name,
-    day: formatLocalDate(shiftFormValues({ shift, timeZone: venue.timeZone }).date),
-  }));
+  const { shiftsNeedingCover, isFirstLoad, unknownDepartmentIds } = useShiftsNeedingCover(rotaRef);
+  const names = new Map(staffMembers.map(({ id, name }) => [id, name]));
+  useFetchUnknownAgain({
+    venueId: rotaRef.venueId,
+    staffMemberIds: shiftsNeedingCover.map(({ shift }) => shift.staffMemberId).filter((id) => !names.has(id)),
+    departmentIds: unknownDepartmentIds,
+  });
+  const requests: CoverRequestLine[] = shiftsNeedingCover.flatMap(({ shift, departmentId, department }) => {
+    const name = names.get(shift.staffMemberId);
+    if (name === undefined) {
+      return [];
+    }
+    const day = formatLocalDate(shiftFormValues({ shift, timeZone: venue.timeZone }).date);
+    return [{ departmentId, department, shiftId: shift.id, name, day }];
+  });
   return { requests, isFirstLoad };
 }
