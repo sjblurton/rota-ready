@@ -9,6 +9,17 @@ import { findShortRestBeforeSaving } from '#src/modules/shifts/rest-warnings.js'
 
 const NOT_SAVED_YET = 'not-saved-yet';
 
+type SavedShift = NonNullable<Awaited<ReturnType<typeof findShiftInWeek>>>;
+
+function keepsSavedEnd(existing: SavedShift, request: ShiftRequest) {
+  return (
+    existing.untilClose &&
+    request.untilClose &&
+    existing.staffMemberId === request.staffMemberId &&
+    existing.startsAt.getTime() === new Date(request.startsAt).getTime()
+  );
+}
+
 type CreatePreviewRestWarningsServiceArguments = { db: Db };
 
 type PreviewRestWarningsArguments = {
@@ -33,6 +44,14 @@ export function createPreviewRestWarningsService({ db }: CreatePreviewRestWarnin
         : null;
       if (shiftId && !existing) {
         return refuse(apiErrorCode.not_found);
+      }
+      if (existing && keepsSavedEnd(existing, request)) {
+        const savedRest = await findShortRestBeforeSaving(tx, {
+          unsaved: existing,
+          weekStart,
+          timeZone: venue.timeZone,
+        });
+        return { ok: true as const, departmentId: existing.departmentId, shortRest: savedRest };
       }
       const checked = await checkShift(tx, { venue, weekStart, request, ...(existing && { existing }) });
       if (!checked.ok) {

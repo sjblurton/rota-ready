@@ -14,6 +14,7 @@ export function restBeforeSavingQuery(rotaRef: RotaRef, request: RestBeforeSavin
     queryFn: () => apiPost(`${rotaPath(rotaRef)}/rest-warnings`, request, restBeforeSavingSchema),
     enabled: request !== null,
     staleTime: JUST_FETCHED_MS,
+    gcTime: 0,
     retry: retryUnlessNotFound,
   });
 }

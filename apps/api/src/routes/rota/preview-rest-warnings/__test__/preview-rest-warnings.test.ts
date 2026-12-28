@@ -32,7 +32,8 @@ const TUESDAY_1_TO_9AM = { startsAt: '2026-11-17T01:00:00.000Z', endsAt: '2026-1
 const TUESDAY_2_TO_10AM = { startsAt: '2026-11-17T02:00:00.000Z', endsAt: '2026-11-17T10:00:00.000Z' };
 const EARLY_MONDAY = { startsAt: '2026-11-16T01:00:00.000Z', endsAt: '2026-11-16T09:00:00.000Z' };
 
-type Times = { startsAt: string; endsAt: string };
+type SavedTimes = { startsAt: string; endsAt: string };
+type Times = { startsAt: string; endsAt?: string; untilClose?: boolean };
 
 describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/rest-warnings', () => {
   let app: TestApp;
@@ -43,12 +44,12 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/r
   let sam: { id: string };
   let kitchenRota: Awaited<ReturnType<typeof createRotaFor>>;
 
-  async function shiftInBar(weekStart: string, times: Times) {
+  async function shiftInBar(weekStart: string, times: SavedTimes) {
     const rota = await createRotaFor(app.db, { venueId: venue.id, weekStart, departmentId: bar.id });
     await createShift(app.db, { rota, staffMemberId: sam.id, role: 'Bartender', ...times });
   }
 
-  async function shiftInKitchen(times: Times) {
+  async function shiftInKitchen(times: SavedTimes) {
     return createShift(app.db, { rota: kitchenRota, staffMemberId: sam.id, ...times });
   }
 
@@ -194,6 +195,54 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/r
           { restMinutes: 480, otherShiftComes: 'before' },
           { restMinutes: 480, otherShiftComes: 'after' },
         ]);
+      });
+    });
+  });
+
+  describe('when an Until Close Shift kept an end later than the Kitchen now closes', () => {
+    let shiftId: string;
+    const startsAt = MONDAY_9_TO_5.startsAt;
+
+    beforeEach(async () => {
+      await app.db.openingPeriod.createMany({
+        data: [
+          {
+            venueId: venue.id,
+            departmentId: kitchen.id,
+            weekday: 1,
+            opensAt: new Date('1970-01-01T09:00:00Z'),
+            closesAt: new Date('1970-01-01T17:00:00Z'),
+          },
+        ],
+      });
+      const shift = await createShift(app.db, {
+        rota: kitchenRota,
+        staffMemberId: sam.id,
+        startsAt,
+        endsAt: '2026-11-16T23:00:00.000Z',
+        untilClose: true,
+      });
+      shiftId = shift.id;
+      await shiftInKitchen(TUESDAY_2_TO_10AM);
+    });
+
+    describe('and nothing about its times is changed', () => {
+      beforeEach(async () => {
+        await preview({ startsAt, untilClose: true }, { shiftId });
+      });
+
+      it('measures the rest from the saved end', async () => {
+        expect(await warnings()).toMatchObject([{ restMinutes: 180, otherShiftComes: 'after' }]);
+      });
+    });
+
+    describe('and its Start is changed', () => {
+      beforeEach(async () => {
+        await preview({ startsAt: MONDAY_10_TO_6.startsAt, untilClose: true }, { shiftId });
+      });
+
+      it("measures the rest from today's closing time", async () => {
+        expect(await warnings()).toMatchObject([{ restMinutes: 480, otherShiftComes: 'after' }]);
       });
     });
   });

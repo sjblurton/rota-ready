@@ -433,4 +433,27 @@ test.describe.serial('Rest warnings on the Rota', () => {
     ).toHaveAccessibleDescription(/^\[Ñö 24-ĥöúŕ ƀŕéáķ/);
     await screenshotCloseUp(samsRow(), { name: 'pseudo-locale', browserName, testInfo });
   });
+
+  test.describe("when the Owner ends Monday's Shift early, after looking at Tuesday's, and asking again fails", () => {
+    test.beforeAll(async () => {
+      await page.goto(`/venues/${venueId}/rota/${plannedWeek}`);
+      await answeredAfter(() => samsShift(1, '09:00–17:00').click());
+      await closeEditShiftDialog();
+      await samsShift(0, '15:00–23:00').click();
+      await pickTime(editShiftDialog(), 'End', '21:00');
+      await editShiftDialog().getByRole('button', { name: 'Save' }).click();
+      await expect(editShiftDialog()).toHaveCount(0);
+      await expect(samsShift(1, '09:00–17:00')).not.toHaveAccessibleDescription(/rest since/);
+      await failedAfter(() => samsShift(1, '09:00–17:00').click());
+    });
+
+    test.afterAll(async () => {
+      await page.unroute('**/rest-warnings');
+      await closeEditShiftDialog();
+    });
+
+    test('does not bring back the warning from before', async () => {
+      await expect(editShiftDialog()).not.toContainText('rest since');
+    });
+  });
 });
