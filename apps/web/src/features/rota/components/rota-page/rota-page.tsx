@@ -13,6 +13,7 @@ import { refreshingRotaQuery, type RotaRef } from '@/features/rota/queries/rota-
 import { useElementReferences } from '@/lib/use-element-references/use-element-references';
 import { weekHeadingId } from './focus-target-ids/focus-target-ids';
 import { RotaFocusTargetsContext } from './use-rota-focus-targets/use-rota-focus-targets';
+import { useIsLeavingRota } from './use-is-leaving-rota/use-is-leaving-rota';
 import { WeekCoverRequests } from './week-cover-requests/week-cover-requests';
 import { OpenedShiftContext, type OpenedShift } from './use-opened-shift/use-opened-shift';
 
@@ -27,6 +28,7 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
   const { venueId, weekStart } = rotaRef;
   const { data: rota } = useSuspenseQuery(refreshingRotaQuery(rotaRef));
   const isPhone = usePhoneLayout();
+  const isLeavingRota = useIsLeavingRota();
   const focusTargets = useElementReferences();
   const [opened, setOpened] = useState<OpenedShift | null>(null);
   const hasWeekStarted = weekStart <= thisWeekStart;
@@ -47,13 +49,15 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
           />
           <WeekCoverRequests key={weekStart} rotaRef={rotaRef} />
           <DepartmentTabs rotaRef={rotaRef} status={rota.status}>
-            <RotaDraft key={rotaKey} rotaRef={rotaRef}>
-              {isPhone ? (
-                <PhoneRota rotaRef={rotaRef} weekStarted={hasWeekStarted} today={today} />
-              ) : (
-                <ComputerRota rotaRef={rotaRef} weekStarted={hasWeekStarted} today={today} />
-              )}
-            </RotaDraft>
+            <div className="contents" inert={isLeavingRota}>
+              <RotaDraft key={rotaKey} rotaRef={rotaRef}>
+                {isPhone ? (
+                  <PhoneRota rotaRef={rotaRef} weekStarted={hasWeekStarted} today={today} />
+                ) : (
+                  <ComputerRota rotaRef={rotaRef} weekStarted={hasWeekStarted} today={today} />
+                )}
+              </RotaDraft>
+            </div>
           </DepartmentTabs>
         </SwipeWeeks>
       </OpenedShiftContext>

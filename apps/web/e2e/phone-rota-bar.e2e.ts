@@ -279,6 +279,26 @@ test.describe.serial('The phone Rota bar', () => {
     await page.unroute(/\/copy-last-week$/);
   });
 
+  test('ignores a tap on More while the next Week is loading', async () => {
+    await openWeek(draftWeek);
+    const more = await moreButton().boundingBox();
+    const { promise: weekHeld, resolve: releaseWeek }: PromiseWithResolvers<void> = Promise.withResolvers();
+    const nextWeekCalls = new RegExp(`/api/.*/${publishedWeek}`);
+    await page.route(nextWeekCalls, async (route) => {
+      await weekHeld;
+      await route.continue();
+    });
+    await page.getByRole('link', { name: 'Next Week' }).click();
+    await page.mouse.click((more?.x ?? 0) + (more?.width ?? 0) / 2, (more?.y ?? 0) + (more?.height ?? 0) / 2);
+    await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 300 });
+    releaseWeek();
+    await expect(page.getByRole('heading', { name: weekHeadingName(publishedWeek) })).toBeVisible();
+    await moreButton().click();
+    await expect(moreScreen()).toBeVisible();
+    await page.unroute(nextWeekCalls);
+    await page.keyboard.press('Escape');
+  });
+
   test('keeps Publish disabled in an empty Week, with the reason as text it is described by', async ({
     browserName,
   }, testInfo) => {
