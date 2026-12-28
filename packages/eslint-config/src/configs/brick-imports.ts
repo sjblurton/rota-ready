@@ -17,6 +17,12 @@ const noShadcnSheetBricksImport = {
     'Use SheetHeader, SheetDescription, SideSheet, SideSheetContent or SideSheetFooter, each from its own folder in @/components (ADR-0028).',
 };
 
+const noShadcnAccordionBricksImport = {
+  name: '@/shadcn/components/ui/accordion',
+  importNames: ['Accordion', 'AccordionContent', 'AccordionItem', 'AccordionTrigger'],
+  message: 'Use our brick of the same name, from its own folder in @/components (ADR-0028).',
+};
+
 const noShadcnItemBricksImport = {
   name: '@/shadcn/components/ui/item',
   importNames: [
@@ -47,10 +53,15 @@ export const noShadcnBricksImports = [
   noShadcnAlertDialogBricksImport,
   noShadcnSheetBricksImport,
   noShadcnItemBricksImport,
+  noShadcnAccordionBricksImport,
   ...noShadcnNativeFieldBricksImports,
 ];
 
 export const brickFiles = [
+  'apps/web/src/components/accordion/**/*.{ts,tsx}',
+  'apps/web/src/components/accordion-content/**/*.{ts,tsx}',
+  'apps/web/src/components/accordion-item/**/*.{ts,tsx}',
+  'apps/web/src/components/accordion-trigger/**/*.{ts,tsx}',
   'apps/web/src/components/dialog/**/*.{ts,tsx}',
   'apps/web/src/components/dialog-content/**/*.{ts,tsx}',
   'apps/web/src/components/dialog-description/**/*.{ts,tsx}',

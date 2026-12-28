@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import {
+  expectFullyShown,
   openJourneyPage,
   phoneOptions,
   pickDate,
@@ -176,6 +177,7 @@ test.describe.serial('Special Days on a phone', () => {
     const kitchen = addPage().getByRole('group', { name: "Kitchen's hours" });
     await pickTime(kitchen, 'Opens', '17:00');
     await pickTime(kitchen, 'Closes', '23:00');
+    await expectFullyShown(kitchen.getByRole('button', { name: 'Add opening period' }));
     await screenshotCloseUp(addPage(), { name: 'add-special-day', browserName, testInfo });
 
     await addPage().getByRole('button', { name: 'Save' }).click();
