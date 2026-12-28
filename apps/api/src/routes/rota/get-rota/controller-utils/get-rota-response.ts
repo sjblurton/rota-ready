@@ -1,6 +1,6 @@
 import { restRule, rotaSchema } from '@rota-ready/shared';
 import type { ShiftWithDepartment } from '#src/modules/shifts/shift-data.js';
-import { toRemovedShift, toShift, toShiftTimes } from '#src/modules/shifts/shift-response.js';
+import { toRemovedShift, toShift, toShiftTimes, toRestWarningShift } from '#src/modules/shifts/shift-response.js';
 import type { RotaCloses, GetRotaService } from '#src/routes/rota/get-rota/get-rota-service.js';
 import type { RestWarning } from '#src/routes/rota/get-rota/service-utils/get-rota-shift-warnings.js';
 
@@ -9,13 +9,7 @@ function toRestWarning(warning: RestWarning, departmentId: string) {
     return warning;
   }
   const { otherShift, ...daily } = warning;
-  return {
-    ...daily,
-    otherShift: {
-      ...toShiftTimes(otherShift),
-      department: otherShift.departmentId === departmentId ? null : otherShift.department.name,
-    },
-  };
+  return { ...daily, otherShift: toRestWarningShift(otherShift, departmentId) };
 }
 
 function toOtherDepartmentShift({ staffMemberId, department, ...times }: ShiftWithDepartment) {

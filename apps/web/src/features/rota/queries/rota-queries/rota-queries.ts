@@ -36,9 +36,14 @@ export function allRotasKey(venueId: string) {
   return ['venues', venueId, 'rotas'] as const;
 }
 
+export function allRestBeforeSavingKey(venueId: string) {
+  return ['venues', venueId, 'rest-before-saving'] as const;
+}
+
 function refreshShiftHistory(queryClient: QueryClient, venueId: string) {
   refreshDaysWorked(queryClient, venueId);
   refreshRecentShiftTimes(queryClient, venueId);
+  void queryClient.invalidateQueries({ queryKey: allRestBeforeSavingKey(venueId) });
 }
 
 function refreshOrForgetQuery(cache: QueryCache, query: Query) {
@@ -178,7 +183,7 @@ export function useRotaWeek(rotaRef: RotaRef) {
   };
 }
 
-function rotaPath({ venueId, departmentId, weekStart }: RotaRef) {
+export function rotaPath({ venueId, departmentId, weekStart }: RotaRef) {
   return `/api/venues/${venueId}/departments/${departmentId}/rotas/${weekStart}`;
 }
 
