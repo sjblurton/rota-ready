@@ -201,7 +201,7 @@ test.describe.serial('Discarding the unsent changes to a Published Rota', () => 
     await expect(question(page).getByRole('listitem')).toHaveCount(7);
   });
 
-  test('puts the Rota back to what staff were last told, with nothing left to send', async () => {
+  test('puts the Rota back to what Staff Links showed, with nothing left to send', async () => {
     await question(page).getByRole('button', { name: 'Discard changes' }).click();
     await expect(page.getByRole('alertdialog')).toBeHidden();
     await expect(row('Sam Jones')).toContainText('09:00–17:00');

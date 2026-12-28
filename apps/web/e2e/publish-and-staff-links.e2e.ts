@@ -155,12 +155,16 @@ test.describe.serial('Publishing and Staff Links', () => {
     await page.unroute(rotaGet);
   });
 
-  test('asks for confirmation before Publishing the Week', async () => {
+  test('asks for confirmation before Publishing the Week', async ({ browserName }, testInfo) => {
     await openRota(plannedWeek);
     await page.getByRole('button', { name: 'Publish' }).click();
     await expect(page.getByRole('alertdialog')).toContainText(
       `Publish the Week of ${formatLocalDate(plannedWeek, { withYear: true })}?`,
     );
+    await expect(page.getByRole('alertdialog')).toContainText(
+      "Rota Ready won't message anyone. Next, you can message your staff group on WhatsApp and send each person their Staff Link.",
+    );
+    await screenshotCloseUp(page.getByRole('alertdialog'), { name: 'publish-question', browserName, testInfo });
   });
 
   test('Publishes the Week and lists Sam to notify, with buttons for their Staff Link', async () => {

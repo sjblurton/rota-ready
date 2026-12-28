@@ -29,7 +29,7 @@ export function PublishRotaDialog({ rotaRef, today }: PublishRotaDialogProps) {
   const { t } = useTranslation();
   const confirmNoteId = useId();
   const { isBlocked, noteKey } = usePublishBlock(rotaRef);
-  const { status, timeZone } = useRotaWeek(rotaRef);
+  const { status, staffNotifiedBy, timeZone } = useRotaWeek(rotaRef);
   const week = useNotifiedWeek(rotaRef, rotaNews.published);
   const { open, changeOpen, confirm, isPending, result, notified } = useNotifyDialog(usePublishRota, rotaRef);
   const { refreshOnOpen, rotaIsFresh } = useRotaRefreshOnOpen(rotaRef);
@@ -86,7 +86,7 @@ export function PublishRotaDialog({ rotaRef, today }: PublishRotaDialogProps) {
           title={{ phone: t('rota.publish.phoneTitle'), computer: t('rota.publish.title', { date }) }}
           weekStart={rotaRef.weekStart}
           today={today}
-          description={t('rota.publish.description')}
+          description={t(`rota.publish.description.${staffNotifiedBy}`)}
           isSending={isPending}
           buttons={
             <>
