@@ -1,6 +1,7 @@
 import { addDays } from '@rota-ready/shared';
 import { expect, test } from '@playwright/test';
 import { screenshotCloseUp } from '../journey-page';
+import { weekHeadingName } from '../seed';
 import { onAPhone, phoneHeight, phoneWidths, settledBox } from './setup';
 
 const computerScreen = { width: 1280, height: 800 };
@@ -23,13 +24,9 @@ for (const width of phoneWidths) {
       await expect(nextWeek).toHaveAttribute('href', new RegExp(`/rota/${week}$`));
       await nextWeek.click();
       await expect(phone.page).toHaveURL(phone.rotaUrl);
-      await expect(phone.page.getByRole('table', { name: 'Rota' })).toBeVisible();
-      const someoneButton = phone.page.getByRole('button', { name: 'Add someone to the Rota' });
-      await expect(async () => {
-        await phone.page.keyboard.press('Escape');
-        await phone.page.getByRole('region', { name: 'Rota actions' }).getByRole('button', { name: 'More' }).click();
-        await someoneButton.click({ timeout: 2000 });
-      }).toPass();
+      await expect(phone.page.getByRole('heading', { name: weekHeadingName(week) })).toBeVisible();
+      await phone.page.getByRole('region', { name: 'Rota actions' }).getByRole('button', { name: 'More' }).click();
+      await phone.page.getByRole('button', { name: 'Add someone to the Rota' }).click();
       await phone.page.getByRole('button', { name: 'Add a new Staff Member' }).click();
       await expect(newStaffMemberDialog()).toBeVisible();
     });

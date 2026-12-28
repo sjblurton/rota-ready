@@ -3,9 +3,10 @@ import { defineConfig } from 'eslint/config';
 const newDateOfNow = "NewExpression[callee.name='Date'][arguments.length=0]";
 const dateNow = "CallExpression[callee.object.name='Date'][callee.property.name='now']";
 const insideSignExpiredToken = "FunctionDeclaration[id.name='signExpiredToken'] *";
+const insidePauseClockWhereItIs = "FunctionDeclaration[id.name='pauseClockWhereItIs'] *";
 const noRealClockInTests = [
   `${newDateOfNow}:not(${insideSignExpiredToken})`,
-  `${dateNow}:not(TemplateLiteral > ${dateNow}):not(${insideSignExpiredToken})`,
+  `${dateNow}:not(TemplateLiteral > ${dateNow}):not(${insideSignExpiredToken}):not(${insidePauseClockWhereItIs})`,
 ].map((selector) => ({
   selector,
   message:
