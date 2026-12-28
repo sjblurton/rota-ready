@@ -236,7 +236,16 @@ test.describe.serial('when the Owner of the busy Venue is signed in', () => {
     await page.getByRole('button', { name: 'Compare' }).click();
     const compared = page.getByRole('dialog').getByRole('list', { name: 'Staff Members compared' });
     await expect(compared).toBeVisible();
-    await screenshotAndClose(page.getByRole('dialog'), 'compare.png');
+    await readyForScreenshot(page);
+    await expect(page).toHaveScreenshot('compare.png');
+    await compared.getByRole('button').first().click();
+    await expect(page.getByRole('dialog').getByRole('table').first()).toBeVisible();
+    await readyForScreenshot(page);
+    await expect(page).toHaveScreenshot('compare-person.png');
+    await page.keyboard.press('Escape');
+    await expect(compared).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
   test('adding a Shift', async () => {

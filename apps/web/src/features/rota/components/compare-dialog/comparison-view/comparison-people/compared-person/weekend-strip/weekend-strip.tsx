@@ -1,6 +1,6 @@
 import { addDays, formatYearlyDate, type ComparedStaffMember, type ComparedWeek } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
-import { WeekendSquare } from '../../weekend-square/weekend-square';
+import { WeekendSquare } from '@/features/rota/components/weekend-square/weekend-square';
 
 const SATURDAY = 5;
 

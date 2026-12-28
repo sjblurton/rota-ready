@@ -4,6 +4,7 @@ import { apiGet } from '@/lib/api/api';
 
 export interface DaysWorkedRef {
   venueId: string;
+  departmentId: string;
   staffMemberId: string;
   weekStart: string;
 }
@@ -16,11 +17,14 @@ export function refreshDaysWorked(queryClient: QueryClient, venueId: string) {
   void queryClient.invalidateQueries({ queryKey: allDaysWorkedKey(venueId) });
 }
 
-export function daysWorkedQuery({ venueId, staffMemberId, weekStart }: DaysWorkedRef) {
+export function daysWorkedQuery({ venueId, departmentId, staffMemberId, weekStart }: DaysWorkedRef) {
   return queryOptions({
-    queryKey: [...allDaysWorkedKey(venueId), staffMemberId, weekStart],
+    queryKey: [...allDaysWorkedKey(venueId), departmentId, staffMemberId, weekStart],
     queryFn: () =>
-      apiGet(`/api/venues/${venueId}/staff-members/${staffMemberId}/days-worked/${weekStart}`, daysWorkedSchema),
+      apiGet(
+        `/api/venues/${venueId}/departments/${departmentId}/staff-members/${staffMemberId}/days-worked/${weekStart}`,
+        daysWorkedSchema,
+      ),
     retry: false,
   });
 }

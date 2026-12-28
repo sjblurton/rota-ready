@@ -1,6 +1,6 @@
 import { weekendDayStateSchema } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
-import { WeekendSquare } from '../weekend-square/weekend-square';
+import { WeekendSquare } from '@/features/rota/components/weekend-square/weekend-square';
 
 export function ComparisonLegend({ hasPlanned }: { hasPlanned: boolean }) {
   const { t } = useTranslation();

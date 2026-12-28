@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { Button } from '@/shadcn/components/ui/button';
-import { BigDaysTable } from '../big-days-table/big-days-table';
+import { BigDaysTable } from './big-days-table/big-days-table';
 import { daysWorkedQuery, type DaysWorkedRef } from '@/features/rota/queries/days-worked-queries/days-worked-queries';
-import { WeekendsTable } from '../weekends-table/weekends-table';
+import { WeekendsTable } from './weekends-table/weekends-table';
 
 export function DaysWorkedSections(ref: DaysWorkedRef) {
   const { t } = useTranslation();
@@ -23,11 +23,11 @@ export function DaysWorkedSections(ref: DaysWorkedRef) {
   if (!daysWorked.data) {
     return <p className="text-sm text-muted-foreground">{t('loading.title')}</p>;
   }
-  const { weekends, lastWeekendDays, bigDays } = daysWorked.data;
+  const { weekends, bigDays } = daysWorked.data;
   return (
     <>
-      <WeekendsTable weekends={weekends} lastWeekendDays={lastWeekendDays} />
-      <BigDaysTable bigDays={bigDays} />
+      <WeekendsTable weekends={weekends} />
+      {bigDays.length > 0 && <BigDaysTable bigDays={bigDays} />}
     </>
   );
 }

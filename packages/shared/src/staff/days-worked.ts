@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { isLocalDate } from '../time/week.js';
-import { weekPathSchema } from '../rota/rota.js';
-import { staffMemberPathSchema } from './staff-member.js';
+import { comparedWeekSchema, weekendDayStateSchema } from '../rota/comparison.js';
+import { departmentWeekPathSchema } from '../rota/rota.js';
 
-export const staffMemberWeekPathSchema = staffMemberPathSchema.extend({ weekStart: weekPathSchema.shape.weekStart });
+export const departmentStaffMemberWeekPathSchema = departmentWeekPathSchema.extend({ staffMemberId: z.uuid() });
 
 export const dayWorkedStateSchema = z.enum(['worked', 'working', 'off', 'no_record']);
 
@@ -16,9 +16,9 @@ export const dayWorkedSchema = z.object({
 
 export type DayWorked = z.infer<typeof dayWorkedSchema>;
 
-export const weekendWorkedSchema = z.object({
-  saturday: dayWorkedSchema,
-  sunday: dayWorkedSchema,
+export const weekendWorkedSchema = comparedWeekSchema.extend({
+  saturday: weekendDayStateSchema,
+  sunday: weekendDayStateSchema,
 });
 
 export type WeekendWorked = z.infer<typeof weekendWorkedSchema>;
@@ -39,7 +39,6 @@ export type BigDayWorked = z.infer<typeof bigDayWorkedSchema>;
 
 export const daysWorkedSchema = z.object({
   weekends: z.array(weekendWorkedSchema),
-  lastWeekendDays: z.object({ worked: z.number().int().min(0), recorded: z.number().int().min(0) }),
   bigDays: z.array(bigDayWorkedSchema),
 });
 

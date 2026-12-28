@@ -1,24 +1,27 @@
 import type { ComparedStaffMember, ComparedWeek } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useDurationText } from '@/features/rota/hooks/duration-text/duration-text';
 import { ComparisonNotes } from './comparison-notes/comparison-notes';
+import { PersonWeekendsDialog } from './person-weekends-dialog/person-weekends-dialog';
 import { TotalBar } from './total-bar/total-bar';
 import { WeekendStrip } from './weekend-strip/weekend-strip';
 
 interface ComparedPersonProps {
+  rotaRef: RotaRef;
   person: ComparedStaffMember;
   weeks: ComparedWeek[];
   mostMinutes: number;
   mostLate: number;
 }
 
-export function ComparedPerson({ person, weeks, mostMinutes, mostLate }: ComparedPersonProps) {
+export function ComparedPerson({ rotaRef, person, weeks, mostMinutes, mostLate }: ComparedPersonProps) {
   const { t } = useTranslation();
   const durationText = useDurationText();
   return (
-    <li className="flex min-h-16 items-center gap-2.5 border-t py-2">
+    <li className="relative flex min-h-16 items-center gap-2.5 border-t py-2">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="font-semibold wrap-anywhere">{person.name}</span>
+        <PersonWeekendsDialog rotaRef={rotaRef} staffMemberId={person.staffMemberId} name={person.name} />
         <TotalBar kind="hours" value={person.workedMinutes} most={mostMinutes}>
           {durationText(person.workedMinutes)}
           <span className="sr-only"> {t('rota.compare.ofHours')}</span>
