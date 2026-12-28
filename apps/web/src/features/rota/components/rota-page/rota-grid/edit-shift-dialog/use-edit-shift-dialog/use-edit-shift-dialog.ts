@@ -2,10 +2,10 @@ import { useRef, useState } from 'react';
 import { useDaySheetHeading } from '@/features/rota/components/rota-page/rota-grid/day-sheet-heading/day-sheet-heading';
 import { useLeaveGuard } from '@/lib/use-leave-guard/use-leave-guard';
 
-function useOpening() {
-  const [isOpen, setIsOpen] = useState(false);
+function useOpening(isOpenOnMount: boolean) {
+  const [isOpen, setIsOpen] = useState(isOpenOnMount);
   const [opening, setOpening] = useState(0);
-  const openForOwner = useRef(false);
+  const openForOwner = useRef(isOpenOnMount);
   const leaveGuard = useLeaveGuard({ onLeave: close });
 
   function close() {
@@ -30,7 +30,7 @@ function useOpening() {
   return { isOpen, opening, changeOpen, close, isOpenForOwner, leaveGuard };
 }
 
-function useFocusAfterClosing() {
+function useFocusAfterClosing(onClosed: (() => void) | undefined) {
   const trigger = useRef<HTMLButtonElement>(null);
   const daySheetHeading = useDaySheetHeading();
 
@@ -43,11 +43,22 @@ function useFocusAfterClosing() {
     heading.focus();
   }
 
-  return { trigger, focusWorkingHeadingWhenTriggerIsGone };
+  function onCloseAutoFocus(event: Event) {
+    if (!onClosed) {
+      focusWorkingHeadingWhenTriggerIsGone(event);
+      return;
+    }
+    event.preventDefault();
+    onClosed();
+  }
+
+  return { trigger, onCloseAutoFocus };
 }
 
-export function useEditShiftDialog() {
-  const opening = useOpening();
-  const focus = useFocusAfterClosing();
+type UseEditShiftDialogArguments = { isOpenOnMount: boolean; onClosed: (() => void) | undefined };
+
+export function useEditShiftDialog({ isOpenOnMount, onClosed }: UseEditShiftDialogArguments) {
+  const opening = useOpening(isOpenOnMount);
+  const focus = useFocusAfterClosing(onClosed);
   return { ...opening, ...focus };
 }

@@ -89,3 +89,7 @@ export function findStaffMemberNames(db: DbClient, venueId: string, ids: string[
     orderBy: [{ name: 'asc' }, { id: 'asc' }],
   });
 }
+
+export function findVenueNameOfStaffMember(db: DbClient, staffMemberId: string) {
+  return db.staffMember.findUnique({ where: { id: staffMemberId }, select: { venue: { select: { name: true } } } });
+}

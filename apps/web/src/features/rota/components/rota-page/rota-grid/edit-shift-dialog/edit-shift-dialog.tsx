@@ -9,6 +9,7 @@ import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { type ShiftSummary } from './delete-shift-dialog/delete-shift-dialog';
 import { EditShiftForm } from './edit-shift-form/edit-shift-form';
+import { CoverRequestNote } from './cover-request-note/cover-request-note';
 import { PhoneShiftMarkList } from './phone-shift-mark-list/phone-shift-mark-list';
 import { ShiftWarningNotes } from './shift-warning-notes/shift-warning-notes';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
@@ -23,13 +24,19 @@ type EditShiftDialogProps = {
   shift: Shift;
   times: string;
   onAddAnother?: ((saved: Shift) => void) | undefined;
-  children: ReactNode;
+  isOpenOnMount?: boolean;
+  onClosed?: () => void;
+  children?: ReactNode;
 };
 
-export function EditShiftDialog({ rotaRef, shift, times, onAddAnother, children }: EditShiftDialogProps) {
+export function EditShiftDialog(props: EditShiftDialogProps) {
+  const { rotaRef, shift, times, onAddAnother, isOpenOnMount = false, onClosed, children } = props;
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
-  const { isOpen, opening, changeOpen, close, isOpenForOwner, leaveGuard, trigger, ...focus } = useEditShiftDialog();
+  const { isOpen, opening, changeOpen, close, isOpenForOwner, leaveGuard, trigger, ...focus } = useEditShiftDialog({
+    isOpenOnMount,
+    onClosed,
+  });
   const warnings = useShiftWarnings(rotaRef, shift);
   const closeWarnings = [
     ...(shift.noCloseTime ? [{ id: 'no-close-time', text: t('rota.noCloseTime') }] : []),
@@ -39,10 +46,12 @@ export function EditShiftDialog({ rotaRef, shift, times, onAddAnother, children 
 
   return (
     <Dialog open={isOpen} onOpenChange={changeOpen}>
-      <DialogTrigger ref={trigger} asChild>
-        {children}
-      </DialogTrigger>
-      <DialogContent size="wide" onCloseAutoFocus={focus.focusWorkingHeadingWhenTriggerIsGone}>
+      {children && (
+        <DialogTrigger ref={trigger} asChild>
+          {children}
+        </DialogTrigger>
+      )}
+      <DialogContent size="wide" onCloseAutoFocus={focus.onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>{t('rota.editShift.title')}</DialogTitle>
           <DialogDescription>{t('rota.editShift.description', summary)}</DialogDescription>
@@ -64,6 +73,7 @@ export function EditShiftDialog({ rotaRef, shift, times, onAddAnother, children 
             }
           >
             {isPhone && <PhoneShiftMarkList rotaRef={rotaRef} shift={shift} />}
+            {!isPhone && shift.coverRequest && <CoverRequestNote reason={shift.coverRequest.reason} />}
             <ShiftWarningNotes
               sentences={[...(isPhone ? closeWarnings : []), ...warnings.sentencesTheFormDoesNotShow]}
             />

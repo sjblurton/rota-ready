@@ -208,7 +208,7 @@ describe('when a Draft is Published during a refetch', () => {
     queryClient.setQueryData(queryKey, rotaWith([], rotaStatus.draft));
     refetchRota(queryClient, rotaRef);
     await settle();
-    markRotaPublished(queryClient, rotaRef);
+    await markRotaPublished(queryClient, rotaRef);
     network.answer(0, rotaWith([], rotaStatus.draft));
     await settle();
   });
@@ -695,5 +695,30 @@ describe('when a Shift is edited, deleted or its row removed on a Rota that show
   it('takes every hour of their Shifts off when their row is removed, keeping other Departments', () => {
     removeRowFromRota(queryClient, rotaRef, samId);
     expect(hoursOf(samId)).toBe(120);
+  });
+});
+
+describe('when a Shift is added to another Department whose Rota is on screen', () => {
+  const otherRef = { ...rotaRef, departmentId: '1a2b3c4d-5e6f-4a1b-8c2d-9e0f1a2b3c4d' };
+  const otherKey = rotaQuery(otherRef).queryKey;
+  let stopWatching: () => void;
+
+  beforeEach(async () => {
+    queryClient.setQueryData(otherKey, rotaWith([second]));
+    stopWatching = new QueryObserver(queryClient, rotaQuery(otherRef)).subscribe(() => undefined);
+    addShiftToRota(queryClient, rotaRef, { ...first, departmentId: otherRef.departmentId });
+    await settle();
+  });
+
+  afterEach(() => {
+    stopWatching();
+  });
+
+  it('keeps showing what it had', () => {
+    expect(queryClient.getQueryData(otherKey)?.shifts).toEqual([second]);
+  });
+
+  it('asks for it again', () => {
+    expect(network.requests()).toBe(1);
   });
 });

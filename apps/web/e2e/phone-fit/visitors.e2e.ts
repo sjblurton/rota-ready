@@ -21,10 +21,27 @@ async function logInAs(page: Page, user: Owner) {
   await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible({ timeout: 15_000 });
 }
 
+type StaffLinkVisit = { page: Page; seeded: Seeded; owner: Owner };
+
 async function openStaffLink(page: Page, seeded: Seeded, owner: Owner) {
   const staffMemberId = seeded.publishedShift.staffMemberId;
   await openPath(page, await staffLinkOf(owner, { venueId: seeded.venueId, staffMemberId }));
   await expect(page.getByRole('button', { name: /^Ask for cover for your Shift/ })).toBeVisible();
+}
+
+async function openStaffLinkOn(userAgent: string, { page, seeded, owner }: StaffLinkVisit) {
+  await page.addInitScript(
+    (name) => Object.defineProperty(navigator, 'userAgent', { configurable: true, get: () => name }),
+    userAgent,
+  );
+  await openStaffLink(page, seeded, owner);
+  await expect(page.getByRole('button', { name: 'Install my Shifts' })).toBeVisible();
+}
+
+async function openInstallGuideOn(userAgent: string, visit: StaffLinkVisit) {
+  await openStaffLinkOn(userAgent, visit);
+  await visit.page.getByRole('button', { name: 'Install my Shifts' }).click();
+  await expect(visit.page.getByRole('dialog', { name: 'Install my Shifts' })).toBeVisible();
 }
 
 const publicScreens: PhoneScreen[] = [
@@ -53,6 +70,18 @@ const publicScreens: PhoneScreen[] = [
       await page.getByRole('button', { name: /^Ask for cover for your Shift/ }).click();
       await expect(page.getByRole('dialog')).toBeVisible();
     },
+  },
+  {
+    name: 'the Staff Link with Install my Shifts',
+    open: (page, seeded, owner) => openStaffLinkOn('iPhone', { page, seeded, owner }),
+  },
+  {
+    name: 'the iPhone guide to installing',
+    open: (page, seeded, owner) => openInstallGuideOn('iPhone', { page, seeded, owner }),
+  },
+  {
+    name: 'the Android guide to installing',
+    open: (page, seeded, owner) => openInstallGuideOn('Android', { page, seeded, owner }),
   },
 ];
 

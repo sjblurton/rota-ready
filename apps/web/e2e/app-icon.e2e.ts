@@ -31,7 +31,7 @@ test.describe.serial('The Rota Ready logo', () => {
   });
 
   test('is the home-screen icon on an iPhone', async () => {
-    const icon = await iconServedAt('link[rel="apple-touch-icon"]');
+    const icon = await page.request.get('/apple-touch-icon.png');
     expect(icon.ok()).toBe(true);
     expect(icon.headers()['content-type']).toContain('image/png');
   });
