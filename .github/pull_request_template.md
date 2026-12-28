@@ -1,22 +1,19 @@
 Closes #
 
-## What changed
+<!-- The sections and the 400-word limit are explained in .claude/skills/rota-pr/SKILL.md. -->
 
-<!-- The behaviour this PR delivers, in the glossary's terms. -->
+## What this does
 
-## How I verified it
+<!-- What we are achieving, in two or three sentences. -->
 
-**In the browser** (steps a reviewer can repeat):
+## Test it yourself
+
+<!-- Numbered steps to do by hand, or one line saying why nobody can. -->
 
 1.
 
-**Automated tests** covering this change:
+<!-- When a screen changes, add "## Pictures": before and after, side by side. -->
 
--
+## Left undone or unchecked
 
-## Checklist
-
-- [ ] Every new venue-scoped route has a cross-venue 404 test
-- [ ] Tests follow `.claude/skills/scenario-tests/SKILL.md` (no fakes of our own system)
-- [ ] New decisions recorded as ADRs in `docs/adr/`
-- [ ] README updated if setup or behaviour changed
+<!-- None, or one bullet each, starting "- #123:" or "- Leave:". -->

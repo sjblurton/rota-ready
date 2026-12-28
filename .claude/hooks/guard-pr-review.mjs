@@ -12,8 +12,12 @@ const apiPullsEndpoint = /\/pulls(?=["'`\s?;|&<>)]|$)/;
 const apiSendsFields = /\s(?:-[fF](?:\b|(?=["']?[\w[\]-]+=))|(?:--field|--raw-field|--input)\b)|(?:\b|-X)POST\b/;
 const apiReadsOrOpensDraft = /(?:-X|--method)[ =]*["']?GET\b|(?:-[fF]|--field|--raw-field)[ =]*["']?draft=true\b/;
 const pipedIntoShell = /\|\s*(?:ba|z)?sh\b/;
-const listHeading = /^## (?:differences|product gaps) left\b/i;
-const listTitles = ['Differences left', 'Product gaps left'];
+const listHeading = /^## (?:differences left|product gaps left|left undone or unchecked)\b/i;
+const exactListHeading = /^## (?:differences left|product gaps left|left undone or unchecked)$/i;
+const listTitle = 'Left undone or unchecked';
+const oldListTitles = ['Differences left', 'Product gaps left'];
+const attributionLine =
+  /^(?:🤖 Generated with \[Claude Code\]\(https:\/\/claude\.com\/claude-code\)|https:\/\/claude\.ai\/code\/session_\w+)$/;
 const settledBullet = /^- (?:#\d+|Leave): \S/;
 const pullRequestEdit = /\bgh\s+(?:-\S+\s+(?:\S+\s+)?)*?pr\s+(?:-\S+\s+(?:\S+\s+)?)*?edit\b/;
 const commandStart = /(?:^|[|;&(`\n])[ \t]*(?:(?:if|then|else|do|!|xargs)[ \t]+)*/.source;
@@ -121,15 +125,35 @@ function unsettledLines(body) {
     if (line.startsWith('## ')) {
       isList = listHeading.test(line);
       hasBullet = false;
-      return isList && !line.toLowerCase().endsWith(' left');
+      return isList && !exactListHeading.test(line);
     }
     const isContinuation = hasBullet && /^\s/.test(line);
-    if (!isList || !line || isContinuation) {
+    if (!isList || !line || isContinuation || attributionLine.test(line)) {
       return false;
     }
     hasBullet = settledBullet.test(line);
     return !hasBullet && line !== 'None';
   });
+}
+
+function missingTitles(body) {
+  const hasHeading = (title) => new RegExp(String.raw`^## ${title}\b`, 'im').test(body);
+  if (hasHeading(listTitle)) {
+    return [];
+  }
+  if (oldListTitles.some(hasHeading)) {
+    return oldListTitles.filter((title) => !hasHeading(title));
+  }
+  return [listTitle];
+}
+
+function emptyListHeadings(body) {
+  return body
+    .split(/^(?=## )/m)
+    .map((section) => section.split('\n').map((line) => line.trimEnd()))
+    .filter(([heading]) => exactListHeading.test(heading))
+    .filter(([, ...lines]) => lines.every((line) => !line || attributionLine.test(line)))
+    .map(([heading]) => heading);
 }
 
 function viewPullRequest(pullRequest, directory, fields) {
@@ -166,10 +190,12 @@ function reasonInBody(pullRequest, directory) {
       `Make \`gh pr view ${pullRequest} --json body\` work, then run \`gh pr ready ${pullRequest}\` again.`,
     ];
   }
-  const missing = listTitles.filter((title) => !new RegExp(String.raw`^## ${title}\b`, 'im').test(stdout));
   const unsettled = [
-    ...missing.map(
+    ...missingTitles(stdout).map(
       (title) => `No \`## ${title}\` heading. Add it, with \`None\` under it if there is nothing to list.`,
+    ),
+    ...emptyListHeadings(stdout).map(
+      (heading) => `Nothing under \`${heading}\`. Write \`None\` if there is nothing to list.`,
     ),
     ...unsettledLines(stdout),
   ];
@@ -179,8 +205,9 @@ function reasonInBody(pullRequest, directory) {
   return [
     `Blocked: #${pullRequest} has unsettled gaps or differences:`,
     ...unsettled.map((entry) => `  ${entry}`),
-    'Under `## Differences left` and `## Product gaps left`, write `None`, or bullets that start `- #123:` or `- Leave:`.',
-    'Only an indented line may carry on a bullet. The format is in the `rota-pr` skill, **Gaps and differences**.',
+    `Under \`## ${listTitle}\`, write \`None\`, or bullets that start \`- #123:\` or \`- Leave:\`.`,
+    'The same holds under the older `## Differences left` and `## Product gaps left`.',
+    'Only an indented line may carry on a bullet. The format is in the `rota-pr` skill, **Left undone or unchecked**.',
     'Edit the PR body, then run the command again.',
   ];
 }
