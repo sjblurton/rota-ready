@@ -136,6 +136,33 @@ test.describe.serial('The Staff Member panel beside the Rota on a computer', () 
     await expect(sheetOf('Ana Ash')).toBeVisible();
   });
 
+  test('shows the Staff Link over the sheet, and Escape, Back and ✕ close only the link', async ({
+    browserName,
+  }, testInfo) => {
+    const opener = sheetOf('Ana Ash').getByRole('button', { name: 'Staff Link for Ana Ash' });
+    const link = page.getByRole('dialog', { name: "Ana Ash's Staff Link" });
+    await screenshotCloseUp(sheetOf('Ana Ash'), { name: 'sheet-with-staff-link', browserName, testInfo });
+    await opener.click();
+    await expect(link.getByRole('button', { name: 'Copy link' })).toBeVisible();
+    await screenshotCloseUp(link, { name: 'link-over-sheet', browserName, testInfo });
+    await link.getByRole('button', { name: 'Copy link' }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/s\/[^/]+$/);
+    await page.keyboard.press('Escape');
+    await expect(link).toBeHidden();
+    await expect(opener).toBeFocused();
+    await opener.click();
+    await expect(link).toBeVisible();
+    await page.goBack();
+    await expect(link).toBeHidden();
+    await expect(opener).toBeFocused();
+    await opener.click();
+    await link.getByRole('button', { name: 'Close' }).click();
+    await expect(link).toBeHidden();
+    await expect(opener).toBeFocused();
+    await expect(sheetOf('Ana Ash')).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${rotaPath}$`));
+  });
+
   test('adds another Shift from Edit Shift in the sheet, and shows both in This Week', async ({
     browserName,
   }, testInfo) => {

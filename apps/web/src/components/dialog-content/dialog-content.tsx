@@ -23,7 +23,7 @@ const phoneBox = [
   '[&>*:has([data-dialog-footer])]:flex [&>*:has([data-dialog-footer])]:min-h-0 [&>*:has([data-dialog-footer])]:flex-1 [&>*:has([data-dialog-footer])]:flex-col [&>*:has([data-dialog-footer])]:gap-0',
 ].join(' ');
 
-const computerBox = 'max-h-[calc(100dvh-2rem)] overflow-y-auto';
+const computerBox = 'max-h-[calc(100dvh-2rem)] overflow-y-auto has-[[data-pinned-footer]]:scroll-pb-36';
 
 function focusTheTitle(event: Event) {
   const dialog = event.currentTarget;

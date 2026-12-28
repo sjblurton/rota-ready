@@ -11,6 +11,7 @@ import {
   type TestInfo,
 } from '@playwright/test';
 import { startJourneyCoverage } from './journey-coverage';
+import { expectLayoutToFit } from './resize-window';
 
 const API_QUIET_FOR_MS = 500;
 const TOAST_SAMPLE_EVERY_MS = 250;
@@ -209,6 +210,10 @@ export async function screenshotStep(
       }),
     ),
   );
+  const size = page.viewportSize();
+  if (!viewportOnly && size) {
+    await expectLayoutToFit(page, size);
+  }
 }
 
 type ScreenshotCloseUpArguments = { name: string; browserName: string; testInfo: TestInfo };

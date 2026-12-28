@@ -49,13 +49,17 @@ test.describe.serial('Build a week', () => {
     });
   });
 
-  test('3. pick the Start and End times', async () => {
+  test('3. tap a recent time, or pick the Start and End times', async () => {
     await pickTime(dialog(), 'Start', '17:00');
     await pickTime(dialog(), 'End', '22:00');
     await expectHelpScreenshot(page, {
       task: TASK,
       stepNumber: 3,
-      targets: [dialog().getByRole('group', { name: 'Start' }), dialog().getByRole('group', { name: 'End' })],
+      targets: [
+        dialog().getByRole('group', { name: /recent times$/ }),
+        dialog().getByRole('group', { name: 'Start' }),
+        dialog().getByRole('group', { name: 'End' }),
+      ],
       padding: { x: 40, y: 110 },
     });
   });
