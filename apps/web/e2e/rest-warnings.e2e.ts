@@ -18,7 +18,7 @@ import {
 const venueName = 'The Rose & Crown';
 const timeZone = 'Europe/London';
 
-type ShiftTimes = { startTime: string; endTime: string; warning?: string };
+type ShiftTimes = { startTime: string; endTime: string };
 
 type SamsShiftArguments = {
   offset: number;
@@ -83,16 +83,49 @@ test.describe.serial('Rest warnings on the Rota', () => {
     return addDays(plannedWeek, offset);
   }
 
-  async function addSamsShift(offset: number, { startTime, endTime, warning }: ShiftTimes) {
+  function restSinceBar(hours: number) {
+    return `Only ${hours}h rest since ${formatLocalDate(day(2))}, 18:00–02:00 (+1) in Bar`;
+  }
+
+  async function addSamsShift(offset: number, { startTime, endTime }: ShiftTimes) {
     await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(day(offset))}` }).click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
     await pickTime(dialog, 'Start', startTime);
     await pickTime(dialog, 'End', endTime);
-    if (warning) {
-      await expect(announcedIn(dialog, warning)).toBeVisible();
-    }
     await dialog.getByRole('button', { name: 'Add Shift' }).click();
     await expect(dialog).toHaveCount(0);
+  }
+
+  function editShiftDialog() {
+    return page.getByRole('dialog', { name: 'Edit Shift' });
+  }
+
+  function addShiftDialog() {
+    return page.getByRole('dialog', { name: 'Add a Shift' });
+  }
+
+  async function closeEditShiftDialog() {
+    await editShiftDialog().getByRole('button', { name: 'Cancel' }).click();
+    await expect(editShiftDialog()).toHaveCount(0);
+  }
+
+  async function discardEditShiftChanges() {
+    await editShiftDialog().getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
+    await expect(editShiftDialog()).toHaveCount(0);
+  }
+
+  async function answeredAfter(change: () => Promise<unknown>) {
+    const answered = page.waitForResponse((response) => response.url().endsWith('/rest-warnings'));
+    await change();
+    await answered;
+  }
+
+  async function failedAfter(change: () => Promise<unknown>) {
+    await page.route('**/rest-warnings', (route) => route.abort());
+    const failed = page.waitForEvent('requestfailed', (request) => request.url().endsWith('/rest-warnings'));
+    await change();
+    await failed;
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
@@ -190,68 +223,162 @@ test.describe.serial('Rest warnings on the Rota', () => {
     await expect(dialog).toHaveCount(0);
   });
 
-  test('follows the day and times in Edit Shift before saving, and keeps the warning if asking fails', async ({
-    browserName,
-  }, testInfo) => {
-    await samsShift(1, '09:00–17:00').click();
-    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
-    await pickTime(dialog, 'Start', '08:00');
-    await expect(dialog).toContainText(`Only 9h rest since ${formatLocalDate(day(0))}, 15:00–23:00`);
-    await dialog.getByLabel('Day').selectOption(day(3));
-    const afterBar = `Only 6h rest since ${formatLocalDate(day(2))}, 18:00–02:00 (+1) in Bar`;
-    await expect(announcedIn(dialog, afterBar)).toBeVisible();
-    await screenshotCloseUp(dialog, { name: 'edit-dialog-before-saving', browserName, testInfo });
+  test.describe("when the Owner changes Sam's Tuesday Shift without saving", () => {
+    test.beforeAll(async () => {
+      await samsShift(1, '09:00–17:00').click();
+    });
 
-    await page.route('**/rest-warnings', (route) => route.abort());
-    const failed = page.waitForEvent('requestfailed');
-    await pickTime(dialog, 'Start', '07:00');
-    await failed;
-    await expect(dialog).toContainText(afterBar);
-    await page.unroute('**/rest-warnings');
+    test.afterAll(discardEditShiftChanges);
 
-    await dialog.getByLabel('Day').selectOption(day(1));
-    await pickTime(dialog, 'Start', '10:00');
-    await expect(dialog).not.toContainText('rest since');
-    await dialog.getByRole('button', { name: 'Cancel' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
-    await expect(dialog).toHaveCount(0);
+    test.describe('when Start moves to 08:00', () => {
+      test.beforeAll(async () => {
+        await answeredAfter(() => pickTime(editShiftDialog(), 'Start', '08:00'));
+      });
+
+      test("warns of 9 hours' rest since Monday's Shift", async () => {
+        await expect(editShiftDialog()).toContainText(`Only 9h rest since ${formatLocalDate(day(0))}, 15:00–23:00`);
+      });
+
+      test.describe('when the day then moves to Thursday, after the Bar Shift', () => {
+        test.beforeAll(async () => {
+          await answeredAfter(() => editShiftDialog().getByLabel('Day').selectOption(day(3)));
+        });
+
+        test("announces 6 hours' rest since the Shift in Bar", async ({ browserName }, testInfo) => {
+          await expect(announcedIn(editShiftDialog(), restSinceBar(6))).toBeVisible();
+          await screenshotCloseUp(editShiftDialog(), { name: 'edit-dialog-before-saving', browserName, testInfo });
+        });
+
+        test.describe('when Start moves to 07:00 and asking for the warning fails', () => {
+          test.beforeAll(async () => {
+            await failedAfter(() => pickTime(editShiftDialog(), 'Start', '07:00'));
+          });
+
+          test.afterAll(async () => {
+            await page.unroute('**/rest-warnings');
+          });
+
+          test('keeps the warning that was showing', async () => {
+            await expect(editShiftDialog()).toContainText(restSinceBar(6));
+          });
+        });
+
+        test.describe('when the Shift goes back to Tuesday and Start to 10:00', () => {
+          test.beforeAll(async () => {
+            await answeredAfter(() => editShiftDialog().getByLabel('Day').selectOption(day(1)));
+            await answeredAfter(() => pickTime(editShiftDialog(), 'Start', '10:00'));
+          });
+
+          test('shows no rest warning', async () => {
+            await expect(editShiftDialog()).not.toContainText('rest since');
+          });
+        });
+      });
+    });
   });
 
-  test("drops the warning when another Staff Member is chosen or the form can't be saved", async () => {
-    await samsShift(1, '09:00–17:00').click();
-    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
-    await expect(dialog).toContainText('Only 10h rest since');
-    await page.route('**/rest-warnings', (route) => route.abort());
-    await dialog.getByLabel('Staff Member').selectOption({ label: 'Jo Bloggs' });
-    await expect(dialog).not.toContainText('rest since');
-    await dialog.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
-    await expect(dialog).toContainText('Only 10h rest since');
-    await page.unroute('**/rest-warnings');
-    await pickTime(dialog, 'Start', '10:00');
-    await expect(dialog).not.toContainText('rest since');
-    await pickTime(dialog, 'End', '08:00');
-    await expect(dialog).not.toContainText('rest since');
-    await pickTime(dialog, 'Start', '09:00');
-    await pickTime(dialog, 'End', '17:00');
-    await expect(dialog).toContainText('Only 10h rest since');
-    await dialog.getByRole('button', { name: 'Cancel' }).click();
-    await expect(dialog).toHaveCount(0);
+  test.describe("when the Owner opens Sam's Tuesday Shift again", () => {
+    test.beforeAll(async () => {
+      await samsShift(1, '09:00–17:00').click();
+    });
+
+    test.afterAll(closeEditShiftDialog);
+
+    test('shows the saved rest warning', async () => {
+      await expect(editShiftDialog()).toContainText('Only 10h rest since');
+    });
+
+    test.describe('when Jo Bloggs is chosen and asking for the warning fails', () => {
+      test.beforeAll(async () => {
+        await failedAfter(() => editShiftDialog().getByLabel('Staff Member').selectOption({ label: 'Jo Bloggs' }));
+      });
+
+      test.afterAll(async () => {
+        await page.unroute('**/rest-warnings');
+      });
+
+      test("shows none of Sam's rest warning", async () => {
+        await expect(editShiftDialog()).not.toContainText('rest since');
+      });
+
+      test.describe('when Sam Jones is chosen again', () => {
+        test.beforeAll(async () => {
+          await editShiftDialog().getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
+        });
+
+        test("shows Sam's saved rest warning again", async () => {
+          await expect(editShiftDialog()).toContainText('Only 10h rest since');
+        });
+      });
+    });
+
+    test.describe('when Start moves to 11:00, leaving enough rest', () => {
+      test.beforeAll(async () => {
+        await answeredAfter(() => pickTime(editShiftDialog(), 'Start', '11:00'));
+      });
+
+      test('shows no rest warning', async () => {
+        await expect(editShiftDialog()).not.toContainText('rest since');
+      });
+
+      test.describe("when End moves to 08:00, so the Shift can't be saved", () => {
+        test.beforeAll(async () => {
+          await pickTime(editShiftDialog(), 'End', '08:00');
+        });
+
+        test('does not bring back the saved rest warning', async () => {
+          await expect(editShiftDialog()).not.toContainText('rest since');
+        });
+
+        test.describe('when the saved times are put back', () => {
+          test.beforeAll(async () => {
+            await pickTime(editShiftDialog(), 'Start', '09:00');
+            await pickTime(editShiftDialog(), 'End', '17:00');
+          });
+
+          test('shows the saved rest warning again', async () => {
+            await expect(editShiftDialog()).toContainText('Only 10h rest since');
+          });
+        });
+      });
+    });
   });
 
-  test("says in Sam's Monday Shift that the rest before Tuesday's is short, though the Rota marks Tuesday's", async () => {
-    await samsShift(0, '15:00–23:00').click();
-    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
-    await expect(dialog.getByRole('listitem')).toContainText(
-      `Only 10h rest before ${formatLocalDate(day(1))}, 09:00–17:00`,
-    );
-    await dialog.getByRole('button', { name: 'Cancel' }).click();
-    await expect(dialog).toHaveCount(0);
+  test.describe("when the Owner opens Sam's Monday Shift, the one before Tuesday's", () => {
+    test.beforeAll(async () => {
+      await answeredAfter(() => samsShift(0, '15:00–23:00').click());
+    });
+
+    test.afterAll(closeEditShiftDialog);
+
+    test("warns that the rest before Tuesday's Shift is short", async () => {
+      await expect(editShiftDialog().getByRole('listitem')).toContainText(
+        `Only 10h rest before ${formatLocalDate(day(1))}, 09:00–17:00`,
+      );
+    });
   });
 
-  test("names Bar when Sam's Thursday Shift starts 7 hours after the Bar Shift ends", async () => {
-    const warning = `Only 7h rest since ${formatLocalDate(day(2))}, 18:00–02:00 (+1) in Bar`;
-    await addSamsShift(3, { startTime: '09:00', endTime: '17:00', warning });
-    await expect(samsShift(3, '09:00–17:00')).toHaveAccessibleDescription(warning);
+  test.describe('when the Owner fills in a Thursday Shift for Sam, 7 hours after the Bar Shift', () => {
+    test.beforeAll(async () => {
+      await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(day(3))}` }).click();
+      await pickTime(addShiftDialog(), 'Start', '09:00');
+      await answeredAfter(() => pickTime(addShiftDialog(), 'End', '17:00'));
+    });
+
+    test('announces the short rest before the Shift is added', async () => {
+      await expect(announcedIn(addShiftDialog(), restSinceBar(7))).toBeVisible();
+    });
+
+    test.describe('when the Shift is added', () => {
+      test.beforeAll(async () => {
+        await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
+        await expect(addShiftDialog()).toHaveCount(0);
+      });
+
+      test('describes it on the Rota with the same warning', async () => {
+        await expect(samsShift(3, '09:00–17:00')).toHaveAccessibleDescription(restSinceBar(7));
+      });
+    });
   });
 
   test("describes Bar's Wednesday Shift too, naming Kitchen's Thursday Shift after it", async () => {
