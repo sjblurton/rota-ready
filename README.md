@@ -460,7 +460,7 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | `pnpm --filter @rota-ready/web e2e:dev-servers` | The journey on the dev servers and the dev database. Use it on purpose only. |
 | `pnpm --filter @rota-ready/web screens` | Takes the key screens on their own servers and database, as `e2e` does, and compares each with its committed PNG in `apps/web/e2e/__screens__/`. Never rewrites a PNG unless you add `--update-snapshots=changed`. |
 | `pnpm screenshots` | Seeds the busy Venue into a database of its own on its own servers, as `e2e` does, then saves the README's and landing page's screenshots to `docs/images/` as WebP, and the Draft with AI GIF. Fails if any image is 200 KB or more. |
-| `pnpm lint` | ESLint, type-aware, including the React Compiler rules and the repo's own `code-style` rules, with warnings treated as errors. Then `pnpm check:structure`. |
+| `pnpm lint` | ESLint, type-aware, including the React Compiler rules and the repo's own `code-style` rules, with warnings treated as errors. A suppression count left too high passes here and fails `pnpm lint:changed`. Then `pnpm check:structure`. |
 | `pnpm lint:changed` | The same ESLint rules on only the files changed since `origin/main`, uncommitted and new ones included. |
 | `pnpm lint:prune <files>` | Saves the lower count in `eslint-suppressions.json` after you fix an old lint error there. |
 | `pnpm lint:suppressions <base>` | Fails when `eslint-suppressions.json` allows more errors than `<base>` does. CI runs it on every PR. |

@@ -101,12 +101,13 @@ These follow from the spec (#1) and ADRs, and take precedence over the generic p
 - **Playwright scenarios**: each `test` checks the one outcome it is named after. The clicks, typing, page loads and route changes go in the hooks of the `test.describe('when …')` around it, and an after hook undoes them. A situation that builds on another nests inside it. Where the file shares one page, use `test.describe.serial` with `test.beforeAll` and `test.afterAll`; where scenarios are independent, `test.beforeEach`. Copy `when the Owner changes Sam's Tuesday Shift without saving` in `apps/web/e2e/rest-warnings.e2e.ts`; that file's tests that still click are older.
 - **One topic for each journey file.** A serial file runs in order on one page, so a failure skips the tests after it, and separate files run in parallel. Start a new file for a new topic, and split one that passes the file budget above.
 - **Changing an old journey test** moves that test to the pattern in the same PR. Lint counts actions, so it can pass on an old test you edited.
-- **What lint checks** (`code-style/no-action-in-test`): an action written in a `test`, or a call there to a function of the file's own that acts, or to a shared helper named in the rule (`packages/eslint-config/src/rules/no-action-in-test.ts`). It can't see a method (`screen.open(page)`), a function passed by name (`inMore(discard)`), or an API call that changes data (`e2e/seed.ts`). Those go in hooks too.
+- **What lint checks** (`code-style/no-action-in-test`): an action written in a `test`, such as a click, a page load, a clock call or an API write, and a call there to a function of the file's own that acts or to a shared helper named in the rule (`packages/eslint-config/src/rules/no-action-in-test.ts`). It can't see a method (`screen.open(page)`) or a function passed by name (`inMore(discard)`). Those go in hooks too.
 - **`eslint-suppressions.json`** holds how many such actions each old file still has. CI fails when the total rises.
   - One new action in a listed file reports all of them: move yours into a hook.
-  - After tidying a test, lint fails until you save the lower count: `pnpm lint:prune <file>`.
-  - After renaming or splitting a file: `pnpm exec eslint <new files> --suppress-rule code-style/no-action-in-test && pnpm lint:prune <new files>`.
+  - After changing a listed file, save its lower count: `pnpm lint:prune <file>`. The commit hook, `pnpm lint:changed` and CI's check of your changed files fail until you do. A count left too high in a file you didn't change (two PRs tidied it) passes, and the next PR to change that file prunes it.
+  - After splitting a file: `pnpm exec eslint <new files> --suppress-rule code-style/no-action-in-test && pnpm lint:prune <original> <new files>`. After renaming one, leave `<original>` out.
   - On a merge conflict in it: `git checkout origin/main -- eslint-suppressions.json`, then `pnpm lint:prune <the files you tidied>`.
+  - A PR that adds a lint rule with its own suppressions needs the `new-lint-rule` label, added before its last push.
 
 ## Refactoring an existing test file without losing coverage
 

@@ -27,7 +27,7 @@
     "test:hooks": "vitest run --dir .claude/hooks",
     "build": "pnpm -r build",
     "screenshots": "pnpm --filter @rota-ready/web screenshots",
-    "lint": "eslint . --max-warnings 0 && pnpm check:structure",
+    "lint": "eslint . --max-warnings 0 --pass-on-unpruned-suppressions && pnpm check:structure",
     "lint:changed": ".github/scripts/lint-changed.sh",
     "lint:prune": "eslint --prune-suppressions",
     "lint:suppressions": "node .github/scripts/check-suppressions.mjs",

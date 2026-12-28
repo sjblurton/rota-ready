@@ -4,39 +4,98 @@ type Node = ReturnType<Rule.RuleContext['sourceCode']['getAncestors']>[number];
 type CallNode = Extract<Node, { type: 'CallExpression' }>;
 
 const PAGE_ACTIONS = new Set([
+  'abort',
+  'addCookies',
+  'addInitScript',
+  'addStyleTag',
+  'blur',
+  'bringToFront',
   'check',
   'clear',
+  'clearCookies',
+  'clearPermissions',
   'click',
+  'close',
+  'continue',
   'dblclick',
+  'dispatchEvent',
+  'dragTo',
+  'emulateMedia',
+  'fallback',
   'fill',
+  'focus',
+  'fulfill',
   'goBack',
   'goForward',
   'goto',
+  'grantPermissions',
+  'hover',
   'insertText',
+  'newContext',
   'newPage',
   'press',
   'pressSequentially',
   'reload',
   'route',
   'routeFromHAR',
+  'scrollTo',
   'selectOption',
+  'selectText',
   'setChecked',
+  'setContent',
+  'setExtraHTTPHeaders',
+  'setGeolocation',
   'setInputFiles',
+  'setOffline',
+  'setViewportSize',
   'tap',
   'type',
   'uncheck',
   'unroute',
   'unrouteAll',
 ]);
-const DEVICE_ACTIONS = new Set(['down', 'up']);
-const DEVICES = new Set(['keyboard', 'mouse']);
+
+const ACTIONS_ONLY_ON = [
+  {
+    receivers: new Set(['clock']),
+    methods: new Set(['fastForward', 'install', 'pauseAt', 'resume', 'runFor', 'setFixedTime', 'setSystemTime']),
+  },
+  { receivers: new Set(['keyboard', 'mouse', 'touchscreen']), methods: new Set(['down', 'move', 'up', 'wheel']) },
+  { receivers: new Set(['api', 'request', 'staffMember']), methods: new Set(['delete', 'patch', 'post', 'put']) },
+  { receivers: new Set(['cdp', 'session', 'touch']), methods: new Set(['send']) },
+];
 
 export const SHARED_ACTION_HELPERS = new Set([
+  'addClosedSpecialDay',
+  'addDepartment',
+  'addRole',
+  'addRoleToDepartment',
+  'addRotaRow',
+  'addShift',
+  'addShiftNeed',
+  'addSpecialDay',
+  'addStaffMember',
+  'addUnavailableDate',
+  'addUnavailableEveryWeek',
+  'ageResetLinkByTwoHours',
+  'archiveRole',
   'asTheOwner',
+  'askForCoverAsStaffMember',
+  'changeShift',
+  'createUnconfirmedUser',
+  'createVenue',
+  'deleteShift',
   'describeOnPhones',
   'dragFinger',
+  'expectHelpOverview',
+  'expectHelpScreenshot',
+  'fastForwardOnceApiIsIdle',
+  'giveManagerAccess',
   'goBackOnline',
   'logIn',
+  'markSeenAsStaffMember',
+  'mostToastsShownWhileTimePasses',
+  'moveRole',
   'onAPhone',
   'openHelpTask',
   'openJourneyPage',
@@ -51,9 +110,27 @@ export const SHARED_ACTION_HELPERS = new Set([
   'openWeek',
   'pickDate',
   'pickTime',
+  'publishWeek',
+  'putVenueOnPlan',
+  'removeManagerAccess',
+  'removeManagerAccessTo',
+  'removeManagerFromVenue',
   'resizeWindow',
+  'setCloseDownTime',
+  'setDepartmentHours',
+  'setOpeningHours',
+  'setStaffMemberHours',
+  'setStaffMemberRoles',
   'setUpPhoneRota',
+  'signInOwner',
+  'signOutEverywhere',
+  'signUpManager',
+  'signUpOwner',
+  'signedInDevice',
+  'startJourneyCoverage',
+  'supabaseOwnResetLink',
   'swipeAcross',
+  'takeBackCoverAsStaffMember',
   'thisWeekShownTo',
 ]);
 
@@ -82,18 +159,29 @@ function isTestBody(node: Node, parent: Node | undefined) {
   );
 }
 
-function isPageAction({ callee }: CallNode) {
+function nameOf(node: CallNode['callee']) {
+  if (node.type === 'Identifier') {
+    return node.name;
+  }
+  return node.type === 'MemberExpression' && node.property.type === 'Identifier' ? node.property.name : undefined;
+}
+
+function isReadingProtocolCall([first]: CallNode['arguments']) {
+  return first?.type === 'Literal' && typeof first.value === 'string' && /\.get[A-Z]/.test(first.value);
+}
+
+function isPageAction({ callee, arguments: parameters }: CallNode) {
   if (callee.type !== 'MemberExpression' || callee.property.type !== 'Identifier') {
     return false;
   }
-  if (PAGE_ACTIONS.has(callee.property.name)) {
-    return true;
+  const method = callee.property.name;
+  if (method === 'send' && isReadingProtocolCall(parameters)) {
+    return false;
   }
+  const receiver = callee.object.type === 'Super' ? undefined : nameOf(callee.object);
   return (
-    DEVICE_ACTIONS.has(callee.property.name) &&
-    callee.object.type === 'MemberExpression' &&
-    callee.object.property.type === 'Identifier' &&
-    DEVICES.has(callee.object.property.name)
+    PAGE_ACTIONS.has(method) ||
+    ACTIONS_ONLY_ON.some(({ receivers, methods }) => methods.has(method) && receivers.has(receiver ?? ''))
   );
 }
 

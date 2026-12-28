@@ -18,16 +18,18 @@ function totalsByRule(json) {
   return totals;
 }
 
-git('rev-parse', '--verify', base);
-const before = git('ls-tree', '--name-only', base, '--', file)
-  ? totalsByRule(git('show', `${base}:${file}`))
-  : new Map();
-const after = existsSync(file) ? totalsByRule(readFileSync(file, 'utf8')) : new Map();
-const risen = [...after].filter(([rule, count]) => before.has(rule) && count > before.get(rule));
+const start = git('merge-base', base, 'HEAD').trim();
+const isInBase = git('ls-tree', '--name-only', start, '--', file) !== '';
+const before = isInBase ? totalsByRule(git('show', `${start}:${file}`)) : new Map();
+const after = isInBase && existsSync(file) ? totalsByRule(readFileSync(file, 'utf8')) : new Map();
+const isNewAllowed = process.env.ALLOW_NEW_SUPPRESSIONS === 'true';
+const risen = [...after].filter(
+  ([rule, count]) => count > (before.get(rule) ?? 0) && !(isNewAllowed && !before.has(rule)),
+);
 
 for (const [rule, count] of risen) {
   process.stderr.write(
-    `${file} allows ${count} of ${rule}, up from ${before.get(rule)} on ${base}. It only goes down: fix the new ones.\n`,
+    `${file} allows ${count} of ${rule}, up from ${before.get(rule) ?? 0} where this branch left ${base}. It only goes down: fix the new ones.\n`,
   );
 }
 process.exitCode = risen.length > 0 ? 1 : 0;
