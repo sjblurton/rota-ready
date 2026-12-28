@@ -12,6 +12,7 @@ import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries'
 import { PickedDaysContext } from '@/features/rota/components/rota-page/rota-grid/picked-days/picked-days';
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
 import { ShiftFormNotices } from '@/features/rota/components/rota-page/rota-grid/shift-form-notices/shift-form-notices';
+import { AddShiftRestNotes } from './add-shift-rest-notes/add-shift-rest-notes';
 import { RecentShiftTimes } from './recent-shift-times/recent-shift-times';
 import { ShiftDayNotices } from './shift-day-notices/shift-day-notices';
 import { ShiftDays } from './shift-days/shift-days';
@@ -79,7 +80,10 @@ export function AddShiftForm({ rotaRef, staffMember, day, onDone }: AddShiftForm
                             timeZone={timeZone}
                           />
                         ) : (
-                          <ShiftFormNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
+                          <>
+                            <AddShiftRestNotes rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
+                            <ShiftFormNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
+                          </>
                         )}
                         <FieldError>{failure}</FieldError>
                       </>

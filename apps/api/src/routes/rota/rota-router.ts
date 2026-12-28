@@ -55,6 +55,9 @@ import { createGetComparisonService } from '#src/routes/rota/get-comparison/get-
 import { getRotaStatusesContract } from '#src/routes/rota/get-rota-statuses/get-rota-statuses-contract.js';
 import { getRotaStatusesController } from '#src/routes/rota/get-rota-statuses/get-rota-statuses-controller.js';
 import { createGetRotaStatusesService } from '#src/routes/rota/get-rota-statuses/get-rota-statuses-service.js';
+import { previewRestWarningsContract } from '#src/routes/rota/preview-rest-warnings/preview-rest-warnings-contract.js';
+import { previewRestWarningsController } from '#src/routes/rota/preview-rest-warnings/preview-rest-warnings-controller.js';
+import { createPreviewRestWarningsService } from '#src/routes/rota/preview-rest-warnings/preview-rest-warnings-service.js';
 import { publishContract } from '#src/routes/rota/publish/publish-contract.js';
 import { publishController } from '#src/routes/rota/publish/publish-controller.js';
 import { createPublishService } from '#src/routes/rota/publish/publish-service.js';
@@ -73,10 +76,12 @@ export function shiftEndpoints({ db, clock }: ShiftEndpointsArguments): Endpoint
   const edit = editShiftController(createEditShiftService({ db, clock }), clock);
   const remove = deleteShiftController(createDeleteShiftService({ db, clock }));
   const recentTimes = getRecentShiftTimesController(createGetRecentShiftTimesService({ db }));
+  const restBeforeSaving = previewRestWarningsController(createPreviewRestWarningsService({ db }));
   return {
     tag: 'Shifts',
     endpoints: [
       endpoint(getRecentShiftTimesContract, recentTimes),
+      endpoint(previewRestWarningsContract, restBeforeSaving),
       endpoint(addShiftContract, add.inDepartment),
       endpoint(addShiftDaysContract, severalDays.inDepartment),
       endpoint(editShiftContract, edit.inDepartment),

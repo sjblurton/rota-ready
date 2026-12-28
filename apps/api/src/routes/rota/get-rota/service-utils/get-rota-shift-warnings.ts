@@ -1,5 +1,4 @@
 import {
-  addDays,
   dailyRestBreaches,
   maximumHoursBreach,
   minutesWorked,
@@ -8,7 +7,6 @@ import {
   unavailableClashesOf,
   unavailableOfStaffMember,
   weeklyRestBreach,
-  zonedTimeToUtc,
   type DailyRestBreach,
   type MaximumHoursWarning,
   type StaffMemberWeekHours,
@@ -18,13 +16,8 @@ import {
 import type { Rota, Shift, Venue } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 import { findStaffMembers, findUnavailableOfVenueInWeek } from '#src/modules/rotas/rota-data.js';
-import {
-  findLiveShiftsOfStaffBetween,
-  findLiveShiftsOfStaffInWeek,
-  type ShiftWithDepartment,
-} from '#src/modules/shifts/shift-data.js';
-
-const NEIGHBOURING_DAYS = 2;
+import { findLiveShiftsOfStaffInWeek, type ShiftWithDepartment } from '#src/modules/shifts/shift-data.js';
+import { findShiftsAroundWeek } from '#src/modules/shifts/rest-warnings.js';
 
 export type RestWarning =
   | {
@@ -56,11 +49,7 @@ async function findRestWarnings(
   db: DbClient,
   { rota, weekStart, staffMemberIds, timeZone }: FindRestWarningsArguments,
 ): Promise<RestWarning[]> {
-  const shifts = await findLiveShiftsOfStaffBetween(db, {
-    staffMemberIds,
-    from: zonedTimeToUtc({ localDate: addDays(weekStart, -NEIGHBOURING_DAYS), time: '00:00', timeZone }),
-    to: zonedTimeToUtc({ localDate: addDays(weekStart, 7 + NEIGHBOURING_DAYS), time: '00:00', timeZone }),
-  });
+  const shifts = await findShiftsAroundWeek(db, { weekStart, staffMemberIds, timeZone });
   const perStaffMember = staffMemberIds.map((staffMemberId) => ({
     staffMemberId,
     shifts: shifts.filter((shift) => shift.staffMemberId === staffMemberId),

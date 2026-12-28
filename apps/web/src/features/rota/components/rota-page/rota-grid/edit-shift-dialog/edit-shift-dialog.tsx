@@ -11,7 +11,7 @@ import { type ShiftSummary } from './delete-shift-dialog/delete-shift-dialog';
 import { EditShiftForm } from './edit-shift-form/edit-shift-form';
 import { CoverRequestNote } from './cover-request-note/cover-request-note';
 import { PhoneShiftMarkList } from './phone-shift-mark-list/phone-shift-mark-list';
-import { ShiftWarningNotes } from './shift-warning-notes/shift-warning-notes';
+import { EditShiftWarningNotes } from './edit-shift-warning-notes/edit-shift-warning-notes';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { useShiftWarnings } from '@/features/rota/components/rota-page/rota-grid/use-shift-warnings/use-shift-warnings';
 import { useShiftSummary } from '@/features/rota/components/rota-page/rota-grid/use-shift-summary/use-shift-summary';
@@ -74,8 +74,11 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
           >
             {isPhone && <PhoneShiftMarkList rotaRef={rotaRef} shift={shift} />}
             {!isPhone && shift.coverRequest && <CoverRequestNote reason={shift.coverRequest.reason} />}
-            <ShiftWarningNotes
-              sentences={[...(isPhone ? closeWarnings : []), ...warnings.sentencesTheFormDoesNotShow]}
+            <EditShiftWarningNotes
+              rotaRef={rotaRef}
+              shift={shift}
+              closeSentences={isPhone ? closeWarnings : []}
+              maximumHoursSentences={warnings.maximumHoursSentences}
             />
           </EditShiftForm>
         </LeaveGuardContext>
