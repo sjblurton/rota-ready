@@ -1,7 +1,9 @@
 import { shiftFormSchema, shiftSchema, type ShiftRequest, type StaffMember } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
+import { useState } from 'react';
+import { useForm, useWatch, type Resolver } from 'react-hook-form';
+import type { z } from 'zod';
 import {
   addShiftToRota,
   refetchRotaAfterShiftsChange,
@@ -9,20 +11,59 @@ import {
   useRotaWeek,
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
-import { useCloseOfNewShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
+import {
+  useCloseOfNewShiftDepartment,
+  type CloseOfShiftDepartment,
+} from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { useShiftMutation } from '@/features/rota/components/rota-page/rota-grid/shift-mutation/shift-mutation';
 import { shiftRoleChoices } from '@/features/rota/components/rota-page/rota-grid/shift-roles/shift-roles';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { apiPost } from '@/lib/api/api';
 import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
+import { useRefusedDayText } from './refused-day-text/refused-day-text';
+import type { ShiftDay } from './shift-day-plan/shift-day-plan';
+import { useSendShiftDays } from './use-send-shift-days/use-send-shift-days';
+import { useShiftDayPlanner } from './use-shift-day-planner';
 
-function useNewShiftForm(rotaRef: RotaRef, staffMember: StaffMember, day: string) {
-  const { shifts, staffMembers, timeZone } = useRotaWeek(rotaRef);
-  const closeOfShiftDepartment = useCloseOfNewShiftDepartment(rotaRef, staffMembers);
+type NewShiftInput = z.input<ReturnType<typeof shiftFormSchema>>;
+
+function canTakeShift(day: ShiftDay) {
+  return day.isPicked && !day.refusal;
+}
+
+function toShiftRequest(request: ShiftRequest, { startsAt, endsAt }: NonNullable<ShiftDay['times']>): ShiftRequest {
+  const { staffMemberId, roleId, notes } = request;
+  const shared = { staffMemberId, roleId, notes, startsAt: startsAt.toISOString() };
+  return request.untilClose
+    ? { ...shared, untilClose: true }
+    : { ...shared, untilClose: false, endsAt: endsAt.toISOString() };
+}
+
+type UseNewShiftFormArguments = {
+  rotaRef: RotaRef;
+  staffMember: StaffMember;
+  day: string;
+  pickedDays: string[];
+  closeOfShiftDepartment: CloseOfShiftDepartment;
+};
+
+function useNewShiftForm({ rotaRef, staffMember, day, pickedDays, closeOfShiftDepartment }: UseNewShiftFormArguments) {
+  const { shifts } = useRotaWeek(rotaRef);
   const { data: venueRoles } = useSuspenseQuery(rolesQuery(rotaRef.venueId));
   const [firstChoice] = shiftRoleChoices(staffMember, venueRoles, rotaRef.departmentId);
-  const form = useForm({
-    resolver: zodResolver(shiftFormSchema(closeOfShiftDepartment, shifts)),
+  const planFor = useShiftDayPlanner({ rotaRef, staffMemberId: staffMember.id, pickedDays, closeOfShiftDepartment });
+  const validate = zodResolver(shiftFormSchema(closeOfShiftDepartment, shifts));
+
+  const resolver: Resolver<NewShiftInput, unknown, ShiftRequest> = (values, context, options) => {
+    if (pickedDays.length <= 1) {
+      return validate(values, context, options);
+    }
+    const plan = planFor({ ...values, untilClose: values.untilClose === true, roleId: values.roleId ?? '' });
+    return validate({ ...values, date: plan.find(canTakeShift)?.date ?? values.date }, context, options);
+  };
+
+  const form = useForm<NewShiftInput, unknown, ShiftRequest>({
+    resolver,
     defaultValues: {
       staffMemberId: staffMember.id,
       date: day,
@@ -33,7 +74,13 @@ function useNewShiftForm(rotaRef: RotaRef, staffMember: StaffMember, day: string
       notes: '',
     },
   });
-  return { form, closeOfShiftDepartment, timeZone };
+  const [startTime, endTime, untilClose, roleId] = useWatch({
+    control: form.control,
+    name: ['startTime', 'endTime', 'untilClose', 'roleId'],
+  });
+  const chosen = { startTime, endTime, untilClose: untilClose === true, roleId: roleId ?? '' };
+  const departmentClose = closeOfShiftDepartment({ staffMemberId: staffMember.id, roleId: roleId || null });
+  return { form, plan: planFor(chosen), isUntilClose: chosen.untilClose, departmentClose };
 }
 
 type ShiftForm = Parameters<typeof useShiftMutation>[0]['form'];
@@ -58,11 +105,7 @@ function useSendNewShift({ rotaRef, form, timeZone, onDone }: UseSendNewShiftArg
     },
   });
 
-  function onSubmit(request: ShiftRequest) {
-    add.mutate(request);
-  }
-
-  return { isPending: add.isPending, onSubmit };
+  return { isPending: add.isPending, send: add.mutate };
 }
 
 type UseAddShiftFormArguments = {
@@ -73,9 +116,81 @@ type UseAddShiftFormArguments = {
 };
 
 export function useAddShiftForm({ rotaRef, staffMember, day, onDone }: UseAddShiftFormArguments) {
-  const { form, closeOfShiftDepartment, timeZone } = useNewShiftForm(rotaRef, staffMember, day);
-  const { isDirty } = form.formState;
-  const { isPending, onSubmit } = useSendNewShift({ rotaRef, form, timeZone, onDone });
-  const unsavedChangesRef = useUnsavedChangesRef({ hasChanges: isDirty && !isPending, isSaving: isPending });
-  return { form, closeOfShiftDepartment, unsavedChangesRef, isPending, onSubmit };
+  const [pickedDays, setPickedDays] = useState([day]);
+  const { staffMembers, timeZone } = useRotaWeek(rotaRef);
+  const closeOfShiftDepartment = useCloseOfNewShiftDepartment(rotaRef, staffMembers);
+  const { form, plan, isUntilClose, departmentClose } = useNewShiftForm({
+    rotaRef,
+    staffMember,
+    day,
+    pickedDays,
+    closeOfShiftDepartment,
+  });
+  const names = {
+    staffMemberName: staffMember.name,
+    departmentName: departmentClose.departmentNameIfSeveral,
+    timeZone,
+  };
+  const reasons = useRefusedDayText(names);
+  const single = useSendNewShift({ rotaRef, form, timeZone, onDone });
+  const several = useSendShiftDays({
+    rotaRef,
+    ...names,
+    onDone,
+  });
+  const isPending = single.isPending || several.isPending;
+  const hasPickedOtherDays = pickedDays.length !== 1 || pickedDays[0] !== day;
+  const unsavedChangesRef = useUnsavedChangesRef({
+    hasChanges: (form.formState.isDirty || hasPickedOtherDays) && !isPending,
+    isSaving: isPending,
+  });
+  const addable = plan.filter(canTakeShift);
+  const isSeveralDays = pickedDays.length > 1;
+
+  function toggleDay(date: string) {
+    const next = pickedDays.includes(date)
+      ? pickedDays.filter((picked) => picked !== date)
+      : [...pickedDays, date].toSorted();
+    setPickedDays(next);
+    form.clearErrors();
+    if (several.failure || several.unconfirmedDays) {
+      several.reset();
+    }
+    const [first] = next;
+    if (first) {
+      form.setValue('date', first);
+    }
+  }
+
+  function onSubmit(request: ShiftRequest) {
+    several.reset();
+    if (!isSeveralDays) {
+      single.send(request);
+      return;
+    }
+    several.send({
+      shifts: addable.flatMap(({ times }) => (times ? [toShiftRequest(request, times)] : [])),
+      refusedByTheForm: plan
+        .filter((each) => each.isPicked && each.refusal)
+        .map((each) => ({ date: each.date, reason: reasons.predicted(each) })),
+    });
+  }
+
+  return {
+    ...names,
+    form,
+    closeOfShiftDepartment,
+    unsavedChangesRef,
+    pickedDays,
+    plan,
+    isUntilClose,
+    toggleDay,
+    isSeveralDays,
+    shiftsToAdd: isSeveralDays ? addable.length : 1,
+    canSubmit: !isPending && pickedDays.length > 0 && !(isSeveralDays && addable.length === 0),
+    unconfirmedDays: several.unconfirmedDays,
+    sendAgain: several.sendAgain,
+    failure: several.failure,
+    onSubmit,
+  };
 }

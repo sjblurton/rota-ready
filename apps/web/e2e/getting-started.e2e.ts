@@ -458,6 +458,7 @@ test.describe.serial('The Getting started page', () => {
     await tips.scrollIntoViewIfNeeded();
     const tipItems = page.getByRole('main').locator('ul > li');
     await expect(tipItems).toHaveText([
+      /same Shift on other days.*under Days.*Add Shift/,
       /Overnight Shift.*End hour marked next day/,
       /Until close.*when the Department closes/,
       /Rest badge.*less than 11 hours.*24-hour break/,

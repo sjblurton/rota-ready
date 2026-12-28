@@ -168,6 +168,10 @@ export function shiftsPath(rotaRef: RotaRef) {
   return `${rotaPath(rotaRef)}/shifts`;
 }
 
+export function shiftDaysPath(rotaRef: RotaRef) {
+  return `${rotaPath(rotaRef)}/shift-days`;
+}
+
 export function rowsPath(rotaRef: RotaRef) {
   return `${rotaPath(rotaRef)}/rows`;
 }

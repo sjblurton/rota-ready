@@ -1,4 +1,4 @@
-import { formatLocalDate, type StaffMember } from '@rota-ready/shared';
+import type { StaffMember } from '@rota-ready/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DialogDescription } from '@/components/dialog-description/dialog-description';
@@ -37,7 +37,6 @@ export function AddShiftFormDialog({
   const isPhone = usePhoneLayout();
   const focusAfter = useFocusAfterAddShift({ rotaRef, staffMember, day, hasTrigger: trigger !== undefined });
   const { changeOpen, close, leaveGuard } = useGuardedAddShift(onOpenChange);
-  const where = { name: staffMember.name, day: formatLocalDate(day) };
 
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
@@ -47,7 +46,7 @@ export function AddShiftFormDialog({
       >
         <DialogHeader>
           <DialogTitle>{t('rota.addShift.title')}</DialogTitle>
-          <DialogDescription>{t('rota.addShift.description', where)}</DialogDescription>
+          <DialogDescription>{t('rota.addShift.description', { name: staffMember.name })}</DialogDescription>
         </DialogHeader>
         <LeaveGuardContext value={leaveGuard}>
           <AddShiftForm rotaRef={rotaRef} staffMember={staffMember} day={day} onDone={close} />

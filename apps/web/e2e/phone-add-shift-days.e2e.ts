@@ -1,0 +1,155 @@
+import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { expect, test, type Page } from '@playwright/test';
+import { openJourneyPage, phoneOptions, screenshotCloseUp, screenshotStep } from './journey-page';
+import {
+  addRole,
+  addShift,
+  addStaffMember,
+  addUnavailableEveryWeek,
+  createVenue,
+  logIn,
+  setOpeningHours,
+  signUpOwner,
+  thisWeekShownTo,
+  type Owner,
+} from './seed';
+
+const venueName = 'The Plough';
+const staffName = 'Priya Shah';
+
+test.describe.serial('Adding the same Shift on several days on a phone', () => {
+  let page: Page;
+  let owner: Owner;
+  let week: string;
+
+  const dayOfWeek = (day: number) => formatLocalDate(addDays(week, day));
+  const [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY] = [0, 1, 2, 3, 4, 5, 6];
+
+  function dialog() {
+    return page.getByRole('dialog', { name: 'Add a Shift' });
+  }
+
+  function dayButton(day: number) {
+    return dialog()
+      .getByRole('group', { name: 'Days' })
+      .getByRole('button', { name: new RegExp(`^${dayOfWeek(day)}`) });
+  }
+
+  function shiftButton(day: number, times: string) {
+    return page.getByRole('button', {
+      name: new RegExp(`^Edit ${staffName}'s Shift on ${dayOfWeek(day)}, ${times}`),
+    });
+  }
+
+  async function openAddShift(day: number) {
+    await page.getByRole('button', { name: new RegExp(`^Add Shift for ${staffName}, ${dayOfWeek(day)}`) }).click();
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    const role = await addRole(owner, { venueId: venue.id, name: 'Chef' });
+    const priya = await addStaffMember(owner, venue.id, { name: staffName, roleId: role.id });
+    await setOpeningHours(owner, venue.id, {
+      weekdays: [2, 3, 4, 5, 6, 7],
+      periods: [{ opensAt: '09:00', closesAt: '23:00' }],
+    });
+    await addUnavailableEveryWeek(owner, {
+      venueId: venue.id,
+      staffMemberId: priya.id,
+      entry: { days: 'sunday', time: 'all_day' },
+    });
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await logIn(page, owner, venueName);
+    week = addDays(await thisWeekShownTo(page, venue.id), 7);
+    for (const [day, startTime, endTime] of [
+      [THURSDAY, '10:00', '18:00'],
+      [FRIDAY, '15:00', '23:00'],
+    ] as const) {
+      await addShift(owner, venue, { staffMemberId: priya.id, date: addDays(week, day), startTime, endTime });
+    }
+    await page.goto(`/venues/${venue.id}/rota/${week}`);
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test('keeps a taken time tappable once a free day is picked too, and names the taken day', async ({
+    browserName,
+  }, testInfo) => {
+    await openAddShift(TUESDAY);
+    await dayButton(THURSDAY).click();
+    const chip = dialog().getByRole('button', { name: '10:00 to 18:00', exact: true });
+    await chip.click();
+    await dayButton(WEDNESDAY).click();
+
+    await expect(chip).toBeEnabled();
+    await expect(dialog().getByText(`${dayOfWeek(THURSDAY)} won't be added.`)).toContainText(
+      'Priya already has 10:00 to 18:00.',
+    );
+    await expect(dayButton(SUNDAY)).toContainText('Off');
+    await expect(dayButton(MONDAY)).toContainText('Closed');
+    await expect(dialog().getByRole('button', { name: 'Add 2 Shifts' })).toBeEnabled();
+    await screenshotCloseUp(dialog(), { name: 'several-days', browserName, testInfo });
+  });
+
+  test('adds the free days and says which day was not added', async () => {
+    await dialog().getByRole('button', { name: 'Add 2 Shifts' }).click();
+
+    await expect(dialog()).toHaveCount(0);
+    const toast = page.locator('[data-sonner-toast]').filter({ hasText: '2 Shifts added' });
+    await expect(toast).toContainText(`${dayOfWeek(TUESDAY)} and ${dayOfWeek(WEDNESDAY)}`);
+    await expect(toast).toContainText(`Not added: ${dayOfWeek(THURSDAY)} (Priya already has 10:00 to 18:00)`);
+    await expect(shiftButton(TUESDAY, '10:00–18:00')).toBeVisible();
+    await expect(shiftButton(WEDNESDAY, '10:00–18:00')).toBeVisible();
+  });
+
+  test('lists when each picked day ends for a Shift to close, leaving out a closed day', async ({
+    browserName,
+  }, testInfo) => {
+    await openAddShift(SATURDAY);
+    await dayButton(SUNDAY).click();
+    await dayButton(MONDAY).click();
+    await dialog()
+      .getByRole('button', { name: /to close/ })
+      .click();
+
+    await expect(dialog().getByText('Each day ends at its close plus Close-down Time.')).toBeVisible();
+    await expect(dialog().getByText(/^Ends /)).toContainText('at 00:00 next day');
+    await expect(dialog().getByText(`${dayOfWeek(MONDAY)} won't be added.`)).toContainText(
+      "Closed on Mondays, so there's no close to end at.",
+    );
+    await expect(dialog().getByText(`${staffName} is Unavailable`)).toBeVisible();
+    await screenshotCloseUp(dialog(), { name: 'until-close-days', browserName, testInfo });
+  });
+
+  test('says which days are unconfirmed when the answer is lost, and adds them once', async ({
+    browserName,
+  }, testInfo) => {
+    await page.route('**/shift-days', async (route) => {
+      await route.fetch();
+      await route.abort('failed');
+    });
+    await dialog().getByRole('button', { name: 'Add 2 Shifts' }).click();
+
+    await expect(dialog().getByText("We couldn't confirm whether these were added")).toContainText(
+      `${dayOfWeek(SATURDAY)} and ${dayOfWeek(SUNDAY)}`,
+    );
+    await expect(dialog().getByRole('button', { name: 'Try again' })).toBeInViewport({ ratio: 1 });
+    await expect(dialog().getByText("won't be added")).toHaveCount(0);
+    await screenshotCloseUp(dialog(), { name: 'unconfirmed', browserName, testInfo });
+    await page.unroute('**/shift-days');
+    await dialog().getByRole('button', { name: 'Try again' }).click();
+
+    await expect(dialog()).toHaveCount(0);
+    await expect(page.locator('[data-sonner-toast]').filter({ hasText: '2 Shifts added' }).last()).toBeVisible();
+    await expect(shiftButton(SATURDAY, '15:00–close')).toHaveCount(1);
+    await expect(shiftButton(SUNDAY, '15:00–close')).toHaveCount(1);
+  });
+});

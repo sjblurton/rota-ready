@@ -6,6 +6,10 @@ import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-pag
 import { recentShiftTimesQuery } from '@/features/rota/queries/recent-shift-times-queries/recent-shift-times-queries';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useClearTakenTimes } from '@/features/rota/components/rota-page/rota-grid/use-clear-taken-times/use-clear-taken-times';
+import {
+  useIsAddingSeveralDays,
+  usePickedDates,
+} from '@/features/rota/components/rota-page/rota-grid/picked-days/picked-days';
 import { useIsTakenQuickTime } from './use-is-taken-quick-time';
 import { quickTimesOf, type QuickTime } from './quick-times-of/quick-times-of';
 
@@ -25,8 +29,11 @@ export function useRecentShiftTimes({ rotaRef, staffMemberId, closeOfShiftDepart
   const { data: recent, isPending } = useQuery(
     recentShiftTimesQuery({ venueId: rotaRef.venueId, departmentId: departmentClose.departmentId, staffMemberId }),
   );
-  const quick = recent && quickTimesOf({ recent, date, departmentClose });
-  const isTaken = useIsTakenQuickTime({ rotaRef, departmentClose });
+  const pickedDates = usePickedDates(date);
+  const quick = recent && quickTimesOf({ recent, dates: pickedDates, departmentClose });
+  const isTakenOnTheDay = useIsTakenQuickTime({ rotaRef, departmentClose });
+  const isSeveralDays = useIsAddingSeveralDays();
+  const isTaken = (time: QuickTime) => !isSeveralDays && isTakenOnTheDay(time);
   const clearTakenTimes = useClearTakenTimes({ rotaRef, ignoredShiftId: undefined, closeOfShiftDepartment });
 
   function isChosen(time: QuickTime) {
