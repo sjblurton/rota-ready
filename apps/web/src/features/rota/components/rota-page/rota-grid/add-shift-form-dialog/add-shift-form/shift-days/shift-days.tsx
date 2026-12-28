@@ -1,8 +1,27 @@
 import { formatDayOfMonth, formatShortWeekday, formatTime, localDateOf } from '@rota-ready/shared';
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import type { ShiftDay } from '@/features/rota/components/rota-page/rota-grid/add-shift-form-dialog/add-shift-form/shift-day-plan/shift-day-plan';
 import { ShiftDayButton } from './shift-day-button/shift-day-button';
+
+type ShiftEndTextsOfArguments = { days: ShiftDay[]; timeZone: string; t: TFunction };
+
+function shiftEndTextsOf({ days, timeZone, t }: ShiftEndTextsOfArguments) {
+  return days.flatMap(({ date, times, refusal }) => {
+    if (refusal || !times) {
+      return [];
+    }
+    const at = {
+      day: `${formatShortWeekday(date)} ${formatDayOfMonth(date)}`,
+      time: formatTime(times.endsAt, { timeZone }),
+    };
+    if (localDateOf(times.endsAt, timeZone) === date) {
+      return t('rota.addDays.endAt', at);
+    }
+    return t('rota.addDays.endAtNextDay', at);
+  });
+}
 
 type ShiftDaysProps = {
   days: ShiftDay[];
@@ -16,18 +35,7 @@ export function ShiftDays({ days, timeZone, isUntilClose, onToggle, children }: 
   const { t, i18n } = useTranslation();
   const titleId = useId();
   const picked = days.filter((day) => day.isPicked);
-  const ends = picked.flatMap(({ date, times, refusal }) => {
-    if (refusal || !times) {
-      return [];
-    }
-    const at = {
-      day: `${formatShortWeekday(date)} ${formatDayOfMonth(date)}`,
-      time: formatTime(times.endsAt, { timeZone }),
-    };
-    return localDateOf(times.endsAt, timeZone) === date
-      ? t('rota.addDays.endAt', at)
-      : t('rota.addDays.endAtNextDay', at);
-  });
+  const ends = shiftEndTextsOf({ days: picked, timeZone, t });
 
   return (
     <div className="flex flex-col gap-2">

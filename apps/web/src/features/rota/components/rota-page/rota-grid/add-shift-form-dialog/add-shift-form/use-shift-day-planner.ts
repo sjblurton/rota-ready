@@ -37,9 +37,10 @@ export function useShiftDayPlanner({
   };
   const ofStaffMember = unavailableOfStaffMember(staffMemberId, unavailable);
 
-  return ({ startTime, endTime, untilClose, roleId }: PlannedShift): ShiftDay[] => {
+  return function planFor({ startTime, endTime, untilClose, roleId }: PlannedShift): ShiftDay[] {
     const departmentClose = closeOfShiftDepartment({ staffMemberId, roleId: roleId || null });
-    return weekDays(rotaRef.weekStart).flatMap((date) => {
+
+    function shiftDayOn(date: string) {
       const picked = pickedDays.indexOf(date);
       const busyTimes = busyTimesOfPickedDays[picked]?.data ?? inOtherDepartments;
       const day = dayFor({ date, staffMemberId, busyTimes });
@@ -57,6 +58,8 @@ export function useShiftDayPlanner({
         unavailableDay: unavailableOn({ staffMemberId, localDate: date }),
         openedAt,
       });
-    });
+    }
+
+    return weekDays(rotaRef.weekStart).flatMap(shiftDayOn);
   };
 }
