@@ -69,6 +69,8 @@ Move the ticket to In Progress.
 
 ## 5. On hand-back
 
+Pass each **Not checked** among the sub-agent's four answers to `code-review` in step 2, after the PR number, as a thing to check.
+
 1. Stop the sub-agent's leftover background work.
 2. **Review**: run the `code-review` skill with the PR number. Send the findings to the same sub-agent, with your reason for any you leave, and have it fill the PR's `## Review` section. Review again when the fixes are big.
 3. **Watch CI**: `pnpm ci:wait <n>` in the background. Read its output, because a pipe hides its exit code. On a failure, read the job's log (`gh api --allow-escape-sequences repos/{owner}/{repo}/actions/jobs/<id>/logs`) and send the cause to the sub-agent. A slow test file is only a warning until it fails CI.

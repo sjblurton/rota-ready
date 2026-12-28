@@ -82,6 +82,17 @@ Done when every acceptance criterion is met, and `pnpm format`, `pnpm lint:chang
 
 Done when the draft PR is open and the body has only claims you checked.
 
+## Before the hand-back
+
+When the PR changes a screen, answer four questions. A change only to the API or docs skips them. Answer each by doing it in the running app (a throwaway journey step will do), and say what you did and what you saw. Reading the code is not checking: for anything you didn't do, "Not checked" is an allowed answer. Fix what you find and push. The answers go in your report, not the PR body.
+
+1. **Old data.** Open the screen, change something its answer depends on, and look again without reloading. Does it still show the old answer?
+2. **Failure.** Make each request behind your change fail, then hang (`page.route` does both). What does the screen say each time?
+3. **Focus.** With the keyboard only, open, submit and close what you changed, and let it load. After each, what is `document.activeElement`?
+4. **Neighbours.** Click each control inside the part you changed, those you didn't edit included, and find each other place the screen shows the same thing. Does every click still work, and do those places agree?
+
+Done when each question has what you saw, or "Not checked".
+
 ## 5. Hand back
 
 Don't wait for CI: the coordinator watches it, reviews the PR and takes it out of draft. Leave no background command running. Remove the worktree with `pnpm wt:done <path>`, so the user can check out the branch. It refuses uncommitted or unpushed work but deletes untracked files. Then delete your `<scratchpad>/<issue>/` folder.
@@ -92,6 +103,7 @@ Report in under 200 words, plus the last two lines:
 - what was built, and any sub-issues you made
 - anything not run, and why
 - anything you changed outside the worktree
+- for a screen change, the four answers, which don't count towards the word limit
 - **Friction:** anything in the repo setup or this skill that slowed you down, or "none"
 - **Product gaps left:** anything a user would notice that the PR leaves undone or behaves oddly, each marked with how it was seen (screenshot, test, or "unverified, from reading code"), or "none"
 
