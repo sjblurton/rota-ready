@@ -143,7 +143,7 @@ test.describe.serial('The phone Staff page', () => {
     const row = list().getByRole('button', { name: /Bo Birch/ });
     await expect(row).toContainText('Chef');
     await expect(row).toContainText('20 target, 30 max hours');
-    await expect(list().getByRole('button', { name: /Ana Ash/ })).toContainText('No hours set');
+    await expect(list().getByRole('button', { name: /Ana Ash/ })).toContainText('No target or maximum hours');
     await expect(row).toContainText('Unavailable');
     await expect(page.getByRole('table')).toHaveCount(0);
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);

@@ -19,6 +19,8 @@ export type TimeBoxChoice = { value: string; label: string; disabled: boolean };
 
 type TimeBoxArguments = { time: string; runsFrom: string | undefined; markOf: MarkOf | undefined };
 
+type TimeAfterHourTypedArguments = TimeBoxArguments & { hour: string; choices: TimeBoxChoice[] };
+
 type TimeBoxChoicesArguments = TimeBoxArguments & { t: TFunction };
 
 type LabelOfArguments = {
@@ -60,6 +62,11 @@ export function timeAfterHourChange({ value, ...rest }: TimeBoxArguments & { val
   const hour = hourOfOption(value);
   const markOfChosen = option ? markOfOption(option, runsFrom, markOf) : markOf;
   return `${hour}:${minutesToKeep({ hour, minutes: splitTime(time).minutes, markOf: markOfChosen })}`;
+}
+
+export function timeAfterHourTyped({ hour, choices, ...rest }: TimeAfterHourTypedArguments): string | null {
+  const choice = choices.find((each) => hourOfOption(each.value) === hour && !each.disabled);
+  return choice ? timeAfterHourChange({ ...rest, value: choice.value }) : null;
 }
 
 export function timeAfterMinutesChange({ time, minutes }: { time: string; minutes: string }): string {

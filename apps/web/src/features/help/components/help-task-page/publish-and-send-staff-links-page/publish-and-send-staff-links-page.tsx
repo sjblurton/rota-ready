@@ -11,6 +11,7 @@ export function PublishAndSendStaffLinksPage() {
         t('help.publishAndSendStaffLinks.steps.publish'),
         t('help.publishAndSendStaffLinks.steps.confirm'),
         t('help.publishAndSendStaffLinks.steps.copy'),
+        t('help.publishAndSendStaffLinks.steps.send'),
         t('help.publishAndSendStaffLinks.steps.later'),
       ]}
       tips={[

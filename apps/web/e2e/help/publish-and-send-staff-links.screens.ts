@@ -51,16 +51,26 @@ test.describe.serial('Publish and send Staff Links', () => {
     await expect(copyLink()).toBeVisible();
   });
 
-  test('3. click Copy link next to each Staff Member', async () => {
-    await expectHelpScreenshot(page, { task: TASK, stepNumber: 3, targets: [copyLink()], padding: { x: 450, y: 200 } });
+  test('3. click Message the group', async () => {
+    const messageGroup = dialog().getByRole('link', { name: 'Message the group' });
+    await expectHelpScreenshot(page, {
+      task: TASK,
+      stepNumber: 3,
+      targets: [messageGroup],
+      padding: { x: 450, y: 150 },
+    });
+  });
+
+  test('4. send a Staff Link with WhatsApp or Copy link', async () => {
+    await expectHelpScreenshot(page, { task: TASK, stepNumber: 4, targets: [copyLink()], padding: { x: 450, y: 200 } });
     await dialog().getByRole('button', { name: 'Done' }).click();
     await expect(dialog()).toHaveCount(0);
   });
 
-  test('4. click Staff Link on the Staff tab', async () => {
+  test('5. click Staff Link on the Staff tab', async () => {
     await page.getByRole('tab', { name: 'Staff' }).click();
     const staffLink = page.getByRole('button', { name: `Staff Link for ${STAFF_MEMBER}` });
     await expect(staffLink).toBeVisible();
-    await expectHelpScreenshot(page, { task: TASK, stepNumber: 4, targets: [staffLink], padding: { x: 300, y: 90 } });
+    await expectHelpScreenshot(page, { task: TASK, stepNumber: 5, targets: [staffLink], padding: { x: 300, y: 90 } });
   });
 });

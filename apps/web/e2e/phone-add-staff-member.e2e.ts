@@ -122,6 +122,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await addScreen().getByLabel('Name').fill('Rae Role');
     await tick('Chef').check();
     await addScreen().getByRole('button', { name: 'Add a Role' }).click();
+    await expect(addRoleScreen().getByLabel('New Role')).toBeFocused();
     await addRoleScreen().getByRole('button', { name: 'Back' }).click();
     await expect(addRoleScreen()).toBeHidden();
     await expect(addScreen().getByLabel('Name')).toHaveValue('Rae Role');

@@ -5,7 +5,6 @@ import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { NewRoleDepartmentField } from '@/features/staff-members/components/new-role-department-field/new-role-department-field';
 import { NewRoleNameField } from '@/features/staff-members/components/new-role-name-field/new-role-name-field';
 import { useAddRoleForm } from '@/features/staff-members/hooks/use-add-role-form/use-add-role-form';
-import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 import { Button } from '@/shadcn/components/ui/button';
 import { FieldGroup } from '@/shadcn/components/ui/field';
@@ -17,8 +16,6 @@ export function AddRoleDialogForm({ venueId, onAdded }: AddRoleDialogFormProps) 
   const add = useAddRoleForm(venueId, { onAdded: ({ role }) => onAdded(role) });
 
   const formRef = useUnsavedChangesRef({ hasChanges: false, isSaving: add.isAdding });
-
-  useFocusOnMount(add.setFocus, 'name');
 
   return (
     <form

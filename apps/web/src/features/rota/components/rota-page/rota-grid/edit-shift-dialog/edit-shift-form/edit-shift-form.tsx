@@ -50,11 +50,7 @@ export function EditShiftForm({ rotaRef, shift, summary, isOpen, onDone, onAddAn
               closeOfShiftDepartment={closeOfShiftDepartment}
               ignoredShiftId={shift.id}
             />
-            <ShiftPersonAndDayFields
-              rotaRef={rotaRef}
-              ignoredShiftId={shift.id}
-              closeOfShiftDepartment={closeOfShiftDepartment}
-            />
+            <ShiftPersonAndDayFields rotaRef={rotaRef} />
             <ShiftFields
               rotaRef={rotaRef}
               closeOfShiftDepartment={closeOfShiftDepartment}

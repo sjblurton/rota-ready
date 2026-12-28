@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { i18n } from '@/i18n/i18n';
 import type { MarkOf } from '../time-box-parts/time-box-parts';
-import { timeAfterHourChange, timeAfterMinutesChange, timeBoxChoices } from './time-box-choices';
+import { timeAfterHourChange, timeAfterHourTyped, timeAfterMinutesChange, timeBoxChoices } from './time-box-choices';
 
 const t = i18n.t;
 
@@ -75,5 +75,32 @@ describe('timeAfterHourChange', () => {
 describe('timeAfterMinutesChange', () => {
   it('keeps the hour', () => {
     expect(timeAfterMinutesChange({ time: '10:30', minutes: '45' })).toBe('10:45');
+  });
+});
+
+const startsAtTen: MarkOf = (time) => (time === '10:00' ? 'blocked' : 'free');
+
+type TypedArguments = { hour: string; time: string; markOf?: MarkOf };
+
+function typed({ hour, time, markOf }: TypedArguments) {
+  const picked = { time, runsFrom: undefined, markOf };
+  return timeAfterHourTyped({ ...picked, hour, choices: timeBoxChoices({ ...picked, t }).hour.choices });
+}
+
+describe('timeAfterHourTyped', () => {
+  it('keeps the minutes of the time it was typed over', () => {
+    expect(typed({ hour: '17', time: '12:30' })).toBe('17:30');
+  });
+
+  it('moves off minutes that cannot be picked in the typed hour', () => {
+    expect(typed({ hour: '10', time: '12:00', markOf: startsAtTen })).toBe('10:15');
+  });
+
+  it('gives nothing for an hour that another Shift fills', () => {
+    expect(typed({ hour: '08', time: '12:00', markOf: eightToNine })).toBeNull();
+  });
+
+  it('gives nothing for an hour the box does not have', () => {
+    expect(typed({ hour: '30', time: '12:00' })).toBeNull();
   });
 });

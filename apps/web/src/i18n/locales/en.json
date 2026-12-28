@@ -847,8 +847,8 @@
       "publishedTitle": "Published the Week of {{date}}",
       "phonePublishedTitle": "Published this Rota",
       "notified": {
-        "owner": "Send each Staff Member with Shifts this Week their Staff Link, so they can see their Shifts and mark them Seen.",
-        "rota_ready": "Each Staff Member with Shifts this Week who has an email address was emailed their Staff Link. For anyone marked No email or Failed, use Copy link and send it another way."
+        "owner": "Rota Ready hasn't messaged anyone. Message the group to say the Rota is out, then send a Staff Link to anyone who is new or asks for theirs.",
+        "rota_ready": "Each Staff Member with Shifts this Week who has an email address was emailed their Staff Link. For anyone marked No email or Failed, use WhatsApp or Copy link."
       },
       "nobodyToNotify": {
         "owner": "Nobody has Shifts this Week, so there's no one to notify.",
@@ -876,8 +876,8 @@
         "rota_ready": "Sent updates for this Rota"
       },
       "notified": {
-        "owner": "Tell each Staff Member what changed and send them their Staff Link.",
-        "rota_ready": "Each affected Staff Member who has an email address was emailed their Staff Link and what changed. For anyone marked No email or Failed, use Copy link and tell them what changed another way."
+        "owner": "Rota Ready hasn't messaged anyone. Message the group to say the Rota has changed, then send a Staff Link to anyone who is new or asks for theirs.",
+        "rota_ready": "Each affected Staff Member who has an email address was emailed their Staff Link and what changed. For anyone marked No email or Failed, tell them with WhatsApp or Copy link."
       },
       "nobodyToNotify": {
         "owner": "Nothing had changed since the last update, so there's no one to notify.",
@@ -926,6 +926,27 @@
         "added": "{{day}}, {{times}}: new",
         "changed": "{{day}}, {{times}}: was {{previousTimes}}",
         "removed": "{{day}}, {{times}}: removed"
+      },
+      "openLabel": "Open {{name}}'s Staff Link",
+      "whatsAppLabel": "WhatsApp {{name}} their Staff Link",
+      "messageGroup": "Message the group",
+      "sendOnce": "A Staff Link stays the same, so each person only needs it once.",
+      "shared": {
+        "copied": "Link copied",
+        "openedInWhatsApp": "Opened in WhatsApp"
+      },
+      "whatsApp": {
+        "person": {
+          "published": "Hi {{firstName}}, the Rota at {{venueName}} for the week of {{date}} is out. See your Shifts here: {{url}}",
+          "updated": "Hi {{firstName}}, your Shifts at {{venueName}} for the week of {{date}} have changed. See what changed here: {{url}}",
+          "published_department": "Hi {{firstName}}, the {{department}} Rota at {{venueName}} for the week of {{date}} is out. See your Shifts here: {{url}}"
+        },
+        "group": {
+          "published": "The Rota at {{venueName}} for the week of {{date}} is out. Check your link to see your Shifts. Reply if you need your link.",
+          "updated": "The Rota at {{venueName}} for the week of {{date}} has changed. Check your link to see your Shifts. Reply if you need your link.",
+          "published_department": "The {{department}} Rota at {{venueName}} for the week of {{date}} is out. Check your link to see your Shifts. Reply if you need your link.",
+          "updated_department": "The {{department}} Rota at {{venueName}} for the week of {{date}} has changed. Check your link to see your Shifts. Reply if you need your link."
+        }
       }
     },
     "copyLastWeek": {
@@ -1111,7 +1132,7 @@
         "targetAndMaximum": "{{target, number}} target, {{maximum, number}} max hours",
         "targetOnly": "{{target, number}} target hours",
         "maximumOnly": "{{maximum, number}} max hours",
-        "none": "No hours set"
+        "none": "No target or maximum hours"
       }
     }
   },
@@ -1146,7 +1167,7 @@
     "description": "Anyone with this link can see {{firstName}}'s Shifts, so send it only to {{firstName}}.",
     "url": "Link",
     "copy": "Copy link",
-    "copied": "Link copied",
+    "copied": "{{name}}'s link copied",
     "copyFailed": "Couldn't copy the link. Select it and copy it yourself.",
     "tryAgain": "Try again",
     "heading": "Staff Link",
@@ -1212,7 +1233,11 @@
       },
       "forgottenTitle": "Open your Staff Link again",
       "forgottenDescription": "This phone no longer knows which Shifts are yours. Tap the link your manager sent you, then come back here."
-    }
+    },
+    "whatsApp": "WhatsApp",
+    "whatsAppMessage": "Hi {{firstName}}, here's your link to see your Shifts at {{venueName}}: {{url}}",
+    "chooseInWhatsApp": "Choose in WhatsApp",
+    "chooseInWhatsAppLabel": "Choose in WhatsApp who gets {{name}}'s Staff Link"
   },
   "landing": {
     "logIn": "Log in",
@@ -1534,8 +1559,9 @@
         "check": "Check the Shifts it added, and click one to change it."
       },
       "tips": {
-        "emptyWeek": "**Copy Last Week** only shows on a Draft Week with no Shifts. Click it before you add a Shift of your own.",
+        "emptyWeek": "**Copy Last Week** only shows on a Draft Week with no Shifts, once an earlier Week has some. Click it before you add a Shift of your own.",
         "overlap": "A Shift that would overlap one the Staff Member already has is left out, and the Rota says how many. Add those yourself with the + on the day.",
+        "emptyRows": "Look for empty rows: everyone in the Department gets one, even if you removed them last Week. Give them a Shift with the + on the day.",
         "departments": "If you have Departments, each Department's tab copies its own last Week, so click **Copy Last Week** on each tab."
       }
     },
@@ -1544,7 +1570,8 @@
       "steps": {
         "publish": "Click **Publish**, once the Week has Shifts and looks right.",
         "confirm": "Click **Publish** again to confirm.",
-        "copy": "Click **Copy link** next to a Staff Member, then send it to them, for example on WhatsApp. Do this for each one.",
+        "copy": "Click **Message the group** to tell your staff group on WhatsApp that the Rota is out.",
+        "send": "Send a **Staff Link** to anyone new, or who asks for theirs, with **WhatsApp** or **Copy link**. Without a mobile number, use **Choose in WhatsApp** and pick their chat.",
         "later": "To find a link again, click **Staff Link** on their row on the Staff tab."
       },
       "tips": {
@@ -1552,7 +1579,7 @@
         "departments": "If you have Departments, each one is published on its own, so click **Publish** on each Department's tab.",
         "private": "Anyone with a Staff Link can see that Staff Member's Shifts, so send it only to them.",
         "stable": "A Staff Link stays the same until you click **Make a new link** on it, so send it once and they can keep it for every Week.",
-        "pro": "On Pro, coming soon, Rota Ready emails each Staff Member who has an email address their Staff Link when you Publish, so you can skip the Copy link step for them."
+        "pro": "On Pro, coming soon, Rota Ready emails each Staff Member who has an email address their Staff Link when you Publish, so you only send links to the others."
       }
     },
     "seeWhosConfirmed": {
@@ -1577,7 +1604,7 @@
         "changed": "The Shift shows **Changed** and **Not seen** on your Rota. Staff still see the old Shift.",
         "sendUpdates": "Click **Send Updates**.",
         "confirm": "Click **Send Updates** again to confirm.",
-        "tell": "Click **Copy link** next to each Staff Member listed, then tell them what changed."
+        "tell": "Click **Message the group** to say the Rota has changed, and send a Staff Link with **WhatsApp** or **Copy link** to anyone who needs it."
       },
       "tips": {
         "added": "A Shift you add to a published Week shows **New** until you click **Send Updates**.",
@@ -1670,6 +1697,7 @@
       "supabase": "Supabase stores the database and handles log-in, on servers in Ireland. It keeps a record of each login session, including the IP address and browser, to keep accounts secure.",
       "render": "Render runs Rota Ready's servers, in Frankfurt, Germany.",
       "resend": "Resend sends Rota Ready's emails, such as Shift updates to Staff Members.",
+      "whatsApp": "If you tap WhatsApp or Choose in WhatsApp for a Staff Member, their Staff Link is passed to WhatsApp, which Meta runs. WhatsApp also gets their phone number if the button opens their chat.",
       "draft": "Draft with AI is switched off here. If it is switched on, drafting a Week sends that Week's Staff Members and Shifts to Anthropic, which runs the Claude AI.",
       "nobody": "No analytics, advertising or error-tracking service gets your data, and we never sell it. Only the person who runs Rota Ready can read the usage and error records."
     },
