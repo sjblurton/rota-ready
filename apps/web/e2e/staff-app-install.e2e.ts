@@ -90,7 +90,7 @@ test.describe.serial('A Staff Member installs their Shifts from their Staff Link
 
     test('offers Install my Shifts in a card above the Shifts', async ({ browserName }, testInfo) => {
       const card = page.getByRole('region', { name: 'Your Shifts, one tap away' });
-      await expect(card).toContainText('as The Red Lion.');
+      await expect(card).toContainText('as Red Lion.');
       const cardBox = await card.boundingBox();
       const shiftsBox = await page.getByRole('heading', { name: 'Your upcoming Shifts' }).boundingBox();
       expect((cardBox?.y ?? 0) + (cardBox?.height ?? 0)).toBeLessThanOrEqual(shiftsBox?.y ?? 0);
@@ -99,7 +99,7 @@ test.describe.serial('A Staff Member installs their Shifts from their Staff Link
     });
 
     test('gives the Home Screen the Venue name and icon, with no manifest to hold the Staff Link', async () => {
-      await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content', 'The Red Lion');
+      await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content', 'Red Lion');
       await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', /^data:image\/png/);
       await expect(manifestLink(page)).toHaveCount(0);
     });

@@ -82,7 +82,7 @@ test.describe.serial('Installing when the site sits behind a login, as the phone
     await expect.poll(async () => (await cdp.send('Page.getAppManifest')).url).toContain(INSTALL_FILES);
     const { errors, data } = await cdp.send('Page.getAppManifest');
     expect(errors).toEqual([]);
-    expect(data).toContain('The Red Lion');
+    expect(data).toContain('"name":"Red Lion"');
     const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
     expect(installabilityErrors.filter(({ errorId }) => errorId !== 'in-incognito')).toEqual([]);
     await expect.poll(() => installRequests.filter(({ path }) => path.endsWith('/icon')).length).toBeGreaterThan(0);

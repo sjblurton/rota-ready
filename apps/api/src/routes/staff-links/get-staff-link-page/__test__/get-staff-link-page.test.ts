@@ -65,7 +65,7 @@ describe('GET /api/staff-links/:token', () => {
         venueName: 'The Crown',
         timeZone: 'Europe/London',
         showsDepartments: false,
-        app: { id: sam.id, name: 'The Crown', letters: 'C' },
+        app: { id: sam.id, name: 'Crown', letters: 'C' },
         shifts: [],
         removedShifts: [],
       });
