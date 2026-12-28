@@ -3,7 +3,6 @@ import {
   MAX_SHIFTS_CONFIRMED_AT_ONCE,
   confirmedShiftsSchema,
   staffLinkSchema,
-  shiftResponse,
   staffLinkShiftSchema,
   type CoverAnswer,
   type StaffLinkShift,
@@ -13,12 +12,12 @@ import { useTranslation } from 'react-i18next';
 import {
   seenShiftsPath,
   markStaffLinkShiftsSeen,
+  markStaffLinkShiftStarted,
   replaceStaffLinkShift,
   setStaffLink,
   refetchStaffLinkPage,
   refetchStaffLinkPageInTime,
   resetStaffLinkPage,
-  staffLinkPageQuery,
   coverRequestPath,
   staffLinkPath,
 } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
@@ -44,10 +43,6 @@ export function useIsAnsweringShift(token: string) {
   return useIsMutating({ mutationKey: answerShiftMutationKey(token) }) > 0;
 }
 
-function startedShiftOf({ coverRequest, ...shift }: StaffLinkShift): StaffLinkShift {
-  return { ...shift, started: true, ...(coverRequest && { response: shiftResponse.confirmed }) };
-}
-
 interface UseSetCoverRequestOptions {
   onSuccess?: () => void;
   onAnswered?: () => void;
@@ -69,8 +64,7 @@ export function useSetCoverRequest(
         staffLinkShiftSchema,
       ),
     onSuccess: async (updated) => {
-      await queryClient.cancelQueries({ queryKey: staffLinkPageQuery(token).queryKey });
-      replaceStaffLinkShift(queryClient, token, updated);
+      await replaceStaffLinkShift(queryClient, token, updated);
       onAnswered?.();
       onSuccess?.();
     },
@@ -95,7 +89,7 @@ export function useSetCoverRequest(
         return;
       }
 
-      replaceStaffLinkShift(queryClient, token, startedShiftOf(shift));
+      await markStaffLinkShiftStarted(queryClient, token, shift.id);
       onAnswered?.();
       onSuccess?.();
     },
@@ -127,13 +121,13 @@ export function useMarkShiftsSeen(token: string) {
           );
           seenShiftIds.push(...confirmedShiftIds);
         } catch (error) {
-          markStaffLinkShiftsSeen(queryClient, token, seenShiftIds);
+          await markStaffLinkShiftsSeen(queryClient, token, seenShiftIds);
           throw error;
         }
       }
       const refreshed = await refetchStaffLinkPageInTime(queryClient, token);
       if (!refreshed) {
-        markStaffLinkShiftsSeen(queryClient, token, seenShiftIds);
+        await markStaffLinkShiftsSeen(queryClient, token, seenShiftIds);
       }
       return { seenShiftIds, refreshed };
     },

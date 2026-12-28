@@ -10,7 +10,7 @@ export const Route = createFileRoute('/my-shifts/$staffMemberId')({
   loader: async ({ context, params }) => {
     const token = await context.queryClient.query(staffAppTokenQuery(params.staffMemberId));
     if (token) {
-      await context.queryClient.query(staffLinkPageQuery(token));
+      await context.queryClient.query(staffLinkPageQuery(token)).catch(() => undefined);
     }
   },
   errorComponent: StaffLinkPageError,
