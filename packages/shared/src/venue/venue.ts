@@ -32,7 +32,7 @@ export const venueNameSchema = z
   .max(VENUE_NAME_MAX_LENGTH, validationMessage.venueNameTooLong);
 
 function codePointCount(text: string) {
-  return text.match(/./gu)?.length ?? 0;
+  return text.match(/./gsu)?.length ?? 0;
 }
 
 type ShortTextArguments = { maxCharacters: number; tooLong: ValidationMessageKey };

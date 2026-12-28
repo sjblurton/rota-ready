@@ -6,6 +6,20 @@ import { addRole, addStaffMember, createVenue, logIn, signUpOwner, staffLinkOf, 
 const IPHONE_USER_AGENT =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 
+async function holdSaves(page: Page) {
+  const held = Promise.withResolvers<undefined>();
+  await page.route('**/staff-app', async (route) => {
+    await held.promise;
+    await route.continue();
+  });
+  return async () => {
+    const saved = page.waitForResponse((response) => response.url().endsWith('/staff-app'));
+    held.resolve(undefined);
+    await saved;
+    await page.unroute('**/staff-app');
+  };
+}
+
 test.describe.serial('The Owner changes the staff app', () => {
   let context: BrowserContext;
   let page: Page;
@@ -70,6 +84,16 @@ test.describe.serial('The Owner changes the staff app', () => {
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(dialog()).toHaveCount(0);
     await expect(settingsLine()).toContainText('Lion Staff, L');
+  });
+
+  test("can't be typed into on a phone while a save is running", async () => {
+    await settingsLine().click();
+    const release = await holdSaves(page);
+    await dialog().getByRole('button', { name: 'Save' }).click();
+    await expect(dialog().getByLabel('App letters')).not.toBeEditable();
+    await expect(dialog().getByLabel('App name')).not.toBeEditable();
+    await release();
+    await expect(dialog()).toHaveCount(0);
   });
 
   test('shows the same in a Staff app card on a computer', async ({ browserName }, testInfo) => {
@@ -188,20 +212,14 @@ test.describe.serial('The Owner renames the Venue with the Staff app card on scr
     await expectStaffApp({ letters: 'X', name: 'Coach House' });
   });
 
-  test('keeps what is typed in the other field while a save is running', async () => {
-    const held = Promise.withResolvers<undefined>();
-    await page.route('**/staff-app', async (route) => {
-      await held.promise;
-      await route.continue();
-    });
+  test("can't be typed into on a computer while a save is running", async () => {
+    const release = await holdSaves(page);
     await card().getByLabel('App letters').fill('Y');
-    const saved = page.waitForResponse((response) => response.url().endsWith('/staff-app'));
     await card().getByRole('button', { name: 'Save staff app' }).click();
-    await expect(card().getByRole('button', { name: 'Save staff app' })).toBeDisabled();
-    await card().getByLabel('App name').fill('Typed since');
-    held.resolve(undefined);
-    await saved;
-    await expect(card().getByRole('button', { name: 'Save staff app' })).toBeEnabled();
-    await expectStaffApp({ letters: 'Y', name: 'Typed since' });
+    await expect(card().getByLabel('App letters')).not.toBeEditable();
+    await expect(card().getByLabel('App name')).not.toBeEditable();
+    await release();
+    await expect(card().getByLabel('App letters')).toBeEditable();
+    await expect(card().getByLabel('App name')).toBeEditable();
   });
 });

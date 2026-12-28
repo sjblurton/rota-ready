@@ -108,6 +108,7 @@ describe('PUT /api/venues/:venueId/staff-app', () => {
   describe.each([
     { what: 'three App letters', body: { letters: 'ABC', name: 'Lion' } },
     { what: 'an App name over 12 characters', body: { letters: 'L', name: 'The Red Lions' } },
+    { what: 'an App name padded out with line breaks', body: { name: `Red${'\n'.repeat(1000)}Lion` } },
   ])('when the Owner sends $what', ({ body }) => {
     beforeEach(async () => {
       response = await change(body);

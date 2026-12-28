@@ -23,12 +23,7 @@ export function useStaffAppForm(venueId: string, onDone: (() => void) | undefine
     const { dirtyFields } = form.formState;
     const changed = (['letters', 'name'] as const).filter((field) => dirtyFields[field]);
     change.mutate(Object.fromEntries(changed.map((field) => [field, values[field]])), {
-      onSuccess: (saved) => {
-        const untouchedSince = changed.filter((field) => form.getValues(field).trim() === values[field]);
-        for (const field of untouchedSince) {
-          form.resetField(field, { defaultValue: saved.staffApp[field] });
-        }
-      },
+      onSuccess: (saved) => form.reset(saved.staffApp, { keepDirtyValues: false, keepFieldsRef: true }),
     });
   }
 
@@ -37,7 +32,7 @@ export function useStaffAppForm(venueId: string, onDone: (() => void) | undefine
     formRef,
     automatic,
     letters: letters.trim() || automatic.letters,
-    isSaving: change.isPending,
+    isSaving: change.isPending || form.formState.isSubmitting,
     onSubmit: form.handleSubmit(save),
   };
 }

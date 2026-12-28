@@ -54,6 +54,7 @@ export function StaffAppForm({ venueId, layout, onDone }: StaffAppFormProps) {
             <Input
               id="app-letters"
               autoComplete="off"
+              readOnly={isSaving}
               aria-invalid={!!errors.letters}
               aria-describedby="app-letters-hint app-letters-error"
               {...form.register('letters')}
@@ -68,6 +69,7 @@ export function StaffAppForm({ venueId, layout, onDone }: StaffAppFormProps) {
             <Input
               id="app-name"
               autoComplete="off"
+              readOnly={isSaving}
               aria-invalid={!!errors.name}
               aria-describedby="app-name-hint app-name-error"
               {...form.register('name')}
