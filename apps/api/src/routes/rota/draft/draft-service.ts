@@ -24,8 +24,6 @@ const DRAFT_IN_PROGRESS_FOR_MS = 10 * 60 * 1000;
 
 const PROPOSAL_LIMIT_REPLY = 'No more Shifts can be added to this draft.';
 
-const ADDED = 'Added.';
-
 export interface DraftServiceDependencies {
   db: Db;
   clock: Clock;
@@ -164,7 +162,7 @@ export function createDraftService({
         }
         tally.shiftsAdded += 1;
         send({ event: 'shift', data: toSavedShift(saved.shift, saved.rotaStatus, clock.now()) });
-        return { accepted: true, reply: ADDED };
+        return { accepted: true, reply: saved.reply };
       }
 
       const ending = await answerModel.callTool({

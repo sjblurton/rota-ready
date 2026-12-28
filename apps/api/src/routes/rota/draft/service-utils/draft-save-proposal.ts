@@ -35,10 +35,12 @@ import {
   findActiveRoleOfDepartment,
   findStaffMemberForRules,
 } from '#src/routes/rota/draft/draft-data.js';
+import { addedReply, shiftsOfWeek } from './draft-booked-hours.js';
 import { skipReplies } from './draft-skip-reply.js';
 
 export type SavedProposal =
-  { ok: true; shift: ShiftWithRole; rotaStatus: RotaStatus } | { ok: false; skipped: SkippedShift; reply: string };
+  | { ok: true; shift: ShiftWithRole; rotaStatus: RotaStatus; reply: string }
+  | { ok: false; skipped: SkippedShift; reply: string };
 
 const REST_LOOKAROUND_DAYS = 2;
 const DAYS_IN_WEEK = 7;
@@ -87,7 +89,7 @@ function skippedProposal(context: ProposalContext, proposal: ShiftProposal | nul
 
 type CreateSaveProposalArguments = { db: Db; clock: Clock };
 
-type BrokenRulesOfArguments = {
+type CheckRulesOfArguments = {
   context: ProposalContext;
   times: { staffMemberId: string; startsAt: Date; endsAt: Date };
   roleId: string;
@@ -100,9 +102,9 @@ type SaveCheckedArguments = {
   startsAt: Date;
 };
 
-async function brokenRulesOf(
+async function checkRulesOf(
   tx: Prisma.TransactionClient,
-  { context: { venue, department, weekStart }, times, roleId }: BrokenRulesOfArguments,
+  { context: { venue, department, weekStart }, times, roleId }: CheckRulesOfArguments,
 ) {
   const { staffMemberId, startsAt, endsAt } = times;
   const staffMember = await findStaffMemberForRules(tx, { staffMemberId, roleId });
@@ -121,7 +123,7 @@ async function brokenRulesOf(
     }),
   });
   const departmentClose = await closesOf(tx, venue, department.id);
-  return brokenShiftRules({
+  const reasons = brokenShiftRules({
     shift: { startsAt, endsAt },
     timeZone: venue.timeZone,
     departmentClose,
@@ -136,6 +138,8 @@ async function brokenRulesOf(
       department: name,
     })),
   });
+  const booked = shiftsOfWeek([...around, times], { weekStart, timeZone: venue.timeZone });
+  return { reasons, week: { shifts: booked, maximumMinutes: staffMember.maximumMinutes } };
 }
 
 export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {
@@ -171,9 +175,9 @@ export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {
       return refuse({ code: shiftSkipCode.bad_times });
     }
     const times = { staffMemberId, startsAt, endsAt };
-    const broken = await brokenRulesOf(tx, { context, times, roleId: role.id });
-    if (broken.length > 0) {
-      return refuse(...broken);
+    const { reasons, week } = await checkRulesOf(tx, { context, times, roleId: role.id });
+    if (reasons.length > 0) {
+      return refuse(...reasons);
     }
     const rota = await findOrStartRota(tx, department, weekStart);
     await lockRotaUntilCommit(tx, rota.id);
@@ -213,7 +217,8 @@ export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {
         after: shiftSnapshotOf(shift),
       },
     );
-    return { ok: true as const, shift, rotaStatus: rota.status };
+    const reply = addedReply({ staffMember: context.staffNameOf.get(proposal.staff_member) ?? '', ...week });
+    return { ok: true as const, shift, rotaStatus: rota.status, reply };
   }
 
   return async function saveProposal(context: ProposalContext, input: unknown): Promise<SavedProposal> {
