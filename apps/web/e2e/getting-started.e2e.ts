@@ -54,7 +54,7 @@ const publishSteps = [
   'Click Publish again to confirm.',
   'Click Message the group to tell your staff group on WhatsApp that the Rota is out.',
   'Send a Staff Link to anyone new, or who asks for theirs, with WhatsApp or Copy link. Without a mobile number, use Choose in WhatsApp and pick their chat.',
-  'To find a link again, click Staff Link on their row on the Staff tab.',
+  'To find a link again, click Staff Link on their row on the Staff tab, or click their name on the Rota.',
 ];
 const changeSteps = [
   'Click a Shift on a Published Week.',
