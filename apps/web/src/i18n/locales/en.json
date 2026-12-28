@@ -519,6 +519,11 @@
       "oneInDepartment": "{{name}} needs cover in {{department}} on {{day}}",
       "several_one": "{{count}} Shift needs cover",
       "several_other": "{{count}} Shifts need cover",
+      "tapToSee_one": "{{count}} Shift needs cover. Tap to see.",
+      "tapToSee_other": "{{count}} Shifts need cover. Tap to see.",
+      "none": "No Shifts need cover.",
+      "showAll": "Show all",
+      "hide": "Hide",
       "line": "{{name}}, {{day}}",
       "lineInDepartment": "{{name}}, {{department}}, {{day}}"
     },

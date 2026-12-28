@@ -2,7 +2,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { rotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
-import { coverRequestButtonId, weekHeadingId } from '../../focus-target-ids/focus-target-ids';
+import { focusCoverRequests } from '../../focus-cover-requests/focus-cover-requests';
 import { useOpenedShift } from '../../use-opened-shift/use-opened-shift';
 import { useRotaFocusTargets } from '../../use-rota-focus-targets/use-rota-focus-targets';
 import { EditShiftDialog } from '../edit-shift-dialog/edit-shift-dialog';
@@ -22,9 +22,7 @@ export function OpenedShiftDialog({ rotaRef }: { rotaRef: RotaRef }) {
 
   function onClosed(shiftId: string) {
     setOpened(null);
-    if (!focusTargets.focus(coverRequestButtonId(shiftId))) {
-      focusTargets.focus(weekHeadingId);
-    }
+    focusCoverRequests(focusTargets, shiftId);
   }
 
   return (

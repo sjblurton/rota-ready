@@ -31,7 +31,8 @@ function useShiftsNeedingCover(rotaRef: RotaRef) {
   const rotas = useQueries({
     queries: published.map(({ id }) => pollingRotaQuery({ ...rotaRef, departmentId: id })),
   });
-  return published
+  const isFirstLoad = rotas.some(({ isPending, failureCount }) => isPending && failureCount === 0);
+  const shiftsNeedingCover = published
     .flatMap((department, index) => {
       const shifts: Shift[] = rotas[index]?.data?.shifts ?? [];
       return shifts
@@ -39,16 +40,19 @@ function useShiftsNeedingCover(rotaRef: RotaRef) {
         .map((shift) => ({ shift, departmentId: department.id, department: hasSeveral ? department.name : undefined }));
     })
     .toSorted((first, second) => first.shift.startsAt.localeCompare(second.shift.startsAt));
+  return { shiftsNeedingCover, isFirstLoad };
 }
 
-export function useWeekCoverRequests(rotaRef: RotaRef): CoverRequestLine[] {
+export function useWeekCoverRequests(rotaRef: RotaRef) {
   const { data: staffMembers } = useSuspenseQuery(staffMembersQuery(rotaRef.venueId));
   const { data: venue } = useSuspenseQuery(venueQuery(rotaRef.venueId));
-  return useShiftsNeedingCover(rotaRef).map(({ shift, departmentId, department }) => ({
+  const { shiftsNeedingCover, isFirstLoad } = useShiftsNeedingCover(rotaRef);
+  const requests: CoverRequestLine[] = shiftsNeedingCover.map(({ shift, departmentId, department }) => ({
     departmentId,
     department,
     shiftId: shift.id,
     name: staffMembers.find(({ id }) => id === shift.staffMemberId)?.name,
     day: formatLocalDate(shiftFormValues({ shift, timeZone: venue.timeZone }).date),
   }));
+  return { requests, isFirstLoad };
 }

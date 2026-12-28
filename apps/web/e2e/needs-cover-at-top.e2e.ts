@@ -49,6 +49,14 @@ test.describe.serial('Cover requests at the top of the Week', () => {
     return needsCover().getByRole('button');
   }
 
+  function fold(count: number) {
+    return needsCover().getByRole('button', { name: `${count} Shifts need cover. Tap to see.` });
+  }
+
+  function names() {
+    return needsCover().getByRole('listitem').getByRole('button');
+  }
+
   function editShift() {
     return page.getByRole('dialog', { name: 'Edit Shift' });
   }
@@ -61,6 +69,9 @@ test.describe.serial('Cover requests at the top of the Week', () => {
     return formatLocalDate(addDays(week, 1));
   }
 
+  let takeBacks: Record<'sam' | 'kim' | 'alex', () => Promise<void>>;
+  let threeRequests: (weekStart: string) => Promise<{ takeBacks: typeof takeBacks }>;
+
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
@@ -70,7 +81,7 @@ test.describe.serial('Cover requests at the top of the Week', () => {
     kitchenId = kitchen.id;
     const chef = await addRoleToDepartment(owner, { venueId, name: 'Chef', departmentName: 'Kitchen' });
     const sam = await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: floor.id });
-    await addStaffMember(owner, venueId, { name: 'Alex Green', roleId: floor.id });
+    const alex = await addStaffMember(owner, venueId, { name: 'Alex Green', roleId: floor.id });
     const kim = await addStaffMember(owner, venueId, { name: 'Kim Lee', roleId: chef.id });
     page = await openJourneyPage(browser, phoneOptions(browser));
     await logIn(page, owner, venueName);
@@ -89,6 +100,28 @@ test.describe.serial('Cover requests at the top of the Week', () => {
     const kimsLink = await staffLinkOf(owner, { venueId, staffMemberId: kim.id });
     samAsks = () => askForCoverAsStaffMember(owner, { staffLink: samsLink, shiftId: samsShift.id, reason: 'Dentist' });
     kimAsks = () => askForCoverAsStaffMember(owner, { staffLink: kimsLink, shiftId: kimsShift.id });
+    const alexsLink = await staffLinkOf(owner, { venueId, staffMemberId: alex.id });
+    threeRequests = async (weekStart) => {
+      const people = [
+        { staffMemberId: sam.id, staffLink: samsLink, date: weekStart },
+        { staffMemberId: kim.id, staffLink: kimsLink, date: addDays(weekStart, 1), departmentName: 'Kitchen' },
+        { staffMemberId: alex.id, staffLink: alexsLink, date: addDays(weekStart, 2) },
+      ];
+      const shifts = [];
+      for (const { staffLink, ...shift } of people) {
+        shifts.push({ staffLink, shiftId: (await addShift(owner, venue, { ...times, ...shift })).id });
+      }
+      await publishWeek(owner, { venueId, weekStart });
+      await publishWeek(owner, { venueId, weekStart, departmentName: 'Kitchen' });
+      for (const asked of shifts) {
+        await askForCoverAsStaffMember(owner, asked);
+      }
+      const [samAsked, kimAsked, alexAsked] = shifts.map((asked) => () => takeBackCoverAsStaffMember(owner, asked));
+      if (!samAsked || !kimAsked || !alexAsked) {
+        throw new Error('Three people should have asked for cover');
+      }
+      return { takeBacks: { sam: samAsked, kim: kimAsked, alex: alexAsked } };
+    };
     weekOfShifts = async (weekStart, { isBarPublished = true } = {}) => {
       await addShift(owner, venue, { ...times, staffMemberId: sam.id, date: weekStart });
       const shift = await addShift(owner, venue, {
@@ -160,7 +193,7 @@ test.describe.serial('Cover requests at the top of the Week', () => {
     await editShift().getByRole('button', { name: 'Save changes' }).click();
     await expect(editShift()).toBeHidden();
     await expect(requests()).toHaveText([`Kim Lee needs cover in Kitchen on ${kimsDay()}`]);
-    await expect(page.getByRole('heading', { name: weekHeadingName(week) })).toBeFocused();
+    await expect(requests()).toBeFocused();
   });
 
   test('adds a request from a Department Published elsewhere while the page is open', async () => {
@@ -236,5 +269,77 @@ test.describe.serial('Cover requests at the top of the Week', () => {
     await answerLate?.();
     await fastForwardOnceApiIsIdle(page, 0);
     await expect(barTab).toContainText('Published');
+  });
+
+  test('folds three requests into one line at phone width', async ({ browserName }, testInfo) => {
+    const foldedWeek = addDays(week, 35);
+    const asks = await threeRequests(foldedWeek);
+    takeBacks = asks.takeBacks;
+    await resizeWindow(page, { width: 390, height: 844 });
+    await page.goto(`/venues/${venueId}/rota/${foldedWeek}`);
+    await expect(fold(3)).toHaveAttribute('aria-expanded', 'false');
+    await expect(requests()).toHaveCount(1);
+    await expect(needsCover()).toBeInViewport({ ratio: 1 });
+    await screenshotCloseUp(needsCover(), { name: 'folded-phone', browserName, testInfo });
+    await screenshotStep(page, { browserName, testInfo, name: 'folded-390' });
+    await fold(3).click();
+    await expect(fold(3)).toHaveAttribute('aria-expanded', 'true');
+    await expect(names()).toHaveCount(3);
+    await screenshotStep(page, { browserName, testInfo, name: 'open-390' });
+  });
+
+  test('keeps the list open after a Shift from another Department is closed', async () => {
+    await names().filter({ hasText: 'Kim Lee' }).click();
+    await expect(editShift()).toContainText('Kim Lee');
+    await page.keyboard.press('Escape');
+    await expect(editShift()).toBeHidden();
+    await expect(names().filter({ hasText: 'Kim Lee' })).toBeFocused();
+    await expect(fold(3)).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('keeps the open list when a refresh leaves two, and moves the focus off the row that went', async () => {
+    await names().filter({ hasText: 'Kim Lee' }).focus();
+    await takeBacks.kim();
+    await fastForwardOnceApiIsIdle(page, 30_000);
+    await expect(fold(2)).toHaveAttribute('aria-expanded', 'true');
+    await expect(names()).toHaveCount(2);
+    await expect(fold(2)).toBeFocused();
+  });
+
+  test('keeps the open list when none are left, until the Owner closes it', async () => {
+    await takeBacks.sam();
+    await takeBacks.alex();
+    await fastForwardOnceApiIsIdle(page, 30_000);
+    const none = needsCover().getByRole('button', { name: 'No Shifts need cover.' });
+    await expect(none).toHaveAttribute('aria-expanded', 'true');
+    await none.click();
+    await expect(needsCover()).toHaveCount(0);
+    const shownWeek = addDays(week, 35);
+    await expect(page.getByRole('heading', { name: weekHeadingName(shownWeek) })).toBeFocused();
+  });
+
+  test('lists two requests with no fold', async ({ browserName }, testInfo) => {
+    const twoWeek = addDays(week, 42);
+    const asks = await threeRequests(twoWeek);
+    await asks.takeBacks.alex();
+    await page.goto(`/venues/${venueId}/rota/${twoWeek}`);
+    await expect(needsCover()).toContainText('2 Shifts need cover');
+    await expect(requests()).toHaveText([`Sam Jones, Bar, ${formatLocalDate(twoWeek)}`, /^Kim Lee, Kitchen/]);
+    await expect(needsCover()).not.toContainText('Tap to see');
+    await screenshotStep(page, { browserName, testInfo, name: 'two-390' });
+  });
+
+  test('folds with words for a mouse at computer width', async ({ browserName }, testInfo) => {
+    const computerWeek = addDays(week, 49);
+    await threeRequests(computerWeek);
+    await resizeWindow(page, { width: 1280, height: 800 });
+    await page.goto(`/venues/${venueId}/rota/${computerWeek}`);
+    const line = needsCover().getByRole('button', { name: /^3 Shifts need cover/ });
+    await expect(line).toHaveAccessibleName('3 Shifts need cover Show all');
+    await screenshotStep(page, { browserName, testInfo, name: 'folded-1280' });
+    await line.click();
+    await expect(line).toHaveAccessibleName('3 Shifts need cover Hide');
+    await expect(names()).toHaveCount(3);
+    await screenshotStep(page, { browserName, testInfo, name: 'open-1280' });
   });
 });
