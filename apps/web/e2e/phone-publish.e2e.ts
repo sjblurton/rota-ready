@@ -1,7 +1,9 @@
 import { expect, test, type BrowserContext, type Locator, type Page, type Route } from '@playwright/test';
 import { addDays, formatWeekRange } from '@rota-ready/shared';
+import { resizeWindow } from './resize-window';
 import { openPageIn, phoneOptions, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
+  addDepartment,
   addRole,
   addShift,
   addStaffMember,
@@ -35,6 +37,7 @@ const STAFF = [
   {
     name: 'Dan Price',
     email: 'dan@example.com',
+    phone: '07700 900101',
     maximumHours: 10,
     unavailable: { days: 'wednesday', time: 'all_day' },
     shifts: [on(WEDNESDAY, '10:00', '18:00'), on(FRIDAY, '10:00', '18:00')],
@@ -42,6 +45,7 @@ const STAFF = [
   {
     name: 'Ellie Ward',
     email: 'ellie@example.com',
+    phone: '020 7946 0958',
     maximumHours: null,
     unavailable: { days: 'every_day', time: 'after', startsAt: '22:00' },
     shifts: [on(TUESDAY, '14:00', '23:30'), on(WEDNESDAY, '07:00', '15:00'), on(SATURDAY, '14:00', '23:00')],
@@ -49,13 +53,15 @@ const STAFF = [
   {
     name: 'Kit Morgan',
     email: null,
+    phone: '+44 (0)7700 900103',
     maximumHours: 15,
     unavailable: { days: 'every_day', time: 'before', endsAt: '12:00' },
     shifts: [on(WEDNESDAY, '09:00', '15:00'), on(FRIDAY, '17:00', '23:30'), on(SATURDAY, '08:00', '15:00')],
   },
   {
-    name: 'Priya Shah',
+    name: 'Priya Venkataraghavan-Montgomeryshire',
     email: 'priya@example.com',
+    phone: null,
     maximumHours: 20,
     unavailable: { days: 'thursday', time: 'after', startsAt: '22:00' },
     shifts: [on(THURSDAY, '15:00', '23:30'), on(FRIDAY, '08:00', '18:00'), on(SATURDAY, '09:00', '19:00')],
@@ -147,6 +153,23 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
     await pressTheBrowsersBack(page);
   }
 
+  async function openInNewTab(link: Locator) {
+    const opening = context.waitForEvent('page');
+    await link.click();
+    return opening;
+  }
+
+  async function whatsAppMessageOf(link: Locator) {
+    const tab = await openInNewTab(link);
+    const url = new URL(tab.url());
+    await tab.close();
+    return { number: url.pathname.slice(1), text: url.searchParams.get('text') };
+  }
+
+  function emailed(name: string) {
+    return dialog().getByRole('list', { name: 'Emailed' }).getByRole('listitem').filter({ hasText: name });
+  }
+
   async function changeKitsEnd(endsAt: Date) {
     await changeShift(owner, { venueId, shift: kitsShift, changes: { endsAt: endsAt.toISOString() } });
     await page.reload();
@@ -158,6 +181,8 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
     venueId = venue.id;
     await putVenueOnPlan(venueId, 'preview');
     context = await browser.newContext(phoneOptions(browser));
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await context.route('https://wa.me/**', (route) => route.fulfill({ body: 'WhatsApp' }));
     page = await openPageIn(context);
     await logIn(page, owner, venueName);
     const thisWeek = await thisWeekShownTo(page, venueId);
@@ -165,11 +190,12 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
     const range = formatWeekRange(week, { today: thisWeek });
     dates = `${range.first} to ${range.last}`;
     const chef = await addRole(owner, { venueId, name: 'Chef' });
-    for (const { name, email, maximumHours, unavailable, shifts } of STAFF) {
+    for (const { name, email, phone, maximumHours, unavailable, shifts } of STAFF) {
       const staffMember = await addStaffMember(owner, venueId, {
         name,
         roleId: chef.id,
         ...(email && { email }),
+        ...(phone && { phone }),
       });
       if (maximumHours) {
         await setStaffMemberHours(owner, {
@@ -269,17 +295,74 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
     await expect(back()).toBeEnabled();
   });
 
-  test('lists who to send to before who was emailed, and says so once', async () => {
+  test('lists who to send to before who was emailed, with buttons for each', async ({ browserName }, testInfo) => {
     await expect(dialog().getByRole('heading', { level: 3 })).toHaveText(['Send these yourself', 'Emailed']);
     await expect(dialog().getByRole('list', { name: 'Send these yourself' }).getByRole('listitem')).toHaveText([
-      'Kit MorganNo emailCopy link',
+      'Kit MorganNo emailCopy linkOpenWhatsApp',
     ]);
     await expect(dialog().getByRole('list', { name: 'Emailed' }).getByRole('listitem')).toHaveText([
-      'Dan PriceSent',
-      'Ellie WardSent',
-      'Priya ShahSent',
+      'Dan PriceSentCopy linkOpenWhatsApp',
+      'Ellie WardSentCopy linkOpenChoose in WhatsApp',
+      'Priya Venkataraghavan-MontgomeryshireSentCopy linkOpenChoose in WhatsApp',
     ]);
     await expect(dialog().getByRole('alert')).toHaveCount(0);
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test("opens an emailed Staff Member's Staff Link page from the list", async () => {
+    const tab = await openInNewTab(emailed('Dan Price').getByRole('link', { name: "Open Dan Price's Staff Link" }));
+    await expect(tab.getByRole('heading', { level: 1 })).toHaveText('Hi Dan');
+    await tab.close();
+  });
+
+  test('writes a group message with no number and no Staff Link', async () => {
+    const message = await whatsAppMessageOf(dialog().getByRole('link', { name: 'Message the group' }));
+    expect(message.number).toBe('');
+    expect(message.text).toContain(`The Rota at ${venueName} for the week of`);
+    expect(message.text).toContain('Reply if you need your link.');
+    expect(message.text).not.toContain('/s/');
+  });
+
+  test('marks each person once their link is opened in WhatsApp or copied', async ({ browserName }, testInfo) => {
+    const message = await whatsAppMessageOf(
+      emailed('Dan Price').getByRole('link', { name: 'WhatsApp Dan Price their Staff Link' }),
+    );
+    expect(message.number).toBe('447700900101');
+    expect(message.text).toMatch(/^Hi Dan, the Rota at .+ See your Shifts here: http.+\/s\/[\w-]{43}$/);
+    await expect(emailed('Dan Price')).toContainText('Opened in WhatsApp');
+    await emailed('Ellie Ward').getByRole('button', { name: "Copy Ellie Ward's Staff Link" }).click();
+    await expect(page.locator('[data-sonner-toast]')).toHaveText("Ellie Ward's link copied");
+    await expect(emailed('Ellie Ward')).toContainText('Link copied');
+    await screenshotCloseUp(dialog().getByRole('list', { name: 'Emailed' }), {
+      name: 'marked-people',
+      browserName,
+      testInfo,
+    });
+  });
+
+  test('lets the Owner choose the chat for someone with no mobile number', async () => {
+    const priya = emailed('Priya');
+    const message = await whatsAppMessageOf(
+      priya.getByRole('link', { name: /^Choose in WhatsApp who gets Priya .+'s Staff Link$/ }),
+    );
+    expect(message.number).toBe('');
+    expect(message.text).toMatch(/^Hi Priya, the Rota at .+ See your Shifts here: http.+\/s\/[\w-]{43}$/);
+    await expect(priya).toContainText('Opened in WhatsApp');
+  });
+
+  test('fits the buttons on the narrowest phone, then closes', async ({ browserName }, testInfo) => {
+    const usual = page.viewportSize() ?? { width: 390, height: 844 };
+    await resizeWindow(page, { width: 360, height: 800 });
+    const list = dialog().getByRole('list', { name: 'Emailed' });
+    expect(await list.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+    const buttons = await list.getByRole('button').or(list.getByRole('link')).all();
+    for (const button of buttons) {
+      await button.scrollIntoViewIfNeeded();
+      await expect(button).toBeInViewport({ ratio: 1 });
+      expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
+    await screenshotStep(page, { browserName, testInfo });
+    await resizeWindow(page, usual);
     await dialog().getByRole('button', { name: 'Done' }).click();
     await expect(dialog()).toHaveCount(0);
   });
@@ -369,5 +452,28 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
     await question.getByRole('button', { name: 'Close' }).click();
     await expect(question).toHaveCount(0);
     await computer.close();
+  });
+
+  test('names the Department in the group message once the Venue has two', async () => {
+    await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
+    await changeKitsEnd(new Date(Date.parse(kitsShift.endsAt) + 10_800_000));
+    await bar().getByRole('button', { name: 'Send Updates' }).click();
+    await dialog().getByRole('button', { name: 'Send Updates' }).click();
+    const message = await whatsAppMessageOf(dialog().getByRole('link', { name: 'Message the group' }));
+    expect(message.text).toContain(`The Kitchen Rota at ${venueName} for the week of`);
+  });
+
+  test("lets the Owner choose the chat from a Staff Member's Staff Link on a phone", async ({
+    browserName,
+  }, testInfo) => {
+    await page.goto(`/venues/${venueId}/staff`);
+    await page.getByRole('button', { name: /Ellie Ward/ }).click();
+    await page.getByRole('dialog', { name: 'Ellie Ward' }).getByRole('button', { name: 'Staff Link' }).click();
+    const staffLink = page.getByRole('dialog', { name: 'Staff Link', exact: true });
+    const choose = staffLink.getByRole('link', { name: "Choose in WhatsApp who gets Ellie Ward's Staff Link" });
+    const message = await whatsAppMessageOf(choose);
+    expect(message.number).toBe('');
+    expect(message.text).toMatch(/^Hi Ellie, here's your link .+\/s\/[\w-]{43}$/);
+    await screenshotStep(page, { browserName, testInfo });
   });
 });

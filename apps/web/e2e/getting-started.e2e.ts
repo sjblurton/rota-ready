@@ -52,7 +52,8 @@ const buildAWeekSteps = [
 const publishSteps = [
   'Click Publish, once the Week has Shifts and looks right.',
   'Click Publish again to confirm.',
-  'Click Copy link next to a Staff Member, then send it to them, for example on WhatsApp. Do this for each one.',
+  'Click Message the group to tell your staff group on WhatsApp that the Rota is out.',
+  'Send a Staff Link to anyone new, or who asks for theirs, with WhatsApp or Copy link. Without a mobile number, use Choose in WhatsApp and pick their chat.',
   'To find a link again, click Staff Link on their row on the Staff tab.',
 ];
 const changeSteps = [
@@ -61,7 +62,7 @@ const changeSteps = [
   'The Shift shows Changed and Not seen on your Rota. Staff still see the old Shift.',
   'Click Send Updates.',
   'Click Send Updates again to confirm.',
-  'Click Copy link next to each Staff Member listed, then tell them what changed.',
+  'Click Message the group to say the Rota has changed, and send a Staff Link with WhatsApp or Copy link to anyone who needs it.',
 ];
 const draftSteps = [
   "Open a Draft Week that hasn't started.",
@@ -221,13 +222,14 @@ test.describe.serial('The Getting started page', () => {
     await screenshotCloseUp(steps.first(), { name: 'first-step', browserName, testInfo });
   });
 
-  test('ends Copy last week with Tips on the empty Week, overlapping Shifts and Departments', async ({
+  test('ends Copy last week with Tips on the empty Week, overlapping Shifts, empty rows and Departments', async ({
     browserName,
   }, testInfo) => {
     const tipItems = page.getByRole('main').locator('ul > li');
     await expect(tipItems).toHaveText([
       /only shows on a Draft Week with no Shifts/,
       /would overlap one the Staff Member already has is left out.*the \+ on the day/,
+      /Look for empty rows: everyone in the Department gets one/,
       /each Department's tab copies its own last Week/,
     ]);
     await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), {

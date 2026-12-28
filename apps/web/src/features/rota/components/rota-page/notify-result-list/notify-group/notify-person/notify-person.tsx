@@ -4,11 +4,11 @@ import { Item } from '@/components/item/item';
 import { ItemActions } from '@/components/item-actions/item-actions';
 import { ItemContent } from '@/components/item-content/item-content';
 import { ItemTitle } from '@/components/item-title/item-title';
-import { useCopyStaffLink } from '@/features/staff-links/hooks/copy-staff-link/copy-staff-link';
 import { Badge } from '@/shadcn/components/ui/badge';
-import { Button } from '@/shadcn/components/ui/button';
+import type { NotifiedWeek } from '@/features/rota/components/rota-page/notified-week/notified-week';
 import type { PersonToNotify } from '../../person-to-notify';
 import { ShiftUpdateLines } from './shift-update-lines/shift-update-lines';
+import { ShareStaffLink } from './share-staff-link/share-staff-link';
 
 const variants = {
   sent: 'secondary',
@@ -18,13 +18,13 @@ const variants = {
 
 interface NotifyPersonProps {
   timeZone: string;
+  week: NotifiedWeek;
   person: PersonToNotify;
 }
 
-export function NotifyPerson({ timeZone, person }: NotifyPersonProps) {
+export function NotifyPerson({ timeZone, week, person }: NotifyPersonProps) {
   const { t } = useTranslation();
-  const copyStaffLink = useCopyStaffLink();
-  const { name, status, staffLinkToken, updates = [] } = person;
+  const { name, phone = null, status, staffLinkToken, updates = [] } = person;
 
   return (
     <Item role="listitem" layout="ruled">
@@ -34,20 +34,12 @@ export function NotifyPerson({ timeZone, person }: NotifyPersonProps) {
         </ItemTitle>
         {status !== emailStatus.sent && <ShiftUpdateLines timeZone={timeZone} updates={updates} />}
       </ItemContent>
-      <ItemActions>
-        {status && <Badge variant={variants[status]}>{t(`rota.emails.status.${status}`)}</Badge>}
-        {staffLinkToken && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="max-lg:h-11 max-lg:px-3 max-lg:text-base"
-            aria-label={t('rota.notify.copyLabel', { name })}
-            onClick={() => void copyStaffLink(staffLinkToken)}
-          >
-            {t('staffLink.copy')}
-          </Button>
-        )}
-      </ItemActions>
+      {status && (
+        <ItemActions>
+          <Badge variant={variants[status]}>{t(`rota.emails.status.${status}`)}</Badge>
+        </ItemActions>
+      )}
+      {staffLinkToken && <ShareStaffLink week={week} name={name} phone={phone} token={staffLinkToken} />}
     </Item>
   );
 }

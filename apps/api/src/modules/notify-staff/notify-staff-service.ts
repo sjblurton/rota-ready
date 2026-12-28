@@ -23,7 +23,7 @@ export type StaffMemberWithStaffLink<Recipient extends StaffMemberToNotify = Sta
 
 export type StaffLinkEmailResult<Recipient extends StaffMemberToNotify = StaffMemberToNotify> = Recipient & {
   status: EmailStatus;
-  staffLinkToken: string | null;
+  staffLinkToken: string;
 };
 
 interface Email {
@@ -60,7 +60,7 @@ export function createNotifyStaff({ db, staffLinkKey, emailSender, webUrl, logge
       logger.warn({ staffMemberId: staffMember.id }, 'Staff Link email failed');
       return { ...recipient, status: emailStatusSchema.enum.failed, staffLinkToken: token };
     }
-    return { ...recipient, status: emailStatusSchema.enum.sent, staffLinkToken: null };
+    return { ...recipient, status: emailStatusSchema.enum.sent, staffLinkToken: token };
   }
 
   const notifiers: Record<keyof typeof notifiedBy, Notifier> = {

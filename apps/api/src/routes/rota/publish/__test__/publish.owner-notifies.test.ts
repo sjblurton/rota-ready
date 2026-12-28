@@ -14,7 +14,7 @@ import type { Db } from '#src/lib/db.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const WEEK_START = '2026-11-16';
-const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: null };
+const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phone: '07700 900101' };
 const JO = { name: 'Jo Bloggs', role: 'Floor', email: 'jo@example.com', phone: null };
 const ALEX = { name: 'Alex Smith', role: 'Bar', email: 'alex@example.com', phone: null };
 const PAT = { name: 'Pat Gone', role: 'Bar', phone: null };
@@ -103,6 +103,13 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/p
         expect(result.staffMembers.map(({ staffMemberId, name }) => ({ staffMemberId, name }))).toEqual([
           { staffMemberId: jo.id, name: JO.name },
           { staffMemberId: sam.id, name: SAM.name },
+        ]);
+      });
+
+      it('gives each phone number as it was saved, for WhatsApp', () => {
+        expect(result.staffMembers.map(({ name, phone }) => ({ name, phone }))).toEqual([
+          { name: JO.name, phone: null },
+          { name: SAM.name, phone: SAM.phone },
         ]);
       });
 

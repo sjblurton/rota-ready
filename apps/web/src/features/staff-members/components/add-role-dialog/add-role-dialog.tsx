@@ -10,6 +10,15 @@ import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { AddRoleDialogForm } from './add-role-dialog-form/add-role-dialog-form';
 import { useAddRoleDialog } from './use-add-role-dialog/use-add-role-dialog';
 
+function focusTheName(event: Event) {
+  const name = event.currentTarget instanceof HTMLElement && event.currentTarget.querySelector('input');
+  if (!name) {
+    return;
+  }
+  event.preventDefault();
+  name.focus();
+}
+
 type AddRoleDialogProps = {
   venueId: string;
   children: ReactNode;
@@ -26,7 +35,7 @@ export function AddRoleDialog({ venueId, children, onFull, onAdded }: AddRoleDia
       <DialogTrigger asChild disabled={dialog.isFull}>
         {children}
       </DialogTrigger>
-      <DialogContent onCloseAutoFocus={dialog.moveFocusIfFull}>
+      <DialogContent onOpenAutoFocus={focusTheName} onCloseAutoFocus={dialog.moveFocusIfFull}>
         <DialogHeader>
           <DialogTitle>{t('roles.onPhone.addButton')}</DialogTitle>
           <DialogDescription>{t('roles.onPhone.addDescription')}</DialogDescription>

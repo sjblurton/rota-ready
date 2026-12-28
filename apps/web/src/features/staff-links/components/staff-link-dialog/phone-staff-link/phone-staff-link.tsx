@@ -11,6 +11,7 @@ import { staffLinkUrl } from '@/features/staff-links/queries/staff-link-queries/
 import { Button } from '@/shadcn/components/ui/button';
 import { RegenerateStaffLinkDialog } from '../regenerate-staff-link-dialog/regenerate-staff-link-dialog';
 import { StaffLinkUnloaded } from '../staff-link-unloaded/staff-link-unloaded';
+import { WhatsAppButton } from '../whats-app-button/whats-app-button';
 
 interface PhoneStaffLinkProps {
   venueId: string;
@@ -37,6 +38,7 @@ export function PhoneStaffLink({ venueId, staffMember, staffLink }: PhoneStaffLi
               {t('staffLink.open')}
             </a>
           </Button>
+          <WhatsAppButton venueId={venueId} staffMember={staffMember} token={token} />
           <RegenerateStaffLinkDialog venueId={venueId} staffMember={staffMember} />
         </div>
       </>
@@ -58,7 +60,7 @@ export function PhoneStaffLink({ venueId, staffMember, staffLink }: PhoneStaffLi
       </DialogBody>
       {token && (
         <DialogFooter>
-          <Button onClick={() => void copyStaffLink(token)}>{t('staffLink.copy')}</Button>
+          <Button onClick={() => void copyStaffLink({ token, name: staffMember.name })}>{t('staffLink.copy')}</Button>
         </DialogFooter>
       )}
     </>

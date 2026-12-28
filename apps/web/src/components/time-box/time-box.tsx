@@ -1,8 +1,14 @@
 import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { timeAfterHourChange, timeAfterMinutesChange, timeBoxChoices } from './time-box-choices/time-box-choices';
+import {
+  timeAfterHourChange,
+  timeAfterHourTyped,
+  timeAfterMinutesChange,
+  timeBoxChoices,
+} from './time-box-choices/time-box-choices';
 import type { MarkOf } from './time-box-parts/time-box-parts';
 import { TimeBoxSelect } from './time-box-select/time-box-select';
+import { useHourTyping } from './use-hour-typing/use-hour-typing';
 
 type TimeBoxField = {
   value: string;
@@ -24,6 +30,12 @@ export function TimeBox({ label, field, markOf, runsFrom, invalid, describedBy }
   const { t } = useTranslation();
   const picked = { time: field.value, runsFrom, markOf };
   const { hour, minutes } = timeBoxChoices({ ...picked, t });
+  const typing = useHourTyping((typed) => {
+    const time = timeAfterHourTyped({ ...picked, hour: typed, choices: hour.choices });
+    if (time !== null) {
+      field.onChange(time);
+    }
+  });
 
   return (
     <div className="flex">
@@ -37,8 +49,15 @@ export function TimeBox({ label, field, markOf, runsFrom, invalid, describedBy }
           label={t('timeBox.hour', { name: label })}
           value={hour.value}
           choices={hour.choices}
-          onChange={(value) => field.onChange(timeAfterHourChange({ ...picked, value }))}
-          onBlur={field.onBlur}
+          onChange={(value) => {
+            typing.discard();
+            field.onChange(timeAfterHourChange({ ...picked, value }));
+          }}
+          onBlur={() => {
+            typing.save();
+            field.onBlur?.();
+          }}
+          onKeyDown={typing.type}
           invalid={invalid}
           describedBy={describedBy}
         />

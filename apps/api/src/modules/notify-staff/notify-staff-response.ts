@@ -1,17 +1,10 @@
 import { byStaffMemberName } from '@rota-ready/shared';
 import type { StaffLinkEmailResult, StaffMemberWithStaffLink } from './notify-staff-service.js';
 
-export function toStaffMemberToNotify({ staffMember: { id, name }, staffLinkToken }: StaffMemberWithStaffLink) {
-  return { staffMemberId: id, name, staffLinkToken };
+export function toStaffMemberToNotify({ staffMember: { id, name, phone }, staffLinkToken }: StaffMemberWithStaffLink) {
+  return { staffMemberId: id, name, phone, staffLinkToken };
 }
 
 export function toEmails(emails: StaffLinkEmailResult[]) {
-  return emails
-    .map(({ staffMember: { id, name }, status, staffLinkToken }) => ({
-      staffMemberId: id,
-      name,
-      status,
-      staffLinkToken,
-    }))
-    .toSorted(byStaffMemberName);
+  return emails.map((email) => ({ ...toStaffMemberToNotify(email), status: email.status })).toSorted(byStaffMemberName);
 }

@@ -1,3 +1,4 @@
+import { rotaStatus } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { canCopyLastWeek } from '@/features/rota/components/rota-page/can-copy-last-week/can-copy-last-week';
@@ -5,6 +6,7 @@ import { PublishBlockNote } from '@/features/rota/components/rota-page/publish-b
 import { RotaCard } from '@/features/rota/components/rota-page/rota-card/rota-card';
 import { RotaGrid } from '@/features/rota/components/rota-page/rota-grid/rota-grid';
 import { RotaRowsNote } from '@/features/rota/components/rota-page/rota-rows-note/rota-rows-note';
+import { useCanDraftWithAi } from '@/features/rota/components/rota-page/use-can-draft-with-ai/use-can-draft-with-ai';
 import { WarningsSummary } from '@/features/rota/components/rota-page/warnings-summary/warnings-summary';
 import { hasGridRows, rotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { EmptyWeekActions } from './empty-week-actions/empty-week-actions';
@@ -19,7 +21,11 @@ interface PhoneRotaProps {
 export function PhoneRota({ rotaRef, weekStarted, today }: PhoneRotaProps) {
   const { t } = useTranslation();
   const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
-  const emptyWeekActions = canCopyLastWeek(rota) && <EmptyWeekActions rotaRef={rotaRef} weekStarted={weekStarted} />;
+  const canDraft = useCanDraftWithAi({ rotaRef, weekStarted });
+  const isEmptyDraft = rota.status === rotaStatus.draft && rota.shifts.length === 0;
+  const emptyWeekActions = isEmptyDraft && (canCopyLastWeek(rota) || canDraft) && (
+    <EmptyWeekActions rotaRef={rotaRef} weekStarted={weekStarted} />
+  );
 
   return (
     <>
