@@ -38,6 +38,12 @@ describe('Special Days that repeat every year', () => {
     return (await app.request('GET', specialDaysPath(), { as: OWNER })).json();
   }
 
+  async function removeSpecialDayOn(date: string) {
+    const listed = (await specialDays()) as { id: string; date: string }[];
+    const specialDay = listed.find((each) => each.date === date) as { id: string };
+    await app.request('DELETE', specialDaysPath(`/${specialDay.id}`), { as: OWNER });
+  }
+
   describe('when a member of another venue adds a repeating Special Day to it', () => {
     beforeEach(async () => {
       await createUser(app.db, OTHER_OWNER);
@@ -147,6 +153,32 @@ describe('Special Days that repeat every year', () => {
           expect.objectContaining({ id: christmas.id, date: CHRISTMAS_2027, periods: [], repeatsEveryYear: true }),
         ]);
       });
+
+      describe('when the Owner removes that one-year change', () => {
+        beforeEach(async () => {
+          await removeSpecialDayOn(CHRISTMAS_2026);
+        });
+
+        it('lists it closed on Christmas Day 2026 again', async () => {
+          expect(await specialDays()).toEqual([
+            expect.objectContaining({ id: christmas.id, date: CHRISTMAS_2026, periods: [] }),
+          ]);
+        });
+      });
+
+      describe('when the Owner opens Christmas Day 2027 too, then removes the 2026 change', () => {
+        beforeEach(async () => {
+          await addSpecialDay({ date: CHRISTMAS_2027, note: null, periods: OPEN_12_TO_16 });
+          await removeSpecialDayOn(CHRISTMAS_2026);
+        });
+
+        it('lists it closed on Christmas Day 2026 again, then the 2027 change', async () => {
+          expect(await specialDays()).toEqual([
+            expect.objectContaining({ id: christmas.id, date: CHRISTMAS_2026, periods: [] }),
+            expect.objectContaining({ date: CHRISTMAS_2027, periods: OPEN_12_TO_16 }),
+          ]);
+        });
+      });
     });
 
     describe('when the Owner adds another repeating Special Day on Christmas Day 2028', () => {
@@ -201,6 +233,30 @@ describe('Special Days that repeat every year', () => {
       it('deletes it', async () => {
         expect(await app.db.specialDay.count()).toBe(0);
       });
+    });
+  });
+
+  describe('when the Owner opens Christmas Day 2026, then closes Christmas Day every year from 2027', () => {
+    beforeEach(async () => {
+      await addSpecialDay({ date: CHRISTMAS_2026, note: null, periods: OPEN_12_TO_16 });
+      await addSpecialDay({ date: CHRISTMAS_2027, note: null, periods: [], repeatsEveryYear: true });
+      await removeSpecialDayOn(CHRISTMAS_2026);
+    });
+
+    it('still starts the yearly one in 2027 once the 2026 one is removed', async () => {
+      expect(await specialDays()).toEqual([expect.objectContaining({ date: CHRISTMAS_2027 })]);
+    });
+  });
+
+  describe('when the Owner closes Christmas Day every year from 2028, then removes a change to 2026', () => {
+    beforeEach(async () => {
+      await addSpecialDay({ date: CHRISTMAS_2028, note: null, periods: [], repeatsEveryYear: true });
+      await addSpecialDay({ date: CHRISTMAS_2026, note: null, periods: OPEN_12_TO_16 });
+      await removeSpecialDayOn(CHRISTMAS_2026);
+    });
+
+    it('still starts the yearly one in 2028', async () => {
+      expect(await specialDays()).toEqual([expect.objectContaining({ date: CHRISTMAS_2028 })]);
     });
   });
 

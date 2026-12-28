@@ -10,3 +10,15 @@ export async function stopRepeatingAfter(db: DbClient, { id, lastDate }: StopRep
 export async function deleteSpecialDay(db: DbClient, id: string) {
   await db.specialDay.delete({ where: { id } });
 }
+
+export async function findIdsAddedBefore(db: DbClient, id: string): Promise<Set<string>> {
+  const { venueId, createdAt } = await db.specialDay.findUniqueOrThrow({
+    where: { id },
+    select: { venueId: true, createdAt: true },
+  });
+  const earlier = await db.specialDay.findMany({
+    where: { venueId, createdAt: { lt: createdAt } },
+    select: { id: true },
+  });
+  return new Set(earlier.map((specialDay) => specialDay.id));
+}
