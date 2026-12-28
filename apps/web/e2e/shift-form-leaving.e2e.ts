@@ -14,6 +14,7 @@ import {
   addShift,
   addStaffMember,
   createVenue,
+  goToWeek,
   logIn,
   signUpOwner,
   thisWeekShownTo,
@@ -64,8 +65,7 @@ for (const { device, closeButton, addFormCloser, weeksAhead } of devices) {
       const venueRef = { id: venue.id, timeZone };
       await addShift(owner, venueRef, { staffMemberId: ana.id, date: week, startTime: '09:00', endTime: '12:00' });
       for (let step = 1; step <= weeksAhead; step++) {
-        await page.getByRole('link', { name: 'Next Week' }).click();
-        await expect(page).toHaveURL(new RegExp(addDays(week, -7 * (weeksAhead - step))));
+        await goToWeek(page, { link: 'Next Week', weekStart: addDays(week, -7 * (weeksAhead - step)) });
       }
     });
 

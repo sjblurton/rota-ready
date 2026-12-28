@@ -563,6 +563,8 @@ export async function takeBackCoverAsStaffMember(owner: Owner, shift: AsStaffMem
   );
 }
 
+type GoToWeekArguments = { link: 'Next Week' | 'Previous Week'; weekStart: string };
+
 export function weekHeadingName(weekStart: string) {
   const onComputer = formatLocalDate(weekStart, { withYear: true });
   return new RegExp(String.raw`^Week of (?:${onComputer}$|${formatDayOfMonth(weekStart)}(?: \S+)? to )`);
@@ -574,4 +576,9 @@ export async function thisWeekShownTo(page: Page, venueId: string) {
   const thisWeek = page.url().slice(-10);
   await expect(page.getByRole('heading', { name: weekHeadingName(thisWeek) })).toBeVisible();
   return thisWeek;
+}
+
+export async function goToWeek(page: Page, { link, weekStart }: GoToWeekArguments) {
+  await page.getByRole('link', { name: link }).click();
+  await expect(page.getByRole('heading', { name: weekHeadingName(weekStart) })).toBeVisible();
 }
