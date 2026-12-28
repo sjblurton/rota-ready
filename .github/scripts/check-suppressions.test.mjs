@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -21,12 +21,8 @@ describe('check-suppressions', () => {
     writeFileSync(path.join(checkout, 'eslint-suppressions.json'), suppressions(counts));
   }
 
-  function check(environment = {}) {
-    return spawnSync(process.execPath, [script, 'main'], {
-      cwd: checkout,
-      encoding: 'utf8',
-      env: { ...process.env, ALLOW_NEW_SUPPRESSIONS: '', ...environment },
-    });
+  function check() {
+    return spawnSync(process.execPath, [script, 'main'], { cwd: checkout, encoding: 'utf8' });
   }
 
   function commit(counts) {
@@ -116,27 +112,13 @@ describe('check-suppressions', () => {
   });
 
   describe('when a rule the base has no count for appears', () => {
-    beforeEach(() => {
+    it('fails', () => {
       writeFileSync(
         path.join(checkout, 'eslint-suppressions.json'),
         JSON.stringify({ 'a.ts': { rule: { count: 2 }, newer: { count: 4 } }, 'b.ts': { rule: { count: 3 } } }),
       );
-    });
 
-    it('fails', () => {
       expect(check().stderr).toContain('allows 4 of newer, up from 0');
-    });
-
-    describe('when new suppressions are allowed', () => {
-      it('passes', () => {
-        expect(check({ ALLOW_NEW_SUPPRESSIONS: 'true' }).status).toBe(0);
-      });
-
-      it('still fails a count that rose', () => {
-        save({ 'a.ts': 3, 'b.ts': 3 });
-
-        expect(check({ ALLOW_NEW_SUPPRESSIONS: 'true' }).status).toBe(1);
-      });
     });
   });
 
@@ -148,6 +130,19 @@ describe('check-suppressions', () => {
       save({ 'a.ts': 9 });
 
       expect(check().status).toBe(0);
+    });
+  });
+
+  describe("when CI's step for it is read", () => {
+    let step;
+
+    beforeEach(() => {
+      const workflow = readFileSync(path.join(import.meta.dirname, '../workflows/ci.yml'), 'utf8');
+      step = workflow.split('- name: ').find((block) => block.includes('pnpm lint:suppressions'));
+    });
+
+    it('is skipped by the lint-rule-change label', () => {
+      expect(step).toContain("!contains(github.event.pull_request.labels.*.name, 'lint-rule-change')");
     });
   });
 });

@@ -78,6 +78,7 @@ export const SHARED_ACTION_HELPERS = new Set([
   'addUnavailableDate',
   'addUnavailableEveryWeek',
   'ageResetLinkByTwoHours',
+  'answerGovUkWith',
   'archiveRole',
   'asTheOwner',
   'askForCoverAsStaffMember',
@@ -111,6 +112,7 @@ export const SHARED_ACTION_HELPERS = new Set([
   'pickDate',
   'pickTime',
   'publishWeek',
+  'releaseHeldStub',
   'putVenueOnPlan',
   'removeManagerAccess',
   'removeManagerAccessTo',
@@ -134,6 +136,7 @@ export const SHARED_ACTION_HELPERS = new Set([
   'thisWeekShownTo',
 ]);
 
+const WRITING_METHODS = new Set(['DELETE', 'PATCH', 'POST', 'PUT']);
 const TEST_VARIANTS = new Set(['fail', 'fixme', 'only', 'skip', 'slow']);
 
 const FUNCTION_TYPES = new Set(['ArrowFunctionExpression', 'FunctionDeclaration', 'FunctionExpression']);
@@ -168,6 +171,21 @@ function nameOf(node: CallNode['callee']) {
 
 function isReadingProtocolCall([first]: CallNode['arguments']) {
   return first?.type === 'Literal' && typeof first.value === 'string' && /\.get[A-Z]/.test(first.value);
+}
+
+function isWritingFetch({ callee, arguments: parameters }: CallNode) {
+  const options = parameters[1];
+  if (callee.type !== 'Identifier' || callee.name !== 'fetch' || options?.type !== 'ObjectExpression') {
+    return false;
+  }
+  return options.properties.some(
+    (property) =>
+      property.type === 'Property' &&
+      property.key.type === 'Identifier' &&
+      property.key.name === 'method' &&
+      property.value.type === 'Literal' &&
+      WRITING_METHODS.has(String(property.value.value)),
+  );
 }
 
 function isPageAction({ callee, arguments: parameters }: CallNode) {
@@ -229,7 +247,9 @@ export const noActionInTest: Rule.RuleModule = {
             return acting.has(helper);
           }
           return (
-            isPageAction(node) || (node.callee.type === 'Identifier' && SHARED_ACTION_HELPERS.has(node.callee.name))
+            isPageAction(node) ||
+            isWritingFetch(node) ||
+            (node.callee.type === 'Identifier' && SHARED_ACTION_HELPERS.has(node.callee.name))
           );
         }
 

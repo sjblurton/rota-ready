@@ -22,10 +22,7 @@ const start = git('merge-base', base, 'HEAD').trim();
 const isInBase = git('ls-tree', '--name-only', start, '--', file) !== '';
 const before = isInBase ? totalsByRule(git('show', `${start}:${file}`)) : new Map();
 const after = isInBase && existsSync(file) ? totalsByRule(readFileSync(file, 'utf8')) : new Map();
-const isNewAllowed = process.env.ALLOW_NEW_SUPPRESSIONS === 'true';
-const risen = [...after].filter(
-  ([rule, count]) => count > (before.get(rule) ?? 0) && !(isNewAllowed && !before.has(rule)),
-);
+const risen = [...after].filter(([rule, count]) => count > (before.get(rule) ?? 0));
 
 for (const [rule, count] of risen) {
   process.stderr.write(

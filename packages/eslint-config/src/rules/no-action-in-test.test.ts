@@ -28,7 +28,7 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('no-action-
     {
       name: 'reading through Playwright in a test',
       code: inATest(
-        'await cdp.send("Page.getAppManifest");\n  await owner.api.get("/api/me");\n  await page.request.get("/");\n  await route.fetch();\n  await page.waitForURL(url);\n  await name.inputValue();',
+        'await cdp.send("Page.getAppManifest");\n  await fetch(url);\n  await fetch(url, { method: "GET" });\n  await owner.api.get("/api/me");\n  await page.request.get("/");\n  await route.fetch();\n  await page.waitForURL(url);\n  await name.inputValue();',
       ),
     },
     {
@@ -77,6 +77,9 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('no-action-
       'await mostToastsShownWhileTimePasses(page, 1000);',
       'await changeShift(owner, change);',
       'await putVenueOnPlan(venueId, "PRO");',
+      'await fetch(url, { method: "POST" });',
+      'await releaseHeldStub(token);',
+      'await answerGovUkWith(bankHolidays);',
     ].map((body) => ({ name: body, code: inATest(body), errors: [action] })),
     {
       name: 'an action inside a callback in the test',

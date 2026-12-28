@@ -51,7 +51,7 @@
   },
   "apps/web/e2e/draft-with-ai.e2e.ts": {
     "code-style/no-action-in-test": {
-      "count": 58
+      "count": 59
     }
   },
   "apps/web/e2e/email-confirmation.e2e.ts": {
@@ -206,7 +206,7 @@
   },
   "apps/web/e2e/phone-draft.e2e.ts": {
     "code-style/no-action-in-test": {
-      "count": 61
+      "count": 65
     }
   },
   "apps/web/e2e/phone-fit/larger-text.e2e.ts": {

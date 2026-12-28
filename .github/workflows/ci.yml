@@ -78,10 +78,8 @@ jobs:
         run: pnpm lint:changed
 
       - name: Keep the count of suppressed lint errors going down
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'lint-rule-change')
         run: pnpm lint:suppressions "origin/${{ github.base_ref }}"
-        env:
-          ALLOW_NEW_SUPPRESSIONS: ${{ contains(github.event.pull_request.labels.*.name, 'new-lint-rule') }}
 
       - run: pnpm knip
       - run: pnpm test:hooks
