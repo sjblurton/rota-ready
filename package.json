@@ -29,6 +29,8 @@
     "screenshots": "pnpm --filter @rota-ready/web screenshots",
     "lint": "eslint . --max-warnings 0 && pnpm check:structure",
     "lint:changed": ".github/scripts/lint-changed.sh",
+    "lint:prune": "eslint --prune-suppressions",
+    "lint:suppressions": "node .github/scripts/check-suppressions.mjs",
     "check:structure": "pnpm --filter @rota-ready/web exec vitest run __test__",
     "knip": "DATABASE_URL=${DATABASE_URL:-postgresql://knip@localhost:5432/knip} knip",
     "format": "prettier --write .",

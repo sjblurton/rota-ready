@@ -72,6 +72,11 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+
+      - name: Keep the count of suppressed lint errors going down
+        if: github.event_name == 'pull_request'
+        run: pnpm lint:suppressions "origin/${{ github.base_ref }}"
+
       - run: pnpm knip
       - run: pnpm test:hooks
 

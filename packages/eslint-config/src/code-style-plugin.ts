@@ -6,6 +6,7 @@ import { iconButtonHasName } from './rules/icon-button-has-name.ts';
 import { itemFolders } from './rules/item-folders.ts';
 import { noBracketedPixelSize } from './rules/no-bracketed-pixel-size.ts';
 import { noBracketedTextSize } from './rules/no-bracketed-text-size.ts';
+import { noActionInTest } from './rules/no-action-in-test.ts';
 import { noBrickClassName } from './rules/no-brick-class-name.ts';
 import { noDirectRoute } from './rules/no-direct-route.ts';
 import { noHooksInTsx } from './rules/no-hooks-in-tsx.ts';
@@ -42,6 +43,7 @@ export function codeStylePlugin(root: string): ESLint.Plugin {
       'no-direct-route': noDirectRoute,
       'no-hooks-in-tsx': noHooksInTsx,
       'no-try-in-services': noTryInServices,
+      'no-action-in-test': noActionInTest,
       'state-updater-function': stateUpdaterFunction,
     },
   };

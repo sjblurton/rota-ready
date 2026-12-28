@@ -462,6 +462,8 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | `pnpm screenshots` | Seeds the busy Venue into a database of its own on its own servers, as `e2e` does, then saves the README's and landing page's screenshots to `docs/images/` as WebP, and the Draft with AI GIF. Fails if any image is 200 KB or more. |
 | `pnpm lint` | ESLint, type-aware, including the React Compiler rules and the repo's own `code-style` rules, with warnings treated as errors. Then `pnpm check:structure`. |
 | `pnpm lint:changed` | The same ESLint rules on only the files changed since `origin/main`, uncommitted and new ones included. |
+| `pnpm lint:prune <files>` | Saves the lower count in `eslint-suppressions.json` after you fix an old lint error there. |
+| `pnpm lint:suppressions <base>` | Fails when `eslint-suppressions.json` allows more errors than `<base>` does. CI runs it on every PR. |
 | `pnpm check:structure` | The web app's file-structure tests (`apps/web/__test__/`): item placement, route file names, shadcn picture samples, theme contrast. They only read files. |
 | `pnpm knip` | Fails on a file, export or package nothing uses (`knip.json`). Run `pnpm install` first, so it sees the generated Prisma client. |
 | `pnpm format` | Formats the repo with Prettier (`.prettierrc.json`). |

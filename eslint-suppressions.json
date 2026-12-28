@@ -1,0 +1,572 @@
+{
+  "apps/web/e2e/accessibility.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 8
+    }
+  },
+  "apps/web/e2e/add-shift-short-window.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 3
+    }
+  },
+  "apps/web/e2e/api-down.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 57
+    }
+  },
+  "apps/web/e2e/bank-holidays.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 104
+    }
+  },
+  "apps/web/e2e/compare.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 13
+    }
+  },
+  "apps/web/e2e/copy-last-week-first-shift.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 7
+    }
+  },
+  "apps/web/e2e/day-sheet-departments.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 10
+    }
+  },
+  "apps/web/e2e/day-sheet.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 32
+    }
+  },
+  "apps/web/e2e/departments.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 54
+    }
+  },
+  "apps/web/e2e/discard-changes.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 26
+    }
+  },
+  "apps/web/e2e/draft-with-ai.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 51
+    }
+  },
+  "apps/web/e2e/email-confirmation.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 24
+    }
+  },
+  "apps/web/e2e/first-steps.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 23
+    }
+  },
+  "apps/web/e2e/getting-started.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 32
+    }
+  },
+  "apps/web/e2e/help-links.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 42
+    }
+  },
+  "apps/web/e2e/help-paid-extra.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 2
+    }
+  },
+  "apps/web/e2e/landing-after-staff-changes.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 12
+    }
+  },
+  "apps/web/e2e/late-role-changes.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 37
+    }
+  },
+  "apps/web/e2e/late-saves.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 61
+    }
+  },
+  "apps/web/e2e/login-links.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 16
+    }
+  },
+  "apps/web/e2e/manager-access.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 81
+    }
+  },
+  "apps/web/e2e/managers-view-departments.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 23
+    }
+  },
+  "apps/web/e2e/managers-view.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 29
+    }
+  },
+  "apps/web/e2e/managers.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 12
+    }
+  },
+  "apps/web/e2e/needs-cover-at-top.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 43
+    }
+  },
+  "apps/web/e2e/offline-saves.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 83
+    }
+  },
+  "apps/web/e2e/opening-hours.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 39
+    }
+  },
+  "apps/web/e2e/operator.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 39
+    }
+  },
+  "apps/web/e2e/password-reset.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 43
+    }
+  },
+  "apps/web/e2e/phone-add-shift-days.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 37
+    }
+  },
+  "apps/web/e2e/phone-add-shift.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 16
+    }
+  },
+  "apps/web/e2e/phone-add-staff-member.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 71
+    }
+  },
+  "apps/web/e2e/phone-back-arrow.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 38
+    }
+  },
+  "apps/web/e2e/phone-day-sheet.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 116
+    }
+  },
+  "apps/web/e2e/phone-dialogs/bricks.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 5
+    }
+  },
+  "apps/web/e2e/phone-dialogs/errors.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 1
+    }
+  },
+  "apps/web/e2e/phone-dialogs/fit-the-screen.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 21
+    }
+  },
+  "apps/web/e2e/phone-dialogs/questions.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 18
+    }
+  },
+  "apps/web/e2e/phone-dialogs/rota-dialogs.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 5
+    }
+  },
+  "apps/web/e2e/phone-dialogs/short-screen.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 7
+    }
+  },
+  "apps/web/e2e/phone-dialogs/ways-to-close.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 1
+    }
+  },
+  "apps/web/e2e/phone-draft.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 60
+    }
+  },
+  "apps/web/e2e/phone-fit/larger-text.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 19
+    }
+  },
+  "apps/web/e2e/phone-form-focus.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 15
+    }
+  },
+  "apps/web/e2e/phone-header.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 24
+    }
+  },
+  "apps/web/e2e/phone-opening-hours.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 32
+    }
+  },
+  "apps/web/e2e/phone-publish-long-result.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 12
+    }
+  },
+  "apps/web/e2e/phone-publish.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 62
+    }
+  },
+  "apps/web/e2e/phone-recent-times-departments.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 14
+    }
+  },
+  "apps/web/e2e/phone-rota-bar.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 77
+    }
+  },
+  "apps/web/e2e/phone-rota-top.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 25
+    }
+  },
+  "apps/web/e2e/phone-rota/above-the-grid.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 17
+    }
+  },
+  "apps/web/e2e/phone-rota/add-another-interrupted.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 15
+    }
+  },
+  "apps/web/e2e/phone-rota/grid-layout.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 24
+    }
+  },
+  "apps/web/e2e/phone-rota/saving-shifts.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 47
+    }
+  },
+  "apps/web/e2e/phone-rota/screen-sizes.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 37
+    }
+  },
+  "apps/web/e2e/phone-rota/shift-dialog-notices.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 44
+    }
+  },
+  "apps/web/e2e/phone-rota/shift-names-and-marks.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 8
+    }
+  },
+  "apps/web/e2e/phone-rota/someone-else-changed.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 19
+    }
+  },
+  "apps/web/e2e/phone-settings-managers.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 38
+    }
+  },
+  "apps/web/e2e/phone-settings.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 195
+    }
+  },
+  "apps/web/e2e/phone-shift-form.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 30
+    }
+  },
+  "apps/web/e2e/phone-shift-marks.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 11
+    }
+  },
+  "apps/web/e2e/phone-shift-needs.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 26
+    }
+  },
+  "apps/web/e2e/phone-special-days.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 53
+    }
+  },
+  "apps/web/e2e/phone-staff-departments.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 54
+    }
+  },
+  "apps/web/e2e/phone-staff-member-panel.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 88
+    }
+  },
+  "apps/web/e2e/phone-staff.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 84
+    }
+  },
+  "apps/web/e2e/phone-swipe.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 52
+    }
+  },
+  "apps/web/e2e/phone-taken-times-other-department.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 14
+    }
+  },
+  "apps/web/e2e/phone-taken-times.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 47
+    }
+  },
+  "apps/web/e2e/phone-time-box.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 44
+    }
+  },
+  "apps/web/e2e/phone-unavailable.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 29
+    }
+  },
+  "apps/web/e2e/phone-viewer-long-name.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 6
+    }
+  },
+  "apps/web/e2e/publish-and-staff-links.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 30
+    }
+  },
+  "apps/web/e2e/resize-window.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 11
+    }
+  },
+  "apps/web/e2e/rest-warnings.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 11
+    }
+  },
+  "apps/web/e2e/roles.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 38
+    }
+  },
+  "apps/web/e2e/rota-building.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 184
+    }
+  },
+  "apps/web/e2e/rota-cell-layout.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 4
+    }
+  },
+  "apps/web/e2e/rota-days.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 14
+    }
+  },
+  "apps/web/e2e/rota-departments.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 74
+    }
+  },
+  "apps/web/e2e/rota-refresh-on-return.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 16
+    }
+  },
+  "apps/web/e2e/rota-remove-row.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 11
+    }
+  },
+  "apps/web/e2e/rota-rows.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 18
+    }
+  },
+  "apps/web/e2e/send-updates.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 60
+    }
+  },
+  "apps/web/e2e/sessions-and-pseudo-locale.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 46
+    }
+  },
+  "apps/web/e2e/shift-form-leaving.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 57
+    }
+  },
+  "apps/web/e2e/shift-needs.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 57
+    }
+  },
+  "apps/web/e2e/sign-up-and-venue.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 45
+    }
+  },
+  "apps/web/e2e/special-day-dialogs.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 20
+    }
+  },
+  "apps/web/e2e/special-day-from-rota.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 17
+    }
+  },
+  "apps/web/e2e/special-days-departments.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 24
+    }
+  },
+  "apps/web/e2e/special-days.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 42
+    }
+  },
+  "apps/web/e2e/staff-ai-wording.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 4
+    }
+  },
+  "apps/web/e2e/staff-app-install.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 18
+    }
+  },
+  "apps/web/e2e/staff-app-return.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 31
+    }
+  },
+  "apps/web/e2e/staff-app-settings.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 35
+    }
+  },
+  "apps/web/e2e/staff-departments.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 6
+    }
+  },
+  "apps/web/e2e/staff-hours-and-note.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 26
+    }
+  },
+  "apps/web/e2e/staff-install-help.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 2
+    }
+  },
+  "apps/web/e2e/staff-link-responses.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 31
+    }
+  },
+  "apps/web/e2e/staff-link-seen-all.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 52
+    }
+  },
+  "apps/web/e2e/staff-member-panel.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 32
+    }
+  },
+  "apps/web/e2e/staff-members.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 104
+    }
+  },
+  "apps/web/e2e/staff-roles-changed-elsewhere.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 5
+    }
+  },
+  "apps/web/e2e/staff-without-email.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 13
+    }
+  },
+  "apps/web/e2e/typed-hours.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 13
+    }
+  },
+  "apps/web/e2e/unavailable-and-hours-warnings.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 30
+    }
+  },
+  "apps/web/e2e/unavailable-clashes.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 14
+    }
+  },
+  "apps/web/e2e/unavailable-dates.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 21
+    }
+  },
+  "apps/web/e2e/unavailable-every-week.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 37
+    }
+  },
+  "apps/web/e2e/until-close-shifts.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 97
+    }
+  },
+  "apps/web/e2e/warnings-banner-people.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 1
+    }
+  }
+}
