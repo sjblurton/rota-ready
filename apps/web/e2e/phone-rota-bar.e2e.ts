@@ -27,9 +27,11 @@ async function expectTapTarget(button: Locator) {
   await expect.poll(async () => (await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(minimumTapHeight);
 }
 
+const slowRunnerMarginMs = 10_000;
+
 async function pauseClockWhereItIs(page: Page) {
   const shownTime = await page.evaluate(() => Date.now());
-  await page.clock.pauseAt(shownTime + 1000);
+  await page.clock.pauseAt(shownTime + slowRunnerMarginMs);
 }
 
 test.describe.serial('The phone Rota bar', () => {

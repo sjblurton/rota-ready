@@ -33,9 +33,11 @@ const venueName = 'The Black Swan';
 const timeZone = 'Europe/London';
 const times = { startTime: '12:00', endTime: '18:00' };
 
+const slowRunnerMarginMs = 10_000;
+
 async function pauseClockWhereItIs(page: Page) {
   const shownTime = await page.evaluate(() => Date.now());
-  await page.clock.pauseAt(shownTime + 1000);
+  await page.clock.pauseAt(shownTime + slowRunnerMarginMs);
 }
 
 test.describe.serial('Cover requests at the top of the Week', () => {
