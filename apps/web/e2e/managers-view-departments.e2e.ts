@@ -182,7 +182,8 @@ test.describe.serial('A Manager who can view two Departments', () => {
       await logInAndOpen(/^Cafe/);
       await expect(otherPage).toHaveURL(new RegExp(`department=${cafe.id}`));
       await removeManagerAccessTo(other, cafe.id);
-      await goToWeek(otherPage, { link: 'Next Week', weekStart: nextWeek });
+      await clickWeekLinkWithoutWaiting(otherPage, { link: 'Next Week' });
+      await expect(otherPage.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
       await expect(otherPage).not.toHaveURL(new RegExp(cafe.id));
       await expect(otherPage.getByText("We couldn't find this page")).toHaveCount(0);
     });
