@@ -11,7 +11,7 @@ export function WeekHeads({ weeks }: { weeks: ComparedWeek[] }) {
       className="sticky -top-4 z-10 flex items-end justify-between gap-2 py-1 text-xs text-muted-foreground bg-popover"
     >
       <span>{t('rota.compare.columns')}</span>
-      <span className="flex gap-2">
+      <span className="flex gap-3">
         {weeks.map(({ weekStart, isDraft }) => (
           <span key={weekStart} className="flex w-6 flex-col items-center tabular-nums">
             {formatDayOfMonth(addDays(weekStart, SATURDAY))}

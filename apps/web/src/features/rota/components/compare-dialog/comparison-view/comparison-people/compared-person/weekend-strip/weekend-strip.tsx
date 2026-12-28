@@ -26,7 +26,7 @@ export function WeekendStrip({ weeks, weekends, day }: WeekendStripProps) {
     <span
       role="img"
       aria-label={t(`rota.compare.strip.${day}`, { weekends: described.join(', ') })}
-      className="flex gap-2"
+      className="flex gap-3"
     >
       {squares.map(({ weekStart, state }) => (
         <WeekendSquare key={weekStart} state={state} />

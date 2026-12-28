@@ -53,7 +53,7 @@ export function createGetComparisonService({ db, clock }: GetComparisonServiceDe
     const staffMemberIds = staff.map(({ id }) => id);
     const [shifts, firstWeeksOnRota, departments] = await Promise.all([
       findShiftsOfStaffInWeeks(db, { venueId: venue.id, staffMemberIds, weeks }),
-      findFirstWeeksOnRota(db, { departmentId: department.id, staffMemberIds }),
+      findFirstWeeksOnRota(db, { venueId: venue.id, staffMemberIds }),
       findActiveDepartments(db, venue.id),
     ]);
     const counted = shifts.filter((shift) => !isAskedForCover(shift));

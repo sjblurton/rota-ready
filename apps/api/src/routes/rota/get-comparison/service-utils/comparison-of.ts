@@ -4,12 +4,13 @@ import {
   minutesWorked,
   openingPeriodsOn,
   shiftEndsAt,
+  unavailableOn,
   weekDays,
   type ComparedStaffMember,
   type ComparedWeek,
   type Comparison,
   type DepartmentClose,
-  type UnavailableDate,
+  type StaffMemberUnavailable,
   type WeekendDayState,
 } from '@rota-ready/shared';
 import { RotaStatus } from '#src/generated/prisma/client.js';
@@ -60,7 +61,7 @@ interface ComparedRota {
 interface StaffMemberToCompare {
   id: string;
   name: string;
-  unavailableDates: UnavailableDate[];
+  unavailable: StaffMemberUnavailable;
 }
 
 type ComparisonOfArguments = {
@@ -76,13 +77,9 @@ type ComparisonOfArguments = {
   today: string;
 };
 
-function isUnavailableOn(date: string, unavailableDates: UnavailableDate[]) {
-  return unavailableDates.some(({ firstDate, lastDate }) => firstDate <= date && date <= lastDate);
-}
-
-function unavailableIn(weekStarts: string[], unavailableDates: UnavailableDate[]) {
+function dateOffIn(weekStarts: string[], { dates }: StaffMemberUnavailable) {
   const daysPerWeek = weekStarts.map(
-    (weekStart) => weekDays(weekStart).filter((date) => isUnavailableOn(date, unavailableDates)).length,
+    (weekStart) => weekDays(weekStart).filter((date) => unavailableOn(date, { dates, everyWeek: [] })).length,
   );
   return {
     unavailableWeeks: daysPerWeek.filter((days) => days === DAYS_IN_WEEK).length,
@@ -106,11 +103,12 @@ function rowOf(staffMember: StaffMemberToCompare, compared: ComparisonOfArgument
     if (!isOnRota(weekStart)) {
       return 'not_on_rota';
     }
-    return isUnavailableOn(date, staffMember.unavailableDates) ? 'unavailable' : 'off';
+    return unavailableOn(date, staffMember.unavailable)?.allDay ? 'unavailable' : 'off';
   }
 
-  const firstOnRota = firstWeeksOnRota.get(staffMember.id);
-  const firstWeekShown = weekStarts[0];
+  const [firstWeekShown = ''] = weekStarts;
+  const wasOnARotaBefore = (firstWeeksOnRota.get(staffMember.id) ?? firstWeekShown) < firstWeekShown;
+  const firstWeekWithSquares = weekStarts.find(isOnRota);
   const worksIn = new Set(shifts.map((shift) => shift.departmentId));
   const hasSeveralDepartments = departments.length > 1;
   return {
@@ -122,18 +120,22 @@ function rowOf(staffMember: StaffMemberToCompare, compared: ComparisonOfArgument
       saturday: stateOn(weekStart, SATURDAY),
       sunday: stateOn(weekStart, SUNDAY),
     })),
-    ...unavailableIn(weekStarts, staffMember.unavailableDates),
-    firstOnRota: firstOnRota && firstWeekShown && firstOnRota > firstWeekShown ? firstOnRota : null,
+    ...dateOffIn(weekStarts, staffMember.unavailable),
+    firstOnRota:
+      !wasOnARotaBefore && firstWeekWithSquares && firstWeekWithSquares > firstWeekShown ? firstWeekWithSquares : null,
     otherDepartments: departments
       .filter(({ id }) => hasSeveralDepartments && id !== departmentId && worksIn.has(id))
       .map(({ name }) => name),
   };
 }
 
+function comparedWeekOf(weekStart: string, { weekStarts, rotas }: ComparisonOfArguments): ComparedWeek {
+  const status = rotas.find((rota) => rota.weekStart === weekStart)?.status;
+  const isOnScreen = weekStart === weekStarts.at(-1);
+  return { weekStart, isDraft: status === RotaStatus.draft || (isOnScreen && status !== RotaStatus.published) };
+}
+
 export function comparisonOf(compared: ComparisonOfArguments): Comparison {
-  const weeks: ComparedWeek[] = compared.weekStarts.map((weekStart) => ({
-    weekStart,
-    isDraft: compared.rotas.find((rota) => rota.weekStart === weekStart)?.status !== RotaStatus.published,
-  }));
+  const weeks = compared.weekStarts.map((weekStart) => comparedWeekOf(weekStart, compared));
   return { weeks, staff: compared.staff.map((staffMember) => rowOf(staffMember, compared)) };
 }

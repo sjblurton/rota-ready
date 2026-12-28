@@ -14,6 +14,7 @@ import {
   giveDepartmentAccess,
   moveVenueToPro,
 } from '#test/seed.js';
+import { timeOfDay } from '#src/modules/opening-hours/opening-hours-data.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -55,6 +56,20 @@ describe('GET /api/venues/:venueId/departments/:departmentId/comparisons/:weekSt
   async function barShift({ startsAt, endsAt, staffMemberId = sam.id }: AddShiftArguments) {
     const rota = await createRotaFor(app.db, { venueId, weekStart: SCREEN_WEEK, departmentId: bar.id });
     return createShift(app.db, { rota, staffMemberId, startsAt, endsAt, role: 'Bartender' });
+  }
+
+  async function joSeen({ barWeek }: { barWeek: string }) {
+    const jo = await createActiveStaffMember(app.db, venueId, { ...SAM, name: 'Jo Bloggs', email: null });
+    await app.db.rotaRow.create({ data: { rotaId: kitchenRotas.at(2)?.id ?? '', staffMemberId: jo.id } });
+    const rota = await createRotaFor(app.db, { venueId, weekStart: barWeek, departmentId: bar.id });
+    await createShift(app.db, {
+      rota,
+      staffMemberId: jo.id,
+      startsAt: `${barWeek}T18:00:00Z`,
+      endsAt: `${barWeek}T23:00:00Z`,
+      role: 'Bartender',
+    });
+    return (await compare()).staff[0];
   }
 
   beforeEach(async () => {
@@ -185,6 +200,53 @@ describe('GET /api/venues/:venueId/departments/:departmentId/comparisons/:weekSt
     it('marks the weekend days', () => {
       const away = { saturday: 'unavailable', sunday: 'unavailable' };
       expect(row?.weekends).toEqual([away, away, OFF, OFF]);
+    });
+  });
+
+  describe('when they are Unavailable every week, all day on Saturdays and for part of Sundays', () => {
+    let row: Comparison['staff'][number] | undefined;
+
+    beforeEach(async () => {
+      await app.db.unavailableEveryWeek.createMany({
+        data: [
+          { staffMemberId: sam.id, days: 'saturday' },
+          { staffMemberId: sam.id, days: 'sunday', endsAt: timeOfDay('12:00') },
+        ],
+      });
+      row = (await compare()).staff[0];
+    });
+
+    it('marks each Saturday Unavailable and leaves each Sunday Off', () => {
+      const saturdaysAway = { saturday: 'unavailable', sunday: 'off' };
+      expect(row?.weekends).toEqual([saturdaysAway, saturdaysAway, saturdaysAway, saturdaysAway]);
+    });
+
+    it('counts no Week or day in the time-off note, which is for dates', () => {
+      expect([row?.unavailableWeeks, row?.unavailableDays]).toEqual([0, 0]);
+    });
+  });
+
+  describe('when a past Week never had a Rota and another is still a Draft', () => {
+    let comparison: Comparison;
+
+    beforeEach(async () => {
+      await app.db.rota.delete({ where: { id: kitchenRotas.at(1)?.id ?? '' } });
+      await app.db.rota.update({ where: { id: kitchenRotas.at(2)?.id ?? '' }, data: { status: 'draft' } });
+      comparison = await compare();
+    });
+
+    it('calls only the saved Draft and the Week on screen Drafts', () => {
+      expect(comparison.weeks.map(({ isDraft }) => isDraft)).toEqual([false, false, true, true]);
+    });
+  });
+
+  describe('when someone worked in the Bar before they first had a Kitchen row', () => {
+    it('dates their first Rota from the first Week with a square, when that is in the Weeks shown', async () => {
+      expect((await joSeen({ barWeek: '2026-12-07' }))?.firstOnRota).toBe('2026-12-07');
+    });
+
+    it('gives no first date, when they were on a Rota before the Weeks shown', async () => {
+      expect((await joSeen({ barWeek: '2026-11-23' }))?.firstOnRota).toBeNull();
     });
   });
 

@@ -2,6 +2,10 @@ import { DepartmentAccessLevel } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 import { localDateColumn, localDateOfColumn } from '#src/lib/local-date-column.js';
 import { unavailableDateColumns, unavailableDateOf } from '#src/modules/unavailable-dates/unavailable-date-data.js';
+import {
+  unavailableEveryWeekColumns,
+  unavailableEveryWeekOf,
+} from '#src/modules/unavailable-every-week/unavailable-every-week-data.js';
 
 type CanEditDepartmentArguments = { userId: string; departmentId: string };
 
@@ -50,22 +54,23 @@ export async function findComparedStaff(db: DbClient, { venueId, ids, dates }: F
         where: { lastDate: { gte: localDateColumn(dates.from) }, firstDate: { lte: localDateColumn(dates.to) } },
         select: unavailableDateColumns,
       },
+      unavailableEveryWeek: { select: unavailableEveryWeekColumns },
     },
   });
-  return staff.map(({ unavailableDates, ...staffMember }) => ({
+  return staff.map(({ unavailableDates, unavailableEveryWeek, ...staffMember }) => ({
     ...staffMember,
-    unavailableDates: unavailableDates.map(unavailableDateOf),
+    unavailable: {
+      dates: unavailableDates.map(unavailableDateOf),
+      everyWeek: unavailableEveryWeek.map(unavailableEveryWeekOf),
+    },
   }));
 }
 
-type FindFirstWeeksOnRotaArguments = { departmentId: string; staffMemberIds: string[] };
+type FindFirstWeeksOnRotaArguments = { venueId: string; staffMemberIds: string[] };
 
-export async function findFirstWeeksOnRota(
-  db: DbClient,
-  { departmentId, staffMemberIds }: FindFirstWeeksOnRotaArguments,
-) {
+export async function findFirstWeeksOnRota(db: DbClient, { venueId, staffMemberIds }: FindFirstWeeksOnRotaArguments) {
   const rows = await db.rotaRow.findMany({
-    where: { staffMemberId: { in: staffMemberIds }, rota: { departmentId } },
+    where: { staffMemberId: { in: staffMemberIds }, rota: { venueId } },
     orderBy: { rota: { weekStart: 'asc' } },
     distinct: ['staffMemberId'],
     select: { staffMemberId: true, rota: { select: { weekStart: true } } },

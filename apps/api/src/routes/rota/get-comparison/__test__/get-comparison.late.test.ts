@@ -128,6 +128,43 @@ describe('the late Shifts on the comparison of the last 4 Weeks', () => {
       });
     });
 
+    describe('when the Bar has since been archived, after a Special Day closed it at 20:00', () => {
+      beforeEach(async () => {
+        const bar = await createDepartment(app.db, { venueId, name: 'Bar' });
+        await createRole(app.db, { venueId, name: 'Bartender', departmentId: bar.id });
+        await openAt(bar.id, [[SATURDAY, '12:00', '23:00']]);
+        await app.db.specialDay.create({
+          data: {
+            venueId,
+            date: new Date('2026-12-19'),
+            periods: { create: [{ opensAt: timeOfDay('12:00'), closesAt: timeOfDay('23:00') }] },
+            departments: {
+              create: [
+                {
+                  departmentId: bar.id,
+                  usualHours: false,
+                  periods: { create: [{ opensAt: timeOfDay('12:00'), closesAt: timeOfDay('20:00') }] },
+                },
+              ],
+            },
+          },
+        });
+        await shift({
+          ...week,
+          departmentId: bar.id,
+          role: 'Bartender',
+          startsAt: '2026-12-19T15:00:00Z',
+          endsAt: '2026-12-19T20:00:00Z',
+        });
+        await app.db.department.update({ where: { id: bar.id }, data: { archivedAt: new Date('2026-12-21') } });
+      });
+
+      it("still judges that Shift by the Bar's own close that day", async () => {
+        await shift({ ...week, startsAt: '2026-12-19T11:00:00Z', endsAt: '2026-12-19T12:00:00Z' });
+        expect(await lateShifts(week)).toBe(1);
+      });
+    });
+
     describe('when the Bar stays open to 01:00', () => {
       beforeEach(async () => {
         const bar = await createDepartment(app.db, { venueId, name: 'Bar' });
