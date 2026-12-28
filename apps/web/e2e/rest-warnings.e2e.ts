@@ -18,7 +18,7 @@ import {
 const venueName = 'The Rose & Crown';
 const timeZone = 'Europe/London';
 
-type ShiftTimes = { startTime: string; endTime: string };
+type ShiftTimes = { startTime: string; endTime: string; warning?: string };
 
 type SamsShiftArguments = {
   offset: number;
@@ -79,11 +79,14 @@ test.describe.serial('Rest warnings on the Rota', () => {
     return addDays(plannedWeek, offset);
   }
 
-  async function addSamsShift(offset: number, { startTime, endTime }: ShiftTimes) {
+  async function addSamsShift(offset: number, { startTime, endTime, warning }: ShiftTimes) {
     await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(day(offset))}` }).click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
     await pickTime(dialog, 'Start', startTime);
     await pickTime(dialog, 'End', endTime);
+    if (warning) {
+      await expect(dialog).toContainText(warning);
+    }
     await dialog.getByRole('button', { name: 'Add Shift' }).click();
     await expect(dialog).toHaveCount(0);
   }
@@ -182,11 +185,37 @@ test.describe.serial('Rest warnings on the Rota', () => {
     await expect(dialog).toHaveCount(0);
   });
 
+  test('follows the day and times in Edit Shift before saving, and keeps the warning if asking fails', async ({
+    browserName,
+  }, testInfo) => {
+    await samsShift(1, '09:00–17:00').click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await pickTime(dialog, 'Start', '08:00');
+    await expect(dialog).toContainText(`Only 9h rest since ${formatLocalDate(day(0))}, 15:00–23:00`);
+    await dialog.getByLabel('Day').selectOption(day(3));
+    const afterBar = `Only 6h rest since ${formatLocalDate(day(2))}, 18:00–02:00 (+1) in Bar`;
+    await expect(dialog).toContainText(afterBar);
+    await screenshotCloseUp(dialog, { name: 'edit-dialog-before-saving', browserName, testInfo });
+
+    await page.route('**/rest-warnings', (route) => route.abort());
+    const failed = page.waitForEvent('requestfailed');
+    await pickTime(dialog, 'Start', '07:00');
+    await failed;
+    await expect(dialog).toContainText(afterBar);
+    await page.unroute('**/rest-warnings');
+
+    await dialog.getByLabel('Day').selectOption(day(1));
+    await pickTime(dialog, 'Start', '10:00');
+    await expect(dialog).not.toContainText('rest since');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+
   test("names Bar when Sam's Thursday Shift starts 7 hours after the Bar Shift ends", async () => {
-    await addSamsShift(3, { startTime: '09:00', endTime: '17:00' });
-    await expect(samsShift(3, '09:00–17:00')).toHaveAccessibleDescription(
-      `Only 7h rest since ${formatLocalDate(day(2))}, 18:00–02:00 (+1) in Bar`,
-    );
+    const warning = `Only 7h rest since ${formatLocalDate(day(2))}, 18:00–02:00 (+1) in Bar`;
+    await addSamsShift(3, { startTime: '09:00', endTime: '17:00', warning });
+    await expect(samsShift(3, '09:00–17:00')).toHaveAccessibleDescription(warning);
   });
 
   test("describes Bar's Wednesday Shift too, naming Kitchen's Thursday Shift after it", async () => {

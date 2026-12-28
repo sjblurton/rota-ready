@@ -2,7 +2,7 @@ import type { Shift } from '@rota-ready/shared';
 import { useId } from 'react';
 import { type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useMaximumHoursSentence } from './use-maximum-hours-sentence';
-import { useShiftRestSentences } from './use-shift-rest-sentences';
+import { useShiftRestSentences } from '@/features/rota/components/rota-page/rota-grid/shift-rest-sentences/shift-rest-sentences';
 import { useUnavailableSentence } from './use-unavailable-sentence';
 
 export interface ShiftWarningSentence {
@@ -27,7 +27,7 @@ export function useShiftWarnings(rotaRef: RotaRef, shift: Shift) {
     isUnavailable: unavailable !== null,
     isOverMaximumHours: maximumHours !== null,
     sentences,
-    sentencesTheFormDoesNotShow: [...restSentences, ...maximumHoursSentences],
+    maximumHoursSentences,
     describedBy: sentences.length > 0 ? sentences.map((sentence) => sentence.id).join(' ') : undefined,
   };
 }

@@ -64,6 +64,11 @@ export type ShiftSaveCheck = z.output<typeof shiftSaveCheckSchema>;
 
 export const shiftEditRequestSchema = z.intersection(shiftRequestSchema, shiftSaveCheckSchema);
 
+export const restBeforeSavingRequestSchema = z.intersection(
+  shiftRequestSchema,
+  z.object({ shiftId: z.uuid().optional() }),
+);
+
 export interface ShiftDepartmentChoice {
   staffMemberId: string;
   roleId: string | null;

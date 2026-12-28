@@ -178,7 +178,7 @@ export function useRotaWeek(rotaRef: RotaRef) {
   };
 }
 
-function rotaPath({ venueId, departmentId, weekStart }: RotaRef) {
+export function rotaPath({ venueId, departmentId, weekStart }: RotaRef) {
   return `/api/venues/${venueId}/departments/${departmentId}/rotas/${weekStart}`;
 }
 

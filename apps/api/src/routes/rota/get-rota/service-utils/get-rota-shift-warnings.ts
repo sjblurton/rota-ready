@@ -1,15 +1,11 @@
 import {
-  addDays,
   dailyRestBreaches,
   maximumHoursBreach,
   minutesWorked,
-  otherShiftComes,
   restRule,
   unavailableClashesOf,
   unavailableOfStaffMember,
   weeklyRestBreach,
-  zonedTimeToUtc,
-  type DailyRestBreach,
   type MaximumHoursWarning,
   type StaffMemberWeekHours,
   type UnavailableWarning,
@@ -18,37 +14,12 @@ import {
 import type { Rota, Shift, Venue } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 import { findStaffMembers, findUnavailableOfVenueInWeek } from '#src/modules/rotas/rota-data.js';
-import {
-  findLiveShiftsOfStaffBetween,
-  findLiveShiftsOfStaffInWeek,
-  type ShiftWithDepartment,
-} from '#src/modules/shifts/shift-data.js';
-
-const NEIGHBOURING_DAYS = 2;
+import { findLiveShiftsOfStaffInWeek, type ShiftWithDepartment } from '#src/modules/shifts/shift-data.js';
+import { dailyRestWarningOn, findShiftsAroundWeek, type DailyRestWarning } from '#src/modules/shifts/rest-warnings.js';
 
 export type RestWarning =
-  | {
-      rule: typeof restRule.daily_rest;
-      shiftId: string;
-      restMinutes: number;
-      otherShiftComes: keyof typeof otherShiftComes;
-      otherShift: ShiftWithDepartment;
-    }
+  | DailyRestWarning<ShiftWithDepartment>
   | { rule: typeof restRule.weekly_rest; staffMemberId: string; longestRestMinutes: number };
-
-function dailyRestWarningOn(
-  rota: Rota,
-  { before, after, restMinutes }: DailyRestBreach<ShiftWithDepartment>,
-): RestWarning[] {
-  const daily = { rule: restRule.daily_rest, restMinutes };
-  if (after.rotaId === rota.id) {
-    return [{ ...daily, shiftId: after.id, otherShiftComes: otherShiftComes.before, otherShift: before }];
-  }
-  if (before.rotaId === rota.id) {
-    return [{ ...daily, shiftId: before.id, otherShiftComes: otherShiftComes.after, otherShift: after }];
-  }
-  return [];
-}
 
 type FindRestWarningsArguments = { rota: Rota; weekStart: string; staffMemberIds: string[]; timeZone: string };
 
@@ -56,18 +27,14 @@ async function findRestWarnings(
   db: DbClient,
   { rota, weekStart, staffMemberIds, timeZone }: FindRestWarningsArguments,
 ): Promise<RestWarning[]> {
-  const shifts = await findLiveShiftsOfStaffBetween(db, {
-    staffMemberIds,
-    from: zonedTimeToUtc({ localDate: addDays(weekStart, -NEIGHBOURING_DAYS), time: '00:00', timeZone }),
-    to: zonedTimeToUtc({ localDate: addDays(weekStart, 7 + NEIGHBOURING_DAYS), time: '00:00', timeZone }),
-  });
+  const shifts = await findShiftsAroundWeek(db, { weekStart, staffMemberIds, timeZone });
   const perStaffMember = staffMemberIds.map((staffMemberId) => ({
     staffMemberId,
     shifts: shifts.filter((shift) => shift.staffMemberId === staffMemberId),
   }));
   const daily = perStaffMember
     .flatMap(({ shifts: ofStaffMember }) => dailyRestBreaches(ofStaffMember))
-    .flatMap((breach) => dailyRestWarningOn(rota, breach));
+    .flatMap((breach) => dailyRestWarningOn(rota.id, breach));
   const weekly = perStaffMember.flatMap(({ staffMemberId, shifts: ofStaffMember }): RestWarning[] => {
     const breach = weeklyRestBreach({ weekStart, shiftsOfOneStaffMember: ofStaffMember, timeZone });
     return breach ? [{ rule: restRule.weekly_rest, staffMemberId, ...breach }] : [];

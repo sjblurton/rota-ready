@@ -70,6 +70,7 @@ describe('GET /api/openapi.json', () => {
       '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/discard-changes',
       '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/draft',
       '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/publish',
+      '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/rest-warnings',
       '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/rows',
       '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/rows/{staffMemberId}',
       '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/send-updates',

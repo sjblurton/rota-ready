@@ -2,7 +2,7 @@ import { rotaStatus as sharedRotaStatus, shiftResponse, shiftSchema, type ShownS
 import type { RotaStatus } from '#src/generated/prisma/client.js';
 import type { RefusedWithDetails } from '#src/contracts/endpoint.js';
 import type { Refused } from '#src/lib/service-result.js';
-import type { NotifiedShiftTimes, ShiftWithRole } from './shift-data.js';
+import type { NotifiedShiftTimes, ShiftWithDepartment, ShiftWithRole } from './shift-data.js';
 import { notificationOf } from '#src/modules/shift-notifications/shift-notification.js';
 import type { SavedShiftResult } from './shift-check.js';
 import { isAskedForCover, isCoverStillAsked } from './cover-request.js';
@@ -68,6 +68,10 @@ export function toSavedShift(shift: ShiftWithRole, rotaStatus: RotaStatus, now: 
 
 export function toShiftTimes({ startsAt, endsAt, untilClose }: ShownShiftTimes) {
   return { startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), untilClose };
+}
+
+export function toRestWarningShift(shift: ShiftWithDepartment, departmentId: string) {
+  return { ...toShiftTimes(shift), department: shift.departmentId === departmentId ? null : shift.department.name };
 }
 
 export function toRemovedShift({

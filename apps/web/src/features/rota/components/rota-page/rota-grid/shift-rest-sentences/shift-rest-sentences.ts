@@ -1,4 +1,4 @@
-import { formatDate, otherShiftComes, restRule, type RestWarning } from '@rota-ready/shared';
+import { formatDate, otherShiftComes, restRule, type RestWarning, type ShortRest } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -6,17 +6,17 @@ import { useDurationText } from '@/features/rota/hooks/duration-text/duration-te
 
 type DailyRestWarning = Extract<RestWarning, { rule: typeof restRule.daily_rest }>;
 
-function dailyRestWarningsOn(restWarnings: RestWarning[], shiftId: string): DailyRestWarning[] {
+export function dailyRestWarningsOn(restWarnings: RestWarning[], shiftId: string): DailyRestWarning[] {
   return restWarnings.flatMap((warning) =>
     warning.rule === restRule.daily_rest && warning.shiftId === shiftId ? [warning] : [],
   );
 }
 
-function useDailyRestSentence(timeZone: string) {
+export function useDailyRestSentence(timeZone: string) {
   const { t } = useTranslation();
   const restDuration = useDurationText();
   const shiftTimes = useShiftTimesFormat(timeZone);
-  return (warning: DailyRestWarning) => {
+  return (warning: ShortRest) => {
     const { otherShift } = warning;
     const values = {
       rest: restDuration(warning.restMinutes),

@@ -103,14 +103,18 @@ const otherShiftComesSchema = z.enum(['before', 'after']);
 
 export const otherShiftComes = otherShiftComesSchema.enum;
 
+const shortRestSchema = z.object({
+  restMinutes: z.number().int().nonnegative(),
+  otherShiftComes: otherShiftComesSchema,
+  otherShift: restWarningShiftSchema,
+});
+
+export type ShortRest = z.infer<typeof shortRestSchema>;
+
+export const restBeforeSavingSchema = z.object({ restWarnings: z.array(shortRestSchema) });
+
 export const restWarningSchema = z.discriminatedUnion('rule', [
-  z.object({
-    rule: z.literal(restRule.daily_rest),
-    shiftId: z.uuid(),
-    restMinutes: z.number().int().nonnegative(),
-    otherShiftComes: otherShiftComesSchema,
-    otherShift: restWarningShiftSchema,
-  }),
+  shortRestSchema.extend({ rule: z.literal(restRule.daily_rest), shiftId: z.uuid() }),
   z.object({
     rule: z.literal(restRule.weekly_rest),
     staffMemberId: z.uuid(),
