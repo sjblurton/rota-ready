@@ -1405,7 +1405,8 @@
       "button": "Add a Department",
       "title": "Add a Department",
       "description": "Each Department has its own Rota each Week, such as Kitchen or Bar.",
-      "splitting": "You're splitting your Rota. What should the current one be called?",
+      "splitting": "What should {{venueName}}'s current Rota be called?",
+      "currentNamePlaceholder": "e.g. Kitchen",
       "name": "Name of the new Department",
       "namePlaceholder": "e.g. Bar",
       "copiesCurrentHours": "It starts with the current Department's Opening Hours and Close-down Time.",
@@ -1775,6 +1776,24 @@
     "cancel": "Cancel",
     "notDone": "Not done: {{title}}",
     "tryAgain": "Try again"
+  },
+  "firstSteps": {
+    "title": "Get your first Rota out",
+    "count": "{{done}} of {{total}}",
+    "done": ", done",
+    "toDo": ", to do",
+    "steps": {
+      "hours": "Opening Hours",
+      "roles": "Roles",
+      "staff": "Staff",
+      "week": "First Week"
+    },
+    "next": {
+      "hours": "Set Opening Hours",
+      "roles": "Add Roles",
+      "staff": "Add staff",
+      "week": "Build your first Week"
+    }
   },
   "settings": {
     "onPhone": {

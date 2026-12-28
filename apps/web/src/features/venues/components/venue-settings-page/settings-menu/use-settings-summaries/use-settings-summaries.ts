@@ -29,6 +29,7 @@ const DEPARTMENT_LINES_SHOWN = 2;
 
 function useOpeningHoursSummary(venueId: string) {
   const { t } = useTranslation();
+  const { data: venue } = useSuspenseQuery(venueQuery(venueId));
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
   const hours = useQueries({
     queries: departments.map((department) => openingHoursQuery({ venueId, departmentId: department.id })),
@@ -43,7 +44,9 @@ function useOpeningHoursSummary(venueId: string) {
     const openingHours = hours[index]?.data;
     const closed = openingHours ? closedWeekdays(openingHours) : [];
     if (closed.length === WEEKDAYS.length) {
-      return t('settings.onPhone.noOpeningHours', { department: department.name });
+      return t('settings.onPhone.noOpeningHours', {
+        department: departments.length === 1 ? venue.name : department.name,
+      });
     }
     const days = closed.map((weekday) => t(`openingHours.weekday.${weekday}`)).join(', ');
     if (departments.length === 1) {

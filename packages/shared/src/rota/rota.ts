@@ -81,6 +81,8 @@ export const rotaStatusesSchema = z.array(z.object({ departmentId: z.uuid(), sta
 
 export type RotaStatuses = z.infer<typeof rotaStatusesSchema>;
 
+export const publishedWeekSchema = z.object({ hasPublishedWeek: z.boolean() });
+
 export const copyLastWeekResultSchema = z.object({
   rota: rotaSchema,
   skippedShifts: z.number().int().nonnegative(),
