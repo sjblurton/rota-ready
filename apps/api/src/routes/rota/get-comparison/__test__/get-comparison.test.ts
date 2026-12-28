@@ -180,6 +180,58 @@ describe('GET /api/venues/:venueId/departments/:departmentId/comparisons/:weekSt
     });
   });
 
+  describe('when a Shift that needed cover has been given to someone else and not sent yet', () => {
+    beforeEach(async () => {
+      const jo = await createActiveStaffMember(app.db, venueId, { ...SAM, name: 'Jo Bloggs', email: null });
+      const shift = await kitchenShift(2, {
+        staffMemberId: jo.id,
+        startsAt: '2026-12-19T09:00:00Z',
+        endsAt: '2026-12-19T17:00:00Z',
+      });
+      const asked = new Date('2026-12-15T10:00:00Z');
+      await app.db.shift.update({
+        where: { id: shift.id },
+        data: { coverAskedAt: asked, respondedAt: asked, staffMemberId: sam.id },
+      });
+    });
+
+    it('counts it for the person who has it now', async () => {
+      const row = (await compare()).staff.find(({ staffMemberId }) => staffMemberId === sam.id);
+      expect([row?.workedMinutes, row?.weekends[2]]).toEqual([8 * 60, { saturday: 'worked', sunday: 'off' }]);
+    });
+  });
+
+  describe('when a Shift that needed cover has had its time changed and not sent yet', () => {
+    beforeEach(async () => {
+      const shift = await kitchenShift(2, { startsAt: '2026-12-19T09:00:00Z', endsAt: '2026-12-19T17:00:00Z' });
+      const asked = new Date('2026-12-15T10:00:00Z');
+      await app.db.shift.update({
+        where: { id: shift.id },
+        data: { coverAskedAt: asked, respondedAt: asked, endsAt: new Date('2026-12-19T15:00:00Z') },
+      });
+    });
+
+    it('counts its new hours', async () => {
+      expect((await compare()).staff[0]?.workedMinutes).toBe(6 * 60);
+    });
+  });
+
+  describe("when someone is on the Bar's Rota with no Shift in a Week before their first Kitchen one", () => {
+    let row: Comparison['staff'][number] | undefined;
+
+    beforeEach(async () => {
+      const jo = await createActiveStaffMember(app.db, venueId, { ...SAM, name: 'Jo Bloggs', email: null });
+      await app.db.rotaRow.create({ data: { rotaId: kitchenRotas.at(2)?.id ?? '', staffMemberId: jo.id } });
+      const barRota = await createRotaFor(app.db, { venueId, weekStart: '2026-12-07', departmentId: bar.id });
+      await app.db.rotaRow.create({ data: { rotaId: barRota.id, staffMemberId: jo.id } });
+      row = (await compare()).staff[0];
+    });
+
+    it('shows that Week as Off, and dates their first Rota from it', () => {
+      expect([row?.weekends[1], row?.firstOnRota, row?.otherDepartments]).toEqual([OFF, '2026-12-07', []]);
+    });
+  });
+
   describe('when they were Unavailable for a whole Week and for two days of another', () => {
     let row: Comparison['staff'][number] | undefined;
 

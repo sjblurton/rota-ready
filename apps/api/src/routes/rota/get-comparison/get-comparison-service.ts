@@ -5,7 +5,7 @@ import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import { findActiveDepartments } from '#src/modules/departments/department-data.js';
 import { startingStaffOf, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
-import { isAskedForCover } from '#src/modules/shifts/cover-request.js';
+import { isCoverStillAsked } from '#src/modules/shifts/cover-request.js';
 import { closesOf } from '#src/modules/until-close/until-close.js';
 import {
   canEditDepartment,
@@ -13,6 +13,7 @@ import {
   findFirstWeekOnRecord,
   findFirstWeeksOnRota,
   findRotasOfDepartment,
+  findRowsOfStaffInWeeks,
   findShiftsOfStaffInWeeks,
 } from './get-comparison-data.js';
 import { comparisonOf, weeksCompared } from '#src/routes/rota/get-comparison/service-utils/comparison-of.js';
@@ -51,12 +52,13 @@ export function createGetComparisonService({ db, clock }: GetComparisonServiceDe
       dates: { from: weeks.from, to: addDays(weekStart, 6) },
     });
     const staffMemberIds = staff.map(({ id }) => id);
-    const [shifts, firstWeeksOnRota, departments] = await Promise.all([
+    const [shifts, rows, firstWeeksOnRota, departments] = await Promise.all([
       findShiftsOfStaffInWeeks(db, { venueId: venue.id, staffMemberIds, weeks }),
+      findRowsOfStaffInWeeks(db, { venueId: venue.id, staffMemberIds, weeks }),
       findFirstWeeksOnRota(db, { venueId: venue.id, staffMemberIds }),
       findActiveDepartments(db, venue.id),
     ]);
-    const counted = shifts.filter((shift) => !isAskedForCover(shift));
+    const counted = shifts.filter((shift) => !isCoverStillAsked(shift, shift.rota.status));
     const departmentIds = [...new Set(counted.map((shift) => shift.departmentId))];
     const closes = await Promise.all(departmentIds.map(async (id) => [id, await closesOf(db, venue, id)] as const));
     return {
@@ -68,6 +70,7 @@ export function createGetComparisonService({ db, clock }: GetComparisonServiceDe
         rotas: hasRotaOnScreen ? rotas : [...rotas, { weekStart, status: null, staffMemberIds: startingStaff }],
         staff,
         shifts: counted,
+        rows,
         closes: new Map(closes),
         firstWeeksOnRota,
         timeZone: venue.timeZone,

@@ -71,6 +71,7 @@ type ComparisonOfArguments = {
   rotas: ComparedRota[];
   staff: StaffMemberToCompare[];
   shifts: CountedShift[];
+  rows: { staffMemberId: string; weekStart: string }[];
   closes: Map<string, DepartmentClose>;
   firstWeeksOnRota: Map<string, string>;
   timeZone: string;
@@ -91,7 +92,11 @@ function rowOf(staffMember: StaffMemberToCompare, compared: ComparisonOfArgument
   const { departmentId, departments, weekStarts, rotas, closes, firstWeeksOnRota, timeZone, today } = compared;
   const shifts = compared.shifts.filter(({ staffMemberId }) => staffMemberId === staffMember.id);
   const workedDates = new Set(shifts.map(({ startsAt }) => localDateOf(startsAt, timeZone)));
+  const rowWeeks = new Set(
+    compared.rows.filter(({ staffMemberId }) => staffMemberId === staffMember.id).map(({ weekStart }) => weekStart),
+  );
   const isOnRota = (weekStart: string) =>
+    rowWeeks.has(weekStart) ||
     rotas.some((rota) => rota.weekStart === weekStart && rota.staffMemberIds.includes(staffMember.id)) ||
     weekDays(weekStart).some((date) => workedDates.has(date));
 

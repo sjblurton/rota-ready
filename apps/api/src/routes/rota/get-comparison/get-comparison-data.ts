@@ -91,14 +91,19 @@ export function findShiftsOfStaffInWeeks(
       deletedAt: null,
       rota: { weekStart: weekStartIn(weeks) },
     },
-    select: {
-      staffMemberId: true,
-      departmentId: true,
-      startsAt: true,
-      endsAt: true,
-      untilClose: true,
-      coverAskedAt: true,
-      respondedAt: true,
-    },
+    include: { rota: { select: { status: true } } },
   });
+}
+
+type FindRowsOfStaffInWeeksArguments = { venueId: string; staffMemberIds: string[]; weeks: DateRange };
+
+export async function findRowsOfStaffInWeeks(
+  db: DbClient,
+  { venueId, staffMemberIds, weeks }: FindRowsOfStaffInWeeksArguments,
+) {
+  const rows = await db.rotaRow.findMany({
+    where: { staffMemberId: { in: staffMemberIds }, rota: { venueId, weekStart: weekStartIn(weeks) } },
+    select: { staffMemberId: true, rota: { select: { weekStart: true } } },
+  });
+  return rows.map(({ staffMemberId, rota }) => ({ staffMemberId, weekStart: localDateOfColumn(rota.weekStart) }));
 }
