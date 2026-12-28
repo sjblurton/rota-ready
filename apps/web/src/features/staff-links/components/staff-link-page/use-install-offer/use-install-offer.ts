@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useInstallPrompt } from '@/lib/install-prompt/install-prompt';
+import { isAndroid } from '../is-android/is-android';
 import { isIphone } from '../is-iphone/is-iphone';
+import { useWasInstalled } from './use-was-installed/use-was-installed';
 
 export const installOffer = { card: 'card', link: 'link', none: 'none' } as const;
 
@@ -31,6 +33,7 @@ function isRunningAsApp() {
 
 export function useInstallOffer(staffMemberId: string) {
   const showInstallPrompt = useInstallPrompt();
+  const wasInstalled = useWasInstalled(staffMemberId);
   const [isDismissed, setIsDismissed] = useState(() => wasDismissed(staffMemberId));
 
   function dismiss() {
@@ -39,8 +42,8 @@ export function useInstallOffer(staffMemberId: string) {
   }
 
   function offer() {
-    const canInstall = showInstallPrompt !== null || isIphone();
-    if (!canInstall || isRunningAsApp()) {
+    const hasGuide = isIphone() || (isAndroid() && !wasInstalled);
+    if (isRunningAsApp() || (showInstallPrompt === null && !hasGuide)) {
       return installOffer.none;
     }
     return isDismissed ? installOffer.link : installOffer.card;

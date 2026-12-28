@@ -30,6 +30,23 @@ async function staffLinkAt(baseURL: string | undefined, venueName: string) {
   return staffLink;
 }
 
+const ANDROID_USER_AGENT =
+  'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36';
+
+function guideOn(page: Page) {
+  return page.getByRole('dialog', { name: 'Install my Shifts' });
+}
+
+function installCard(page: Page) {
+  return page.getByRole('region', { name: 'Your Shifts, one tap away' });
+}
+
+function finishInstall(page: Page) {
+  return page.evaluate(() => {
+    dispatchEvent(new Event('appinstalled'));
+  });
+}
+
 function offerInstall(page: Page) {
   return page.evaluate(() => {
     const event = new Event('beforeinstallprompt', { cancelable: true });
@@ -108,6 +125,13 @@ test.describe.serial('A Staff Member installs their Shifts from their Staff Link
     });
   });
 
+  test('offers nothing on a computer until the browser can install it', async ({ browser }) => {
+    const computer = await openPhone(browser);
+    await computer.goto(redLion);
+    await expect(computer.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
+    await expect(installButton(computer)).toHaveCount(0);
+  });
+
   test.describe.serial('on an Android phone', () => {
     let page: Page;
     const requested: string[] = [];
@@ -119,16 +143,30 @@ test.describe.serial('A Staff Member installs their Shifts from their Staff Link
     }
 
     test.beforeAll(async ({ browser }) => {
-      page = await openPhone(browser);
+      page = await openPhone(browser, ANDROID_USER_AGENT);
       page.on('request', (request) => {
         requested.push(request.url());
       });
       await page.goto(redLion);
     });
 
-    test('offers nothing until the browser can install it', async () => {
-      await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
-      await expect(installButton(page)).toHaveCount(0);
+    test('offers the card before the browser offers an install', async ({ browserName }, testInfo) => {
+      await expect(installCard(page)).toBeVisible();
+      await expect(manifestLink(page)).toHaveAttribute('href', /\/api\/staff-apps\/.+\/manifest$/);
+      await screenshotStep(page, { browserName, testInfo, name: 'android-card', viewportOnly: true });
+    });
+
+    test("shows how to add it from the browser's menu", async ({ browserName }, testInfo) => {
+      await installButton(page).click();
+      await expect(guideOn(page).getByRole('listitem')).toContainText(["browser's menu", 'Add to Home screen']);
+      await screenshotStep(page, { browserName, testInfo, name: 'android-guide' });
+    });
+
+    test('keeps the guide open when the browser offers an install meanwhile', async () => {
+      await offerInstall(page);
+      await expect(guideOn(page)).toBeVisible();
+      await guideOn(page).getByRole('button', { name: 'Back' }).click();
+      await expect(guideOn(page)).toHaveCount(0);
     });
 
     test('gives the browser a manifest it can install, which never holds the Staff Link', async () => {
@@ -151,6 +189,27 @@ test.describe.serial('A Staff Member installs their Shifts from their Staff Link
       await offerInstall(page);
       await installButton(page).click();
       await expect(page.locator('body')).toHaveAttribute('data-install-prompted', 'yes');
+      await expect(guideOn(page)).toHaveCount(0);
+    });
+
+    test("keeps the card, now with the guide, when the browser's question is closed", async () => {
+      await expect(installCard(page)).toBeVisible();
+      await installButton(page).click();
+      await expect(guideOn(page)).toBeVisible();
+      await guideOn(page).getByRole('button', { name: 'Back' }).click();
+    });
+
+    test('stops offering once installed, also after a reload', async () => {
+      await finishInstall(page);
+      await expect(installButton(page)).toHaveCount(0);
+      await page.reload();
+      await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
+      await expect(installButton(page)).toHaveCount(0);
+    });
+
+    test('offers it again when the browser does, as after the app is removed', async () => {
+      await offerInstall(page);
+      await expect(installCard(page)).toBeVisible();
     });
 
     test('opens the installed app on those Shifts, with no login', async ({ browserName }, testInfo) => {
