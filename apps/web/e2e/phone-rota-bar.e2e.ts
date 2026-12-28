@@ -186,6 +186,7 @@ test.describe.serial('The phone Rota bar', () => {
     await expect(nextWeek).toHaveAttribute('href', new RegExp(`/rota/${draftWeek}`));
     await nextWeek.click();
     await expect(page).toHaveURL(new RegExp(`/rota/${draftWeek}`));
+    await expect(nextWeek).toHaveAttribute('href', new RegExp(`/rota/${addDays(draftWeek, 7)}`));
     await moreButton().click();
     await expect(moreScreen()).toBeVisible();
     await page.goBack();
