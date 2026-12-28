@@ -11,13 +11,13 @@ import {
   addStaffMember,
   addUnavailableDate,
   createVenue,
+  goToWeek,
   logIn,
   publishWeek,
   setDepartmentHours,
   setStaffMemberRoles,
   signUpOwner,
   thisWeekShownTo,
-  weekHeadingName,
   type Owner,
 } from './seed';
 
@@ -183,15 +183,19 @@ test.describe.serial('Comparing the last 4 Weeks', () => {
     await expect(nameOf('Marek Nowak')).toBeFocused();
   });
 
-  test('fills the screen on a phone, and opens from the Department line', async () => {
-    await compareDialog().getByRole('button', { name: 'Close' }).click();
-    await expect(compareDialog()).toBeHidden();
-    await resizeWindow(page, phone);
-    await page.getByRole('link', { name: 'Previous Week' }).click();
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    await expect(page.getByRole('heading', { name: weekHeadingName(week) })).toBeVisible();
-    await openCompare();
-    await expect(rowOf('Marek Nowak')).toContainText('45h');
+  test.describe('when the Owner leaves this Week and comes back on a phone, then opens Compare', () => {
+    test.beforeAll(async () => {
+      await compareDialog().getByRole('button', { name: 'Close' }).click();
+      await expect(compareDialog()).toBeHidden();
+      await resizeWindow(page, phone);
+      await goToWeek(page, { link: 'Previous Week', weekStart: addDays(week, -7) });
+      await goToWeek(page, { link: 'Next Week', weekStart: week });
+      await openCompare();
+    });
+
+    test('fills the screen on a phone, and opens from the Department line', async () => {
+      await expect(rowOf('Marek Nowak')).toContainText('45h');
+    });
   });
 
   test('opens the weekends from anywhere on the row, and the back arrow returns to it', async ({

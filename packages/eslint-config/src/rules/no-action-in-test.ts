@@ -93,6 +93,7 @@ export const SHARED_ACTION_HELPERS = new Set([
   'fastForwardOnceApiIsIdle',
   'giveManagerAccess',
   'goBackOnline',
+  'goToWeek',
   'logIn',
   'markSeenAsStaffMember',
   'mostToastsShownWhileTimePasses',

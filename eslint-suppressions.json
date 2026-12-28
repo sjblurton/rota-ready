@@ -21,7 +21,7 @@
   },
   "apps/web/e2e/compare.e2e.ts": {
     "code-style/no-action-in-test": {
-      "count": 13
+      "count": 8
     }
   },
   "apps/web/e2e/copy-last-week-first-shift.e2e.ts": {
