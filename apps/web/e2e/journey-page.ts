@@ -282,6 +282,11 @@ export async function openSection(trigger: Locator, container: Locator) {
   await waitForAnimations(container);
 }
 
+export async function expectFullyShown(locator: Locator) {
+  await locator.scrollIntoViewIfNeeded();
+  await expect(locator).toBeInViewport({ ratio: 0.99 });
+}
+
 export function calendarOf(page: Page) {
   return page.getByRole('dialog').filter({ has: page.getByRole('grid') });
 }

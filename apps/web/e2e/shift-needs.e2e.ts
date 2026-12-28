@@ -1,6 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { plan } from '@rota-ready/shared';
-import { openJourneyPage, openSection, screenshotCloseUp, screenshotStep, pickTime, expectTime } from './journey-page';
+import {
+  expectFullyShown,
+  openJourneyPage,
+  openSection,
+  screenshotCloseUp,
+  screenshotStep,
+  pickTime,
+  expectTime,
+} from './journey-page';
 import {
   addDepartment,
   addRole,
@@ -191,6 +199,8 @@ test.describe.serial('Shift Needs on the usual week', () => {
     await dialog().getByRole('button', { name: 'Shift Need 1: Glass collector, open–18:00, 1 person' }).click();
     await dialog().getByRole('button', { name: 'Shift Need 2: Bar staff, 18:00–close, 3 people' }).click();
     const glassCollector = dialog().getByRole('group', { name: 'Shift Need 1' });
+    await expectFullyShown(glassCollector.getByLabel('Role'));
+    await expectFullyShown(dialog().getByRole('button', { name: 'Remove Shift Need 2' }));
     await expect(glassCollector.getByLabel('Role').locator('option:checked')).toHaveText('Glass collector');
     await expect(glassCollector.getByRole('checkbox', { name: 'From opening' })).toBeChecked();
     await expect(glassCollector.getByLabel('Start hour')).toHaveCount(0);
