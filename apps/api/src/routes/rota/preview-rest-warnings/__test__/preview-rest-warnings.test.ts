@@ -26,6 +26,10 @@ const SUNDAY_INTO_MONDAY = { startsAt: '2026-11-15T18:00:00.000Z', endsAt: '2026
 const SUNDAY_9_TO_11PM = { startsAt: '2026-11-22T15:00:00.000Z', endsAt: '2026-11-22T23:00:00.000Z' };
 const NEXT_MONDAY_7_TO_3 = { startsAt: '2026-11-23T07:00:00.000Z', endsAt: '2026-11-23T15:00:00.000Z' };
 const MONDAY_10_TO_6 = { startsAt: '2026-11-16T10:00:00.000Z', endsAt: '2026-11-16T18:00:00.000Z' };
+const SUNDAY_3PM_TO_11PM = { startsAt: '2026-11-15T15:00:00.000Z', endsAt: '2026-11-15T23:00:00.000Z' };
+const MONDAY_7_TO_5 = { startsAt: '2026-11-16T07:00:00.000Z', endsAt: '2026-11-16T17:00:00.000Z' };
+const TUESDAY_1_TO_9AM = { startsAt: '2026-11-17T01:00:00.000Z', endsAt: '2026-11-17T09:00:00.000Z' };
+const TUESDAY_2_TO_10AM = { startsAt: '2026-11-17T02:00:00.000Z', endsAt: '2026-11-17T10:00:00.000Z' };
 const EARLY_MONDAY = { startsAt: '2026-11-16T01:00:00.000Z', endsAt: '2026-11-16T09:00:00.000Z' };
 
 type Times = { startsAt: string; endsAt: string };
@@ -42,6 +46,10 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/r
   async function shiftInBar(weekStart: string, times: Times) {
     const rota = await createRotaFor(app.db, { venueId: venue.id, weekStart, departmentId: bar.id });
     await createShift(app.db, { rota, staffMemberId: sam.id, role: 'Bartender', ...times });
+  }
+
+  async function shiftInKitchen(times: Times) {
+    return createShift(app.db, { rota: kitchenRota, staffMemberId: sam.id, ...times });
   }
 
   async function preview(times: Times, { shiftId, as = OWNER }: { shiftId?: string; as?: typeof OWNER } = {}) {
@@ -147,6 +155,45 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/r
 
       it('gives the warning it gave before saving', async () => {
         expect(await warnings()).toMatchObject(previewed);
+      });
+    });
+  });
+
+  describe('when Sam has Kitchen Shifts on the Sunday before and early on Tuesday', () => {
+    describe('and Monday would end 9 hours before the Tuesday one', () => {
+      beforeEach(async () => {
+        await shiftInKitchen(TUESDAY_2_TO_10AM);
+        await preview(MONDAY_9_TO_5);
+      });
+
+      it('warns of the short rest after it, with no Department named', async () => {
+        expect(await warnings()).toEqual([
+          {
+            restMinutes: 540,
+            otherShiftComes: 'after',
+            otherShift: { ...TUESDAY_2_TO_10AM, untilClose: false, department: null },
+          },
+        ]);
+      });
+    });
+
+    describe('and Monday would start 8 hours after one and end 8 hours before the other', () => {
+      beforeEach(async () => {
+        const lastRota = await createRotaFor(app.db, {
+          venueId: venue.id,
+          weekStart: LAST_WEEK,
+          departmentId: kitchen.id,
+        });
+        await createShift(app.db, { rota: lastRota, staffMemberId: sam.id, ...SUNDAY_3PM_TO_11PM });
+        await shiftInKitchen(TUESDAY_1_TO_9AM);
+        await preview(MONDAY_7_TO_5);
+      });
+
+      it('warns of both', async () => {
+        expect(await warnings()).toMatchObject([
+          { restMinutes: 480, otherShiftComes: 'before' },
+          { restMinutes: 480, otherShiftComes: 'after' },
+        ]);
       });
     });
   });

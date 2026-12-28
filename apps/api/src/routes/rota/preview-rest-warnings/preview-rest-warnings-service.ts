@@ -2,7 +2,7 @@ import { apiErrorCode, type ShiftRequest } from '@rota-ready/shared';
 import type { Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse } from '#src/lib/service-result.js';
-import { findRotaOfWeek, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
+import type { RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { checkShift } from '#src/modules/shifts/shift-check.js';
 import { findShiftInWeek } from '#src/modules/shifts/shift-data.js';
 import { findShortRestBeforeSaving } from '#src/modules/shifts/rest-warnings.js';
@@ -45,8 +45,7 @@ export function createPreviewRestWarningsService({ db }: CreatePreviewRestWarnin
         return refuse(checked.code);
       }
       const departmentId = existing?.departmentId ?? checked.role.departmentId;
-      const rota = await findRotaOfWeek(tx, { departmentId, weekStart });
-      const unsaved = { ...checked.times, id: existing?.id ?? NOT_SAVED_YET, rotaId: rota?.id ?? NOT_SAVED_YET };
+      const unsaved = { ...checked.times, id: existing?.id ?? NOT_SAVED_YET };
       const shortRest = await findShortRestBeforeSaving(tx, { unsaved, weekStart, timeZone: venue.timeZone });
       return { ok: true as const, departmentId, shortRest };
     });

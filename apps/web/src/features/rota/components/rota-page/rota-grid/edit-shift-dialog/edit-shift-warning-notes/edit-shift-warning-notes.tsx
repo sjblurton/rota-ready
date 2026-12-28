@@ -1,9 +1,9 @@
 import type { Shift } from '@rota-ready/shared';
-import { ShiftWarningNotes } from '@/features/rota/components/rota-page/rota-grid/shift-warning-notes/shift-warning-notes';
 import { useCloseOfRotaDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { useRestSentencesOfForm } from '@/features/rota/components/rota-page/rota-grid/use-rest-sentences-of-form/use-rest-sentences-of-form';
 import { dailyRestWarningsOn } from '@/features/rota/components/rota-page/rota-grid/shift-rest-sentences/shift-rest-sentences';
 import type { ShiftWarningSentence } from '@/features/rota/components/rota-page/rota-grid/use-shift-warnings/use-shift-warnings';
+import { WarningNotices } from '@/features/rota/components/rota-page/rota-grid/warning-notices/warning-notices';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 
 type EditShiftWarningNotesProps = {
@@ -13,6 +13,10 @@ type EditShiftWarningNotesProps = {
   maximumHoursSentences: ShiftWarningSentence[];
 };
 
+function textOf({ text }: ShiftWarningSentence) {
+  return text;
+}
+
 export function EditShiftWarningNotes(props: EditShiftWarningNotesProps) {
   const { rotaRef, shift, closeSentences, maximumHoursSentences } = props;
   const { restWarnings } = useRotaWeek(rotaRef);
@@ -20,8 +24,9 @@ export function EditShiftWarningNotes(props: EditShiftWarningNotesProps) {
     rotaRef,
     closeOfShiftDepartment: useCloseOfRotaDepartment(rotaRef),
     shiftId: shift.id,
-    saved: dailyRestWarningsOn(restWarnings, shift.id),
-  }).map((text) => ({ id: text, text }));
-
-  return <ShiftWarningNotes sentences={[...closeSentences, ...restSentences, ...maximumHoursSentences]} />;
+    saved: { staffMemberId: shift.staffMemberId, restWarnings: dailyRestWarningsOn(restWarnings, shift.id) },
+  });
+  return (
+    <WarningNotices notices={[...closeSentences.map(textOf), ...restSentences, ...maximumHoursSentences.map(textOf)]} />
+  );
 }

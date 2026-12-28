@@ -7,7 +7,7 @@ export const previewRestWarningsContract = contract({
   access: 'venueOwner',
   summary: 'List the short rest a Shift would have if it were saved',
   description:
-    'Takes the Shift as it would be saved, with shiftId when it changes one, and saves nothing. It looks at every Department and the Weeks either side, and answers with the warnings the saved Shift would carry. Times that overlap another Shift give none.',
+    'Takes the Shift as it would be saved, with shiftId when it changes one, and saves nothing. It looks at every Department and the Weeks either side, and answers with each short rest before or after this Shift. The Rota puts its own warning on the later of the two Shifts. Times that overlap another Shift give none.',
   params: departmentWeekPathSchema,
   records: ['activeDepartmentInPath'],
   body: restBeforeSavingRequestSchema,

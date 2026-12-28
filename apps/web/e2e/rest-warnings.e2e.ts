@@ -1,5 +1,5 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openJourneyPage, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
 import {
   addDepartment,
@@ -26,6 +26,10 @@ type SamsShiftArguments = {
   endTime: string;
   roleId?: string;
 };
+
+function announcedIn(dialog: Locator, warning: string) {
+  return dialog.locator('ul[aria-live="polite"]').getByRole('listitem').filter({ hasText: warning });
+}
 
 test.describe.serial('Rest warnings on the Rota', () => {
   let page: Page;
@@ -85,7 +89,7 @@ test.describe.serial('Rest warnings on the Rota', () => {
     await pickTime(dialog, 'Start', startTime);
     await pickTime(dialog, 'End', endTime);
     if (warning) {
-      await expect(dialog).toContainText(warning);
+      await expect(announcedIn(dialog, warning)).toBeVisible();
     }
     await dialog.getByRole('button', { name: 'Add Shift' }).click();
     await expect(dialog).toHaveCount(0);
@@ -99,6 +103,7 @@ test.describe.serial('Rest warnings on the Rota', () => {
     await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
     const bartender = await addRoleToDepartment(owner, { venueId, name: 'Bartender', departmentName: 'Bar' });
     const sam = await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: chef.id, email: 'sam@example.com' });
+    await addStaffMember(owner, venueId, { name: 'Jo Bloggs', roleId: chef.id, email: 'jo@example.com' });
     await setStaffMemberRoles(owner, {
       venueId,
       staffMemberId: sam.id,
@@ -194,7 +199,7 @@ test.describe.serial('Rest warnings on the Rota', () => {
     await expect(dialog).toContainText(`Only 9h rest since ${formatLocalDate(day(0))}, 15:00–23:00`);
     await dialog.getByLabel('Day').selectOption(day(3));
     const afterBar = `Only 6h rest since ${formatLocalDate(day(2))}, 18:00–02:00 (+1) in Bar`;
-    await expect(dialog).toContainText(afterBar);
+    await expect(announcedIn(dialog, afterBar)).toBeVisible();
     await screenshotCloseUp(dialog, { name: 'edit-dialog-before-saving', browserName, testInfo });
 
     await page.route('**/rest-warnings', (route) => route.abort());
@@ -209,6 +214,30 @@ test.describe.serial('Rest warnings on the Rota', () => {
     await expect(dialog).not.toContainText('rest since');
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test("drops the warning when another Staff Member is chosen or the form can't be saved", async () => {
+    await samsShift(1, '09:00–17:00').click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(dialog).toContainText('Only 10h rest since');
+    await page.route('**/rest-warnings', (route) => route.abort());
+    await dialog.getByLabel('Staff Member').selectOption({ label: 'Jo Bloggs' });
+    await expect(dialog).not.toContainText('rest since');
+    await dialog.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
+    await expect(dialog).toContainText('Only 10h rest since');
+    await page.unroute('**/rest-warnings');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test("says in Sam's Monday Shift that the rest before Tuesday's is short, though the Rota marks Tuesday's", async () => {
+    await samsShift(0, '15:00–23:00').click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(dialog.getByRole('listitem')).toContainText(
+      `Only 10h rest before ${formatLocalDate(day(1))}, 09:00–17:00`,
+    );
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toHaveCount(0);
   });
 

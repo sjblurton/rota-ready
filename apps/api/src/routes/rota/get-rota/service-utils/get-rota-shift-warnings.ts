@@ -2,10 +2,12 @@ import {
   dailyRestBreaches,
   maximumHoursBreach,
   minutesWorked,
+  otherShiftComes,
   restRule,
   unavailableClashesOf,
   unavailableOfStaffMember,
   weeklyRestBreach,
+  type DailyRestBreach,
   type MaximumHoursWarning,
   type StaffMemberWeekHours,
   type UnavailableWarning,
@@ -15,11 +17,31 @@ import type { Rota, Shift, Venue } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 import { findStaffMembers, findUnavailableOfVenueInWeek } from '#src/modules/rotas/rota-data.js';
 import { findLiveShiftsOfStaffInWeek, type ShiftWithDepartment } from '#src/modules/shifts/shift-data.js';
-import { dailyRestWarningOn, findShiftsAroundWeek, type DailyRestWarning } from '#src/modules/shifts/rest-warnings.js';
+import { findShiftsAroundWeek } from '#src/modules/shifts/rest-warnings.js';
 
 export type RestWarning =
-  | DailyRestWarning<ShiftWithDepartment>
+  | {
+      rule: typeof restRule.daily_rest;
+      shiftId: string;
+      restMinutes: number;
+      otherShiftComes: keyof typeof otherShiftComes;
+      otherShift: ShiftWithDepartment;
+    }
   | { rule: typeof restRule.weekly_rest; staffMemberId: string; longestRestMinutes: number };
+
+function dailyRestWarningOn(
+  rota: Rota,
+  { before, after, restMinutes }: DailyRestBreach<ShiftWithDepartment>,
+): RestWarning[] {
+  const daily = { rule: restRule.daily_rest, restMinutes };
+  if (after.rotaId === rota.id) {
+    return [{ ...daily, shiftId: after.id, otherShiftComes: otherShiftComes.before, otherShift: before }];
+  }
+  if (before.rotaId === rota.id) {
+    return [{ ...daily, shiftId: before.id, otherShiftComes: otherShiftComes.after, otherShift: after }];
+  }
+  return [];
+}
 
 type FindRestWarningsArguments = { rota: Rota; weekStart: string; staffMemberIds: string[]; timeZone: string };
 
@@ -34,7 +56,7 @@ async function findRestWarnings(
   }));
   const daily = perStaffMember
     .flatMap(({ shifts: ofStaffMember }) => dailyRestBreaches(ofStaffMember))
-    .flatMap((breach) => dailyRestWarningOn(rota.id, breach));
+    .flatMap((breach) => dailyRestWarningOn(rota, breach));
   const weekly = perStaffMember.flatMap(({ staffMemberId, shifts: ofStaffMember }): RestWarning[] => {
     const breach = weeklyRestBreach({ weekStart, shiftsOfOneStaffMember: ofStaffMember, timeZone });
     return breach ? [{ rule: restRule.weekly_rest, staffMemberId, ...breach }] : [];
