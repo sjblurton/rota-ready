@@ -7,7 +7,7 @@ import { PhoneRota } from './phone-rota/phone-rota';
 import { PageHelpLink } from '@/features/help/components/page-help-link/page-help-link';
 import { DepartmentTabs } from '@/features/rota/components/department-tabs/department-tabs';
 import { SwipeWeeks } from '@/features/rota/components/swipe-weeks/swipe-weeks';
-import { InertWhileLeaving } from '@/features/rota/components/inert-while-leaving/inert-while-leaving';
+import { IgnoreClicksWhileLeaving } from '@/features/rota/components/ignore-clicks-while-leaving/ignore-clicks-while-leaving';
 import { RotaDraft } from './rota-draft/rota-draft';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { refreshingRotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
@@ -37,9 +37,9 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
     <RotaFocusTargetsContext value={focusTargets}>
       <OpenedShiftContext value={{ opened, setOpened }}>
         <SwipeWeeks rotaRef={rotaRef}>
-          <InertWhileLeaving>
+          <IgnoreClicksWhileLeaving>
             <PageHelpLink task={rota.status === rotaStatus.published ? 'see-whos-confirmed' : 'build-a-week'} />
-          </InertWhileLeaving>
+          </IgnoreClicksWhileLeaving>
           <WeekHeader
             venueId={venueId}
             weekStart={rota.weekStart}
@@ -48,19 +48,19 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
             department={department}
             headingRef={focusTargets.register(weekHeadingId)}
           />
-          <InertWhileLeaving>
+          <IgnoreClicksWhileLeaving>
             <WeekCoverRequests key={weekStart} rotaRef={rotaRef} />
-          </InertWhileLeaving>
+          </IgnoreClicksWhileLeaving>
           <DepartmentTabs rotaRef={rotaRef} status={rota.status}>
-            <RotaDraft key={rotaKey} rotaRef={rotaRef}>
-              {isPhone ? (
-                <PhoneRota rotaRef={rotaRef} weekStarted={hasWeekStarted} today={today} />
-              ) : (
-                <InertWhileLeaving>
+            <IgnoreClicksWhileLeaving>
+              <RotaDraft key={rotaKey} rotaRef={rotaRef}>
+                {isPhone ? (
+                  <PhoneRota rotaRef={rotaRef} weekStarted={hasWeekStarted} today={today} />
+                ) : (
                   <ComputerRota rotaRef={rotaRef} weekStarted={hasWeekStarted} today={today} />
-                </InertWhileLeaving>
-              )}
-            </RotaDraft>
+                )}
+              </RotaDraft>
+            </IgnoreClicksWhileLeaving>
           </DepartmentTabs>
         </SwipeWeeks>
       </OpenedShiftContext>

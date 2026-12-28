@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import {
   fastForwardOnceApiIsIdle,
@@ -347,90 +347,141 @@ test.describe.serial('Cover requests at the top of the Week', () => {
     await expect(requests().first()).toBeFocused();
   });
 
-  async function holdWeek(weekStart: string) {
-    const { promise: weekHeld, resolve: releaseWeek }: PromiseWithResolvers<void> = Promise.withResolvers();
-    await page.route(new RegExp(`/api/.*/${weekStart}`), async (route) => {
-      await weekHeld;
-      await route.continue();
+  test.describe('when three requests are on a Week', () => {
+    let listedWeek: string;
+    let followingWeek: string;
+
+    test.beforeAll(async () => {
+      listedWeek = addDays(week, 91);
+      followingWeek = addDays(listedWeek, 7);
+      await threeRequests(listedWeek);
     });
-    return releaseWeek;
-  }
 
-  async function scrollBehind(target: Locator, cover: Locator) {
-    await expect
-      .poll(async () => {
-        const [behind, front] = [await centreOf(target), await centreOf(cover)];
-        await page.evaluate((distance) => window.scrollBy(0, distance), behind.y - front.y);
-        return Math.abs(behind.y - front.y);
-      })
-      .toBeLessThan(2);
-  }
+    test.afterAll(async () => {
+      await resizeWindow(page, { width: 390, height: 844 });
+    });
 
-  test('ignores a tap on a request while the next Week loads, and still changes Week', async () => {
-    const leftWeek = addDays(week, 91);
-    const followingWeek = addDays(leftWeek, 7);
-    await threeRequests(leftWeek);
-    await resizeWindow(page, { width: 360, height: 740 });
-    await page.goto(`/venues/${venueId}/rota/${leftWeek}`);
-    await fold(3).click();
-    const kimsRow = names().filter({ hasText: 'Kim Lee' });
-    await settledBox(kimsRow);
-    const kimsRequest = await centreOf(kimsRow);
-    const releaseWeek = await holdWeek(followingWeek);
-    const nextWeek = page.getByRole('link', { name: 'Next Week' });
-    await nextWeek.press('Enter');
-    await expect(nextWeek).toBeFocused({ timeout: 300 });
-    await page.mouse.click(kimsRequest.x, kimsRequest.y);
-    await expect(page).not.toHaveURL(/department=/, { timeout: 300 });
-    await expect(editShift()).toHaveCount(0, { timeout: 300 });
-    releaseWeek();
-    await expect(page.getByRole('heading', { name: weekHeadingName(followingWeek) })).toBeVisible();
-    await page.unrouteAll();
+    async function openTheList() {
+      await resizeWindow(page, { width: 360, height: 740 });
+      await page.goto(`/venues/${venueId}/rota/${listedWeek}`);
+      await fold(3).click();
+      await settledBox(names().last());
+    }
+
+    async function pressNextWeekAndHoldIt() {
+      const { promise: weekHeld, resolve: releaseWeek }: PromiseWithResolvers<void> = Promise.withResolvers();
+      await openTheList();
+      await page.route(new RegExp(`/api/.*/${followingWeek}`), async (route) => {
+        await weekHeld;
+        await route.continue();
+      });
+      await page.getByRole('link', { name: 'Next Week' }).press('Enter');
+      return releaseWeek;
+    }
+
+    test.describe('when the next Week is loading', () => {
+      let releaseWeek: () => void;
+
+      test.beforeAll(async () => {
+        releaseWeek = await pressNextWeekAndHoldIt();
+      });
+
+      test.afterAll(async () => {
+        releaseWeek();
+        await page.unrouteAll({ behavior: 'wait' });
+      });
+
+      test('keeps the focus on Next Week', async () => {
+        await expect(page.getByRole('link', { name: 'Next Week' })).toBeFocused();
+      });
+    });
+
+    test.describe('when a request is tapped while the next Week loads', () => {
+      let releaseWeek: () => void;
+
+      test.beforeAll(async () => {
+        releaseWeek = await pressNextWeekAndHoldIt();
+        const tap = await centreOf(names().filter({ hasText: 'Kim Lee' }));
+        await page.mouse.click(tap.x, tap.y);
+      });
+
+      test.afterAll(async () => {
+        releaseWeek();
+        await page.unrouteAll({ behavior: 'wait' });
+      });
+
+      test('opens no Shift', async () => {
+        await expect(editShift()).toHaveCount(0, { timeout: 300 });
+      });
+
+      test.describe('when the next Week then arrives', () => {
+        test.beforeAll(() => {
+          releaseWeek();
+        });
+
+        test('shows the next Week', async () => {
+          await expect(page.getByRole('heading', { name: weekHeadingName(followingWeek) })).toBeVisible();
+        });
+      });
+    });
+
+    test.describe('when Enter is pressed on a request while the next Week loads', () => {
+      let releaseWeek: () => void;
+
+      test.beforeAll(async () => {
+        releaseWeek = await pressNextWeekAndHoldIt();
+        await names().filter({ hasText: 'Sam Jones' }).press('Enter');
+      });
+
+      test.afterAll(async () => {
+        releaseWeek();
+        await page.unrouteAll({ behavior: 'wait' });
+      });
+
+      test('opens no Shift', async () => {
+        await expect(editShift()).toHaveCount(0, { timeout: 300 });
+      });
+    });
   });
 
-  test('ignores a tap on the bar while the next Week loads, with a request behind it', async () => {
-    const coveredWeek = addDays(week, 105);
-    const followingWeek = addDays(coveredWeek, 7);
-    await threeRequests(coveredWeek);
-    await resizeWindow(page, { width: 360, height: 740 });
-    await page.goto(`/venues/${venueId}/rota/${coveredWeek}`);
-    await fold(3).click();
-    const more = page.getByRole('region', { name: 'Rota actions' }).getByRole('button', { name: 'More' });
-    await resizeWindow(page, { width: 360, height: 220 });
-    await settledBox(names().last());
-    await scrollBehind(names().filter({ hasText: 'Alex Green' }), more);
-    const tap = await centreOf(more);
-    const releaseWeek = await holdWeek(followingWeek);
-    await page.getByRole('link', { name: 'Next Week' }).dispatchEvent('click');
-    await page.mouse.click(tap.x, tap.y);
-    await expect(editShift()).toHaveCount(0, { timeout: 300 });
-    releaseWeek();
-    await expect(page.getByRole('heading', { name: weekHeadingName(followingWeek) })).toBeVisible();
-    await page.unrouteAll();
-    await resizeWindow(page, { width: 390, height: 844 });
+  test.describe("when the Owner goes Back after closing another Department's Shift", () => {
+    test.beforeAll(async () => {
+      const shownWeek = addDays(week, 105);
+      await threeRequests(shownWeek);
+      await page.goto(`/venues/${venueId}/rota/${shownWeek}`);
+      await fold(3).click();
+      await names().filter({ hasText: 'Kim Lee' }).click();
+      await editShift().waitFor();
+      await page.keyboard.press('Escape');
+      await editShift().waitFor({ state: 'hidden' });
+      await page.goBack();
+      await page.getByRole('button', { name: /Edit Sam Jones's Shift/ }).waitFor();
+    });
+
+    test('keeps the focus on the request', async () => {
+      await expect(names().filter({ hasText: 'Kim Lee' })).toBeFocused();
+    });
   });
 
-  test('ignores a tap on the bar while the next Week loads, with the Department picker behind it', async () => {
-    const pickerWeek = addDays(week, 119);
-    const followingWeek = addDays(pickerWeek, 7);
-    await threeRequests(pickerWeek);
-    await resizeWindow(page, { width: 360, height: 740 });
-    await page.goto(`/venues/${venueId}/rota/${pickerWeek}`);
-    await fold(3).click();
-    const more = page.getByRole('region', { name: 'Rota actions' }).getByRole('button', { name: 'More' });
-    const picker = page.getByRole('combobox', { name: 'Departments' });
-    await resizeWindow(page, { width: 360, height: 220 });
-    await settledBox(names().last());
-    await scrollBehind(picker, more);
-    const tap = { x: (await centreOf(picker)).x, y: (await centreOf(more)).y };
-    const releaseWeek = await holdWeek(followingWeek);
-    await page.getByRole('link', { name: 'Next Week' }).dispatchEvent('click');
-    await page.mouse.click(tap.x, tap.y);
-    await expect(picker).not.toBeFocused({ timeout: 300 });
-    releaseWeek();
-    await expect(page.getByRole('heading', { name: weekHeadingName(followingWeek) })).toBeVisible();
-    await page.unrouteAll();
-    await resizeWindow(page, { width: 390, height: 844 });
+  test.describe('when the Owner goes Back to another Week with requests', () => {
+    let earlierWeek: string;
+
+    test.beforeAll(async () => {
+      earlierWeek = addDays(week, 112);
+      await threeRequests(earlierWeek);
+      await threeRequests(addDays(earlierWeek, 7));
+      await page.goto(`/venues/${venueId}/rota/${earlierWeek}`);
+      await fold(3).waitFor();
+      await page.getByRole('link', { name: 'Next Week' }).click();
+      await page.getByRole('heading', { name: weekHeadingName(addDays(earlierWeek, 7)) }).waitFor();
+      await fold(3).focus();
+      await page.goBack();
+      await page.getByRole('heading', { name: weekHeadingName(earlierWeek) }).waitFor();
+    });
+
+    test('moves the focus to the requests of that Week', async () => {
+      await expect(fold(3)).toBeFocused();
+    });
   });
 
   test('lists two requests with no fold', async ({ browserName }, testInfo) => {

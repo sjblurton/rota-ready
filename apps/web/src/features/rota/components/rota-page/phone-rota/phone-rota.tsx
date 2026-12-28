@@ -1,7 +1,6 @@
 import { rotaStatus } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { InertWhileLeaving } from '@/features/rota/components/inert-while-leaving/inert-while-leaving';
 import { canCopyLastWeek } from '@/features/rota/components/rota-page/can-copy-last-week/can-copy-last-week';
 import { PublishBlockNote } from '@/features/rota/components/rota-page/publish-block-note/publish-block-note';
 import { RotaCard } from '@/features/rota/components/rota-page/rota-card/rota-card';
@@ -30,15 +29,13 @@ export function PhoneRota({ rotaRef, weekStarted, today }: PhoneRotaProps) {
 
   return (
     <>
-      <InertWhileLeaving>
-        {!emptyWeekActions && <PublishBlockNote rotaRef={rotaRef} />}
-        <RotaCard>
-          <RotaRowsNote rotaRef={rotaRef} noRows={t('rota.phone.noRows')} />
-          {hasGridRows(rota) && <WarningsSummary rotaRef={rotaRef} />}
-          {hasGridRows(rota) && <RotaGrid rotaRef={rotaRef} today={today} phoneNotice={emptyWeekActions} />}
-          {!hasGridRows(rota) && emptyWeekActions}
-        </RotaCard>
-      </InertWhileLeaving>
+      {!emptyWeekActions && <PublishBlockNote rotaRef={rotaRef} />}
+      <RotaCard>
+        <RotaRowsNote rotaRef={rotaRef} noRows={t('rota.phone.noRows')} />
+        {hasGridRows(rota) && <WarningsSummary rotaRef={rotaRef} />}
+        {hasGridRows(rota) && <RotaGrid rotaRef={rotaRef} today={today} phoneNotice={emptyWeekActions} />}
+        {!hasGridRows(rota) && emptyWeekActions}
+      </RotaCard>
       <PhoneRotaBar rotaRef={rotaRef} weekStarted={weekStarted} today={today} />
     </>
   );

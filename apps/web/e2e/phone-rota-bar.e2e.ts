@@ -279,24 +279,67 @@ test.describe.serial('The phone Rota bar', () => {
     await page.unroute(/\/copy-last-week$/);
   });
 
-  test('ignores a tap on More while the next Week is loading', async () => {
-    await openWeek(draftWeek);
-    const more = await moreButton().boundingBox();
+  async function pressNextWeekAndHoldIt() {
     const { promise: weekHeld, resolve: releaseWeek }: PromiseWithResolvers<void> = Promise.withResolvers();
-    const nextWeekCalls = new RegExp(`/api/.*/${publishedWeek}`);
-    await page.route(nextWeekCalls, async (route) => {
+    await openWeek(draftWeek);
+    await page.route(new RegExp(`/api/.*/${publishedWeek}`), async (route) => {
       await weekHeld;
       await route.continue();
     });
     await page.getByRole('link', { name: 'Next Week' }).click();
-    await page.mouse.click((more?.x ?? 0) + (more?.width ?? 0) / 2, (more?.y ?? 0) + (more?.height ?? 0) / 2);
-    await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 300 });
-    releaseWeek();
-    await expect(page.getByRole('heading', { name: weekHeadingName(publishedWeek) })).toBeVisible();
-    await moreButton().click();
-    await expect(moreScreen()).toBeVisible();
-    await page.unroute(nextWeekCalls);
-    await page.keyboard.press('Escape');
+    return releaseWeek;
+  }
+
+  test.describe('when More is tapped while the next Week loads', () => {
+    let releaseWeek: () => void;
+
+    test.beforeAll(async () => {
+      releaseWeek = await pressNextWeekAndHoldIt();
+      await moreButton().click();
+    });
+
+    test.afterAll(async () => {
+      releaseWeek();
+      await page.unrouteAll({ behavior: 'wait' });
+    });
+
+    test('opens nothing', async () => {
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 300 });
+    });
+
+    test.describe('when the next Week then arrives and More is tapped again', () => {
+      test.beforeAll(async () => {
+        releaseWeek();
+        await page.getByRole('heading', { name: weekHeadingName(publishedWeek) }).waitFor();
+        await moreButton().click();
+      });
+
+      test.afterAll(async () => {
+        await page.keyboard.press('Escape');
+      });
+
+      test('opens More', async () => {
+        await expect(moreScreen()).toBeVisible();
+      });
+    });
+  });
+
+  test.describe('when Enter is pressed on More while the next Week loads', () => {
+    let releaseWeek: () => void;
+
+    test.beforeAll(async () => {
+      releaseWeek = await pressNextWeekAndHoldIt();
+      await moreButton().press('Enter');
+    });
+
+    test.afterAll(async () => {
+      releaseWeek();
+      await page.unrouteAll({ behavior: 'wait' });
+    });
+
+    test('opens nothing', async () => {
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 300 });
+    });
   });
 
   test('keeps Publish disabled in an empty Week, with the reason as text it is described by', async ({
