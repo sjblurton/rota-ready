@@ -10,12 +10,19 @@ Vitest against real Postgres. Files run in parallel with one database per worker
 - Prefer the response or a follow-up request. Check a row only when the API can't show the outcome (nothing was stored, say), so a schema change doesn't force test edits.
 - Global migrate and truncate setup lives in Vitest config, which doesn't count as a shared `testUtils` file.
 
+- Every venue-scoped route gets a `describe('when a member of another venue requests it')` that asserts 404.
+- For an email, check who received it and who did not, in separate `it` blocks.
+- Tests use the fixed default clock, and a time-dependent one sets its own in `beforeEach`.
+- Never delete an API test because the journey also reaches that code: API tests keep API coverage high.
+
 ## Where a test file goes (ADR-0010, ADR-0019, ADR-0024)
 
 - HTTP tests are the default, in `<endpoint>.test.ts` in the endpoint's `__test__/` folder: `roles/add-role/__test__/add-role.test.ts`.
 - A unit test named for one code file sits beside that file instead. The match is on the name before the first dot: `draft-prompt.caps.test.ts` sits beside `draft-prompt.ts`.
 - Tests that span endpoints, and migration tests, go in the area's `__test__/`, named for the rule they cover.
 - `<endpoint>-service.test.ts` calls a service directly. Add one only when a rule has more combinations than HTTP tests cover comfortably. It uses real Postgres with the same seed and clock helpers, and fakes none of our code.
+
+Split an over-budget file by situation, each new file with its own setup: `rota.send-updates.emails.test.ts`, `rota.send-updates.tenancy.test.ts`.
 
 ## Shared test infrastructure
 
@@ -43,7 +50,7 @@ Force the interleaving: hold the row lock from a second database connection, wai
 
 ## Dev-seed tests
 
-One file per area of the dev seed, `apps/api/src/dev-seed/__test__/dev-seed.<area>.test.ts`, with one scenario that checks the area through the API in a single `it`. Extend the area's file, or add one for a new area.
+One file per area of the dev seed, `apps/api/src/dev-seed/__test__/dev-seed.<area>.test.ts`, with one scenario. Unlike `SKILL.md`'s one outcome per `it`, a single `it` checks the whole area through the API, because seeding is slow. Extend the area's file, or add one for a new area.
 
 - For date `2026-01-07`, call `startTestAppOnBusyVenue('2026-01-07')` in `beforeEach`: the run seeds the busy Venue once and each test gets a copy.
 - For another date, seed in `beforeEach` and call `allowSlowHooks()`.

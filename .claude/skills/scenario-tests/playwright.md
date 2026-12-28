@@ -1,6 +1,6 @@
 # Playwright tests
 
-Read `SKILL.md` first: its rules apply here.
+Read `SKILL.md` first: its rules apply here, except where this file says otherwise.
 
 ## Scenarios
 
@@ -25,15 +25,16 @@ test.describe("when the Owner changes Sam's Tuesday Shift without saving", () =>
 });
 ```
 
-Where the file shares one page, use `test.describe.serial` with `test.beforeAll` and `test.afterAll`. Where scenarios are independent, use `test.beforeEach`. The whole example is in `apps/web/e2e/rest-warnings.e2e.ts` (that file's tests that still click are older).
+Where the file shares one page, use `test.describe.serial` with `test.beforeAll` and `test.afterAll`. This departs from `SKILL.md`: tests share the page and build on each other in order, with no fresh scenario for each. Where scenarios are independent, use `test.beforeEach`. The whole example is in `apps/web/e2e/rest-warnings.e2e.ts` (that file's tests that still click are older).
 
 **Changing an old journey test** moves that test to this pattern in the same PR. Lint counts actions, so it can pass on an old test you edited.
 
 ## The journeys
 
 - One file per area in `apps/web/e2e/`. A ticket adds steps for the screens and messages it changes to that area's journey.
-- One topic per file: a serial file runs in order on one page, so a failure skips the tests after it, which is fine, and separate files run in parallel. Start a new file for a new topic, and split one that passes the file budget (`SKILL.md`).
+- One topic per file: a serial file runs in order on one page, so a failure skips the tests after it, which is fine, and separate files run in parallel. Start a new file for a new topic, and split one that passes the file budget. A journey file never fails CI for time, but past about 60 s there, look at splitting it by topic.
 - Each journey creates its own User and Venue in `test.beforeAll`, sets up what it isn't testing through the API with `e2e/seed.ts`, and logs in through the UI. Journeys share no data.
+- Change Week with `goToWeek` from `e2e/seed.ts`. It waits for the new Week's heading, because the address changes first, while the old Week's links are still on screen.
 - Always run against the real stack (local Supabase), with no auth bypass.
 - Rule variants that show the same message belong in API tests.
 - The CI report's **Slowest web tests** table only informs: it shows which journey to split by area, or slim by moving rule variants to API tests.

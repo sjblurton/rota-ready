@@ -1,6 +1,15 @@
-# React component and hook tests
+# Web Vitest tests
 
-Read `SKILL.md` first: its rules apply here, and *Which layer a new test goes in* says whether to write one at all.
+Read `SKILL.md` first: its rules apply here.
+
+## Whether to add one
+
+- Unit and integration tests are for edge cases and logic with many cases (regexes, parsing, date and time maths, ranking, matching, sums). On the front end, add one only for logic that's hard to check by hand (grid layout) or depends on time passing ("No reply"). API tests and Playwright cover everything else.
+- Before adding a web unit or `renderHook` test, check the journey doesn't already drive the code. If you can name the journey step, don't add it, and put that name in the PR body. If not, add a journey step for the Owner's path, or a unit test when a step would be slow or awkward. The same goes for a branch the journey misses.
+- The CI report's _Web (journey)_ line and **Less coverage than `main`** table show what the journey reaches (`docs/testing-and-ci.md`, **Journey coverage**). A file shown with no line run may still be run, because coverage misses extra tabs and navigations the app starts itself: look for a step in `apps/web/e2e/`.
+- Never delete an existing test on a guess: check the file's journey coverage first.
+
+## Writing one
 
 Vitest and testing-library.
 
@@ -23,3 +32,4 @@ Vitest and testing-library.
   ```
 
 - **Mocks:** if an outside boundary really must be stubbed, `vi.mock(…)` is hoisted and stays in each test file, with return values set in that file's top-level `beforeEach`.
+- **Over the file budget:** split by area into self-contained `Component.<area>.test.tsx` files, each with its own setup and mocks. Shared data (fixtures, base payloads) can go in `Component.fixtures.ts`.
