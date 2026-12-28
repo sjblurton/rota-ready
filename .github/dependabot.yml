@@ -10,6 +10,13 @@ updates:
     open-pull-requests-limit: 5
     cooldown:
       default-days: 5
+    ignore:
+      - dependency-name: prisma
+        update-types:
+          - version-update:semver-major
+      - dependency-name: '@prisma/*'
+        update-types:
+          - version-update:semver-major
     groups:
       eslint:
         patterns:
