@@ -3,49 +3,62 @@ import tseslint from 'typescript-eslint';
 import { noWhenInWhen } from './no-when-in-when.ts';
 
 const whenInWhen = { messageId: 'whenInWhen' };
-const describing = (title: string, body = '', describe = 'test.describe') =>
+type Describing = { title: string; body?: string; describe?: string };
+const describing = ({ title, body = '', describe = 'test.describe' }: Describing) =>
   `${describe}(${title}, () => {\n  ${body}\n});\n`;
-const inner = describing("'when Start moves'");
+const inner = describing({ title: "'when Start moves'" });
 
 new RuleTester({
   languageOptions: { parser: tseslint.parser },
 }).run('no-when-in-when', noWhenInWhen, {
   valid: [
     { name: 'two side by side', code: inner + inner },
-    { name: 'inside one outer describe', code: describing("'The Operator page'", inner) },
-    { name: 'a describe inside a when', code: describing("'when it saves'", describing("'on a phone'")) },
-    { name: 'a title that only starts like when', code: describing("'when it saves'", describing("'whenever'")) },
-    { name: 'a title kept in a variable', code: describing("'when it saves'", describing('title')) },
-    { name: 'another runner', code: describing("'when it saves'", describing("'when again'", '', 'describe')) },
+    { name: 'inside one outer describe', code: describing({ title: "'The Operator page'", body: inner }) },
+    {
+      name: 'a describe inside a when',
+      code: describing({ title: "'when it saves'", body: describing({ title: "'on a phone'" }) }),
+    },
+    {
+      name: 'a title that only starts like when',
+      code: describing({ title: "'when it saves'", body: describing({ title: "'whenever'" }) }),
+    },
+    {
+      name: 'a title kept in a variable',
+      code: describing({ title: "'when it saves'", body: describing({ title: 'title' }) }),
+    },
+    {
+      name: 'another runner',
+      code: describing({ title: "'when it saves'", body: describing({ title: "'when again'", describe: 'describe' }) }),
+    },
     {
       name: 'settings for a when',
-      code: describing("'when it saves'", "test.describe.configure({ mode: 'serial' });"),
+      code: describing({ title: "'when it saves'", body: "test.describe.configure({ mode: 'serial' });" }),
     },
   ],
   invalid: [
-    { name: 'a when in a when', code: describing("'when it saves'", inner), errors: [whenInWhen] },
+    { name: 'a when in a when', code: describing({ title: "'when it saves'", body: inner }), errors: [whenInWhen] },
     {
       name: 'serial blocks',
-      code: describing(
-        "'When the API is down'",
-        describing("'when it returns'", '', 'test.describe.serial'),
-        'test.describe.serial',
-      ),
+      code: describing({
+        title: "'When the API is down'",
+        body: describing({ title: "'when it returns'", describe: 'test.describe.serial' }),
+        describe: 'test.describe.serial',
+      }),
       errors: [whenInWhen],
     },
     {
       name: 'a template title',
-      code: describing("'when it saves'", describing('`when ${device} is turned`')),
+      code: describing({ title: "'when it saves'", body: describing({ title: '`when ${device} is turned`' }) }),
       errors: [whenInWhen],
     },
     {
       name: 'a describe in between',
-      code: describing("'when it saves'", describing("'on a phone'", inner)),
+      code: describing({ title: "'when it saves'", body: describing({ title: "'on a phone'", body: inner }) }),
       errors: [whenInWhen],
     },
     {
       name: 'three deep',
-      code: describing("'when it saves'", describing("'when it fails'", inner)),
+      code: describing({ title: "'when it saves'", body: describing({ title: "'when it fails'", body: inner }) }),
       errors: [whenInWhen, whenInWhen],
     },
   ],

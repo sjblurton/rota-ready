@@ -162,7 +162,7 @@ test.describe.serial('when a save that will be refused is slow', () => {
 
   test.beforeAll(async () => {
     opened = await openNewShift();
-    letTheSaveThrough = await holdBack((method, pathname) => method === 'PATCH' && pathname.includes('/shifts/'));
+    letTheSaveThrough = await holdBack(({ method, pathname }) => method === 'PATCH' && pathname.includes('/shifts/'));
     await page.getByLabel('Notes (optional)').fill('Mine');
     await changeShift(owner, { venueId, shift: opened.shift, changes: { notes: 'Theirs' } });
   });
@@ -199,7 +199,9 @@ test.describe.serial("when looking up the other person's version after a refused
 
   test.beforeAll(async () => {
     const { shift, week } = await openNewShift();
-    letTheLookupThrough = await holdBack((method, pathname) => method === 'GET' && pathname.endsWith(`/rotas/${week}`));
+    letTheLookupThrough = await holdBack(
+      ({ method, pathname }) => method === 'GET' && pathname.endsWith(`/rotas/${week}`),
+    );
     await page.getByLabel('Notes (optional)').fill('Mine');
     await changeShift(owner, { venueId, shift, changes: { notes: 'Theirs' } });
   });
@@ -225,7 +227,9 @@ test.describe.serial("when looking up the other person's version after a refused
 
   test.beforeAll(async () => {
     const { shift, week } = await openNewShift();
-    letTheLookupThrough = await holdBack((method, pathname) => method === 'GET' && pathname.endsWith(`/rotas/${week}`));
+    letTheLookupThrough = await holdBack(
+      ({ method, pathname }) => method === 'GET' && pathname.endsWith(`/rotas/${week}`),
+    );
     await page.getByRole('button', { name: 'Delete Shift' }).click();
     await changeShift(owner, { venueId, shift, changes: { notes: 'Theirs' } });
   });
@@ -315,7 +319,9 @@ type OpenedShift = Awaited<ReturnType<typeof openNewShift>>;
 
 let weeksUsed = 0;
 
-async function openNewShift({ notes = '', otherRoleIds = [] }: { notes?: string; otherRoleIds?: string[] } = {}) {
+type OpenNewShiftArguments = { notes?: string; otherRoleIds?: string[] };
+
+async function openNewShift({ notes = '', otherRoleIds = [] }: OpenNewShiftArguments = {}) {
   weeksUsed += 1;
   const week = addDays(thisWeek, 7 * (weeksUsed + 1));
   const friday = addDays(week, 4);
@@ -344,12 +350,12 @@ async function openNewShift({ notes = '', otherRoleIds = [] }: { notes?: string;
   return { week, day: formatLocalDate(friday), shift, shiftButton, cell };
 }
 
-async function holdBack(isHeld: (method: string, pathname: string) => boolean) {
+async function holdBack(isHeld: ({ method, pathname }: { method: string; pathname: string }) => boolean) {
   const held = Promise.withResolvers<unknown>();
   await page.route(
     () => true,
     async (route) => {
-      if (isHeld(route.request().method(), new URL(route.request().url()).pathname)) {
+      if (isHeld({ method: route.request().method(), pathname: new URL(route.request().url()).pathname })) {
         await held.promise;
       }
       await route.continue();
