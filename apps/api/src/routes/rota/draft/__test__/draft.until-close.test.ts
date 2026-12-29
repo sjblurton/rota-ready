@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
+  createRole,
   createShiftNeed,
   createUser,
   createVenueFor,
@@ -166,6 +167,57 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
 
       it('keeps the typed time', async () => {
         expect(await savedShifts()).toEqual([{ endsAt: '2026-01-13T22:30:00.000Z', untilClose: false }]);
+      });
+    });
+  });
+
+  describe('when a Shift Need has a fixed end at close plus Close-down Time', () => {
+    const THURSDAY_EVENING = { weekday: 4, startTime: '17:00', endTime: '22:30', headcount: 1 };
+
+    async function addShiftNeed(roleName: string, shiftNeed: typeof THURSDAY_EVENING | { endTime: null }) {
+      const { id: roleId } = await app.db.role.findFirstOrThrow({ where: { venueId: venue.id, name: roleName } });
+      await app.request('POST', `${path}/shift-needs`, {
+        as: OWNER,
+        body: { ...THURSDAY_EVENING, ...shiftNeed, roleId },
+      });
+    }
+
+    describe('when the Shift Need is for that Role on that day', () => {
+      beforeEach(() => addShiftNeed('Chef', THURSDAY_EVENING));
+
+      describe('when the model types that end', () => {
+        beforeEach(() => draft({ date: '2026-01-15', start: '17:00', end: '22:30' }));
+
+        it('keeps the typed time', async () => {
+          expect(await savedShifts()).toEqual([{ endsAt: '2026-01-15T22:30:00.000Z', untilClose: false }]);
+        });
+
+        it('does not tell the model it was Until close', () => {
+          expect(app.answerModel.toolCallReplies).toEqual([{ accepted: true, reply: 'Added. Sam Jones: 5 h 30 min' }]);
+        });
+      });
+
+      describe('when another Shift Need for that Role that day is Until close', () => {
+        beforeEach(async () => {
+          await addShiftNeed('Chef', { endTime: null });
+          await draft({ date: '2026-01-15', start: '17:00', end: '22:30' });
+        });
+
+        it('saves the Shift as Until close', async () => {
+          expect(await savedShifts()).toEqual([{ endsAt: '2026-01-15T22:30:00.000Z', untilClose: true }]);
+        });
+      });
+    });
+
+    describe('when the Shift Need is for another Role', () => {
+      beforeEach(async () => {
+        await createRole(app.db, { venueId: venue.id, name: 'Sous Chef' });
+        await addShiftNeed('Sous Chef', THURSDAY_EVENING);
+        await draft({ date: '2026-01-15', start: '17:00', end: '22:30' });
+      });
+
+      it('saves the Shift as Until close', async () => {
+        expect(await savedShifts()).toEqual([{ endsAt: '2026-01-15T22:30:00.000Z', untilClose: true }]);
       });
     });
   });

@@ -65,7 +65,7 @@ export async function promptForWeek(db: Db, { venue, department, weekStart, inst
     from: startOfDay({ localDate: addDays(weekStart, -1), timeZone: venue.timeZone }),
     to: startOfDay({ localDate: addDays(weekStart, 8), timeZone: venue.timeZone }),
   });
-  return draftPrompt({
+  const prompt = draftPrompt({
     venue,
     department: departments.length === 1 ? { ...department, name: venue.name } : department,
     weekStart,
@@ -78,6 +78,7 @@ export async function promptForWeek(db: Db, { venue, department, weekStart, inst
     pastWeeks,
     instructions,
   });
+  return { ...prompt, shiftNeeds };
 }
 
 type StartOfDayArguments = { localDate: string; timeZone: string };
