@@ -13,6 +13,7 @@ import {
   type StaffMemberRef,
 } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { startedShiftOf } from './started-shift/started-shift';
+import { doubtShifts } from '@/features/staff-links/utils/shifts-doubt/shifts-doubt';
 import { staffAppToken } from '@/features/staff-links/utils/staff-app-token/staff-app-token';
 import {
   forgetStaffShifts,
@@ -84,6 +85,7 @@ export function staffLinkPageQuery(token: string) {
 }
 
 export async function loadStaffLinkPage(queryClient: QueryClient, token: string) {
+  doubtShifts();
   const options = staffLinkPageQuery(token);
   const isLoaded = queryClient.getQueryData(options.queryKey) !== undefined;
   const stored = isLoaded ? null : storedStaffShifts(token, new Date());
@@ -180,6 +182,11 @@ export function refetchStaffLinkPage(queryClient: QueryClient, token: string) {
   return queryClient.getQueryCache().build(queryClient, options).fetch(options, { cancelRefetch: true });
 }
 
+export function refetchChangedStaffLinkPage(queryClient: QueryClient, token: string) {
+  doubtShifts();
+  return refetchStaffLinkPage(queryClient, token);
+}
+
 export async function refetchStaffLinkPageInTime(queryClient: QueryClient, token: string) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const ranOutOfTime = new Promise<false>((resolve) => {
@@ -198,5 +205,6 @@ export async function refetchStaffLinkPageInTime(queryClient: QueryClient, token
 }
 
 export function resetStaffLinkPage(queryClient: QueryClient, token: string) {
+  forgetStaffShifts(token);
   return queryClient.resetQueries({ queryKey: staffLinkPageQuery(token).queryKey });
 }

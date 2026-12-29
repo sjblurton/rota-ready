@@ -37,6 +37,8 @@ The worker follows the browser's own rule: a new one installs beside the old one
 
 The stored Shifts are deleted when the API answers `not_found` for the Staff Link, which it does once the link is replaced or the person archived. A server error, a timeout or no signal deletes nothing. Only an answer from the API writes them: the Staff Link page itself, or a Shift it has just said it saved.
 
+The page says when the Shifts were last updated if the API hasn't confirmed them since the page was opened, brought into view, reconnected or told a Shift had changed. It waits 3 seconds for the answer first, and says it at once while offline. `utils/shifts-doubt` in the staff-links feature holds that rule.
+
 ## Testing
 
 The `apps/web/e2e/staff-app-offline*.e2e.ts` journeys run only against the production builds: `pnpm build`, then `E2E_BUILDS=true`. Every other journey blocks service workers (`apps/web/playwright.config.ts`).

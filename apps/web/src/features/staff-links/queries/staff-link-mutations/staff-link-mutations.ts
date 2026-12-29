@@ -16,7 +16,7 @@ import {
   markStaffLinkShiftStarted,
   replaceStaffLinkShift,
   setStaffLink,
-  refetchStaffLinkPage,
+  refetchChangedStaffLinkPage,
   refetchStaffLinkPageInTime,
   resetStaffLinkPage,
   coverRequestPath,
@@ -78,7 +78,7 @@ export function useSetCoverRequest(
     onError: async (error) => {
       if (hasErrorCode(error, apiErrorCode.shift_changed)) {
         try {
-          await refetchStaffLinkPage(queryClient, token);
+          await refetchChangedStaffLinkPage(queryClient, token);
           toast(t('errors.shiftChanged'));
         } catch (refetchError) {
           if (isApiDown(refetchError)) {

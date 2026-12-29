@@ -237,6 +237,21 @@ test.describe.serial('when the Shifts cannot be read back after Seen all', () =>
   });
 });
 
+test.describe.serial('when the browser dates the page from before the phone slept', () => {
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await openApp(browser, await newStaffMember());
+    await page.addInitScript(() => Object.defineProperty(performance, 'timeOrigin', { get: () => 0 }));
+    webHost.network = 'rotaReadyHangs';
+  });
+
+  test('reopening it still says when the Shifts were updated', async () => {
+    await page.reload();
+    await expect(page.getByRole('status').getByText(LAST_UPDATED)).toBeVisible({ timeout: 10_000 });
+  });
+});
+
 type StaffMember = Awaited<ReturnType<typeof newStaffMember>>;
 
 async function newStaffMember() {
@@ -244,10 +259,10 @@ async function newStaffMember() {
   const week = addDays(FIRST_WEEK, 7 * weeksUsed);
   const venue = { id: venueId, timeZone };
   const { id } = await addStaffMember(owner, venueId, { name: `Sam Jones ${weeksUsed}`, roleId });
-  const shift = await addShift(owner, venue, { staffMemberId: id, date: week, startTime: '18:00', endTime: '23:00' });
+  await addShift(owner, venue, { staffMemberId: id, date: week, startTime: '18:00', endTime: '23:00' });
   await publishWeek(owner, { venueId, weekStart: week });
   const link = await staffLinkOf(owner, { venueId, staffMemberId: id });
-  return { id, link, shift, week };
+  return { id, link };
 }
 
 async function openPhone(browser: Browser) {
