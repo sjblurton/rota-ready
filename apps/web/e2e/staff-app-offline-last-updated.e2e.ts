@@ -229,6 +229,12 @@ test.describe.serial('when the Shifts cannot be read back after Seen all', () =>
     await expect(page.getByRole('button', { name: /^I can work it/ })).toBeVisible();
     await expect(page.getByText(/Reload the page to see/)).toHaveCount(0);
   });
+
+  test('taking the request back does not bring it back', async () => {
+    await page.getByRole('button', { name: /^I can work it/ }).click();
+    await expect(page.getByRole('button', { name: /^Ask for cover for your Shift/ })).toBeVisible();
+    await expect(page.getByText(/Reload the page to see/)).toHaveCount(0);
+  });
 });
 
 type StaffMember = Awaited<ReturnType<typeof newStaffMember>>;
