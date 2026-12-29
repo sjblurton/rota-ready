@@ -391,7 +391,7 @@
   },
   "apps/web/e2e/rota-building.e2e.ts": {
     "code-style/no-action-in-test": {
-      "count": 225
+      "count": 136
     }
   },
   "apps/web/e2e/rota-cell-layout.e2e.ts": {
