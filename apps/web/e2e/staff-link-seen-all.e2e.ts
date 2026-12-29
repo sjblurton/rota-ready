@@ -563,13 +563,13 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
 
     await seenAllOf(colleaguePage).click();
 
-    await expect(colleaguePage.getByText(apiDownLine).first()).toBeVisible();
+    await expect(colleaguePage.getByText('No internet. Last updated today at')).toBeVisible();
     await expect(statusOf(colleaguePage, 'Marking')).toBeHidden();
     await expect(colleaguePage.getByRole('button', { name: /^Ask for cover for your Shift/ }).first()).toBeEnabled();
     await expect(colleaguePage.getByText('Seen', { exact: true })).toHaveCount(0);
 
     await context.setOffline(false);
-    await expect(colleaguePage.getByText(apiDownLine).first()).toBeHidden({ timeout: 20_000 });
+    await expect(colleaguePage.getByText('No internet. Last updated today at')).toBeHidden({ timeout: 20_000 });
     await seenAllOf(colleaguePage).click();
 
     await expect(statusOf(colleaguePage, 'marked Seen')).toHaveText('2 Shifts marked Seen.');

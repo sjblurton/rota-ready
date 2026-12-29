@@ -3,14 +3,14 @@ import { StaffAppPage } from '@/features/staff-links/components/staff-app-page/s
 import { StaffLinkPageError } from '@/features/staff-links/components/staff-link-page-error/staff-link-page-error';
 import {
   staffAppTokenQuery,
-  staffLinkPageQuery,
+  loadStaffLinkPage,
 } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 
 export const Route = createFileRoute('/my-shifts/$staffMemberId')({
   loader: async ({ context, params }) => {
     const token = await context.queryClient.query(staffAppTokenQuery(params.staffMemberId));
     if (token) {
-      await context.queryClient.query(staffLinkPageQuery(token)).catch(() => undefined);
+      await loadStaffLinkPage(context.queryClient, token).catch(() => undefined);
     }
   },
   errorComponent: StaffLinkPageError,

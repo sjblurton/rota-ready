@@ -7,7 +7,9 @@ import { isReportedApiFailure, wasNotSentBecauseOffline } from './lib/api/api';
 import { PageLoading } from './components/page-loading/page-loading';
 import { reportCrash, screenPattern, startErrorReporting, venueIdOrNull } from './lib/error-reporting/error-reporting';
 import { listenForInstallPrompt } from './lib/install-prompt/install-prompt';
+import { startStaffAppWorker } from './lib/staff-app-worker/staff-app-worker';
 import { recordPageView } from './lib/usage/usage';
+import { keepStaffShiftsOnThisPhone } from './features/staff-links/queries/staff-link-queries/staff-link-queries';
 import { staffAppToken } from './features/staff-links/utils/staff-app-token/staff-app-token';
 import { i18n } from './i18n/i18n';
 import './index.css';
@@ -28,6 +30,8 @@ const queryClient = new QueryClient({
     },
   }),
 });
+keepStaffShiftsOnThisPhone(queryClient);
+
 const router = createRouter({
   routeTree,
   context: { queryClient },
@@ -52,6 +56,7 @@ function currentSite() {
 }
 
 listenForInstallPrompt();
+startStaffAppWorker(location.pathname);
 startErrorReporting({ isAlreadyHandled: isReportedApiFailure, site: currentSite });
 
 router.subscribe('onResolved', () => recordPageView(currentSite(), router.latestLocation.pathname));

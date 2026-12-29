@@ -1,0 +1,9 @@
+{
+  "extends": "@rota-ready/tsconfig/react.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "WebWorker"],
+    "noEmit": true,
+    "types": []
+  },
+  "include": ["staff-app-worker.ts", "remove-staff-app-worker.ts"]
+}

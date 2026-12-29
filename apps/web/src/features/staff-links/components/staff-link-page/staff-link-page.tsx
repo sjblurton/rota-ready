@@ -1,9 +1,13 @@
+import { apiErrorCode } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { InstallButton } from './install-button/install-button';
+import { LastUpdatedNotice } from './last-updated-notice/last-updated-notice';
 import { InstallCard } from './install-card/install-card';
 import { RemovedShifts } from './removed-shifts/removed-shifts';
+import { StaffLinkPageError } from '@/features/staff-links/components/staff-link-page-error/staff-link-page-error';
+import { hasErrorCode } from '@/lib/api/api';
 import { staffLinkPageQuery } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 import { StaffAppHead } from './staff-app-head/staff-app-head';
 import { UpcomingShifts } from './upcoming-shifts/upcoming-shifts';
@@ -11,13 +15,17 @@ import { installOffer, useInstallOffer } from './use-install-offer/use-install-o
 
 export function StaffLinkPage({ token }: { token: string }) {
   const { t } = useTranslation();
-  const { data: page } = useSuspenseQuery(staffLinkPageQuery(token));
+  const { data: page, error } = useSuspenseQuery(staffLinkPageQuery(token));
   const install = useInstallOffer(page.app.id);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   function notNow() {
     install.dismiss();
     headingRef.current?.focus({ preventScroll: true });
+  }
+
+  if (hasErrorCode(error, apiErrorCode.not_found)) {
+    return <StaffLinkPageError error={error} reset={() => undefined} />;
   }
 
   return (
@@ -29,6 +37,7 @@ export function StaffLinkPage({ token }: { token: string }) {
         </h1>
         <p className="text-muted-foreground">{t('staffLink.page.description', { venueName: page.venueName })}</p>
       </div>
+      <LastUpdatedNotice token={token} />
       {install.offer === installOffer.card && <InstallCard app={page.app} onNotNow={notNow} />}
       <RemovedShifts token={token} />
       <section aria-labelledby="upcoming-shifts" className="flex flex-col gap-3">

@@ -27,6 +27,14 @@ function blockStorage() {
   });
 }
 
+function forgetStoredShifts() {
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith('rota-ready:staff-shifts:')) {
+      localStorage.removeItem(key);
+    }
+  }
+}
+
 async function setVisibility(page: Page, state: 'hidden' | 'visible') {
   await page.evaluate((visibility) => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
@@ -213,6 +221,7 @@ test.describe.serial('A Staff Member comes back to their Shifts', () => {
   });
 
   test('loads the installed app again on Try again', async () => {
+    await page.evaluate(forgetStoredShifts);
     await page.route(STAFF_PAGE_REQUEST, (route) => route.fulfill({ status: 500, json: {} }));
     await page.reload();
     const tryAgain = page.getByRole('button', { name: 'Try again' });

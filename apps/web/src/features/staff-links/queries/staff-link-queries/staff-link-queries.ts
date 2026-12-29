@@ -7,15 +7,22 @@ import {
   type StaffLinkShift,
 } from '@rota-ready/shared';
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
 import {
   staffMemberPath,
   type StaffMemberRef,
 } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { staffAppToken } from '@/features/staff-links/utils/staff-app-token/staff-app-token';
+import {
+  forgetStaffShifts,
+  storedStaffShifts,
+  storeStaffShifts,
+} from '@/features/staff-links/utils/stored-staff-shifts/stored-staff-shifts';
 import { apiGet, hasErrorCode, isApiDown } from '@/lib/api/api';
 
 const MAX_RETRIES = 3;
 const REFRESH_AFTER_SAVING_LIMIT_MS = 10_000;
+const STORED_SHIFTS_SHOWN_AFTER_MS = 3000;
 
 export function staffLinkPath({ venueId, staffMemberId }: StaffMemberRef) {
   return `${staffMemberPath({ venueId, staffMemberId })}/staff-link`;
@@ -51,6 +58,44 @@ export function staffLinkPageQuery(token: string) {
     refetchOnWindowFocus: 'always',
     retry: (failureCount, error) =>
       !hasErrorCode(error, apiErrorCode.not_found) && !isApiDown(error) && failureCount < MAX_RETRIES,
+  });
+}
+
+export async function loadStaffLinkPage(queryClient: QueryClient, token: string) {
+  const options = staffLinkPageQuery(token);
+  const stored = storedStaffShifts(token);
+  if (!stored || queryClient.getQueryData(options.queryKey)) {
+    return queryClient.query(options);
+  }
+  queryClient.setQueryData(options.queryKey, stored.page, { updatedAt: stored.loadedAt });
+  const latest = queryClient.query({ ...options, staleTime: 0 }).catch((error: unknown) => {
+    if (hasErrorCode(error, apiErrorCode.not_found)) {
+      throw error;
+    }
+    return stored.page;
+  });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const storedWillDo = new Promise<typeof stored.page>((resolve) => {
+    timer = setTimeout(() => resolve(stored.page), STORED_SHIFTS_SHOWN_AFTER_MS);
+  });
+  return Promise.race([latest, storedWillDo]).finally(() => clearTimeout(timer));
+}
+
+const staffLinkPageKeySchema = z.tuple([z.literal('staff-links'), z.string()]);
+
+export function keepStaffShiftsOnThisPhone(queryClient: QueryClient) {
+  queryClient.getQueryCache().subscribe((event) => {
+    const token = staffLinkPageKeySchema.safeParse(event.query.queryKey).data?.[1];
+    if (!token || event.type !== 'updated') {
+      return;
+    }
+    if (event.action.type === 'success') {
+      const page = staffLinkPageSchema.parse(event.query.state.data);
+      storeStaffShifts({ page, loadedAt: event.query.state.dataUpdatedAt });
+    }
+    if (event.action.type === 'error' && hasErrorCode(event.action.error, apiErrorCode.not_found)) {
+      forgetStaffShifts(token);
+    }
   });
 }
 

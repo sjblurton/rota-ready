@@ -7,6 +7,7 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { testConfig } from '@rota-ready/vitest-config';
 import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { staffAppWorker } from './service-worker/staff-app-worker-plugin.ts';
 
 const envDirectory = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -31,6 +32,7 @@ export default defineConfig(({ mode }) => ({
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
+    staffAppWorker({ isRemoved: loadEnv(mode, envDirectory, '').STAFF_APP_WORKER === 'remove' }),
   ],
   resolve: {
     alias: { '@': fileURLToPath(new URL('src', import.meta.url)) },

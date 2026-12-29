@@ -12,8 +12,8 @@ export function ApiStatusAlert() {
 
   return (
     <>
-      <div aria-hidden className="h-24" />
-      <div className="pointer-events-none fixed inset-x-0 bottom-(--bottom-bar-height,0px) z-50 mx-auto max-w-app px-6 pb-4 sm:px-10 [body:has([data-dialog-api-status],[data-question-api-status])_&]:hidden">
+      <div aria-hidden className="h-24 [body:has([data-page-api-status])_&]:hidden" />
+      <div className="pointer-events-none fixed inset-x-0 bottom-(--bottom-bar-height,0px) z-50 mx-auto max-w-app px-6 pb-4 sm:px-10 [body:has([data-dialog-api-status],[data-question-api-status],[data-page-api-status])_&]:hidden">
         <ApiStatusMessage />
       </div>
     </>

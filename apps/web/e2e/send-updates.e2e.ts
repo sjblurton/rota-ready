@@ -419,8 +419,10 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await askForCoverOnWednesday();
     await expect(staffLinkPage.getByText("the new version didn't load")).toBeVisible();
     await expect(staffLinkPage.getByRole('button', { name: 'Seen all' })).toHaveCount(0);
+    const tryAgain = staffLinkPage.getByRole('button', { name: 'Try again' });
+    await expect(tryAgain).toBeVisible({ timeout: 15_000 });
     await staffLinkPage.unroute(samsPageRequest);
-    await staffLinkPage.getByRole('button', { name: 'Try again' }).click();
+    await tryAgain.click();
     await expect(staffLinkShift(wednesday)).toContainText('16:00–18:00');
     await privateWindow.close();
   });

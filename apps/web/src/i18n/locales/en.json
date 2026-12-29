@@ -1331,6 +1331,12 @@
       "removedShifts": "Removed Shifts",
       "removedDescription": "These Shifts aren't yours any more, so you don't need to work them.",
       "removed": "Removed",
+      "noInternetToday": "No internet. Last updated today at {{time}}",
+      "noInternetEarlier": "No internet. Last updated {{date}} at {{time}}",
+      "lastUpdatedToday": "Last updated today at {{time}}",
+      "lastUpdatedEarlier": "Last updated {{date}} at {{time}}",
+      "neverLoadedTitle": "No internet",
+      "neverLoadedDescription": "Your Shifts haven't loaded on this phone yet. They show here once you have a signal.",
       "invalidTitle": "This link isn't valid",
       "invalidDescription": "Ask your manager for a new link.",
       "previousTimes": "was {{times}}",
@@ -1848,7 +1854,7 @@
     },
     "device": {
       "title": "On your device",
-      "body": "When you log in, your browser keeps your login session in its local storage, so you stay logged in. Rota Ready also remembers the last Week you opened, in storage your browser clears when you close the tab. There are no cookies for adverts or tracking, so there is nothing to accept. If you open a Staff Link, your browser also keeps that link in its local storage, so that Install my Shifts on your Home Screen can open your Shifts, and remembers if you tapped Not now or installed it."
+      "body": "When you log in, your browser keeps your login session in its local storage, so you stay logged in. Rota Ready also remembers the last Week you opened, in storage your browser clears when you close the tab. There are no cookies for adverts or tracking, so there is nothing to accept. If you open a Staff Link, your browser also keeps that link in its local storage, so that Install my Shifts on your Home Screen can open your Shifts, and remembers if you tapped Not now or installed it. It also keeps the files that page needs and your Shifts as they last loaded, with when that was, so you can see them with no internet."
     },
     "who": {
       "title": "Who handles it",
