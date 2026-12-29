@@ -21,7 +21,8 @@ export interface TokensUsed {
 
 export const NO_TOKENS_USED: TokensUsed = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
 
-export type ToolCallsEnding = { ok: true; usage: TokensUsed } | { ok: false; error: unknown; usage: TokensUsed };
+export type ToolCallsEnding =
+  { ok: true; usage: TokensUsed; reply: string | null } | { ok: false; error: unknown; usage: TokensUsed };
 
 export interface ToolCallsRequest {
   system: string;
@@ -69,6 +70,14 @@ type RunTurnsArguments = {
   tally: { usage: TokensUsed };
 };
 
+function finalReplyOf({ stop_reason: stopReason, content }: Anthropic.Beta.BetaMessage) {
+  if (stopReason !== 'end_turn') {
+    return null;
+  }
+  const reply = content.map((block) => (block.type === 'text' ? block.text : '')).join('');
+  return reply.trim() || null;
+}
+
 async function runTurns({ client, draftModel, request, tally }: RunTurnsArguments) {
   const { system, prompt, tool, maxTurns, signal, onToolCall } = request;
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content: prompt }];
@@ -113,10 +122,11 @@ async function runTurns({ client, draftModel, request, tally }: RunTurnsArgument
     const message = await stream.finalMessage();
     tally.usage = addUsage(tally.usage, message.usage);
     if (isStopping || message.stop_reason !== 'tool_use' || results.length === 0) {
-      return;
+      return finalReplyOf(message);
     }
     messages.push({ role: 'assistant', content: message.content }, { role: 'user', content: results });
   }
+  return null;
 }
 
 export function anthropicAnswerModel({ apiKey, draftModel, baseURL }: AnthropicAnswerModelOptions): AnswerModel {
@@ -126,11 +136,11 @@ export function anthropicAnswerModel({ apiKey, draftModel, baseURL }: AnthropicA
     async callTool(request) {
       const tally = { usage: NO_TOKENS_USED };
       try {
-        await runTurns({ client, draftModel, request, tally });
+        const reply = await runTurns({ client, draftModel, request, tally });
+        return { ok: true, usage: tally.usage, reply };
       } catch (error) {
         return { ok: false, error, usage: tally.usage };
       }
-      return { ok: true, usage: tally.usage };
     },
   };
 }

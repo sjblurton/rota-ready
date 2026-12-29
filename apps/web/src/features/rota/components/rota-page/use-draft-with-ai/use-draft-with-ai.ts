@@ -35,8 +35,12 @@ interface DraftCounts {
   skipped: SkippedShift[];
 }
 
+type DraftEventData<Name extends DraftEvent['event']> = Extract<DraftEvent, { event: Name }>['data'];
+
 export type DraftState =
-  | ({ status: 'idle' | 'drafting' | 'finished' | 'stoppedEarly' | 'stopped' } & DraftCounts)
+  | ({ status: 'idle' | 'drafting' | 'stopped' } & DraftCounts)
+  | ({ status: 'finished' } & DraftCounts & DraftEventData<'done'>)
+  | ({ status: 'stoppedEarly' } & DraftCounts & DraftEventData<'stopped_early'>)
   | ({ status: 'failed'; code: ApiErrorCode | undefined } & DraftCounts);
 
 const draftActionName = { started: 'started', stopped: 'stopped' } as const;
@@ -68,10 +72,15 @@ function draftReducer(state: DraftState, action: DraftAction): DraftState {
       return { status: draftStatus.drafting, shiftsAdded: state.shiftsAdded, skipped: [...state.skipped, action.data] };
     }
     case draftEventName.done: {
-      return { status: draftStatus.finished, shiftsAdded: state.shiftsAdded, skipped: state.skipped };
+      return { status: draftStatus.finished, shiftsAdded: state.shiftsAdded, skipped: state.skipped, ...action.data };
     }
     case draftEventName.stopped_early: {
-      return { status: draftStatus.stoppedEarly, shiftsAdded: state.shiftsAdded, skipped: state.skipped };
+      return {
+        status: draftStatus.stoppedEarly,
+        shiftsAdded: state.shiftsAdded,
+        skipped: state.skipped,
+        ...action.data,
+      };
     }
     case draftEventName.error: {
       return {

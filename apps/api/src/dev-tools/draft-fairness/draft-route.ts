@@ -146,6 +146,6 @@ export const scriptedAnswerModel: AnswerModel = {
     for (const staffMember of ['s1', 's2', 's3', 's4', 's5', 's6', 's7']) {
       await onToolCall({ staff_member: staffMember, date, start: '14:00', end: 'close', role: 'Chef' });
     }
-    return { ok: true, usage: NO_TOKENS_USED };
+    return { ok: true, usage: NO_TOKENS_USED, reply: null };
   },
 };

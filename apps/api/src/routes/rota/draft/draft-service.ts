@@ -15,6 +15,7 @@ import type { DraftSettings } from '#src/modules/draft/draft-settings.js';
 import { findDraftRunInProgress, findInterruptedDraftRun, finishDraftRun, startDraftRun } from './draft-data.js';
 import { createDraftBurstLimit } from '#src/routes/rota/draft/service-utils/draft-burst-limit.js';
 import { PROPOSE_SHIFT_TOOL } from '#src/routes/rota/draft/service-utils/draft-prompt.js';
+import { countUnmetShiftNeeds } from '#src/routes/rota/draft/service-utils/draft-unmet-shift-needs.js';
 import { createSaveProposal } from '#src/routes/rota/draft/service-utils/draft-save-proposal.js';
 import { promptForWeek, type DraftDepartment } from '#src/routes/rota/draft/service-utils/draft-week.js';
 
@@ -179,7 +180,12 @@ export function createDraftService({
         return;
       }
       if (ending.ok) {
-        send({ event: wasStoppedEarly ? 'stopped_early' : 'done', data: {} });
+        const unmetShiftNeeds = await countUnmetShiftNeeds(db, { venue, department, weekStart });
+        send(
+          wasStoppedEarly
+            ? { event: 'stopped_early', data: { unmetShiftNeeds } }
+            : { event: 'done', data: { reply: ending.reply, unmetShiftNeeds } },
+        );
         return;
       }
       logger.error({ err: ending.error }, 'Draft with AI failed');

@@ -10,6 +10,12 @@ export const STUB_HOLD_AFTER_ONE_SHIFT = 'Stub: hold after one Shift';
 
 export const STUB_HOLD_UNTIL_RELEASED = 'Stub: hold until released';
 
+export const STUB_REPLY_WITH_MARKUP = 'Stub: reply with markup';
+
+export const STUB_REPLY = 'Drafted the Week.';
+
+export const STUB_MARKUP_REPLY = 'Sam could not take <b>Friday</b>.\n<img src=x onerror=alert(1)>';
+
 export async function releaseHeldStub(token: string) {
   const port = process.env.E2E_ANTHROPIC_STUB_PORT ?? 3001;
   await fetch(`http://localhost:${port}/release/${token}`, { method: 'POST' });
@@ -181,11 +187,12 @@ function respond(res: ServerResponse, body: StubRequest) {
     res.writeHead(400).end();
     return;
   }
+  const first = body.messages[0]?.content;
+  const prompt = typeof first === 'string' ? first : '';
   if (isReplyToToolCalls(body)) {
-    return streamText(res, model, ['Drafted the Week.']);
+    return streamText(res, model, [prompt.includes(STUB_REPLY_WITH_MARKUP) ? STUB_MARKUP_REPLY : STUB_REPLY]);
   }
-  const prompt = body.messages[0]?.content;
-  return streamShiftProposals({ res, model, toolName: tool.name, prompt: typeof prompt === 'string' ? prompt : '' });
+  return streamShiftProposals({ res, model, toolName: tool.name, prompt });
 }
 
 if (import.meta.main) {
