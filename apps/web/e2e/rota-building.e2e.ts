@@ -17,12 +17,13 @@ import {
   changeShift,
   createVenue,
   deleteShift,
+  goToWeek,
   logIn,
   setStaffMemberRoles,
   signUpOwner,
   staffMemberNamed,
-  type Owner,
   weekHeadingName,
+  type Owner,
 } from './seed';
 import { resizeWindow } from './resize-window';
 
@@ -83,9 +84,8 @@ test.describe.serial('Building the Rota', () => {
     const weeksAway = daysBetween({ from: shownWeek, to: weekStart }) / 7;
     const link = weeksAway > 0 ? 'Next Week' : 'Previous Week';
     for (let step = 1; step <= Math.abs(weeksAway); step++) {
-      await page.getByRole('link', { name: link }).click();
       const direction = Math.sign(weeksAway);
-      await expect(weekHeading(addDays(shownWeek, 7 * direction * step))).toBeVisible();
+      await goToWeek(page, { link, weekStart: addDays(shownWeek, 7 * direction * step) });
     }
     await expect(weekHeading(weekStart)).toBeVisible();
   }
@@ -191,15 +191,13 @@ test.describe.serial('Building the Rota', () => {
   });
 
   test('starts next Week with the same rows', async () => {
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
+    await goToWeek(page, { link: 'Next Week', weekStart: addDays(thisWeek, 7) });
     await expect(
       rotaGrid()
         .getByRole('row')
         .filter({ has: page.getByRole('cell') }),
     ).toHaveText([/Alex Smith/, /Jo Bloggs/, /Sam Jones/]);
-    await page.getByRole('link', { name: 'Previous Week' }).click();
-    await expect(weekHeading(thisWeek)).toBeVisible();
+    await goToWeek(page, { link: 'Previous Week', weekStart: thisWeek });
   });
 
   test('shows Monday to Sunday as the Rota columns', async () => {
@@ -210,12 +208,12 @@ test.describe.serial('Building the Rota', () => {
   });
 
   test('moves to the next Week', async () => {
-    await page.getByRole('link', { name: 'Next Week' }).click();
+    await goToWeek(page, { link: 'Next Week', weekStart: addDays(thisWeek, 7) });
     await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
   });
 
   test('moves back to the previous Week', async () => {
-    await page.getByRole('link', { name: 'Previous Week' }).click();
+    await goToWeek(page, { link: 'Previous Week', weekStart: thisWeek });
     await expect(weekHeading(thisWeek)).toBeVisible();
   });
 
@@ -224,10 +222,8 @@ test.describe.serial('Building the Rota', () => {
   });
 
   test('fits the Week links on a phone, from a Week ahead', async () => {
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    await expect(weekHeading(addDays(thisWeek, 14))).toBeVisible();
+    await goToWeek(page, { link: 'Next Week', weekStart: addDays(thisWeek, 7) });
+    await goToWeek(page, { link: 'Next Week', weekStart: addDays(thisWeek, 14) });
     await resizeWindow(page, { width: 390, height: 844 });
     const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(pageWidth).toBeLessThanOrEqual(390);
@@ -235,7 +231,7 @@ test.describe.serial('Building the Rota', () => {
 
   test('returns to this Week from a Week ahead with Today', async () => {
     await resizeWindow(page, { width: 1280, height: 720 });
-    await page.getByRole('link', { name: 'Today' }).click();
+    await goToWeek(page, { link: 'Today', weekStart: thisWeek });
     await expect(weekHeading(thisWeek)).toBeVisible();
   });
 
@@ -247,8 +243,7 @@ test.describe.serial('Building the Rota', () => {
   });
 
   test('returns to the Week you were on after a visit to Settings', async () => {
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
+    await goToWeek(page, { link: 'Next Week', weekStart: addDays(thisWeek, 7) });
     await page.getByRole('tab', { name: 'Settings' }).click();
     await expect(page.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true');
     await page.getByRole('tab', { name: 'Rota' }).click();
@@ -267,8 +262,7 @@ test.describe.serial('Building the Rota', () => {
   });
 
   test('opens this Week after logging in, not the Week last viewed', async () => {
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
+    await goToWeek(page, { link: 'Next Week', weekStart: addDays(thisWeek, 7) });
     await page.getByRole('button', { name: 'Log out' }).click();
     await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
     await logIn(page, owner, venueName);
@@ -358,8 +352,7 @@ test.describe.serial('Building the Rota', () => {
   });
 
   test("adds Sam's Monday Shift next Week with the keyboard alone, from Tab to the + to Add Shift", async () => {
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    await expect(weekHeading(nextWeek)).toBeVisible();
+    await goToWeek(page, { link: 'Next Week', weekStart: nextWeek });
     await page.getByRole('button', { name: 'Remove Sam Jones from the Rota' }).focus();
     await page.keyboard.press('Tab');
     await expect(addShiftButton({ staffMemberName: 'Sam Jones', day: nextWeek })).toBeFocused();

@@ -15,13 +15,14 @@ import {
   addShift,
   addStaffMember,
   createVenue,
+  goToWeek,
   logIn,
   publishWeek,
   signUpOwner,
   staffMemberNamed,
   thisWeekShownTo,
-  type Owner,
   weekHeadingName,
+  type Owner,
 } from './seed';
 import { resizeWindow } from './resize-window';
 
@@ -106,8 +107,7 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
 
   async function openFromTheRota(bankHoliday: StubBankHoliday) {
     await page.goto(`/venues/${venueId}/rota/${addDays(weekOf(bankHoliday.date), -7)}`);
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    await expect(page).toHaveURL(new RegExp(`/rota/${weekOf(bankHoliday.date)}$`));
+    await goToWeek(page, { link: 'Next Week', weekStart: weekOf(bankHoliday.date) });
     await makeItASpecialDay(bankHoliday).click();
     await expect(dialog()).toBeVisible();
   }
@@ -263,8 +263,7 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
 
   async function openDayOfTheRota(date: string) {
     await page.goto(`/venues/${venueId}/rota/${addDays(weekOf(date), -7)}`);
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    await expect(page).toHaveURL(new RegExp(`/rota/${weekOf(date)}$`));
+    await goToWeek(page, { link: 'Next Week', weekStart: weekOf(date) });
     await openDaySheet(date);
   }
 
@@ -725,9 +724,8 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
 
     test('offers nothing on a day already gone by', async () => {
       await backCloses(page.getByRole('dialog'));
-      await page.getByRole('link', { name: 'Previous Week' }).click();
-      await expect(dayHeading(thisWeek)).toBeVisible();
-      await page.getByRole('link', { name: 'Previous Week' }).click();
+      await goToWeek(page, { link: 'Previous Week', weekStart: thisWeek });
+      await goToWeek(page, { link: 'Previous Week', weekStart: addDays(thisWeek, -7) });
       await openDaySheet(victoriaDay().date);
       const namesVictoriaDay = new RegExp(`Bank Holiday: ${victoriaDay().title}`);
       await expect(daySheet(victoriaDay().date)).toHaveAccessibleDescription(namesVictoriaDay);
@@ -783,7 +781,7 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
       await page.getByRole('tab', { name: 'Settings' }).click();
       await expect(settingsLine('Special Days')).toBeVisible();
       await page.getByRole('tab', { name: 'Rota' }).click();
-      await page.getByRole('link', { name: 'Next Week' }).click();
+      await goToWeek(page, { link: 'Next Week', weekStart: springWeek });
       await openDaySheet(spring().date);
       await offer().click();
       await expect(specialDayDialog()).toBeVisible();

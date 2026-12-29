@@ -34,7 +34,7 @@ Where the file shares one page, use `test.describe.serial` with `test.beforeAll`
 - One file per area in `apps/web/e2e/`. A ticket adds steps for the screens and messages it changes to that area's journey.
 - One topic per file: a serial file runs in order on one page, so a failure skips the tests after it, which is fine, and separate files run in parallel. Start a new file for a new topic, and split one that passes the file budget. A journey file never fails CI for time, but past about 60 s there, look at splitting it by topic.
 - Each journey creates its own User and Venue in `test.beforeAll`, sets up what it isn't testing through the API with `e2e/seed.ts`, and logs in through the UI. Journeys share no data.
-- Change Week with `goToWeek` from `e2e/seed.ts`. It waits for the new Week's heading, because the address changes first, while the old Week's links are still on screen.
+- Change Week with `goToWeek` from `e2e/seed.ts`. It waits for the new Week's heading, because the address changes first, while the old Week's links are still on screen. Lint (`code-style/no-week-link-click`) reports a direct click on them. To act while the next Week is still loading, use `clickWeekLinkWithoutWaiting`.
 - Always run against the real stack (local Supabase), with no auth bypass.
 - Rule variants that show the same message belong in API tests.
 - The CI report's **Slowest web tests** table only informs: it shows which journey to split by area, or slim by moving rule variants to API tests.

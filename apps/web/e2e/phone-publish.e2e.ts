@@ -10,12 +10,12 @@ import {
   addUnavailableEveryWeek,
   changeShift,
   createVenue,
+  goToWeek,
   logIn,
   putVenueOnPlan,
   setStaffMemberHours,
   signUpOwner,
   thisWeekShownTo,
-  weekHeadingName,
   type Owner,
 } from './seed';
 
@@ -130,16 +130,9 @@ test.describe.serial('Publish and Send Updates on a phone', () => {
     };
   }
 
-  async function expectWeek(on: Page, weekStart: string) {
-    await expect(on).toHaveURL(new RegExp(`/rota/${weekStart}`));
-    await expect(on.getByRole('heading', { level: 2, name: weekHeadingName(weekStart) })).toBeVisible();
-  }
-
   async function arriveFromTheNextWeek(on: Page) {
-    await on.getByRole('link', { name: 'Next Week' }).click();
-    await expectWeek(on, addDays(week, 7));
-    await on.getByRole('link', { name: 'Previous Week' }).click();
-    await expectWeek(on, week);
+    await goToWeek(on, { link: 'Next Week', weekStart: addDays(week, 7) });
+    await goToWeek(on, { link: 'Previous Week', weekStart: week });
   }
 
   async function failWith500(path: string) {

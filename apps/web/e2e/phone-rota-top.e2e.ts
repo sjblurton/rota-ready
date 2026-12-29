@@ -8,6 +8,7 @@ import {
   addStaffMember,
   createVenue,
   giveManagerAccess,
+  goToWeek,
   logIn,
   publishWeek,
   putVenueOnPlan,
@@ -132,12 +133,9 @@ test.describe.serial('The top of the phone Rota', () => {
   test('changes Week with the arrows, and the heading then goes back to this Week', async ({
     browserName,
   }, testInfo) => {
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    await expect(heading(addDays(thisWeek, 7))).toBeVisible();
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    await expect(heading(addDays(thisWeek, 14))).toBeVisible();
-    await page.getByRole('link', { name: 'Previous Week' }).click();
-    await expect(heading(addDays(thisWeek, 7))).toBeVisible();
+    await goToWeek(page, { link: 'Next Week', weekStart: addDays(thisWeek, 7) });
+    await goToWeek(page, { link: 'Next Week', weekStart: addDays(thisWeek, 14) });
+    await goToWeek(page, { link: 'Previous Week', weekStart: addDays(thisWeek, 7) });
     await screenshotCloseUp(page.getByRole('main'), { name: 'heading-another-week', browserName, testInfo });
 
     await goToThisWeek().click();

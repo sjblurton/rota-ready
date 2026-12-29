@@ -1,10 +1,12 @@
-import { departmentListSchema } from '@rota-ready/shared';
+import { addDays, departmentListSchema, weekStartOf } from '@rota-ready/shared';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addDepartment,
+  clickWeekLinkWithoutWaiting,
   createVenue,
   giveManagerAccess,
+  goToWeek,
   putVenueOnPlan,
   removeManagerAccess,
   removeManagerAccessTo,
@@ -23,11 +25,14 @@ test.describe.serial('A Manager who can view two Departments', () => {
   let venueId: string;
   let kitchen: { id: string };
   let bar: { id: string };
+  let nextWeek: string;
 
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     venueId = (await createVenue(owner, { name: venueName, timeZone })).id;
     await putVenueOnPlan(venueId, 'pro');
+    const today = new Date((await owner.api.get('/api/health')).headers().date ?? '');
+    nextWeek = addDays(weekStartOf(today, timeZone), 7);
     bar = await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
     const departments = departmentListSchema.parse(
       await (await owner.api.get(`/api/venues/${venueId}/departments`)).json(),
@@ -99,7 +104,7 @@ test.describe.serial('A Manager who can view two Departments', () => {
     await giveManagerAccess(kitchenOnly, kitchen.id, 'view');
     await fastForwardOnceApiIsIdle(barOnlyPage, 31_000);
     await expect(barOnlyPage.getByRole('tab', { name: /^Kitchen/ })).toBeVisible();
-    await barOnlyPage.getByRole('link', { name: 'Next Week' }).click();
+    await goToWeek(barOnlyPage, { link: 'Next Week', weekStart: nextWeek });
     await expect(barOnlyPage).toHaveURL(new RegExp(`department=${bar.id}`));
     await barOnlyPage.close();
     await kitchenOnly.api.dispose();
@@ -166,7 +171,7 @@ test.describe.serial('A Manager who can view two Departments', () => {
       await giveManagerAccess(other, grill.id, 'view');
       await logInAndOpen(null);
       await removeManagerAccess(other);
-      await otherPage.getByRole('link', { name: 'Next Week' }).click();
+      await clickWeekLinkWithoutWaiting(otherPage, { link: 'Next Week' });
       await expect(otherPage.getByRole('heading', { level: 1 })).toHaveText(`You manage ${venueName}`);
     });
 
@@ -177,7 +182,7 @@ test.describe.serial('A Manager who can view two Departments', () => {
       await logInAndOpen(/^Cafe/);
       await expect(otherPage).toHaveURL(new RegExp(`department=${cafe.id}`));
       await removeManagerAccessTo(other, cafe.id);
-      await otherPage.getByRole('link', { name: 'Next Week' }).click();
+      await clickWeekLinkWithoutWaiting(otherPage, { link: 'Next Week' });
       await expect(otherPage.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
       await expect(otherPage).not.toHaveURL(new RegExp(cafe.id));
       await expect(otherPage.getByText("We couldn't find this page")).toHaveCount(0);
@@ -189,9 +194,8 @@ test.describe.serial('A Manager who can view two Departments', () => {
       await logInAndOpen(null);
       expect((await owner.api.post(`/api/venues/${venueId}/departments/${pass.id}/archive`)).status()).toBe(204);
       await fastForwardOnceApiIsIdle(otherPage, 31_000);
-      await otherPage.getByRole('link', { name: 'Next Week' }).click();
+      await goToWeek(otherPage, { link: 'Next Week', weekStart: nextWeek });
       await expect(otherPage).toHaveURL(new RegExp(`department=${pass.id}`));
-      await expect(otherPage.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
     });
   });
 });

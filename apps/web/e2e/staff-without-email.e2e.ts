@@ -2,16 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { addDays } from '@rota-ready/shared';
 import { openJourneyPage, openPageIn, screenshotStep, phoneOptions } from './journey-page';
 import { required } from './required';
-import {
-  addRole,
-  addShift,
-  createVenue,
-  logIn,
-  signUpOwner,
-  thisWeekShownTo,
-  type Owner,
-  weekHeadingName,
-} from './seed';
+import { addRole, addShift, createVenue, goToWeek, logIn, signUpOwner, thisWeekShownTo, type Owner } from './seed';
 
 const venueName = 'The Rose & Crown';
 const rotaWeekUrl = /\/rota\/\d{4}-\d{2}-\d{2}$/;
@@ -64,11 +55,8 @@ test.describe.serial('A Staff Member without an email address', () => {
     await addShift(owner, venue, { staffMemberId: kit.id, date: shiftWeek, startTime: '09:00', endTime: '17:00' });
     await page.getByRole('tab', { name: 'Rota' }).click();
     await page.waitForURL(rotaWeekUrl);
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    const weekBeforeShift = addDays(shiftWeek, -7);
-    await expect(page.getByRole('heading', { name: weekHeadingName(weekBeforeShift) })).toBeVisible();
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    await expect(page.getByRole('heading', { name: weekHeadingName(shiftWeek) })).toBeVisible();
+    await goToWeek(page, { link: 'Next Week', weekStart: addDays(shiftWeek, -7) });
+    await goToWeek(page, { link: 'Next Week', weekStart: shiftWeek });
     await page.getByRole('button', { name: 'Publish' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
     await expect(page.getByRole('alertdialog').getByRole('list', { name: 'Send these yourself' })).toContainText(
