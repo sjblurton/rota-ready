@@ -83,6 +83,7 @@ export const SHARED_ACTION_HELPERS = new Set([
   'asTheOwner',
   'askForCoverAsStaffMember',
   'changeShift',
+  'clickWeekLinkWithoutWaiting',
   'createUnconfirmedUser',
   'createVenue',
   'deleteShift',

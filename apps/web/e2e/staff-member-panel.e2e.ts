@@ -6,11 +6,12 @@ import {
   addShift,
   addStaffMember,
   createVenue,
+  goToWeek,
   logIn,
   signUpOwner,
   thisWeekShownTo,
-  type Owner,
   weekHeadingName,
+  type Owner,
 } from './seed';
 
 const venueName = 'The Bell';
@@ -116,8 +117,7 @@ test.describe.serial('The Staff Member panel beside the Rota on a computer', () 
 
   test('closes on Back, staying on the Rota, with focus back on the name', async () => {
     await page.goto(`/venues/${venueId}/rota/${addDays(week, -7)}`);
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    await expect(weekHeading()).toBeVisible();
+    await goToWeek(page, { link: 'Next Week', weekStart: week });
     await openSheetOf('Ana Ash');
     await page.goBack();
     await expect(page.getByRole('dialog')).toHaveCount(0);
