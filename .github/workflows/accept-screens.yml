@@ -1,0 +1,154 @@
+name: Accept new pictures
+
+on:
+  pull_request:
+    types: [labeled]
+
+concurrency:
+  group: accept-screens-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
+
+permissions:
+  contents: read
+
+env:
+  HUSKY: '0'
+
+jobs:
+  # Uses no action, so a PR that updates one is refused before the updated version runs.
+  check:
+    name: Check the label can be used here
+    if: >-
+      github.event.label.name == 'accept-screens'
+      && github.event.pull_request.user.login == 'dependabot[bot]'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Refuse a PR that changes anything under .github/
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          gh api "repos/$REPO/contents/.github/scripts/allow-accepting.sh?ref=$BASE_REF" -H 'Accept: application/vnd.github.raw' > "$RUNNER_TEMP/allow-accepting.sh"
+          bash "$RUNNER_TEMP/allow-accepting.sh"
+
+      - name: Take the label off a refused PR
+        if: failure()
+        run: gh api -X DELETE "repos/$REPO/issues/$PR/labels/accept-screens" > /dev/null
+
+  take:
+    name: Take the accepted pictures
+    needs: check
+    runs-on: ubuntu-latest
+    outputs:
+      count: ${{ steps.gather.outputs.count }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/install-and-start-supabase
+
+      - name: Read the Playwright version
+        id: playwright
+        run: |
+          version=$(pnpm --filter @rota-ready/web exec playwright --version | sed -n 's/^Version \([0-9][0-9.]*\)$/\1/p')
+          if [ -z "$version" ]; then
+            echo "::error::Could not read the Playwright version, so Chromium's cache key would be wrong"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Playwright's Chromium from the cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Playwright's Chromium and its system libraries
+        run: pnpm --filter @rota-ready/web exec playwright install --with-deps chromium
+
+      - name: Take the key screens at a fixed instant, rewriting each baseline that changed
+        run: pnpm --filter @rota-ready/web screens --update-snapshots=changed
+
+      - name: Gather the pictures that changed
+        id: gather
+        working-directory: apps/web/e2e/__screens__
+        run: |
+          mkdir -p "$RUNNER_TEMP/accepted"
+          git add -- .
+          git diff --cached --name-only -z --relative -- . | xargs -0 -r cp --parents -t "$RUNNER_TEMP/accepted"
+          echo "count=$(git diff --cached --name-only --relative -- . | wc -l)" >> "$GITHUB_OUTPUT"
+
+      - name: Hand them to the job that commits them
+        if: steps.gather.outputs.count != '0'
+        uses: actions/upload-artifact@v7
+        with:
+          name: accepted-screens
+          path: ${{ runner.temp }}/accepted/
+          retention-days: 1
+
+  # A job of its own, so the token that can push is never on a runner that installed the updated packages.
+  commit:
+    name: Commit the accepted pictures
+    needs: take
+    if: ${{ !cancelled() && needs.take.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        if: needs.take.result == 'success'
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        if: needs.take.result == 'success' && needs.take.outputs.count != '0'
+        with:
+          name: accepted-screens
+          path: ${{ runner.temp }}/accepted
+
+      - name: Put the pictures in place
+        if: needs.take.result == 'success' && needs.take.outputs.count != '0'
+        run: |
+          screens="$PWD/apps/web/e2e/__screens__"
+          cd "$RUNNER_TEMP/accepted"
+          find . -type f -name '*.png' -exec sh -c 'for picture; do install -D -m 644 "$picture" "$0/$picture"; done' "$screens" {} +
+
+      - name: Commit them to the PR branch
+        id: push
+        if: needs.take.result == 'success'
+        run: .github/scripts/push-screens.sh apps/web/e2e/__screens__
+        env:
+          TOKEN: ${{ secrets.SCREENS_PUSH_TOKEN }}
+          TOKEN_EXPIRES: ${{ vars.SCREENS_PUSH_TOKEN_EXPIRES }}
+          IS_FORK: 'false'
+          REPOSITORY: ${{ github.repository }}
+          BRANCH: ${{ github.head_ref }}
+
+      - name: Fail when there was no token to push with
+        if: steps.push.outputs.outcome == 'no-token'
+        run: |
+          echo "::error::The pictures weren't committed: this run has no SCREENS_PUSH_TOKEN. See docs/testing-and-ci.md, Key screens."
+          exit 1
+
+      - name: Fail when there was nothing to accept
+        if: steps.push.outputs.outcome == 'unchanged'
+        run: |
+          echo "::error title=Nothing to accept::The pictures taken now match the committed ones, so nothing was committed. Re-run the failed Key screens job on this PR."
+          exit 1
+
+      - name: Take the label off, so it can be added again
+        if: always()
+        run: gh api -X DELETE "repos/$REPO/issues/$PR/labels/accept-screens" > /dev/null
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}

@@ -6,15 +6,17 @@ import {
   addRole,
   addShift,
   addStaffMember,
+  clickWeekLinkWithoutWaiting,
   createVenue,
   giveManagerAccess,
+  goToWeek,
   logIn,
   publishWeek,
   putVenueOnPlan,
   signUpManager,
   signUpOwner,
-  type Owner,
   weekHeadingName,
+  type Owner,
 } from './seed';
 import { centreOf, dragFinger, swipeAcross, type Point } from './swipe';
 
@@ -129,6 +131,7 @@ test.describe.serial('Swiping the phone Rota to change Week', () => {
       sideways: 160,
     });
     await expect(page).toHaveURL(new RegExp(String.raw`/rota/${thisWeek}\?department=${kitchenId}$`));
+    await expect(page.getByRole('heading', { name: weekHeadingName(thisWeek) })).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
@@ -174,7 +177,7 @@ test.describe.serial('Swiping the phone Rota to change Week', () => {
     const status = page.getByRole('status').filter({ hasText: 'Week of' });
     await expect(status).toHaveText(/Week of/);
     const before = await status.innerText();
-    await page.getByRole('link', { name: 'Next Week' }).click();
+    await goToWeek(page, { link: 'Next Week', weekStart: nextWeek });
     await expect(status).not.toHaveText(before);
     const afterLink = await status.innerText();
     await swipeAcross(page, { from: await centreOf(grid(page)), sideways: 160 });
@@ -218,6 +221,7 @@ test.describe.serial('Swiping the phone Rota to change Week', () => {
     });
     await swipeAcross(page, { from: await centreOf(grid(page)), sideways: -160 });
     await expect(page).toHaveURL(new RegExp(`/rota/${nextWeek}`));
+    await expect(page.getByRole('heading', { name: weekHeadingName(nextWeek) })).toBeVisible();
   });
 
   test('moves two Weeks for two quick swipes while the first Week is still loading', async () => {
@@ -281,7 +285,7 @@ test.describe.serial('Swiping the phone Rota to change Week', () => {
         await route.continue();
       },
     );
-    await page.getByRole('link', { name: 'Next Week' }).click();
+    await clickWeekLinkWithoutWaiting(page, { link: 'Next Week' });
     await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toHaveCount(0);
     await expect(status).toHaveAttribute('data-kept', '');
     await expect(status).toHaveText(`Week of ${formatLocalDate(slowWeek, { withYear: true })}`, { timeout: 15_000 });
@@ -307,6 +311,7 @@ test.describe.serial('Swiping the phone Rota to change Week', () => {
     await expect(grid(viewer).getByRole('button', { name: /^View Sam Jones's Shift.*10:00/ })).toBeVisible();
     await swipeAcross(viewer, { from: await centreOf(grid(viewer)), sideways: 160 });
     await expect(viewer).toHaveURL(new RegExp(`/rota/${thisWeek}`));
+    await expect(viewer.getByRole('heading', { name: weekHeadingName(thisWeek) })).toBeVisible();
   });
 
   test('lets a Manager with Can view swipe into a Week that is not published yet, and back', async () => {
@@ -339,6 +344,7 @@ test.describe.serial('Swiping the phone Rota to change Week', () => {
     await expect(emptyPage.getByRole('heading', { level: 2, name: laterWeek })).toBeVisible();
     await swipeAcross(emptyPage, { from: { x: 200, y: 600 }, sideways: 160 });
     await expect(emptyPage).toHaveURL(new RegExp(`/rota/${emptyWeek}`));
+    await expect(emptyPage.getByRole('heading', { name: weekHeadingName(emptyWeek) })).toBeVisible();
     await emptyContext.close();
     await emptyOwner.api.dispose();
   });

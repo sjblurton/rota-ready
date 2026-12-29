@@ -8,11 +8,11 @@ import {
   addStaffMember,
   createVenue,
   giveManagerAccess,
+  goToWeek,
   publishWeek,
   putVenueOnPlan,
   signUpManager,
   signUpOwner,
-  weekHeadingName,
 } from './seed';
 
 const venueName = 'The Rose & Crown';
@@ -81,12 +81,8 @@ test.describe.serial('The view-only phone grid with a long name', () => {
   test('opens a tapped Shift full screen, and closes it on Back without leaving the Week', async ({
     browserName,
   }, testInfo) => {
-    const weekHeading = (weekStart: string) =>
-      page.getByRole('heading', { level: 2, name: weekHeadingName(weekStart) });
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
-    await page.getByRole('link', { name: 'Previous Week' }).click();
-    await expect(weekHeading(thisWeek)).toBeVisible();
+    await goToWeek(page, { link: 'Next Week', weekStart: addDays(thisWeek, 7) });
+    await goToWeek(page, { link: 'Previous Week', weekStart: thisWeek });
     const week = page.url();
     await page.getByRole('button', { name: /^View .* Shift on/ }).tap();
     const shift = page.getByRole('dialog', { name: 'Shift' });

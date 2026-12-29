@@ -46,6 +46,9 @@ jobs:
   format:
     name: Formatting
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
 
@@ -53,6 +56,15 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
+
+      - name: Keep the PR description inside its word limit
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: |
+          set -o pipefail
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" | node .github/scripts/check-pr-description.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
 
   static:
     name: Lint, typecheck, build
@@ -446,15 +458,23 @@ jobs:
       - name: Take the key screens at a fixed instant, rewriting each baseline that changed
         run: pnpm --filter @rota-ready/web screens --update-snapshots=changed
 
-      - name: Commit the changed screens to the PR branch, unless it's a fork or the token isn't set
+      - name: Commit the changed screens to the PR branch, or fail a dependency update that changed one
         id: push
         run: .github/scripts/push-screens.sh apps/web/e2e/__screens__
         env:
-          TOKEN: ${{ secrets.SCREENS_PUSH_TOKEN }}
+          NEEDS_ACCEPTING: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
+          TOKEN: ${{ github.event.pull_request.user.login != 'dependabot[bot]' && secrets.SCREENS_PUSH_TOKEN || '' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           TOKEN_EXPIRES: ${{ vars.SCREENS_PUSH_TOKEN_EXPIRES }}
           IS_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
           REPOSITORY: ${{ github.repository }}
           BRANCH: ${{ github.head_ref }}
+
+      - name: Fail a dependency update whose branch is older than this check
+        if: github.event.pull_request.user.login == 'dependabot[bot]' && steps.push.outputs.outcome == 'no-token'
+        run: |
+          echo "::error title=Pictures changed::This dependency update changed pictures of the app. Comment '@dependabot rebase' on the PR, and the new run says which ones and what to do."
+          exit 1
 
       - name: List the screens this run and this PR changed
         if: ${{ !cancelled() && steps.push.outputs.outcome != '' }}

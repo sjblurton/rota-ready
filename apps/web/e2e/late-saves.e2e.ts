@@ -7,6 +7,7 @@ import {
   addShift,
   addStaffMember,
   createVenue,
+  goToWeek,
   logIn,
   publishWeek,
   putVenueOnPlan,
@@ -127,7 +128,7 @@ for (const { device, options, close, openPerson, openDepartments, expectNoteHeld
 
     test('keeps Edit Shift open until the save answers', async () => {
       await page.goto(`/venues/${venueId}/rota/${addDays(week, -7)}`);
-      await page.getByRole('link', { name: 'Next Week' }).click();
+      await goToWeek(page, { link: 'Next Week', weekStart: week });
       const shift = new RegExp(`^Edit ${staffName}'s Shift on ${formatLocalDate(week)}`);
       await page.getByRole('button', { name: shift }).click();
       const form = dialog('Edit Shift');

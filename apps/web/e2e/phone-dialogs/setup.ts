@@ -7,13 +7,13 @@ import {
   addShift,
   addStaffMember,
   createVenue,
+  goToWeek,
   logIn,
   putVenueOnPlan,
   setOpeningHours,
   signUpOwner,
   thisWeekShownTo,
   type Owner,
-  weekHeadingName,
 } from '../seed';
 import { resizeWindow } from '../resize-window';
 
@@ -104,14 +104,9 @@ export function onAPhone(width: number) {
 
   async function reachTheRotaByLinks() {
     await page.goto(`/venues/${venue.id}/rota/${thisWeek}`);
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    await expect(page).toHaveURL(new RegExp(`/rota/${addDays(thisWeek, 7)}$`));
-    const weekAfterThisWeek = addDays(thisWeek, 7);
-    await expect(page.getByRole('heading', { name: weekHeadingName(weekAfterThisWeek) })).toBeVisible();
+    await goToWeek(page, { link: 'Next Week', weekStart: addDays(thisWeek, 7) });
     const pageBefore = page.url();
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    await expect(page).toHaveURL(rotaUrl);
-    await expect(page.getByRole('heading', { name: weekHeadingName(plannedWeek) })).toBeVisible();
+    await goToWeek(page, { link: 'Next Week', weekStart: plannedWeek });
     return pageBefore;
   }
 

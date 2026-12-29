@@ -1,13 +1,11 @@
-import { useMatchRoute, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useRef, useSyncExternalStore, type MouseEvent, type PointerEvent, type RefObject } from 'react';
-import { addDays } from '@rota-ready/shared';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { useWeekBeside } from '@/features/rota/hooks/week-beside/week-beside';
 import { useSwipingOffHolds } from '@/features/rota/hooks/swiping-off/swiping-off';
 import { isAtScreenEdge, swipeDirectionOf, type SwipeDirection, type SwipePoint } from './swipe-direction';
 import { startsOnSidewaysControl } from './starts-on-sideways-control';
 
-const WEEK_OFFSET_DAYS = { previous: -7, next: 7 } as const;
-const ROTA_WEEK_ROUTE = '/venues/$venueId/rota/$weekStart';
 const ZOOMED_IN_SCALE = 1.05;
 
 interface StartedSwipe {
@@ -16,14 +14,12 @@ interface StartedSwipe {
 }
 
 function useChangeWeek({ venueId, departmentId, weekStart }: RotaRef) {
-  const matchRoute = useMatchRoute();
+  const weekBeside = useWeekBeside(weekStart);
   const navigate = useNavigate();
   return (direction: SwipeDirection) => {
-    const weekBeingLoaded = matchRoute({ to: ROTA_WEEK_ROUTE, pending: true });
-    const latestWeekStart = weekBeingLoaded ? weekBeingLoaded.weekStart : weekStart;
     void navigate({
-      to: ROTA_WEEK_ROUTE,
-      params: { venueId, weekStart: addDays(latestWeekStart, WEEK_OFFSET_DAYS[direction]) },
+      to: '/venues/$venueId/rota/$weekStart',
+      params: { venueId, weekStart: weekBeside(direction) },
       search: { department: departmentId },
     });
   };

@@ -5,6 +5,7 @@ import { askToConfirm } from '@/components/confirm-dialog/confirm-dialog';
 import { useRemoveSpecialDay } from '@/features/special-days/queries/special-day-mutations/special-day-mutations';
 import { specialDaysQuery } from '@/features/special-days/queries/special-day-queries/special-day-queries';
 import { DestructiveButton } from '@/components/destructive-button/destructive-button';
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 
 function fallsOnItsDate(yearly: SpecialDay, { date }: SpecialDay): boolean {
   return yearly.followsBankHoliday
@@ -20,15 +21,21 @@ function consequenceKeyOf(specialDay: SpecialDay, specialDays: SpecialDay[]) {
   return isYearlyUnderneath ? 'specialDays.onPhone.removeOneOfYearly' : 'specialDays.onPhone.removeOneDay';
 }
 
-type RemoveSpecialDayButtonProps = {
+type PhoneRemoveSpecialDayButtonProps = {
   venueId: string;
   specialDay: SpecialDay;
   disabled: boolean;
   onDone: () => void;
 };
 
-export function RemoveSpecialDayButton({ venueId, specialDay, disabled, onDone }: RemoveSpecialDayButtonProps) {
+export function PhoneRemoveSpecialDayButton({
+  venueId,
+  specialDay,
+  disabled,
+  onDone,
+}: PhoneRemoveSpecialDayButtonProps) {
   const { t } = useTranslation();
+  const isPhone = usePhoneLayout();
   const { data: specialDays } = useSuspenseQuery(specialDaysQuery(venueId));
   const remove = useRemoveSpecialDay(
     { venueId, specialDayId: specialDay.id },
@@ -44,6 +51,10 @@ export function RemoveSpecialDayButton({ venueId, specialDay, disabled, onDone }
       kind: 'destructive',
       onConfirm: () => remove.mutateAsync(),
     });
+  }
+
+  if (!isPhone) {
+    return null;
   }
 
   return (
