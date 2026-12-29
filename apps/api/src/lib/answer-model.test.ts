@@ -28,7 +28,7 @@ function textBlock(text: string, index: number) {
   return contentBlock({ type: 'text', text: '' }, index, { type: 'text_delta', text });
 }
 
-function message(stopReason: string, blocks: string): FakeResponse {
+function message({ stopReason, blocks }: { stopReason: string; blocks: string }): FakeResponse {
   const start = sse('message_start', {
     message: {
       id: 'msg_fake',
@@ -48,13 +48,13 @@ function message(stopReason: string, blocks: string): FakeResponse {
   return { status: 200, body: start + blocks + end + sse('message_stop', {}) };
 }
 
-const TOOL_TURN = message(
-  'tool_use',
-  contentBlock({ type: 'tool_use', id: 'toolu_1', name: 'propose_shift', input: {} }, 0, {
+const TOOL_TURN = message({
+  stopReason: 'tool_use',
+  blocks: contentBlock({ type: 'tool_use', id: 'toolu_1', name: 'propose_shift', input: {} }, 0, {
     type: 'input_json_delta',
     partial_json: '{}',
   }),
-);
+});
 
 const REFUSED_REQUEST: FakeResponse = {
   status: 400,
@@ -109,7 +109,12 @@ describe('the answer model', () => {
 
   describe('when the last turn allowed still calls the tool', () => {
     beforeEach(async () => {
-      responses = [TOOL_TURN, TOOL_TURN, TOOL_TURN, message('end_turn', textBlock('Friday is short.', 0))];
+      responses = [
+        TOOL_TURN,
+        TOOL_TURN,
+        TOOL_TURN,
+        message({ stopReason: 'end_turn', blocks: textBlock('Friday is short.', 0) }),
+      ];
       await callTool();
     });
 
@@ -146,7 +151,7 @@ describe('the answer model', () => {
 
   describe('when a turn ends with a reply before the last one allowed', () => {
     beforeEach(async () => {
-      responses = [TOOL_TURN, message('end_turn', textBlock('Done.', 0))];
+      responses = [TOOL_TURN, message({ stopReason: 'end_turn', blocks: textBlock('Done.', 0) })];
       await callTool();
     });
 
@@ -161,7 +166,12 @@ describe('the answer model', () => {
         { type: 'fallback', from: { model: 'claude-sonnet-5-5' }, to: { model: 'claude-sonnet-5' } },
         1,
       );
-      responses = [message('end_turn', textBlock('Friday is ', 0) + handover + textBlock('still short.', 2))];
+      responses = [
+        message({
+          stopReason: 'end_turn',
+          blocks: textBlock('Friday is ', 0) + handover + textBlock('still short.', 2),
+        }),
+      ];
       await callTool();
     });
 

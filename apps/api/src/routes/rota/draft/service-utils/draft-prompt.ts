@@ -240,7 +240,8 @@ function shiftNeedLine({ shiftNeed, startsAt, endsAt }: ShiftNeedOnDate, { role,
 function shiftNeedsBlock({ weekStart, shiftNeeds, roles, departmentClose }: WeekToDraft) {
   const roleNameOf = new Map(roles.map(({ id, name }) => [id, name]));
   const days = weekDays(weekStart).flatMap((date) => {
-    const lines = shiftNeedsOn(date, shiftNeeds, departmentClose).flatMap((need) => {
+    const needs = closedDayOn(date, departmentClose) ? [] : shiftNeedsOn(date, shiftNeeds, departmentClose);
+    const lines = needs.flatMap((need) => {
       const role = roleNameOf.get(need.shiftNeed.roleId);
       return role ? [shiftNeedLine(need, { role, timeZone: departmentClose.timeZone })] : [];
     });

@@ -238,6 +238,19 @@ describe('draftPrompt', () => {
     });
   });
 
+  describe('when a Shift Need falls on a weekday the Department is always closed', () => {
+    beforeEach(() => {
+      const shiftNeeds: ShiftNeed[] = [
+        { id: 'monday', roleId: CHEF.id, weekday: 1, startTime: '12:00', endTime: '20:00', headcount: 1 },
+      ];
+      drafted = draftPrompt(weekOf(CHRISTMAS_WEEK, { shiftNeeds }));
+    });
+
+    it('leaves it out of the Shift Needs', () => {
+      expect(blockOf({ prompt: drafted.prompt, tag: 'shift_needs' })).toContain('- Mon 21 Dec (2026-12-21): (none)');
+    });
+  });
+
   describe('when the Staff Members have notes, Unavailable time and hours', () => {
     beforeEach(() => {
       drafted = draftPrompt(weekOf(CHRISTMAS_WEEK));
