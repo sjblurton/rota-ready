@@ -34,6 +34,8 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
   const { isOpen, opening, changeOpen, close, isOpenForOwner, leaveGuard, trigger, ...focus } = useEditShiftDialog({
+    rotaRef,
+    shift,
     isOpenOnMount,
     onClosed,
   });

@@ -3,7 +3,7 @@ import { useQueries, useQuery, useQueryClient, useSuspenseQuery } from '@tanstac
 import { useContext } from 'react';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { openingHoursQuery } from '@/features/opening-hours/queries/opening-hours-queries/opening-hours-queries';
-import { DaySheetHeadingContext } from '@/features/rota/components/rota-page/rota-grid/day-sheet-heading/day-sheet-heading';
+import { SheetHeadingContext } from '@/features/rota/components/rota-page/rota-grid/sheet-heading/sheet-heading';
 import { rotaQuery, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { specialDaysQuery } from '@/features/special-days/queries/special-day-queries/special-day-queries';
 
@@ -31,7 +31,7 @@ function isAlreadySpecialDay({ date, rotaSpecialDays, specialDays }: IsAlreadySp
 
 function useFocusWhenButtonGone(rotaRef: RotaRef, date: string) {
   const queryClient = useQueryClient();
-  const headingRef = useContext(DaySheetHeadingContext);
+  const headingRef = useContext(SheetHeadingContext);
 
   return function focusWhenButtonGone(event: Event) {
     const isGone = isAlreadySpecialDay({
