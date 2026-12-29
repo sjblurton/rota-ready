@@ -11,6 +11,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReactNode, Ref } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { DestructiveButton } from '@/components/destructive-button/destructive-button';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldDescription, FieldLabel } from '@/shadcn/components/ui/field';
@@ -27,6 +28,7 @@ import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { ComputerDraftCard } from './computer-draft-card/computer-draft-card';
 import { PhoneDraftForm } from './phone-draft-form/phone-draft-form';
+import { useClearDraftedShifts } from './use-clear-drafted-shifts/use-clear-drafted-shifts';
 
 function retryCanFix(code: ApiErrorCode | undefined) {
   return code === undefined || code === apiErrorCode.draft_failed || code === apiErrorCode.internal_error;
@@ -66,12 +68,14 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
   const form = useForm({ resolver: zodResolver(draftRequestSchema), defaultValues: { instructions: '' } });
   const error = form.formState.errors.instructions;
   const isDrafting = state.status === draftStatus.drafting;
-  const shown = draftProgress(t, state);
+  const cleared = useClearDraftedShifts(rotaRef, () => form.setFocus('instructions'));
+  const shown = cleared.removedText ?? draftProgress(t, state);
   const { data: allowance } = useQuery(draftAllowanceQuery(rotaRef));
   const doesNeedCover = allowance?.needsCover === true;
   const hasNoDraftsLeft = allowance?.draftsLeft === 0;
 
   function onSubmit(request: DraftRequest) {
+    cleared.forgetRemoved();
     draft(request);
     form.setFocus('instructions');
   }
@@ -82,6 +86,7 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
   }
 
   function onRetry() {
+    cleared.forgetRemoved();
     retry();
     form.setFocus('instructions');
   }
@@ -134,8 +139,18 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
           )}
         </div>
       )}
+      {cleared.canClear && !isDrafting && (
+        <DestructiveButton
+          type="button"
+          className={isPhone ? 'h-auto min-h-11 w-full shrink text-base whitespace-normal' : 'w-fit'}
+          aria-haspopup="dialog"
+          onClick={cleared.ask}
+        >
+          {t('rota.draft.clear.button')}
+        </DestructiveButton>
+      )}
       <div aria-live="polite" aria-atomic="true" className="sr-only">
-        {draftSpoken(t, state)}
+        {cleared.removedText ?? draftSpoken(t, state)}
       </div>
     </>
   );
