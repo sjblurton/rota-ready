@@ -610,7 +610,7 @@ This repo is set up so that tests catch that bug:
 
 ### What "verified" means
 
-- **Every PR has a "Test it yourself" section.** It lists browser steps a reviewer can repeat. The PR also names the automated tests that cover the change.
+- **Every PR has a "Test it yourself" section.** It lists browser steps a reviewer can repeat.
 - **Integration tests hit a real Postgres database.** There is no mocked ORM, and no transaction rollback that hides bugs that show up only when a transaction commits.
 - **Nothing fakes the API.** The web app has no MSW and no mocked API client. The only test doubles sit at outside boundaries: the email outbox, the clock and the JWT signing key.
 - **Cross-venue 404 tests.** For every venue-scoped route, a member of venue A asks for venue B's data and must get a 404.

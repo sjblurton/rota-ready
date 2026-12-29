@@ -59,7 +59,7 @@ Done when the work in front of you fits one PR.
 
 A UI ticket builds towards the mock-up it or its parent links. When `docs/mockups/README.md`, **Design check**, covers the ticket, start the check before writing code.
 
-Also before writing code, settle where the tests go: follow the ticket's **Tests** section, or when it has none, choose by *Rota Ready specifics* in `.claude/skills/scenario-tests/SKILL.md`, read the files it names for that kind of test, and say which you chose in the PR body. Write each test so it fails without the change. For any test that could pass by accident, prove it with `pnpm prove-red <file> <old> <new> -- <test command>`, paths from the repo root.
+Also before writing code, settle where the tests go: follow the ticket's **Tests** section, or when it has none, choose by *Rota Ready specifics* in `.claude/skills/scenario-tests/SKILL.md`, read the files it names for that kind of test, and say which you chose in your report. Write each test so it fails without the change. For any test that could pass by accident, prove it with `pnpm prove-red <file> <old> <new> -- <test command>`, paths from the repo root.
 
 - **Only your tests here:** on this machine, run only the test files you add or change, Vitest and Playwright alike. CI runs every existing one on the PR. The other files to run here are one that shows a screen you changed (`screens.md`) and one CI failed on, while you fix it.
 - **Lint, then heavy tests in turn:** run `pnpm lint:changed` before the first heavy test and again after later edits. Put `pnpm in-turn`, run from the repo root, in front of every Playwright run and every Vitest run of a whole package or more (`pnpm test`, `pnpm test:coverage`, `pnpm test:migrations`). Typecheck and single Vitest files run directly.
@@ -87,7 +87,7 @@ Done when each question has what you saw, or "Not checked".
 - **Commit** with a conventional message ending `(#<issue>)` and the attribution trailer. When the commit hook refuses, fix what it reports; never pass `--no-verify`.
 - **Pick up `main` just before a push, not mid-task.** Before the first push: `git fetch`, then `git rebase origin/main`. Once pushed: `git fetch`, then `git merge --no-edit origin/<branch>` (CI may have committed screenshots to it), the same for `origin/main`, and push normally. A conflict on a PNG in `e2e/__screens__/` takes `main`'s copy, and CI takes the screen again. `git diff --stat origin/main...HEAD` must list only your files, because a commit on a stale base silently reverts other PRs.
 - **Push** with `git push origin HEAD:refs/heads/<type>/<issue>-<slug>`, and open the PR with `gh pr create --draft --head <type>/<issue>-<slug>`.
-- **Write the body** with the `rota-pr` skill. Start it with `Closes #<issue>` (`Part of #<issue>` when the ticket stays open), cover every browser check the ticket asks for under *Test it yourself*, and say which screens you checked in screenshots. CI's report comment links the journey screenshots, so leave that link out. Write `## Review` as "Waiting for the coordinator's code-review".
+- **Write the body** with the `rota-pr` skill. Start it with `Closes #<issue>` (`Part of #<issue>` when the ticket stays open), and cover every browser check the ticket asks for under *Test it yourself*. CI's report comment links the journey screenshots, so leave that link out.
 - **Check every claim in the body against the code or a command's output** before publishing it, and edit the body if one turns out wrong.
 - **Name any conflict with other open PRs** that touch the same files (`gh pr list`, then `gh pr diff <n> --name-only`), and which PR needs the follow-up edit.
 
@@ -97,10 +97,11 @@ Done when the draft PR is open and the body has only claims you checked.
 
 Don't wait for CI: the coordinator watches it, reviews the PR and takes it out of draft. Leave no background command running. Remove the worktree with `pnpm wt:done <path>`, so the user can check out the branch. It refuses uncommitted or unpushed work but deletes untracked files. Then delete your `<scratchpad>/<issue>/` folder.
 
-Report in under 200 words, plus the last two lines:
+Report in under 250 words, plus the last two lines:
 
 - the PR link and "CI: running"
 - what was built, and any sub-issues you made
+- the tests: which kind you chose, how each was proved to fail without the change, and the screens you checked in screenshots
 - anything not run, and why
 - anything you changed outside the worktree
 - for a screen change, the four answers, which don't count towards the word limit
