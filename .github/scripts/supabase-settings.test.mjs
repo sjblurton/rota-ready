@@ -155,6 +155,50 @@ describe('supabase-settings', () => {
     });
   });
 
+  describe('when another start replaced the recorded Supabase', () => {
+    beforeEach(() => {
+      run(checkout, 'start');
+      write('container', 'second running');
+      write('checkout/supabase/config.toml', 'project_id = "app"\n[auth]\n');
+      run(checkout, 'start');
+      write('checkout/supabase/templates/recovery.html', 'Reset your password');
+    });
+
+    it('records no guess about it', () => {
+      expect(run(checkout, 'check').stderr).toBe('');
+    });
+  });
+
+  describe('when the first try fails while its containers carry on, and a second succeeds', () => {
+    beforeEach(() => {
+      program('supabase', 'echo "first created" > "$CONTAINER"; exit 1');
+      run(checkout, 'start');
+      program('supabase', 'echo "first running" > "$CONTAINER"');
+    });
+
+    describe('when a file changes after both tries', () => {
+      beforeEach(() => {
+        run(checkout, 'start');
+        write('checkout/supabase/templates/recovery.html', 'Reset your password');
+      });
+
+      it('warns', () => {
+        expect(run(checkout, 'check').stderr).toContain('recovery.html');
+      });
+    });
+
+    describe('when a file changes between the tries', () => {
+      beforeEach(() => {
+        write('checkout/supabase/templates/recovery.html', 'Reset your password');
+        run(checkout, 'start');
+      });
+
+      it('warns, because the record holds what the first try started with', () => {
+        expect(run(checkout, 'check').stderr).toContain('recovery.html');
+      });
+    });
+  });
+
   describe('when supabase start fails', () => {
     beforeEach(() => {
       program('supabase', 'exit 7');
