@@ -83,7 +83,7 @@ test.describe.serial('Draft a week with AI', () => {
   test('3. click Draft', async () => {
     await expectHelpScreenshot(page, { task: TASK, stepNumber: 3, targets: [draft()], padding: { x: 560, y: 200 } });
     await draft().click();
-    await expect(panel().getByText(/^Finished: \d+ Shifts? added/)).toBeVisible({ timeout: 60_000 });
+    await expect(panel().locator('p', { hasText: /^Finished: \d+ Shifts? added/ })).toBeVisible({ timeout: 60_000 });
   });
 
   test('4. check the Shifts marked Drafted by AI', async () => {
