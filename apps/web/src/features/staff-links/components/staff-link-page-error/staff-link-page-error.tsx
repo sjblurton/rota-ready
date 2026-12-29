@@ -4,11 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { PageLoadError } from '@/components/page-load-error/page-load-error';
 import { PageMessage } from '@/components/page-message/page-message';
 import { hasErrorCode, isApiDown } from '@/lib/api/api';
+import { useHasNoInternet } from '@/lib/use-has-no-internet/use-has-no-internet';
 import { useIsOnline } from '@/lib/use-is-online/use-is-online';
 
 export function StaffLinkPageError({ error }: ErrorComponentProps) {
   const { t } = useTranslation();
   const isOnline = useIsOnline();
+  const hasNoInternet = useHasNoInternet({ isInDoubt: isApiDown(error), since: 0 });
 
   if (hasErrorCode(error, apiErrorCode.not_found)) {
     return (
@@ -22,9 +24,9 @@ export function StaffLinkPageError({ error }: ErrorComponentProps) {
     );
   }
 
-  if (!isOnline && isApiDown(error)) {
+  if (hasNoInternet) {
     return (
-      <main data-page-api-status className="mx-auto max-w-md p-6">
+      <main data-page-api-status={isOnline ? undefined : true} className="mx-auto max-w-md p-6">
         <PageMessage
           title={t('staffLink.page.neverLoadedTitle')}
           description={t('staffLink.page.neverLoadedDescription')}

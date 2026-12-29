@@ -4,6 +4,7 @@ import {
   staffLinkPageSchema,
   staffLinkSchema,
   type StaffLink,
+  type StaffLinkPage,
   type StaffLinkShift,
 } from '@rota-ready/shared';
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
@@ -12,12 +13,9 @@ import {
   staffMemberPath,
   type StaffMemberRef,
 } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
+import { startedShiftOf } from './started-shift/started-shift';
 import { staffAppToken } from '@/features/staff-links/utils/staff-app-token/staff-app-token';
-import {
-  forgetStaffShifts,
-  storedStaffShifts,
-  storeStaffShifts,
-} from '@/features/staff-links/utils/stored-staff-shifts/stored-staff-shifts';
+import { forgetStaffShifts, storedStaffShifts, storeStaffShifts } from './stored-staff-shifts/stored-staff-shifts';
 import { apiGet, hasErrorCode, isApiDown } from '@/lib/api/api';
 
 const MAX_RETRIES = 3;
@@ -63,22 +61,26 @@ export function staffLinkPageQuery(token: string) {
 
 export async function loadStaffLinkPage(queryClient: QueryClient, token: string) {
   const options = staffLinkPageQuery(token);
-  const stored = storedStaffShifts(token);
-  if (!stored || queryClient.getQueryData(options.queryKey)) {
+  const isLoaded = queryClient.getQueryData(options.queryKey) !== undefined;
+  const stored = isLoaded ? null : storedStaffShifts(token, new Date());
+  if (stored) {
+    queryClient.setQueryData(options.queryKey, stored.page, { updatedAt: stored.loadedAt });
+  }
+  const onThePhone = queryClient.getQueryData(options.queryKey);
+  if (!onThePhone) {
     return queryClient.query(options);
   }
-  queryClient.setQueryData(options.queryKey, stored.page, { updatedAt: stored.loadedAt });
-  const latest = queryClient.query({ ...options, staleTime: 0 }).catch((error: unknown) => {
+  const latest = queryClient.query({ ...options, ...(stored && { staleTime: 0 }) }).catch((error: unknown) => {
     if (hasErrorCode(error, apiErrorCode.not_found)) {
       throw error;
     }
-    return stored.page;
+    return onThePhone;
   });
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const storedWillDo = new Promise<typeof stored.page>((resolve) => {
-    timer = setTimeout(() => resolve(stored.page), STORED_SHIFTS_SHOWN_AFTER_MS);
+  const whatIsOnThePhoneWillDo = new Promise<StaffLinkPage>((resolve) => {
+    timer = setTimeout(() => resolve(onThePhone), STORED_SHIFTS_SHOWN_AFTER_MS);
   });
-  return Promise.race([latest, storedWillDo]).finally(() => clearTimeout(timer));
+  return Promise.race([latest, whatIsOnThePhoneWillDo]).finally(() => clearTimeout(timer));
 }
 
 const staffLinkPageKeySchema = z.tuple([z.literal('staff-links'), z.string()]);
@@ -89,7 +91,8 @@ export function keepStaffShiftsOnThisPhone(queryClient: QueryClient) {
     if (!token || event.type !== 'updated') {
       return;
     }
-    if (event.action.type === 'success') {
+    const isNewData = event.action.type === 'success' || event.action.type === 'setState';
+    if (isNewData && event.query.state.data !== undefined) {
       const page = staffLinkPageSchema.parse(event.query.state.data);
       storeStaffShifts({ page, loadedAt: event.query.state.dataUpdatedAt });
     }
@@ -120,11 +123,22 @@ export function seenShiftsPath(token: string) {
 
 type UpdateShift = (shift: StaffLinkShift) => StaffLinkShift;
 
+function patchShiftsKeepingWhenTheyLoaded(queryClient: QueryClient, token: string, update: UpdateShift) {
+  const { queryKey } = staffLinkPageQuery(token);
+  const page = queryClient.getQueryData(queryKey);
+  if (page) {
+    queryClient
+      .getQueryCache()
+      .find<StaffLinkPage>({ queryKey })
+      ?.setState({ data: { ...page, shifts: page.shifts.map(update) } });
+  }
+}
+
 async function updateStaffLinkShifts(queryClient: QueryClient, token: string, update: UpdateShift) {
   const { queryKey } = staffLinkPageQuery(token);
   const isFetchOnItsWay = queryClient.isFetching({ queryKey }) > 0;
   await queryClient.cancelQueries({ queryKey });
-  queryClient.setQueryData(queryKey, (page) => page && { ...page, shifts: page.shifts.map(update) });
+  patchShiftsKeepingWhenTheyLoaded(queryClient, token, update);
   if (isFetchOnItsWay) {
     void refetchStaffLinkPage(queryClient, token).catch(() => undefined);
   }
@@ -132,10 +146,6 @@ async function updateStaffLinkShifts(queryClient: QueryClient, token: string, up
 
 export function replaceStaffLinkShift(queryClient: QueryClient, token: string, shift: StaffLinkShift) {
   return updateStaffLinkShifts(queryClient, token, (existing) => (existing.id === shift.id ? shift : existing));
-}
-
-function startedShiftOf({ coverRequest, ...shift }: StaffLinkShift): StaffLinkShift {
-  return { ...shift, started: true, ...(coverRequest && { response: shiftResponse.confirmed }) };
 }
 
 export function markStaffLinkShiftStarted(queryClient: QueryClient, token: string, shiftId: string) {

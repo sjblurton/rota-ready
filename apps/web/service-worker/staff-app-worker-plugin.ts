@@ -39,12 +39,19 @@ function chunksOf(bundle: Rolldown.OutputBundle) {
   return Object.values(bundle).filter((output) => output.type === 'chunk');
 }
 
-function staffPageFiles(bundle: Rolldown.OutputBundle) {
+function asPaths(fileNames: string[]) {
+  return fileNames.map((fileName) => `/${fileName}`).toSorted();
+}
+
+function filesThatStartStaffPages(bundle: Rolldown.OutputBundle) {
   const chunks = chunksOf(bundle);
   const seeds = chunks.filter((chunk) => chunk.isEntry || STAFF_ROUTE_FILE.test(chunk.facadeModuleId ?? ''));
-  const files = new Set(withStaticImports(chunks, seeds).flatMap(chunkFiles));
+  return asPaths([...new Set(withStaticImports(chunks, seeds).flatMap(chunkFiles))]);
+}
+
+function staffPageFiles(bundle: Rolldown.OutputBundle) {
   const fonts = Object.keys(bundle).filter((fileName) => LATIN_FONT.test(fileName));
-  return [...files, ...fonts].map((fileName) => `/${fileName}`).toSorted();
+  return [...filesThatStartStaffPages(bundle), ...asPaths(fonts)];
 }
 
 async function workerScript(bundle: Rolldown.OutputBundle) {
@@ -62,6 +69,17 @@ export function staffAppWorker({ isRemoved }: { isRemoved: boolean }): Plugin {
     name: 'staff-app-worker',
     apply: 'build',
     enforce: 'post',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, { bundle }) {
+        if (isRemoved || !bundle) {
+          return [];
+        }
+        const attributes = { type: 'application/json', id: 'staff-app-files' };
+        const children = JSON.stringify(filesThatStartStaffPages(bundle));
+        return [{ tag: 'script', attrs: attributes, children, injectTo: 'body' }];
+      },
+    },
     async writeBundle({ dir: directory = 'dist' }, bundle) {
       const script = isRemoved
         ? `const removal = self;\n${await scriptOf('./remove-staff-app-worker.ts')}`

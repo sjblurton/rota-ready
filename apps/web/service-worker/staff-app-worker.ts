@@ -8,12 +8,12 @@ const CACHE = `${CACHE_PREFIX}${VERSION}`;
 const PAGE = '/';
 const PAGE_WAIT_MS = 3000;
 
-async function keep(cache: Cache, path: string) {
+async function fetched(path: string) {
   const response = await fetch(path, { cache: 'no-cache' });
   const isHtml = response.headers.get('content-type')?.includes('text/html') ?? false;
   const isPageWanted = path === PAGE;
   if (isHtml !== isPageWanted || !response.ok) {
-    throw new Error(`Could not keep ${path}`);
+    throw new Error(`Could not fetch ${path}`);
   }
   if (isPageWanted) {
     const html = await response.clone().text();
@@ -21,12 +21,19 @@ async function keep(cache: Cache, path: string) {
       throw new Error('The page is from another release');
     }
   }
-  await cache.put(path, response);
+  return response;
+}
+
+async function keep(cache: Cache, path: string) {
+  await cache.put(path, await fetched(path));
 }
 
 async function keepEverything() {
   const cache = await caches.open(CACHE);
-  await Promise.all([PAGE, ...FILES].map((path) => keep(cache, path)));
+  await Promise.all([PAGE, ...FILES].map((path) => keep(cache, path))).catch(async (error: unknown) => {
+    await caches.delete(CACHE);
+    throw error;
+  });
   await worker.skipWaiting();
 }
 
@@ -37,17 +44,39 @@ async function dropEarlierReleases() {
   await worker.clients.claim();
 }
 
-async function pageFor(request: Request) {
+async function bringWhatStartsThePage(cache: Cache, path: string) {
+  if (await cache.match(path, { ignoreVary: true })) {
+    return;
+  }
+  const response = await fetched(path);
+  await cache.put(path, response).catch(() => undefined);
+}
+
+function filesThatStart(html: string) {
+  const listed = /<script type="application\/json" id="staff-app-files">(.*?)<\/script>/.exec(html)?.[1];
+  const paths: unknown = JSON.parse(listed ?? '[]');
+  return Array.isArray(paths) ? paths.filter((path) => typeof path === 'string') : [];
+}
+
+async function newPageWithItsFiles(request: Request) {
+  const response = await fetch(request);
+  if (response.ok) {
+    const cache = await caches.open(CACHE);
+    const html = await response.clone().text();
+    await Promise.all(filesThatStart(html).map((path) => bringWhatStartsThePage(cache, path)));
+  }
+  return response;
+}
+
+async function shownPage(newPage: Promise<Response>) {
   const cache = await caches.open(CACHE);
   const kept = await cache.match(PAGE);
   if (!kept) {
-    return fetch(request);
+    return newPage;
   }
-  const fetched = fetch(request)
-    .then((response) => (response.status < 500 ? response : kept))
-    .catch(() => kept);
+  const usable = newPage.then((response) => (response.status < 500 ? response : kept)).catch(() => kept);
   const waitedLongEnough = new Promise<Response>((resolve) => setTimeout(() => resolve(kept), PAGE_WAIT_MS));
-  return Promise.race([fetched, waitedLongEnough]);
+  return Promise.race([usable, waitedLongEnough]);
 }
 
 async function fileFor(request: Request) {
@@ -66,10 +95,12 @@ worker.addEventListener('fetch', (event) => {
     return;
   }
   if (request.mode === 'navigate') {
-    event.respondWith(pageFor(request));
+    const newPage = newPageWithItsFiles(request);
+    event.waitUntil(newPage.catch(() => undefined));
+    event.respondWith(shownPage(newPage));
     return;
   }
-  if (FILES.includes(pathname)) {
+  if (pathname.startsWith('/assets/')) {
     event.respondWith(fileFor(request));
   }
 });

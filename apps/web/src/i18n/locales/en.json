@@ -1331,6 +1331,7 @@
       "removedShifts": "Removed Shifts",
       "removedDescription": "These Shifts aren't yours any more, so you don't need to work them.",
       "removed": "Removed",
+      "maybeNotSaved": "Couldn't reach Rota Ready, so that may not have been saved.",
       "noInternetToday": "No internet. Last updated today at {{time}}",
       "noInternetEarlier": "No internet. Last updated {{date}} at {{time}}",
       "lastUpdatedToday": "Last updated today at {{time}}",

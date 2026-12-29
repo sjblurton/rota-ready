@@ -19,8 +19,8 @@ If Render can't be reached, a person can clear one phone by hand: Android Chrome
 
 ## How a release reaches a phone
 
-- **Opening a page** asks the network first, so an app opened with a signal is on the newest release. The stored page is used only when the network fails, answers with a server error or takes over 3 seconds.
-- **An app left open** looks for a new release each time it comes back into view. It reloads the next time it is put away, unless something typed is still on screen.
+- **Opening a page** asks the network first, so an app opened with a signal is on the newest release, also when its worker fails to install. The stored page is used when the network fails or answers with a server error, or when the new page and the files it needs to start take over 3 seconds. Those files keep downloading, so the next opening has them.
+- **An app left open** looks for a new release each time it comes back into view. It reloads the next time it is put away, unless something typed is still on screen or an answer is still being sent.
 - **The stored files** of the release before are deleted once the new one is stored.
 
 ## What the phone keeps

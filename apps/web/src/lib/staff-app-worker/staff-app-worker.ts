@@ -1,7 +1,9 @@
+import type { QueryClient } from '@tanstack/react-query';
+
 const WORKER_URL = '/sw.js';
 const STAFF_SCOPES = ['/s/', '/my-shifts/'];
 
-function reloadWhenANewReleaseTakesOver() {
+function reloadWhenANewReleaseTakesOver(queryClient: QueryClient) {
   let controller = navigator.serviceWorker.controller;
   let isOutdated = false;
   let typedInto: EventTarget | null = null;
@@ -11,10 +13,13 @@ function reloadWhenANewReleaseTakesOver() {
   }
 
   function reloadIfNobodyIsLooking() {
-    if (isOutdated && document.visibilityState === 'hidden' && !isSomethingHalfTyped()) {
+    const isUnnoticed = document.visibilityState === 'hidden' && !isSomethingHalfTyped();
+    if (isOutdated && isUnnoticed && queryClient.isMutating() === 0) {
       location.reload();
     }
   }
+
+  queryClient.getMutationCache().subscribe(reloadIfNobodyIsLooking);
 
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     isOutdated ||= controller !== null;
@@ -45,11 +50,13 @@ async function register() {
   });
 }
 
-export function startStaffAppWorker(pathname: string) {
+type StartStaffAppWorkerArguments = { pathname: string; queryClient: QueryClient };
+
+export function startStaffAppWorker({ pathname, queryClient }: StartStaffAppWorkerArguments) {
   const isStaffPage = STAFF_SCOPES.some((scope) => pathname.startsWith(scope));
   if (!isStaffPage || import.meta.env.DEV || !('serviceWorker' in navigator)) {
     return;
   }
-  reloadWhenANewReleaseTakesOver();
+  reloadWhenANewReleaseTakesOver(queryClient);
   void register().catch(() => undefined);
 }

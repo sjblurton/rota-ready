@@ -8,6 +8,7 @@ import {
   type StaffLinkShift,
 } from '@rota-ready/shared';
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import {
   seenShiftsPath,
@@ -22,7 +23,7 @@ import {
   staffLinkPath,
 } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 import { toast } from 'sonner';
-import { apiPost, apiPut, hasErrorCode, isApiDown } from '@/lib/api/api';
+import { apiPost, apiPut, hasErrorCode, isApiDown, wasNotSentBecauseOffline } from '@/lib/api/api';
 import { inBatches } from './in-batches/in-batches';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { type StaffMemberRef } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
@@ -33,6 +34,12 @@ export function useRegenerateStaffLink({ venueId, staffMemberId }: StaffMemberRe
     mutationFn: () => apiPost(`${staffLinkPath({ venueId, staffMemberId })}/regenerate`, undefined, staffLinkSchema),
     onSuccess: (staffLink) => setStaffLink(queryClient, { venueId, staffMemberId, staffLink }),
   });
+}
+
+function toastIfMaybeNotSaved(t: TFunction, error: unknown) {
+  if (isApiDown(error) && !wasNotSentBecauseOffline(error)) {
+    toast.error(t('staffLink.page.maybeNotSaved'));
+  }
 }
 
 function answerShiftMutationKey(token: string) {
@@ -84,6 +91,7 @@ export function useSetCoverRequest(
         onSuccess?.();
         return;
       }
+      toastIfMaybeNotSaved(t, error);
       toastApiError(t, error);
       if (!hasErrorCode(error, apiErrorCode.shift_started)) {
         return;
@@ -132,6 +140,7 @@ export function useMarkShiftsSeen(token: string) {
       return { seenShiftIds, refreshed };
     },
     onError: (error) => {
+      toastIfMaybeNotSaved(t, error);
       toastApiError(t, error);
     },
   });
