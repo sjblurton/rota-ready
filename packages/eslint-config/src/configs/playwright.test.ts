@@ -38,3 +38,28 @@ describe('when the shared resize helper resizes the window', () => {
     expect(await reportsIn({ file: 'apps/web/e2e/resize-window.ts', code })).toEqual([]);
   });
 });
+
+async function weekLinkRuleFor(file: string) {
+  const eslint = new ESLint({
+    cwd: repositoryRoot,
+    overrideConfigFile: true,
+    baseConfig: rotaReady({ root: repositoryRoot }),
+  });
+  const config = await eslint.calculateConfigForFile(path.join(repositoryRoot, file));
+  return config?.rules?.['code-style/no-week-link-click'];
+}
+
+describe.each(['apps/web/e2e/compare.e2e.ts', 'apps/web/e2e/help/copy-last-week.screens.ts'])(
+  'when %s is linted',
+  (file) => {
+    let rule: unknown;
+
+    beforeEach(async () => {
+      rule = await weekLinkRuleFor(file);
+    });
+
+    it('checks for a Week link clicked directly', () => {
+      expect(rule).toEqual([2]);
+    });
+  },
+);

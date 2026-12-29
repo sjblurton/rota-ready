@@ -14,6 +14,7 @@ import {
   addShift,
   addStaffMember,
   createVenue,
+  goToWeek,
   logIn,
   publishWeek,
   askForCoverAsStaffMember,
@@ -21,8 +22,8 @@ import {
   signUpOwner,
   thisWeekShownTo,
   staffLinkOf,
-  type Owner,
   weekHeadingName,
+  type Owner,
 } from './seed';
 
 const venueName = 'The Rose & Crown';
@@ -57,9 +58,8 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     const weeksAway = daysBetween({ from: shownWeek, to: weekStart }) / 7;
     const link = weeksAway > 0 ? 'Next Week' : 'Previous Week';
     for (let step = 1; step <= Math.abs(weeksAway); step++) {
-      await page.getByRole('link', { name: link }).click();
       const direction = Math.sign(weeksAway);
-      await expect(weekHeading(addDays(shownWeek, 7 * direction * step))).toBeVisible();
+      await goToWeek(page, { link, weekStart: addDays(shownWeek, 7 * direction * step) });
     }
     await expect(weekHeading(weekStart)).toBeVisible();
   }

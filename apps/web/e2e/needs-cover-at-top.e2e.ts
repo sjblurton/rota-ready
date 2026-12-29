@@ -15,7 +15,9 @@ import {
   addShift,
   addStaffMember,
   askForCoverAsStaffMember,
+  clickWeekLinkWithoutWaiting,
   createVenue,
+  goToWeek,
   logIn,
   publishWeek,
   signUpOwner,
@@ -389,7 +391,7 @@ test.describe.serial('Cover requests at the top of the Week', () => {
         await route.continue();
       });
       await pauseClockWhereItIs(page);
-      await page.getByRole('link', { name: 'Next Week' }).press('Enter');
+      await clickWeekLinkWithoutWaiting(page, { link: 'Next Week', by: 'enter' });
       return releaseWeek;
     }
 
@@ -498,8 +500,7 @@ test.describe.serial('Cover requests at the top of the Week', () => {
       await threeRequests(addDays(earlierWeek, 7));
       await page.goto(`/venues/${venueId}/rota/${earlierWeek}`);
       await fold(3).waitFor();
-      await page.getByRole('link', { name: 'Next Week' }).click();
-      await page.getByRole('heading', { name: weekHeadingName(addDays(earlierWeek, 7)) }).waitFor();
+      await goToWeek(page, { link: 'Next Week', weekStart: addDays(earlierWeek, 7) });
       await fold(3).focus();
       await page.goBack();
       await page.getByRole('heading', { name: weekHeadingName(earlierWeek) }).waitFor();
