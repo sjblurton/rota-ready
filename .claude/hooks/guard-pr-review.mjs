@@ -1,7 +1,12 @@
+// Stops Claude opening a PR that isn't a draft, or marking one ready before its reviews and list of gaps are done.
+// Claude Code runs it before each shell command (.claude/settings.json), so you don't run it yourself.
+// It reads the command as JSON on stdin. Exit code 2 blocks the command and says why.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import process from 'node:process';
 
+// These patterns spot commands that open or ready a PR, read the list of gaps in its description,
+// look for a finished review in the session's log, and pick out documentation files.
 const heredocBody = /(^|\n)([^\n]*)<<-?\s*(['"]?)(\w+)\3([^\n]*)\n[\s\S]*?\n\s*\4(?=\n|$)/g;
 const startsShell = /\b(?:ba|z)?sh\b/;
 const pullRequestCommand = /\bgh\s+(?:-\S+\s+(?:\S+\s+)?)*?pr\s+(?:-\S+\s+(?:\S+\s+)?)*?(create|new|ready)\b/g;

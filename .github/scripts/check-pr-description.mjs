@@ -1,3 +1,8 @@
+// Fails a PR whose description is over 400 words.
+// CI runs it on each PR, in the Formatting job.
+// To run it yourself: gh api repos/sjblurton/rota-ready/pulls/<number> | node .github/scripts/check-pr-description.mjs
+// Pictures, link addresses and collapsed <details> blocks aren't counted.
+// Dependabot's PRs pass, and so do PRs opened before 2027-01-05 that use the old headings.
 import process from 'node:process';
 
 const wordLimit = 400;
