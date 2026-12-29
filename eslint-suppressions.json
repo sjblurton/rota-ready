@@ -449,6 +449,11 @@
       "count": 48
     }
   },
+  "apps/web/e2e/someone-else-saved-first.e2e.ts": {
+    "code-style/no-action-in-test": {
+      "count": 24
+    }
+  },
   "apps/web/e2e/special-day-dialogs.e2e.ts": {
     "code-style/no-action-in-test": {
       "count": 20
