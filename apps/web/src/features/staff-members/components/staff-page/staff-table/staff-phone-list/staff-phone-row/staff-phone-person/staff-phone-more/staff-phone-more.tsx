@@ -1,7 +1,7 @@
 import type { StaffMember } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
-import { BigButton } from '@/components/big-button/big-button';
-import { destructiveLooks } from '@/components/destructive-looks/destructive-looks';
+import { bigButtonLooks } from '@/components/big-button-looks/big-button-looks';
+import { DestructiveButton } from '@/components/destructive-button/destructive-button';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { DialogDescription } from '@/components/dialog-description/dialog-description';
@@ -10,6 +10,7 @@ import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Dialog } from '@/components/dialog/dialog';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { cn } from '@/shadcn/lib/utils';
 import { useStaffPhoneMore } from './use-staff-phone-more';
 
 interface StaffPhoneMoreProps {
@@ -39,15 +40,15 @@ export function StaffPhoneMore({ venueId, staffMember, onArchived }: StaffPhoneM
           <DialogDescription>{staffMember.name}</DialogDescription>
         </DialogHeader>
         <DialogBody>
-          <BigButton
-            {...destructiveLooks.phone}
-            className={`${destructiveLooks.phone.className} min-h-17`}
+          <DestructiveButton
+            size={bigButtonLooks.size}
+            className={cn(bigButtonLooks.className, 'min-h-17')}
             aria-haspopup="dialog"
             aria-label={t('staff.archive.label', { name: staffMember.name })}
             onClick={archive}
           >
             {t('staff.archive.button')}
-          </BigButton>
+          </DestructiveButton>
         </DialogBody>
       </DialogContent>
     </Dialog>

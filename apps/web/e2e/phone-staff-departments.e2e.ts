@@ -366,7 +366,7 @@ test.describe.serial('when the Owner adds someone on a phone', () => {
     await expect(rolesLine).toBeFocused();
   });
 
-  test('adding a day off returns focus to Add dates', async ({ browserName }, testInfo) => {
+  test('adding a day off returns focus to Add dates', async () => {
     const unavailable = page.getByRole('dialog', { name: 'Unavailable' });
     const onDates = page.getByRole('dialog', { name: 'On dates' });
     const datesForm = page.getByRole('dialog', { name: 'Add dates' });
@@ -380,6 +380,11 @@ test.describe.serial('when the Owner adds someone on a phone', () => {
     await datesForm.getByRole('button', { name: 'Save' }).click();
     await expect(datesForm).toBeHidden();
     await expect(onDates.getByRole('button', { name: 'Add dates' })).toBeFocused();
+  });
+
+  test('two Backs return to the person', async ({ browserName }, testInfo) => {
+    const unavailable = page.getByRole('dialog', { name: 'Unavailable' });
+    const onDates = page.getByRole('dialog', { name: 'On dates' });
     await goBackFrom(onDates);
     await expect(onDates).toBeHidden();
     await goBackFrom(unavailable);
