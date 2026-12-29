@@ -114,6 +114,7 @@ const STATES = {
   'edit-little': ['Edit Shift: 2h over, nothing shows', {form:'edit', over:'little'}],
   'edit-little-says': ['Edit Shift: 2h over, the other option', {form:'edit', over:'littleSays'}],
   'edit-sixth': ['Edit Shift: sixth day', {form:'edit', over:'sixth'}],
+  'edit-sixth-over': ['Edit Shift: sixth day and over', {form:'edit', over:'sixthOver'}],
   'add-several': ['Add a Shift: several days', {form:'add'}],
   'guide': ['Draft: first time, things missing', {guide:'open'}],
   'guide-ready': ['Draft: first time, nothing missing', {guide:'open', ready:true}],
@@ -154,20 +155,22 @@ function pageBehind() {
 function overBox() {
   const over = view.form === 'add' ? 'add' : view.over;
   if (over === 'little') return '';
+  const fiveNext = 'Next Week, Draft with AI will give them at least two days off.';
+  if (over === 'sixth') return `<section class="over" aria-live="polite"><p class="what">This is Tom’s sixth day this Week.</p><p>${fiveNext}</p></section>`;
   if (over === 'littleSays') return `<section class="over" aria-live="polite"><p class="what">This takes Dan 2h over their target.</p><p>Too little for Draft with AI to change anything yet.</p></section>`;
   const [what, will, wont] = {
     day: ['This takes Dan 8h over their target.', 'Draft with AI will try to give them a day off for it in the next few Weeks.', 'a day off for it'],
     half: ['This takes Dan 5h over their target.', 'Draft with AI will try to give them half a day off for it in the next few Weeks.', 'half a day off for it'],
-    sixth: ['This is Tom’s sixth day this Week.', 'Draft with AI will try to give them an extra day off soon.', 'an extra day off for it'],
+    sixthOver: ['This is Tom’s sixth day this Week, and takes them 6h over their target.', 'It will also try to give them time off for the extra hours.', 'time off for the extra hours'],
     add: ['These 3 Shifts take Ivy 9h over their target.', 'Draft with AI will try to give them a day off for it in the next few Weeks.', 'a day off for it'],
   }[over];
-  return `<section class="over" aria-live="polite"><p class="what">${what}</p><p>${ticked ? `Draft with AI won’t try to give them ${wont}.` : will}</p>
+  return `<section class="over" aria-live="polite"><p class="what">${what}</p>${over === 'sixthOver' ? `<p>${fiveNext}</p>` : ''}<p>${ticked ? `Draft with AI won’t try to give them ${wont}.` : will}</p>
   <label class="check"><input type="checkbox" data-act="tick" ${ticked ? 'checked' : ''}><span><b>No time off for this</b><span>They wanted the extra hours</span></span></label></section>`;
 }
 
 function shiftForm() {
   const add = view.form === 'add';
-  const sixth = view.over === 'sixth';
+  const sixth = view.over === 'sixth' || view.over === 'sixthOver';
   const little = view.over === 'little' || view.over === 'littleSays';
   const half = view.over === 'half';
   const name = add ? 'Ivy Cole' : sixth ? 'Tom Okafor' : 'Dan Price';
@@ -190,7 +193,7 @@ function shiftForm() {
 function guide() {
   const missing = view.ready ? '<p>Nothing missing. Your team has Target Hours and the Kitchen has Shift Needs.</p>' : `<ul><li>Kit, Priya and Ivy have no Target Hours, so their hours can’t be evened out. <button class="link">Add their hours</button></li><li>The Kitchen has no Shift Needs, so it goes by your recent Weeks. <button class="link">Add Shift Needs</button></li></ul>`;
   return `<section class="guide" aria-label="How it works"><h3>Before your first draft</h3><ol>
-  <li><h4>What it does</h4><ul><li>Fills the Shifts you need first</li><li>Shares out weekends and Late Shifts</li><li>Evens hours out over a few Weeks, with days off or more hours</li><li>Never Publishes. It can be wrong, so check every Shift</li></ul></li>
+  <li><h4>What it does</h4><ul><li>Fills the Shifts you need first</li><li>Shares out weekends and Late Shifts</li><li>Evens hours out over a few Weeks</li><li>Never drafts six days two Weeks running</li><li>Never Publishes. Check every Shift</li></ul></li>
   <li><h4>What’s missing</h4>${missing}</li>
   <li><h4>What only you know</h4><p>Who’s training, who can’t open, who wants more hours. Write it once on their note and every draft reads it. <button class="link" data-act="note">Open Dan’s note</button></p></li>
   <li><h4>This Week’s instructions</h4><p>One-offs go in the box below. Tap an example under it, then change it.</p></li>
