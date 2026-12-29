@@ -1,5 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
-import { addDays, departmentListSchema, formatLocalDate, weekStartOf } from '@rota-ready/shared';
+import {
+  addDays,
+  departmentListSchema,
+  formatLocalDate,
+  weekStartOf,
+  departmentAccessLevel,
+  plan,
+} from '@rota-ready/shared';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
   fastForwardOnceApiIsIdle,
@@ -54,7 +61,7 @@ test.beforeAll(async ({ browser: launched, baseURL }) => {
   browser = launched;
   owner = await signUpOwner(baseURL);
   venueId = (await createVenue(owner, { name: venueName, timeZone })).id;
-  await putVenueOnPlan(venueId, 'pro');
+  await putVenueOnPlan(venueId, plan.pro);
   barId = (await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' })).id;
   const departments = departmentListSchema.parse(
     await (await owner.api.get(`/api/venues/${venueId}/departments`)).json(),
@@ -430,7 +437,7 @@ test.describe.serial("when the Owner takes a Manager's access away while they ar
   });
 
   test('getting it back takes them to the Rota within 30 seconds', async () => {
-    await giveManagerAccess(manager, kitchenId, 'view');
+    await giveManagerAccess(manager, kitchenId, departmentAccessLevel.view);
     await fastForwardOnceApiIsIdle(page, 31_000);
     await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
     await expect(page.getByText('Sam Jones')).toBeVisible();
@@ -508,7 +515,7 @@ async function publishWeekWithSamsShift() {
 async function signUpViewingManager() {
   const manager = await signUpManager({ baseURL: owner.baseURL, venueId });
   managers.push(manager);
-  await giveManagerAccess(manager, kitchenId, 'view');
+  await giveManagerAccess(manager, kitchenId, departmentAccessLevel.view);
   return manager;
 }
 

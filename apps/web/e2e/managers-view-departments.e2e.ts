@@ -1,4 +1,4 @@
-import { addDays, departmentListSchema, weekStartOf } from '@rota-ready/shared';
+import { addDays, departmentListSchema, weekStartOf, departmentAccessLevel, plan } from '@rota-ready/shared';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
@@ -18,6 +18,7 @@ import {
 
 const venueName = 'The Rose & Crown';
 const timeZone = 'Europe/London';
+const rotaOfNoNamedDepartmentUrl = /\/rota\/\d{4}-\d{2}-\d{2}$/;
 
 let browser: Browser;
 let page: Page;
@@ -32,7 +33,7 @@ test.beforeAll(async ({ browser: launched, baseURL }) => {
   browser = launched;
   owner = await signUpOwner(baseURL);
   venueId = (await createVenue(owner, { name: venueName, timeZone })).id;
-  await putVenueOnPlan(venueId, 'pro');
+  await putVenueOnPlan(venueId, plan.pro);
   const today = new Date((await owner.api.get('/api/health')).headers().date ?? '');
   nextWeek = addDays(weekStartOf(today, timeZone), 7);
   barId = (await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' })).id;
@@ -80,7 +81,7 @@ test.describe.serial('when the Owner takes the Bar from a Manager of two Departm
   });
 
   test('giving it back brings the tab back within 30 seconds', async () => {
-    await giveManagerAccess(manager, barId, 'view');
+    await giveManagerAccess(manager, barId, departmentAccessLevel.view);
     await fastForwardOnceApiIsIdle(page, 31_000);
     await expect(page.getByRole('tab', { name: /^Bar/ })).toBeVisible();
   });
@@ -104,16 +105,16 @@ test.describe.serial('when a Manager loses the Bar while away from its Rota', ()
     await expect(page.getByRole('heading', { level: 1, name: 'Getting started' })).toBeVisible();
   });
 
-  test('going back after losing the Bar shows a Rota', async () => {
+  test('going back after losing the Bar leaves its Rota', async () => {
     await removeManagerAccessTo(manager, barId);
     await fastForwardOnceApiIsIdle(page, 3000);
     await page.goBack();
-    await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
-    await expect(page.getByText("We couldn't find this page")).toHaveCount(0);
+    await expect(page).toHaveURL(rotaOfNoNamedDepartmentUrl);
   });
 
-  test('it is not the Rota of the Bar', async () => {
-    await expect(page).not.toHaveURL(new RegExp(barId));
+  test('it shows a Rota', async () => {
+    await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
+    await expect(page.getByText("We couldn't find this page")).toHaveCount(0);
   });
 });
 
@@ -127,7 +128,7 @@ test.describe.serial('when a Manager on the Bar is given the Kitchen too', () =>
   });
 
   test('a Kitchen tab appears within 30 seconds', async () => {
-    await giveManagerAccess(manager, kitchenId, 'view');
+    await giveManagerAccess(manager, kitchenId, departmentAccessLevel.view);
     await fastForwardOnceApiIsIdle(page, 31_000);
     await expect(page.getByRole('tab', { name: /^Kitchen/ })).toBeVisible();
   });
@@ -223,15 +224,15 @@ test.describe.serial('when the Department being shown is taken away just before 
     await expect(page).toHaveURL(new RegExp(`department=${cafeId}`));
   });
 
-  test('Next Week still reaches a Rota', async () => {
+  test('Next Week leaves the Rota of the Cafe', async () => {
     await removeManagerAccessTo(manager, cafeId);
     await clickWeekLinkWithoutWaiting(page, { link: 'Next Week' });
-    await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
-    await expect(page.getByText("We couldn't find this page")).toHaveCount(0);
+    await expect(page).toHaveURL(rotaOfNoNamedDepartmentUrl);
   });
 
-  test('it is not the Rota of the Cafe', async () => {
-    await expect(page).not.toHaveURL(new RegExp(cafeId));
+  test('it shows a Rota', async () => {
+    await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
+    await expect(page.getByText("We couldn't find this page")).toHaveCount(0);
   });
 });
 
@@ -257,7 +258,7 @@ async function openPageForNewManagerOf(departmentIds: string[]) {
   const manager = await signUpManager({ baseURL: owner.baseURL, venueId });
   managers.push(manager);
   for (const departmentId of departmentIds) {
-    await giveManagerAccess(manager, departmentId, 'view');
+    await giveManagerAccess(manager, departmentId, departmentAccessLevel.view);
   }
   await page.context().close();
   page = await openJourneyPage(browser);

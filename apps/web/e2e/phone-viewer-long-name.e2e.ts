@@ -1,4 +1,4 @@
-import { addDays, departmentListSchema, weekStartOf } from '@rota-ready/shared';
+import { addDays, departmentListSchema, weekStartOf, departmentAccessLevel, plan } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
 import { openPageIn, screenshotCloseUp } from './journey-page';
 import {
@@ -28,7 +28,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
   const owner = await signUpOwner(baseURL);
   const venue = await createVenue(owner, { name: venueName, timeZone });
   venueId = venue.id;
-  await putVenueOnPlan(venueId, 'pro');
+  await putVenueOnPlan(venueId, plan.pro);
   await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
   const departments = departmentListSchema.parse(
     await (await owner.api.get(`/api/venues/${venueId}/departments`)).json(),
@@ -49,7 +49,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
   });
   await publishWeek(owner, { venueId, weekStart: thisWeek });
   const manager = await signUpManager({ baseURL, venueId });
-  await giveManagerAccess(manager, kitchen.id, 'view');
+  await giveManagerAccess(manager, kitchen.id, departmentAccessLevel.view);
   const context = await browser.newContext({
     viewport: { width: 360, height: 740 },
     hasTouch: true,
