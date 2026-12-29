@@ -323,8 +323,9 @@ test.describe.serial('when the Owner adds someone on a phone', () => {
     const venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
     await addDepartment(owner, venueId, { name: departments[1], currentDepartmentName: departments[0] });
     await addDepartment(owner, venueId, { name: departments[3] });
-    await addRoleToDepartment(owner, { venueId, departmentName: departments[1], name: 'Chef' });
+    const chef = await addRoleToDepartment(owner, { venueId, departmentName: departments[1], name: 'Chef' });
     await addRoleToDepartment(owner, { venueId, departmentName: departments[3], name: 'Porter' });
+    await addStaffMember(owner, venueId, { name: kitchenFirstName, roleId: chef.id });
     context = await browser.newContext({ viewport: phone, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
     page = await openPageIn(context);
     await logIn(page, owner, venueName);
