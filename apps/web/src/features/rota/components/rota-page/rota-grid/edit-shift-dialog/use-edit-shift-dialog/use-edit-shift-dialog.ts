@@ -1,6 +1,17 @@
+import { localDateOf, type Shift } from '@rota-ready/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { useDaySheetHeading } from '@/features/rota/components/rota-page/rota-grid/day-sheet-heading/day-sheet-heading';
+import {
+  cellAddButtonId,
+  shiftButtonId,
+  weekHeadingId,
+} from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
+import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
+import { rotaQuery, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { useSheetHeading } from '@/features/rota/components/rota-page/rota-grid/sheet-heading/sheet-heading';
 import { useLeaveGuard } from '@/lib/use-leave-guard/use-leave-guard';
+
+type UseFocusAfterClosingArguments = { rotaRef: RotaRef; shift: Shift; onClosed?: (() => void) | undefined };
 
 function useOpening(isOpenOnMount: boolean) {
   const [isOpen, setIsOpen] = useState(isOpenOnMount);
@@ -30,22 +41,51 @@ function useOpening(isOpenOnMount: boolean) {
   return { isOpen, opening, changeOpen, close, isOpenForOwner, leaveGuard };
 }
 
-function useFocusAfterClosing(onClosed: (() => void) | undefined) {
-  const trigger = useRef<HTMLButtonElement>(null);
-  const daySheetHeading = useDaySheetHeading();
+function localDayOf({ startsAt }: Shift, timeZone: string) {
+  return localDateOf(new Date(startsAt), timeZone);
+}
 
-  function focusWorkingHeadingWhenTriggerIsGone(event: Event) {
-    const heading = daySheetHeading?.current;
-    if (!heading || trigger.current) {
+function useCellOfDeletedShift({ rotaRef, shift }: UseFocusAfterClosingArguments) {
+  const { timeZone } = useRotaWeek(rotaRef);
+  const queryClient = useQueryClient();
+  const focusTargets = useRotaFocusTargets();
+
+  return () => {
+    const shifts = queryClient.getQueryData(rotaQuery(rotaRef).queryKey)?.shifts ?? [];
+    if (shifts.some(({ id }) => id === shift.id)) {
+      return;
+    }
+    const { staffMemberId } = shift;
+    const day = localDayOf(shift, timeZone);
+    const left = shifts.find((other) => other.staffMemberId === staffMemberId && localDayOf(other, timeZone) === day);
+    return (
+      (left && focusTargets.find(shiftButtonId(left.id))) ??
+      focusTargets.find(cellAddButtonId({ staffMemberId, day })) ??
+      focusTargets.find(weekHeadingId)
+    );
+  };
+}
+
+function useFocusAfterClosing({ rotaRef, shift, onClosed }: UseFocusAfterClosingArguments) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const sheetHeading = useSheetHeading();
+  const cellOfDeletedShift = useCellOfDeletedShift({ rotaRef, shift });
+
+  function focusWhenTriggerIsGone(event: Event) {
+    if (trigger.current) {
+      return;
+    }
+    const target = sheetHeading ? sheetHeading.current : cellOfDeletedShift();
+    if (!target) {
       return;
     }
     event.preventDefault();
-    heading.focus();
+    target.focus();
   }
 
   function onCloseAutoFocus(event: Event) {
     if (!onClosed) {
-      focusWorkingHeadingWhenTriggerIsGone(event);
+      focusWhenTriggerIsGone(event);
       return;
     }
     event.preventDefault();
@@ -55,10 +95,10 @@ function useFocusAfterClosing(onClosed: (() => void) | undefined) {
   return { trigger, onCloseAutoFocus };
 }
 
-type UseEditShiftDialogArguments = { isOpenOnMount: boolean; onClosed: (() => void) | undefined };
+type UseEditShiftDialogArguments = UseFocusAfterClosingArguments & { isOpenOnMount: boolean };
 
-export function useEditShiftDialog({ isOpenOnMount, onClosed }: UseEditShiftDialogArguments) {
+export function useEditShiftDialog({ isOpenOnMount, ...closing }: UseEditShiftDialogArguments) {
   const opening = useOpening(isOpenOnMount);
-  const focus = useFocusAfterClosing(onClosed);
+  const focus = useFocusAfterClosing(closing);
   return { ...opening, ...focus };
 }
