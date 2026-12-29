@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { PageLoadError } from '@/components/page-load-error/page-load-error';
 import { PageMessage } from '@/components/page-message/page-message';
 import { hasErrorCode, isApiDown } from '@/lib/api/api';
-import { useHasNoInternet } from '@/lib/use-has-no-internet/use-has-no-internet';
-import { useIsOnline } from '@/lib/use-is-online/use-is-online';
+import { useHasNoInternet } from '@/features/staff-links/hooks/use-has-no-internet/use-has-no-internet';
+import { useIsOnline } from '@/features/staff-links/hooks/use-is-online/use-is-online';
 
 export function StaffLinkPageError({ error }: ErrorComponentProps) {
   const { t } = useTranslation();

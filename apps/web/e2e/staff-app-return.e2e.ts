@@ -27,14 +27,6 @@ function blockStorage() {
   });
 }
 
-function forgetStoredShifts() {
-  for (const key of Object.keys(localStorage)) {
-    if (key.startsWith('rota-ready:staff-shifts:')) {
-      localStorage.removeItem(key);
-    }
-  }
-}
-
 async function setVisibility(page: Page, state: 'hidden' | 'visible') {
   await page.evaluate((visibility) => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
@@ -220,19 +212,6 @@ test.describe.serial('A Staff Member comes back to their Shifts', () => {
     await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
   });
 
-  test('loads the installed app again on Try again', async () => {
-    await page.evaluate(forgetStoredShifts);
-    await page.route(STAFF_PAGE_REQUEST, (route) => route.fulfill({ status: 500, json: {} }));
-    await page.reload();
-    const tryAgain = page.getByRole('button', { name: 'Try again' });
-    await expect(tryAgain).toBeVisible({ timeout: 20_000 });
-    await page.unroute(STAFF_PAGE_REQUEST);
-
-    await tryAgain.click();
-
-    await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
-  });
-
   test('shows the Shifts on a phone that will not store anything', async ({ browser }) => {
     const blocked = await browser.newContext({ ...phoneOptions(browser), userAgent: IPHONE_USER_AGENT });
     await blocked.addInitScript(blockStorage);
@@ -248,3 +227,50 @@ test.describe.serial('A Staff Member comes back to their Shifts', () => {
     await blocked.close();
   });
 });
+
+test.describe.serial('when the installed app cannot get the Shifts and has none stored', () => {
+  let owner: Owner;
+  let context: BrowserContext;
+  let page: Page;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: 'The Red Lion', timeZone: 'Europe/London' });
+    const role = await addRole(owner, { venueId: venue.id, name: 'Floor' });
+    const { id } = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: role.id });
+    await addShift(owner, venue, { staffMemberId: id, date: WEEK, startTime: '18:00', endTime: '23:00' });
+    await publishWeek(owner, { venueId: venue.id, weekStart: WEEK });
+    context = await browser.newContext(phoneOptions(browser));
+    page = await openPageIn(context);
+    await page.goto(await staffLinkOf(owner, { venueId: venue.id, staffMemberId: id }));
+    await expect(page.getByRole('listitem').first()).toBeVisible();
+    await page.goto(`/my-shifts/${id}`);
+    await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
+    await page.evaluate(forgetStoredShifts);
+    await page.route(STAFF_PAGE_REQUEST, (route) => route.fulfill({ status: 500, json: {} }));
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+    await owner.api.dispose();
+  });
+
+  test('reopening it offers Try again', async () => {
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible({ timeout: 20_000 });
+  });
+
+  test('Try again loads the Shifts', async () => {
+    await page.unroute(STAFF_PAGE_REQUEST);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
+  });
+});
+
+function forgetStoredShifts() {
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith('rota-ready:staff-shifts:')) {
+      localStorage.removeItem(key);
+    }
+  }
+}

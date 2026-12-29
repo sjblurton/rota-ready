@@ -554,28 +554,6 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
     await context.close();
   });
 
-  test('unlocks the answers and answers nothing when Seen all is tapped while offline, then works back online', async ({
-    browser,
-  }) => {
-    const { context, colleaguePage } = await openColleague(browser, colleagues.eve);
-    await expect(seenAllOf(colleaguePage)).toBeVisible();
-    await context.setOffline(true);
-
-    await seenAllOf(colleaguePage).click();
-
-    await expect(colleaguePage.getByText('No internet. Last updated today at')).toBeVisible();
-    await expect(statusOf(colleaguePage, 'Marking')).toBeHidden();
-    await expect(colleaguePage.getByRole('button', { name: /^Ask for cover for your Shift/ }).first()).toBeEnabled();
-    await expect(colleaguePage.getByText('Seen', { exact: true })).toHaveCount(0);
-
-    await context.setOffline(false);
-    await expect(colleaguePage.getByText('No internet. Last updated today at')).toBeHidden({ timeout: 20_000 });
-    await seenAllOf(colleaguePage).click();
-
-    await expect(statusOf(colleaguePage, 'marked Seen')).toHaveText('2 Shifts marked Seen.');
-    await context.close();
-  });
-
   test('unlocks the answers and answers nothing when the connection drops during Seen all, then works on a retry', async ({
     browser,
   }) => {
@@ -596,5 +574,50 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
 
     await expect(statusOf(colleaguePage, 'marked Seen')).toHaveText('2 Shifts marked Seen.');
     await context.close();
+  });
+});
+
+test.describe.serial('when Seen all is tapped while the phone is offline', () => {
+  let owner: Owner;
+  let context: BrowserContext;
+  let page: Page;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    const role = await addRole(owner, { venueId: venue.id, name: 'Floor' });
+    const { id } = await addStaffMember(owner, venue.id, { name: 'Eve Hart', roleId: role.id });
+    for (const date of ['2030-06-03', '2030-06-04']) {
+      await addShift(owner, venue, { staffMemberId: id, date, startTime: '18:00', endTime: '23:00' });
+    }
+    await publishWeek(owner, { venueId: venue.id, weekStart: '2030-06-03' });
+    context = await browser.newContext(phoneOptions(browser));
+    page = await openPageIn(context);
+    await page.goto(await staffLinkOf(owner, { venueId: venue.id, staffMemberId: id }));
+    await expect(page.getByRole('button', { name: 'Seen all' })).toBeVisible();
+    await context.setOffline(true);
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+    await owner.api.dispose();
+  });
+
+  test('Seen all says there is no internet, marks nothing and leaves the answers usable', async () => {
+    await page.getByRole('button', { name: 'Seen all' }).click();
+    await expect(page.getByText('No internet. Last updated today at')).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Marking' })).toBeHidden();
+    await expect(page.getByRole('button', { name: /^Ask for cover for your Shift/ }).first()).toBeEnabled();
+    await expect(page.getByText('Seen', { exact: true })).toHaveCount(0);
+  });
+
+  test('getting back online takes the message away by itself', async () => {
+    await context.setOffline(false);
+    await expect(page.getByText('No internet. Last updated today at')).toBeHidden({ timeout: 20_000 });
+  });
+
+  test('Seen all then marks both Shifts', async () => {
+    await page.getByRole('button', { name: 'Seen all' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'marked Seen' })).toHaveText('2 Shifts marked Seen.');
   });
 });

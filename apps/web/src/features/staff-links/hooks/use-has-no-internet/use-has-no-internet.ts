@@ -1,5 +1,5 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import { useIsOnline } from '@/lib/use-is-online/use-is-online';
+import { useIsOnline } from '@/features/staff-links/hooks/use-is-online/use-is-online';
 
 const WEB_HOST_WAIT_MS = 3000;
 

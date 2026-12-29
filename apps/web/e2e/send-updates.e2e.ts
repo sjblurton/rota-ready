@@ -14,6 +14,8 @@ import {
   addShift,
   addStaffMember,
   createVenue,
+  firstDepartmentPath,
+  changeShift,
   goToWeek,
   logIn,
   publishWeek,
@@ -405,25 +407,6 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     release();
     await expect(staffLinkPage.getByText('This Shift was just updated')).toBeVisible();
     await expect(staffLinkShift(wednesday)).toContainText('15:00–18:00');
-  });
-
-  test('tells Sam to reload, and stops showing the old times, when the new version does not load', async () => {
-    const wednesday = addDays(nextWeek, 2);
-    await ownerMovesWednesdayTo({ oldTimes: '15:00–18:00', start: '16:00' });
-    await staffLinkPage.unroute(samsPageRequest);
-    await staffLinkPage.route(samsPageRequest, (route) =>
-      route.request().method() === 'GET'
-        ? route.fulfill({ status: 500, json: { code: 'internal' } })
-        : route.fallback(),
-    );
-    await askForCoverOnWednesday();
-    await expect(staffLinkPage.getByText("the new version didn't load")).toBeVisible();
-    await expect(staffLinkPage.getByRole('button', { name: 'Seen all' })).toHaveCount(0);
-    const tryAgain = staffLinkPage.getByRole('button', { name: 'Try again' });
-    await expect(tryAgain).toBeVisible({ timeout: 15_000 });
-    await staffLinkPage.unroute(samsPageRequest);
-    await tryAgain.click();
-    await expect(staffLinkShift(wednesday)).toContainText('16:00–18:00');
     await privateWindow.close();
   });
 
@@ -459,5 +442,60 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     expect(message.pathname).toBe('/');
     expect(message.searchParams.get('text')).toContain(josLink);
     await screenshotCloseUp(dialog, { name: 'staff-link-dialog-no-phone', browserName, testInfo });
+  });
+});
+
+test.describe.serial('when a Shift moves and the new version of the Staff Link does not load', () => {
+  let owner: Owner;
+  let context: BrowserContext;
+  let page: Page;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    const role = await addRole(owner, { venueId: venue.id, name: 'Floor' });
+    const { id } = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: role.id });
+    const date = '2030-06-05';
+    const shift = await addShift(owner, venue, { staffMemberId: id, date, startTime: '12:00', endTime: '18:00' });
+    await publishWeek(owner, { venueId: venue.id, weekStart: '2030-06-03' });
+    const staffLink = await staffLinkOf(owner, { venueId: venue.id, staffMemberId: id });
+    context = await browser.newContext(phoneOptions(browser));
+    page = await openPageIn(context);
+    await page.goto(staffLink);
+    await expect(page.getByRole('listitem').first()).toContainText('12:00–18:00');
+    await changeShift(owner, {
+      venueId: venue.id,
+      shift,
+      changes: { startsAt: `${date}T15:00:00.000Z`, endsAt: `${date}T17:00:00.000Z` },
+    });
+    const departmentPath = await firstDepartmentPath(owner, venue.id);
+    expect((await owner.api.post(`${departmentPath}/rotas/2030-06-03/send-updates`)).ok()).toBe(true);
+    await page.route(
+      (url) => url.pathname === new URL(staffLink).pathname.replace('/s/', '/api/staff-links/'),
+      (route) =>
+        route.request().method() === 'GET'
+          ? route.fulfill({ status: 500, json: { code: 'internal' } })
+          : route.fallback(),
+    );
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+    await owner.api.dispose();
+  });
+
+  test('asking for cover says to reload, and stops showing the old times', async () => {
+    await page.getByRole('button', { name: /^Ask for cover for your Shift/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Ask for cover' }).click();
+    await expect(page.getByText("the new version didn't load")).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Seen all' })).toHaveCount(0);
+  });
+
+  test('Try again shows the new times', async () => {
+    const tryAgain = page.getByRole('button', { name: 'Try again' });
+    await expect(tryAgain).toBeVisible({ timeout: 15_000 });
+    await page.unrouteAll();
+    await tryAgain.click();
+    await expect(page.getByRole('listitem').first()).toContainText('16:00–18:00');
   });
 });

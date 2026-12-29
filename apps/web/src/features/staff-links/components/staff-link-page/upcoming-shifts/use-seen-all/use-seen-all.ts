@@ -21,7 +21,7 @@ export type SeenAllOutcome = {
   newTimesCount: number;
   refreshed: boolean;
   dataUpdatedAt: number;
-  shifts: StaffLinkShift[];
+  answersShown: string;
 };
 
 type SeenResult = { seenShiftIds: string[]; refreshed: boolean };
@@ -34,6 +34,10 @@ type OutcomeOf = {
   dataUpdatedAt: number;
 };
 
+function answersOf(shifts: StaffLinkShift[]) {
+  return JSON.stringify(shifts.map(({ id, response, coverRequest, started }) => [id, response, coverRequest, started]));
+}
+
 function outcomeOf({ previous, result, sent, now, dataUpdatedAt }: OutcomeOf): SeenAllOutcome {
   const { seenShiftIds, refreshed } = result;
   return {
@@ -42,7 +46,7 @@ function outcomeOf({ previous, result, sent, now, dataUpdatedAt }: OutcomeOf): S
     newTimesCount: refreshed ? countShiftsWithNewTimes({ sent, seenShiftIds, now }) : 0,
     refreshed,
     dataUpdatedAt,
-    shifts: now,
+    answersShown: answersOf(now),
   };
 }
 
@@ -65,7 +69,8 @@ function useSeenOutcome(token: string) {
   return {
     clearOutcome,
     recordOutcome,
-    shownOutcome: outcome?.dataUpdatedAt === dataUpdatedAt && outcome.shifts === data.shifts ? outcome : null,
+    shownOutcome:
+      outcome?.dataUpdatedAt === dataUpdatedAt && outcome.answersShown === answersOf(data.shifts) ? outcome : null,
   };
 }
 

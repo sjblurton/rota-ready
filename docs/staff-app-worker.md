@@ -39,4 +39,4 @@ The stored Shifts are deleted when the API answers `not_found` for the Staff Lin
 
 ## Testing
 
-`apps/web/e2e/staff-app-offline.e2e.ts` runs only against the production builds: `pnpm build`, then `E2E_BUILDS=true`. Every other journey blocks service workers (`apps/web/playwright.config.ts`).
+The `apps/web/e2e/staff-app-offline*.e2e.ts` journeys run only against the production builds: `pnpm build`, then `E2E_BUILDS=true`. Every other journey blocks service workers (`apps/web/playwright.config.ts`).

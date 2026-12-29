@@ -112,7 +112,7 @@ export function stackServers(apiCommand: string) {
 export default defineConfig({
   testDir: './e2e',
   testMatch: '**/*.e2e.ts',
-  testIgnore: isAgainstBuilds ? [] : '**/staff-app-offline.e2e.ts',
+  testIgnore: isAgainstBuilds ? [] : '**/staff-app-offline*.e2e.ts',
   ...(!shouldReuseExistingServer && { globalTeardown: './e2e/global-teardown.ts' }),
   forbidOnly: isInCi,
   retries: isInCi ? 1 : 0,
