@@ -143,7 +143,11 @@ describe('the code-style rules rotaReady turns on', () => {
         'code-style/state-updater-function',
       ],
     ],
-    ['a journey file', 'apps/web/e2e/journey-page.ts', ['code-style/no-action-in-test', 'code-style/private-children']],
+    [
+      'a journey file',
+      'apps/web/e2e/journey-page.ts',
+      ['code-style/no-week-link-click', 'code-style/no-when-in-when', 'code-style/private-children'],
+    ],
     [
       'an API service',
       'apps/api/src/routes/roles/add-role/add-role-service.ts',

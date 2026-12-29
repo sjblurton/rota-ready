@@ -24,9 +24,9 @@ In place of *When to stop*: ask them about a genuine product decision, a destruc
 ## After the draft PR opens
 
 1. **Wait for CI** with `pnpm ci:wait <n>`, here and after every later push. When CI fails, fix the cause and push again.
-2. **Review:** run the `code-review` skill with the PR number as its target, whatever the diff size. Fix every documented-standard breach and every spec gap. Fix the smells that are cheap and clear. Leave the rest, with a one-line reason each. Re-run the checks from step 3, push and wait for CI.
-3. **Record it:** the body's `## Review` section names the skill as the method and lists each finding, marked fixed or left with its reason, or "none". This replaces the "Waiting for the coordinator" line.
-4. **Mark it ready** with `gh pr ready <n>`. A hook refuses until the review of that PR has finished in this session.
+2. **Review:** run the `code-review` skill with the PR number as its target, whatever the diff size, and the `standards-review` skill with the same number unless every file is documentation. Fix every documented-standard breach and every spec gap. Fix the smells that are cheap and clear. Leave the rest, with a one-line reason each. Re-run the checks from step 3, push and wait for CI.
+3. **Record it:** each finding you leave goes in the body under *Left undone or unchecked*, as `Leave:` with its reason. The report lists the fixed ones.
+4. **Mark it ready** with `gh pr ready <n>`. A hook refuses until both reviews of that PR have finished in this session.
 
 Then clean up as step 5 says. The report gives the PR link, what was built, what the review found (fixed and left), and anything not run and why.
 

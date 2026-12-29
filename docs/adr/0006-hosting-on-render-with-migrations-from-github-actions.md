@@ -49,6 +49,8 @@ When it fails, add first and remove later:
 
 The check types the whole base web app against the whole shared package, not only response types, so a changed request schema or shared helper the base web app uses fails it too. The same three steps apply. It installs with the PR's `packages/shared/package.json` and `pnpm-lock.yaml`, in the temporary folder only, so a dependency bump in `packages/shared` doesn't look like a broken API, and only type errors in `apps/web` fail it: errors elsewhere print as a warning. It only sees what the types show: a field that keeps its type but changes meaning passes. It needs no database, so it runs in parallel with the other jobs and is not part of the deploy.
 
+A new validation message passes, with its text in the same PR. The web app still open in browsers has its own copy of `packages/shared` and the API sends error codes, never `validationMessage` keys, so it can't meet the new key. Before the typecheck, the check gives the base web app a placeholder text for each name added to `validationMessage`. A name the base already has gets none, so removing or renaming one the web app reads still fails. If the API ever sends a message key, remove this exception.
+
 ## One origin, no CORS
 
 The static site rewrites `/api/*` to the API service, so the browser only ever talks to `https://rota-ready.onrender.com`, just as it talks to the Vite proxy in development. The API needs no CORS configuration and `VITE_API_URL` stays empty.

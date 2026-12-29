@@ -6,11 +6,12 @@ import {
   addShift,
   addStaffMember,
   createVenue,
+  goToWeek,
   logIn,
   signUpOwner,
   thisWeekShownTo,
-  type Owner,
   weekHeadingName,
+  type Owner,
 } from './seed';
 import { resizeWindow } from './resize-window';
 
@@ -177,8 +178,7 @@ test.describe.serial('The day sheet beside the Rota on a computer', () => {
 
   test('closes on Back, staying on the Rota, with focus back on the heading', async () => {
     await page.goto(`/venues/${venueId}/rota/${addDays(week, -7)}`);
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    await expect(weekHeading()).toBeVisible();
+    await goToWeek(page, { link: 'Next Week', weekStart: week });
     await openSheetOf(MONDAY);
     await page.goBack();
     await expect(page.getByRole('dialog')).toHaveCount(0);

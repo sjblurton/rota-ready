@@ -8,6 +8,7 @@ import {
   addShift,
   addStaffMember,
   createVenue,
+  goToWeek,
   logIn,
   setDepartmentHours,
   signUpOwner,
@@ -35,6 +36,7 @@ function overlaps(box: Box, other: Box) {
 test.describe.serial('Opening Hours on a phone', () => {
   let page: Page;
   let owner: Owner;
+  let nextWeek: string;
   let hoursSaves = 0;
 
   function menuLine() {
@@ -78,7 +80,9 @@ test.describe.serial('Opening Hours on a phone', () => {
     const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: cook.id });
     page = await openJourneyPage(browser, phoneOptions(browser));
     await logIn(page, owner, venueName);
-    const nextThursday = addDays(await thisWeekShownTo(page, venue.id), 10);
+    const thisWeek = await thisWeekShownTo(page, venue.id);
+    nextWeek = addDays(thisWeek, 7);
+    const nextThursday = addDays(thisWeek, 10);
     await addShift(owner, venue, { staffMemberId: sam.id, date: nextThursday, startTime: '12:00', endTime: '20:00' });
     await page.getByRole('tab', { name: 'Settings' }).click();
     page.on('request', (request) => {
@@ -238,7 +242,7 @@ test.describe.serial('Opening Hours on a phone', () => {
   test('warns on the Rota about a Shift on a day the phone has since closed', async ({ browserName }, testInfo) => {
     await page.goBack();
     await page.getByRole('tab', { name: 'Rota' }).click();
-    await page.getByRole('link', { name: 'Next Week' }).click();
+    await goToWeek(page, { link: 'Next Week', weekStart: nextWeek });
     const warnings = page.getByRole('status').getByRole('button', { name: /^\d+ warnings?\. Tap to see\.$/ });
     await expect(page.getByRole('button', { name: /^Edit Sam Jones's Shift/ })).toBeVisible();
     await expect(warnings).toHaveCount(0);
