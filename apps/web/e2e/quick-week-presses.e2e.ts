@@ -14,6 +14,7 @@ import {
 import { swipeAcross } from './swipe';
 
 const venueName = 'The Swan';
+const slowRunnerMarginMs = 10_000;
 
 const devices = [
   { device: 'a computer', options: { viewport: { width: 1280, height: 800 } } },
@@ -32,6 +33,11 @@ async function holdEveryWeekBut(page: Page, weekShown: string) {
   return () => arrival.resolve(true);
 }
 
+async function pauseClockWhereItIs(page: Page) {
+  const shownTime = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(shownTime + slowRunnerMarginMs);
+}
+
 function swipeToNextWeek(page: Page) {
   return swipeAcross(page, { from: { x: 200, y: 600 }, sideways: -160 });
 }
@@ -44,7 +50,7 @@ for (const { device, options } of devices) {
     let barId: string;
     let thisWeek: string;
     let startWeek: string;
-    let letWeeksArrive: () => void;
+    let releaseWeeks: () => void;
 
     function rotaAddress(weekStart: string) {
       return new RegExp(String.raw`/rota/${weekStart}\?department=${barId}$`);
@@ -52,6 +58,11 @@ for (const { device, options } of devices) {
 
     function heading(weekStart: string) {
       return page.getByRole('heading', { name: weekHeadingName(weekStart) });
+    }
+
+    async function letWeeksArrive() {
+      await page.clock.resume();
+      releaseWeeks();
     }
 
     test.beforeAll(async ({ browser, baseURL }) => {
@@ -71,10 +82,12 @@ for (const { device, options } of devices) {
     test.beforeEach(async () => {
       await page.goto(`/venues/${venueId}/rota/${startWeek}?department=${barId}`);
       await expect(heading(startWeek)).toBeVisible();
-      letWeeksArrive = await holdEveryWeekBut(page, startWeek);
+      releaseWeeks = await holdEveryWeekBut(page, startWeek);
+      await pauseClockWhereItIs(page);
     });
 
     test.afterEach(async () => {
+      await page.clock.resume();
       await page.unrouteAll({ behavior: 'ignoreErrors' });
     });
 
@@ -98,7 +111,7 @@ for (const { device, options } of devices) {
       test.describe('when Next Week is pressed again', () => {
         test.beforeEach(async () => {
           await clickWeekLinkWithoutWaiting(page, { link: 'Next Week' });
-          letWeeksArrive();
+          await letWeeksArrive();
         });
 
         test('moves two Weeks on, keeping the Department', async () => {
@@ -110,7 +123,7 @@ for (const { device, options } of devices) {
       test.describe('when Today is pressed', () => {
         test.beforeEach(async () => {
           await page.getByRole('link', { name: /^Today$|Go to this Week$/ }).click();
-          letWeeksArrive();
+          await letWeeksArrive();
         });
 
         test('goes to this Week, keeping the Department', async () => {
@@ -123,7 +136,7 @@ for (const { device, options } of devices) {
         test.describe('when the page is then swiped to the next Week', () => {
           test.beforeEach(async () => {
             await swipeToNextWeek(page);
-            letWeeksArrive();
+            await letWeeksArrive();
           });
 
           test('moves two Weeks on', async () => {
@@ -138,7 +151,7 @@ for (const { device, options } of devices) {
       test.beforeEach(async () => {
         await clickWeekLinkWithoutWaiting(page, { link: 'Previous Week' });
         await clickWeekLinkWithoutWaiting(page, { link: 'Next Week' });
-        letWeeksArrive();
+        await letWeeksArrive();
       });
 
       test('ends on the Week it started from', async () => {
@@ -152,7 +165,7 @@ for (const { device, options } of devices) {
         test.beforeEach(async () => {
           await swipeToNextWeek(page);
           await clickWeekLinkWithoutWaiting(page, { link: 'Next Week' });
-          letWeeksArrive();
+          await letWeeksArrive();
         });
 
         test('moves two Weeks on', async () => {
