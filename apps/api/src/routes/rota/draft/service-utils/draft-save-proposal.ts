@@ -53,15 +53,17 @@ type EndOfArguments = {
 };
 
 function endOf({ proposal, startsAt, venue, closes }: EndOfArguments) {
+  const closeEndsAt = untilCloseEnd(startsAt, closes);
   if (proposal.end === UNTIL_CLOSE_END) {
-    return untilCloseEnd(startsAt, closes);
+    return closeEndsAt ? { endsAt: closeEndsAt, untilClose: true } : null;
   }
-  return shiftEndsAt({
+  const endsAt = shiftEndsAt({
     localDate: proposal.date,
     startTime: proposal.start,
     endTime: proposal.end,
     timeZone: venue.timeZone,
   });
+  return { endsAt, untilClose: endsAt.getTime() === closeEndsAt?.getTime() };
 }
 
 interface ProposalContext {
@@ -167,10 +169,11 @@ export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {
       return refuse({ code: shiftSkipCode.role_not_in_department });
     }
     await shareVenueUntilCommit(tx, venue.id);
-    const endsAt = endOf({ proposal, startsAt, venue, closes: await closesOf(tx, venue, department.id) });
-    if (!endsAt) {
+    const end = endOf({ proposal, startsAt, venue, closes: await closesOf(tx, venue, department.id) });
+    if (!end) {
       return refuse({ code: shiftSkipCode.no_close });
     }
+    const { endsAt, untilClose } = end;
     if (shiftTimesIssue(startsAt, endsAt)) {
       return refuse({ code: shiftSkipCode.bad_times });
     }
@@ -187,7 +190,7 @@ export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {
     const addedRow = await addRotaRows(tx, rota.id, [staffMemberId]);
     const shift = await createDraftedShift(tx, {
       ...times,
-      untilClose: proposal.end === UNTIL_CLOSE_END,
+      untilClose,
       roleId: role.id,
       venueId: venue.id,
       rotaId: rota.id,
@@ -217,7 +220,11 @@ export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {
         after: shiftSnapshotOf(shift),
       },
     );
-    const reply = addedReply({ staffMember: context.staffNameOf.get(proposal.staff_member) ?? '', ...week });
+    const reply = addedReply({
+      staffMember: context.staffNameOf.get(proposal.staff_member) ?? '',
+      turnedUntilClose: untilClose && proposal.end !== UNTIL_CLOSE_END,
+      ...week,
+    });
     return { ok: true as const, shift, rotaStatus: rota.status, reply };
   }
 
