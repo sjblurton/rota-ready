@@ -489,6 +489,7 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | `pnpm test:file-times` | Fails when a test file you changed runs far over its run's median, as CI does. Pass the base ref (`origin/main`) to say what you changed; without one every file only warns. |
 | `pnpm dev:claude-log`, `pnpm dev:claude-log read [--last <n>]` | Logs the Claude API calls the API makes to `.claude-log/`, and prints the logged drafts readably. See [Read the Claude API calls](#read-the-claude-api-calls). |
 | `pnpm --filter @rota-ready/api draft:cost` | Lists what each Draft with AI run cost, from the tokens it used. |
+| `pnpm dev:draft-fairness [--runs <n>]` | Drafts for a made-up unfair history and prints how fairly Draft with AI shared the work. It calls the real Claude API unless you pass `--scripted` (`AGENTS.md`, *AI features*). |
 
 ### Formatting
 

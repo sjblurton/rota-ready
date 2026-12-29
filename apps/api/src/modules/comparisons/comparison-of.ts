@@ -44,7 +44,7 @@ function lastClosingTimeOn(date: string, close: DepartmentClose): Date | null {
   return closingTimes.toSorted((a, b) => b.getTime() - a.getTime())[0] ?? null;
 }
 
-function isLate({ startsAt, endsAt, untilClose }: CountedShift, close: DepartmentClose | undefined) {
+export function isLate({ startsAt, endsAt, untilClose }: CountedShift, close: DepartmentClose | undefined) {
   if (untilClose) {
     return true;
   }
