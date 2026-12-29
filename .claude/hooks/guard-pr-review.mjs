@@ -1,11 +1,11 @@
-// Stops Claude opening a PR that isn't a draft, or marking one ready before its reviews and list of gaps are done.
+// Stops Claude opening a PR that isn't a draft, or marking one ready before its reviews, list of gaps and Merge Danger line are done.
 // Claude Code runs it before each shell command (.claude/settings.json), so you don't run it yourself.
 // It reads the command as JSON on stdin. Exit code 2 blocks the command and says why.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import process from 'node:process';
 
-// These patterns spot commands that open or ready a PR, read the list of gaps in its description,
+// These patterns spot commands that open or ready a PR, read its description's gaps and Merge Danger,
 // look for a finished review in the session's log, and pick out documentation files.
 const heredocBody = /(^|\n)([^\n]*)<<-?\s*(['"]?)(\w+)\3([^\n]*)\n[\s\S]*?\n\s*\4(?=\n|$)/g;
 const startsShell = /\b(?:ba|z)?sh\b/;
@@ -24,6 +24,9 @@ const oldListTitles = ['Differences left', 'Product gaps left'];
 const attributionLine =
   /^(?:🤖 Generated with \[Claude Code\]\(https:\/\/claude\.com\/claude-code\)|https:\/\/claude\.ai\/code\/session_\w+)$/;
 const settledBullet = /^- (?:#\d+|Leave): \S/;
+const mergeDangerLine = /^\*\*Merge Danger:\*\*[ \t]+(?!<)\S/m;
+const oldMergeDangerHeading = /^## Merge Danger\b/m;
+const oldMergeDangerDoor = /^\*\*Door:\*\* (?!<)\S/m;
 const pullRequestEdit = /\bgh\s+(?:-\S+\s+(?:\S+\s+)?)*?pr\s+(?:-\S+\s+(?:\S+\s+)?)*?edit\b/;
 const commandStart = /(?:^|[|;&(`\n])[ \t]*(?:(?:if|then|else|do|!|xargs)[ \t]+)*/.source;
 const searchOptions = new RegExp(String.raw`(${commandStart}(?:[ef]?grep|rg))(?:[ \t]+-[\w=-]+)+`, 'g');
@@ -161,6 +164,10 @@ function emptyListHeadings(body) {
     .map(([heading]) => heading);
 }
 
+function hasMergeDanger(body) {
+  return mergeDangerLine.test(body) || (oldMergeDangerHeading.test(body) && oldMergeDangerDoor.test(body));
+}
+
 function viewPullRequest(pullRequest, directory, fields) {
   return spawnSync('gh', ['pr', 'view', pullRequest, ...fields], { cwd: directory, encoding: 'utf8', timeout: 30_000 });
 }
@@ -186,6 +193,15 @@ function needsStandardsReview(pullRequest) {
   ];
 }
 
+function needsMergeDanger(pullRequest) {
+  return [
+    `Blocked: #${pullRequest} has no Merge Danger line.`,
+    'Under `## What this does`, say whether the PR is easy to revert and what it affects, such as:',
+    '  **Merge Danger:** easy to revert. Affects the Special Day forms.',
+    'The format is in the `rota-pr` skill, **Merge Danger**. Edit the PR body, then run the command again.',
+  ];
+}
+
 function reasonInBody(pullRequest, directory) {
   const { status, stdout, stderr, error } = viewPullRequest(pullRequest, directory, ['--json', 'body', '-q', '.body']);
   if (status !== 0) {
@@ -205,7 +221,7 @@ function reasonInBody(pullRequest, directory) {
     ...unsettledLines(stdout),
   ];
   if (unsettled.length === 0) {
-    return null;
+    return hasMergeDanger(stdout) ? null : needsMergeDanger(pullRequest);
   }
   return [
     `Blocked: #${pullRequest} has unsettled gaps or differences:`,

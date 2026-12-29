@@ -15,6 +15,8 @@ Closes #<n>
 
 <two or three sentences on what we are achieving>
 
+**Merge Danger:** <easy or hard to revert, and what the PR affects>
+
 ## Test it yourself
 
 1. <Run `pnpm dev:seed`, sign in as `dev@seeded.com` / `seeded`>
@@ -78,16 +80,12 @@ Up to the next `## `, the `gh pr ready` hook refuses every other line, tables an
 
 ### Merge Danger
 
-Add it only when the answer isn't the usual one: a migration, sign-in, permissions, or something hard to undo. It goes last.
+Every PR has the line, under **What this does**, saying in plain words whether it is easy to revert and what it affects: `**Merge Danger:** easy to revert. Affects the Special Day forms.` The `gh pr ready` hook refuses a body without it.
+
+When the PR is hard to revert, because a revert wouldn't undo what merging did, or touches a migration, sign-in or permissions, the line says so and a fuller section, last in the body, explains it:
 
 ```markdown
 ## Merge Danger
 
-**Door:** <one-way or two-way>
-
-**Blast Radius:** <one word>
-
-<what could happen on merge, and how to back out>
+<what could go wrong on merge, and how to back out>
 ```
-
-A two-way door is one you can walk back through. A one-way door destroys data or is hard to reverse.

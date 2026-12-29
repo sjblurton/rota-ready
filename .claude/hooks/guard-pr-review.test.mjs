@@ -90,14 +90,21 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     });
   }
 
-  function readyWithBody(body) {
+  function readyWithExactBody(body) {
     pullRequestBodyIs(body);
+    return runHook('gh pr ready 12', reviewed);
+  }
+
+  function readyWithBody(body) {
+    pullRequestBodyIs(`**Merge Danger:** easy to revert. Affects the API.\n\n${body}`);
     return runHook('gh pr ready 12', reviewed);
   }
 
   beforeEach(() => {
     root = mkdtempSync(path.join(tmpdir(), 'guard-review-'));
-    pullRequestBodyIs('## Differences left\n\nNone\n\n## Product gaps left\n\nNone\n');
+    pullRequestBodyIs(
+      '**Merge Danger:** easy to revert. Affects the API.\n\n## Differences left\n\nNone\n\n## Product gaps left\n\nNone\n',
+    );
     pullRequestChanges(['apps/api/src/app.ts']);
   });
 
@@ -461,6 +468,41 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       expect(runHook('gh pr ready 12', transcript).status).toBe(2);
     },
   );
+
+  describe('when the reviewed PR has no gaps to settle', () => {
+    const noGaps = '## Left undone or unchecked\n\nNone\n';
+
+    describe.each([
+      ['no Merge Danger at all', noGaps],
+      ["the template's empty line", `**Merge Danger:**\n\n${noGaps}`],
+      ['an unfilled placeholder', `**Merge Danger:** <easy or hard to revert>\n\n${noGaps}`],
+      ['a fuller section but no line', `${noGaps}\n## Merge Danger\n\nThe migration drops a column.`],
+    ])('when the body has %s', (_kind, body) => {
+      let result;
+
+      beforeEach(() => {
+        result = readyWithExactBody(body);
+      });
+
+      it('blocks', () => {
+        expect(result.status).toBe(2);
+      });
+
+      it('says what to add', () => {
+        expect(result.stderr).toContain('**Merge Danger:** easy to revert.');
+      });
+    });
+
+    describe.each([
+      ['the one line', `**Merge Danger:** easy to revert. Affects the Special Day forms.\n\n${noGaps}`],
+      ['the one line with Windows line ends', `**Merge Danger:** easy to revert.\r\n\r\n${noGaps}`],
+      ['the old section', `${noGaps}\n## Merge Danger\n\n**Door:** two-way\n\n**Blast Radius:** CI`],
+    ])('when the body has %s', (_kind, body) => {
+      it('allows', () => {
+        expect(readyWithExactBody(body).status).toBe(0);
+      });
+    });
+  });
 
   describe('when the PR has its code review but no standards review', () => {
     const codeReviewed = [reviewStarted('12'), reviewFinished];
