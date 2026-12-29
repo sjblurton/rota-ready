@@ -1,10 +1,15 @@
 import { useSyncExternalStore } from 'react';
 
-let viewedAt = performance.timeOrigin;
+let doubtedAt = performance.timeOrigin;
 
+function doubt() {
+  doubtedAt = Date.now();
+}
+
+addEventListener('offline', doubt);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
-    viewedAt = Date.now();
+    doubt();
   }
 });
 
@@ -19,6 +24,6 @@ function subscribe(listener: () => void) {
 
 export function usePageClock() {
   const now = useSyncExternalStore(subscribe, () => Math.floor(Date.now() / 1000) * 1000);
-  const broughtIntoViewAt = useSyncExternalStore(subscribe, () => viewedAt);
-  return { now, broughtIntoViewAt };
+  const shiftsDoubtedAt = useSyncExternalStore(subscribe, () => doubtedAt);
+  return { now, doubtedAt: shiftsDoubtedAt };
 }

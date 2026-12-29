@@ -28,6 +28,6 @@ type UseHasNoInternetArguments = { isInDoubt: boolean; onBack?: () => void };
 
 export function useHasNoInternet({ isInDoubt, onBack }: UseHasNoInternetArguments) {
   const isOnline = useIsOnline();
-  const { data: isWebHostAnswering } = useQuery({ ...webHostAnswersQuery(onBack), enabled: isInDoubt && isOnline });
+  const { data: isWebHostAnswering } = useQuery({ ...webHostAnswersQuery(onBack), subscribed: isInDoubt && isOnline });
   return isInDoubt && (!isOnline || isWebHostAnswering === false);
 }

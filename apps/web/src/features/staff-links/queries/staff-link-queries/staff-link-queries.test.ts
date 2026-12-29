@@ -2,6 +2,7 @@ import { shiftResponse, staffLinkPageSchema, type StaffLinkPage, type StaffLinkS
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  loadStaffLinkPage,
   markStaffLinkShiftsSeen,
   markStaffLinkShiftStarted,
   refetchStaffLinkPage,
@@ -159,5 +160,18 @@ describe('when a Shift that moved since it was opened has started', () => {
     queryClient.setQueryData(queryKey, pageWith(first, secondMoved));
     await markStaffLinkShiftStarted(queryClient, TOKEN, second.id);
     expect(cachedShifts()?.[1]).toEqual({ ...secondMoved, started: true });
+  });
+});
+
+describe('when the Staff Link is opened again after a refresh was abandoned', () => {
+  beforeEach(async () => {
+    const opened = loadStaffLinkPage(queryClient, TOKEN);
+    await settle();
+    network.answer(0, pageWith(first, secondMoved));
+    await opened;
+  });
+
+  it('shows the new times', () => {
+    expect(cachedShifts()?.[1]).toEqual(secondMoved);
   });
 });

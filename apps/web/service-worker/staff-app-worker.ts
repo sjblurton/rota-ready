@@ -30,17 +30,13 @@ async function keep(cache: Cache, path: string) {
 
 async function keepEverything() {
   const cache = await caches.open(CACHE);
-  await Promise.all([PAGE, ...FILES].map((path) => keep(cache, path))).catch(async (error: unknown) => {
-    await caches.delete(CACHE);
-    throw error;
-  });
+  await Promise.all([PAGE, ...FILES].map((path) => keep(cache, path)));
 }
 
 async function dropEarlierReleases() {
   const names = await caches.keys();
   const earlier = names.filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE);
   await Promise.all(earlier.map((name) => caches.delete(name)));
-  await worker.clients.claim();
 }
 
 async function bringWhatStartsThePage(cache: Cache, path: string) {
@@ -86,12 +82,6 @@ async function fileFor(request: Request) {
 worker.addEventListener('install', (event) => event.waitUntil(keepEverything()));
 
 worker.addEventListener('activate', (event) => event.waitUntil(dropEarlierReleases()));
-
-worker.addEventListener('message', (event) => {
-  if (event.data === 'take-over') {
-    event.waitUntil(worker.skipWaiting());
-  }
-});
 
 worker.addEventListener('fetch', (event) => {
   const { request } = event;

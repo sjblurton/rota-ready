@@ -54,7 +54,7 @@ function currentSite() {
 }
 
 listenForInstallPrompt();
-startStaffAppWorker({ pathname: location.pathname, queryClient });
+startStaffAppWorker(location.pathname);
 startErrorReporting({ isAlreadyHandled: isReportedApiFailure, site: currentSite });
 
 router.subscribe('onResolved', () => recordPageView(currentSite(), router.latestLocation.pathname));

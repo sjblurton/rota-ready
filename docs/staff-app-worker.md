@@ -19,10 +19,13 @@ If Render can't be reached, a person can clear one phone by hand: Android Chrome
 
 ## How a release reaches a phone
 
-- **Opening a page** asks the network first, so an app opened with a signal is on the newest release, also when its worker fails to install. The stored page is used when the network fails or answers with a server error, or when the new page and the files it needs to start take over 3 seconds. Those files keep downloading, so the next opening has them.
-- **An app left open** looks for a new release each time it comes back into view. The new worker waits. The next time the app is put away, the page lets it take over and reloads, unless something typed is still on screen, an answer is still being sent, or a save failed while nobody was looking. Closing the app also lets it take over.
-- **The new worker never takes over by itself** while a page is open. Taking over while a page is loading makes its scripts fail, which leaves it blank, so don't add `skipWaiting` to the worker's install. The removal worker above does skip waiting, because it is for phones that are already broken.
-- **The stored files** of the release before are deleted when the new worker takes over.
+The worker follows the browser's own rule: a new one installs beside the old one and starts once every page the old one serves is closed. Nothing on the page reloads it or tells the new worker to hurry.
+
+- **Opening a page** asks the network first, so an app opened with a signal is on the newest release, whichever worker is running and also when a new worker fails to install. The stored page is used when the network fails or answers with a server error, or when the new page and the files it needs to start take over 3 seconds. Those files keep downloading, so the next opening has them.
+- **With no signal** the app opens on the release its worker stored. While a newer worker is still waiting, that is the older one, even if the newer page has been shown since. Closing the app and opening it again moves to the newer one.
+- **An app left open** stays on the release it loaded until it is reloaded or closed, however many releases pass. Its requests still reach the newest API, which is why API changes must work with the release before.
+- **Don't add `skipWaiting` or `clients.claim`** to the worker. Taking over while a page is loading makes its scripts fail, which leaves it blank. The removal worker above does skip waiting, because it is for phones that are already broken.
+- **The stored files** of earlier releases are deleted when a new worker starts. A failed install deletes nothing, so it can't take the running release's files with it.
 
 ## What the phone keeps
 

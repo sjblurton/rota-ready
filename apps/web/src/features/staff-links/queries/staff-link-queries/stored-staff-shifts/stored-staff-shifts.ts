@@ -55,7 +55,10 @@ function readStaffShifts(token: string) {
 
 export function storedStaffShifts(token: string, now: Date) {
   const stored = readStaffShifts(token);
-  return stored ? { loadedAt: stored.loadedAt, page: asOf(stored.page, now) } : null;
+  if (!stored) {
+    return null;
+  }
+  return { loadedAt: stored.loadedAt, page: asOf(stored.page, now) };
 }
 
 export function updateStoredShifts(token: string, update: (shift: StaffLinkShift) => StaffLinkShift) {

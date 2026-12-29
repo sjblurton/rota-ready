@@ -86,7 +86,7 @@ export async function loadStaffLinkPage(queryClient: QueryClient, token: string)
   if (!onThePhone) {
     return queryClient.query(options);
   }
-  const latest = queryClient.query({ ...options, ...(stored && { staleTime: 0 }) }).catch((error: unknown) => {
+  const latest = queryClient.query({ ...options, staleTime: 0 }).catch((error: unknown) => {
     if (hasErrorCode(error, apiErrorCode.not_found)) {
       throw error;
     }

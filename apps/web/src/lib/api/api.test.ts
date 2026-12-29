@@ -1,14 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { apiPost, isApiDown } from './api';
+import { apiGet, apiPost, isApiDown } from './api';
 
-vi.mock('@/lib/supabase/supabase', () => ({ accessToken: () => new Promise<never>(() => {}) }));
+const accessToken = vi.hoisted(() => vi.fn<() => Promise<string>>());
+
+vi.mock('@/lib/supabase/supabase', () => ({ accessToken }));
 
 describe('when the sign-in token never arrives', () => {
   const fetch = vi.fn();
   let failure: unknown;
 
   beforeEach(() => {
+    accessToken.mockReturnValue(new Promise<never>(() => {}));
     vi.useFakeTimers();
     vi.stubGlobal('fetch', fetch);
     vi.stubGlobal('navigator', { onLine: true });
@@ -42,5 +45,38 @@ describe('when the sign-in token never arrives', () => {
     it('sends nothing', () => {
       expect(fetch).not.toHaveBeenCalled();
     });
+  });
+});
+
+function answerWhoseBodyNeverEnds(_url: string, { signal }: { signal: AbortSignal }) {
+  const body = new ReadableStream({
+    start(controller) {
+      signal.addEventListener('abort', () => controller.error(signal.reason));
+    },
+  });
+  return Promise.resolve(new Response(body));
+}
+
+describe('when the caller cancels while the answer is still being read', () => {
+  let failure: unknown;
+
+  beforeEach(async () => {
+    accessToken.mockResolvedValue('token');
+    vi.stubGlobal('fetch', answerWhoseBodyNeverEnds);
+    vi.stubGlobal('navigator', { onLine: true });
+    vi.stubGlobal('document', { visibilityState: 'hidden' });
+    const caller = new AbortController();
+    const request = apiGet('/api/venues', z.unknown(), caller.signal).catch((error: unknown) => error);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    caller.abort();
+    failure = await request;
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('is not an outage', () => {
+    expect(isApiDown(failure)).toBe(false);
   });
 });

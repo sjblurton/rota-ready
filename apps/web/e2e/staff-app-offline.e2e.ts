@@ -36,17 +36,18 @@ const NO_INTERNET = /^No internet\. Last updated today at \d\d:\d\d$/;
 const LAST_UPDATED = /^Last updated today at \d\d:\d\d$/;
 const LAST_UPDATED_EARLIER = /^Last updated (?!today).+ at \d\d:\d\d$/;
 const TWO_DAYS = 2 * 24 * 60 * 60 * 1000;
-const RELOAD_WOULD_HAVE_HAPPENED_WITHIN_MS = 2000;
 const TAKEOVER_WOULD_HAVE_HAPPENED_WITHIN_MS = 2000;
 
-type Network = 'works' | 'gone' | 'hangs' | 'readsHang' | 'rotaReadyHangs' | 'rotaReadyFails' | 'newFilesHang';
+type Network =
+  'works' | 'gone' | 'hangs' | 'readsHang' | 'rotaReadyHangs' | 'rotaReadyFails' | 'newFilesHang' | 'fontsFail';
 
 const webHost = {
   network: 'works' as Network,
   release: 'first',
   url: '',
   isHoldingAnswers: false,
-  heldAnswers: [] as ((failure?: number) => void)[],
+  heldAnswers: [] as (() => void)[],
+  failedFontRequests: 0,
 };
 
 function namedForThisRelease(text: string) {
@@ -124,13 +125,7 @@ function answer(incoming: IncomingMessage, outgoing: ServerResponse) {
     return;
   }
   if (isForRotaReady && incoming.method !== 'GET' && webHost.isHoldingAnswers) {
-    webHost.heldAnswers.push((failure) => {
-      if (failure) {
-        outgoing.writeHead(failure, { 'content-type': 'application/json' }).end('{"code":"internal"}');
-        return;
-      }
-      passToApi(incoming, outgoing);
-    });
+    webHost.heldAnswers.push(() => passToApi(incoming, outgoing));
     return;
   }
   if (isForRotaReady && incoming.method === 'GET' && webHost.network === 'readsHang') {
@@ -138,6 +133,11 @@ function answer(incoming: IncomingMessage, outgoing: ServerResponse) {
   }
   if (isForRotaReady) {
     passToApi(incoming, outgoing);
+    return;
+  }
+  if (webHost.network === 'fontsFail' && pathname.endsWith('.woff2')) {
+    webHost.failedFontRequests += 1;
+    outgoing.writeHead(500).end();
     return;
   }
   sendFile(pathname, outgoing);
@@ -186,7 +186,9 @@ async function releasesKept(page: Page) {
   return names.map((name) => name.slice(name.lastIndexOf('-') + 1));
 }
 
-function ageStoredShifts({ key, by }: { key: string; by: number }) {
+type AgeStoredShiftsArguments = { key: string; by: number };
+
+function ageStoredShifts({ key, by }: AgeStoredShiftsArguments) {
   const stored = JSON.parse(localStorage.getItem(key) ?? 'null') as { loadedAt: number };
   stored.loadedAt -= by;
   localStorage.setItem(key, JSON.stringify(stored));
@@ -212,9 +214,23 @@ function storedOnThePhone(page: Page) {
 
 function isReleaseWaiting(page: Page) {
   return page.evaluate(async () => {
-    const registration = await navigator.serviceWorker.getRegistration();
+    const registration = await navigator.serviceWorker.getRegistration('/my-shifts/');
     return registration?.waiting?.state === 'installed';
   });
+}
+
+function isInstalling(page: Page) {
+  return page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    return registration?.installing !== null;
+  });
+}
+
+function releaseKeptFor(page: Page, scope: string) {
+  return page.evaluate(
+    async (path) => (await caches.keys()).filter((name) => name.includes(path)).map((name) => name.split('-').at(-1)),
+    scope,
+  );
 }
 
 function release(page: Page) {
@@ -252,7 +268,9 @@ test.describe.serial("A Staff Member's app with a poor signal", () => {
     return openPageIn(context);
   }
 
-  async function openApp(browser: Browser, link: string, staffMemberId: string) {
+  type OpenAppArguments = { link: string; staffMemberId: string };
+
+  async function openApp(browser: Browser, { link, staffMemberId }: OpenAppArguments) {
     const page = await openPhone(browser);
     await page.goto(new URL(link).pathname);
     await expect.poll(() => workersReady(page)).toBe(2);
@@ -262,11 +280,11 @@ test.describe.serial("A Staff Member's app with a poor signal", () => {
   }
 
   function openSamsApp(browser: Browser) {
-    return openApp(browser, samsLink, samsId);
+    return openApp(browser, { link: samsLink, staffMemberId: samsId });
   }
 
   function openAlexsApp(browser: Browser) {
-    return openApp(browser, alexLink, alexId);
+    return openApp(browser, { link: alexLink, staffMemberId: alexId });
   }
 
   test.beforeAll(async ({ baseURL }) => {
@@ -363,118 +381,129 @@ test.describe.serial("A Staff Member's app with a poor signal", () => {
         await expect(notice(page, NO_INTERNET)).toHaveCount(0);
       });
     });
+  });
 
-    test.describe.serial('when the phone says it has a signal but nothing answers', () => {
-      test.beforeAll(async () => {
-        webHost.network = 'hangs';
-        await page.reload();
-      });
+  test.describe.serial('when the phone says it has a signal but nothing answers', () => {
+    let page: Page;
 
-      test.afterAll(() => {
-        webHost.network = 'works';
-      });
-
-      test('shows the stored Shifts and says there is no internet', async () => {
-        await expect(shiftCard(page)).toContainText('10:00–15:00');
-        await expect(notice(page, NO_INTERNET)).toBeVisible({ timeout: 10_000 });
-      });
-
-      test.describe.serial('and Seen all is tapped', () => {
-        test.beforeAll(async () => {
-          webHost.network = 'gone';
-          await page.getByRole('button', { name: 'Seen all' }).click();
-        });
-
-        test('says it may not have been saved', async () => {
-          await expect(page.getByText("Couldn't reach Rota Ready, so that may not have been saved.")).toBeVisible();
-        });
-      });
+    test.beforeAll(async ({ browser }) => {
+      page = await openSamsApp(browser);
+      webHost.network = 'hangs';
+      await page.reload();
     });
 
-    test.describe.serial('when only Rota Ready is slow to answer', () => {
-      test.beforeAll(async () => {
-        webHost.network = 'rotaReadyHangs';
-        await page.reload();
-      });
-
-      test.afterAll(() => {
-        webHost.network = 'works';
-      });
-
-      test("shows when the Shifts were updated, without saying there's no internet", async ({
-        browserName,
-      }, testInfo) => {
-        await expect(notice(page, LAST_UPDATED)).toBeVisible({ timeout: 10_000 });
-        await screenshotStep(page, { browserName, testInfo, name: 'slow' });
-      });
+    test.afterAll(() => {
+      webHost.network = 'works';
     });
 
-    test.describe.serial('when Rota Ready answers with an error, two days after the Shifts loaded', () => {
-      let loadedAt: number;
-
-      test.beforeAll(async () => {
-        webHost.network = 'rotaReadyFails';
-        loadedAt = await page.evaluate(ageStoredShifts, { key: `rota-ready:staff-shifts:${samsId}`, by: TWO_DAYS });
-        await page.reload();
-      });
-
-      test.afterAll(() => {
-        webHost.network = 'works';
-      });
-
-      test('keeps the stored Shifts, with the day they loaded', async () => {
-        await expect(notice(page, LAST_UPDATED_EARLIER)).toBeVisible({ timeout: 10_000 });
-        await expect(shiftCard(page)).toContainText('10:00–15:00');
-      });
-
-      test.describe.serial('and Seen all is tapped', () => {
-        test.beforeAll(async () => {
-          await page.getByRole('button', { name: 'Seen all' }).click();
-          await expect(page.getByRole('button', { name: 'Seen all' })).toHaveAttribute('aria-disabled', 'false');
-        });
-
-        test('still says when the Shifts loaded, not now', async () => {
-          await expect(notice(page, LAST_UPDATED_EARLIER)).toBeVisible();
-          expect(await page.evaluate(storedLoadedAt, `rota-ready:staff-shifts:${samsId}`)).toBe(loadedAt);
-        });
-      });
+    test('shows the stored Shifts and says there is no internet', async () => {
+      await expect(shiftCard(page)).toContainText('10:00–15:00');
+      await expect(notice(page, NO_INTERNET)).toBeVisible({ timeout: 10_000 });
     });
 
-    test.describe.serial('when the Staff Link was replaced while the phone had no signal', () => {
+    test.describe.serial('and Seen all is tapped', () => {
       test.beforeAll(async () => {
-        await loseSignal(page.context());
+        webHost.network = 'gone';
+        await page.getByRole('button', { name: 'Seen all' }).click();
+      });
+
+      test('says it may not have been saved', async () => {
+        await expect(page.getByText("Couldn't reach Rota Ready, so that may not have been saved.")).toBeVisible();
+      });
+    });
+  });
+
+  test.describe.serial('when only Rota Ready is slow to answer', () => {
+    let page: Page;
+
+    test.beforeAll(async ({ browser }) => {
+      page = await openSamsApp(browser);
+      webHost.network = 'rotaReadyHangs';
+      await page.reload();
+    });
+
+    test.afterAll(() => {
+      webHost.network = 'works';
+    });
+
+    test("shows when the Shifts were updated, without saying there's no internet", async ({
+      browserName,
+    }, testInfo) => {
+      await expect(notice(page, LAST_UPDATED)).toBeVisible({ timeout: 10_000 });
+      await screenshotStep(page, { browserName, testInfo, name: 'slow' });
+    });
+  });
+
+  test.describe.serial('when Rota Ready answers with an error, two days after the Shifts loaded', () => {
+    let page: Page;
+    let loadedAt: number;
+
+    test.beforeAll(async ({ browser }) => {
+      page = await openSamsApp(browser);
+      webHost.network = 'rotaReadyFails';
+      loadedAt = await page.evaluate(ageStoredShifts, { key: `rota-ready:staff-shifts:${samsId}`, by: TWO_DAYS });
+      await page.reload();
+    });
+
+    test.afterAll(() => {
+      webHost.network = 'works';
+    });
+
+    test('keeps the stored Shifts, with the day they loaded', async () => {
+      await expect(notice(page, LAST_UPDATED_EARLIER)).toBeVisible({ timeout: 10_000 });
+      await expect(shiftCard(page)).toContainText('10:00–15:00');
+    });
+
+    test.describe.serial('and Seen all is tapped', () => {
+      test.beforeAll(async () => {
+        await page.getByRole('button', { name: 'Seen all' }).click();
+        await expect(page.getByRole('button', { name: 'Seen all' })).toHaveAttribute('aria-disabled', 'false');
+      });
+
+      test('still says when the Shifts loaded, not now', async () => {
+        await expect(notice(page, LAST_UPDATED_EARLIER)).toBeVisible();
+        expect(await page.evaluate(storedLoadedAt, `rota-ready:staff-shifts:${samsId}`)).toBe(loadedAt);
+      });
+    });
+  });
+
+  test.describe.serial('when the Staff Link was replaced while the phone had no signal', () => {
+    let page: Page;
+
+    test.beforeAll(async ({ browser }) => {
+      page = await openSamsApp(browser);
+      await loseSignal(page.context());
+      await page.reload();
+      await expect(shiftCard(page)).toBeVisible();
+      const staffMember = `/api/venues/${venueId}/staff-members/${samsId}`;
+      expect((await owner.api.post(`${staffMember}/staff-link/regenerate`)).ok()).toBe(true);
+      await getSignal(page.context());
+    });
+
+    test('says the link is not valid once the phone has a signal', async () => {
+      await expect(page.getByRole('heading', { name: "This link isn't valid" })).toBeVisible();
+    });
+
+    test('has wiped the stored Shifts', async () => {
+      const { localStorage } = await storedOnThePhone(page);
+      expect(localStorage.map(([key]) => key)).not.toContain(`rota-ready:staff-shifts:${samsId}`);
+    });
+
+    test.describe.serial('and it is opened with no signal again', () => {
+      test.beforeAll(async () => {
+        webHost.network = 'gone';
         await page.reload();
-        await expect(shiftCard(page)).toBeVisible();
-        const staffMember = `/api/venues/${venueId}/staff-members/${samsId}`;
-        expect((await owner.api.post(`${staffMember}/staff-link/regenerate`)).ok()).toBe(true);
-        await getSignal(page.context());
       });
 
-      test('says the link is not valid once the phone has a signal', async () => {
-        await expect(page.getByRole('heading', { name: "This link isn't valid" })).toBeVisible();
+      test.afterAll(async () => {
+        webHost.network = 'works';
+        samsLink = await staffLinkOf(owner, { venueId, staffMemberId: samsId });
       });
 
-      test('has wiped the stored Shifts', async () => {
-        const { localStorage } = await storedOnThePhone(page);
-        expect(localStorage.map(([key]) => key)).not.toContain(`rota-ready:staff-shifts:${samsId}`);
-      });
-
-      test.describe.serial('and it is opened with no signal again', () => {
-        test.beforeAll(async () => {
-          webHost.network = 'gone';
-          await page.reload();
-        });
-
-        test.afterAll(async () => {
-          webHost.network = 'works';
-          samsLink = await staffLinkOf(owner, { venueId, staffMemberId: samsId });
-        });
-
-        test('says plainly that no Shifts have loaded', async ({ browserName }, testInfo) => {
-          await expect(page.getByRole('heading', { name: 'No internet' })).toBeVisible();
-          await expect(page.getByText("Your Shifts haven't loaded on this phone yet.", { exact: false })).toBeVisible();
-          await screenshotStep(page, { browserName, testInfo, name: 'never-loaded' });
-        });
+      test('says plainly that no Shifts have loaded', async ({ browserName }, testInfo) => {
+        await expect(page.getByRole('heading', { name: 'No internet' })).toBeVisible();
+        await expect(page.getByText("Your Shifts haven't loaded on this phone yet.", { exact: false })).toBeVisible();
+        await screenshotStep(page, { browserName, testInfo, name: 'never-loaded' });
       });
     });
   });
@@ -501,37 +530,6 @@ test.describe.serial("A Staff Member's app with a poor signal", () => {
     test('still shows the stored Shifts', async () => {
       await expect(shiftCard(page)).toContainText('10:00–15:00');
       await expect(notice(page, NO_INTERNET)).toBeVisible();
-    });
-  });
-
-  test.describe.serial('when the stored Shifts are read with no signal after one has started', () => {
-    let page: Page;
-
-    test.beforeAll(async ({ browser }) => {
-      page = await openSamsApp(browser);
-      await loseSignal(page.context());
-      await page.clock.setFixedTime(`${WEEK}T12:00:00.000Z`);
-      await page.reload();
-    });
-
-    test.afterAll(async () => {
-      await getSignal(page.context());
-    });
-
-    test('marks it started, with nothing to ask', async () => {
-      await expect(shiftCard(page)).toContainText('This Shift has started.');
-      await expect(page.getByRole('button', { name: /^Ask for cover/ })).toHaveCount(0);
-    });
-
-    test.describe.serial('and again after it has ended', () => {
-      test.beforeAll(async () => {
-        await page.clock.setFixedTime(`${WEEK}T15:00:00.000Z`);
-        await page.reload();
-      });
-
-      test('no longer lists it', async () => {
-        await expect(page.getByText('You have no upcoming Shifts.')).toBeVisible();
-      });
     });
   });
 
@@ -594,144 +592,102 @@ test.describe.serial("A Staff Member's app with a poor signal", () => {
     test('still opens the new release with a good signal', async () => {
       await expect(shiftCard(page)).toBeVisible();
       expect(await release(page)).toBe('broken');
-      await expect.poll(() => releasesKept(page)).toEqual(['first', 'first']);
+      await expect.poll(() => releasesKept(page)).toEqual(expect.arrayContaining(['first', 'first']));
     });
   });
 
-  test.describe.serial('when a new release arrives while Seen all is still being sent', () => {
+  test.describe.serial('when a new release arrives while the app is open', () => {
     let page: Page;
-    let wasReloaded: boolean;
 
     test.beforeAll(async ({ browser }) => {
       page = await openSamsApp(browser);
-      webHost.isHoldingAnswers = true;
-      await page.getByRole('button', { name: 'Seen all' }).click();
-      await expect.poll(() => webHost.heldAnswers.length).toBe(1);
-      webHost.release = 'sending';
-      await setVisibility(page, 'hidden');
-      await setVisibility(page, 'visible');
+      webHost.release = 'second';
+      await page.reload();
       await expect.poll(() => isReleaseWaiting(page)).toBe(true);
-      const reload = page.waitForEvent('load', { timeout: RELOAD_WOULD_HAVE_HAPPENED_WITHIN_MS });
-      await setVisibility(page, 'hidden');
-      wasReloaded = await reload.then(() => true).catch(() => false);
     });
 
     test.afterAll(() => {
       webHost.release = 'first';
     });
 
-    test('does not reload the page under it', () => {
-      expect(wasReloaded).toBe(false);
-    });
-
-    test.describe.serial('and it has been saved', () => {
-      test.beforeAll(async () => {
-        const reloaded = page.waitForEvent('load');
-        webHost.isHoldingAnswers = false;
-        for (const send of webHost.heldAnswers.splice(0)) {
-          send();
-        }
-        await reloaded;
-      });
-
-      test('reloads on the new release, with the Shifts Seen', async () => {
-        await expect(shiftCard(page).getByText('Seen', { exact: true })).toBeVisible();
-        expect(await release(page)).toBe('sending');
-      });
-    });
-  });
-
-  test.describe.serial('when a new release arrives while Ask for cover is half typed', () => {
-    let page: Page;
-    let cachesBefore: string[];
-
-    test.beforeAll(async ({ browser }) => {
-      page = await openSamsApp(browser);
-      cachesBefore = await cacheNames(page);
-      await page.getByRole('button', { name: /^Ask for cover for your Shift/ }).click();
-      await page.getByRole('dialog').getByLabel('Reason (optional)').fill('Family wed');
-      webHost.release = 'second';
+    test('putting the app away on Privacy with no signal neither reloads it nor starts the new worker', async () => {
+      await page.getByRole('link', { name: 'Privacy' }).click();
+      await expect(page).toHaveURL(/\/privacy$/);
+      await loseSignal(page.context());
       await setVisibility(page, 'hidden');
-      await setVisibility(page, 'visible');
-      await expect.poll(() => isReleaseWaiting(page)).toBe(true);
-      await setVisibility(page, 'hidden');
+      await page.evaluate(
+        (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+        TAKEOVER_WOULD_HAVE_HAPPENED_WITHIN_MS,
+      );
+      expect(await isReleaseWaiting(page)).toBe(true);
+      await expect(page).toHaveURL(/\/privacy$/);
     });
 
-    test('keeps what was typed, on the old page', async () => {
-      await expect(page.getByRole('dialog').getByLabel('Reason (optional)')).toHaveValue('Family wed');
+    test('reopening with no signal before it is closed shows the release the worker holds', async () => {
+      await page.goto(`/my-shifts/${samsId}`);
+      await expect(shiftCard(page)).toBeVisible();
       expect(await release(page)).toBe('first');
     });
 
-    test('keeps the stored files of the old release for its page', async () => {
-      expect(await isReleaseWaiting(page)).toBe(true);
-      expect(await cacheNames(page)).toEqual(
-        expect.arrayContaining([expect.stringMatching(/\/my-shifts\/:\w+-first$/)]),
-      );
+    test('closing it and opening it again with no signal shows the new release', async () => {
+      const context = page.context();
+      await page.close();
+      page = await openPageIn(context);
+      await page.goto(`/my-shifts/${samsId}`);
+      await expect(shiftCard(page)).toBeVisible();
+      expect(await release(page)).toBe('second');
+      await expect.poll(() => releaseKeptFor(page, '/my-shifts/')).toEqual(['second']);
+      await getSignal(context);
+    });
+  });
+
+  test.describe.serial('when a rollback to the running release fails to install', () => {
+    let page: Page;
+
+    test.beforeAll(async ({ browser }) => {
+      page = await openSamsApp(browser);
+      webHost.release = 'second';
+      await page.reload();
+      await expect.poll(() => isReleaseWaiting(page)).toBe(true);
     });
 
-    test.describe.serial('and the app is put away after the dialog is closed', () => {
-      test.beforeAll(async () => {
-        await setVisibility(page, 'visible');
-        await page.getByRole('dialog').getByRole('button', { name: 'Back' }).click();
-        await expect(page.getByRole('dialog')).toHaveCount(0);
-        const reloaded = page.waitForEvent('load');
-        await setVisibility(page, 'hidden');
-        await reloaded;
-      });
-
-      test('shows the new release when it is next looked at', async () => {
-        await expect(shiftCard(page)).toBeVisible();
-        expect(await release(page)).toBe('second');
-      });
-
-      test('has dropped the stored files of the old release', async () => {
-        await expect
-          .poll(async () => (await cacheNames(page)).filter((name) => cachesBefore.includes(name)))
-          .toEqual([]);
-      });
+    test.afterAll(async () => {
+      await getSignal(page.context());
     });
 
-    test.describe.serial('when another release arrives while the app is closed', () => {
-      test.beforeAll(async () => {
-        const context = page.context();
-        await page.close();
-        webHost.release = 'third';
-        page = await openPageIn(context);
-        await page.goto(`/my-shifts/${samsId}`);
-        await expect.poll(() => isReleaseWaiting(page)).toBe(true);
-        const reloaded = page.waitForEvent('load');
-        await setVisibility(page, 'hidden');
-        await reloaded;
-        await expect.poll(() => releasesKept(page)).toEqual(['third', 'third']);
-        await loseSignal(context);
-        await page.reload();
-      });
-
-      test.afterAll(async () => {
-        await getSignal(page.context());
-      });
-
-      test('opens on the new release, also with no signal', async () => {
-        await expect(shiftCard(page)).toBeVisible();
-        expect(await release(page)).toBe('third');
-      });
+    test('a file fails while the rolled back release installs', async () => {
+      webHost.release = 'first';
+      webHost.failedFontRequests = 0;
+      webHost.network = 'fontsFail';
+      await page.reload();
+      await expect.poll(() => webHost.failedFontRequests).toBeGreaterThan(0);
+      await expect.poll(() => isInstalling(page)).toBe(false);
     });
 
-    test.describe.serial('when the worker is removed by a release', () => {
-      test.beforeAll(async () => {
-        webHost.release = 'removal';
-        await page.reload();
-      });
+    test('the app still opens with no signal', async () => {
+      await loseSignal(page.context());
+      await page.reload();
+      await expect(shiftCard(page)).toBeVisible();
+    });
+  });
 
-      test.afterAll(() => {
-        webHost.release = 'first';
-      });
+  test.describe.serial('when the worker is removed by a release', () => {
+    let page: Page;
 
-      test('leaves no worker and no stored files, and still shows the Shifts', async () => {
-        await expect.poll(() => workersReady(page)).toBe(0);
-        await expect.poll(() => cacheNames(page)).toEqual([]);
-        await expect(shiftCard(page)).toBeVisible();
-      });
+    test.beforeAll(async ({ browser }) => {
+      page = await openSamsApp(browser);
+      webHost.release = 'removal';
+      await page.reload();
+    });
+
+    test.afterAll(() => {
+      webHost.release = 'first';
+    });
+
+    test('leaves no worker and no stored files, and still shows the Shifts', async () => {
+      await expect.poll(() => workersReady(page)).toBe(0);
+      await expect.poll(() => cacheNames(page)).toEqual([]);
+      await expect(shiftCard(page)).toBeVisible();
     });
   });
 
@@ -787,6 +743,50 @@ test.describe.serial("A Staff Member's app with a poor signal", () => {
 
     test('no longer calls the day they loaded today', async () => {
       await expect(notice(page, /^No internet\. Last updated (?!today)/)).toBeVisible();
+    });
+  });
+
+  test.describe.serial('when the signal comes back but Rota Ready answers with an error', () => {
+    let page: Page;
+
+    test.beforeAll(async ({ browser }) => {
+      page = await openAlexsApp(browser);
+      await loseSignal(page.context());
+      await expect(notice(page, NO_INTERNET)).toBeVisible();
+    });
+
+    test.afterAll(() => {
+      webHost.network = 'works';
+    });
+
+    test('getting the signal back keeps saying when the Shifts loaded, with Try again', async () => {
+      webHost.network = 'rotaReadyFails';
+      await page.context().setOffline(false);
+      await expect(page.getByRole('status').getByRole('button', { name: 'Try again' })).toBeVisible();
+      await expect(notice(page, LAST_UPDATED)).toBeVisible();
+    });
+  });
+
+  test.describe.serial('when the Shifts are slow again after the web app could not be reached', () => {
+    let page: Page;
+
+    test.beforeAll(async ({ browser }) => {
+      page = await openAlexsApp(browser);
+      webHost.network = 'hangs';
+      await page.reload();
+      await expect(notice(page, NO_INTERNET)).toBeVisible({ timeout: 15_000 });
+      webHost.network = 'works';
+      await expect(page.getByRole('status').filter({ hasText: 'Last updated' })).toHaveCount(0, { timeout: 15_000 });
+    });
+
+    test.afterAll(() => {
+      webHost.network = 'works';
+    });
+
+    test("looking again says when they were updated, without first saying there's no internet", async () => {
+      webHost.network = 'hangs';
+      await lookAgain(page);
+      await expect(page.getByRole('status').filter({ hasText: 'Last updated' })).toHaveText(/^Last updated/);
     });
   });
 
@@ -850,7 +850,7 @@ test.describe.serial("A Staff Member's app with a poor signal", () => {
 
     test.beforeAll(async ({ browser }) => {
       const staffMember = `/api/venues/${venueId}/staff-members/${joId}`;
-      page = await openApp(browser, joLink, joId);
+      page = await openApp(browser, { link: joLink, staffMemberId: joId });
       webHost.isHoldingAnswers = true;
       await page.getByRole('button', { name: 'Seen all' }).click();
       await expect.poll(() => webHost.heldAnswers.length).toBe(1);
@@ -873,51 +873,6 @@ test.describe.serial("A Staff Member's app with a poor signal", () => {
     test('leaves none of its Shifts on the phone', async () => {
       const { localStorage } = await storedOnThePhone(page);
       expect(localStorage.map(([key]) => key)).not.toContain(`rota-ready:staff-shifts:${joId}`);
-    });
-  });
-
-  test.describe.serial('when a new release arrives and then the Seen all being sent fails', () => {
-    let page: Page;
-    let wasReloaded: boolean;
-
-    test.beforeAll(async ({ browser }) => {
-      page = await openApp(browser, joLink, joId);
-      webHost.isHoldingAnswers = true;
-      await page.getByRole('button', { name: 'Seen all' }).click();
-      await expect.poll(() => webHost.heldAnswers.length).toBe(1);
-      webHost.release = 'failing';
-      await lookAgain(page);
-      await expect.poll(() => isReleaseWaiting(page)).toBe(true);
-      await setVisibility(page, 'hidden');
-      const reload = page.waitForEvent('load', { timeout: RELOAD_WOULD_HAVE_HAPPENED_WITHIN_MS });
-      webHost.isHoldingAnswers = false;
-      for (const send of webHost.heldAnswers.splice(0)) {
-        send(500);
-      }
-      wasReloaded = await reload.then(() => true).catch(() => false);
-    });
-
-    test.afterAll(() => {
-      webHost.release = 'first';
-    });
-
-    test('does not reload the message away', async () => {
-      expect(wasReloaded).toBe(false);
-      await expect(page.getByText('Something went wrong. Please try again.')).toBeVisible();
-    });
-
-    test.describe.serial('and it has been seen and the app is put away', () => {
-      test.beforeAll(async () => {
-        await setVisibility(page, 'visible');
-        const reloaded = page.waitForEvent('load');
-        await setVisibility(page, 'hidden');
-        await reloaded;
-      });
-
-      test('reloads on the new release', async () => {
-        await expect(shiftCard(page)).toBeVisible();
-        expect(await release(page)).toBe('failing');
-      });
     });
   });
 

@@ -187,7 +187,7 @@ async function answerOf(response: Response, signal: AbortSignal): Promise<unknow
     return undefined;
   }
   return response.json().catch((error: unknown) => {
-    if (!signal.aborted) {
+    if (signal.reason !== gaveUpWaiting) {
       throw error;
     }
     return outageFound(unreachableOutage());
