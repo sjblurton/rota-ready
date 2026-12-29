@@ -39,7 +39,15 @@ const TWO_DAYS = 2 * 24 * 60 * 60 * 1000;
 const TAKEOVER_WOULD_HAVE_HAPPENED_WITHIN_MS = 2000;
 
 type Network =
-  'works' | 'gone' | 'hangs' | 'readsHang' | 'rotaReadyHangs' | 'rotaReadyFails' | 'newFilesHang' | 'fontsFail';
+  | 'works'
+  | 'gone'
+  | 'hangs'
+  | 'readsHang'
+  | 'rotaReadyHangs'
+  | 'rotaReadyFails'
+  | 'newFilesHang'
+  | 'fontsFail'
+  | 'iconFails';
 
 const webHost = {
   network: 'works' as Network,
@@ -133,6 +141,10 @@ function answer(incoming: IncomingMessage, outgoing: ServerResponse) {
   }
   if (isForRotaReady) {
     passToApi(incoming, outgoing);
+    return;
+  }
+  if (pathname === '/favicon.svg' && webHost.network === 'iconFails') {
+    incoming.socket.destroy();
     return;
   }
   if (webHost.network === 'fontsFail' && pathname.endsWith('.woff2')) {
@@ -775,7 +787,8 @@ test.describe.serial("A Staff Member's app with a poor signal", () => {
       webHost.network = 'hangs';
       await page.reload();
       await expect(notice(page, NO_INTERNET)).toBeVisible({ timeout: 15_000 });
-      webHost.network = 'works';
+      webHost.network = 'iconFails';
+      await lookAgain(page);
       await expect(page.getByRole('status').filter({ hasText: 'Last updated' })).toHaveCount(0, { timeout: 15_000 });
     });
 
