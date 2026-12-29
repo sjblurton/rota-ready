@@ -174,7 +174,7 @@ test.describe.serial('when all access goes and the page to send them to cannot b
     await expect(page.getByRole('tab', { name: /^Kitchen/ })).toBeVisible();
   });
 
-  test('they are told the page did not load, with Try again', async ({ browserName }, testInfo) => {
+  test('losing all access says the page did not load', async ({ browserName }, testInfo) => {
     await page.route('**/api/venues', (route) => route.fulfill({ status: 400, json: { code: 'invalid_request' } }));
     await removeManagerAccess(manager);
     await fastForwardOnceApiIsIdle(page, 31_000);
@@ -183,7 +183,7 @@ test.describe.serial('when all access goes and the page to send them to cannot b
     await screenshotCloseUp(page.locator('body'), { name: 'page-load-error-whole-page', browserName, testInfo });
   });
 
-  test('Try again, once it can be worked out, reaches the waiting page', async () => {
+  test('Try again reaches the waiting page once it can be worked out', async () => {
     await page.unroute('**/api/venues');
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`You manage ${venueName}`);

@@ -118,7 +118,7 @@ test.describe.serial('when Sam sees their Shift in a Published Week', () => {
     await expect(page.getByText('Not seen', { exact: true })).toBeVisible();
   });
 
-  test('once Sam has seen it, it says Seen', async () => {
+  test('it says Seen after Sam has seen it', async () => {
     await markSeenAsStaffMember(owner, { staffLink: samStaffLink, shiftId: published.shiftId });
     await page.reload();
     await expect(page.getByText('Seen', { exact: true })).toBeVisible();
@@ -150,7 +150,7 @@ test.describe.serial('when a Manager opens a day from its heading with the keybo
     await page.goto(`/venues/${venueId}/rota/${shared.week}`);
   });
 
-  test('Enter opens the day, with who is working', async ({ browserName }, testInfo) => {
+  test('Enter opens the day with who is working', async ({ browserName }, testInfo) => {
     const tuesday = formatLocalDate(addDays(shared.week, TUESDAY));
     await page.getByRole('button', { name: tuesday }).press('Enter');
     const sheet = page.getByRole('dialog', { name: tuesday });
@@ -208,7 +208,7 @@ test.describe.serial('when the Week after a Published one is still a Draft', () 
     await expect(page.getByRole('button', { name: draftDay })).toHaveCount(0);
   });
 
-  test('the Owner publishing it shows it within 30 seconds, without reloading', async () => {
+  test('the Owner publishing it shows it within 30 seconds without reloading', async () => {
     await addShift(
       owner,
       { id: venueId, timeZone },
@@ -299,7 +299,7 @@ test.describe.serial('when a view-only Manager looks for more than the Shifts on
     await resizeWindow(page, COMPUTER);
   });
 
-  test('the grid has nothing to add, edit or remove', async () => {
+  test('the grid has no button that changes it', async () => {
     const grid = page.getByRole('table', { name: 'Rota' });
     await expect(grid.getByText('Sam Jones')).toBeVisible();
     await expect(grid.getByRole('button', { name: /Add|Edit|Remove/ })).toHaveCount(0);
@@ -429,14 +429,14 @@ test.describe.serial("when the Owner takes a Manager's access away while they ar
     await expect(page.getByText('Sam Jones')).toHaveCount(0);
   });
 
-  test('given it back, they are taken to the Rota within 30 seconds', async () => {
+  test('getting it back takes them to the Rota within 30 seconds', async () => {
     await giveManagerAccess(manager, kitchenId, 'view');
     await fastForwardOnceApiIsIdle(page, 31_000);
     await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
     await expect(page.getByText('Sam Jones')).toBeVisible();
   });
 
-  test('taken away again, they are back on the waiting page', async () => {
+  test('losing it again puts them back on the waiting page', async () => {
     await removeManagerAccess(manager);
     await fastForwardOnceApiIsIdle(page, 31_000);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`You manage ${venueName}`);
