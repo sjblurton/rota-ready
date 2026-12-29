@@ -28,16 +28,17 @@ import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { ComputerDraftCard } from './computer-draft-card/computer-draft-card';
 import { PhoneDraftForm } from './phone-draft-form/phone-draft-form';
+import { draftFormId } from './draft-layout';
 import { useClearDraftedShifts } from './use-clear-drafted-shifts/use-clear-drafted-shifts';
 
 function retryCanFix(code: ApiErrorCode | undefined) {
   return code === undefined || code === apiErrorCode.draft_failed || code === apiErrorCode.internal_error;
 }
 
-function keepFocusWhenStopGoes(stopButton: HTMLButtonElement) {
-  const form = stopButton.form;
+function keepFocusWhenButtonGoes(button: HTMLButtonElement) {
+  const form = button.form;
   return () => {
-    if (document.activeElement !== stopButton) {
+    if (document.activeElement !== button) {
       return;
     }
     const instructions = form?.elements.namedItem('instructions');
@@ -73,14 +74,6 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
     focusWhenButtonGoes: () => form.setFocus('instructions'),
   });
   const shown = draftProgress(t, state);
-
-  function keepFocusWhenClearGoes(clearButton: HTMLButtonElement) {
-    return () => {
-      if (document.activeElement === clearButton) {
-        form.setFocus('instructions');
-      }
-    };
-  }
   const { data: allowance } = useQuery(draftAllowanceQuery(rotaRef));
   const doesNeedCover = allowance?.needsCover === true;
   const hasNoDraftsLeft = allowance?.draftsLeft === 0;
@@ -121,7 +114,7 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
     </Button>
   );
   const stopButton = isDrafting && (
-    <Button ref={keepFocusWhenStopGoes} type="button" variant="outline" onClick={onStop}>
+    <Button ref={keepFocusWhenButtonGoes} type="button" variant="outline" onClick={onStop}>
       {t('rota.draft.stop')}
     </Button>
   );
@@ -153,8 +146,9 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
       )}
       {cleared.canClear && !isDrafting && (
         <DestructiveButton
-          ref={keepFocusWhenClearGoes}
+          ref={keepFocusWhenButtonGoes}
           type="button"
+          form={draftFormId}
           className={isPhone ? 'h-auto min-h-11 w-full shrink text-base whitespace-normal' : 'w-fit'}
           aria-haspopup="dialog"
           onClick={cleared.ask}
