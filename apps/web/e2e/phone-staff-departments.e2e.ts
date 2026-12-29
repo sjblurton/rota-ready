@@ -497,9 +497,9 @@ test.describe.serial('when the Owner archives someone from More on a phone', () 
 
 type OpenedStaffPage = Awaited<ReturnType<typeof openStaffPageWithChefAndPorter>>;
 
-type OpenStaffPageArguments = { browser: Browser; baseURL: string | undefined };
+type OpenStaffPageWithChefAndPorterArguments = { browser: Browser; baseURL: string | undefined };
 
-async function openStaffPageWithChefAndPorter({ browser, baseURL }: OpenStaffPageArguments) {
+async function openStaffPageWithChefAndPorter({ browser, baseURL }: OpenStaffPageWithChefAndPorterArguments) {
   const owner = await signUpOwner(baseURL);
   const venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
   await addDepartment(owner, venueId, { name: departments[1], currentDepartmentName: departments[0] });

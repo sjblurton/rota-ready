@@ -1,6 +1,6 @@
 import type { StaffMember } from '@rota-ready/shared';
 import { useRef, useState } from 'react';
-import { useAskToArchiveStaffMember } from '@/features/staff-members/components/staff-page/use-ask-to-archive-staff-member/use-ask-to-archive-staff-member';
+import { useAskToArchiveStaffMember } from '@/features/staff-members/components/staff-page/staff-table/use-ask-to-archive-staff-member/use-ask-to-archive-staff-member';
 
 interface UseStaffPhoneMoreArguments {
   venueId: string;

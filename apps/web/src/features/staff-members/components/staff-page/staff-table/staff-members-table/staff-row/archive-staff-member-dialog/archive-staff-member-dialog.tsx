@@ -1,7 +1,7 @@
 import type { StaffMember } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { DestructiveButton } from '@/components/destructive-button/destructive-button';
-import { useAskToArchiveStaffMember } from '@/features/staff-members/components/staff-page/use-ask-to-archive-staff-member/use-ask-to-archive-staff-member';
+import { useAskToArchiveStaffMember } from '@/features/staff-members/components/staff-page/staff-table/use-ask-to-archive-staff-member/use-ask-to-archive-staff-member';
 
 interface ArchiveStaffMemberDialogProps {
   venueId: string;
