@@ -8,13 +8,15 @@ import { useHasNoInternet } from '@/features/staff-links/hooks/use-has-no-intern
 import { useIsOnline } from '@/features/staff-links/hooks/use-is-online/use-is-online';
 import { isLateToConfirm, shiftsDoubtedAt } from '@/features/staff-links/utils/shifts-doubt/shifts-doubt';
 
+const CLOCK_TICK_MS = 250;
+
 const messageKeys = {
   noInternet: { today: 'staffLink.page.noInternetToday', earlier: 'staffLink.page.noInternetEarlier' },
   unconfirmed: { today: 'staffLink.page.lastUpdatedToday', earlier: 'staffLink.page.lastUpdatedEarlier' },
 } as const;
 
 function subscribeToClock(listener: () => void) {
-  const timer = setInterval(listener, 1000);
+  const timer = setInterval(listener, CLOCK_TICK_MS);
   document.addEventListener('visibilitychange', listener);
   return () => {
     clearInterval(timer);
@@ -25,14 +27,14 @@ function subscribeToClock(listener: () => void) {
 type LastUpdatedMessageArguments = {
   t: TFunction;
   confirmedAt: number;
-  now: number;
+  today: string;
   timeZone: string;
   hasNoInternet: boolean;
 };
 
-function lastUpdatedMessage({ t, confirmedAt, now, timeZone, hasNoInternet }: LastUpdatedMessageArguments) {
+function lastUpdatedMessage({ t, confirmedAt, today, timeZone, hasNoInternet }: LastUpdatedMessageArguments) {
   const updatedAt = new Date(confirmedAt);
-  const isToday = localDateOf(updatedAt, timeZone) === localDateOf(new Date(now), timeZone);
+  const isToday = localDateOf(updatedAt, timeZone) === today;
   const keys = messageKeys[hasNoInternet ? 'noInternet' : 'unconfirmed'];
   return t(keys[isToday ? 'today' : 'earlier'], {
     time: formatTime(updatedAt, { timeZone }),
@@ -47,16 +49,17 @@ export function useLastUpdated(token: string) {
     dataUpdatedAt,
     refetch,
   } = useSuspenseQuery(staffLinkPageQuery(token));
-  const now = useSyncExternalStore(subscribeToClock, () => Math.floor(Date.now() / 1000) * 1000);
-  const doubtedAt = useSyncExternalStore(subscribeToClock, shiftsDoubtedAt);
+  const today = useSyncExternalStore(subscribeToClock, () => localDateOf(new Date(), timeZone));
+  const isLate = useSyncExternalStore(subscribeToClock, () =>
+    isLateToConfirm({ confirmedAt: dataUpdatedAt, doubtedAt: shiftsDoubtedAt(), now: Date.now() }),
+  );
   const isOnline = useIsOnline();
-  const isLate = isLateToConfirm({ confirmedAt: dataUpdatedAt, doubtedAt, now });
   const isUnconfirmed = !isOnline || isLate;
   const hasNoInternet = useHasNoInternet({ isInDoubt: isUnconfirmed, onBack: () => void refetch() });
 
   if (!isUnconfirmed) {
     return null;
   }
-  const message = lastUpdatedMessage({ t, confirmedAt: dataUpdatedAt, now, timeZone, hasNoInternet });
+  const message = lastUpdatedMessage({ t, confirmedAt: dataUpdatedAt, today, timeZone, hasNoInternet });
   return { message, isOnline, hasNoInternet, tryAgain: refetch };
 }
