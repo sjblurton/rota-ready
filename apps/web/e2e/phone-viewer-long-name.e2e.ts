@@ -85,17 +85,24 @@ test.describe.serial('when a Manager taps a Shift after changing Week and back',
     await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
   });
 
-  test('Next Week and Previous Week come back to the same Week', async () => {
+  test('Next Week moves on a Week', async () => {
     await goToWeek(page, { link: 'Next Week', weekStart: addDays(thisWeek, 7) });
+    await expect(page).toHaveURL(new RegExp(addDays(thisWeek, 7)));
+  });
+
+  test('Previous Week comes back to the same Week', async () => {
     await goToWeek(page, { link: 'Previous Week', weekStart: thisWeek });
     week = page.url();
     await expect(page.getByRole('button', { name: /^View .* Shift on/ })).toBeVisible();
   });
 
-  test('tapping the Shift opens it full screen', async ({ browserName }, testInfo) => {
+  test('tapping the Shift shows its Role', async () => {
     await page.getByRole('button', { name: /^View .* Shift on/ }).tap();
+    await expect(page.getByRole('dialog', { name: 'Shift' })).toContainText('Cook');
+  });
+
+  test('the Shift fills the whole screen', async ({ browserName }, testInfo) => {
     const shift = page.getByRole('dialog', { name: 'Shift' });
-    await expect(shift).toContainText('Cook');
     expect(await shift.boundingBox()).toEqual({ x: 0, y: 0, width: 360, height: 740 });
     await screenshotCloseUp(shift, { name: 'viewer-shift', browserName, testInfo });
   });

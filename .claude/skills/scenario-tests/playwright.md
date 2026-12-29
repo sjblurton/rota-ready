@@ -7,8 +7,8 @@ Read `SKILL.md` first: its rules apply here, except where this file says otherwi
 Copy `apps/web/e2e/someone-else-saved-first.e2e.ts`. Where this section differs from `SKILL.md`, this section wins: tests in a `when` share a page and run in order, a test does an action, and setup may repeat.
 
 - **Order in the file:** imports, short setup (shared variables, `beforeAll`, `afterEach`, `afterAll`), then tests almost at once. Helpers go at the bottom.
-- **Each `when` is a `test.describe.serial`.** Its `beforeAll` gets it ready on its own data.
-- **About three or four tests in a `when`, in order.** Each does one thing a person would do, written in the test, and checks it.
+- **Each `when` is a `test.describe.serial`.** Its `beforeAll` gets it ready on its own data. What no test changes, such as the login, is set up once for the file, and a `when` makes its own only for what it changes.
+- **A few tests in a `when`, in order.** Each does one thing a person would do, about one press or one short form, written in the test, and checks it; several separate checks are several tests, so more than four is fine.
 - **`when`s are flat and independent.** None sits inside another or relies on another, so each passes alone.
 - **Repetition is fine.** Write out what only finds or presses something. A helper is for real work, such as setup or holding back a request.
 

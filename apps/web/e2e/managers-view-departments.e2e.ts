@@ -104,13 +104,16 @@ test.describe.serial('when a Manager loses the Bar while away from its Rota', ()
     await expect(page.getByRole('heading', { level: 1, name: 'Getting started' })).toBeVisible();
   });
 
-  test('going back after losing the Bar shows the Department they can still view', async () => {
+  test('going back after losing the Bar shows a Rota', async () => {
     await removeManagerAccessTo(manager, barId);
     await fastForwardOnceApiIsIdle(page, 3000);
     await page.goBack();
     await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
-    await expect(page).not.toHaveURL(new RegExp(barId));
     await expect(page.getByText("We couldn't find this page")).toHaveCount(0);
+  });
+
+  test('it is not the Rota of the Bar', async () => {
+    await expect(page).not.toHaveURL(new RegExp(barId));
   });
 });
 
@@ -149,10 +152,13 @@ test.describe.serial('when the Owner archives a Department while a Manager is on
     await expect(page).toHaveURL(new RegExp(`department=${terraceId}`));
   });
 
-  test('archiving it loses the tab within 30 seconds, and the Rota still answers', async () => {
+  test('archiving it loses the tab within 30 seconds', async () => {
     expect((await owner.api.post(`/api/venues/${venueId}/departments/${terraceId}/archive`)).status()).toBe(204);
     await fastForwardOnceApiIsIdle(page, 31_000);
     await expect(page.getByRole('tab', { name: /^Terrace/ })).toHaveCount(0);
+  });
+
+  test('its Rota still answers', async () => {
     await expect(page).toHaveURL(new RegExp(`department=${terraceId}`));
     await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
     await expect(page.getByText("We couldn't find this page")).toHaveCount(0);
@@ -168,9 +174,7 @@ test.describe.serial('when all access goes and the page to send them to cannot b
     await expect(page.getByRole('tab', { name: /^Kitchen/ })).toBeVisible();
   });
 
-  test('they are told the page did not load, with Try again, never an empty page', async ({
-    browserName,
-  }, testInfo) => {
+  test('they are told the page did not load, with Try again', async ({ browserName }, testInfo) => {
     await page.route('**/api/venues', (route) => route.fulfill({ status: 400, json: { code: 'invalid_request' } }));
     await removeManagerAccess(manager);
     await fastForwardOnceApiIsIdle(page, 31_000);
@@ -219,12 +223,15 @@ test.describe.serial('when the Department being shown is taken away just before 
     await expect(page).toHaveURL(new RegExp(`department=${cafeId}`));
   });
 
-  test('Next Week reaches the Rota of the Department they still have', async () => {
+  test('Next Week still reaches a Rota', async () => {
     await removeManagerAccessTo(manager, cafeId);
     await clickWeekLinkWithoutWaiting(page, { link: 'Next Week' });
     await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
-    await expect(page).not.toHaveURL(new RegExp(cafeId));
     await expect(page.getByText("We couldn't find this page")).toHaveCount(0);
+  });
+
+  test('it is not the Rota of the Cafe', async () => {
+    await expect(page).not.toHaveURL(new RegExp(cafeId));
   });
 });
 
