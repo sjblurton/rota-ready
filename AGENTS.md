@@ -68,7 +68,7 @@ Run `pnpm lint:changed` before any heavy test (a Playwright run, or Vitest on a 
 
 ## Code comments
 
-Code carries its own meaning. When something needs explaining, rename it, split it, restructure so the constraint can't be broken, or add a test that goes red when it is. Put any reason the code can't hold in the PR description or `docs/`. A comment is a last resort that review challenges: read `CODING_STANDARDS.md`, *Comments*, before writing one. New migrations add no comments beyond Prisma's generated headers.
+Code carries its own meaning. When something needs explaining, rename it, split it, restructure so the constraint can't be broken, or add a test that goes red when it is. Put any reason the code can't hold in the PR description or `docs/`. In app code a comment is a last resort that review challenges. `.mjs` scripts, shell scripts and YAML workflows have their own rules. Read `CODING_STANDARDS.md`, *Comments*, before writing a comment, or writing or changing a script. New migrations add no comments beyond Prisma's generated headers.
 
 ## Phone testing
 
