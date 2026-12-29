@@ -46,6 +46,10 @@ describe('allow-accepting', () => {
     it('says what to do instead', () => {
       expect(result.stdout).toMatch(/\.github\/.*changed-screens.*apps\/web\/e2e\/__screens__/);
     });
+
+    it("doesn't suggest a PR of your own, where the updated action would run before the push", () => {
+      expect(result.stdout).not.toContain('PR of your own');
+    });
   });
 
   describe("when the PR's files can't be read", () => {

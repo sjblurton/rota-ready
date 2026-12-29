@@ -16,7 +16,7 @@
 1. Open the PR and read the release notes Dependabot links.
 2. Wait for CI. If the update changes a picture (a key screen, help screenshot or component), **Key screens** fails and nothing is committed to the branch. The job's error and the CI report comment name the pictures and link the `changed-screens` download ([Dependency updates](testing-and-ci.md#dependency-updates)). Look at them, then:
    - **A screen is broken:** don't merge. Fix it with a commit on the bot's branch, or close the PR.
-   - **The new pictures are right:** add the `accept-screens` label. CI commits them to the branch and runs again, and **Files changed** shows each one before and after.
+   - **The new pictures are right:** add the `accept-screens` label. CI commits them to the branch and runs again, and **Files changed** shows each one before and after. If **Accept new pictures** fails with *Nothing to accept* instead, re-run the failed **Key screens** job.
    - **The PR changes anything under `.github/`**, such as a GitHub Actions update: the label is refused. From a worktree on the bot's branch (or ask Claude to do it), copy the download over the committed pictures. It keeps their folders.
      ```bash
      download=$(mktemp -d)

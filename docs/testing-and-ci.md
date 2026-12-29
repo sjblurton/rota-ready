@@ -123,13 +123,15 @@ On a PR Dependabot opened, a changed picture fails the **Key screens** job and n
 - **A screen is broken:** don't merge. Fix it with a commit on the Dependabot branch, or close the PR.
 - **The new pictures are right:** add the `accept-screens` label to the PR. The **Accept new pictures** workflow (`.github/workflows/accept-screens.yml`) takes the pictures again, commits them to the branch and removes the label. The push starts a new CI run, which passes, and **Files changed** shows each picture before and after.
 
-No force push is needed. Re-running the failed job doesn't accept anything. CI reads who opened the PR and what a run may use when the run starts, so a re-run is the same run again. That is why accepting is a label: adding it is a new event, started by a person, so it gets the Actions secrets a Dependabot run doesn't. A label already on the PR does nothing on a later push.
+No force push is needed. Re-running the failed job doesn't accept anything. CI reads who opened the PR and what a run may use when the run starts, so a re-run gets no more than the first run did. That is why accepting is a label: adding it is a new event, started by a person, so it gets the Actions secrets a Dependabot run doesn't. A label already on the PR does nothing on a later push.
+
+When **Accept new pictures** fails with *Nothing to accept*, the pictures it took match the committed ones, so **Key screens** most likely failed on a one-off difference in drawing. Re-run the failed **Key screens** job.
 
 The commit CI makes says `[dependabot skip]`, so Dependabot may still rebase the branch over it. A rebase drops the pictures, the check goes red again, and you look at the new ones.
 
 The updated npm packages run in one job, which has no secrets. A second job, which installs nothing, commits the PNGs it took.
 
-**The label is refused on a PR that changes anything under `.github/`**, such as a GitHub Actions update, because the committing job would run the updated actions beside the token. A first job, which uses no action, checks the PR's file list with the base branch's `.github/scripts/allow-accepting.sh`. On such a PR, commit the pictures yourself with the commands in [Dependency updates](dependency-updates.md#what-the-owner-does-with-a-bot-pr), or make the same update in a PR of your own, where CI commits them.
+**The label is refused on a PR that changes anything under `.github/`**, such as a GitHub Actions update, because the committing job would run the updated actions beside the token. A first job, which uses no action, checks the PR's file list with the base branch's `.github/scripts/allow-accepting.sh`. On such a PR, commit the pictures yourself with the commands in [Dependency updates](dependency-updates.md#what-the-owner-does-with-a-bot-pr).
 
 A Dependabot branch from before this check still fails on a changed picture, and the error asks you to comment `@dependabot rebase`.
 

@@ -139,6 +139,12 @@ jobs:
           echo "::error::The pictures weren't committed: this run has no SCREENS_PUSH_TOKEN. See docs/testing-and-ci.md, Key screens."
           exit 1
 
+      - name: Fail when there was nothing to accept
+        if: steps.push.outputs.outcome == 'unchanged'
+        run: |
+          echo "::error title=Nothing to accept::The pictures taken now match the committed ones, so nothing was committed. Re-run the failed Key screens job on this PR."
+          exit 1
+
       - name: Take the label off, so it can be added again
         if: always()
         run: gh api -X DELETE "repos/$REPO/issues/$PR/labels/accept-screens" > /dev/null
