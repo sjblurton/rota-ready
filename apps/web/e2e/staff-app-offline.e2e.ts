@@ -37,6 +37,7 @@ const LAST_UPDATED = /^Last updated today at \d\d:\d\d$/;
 const LAST_UPDATED_EARLIER = /^Last updated (?!today).+ at \d\d:\d\d$/;
 const TWO_DAYS = 2 * 24 * 60 * 60 * 1000;
 const RELOAD_WOULD_HAVE_HAPPENED_WITHIN_MS = 2000;
+const TAKEOVER_WOULD_HAVE_HAPPENED_WITHIN_MS = 2000;
 
 type Network = 'works' | 'gone' | 'hangs' | 'readsHang' | 'rotaReadyHangs' | 'rotaReadyFails' | 'newFilesHang';
 
@@ -206,6 +207,13 @@ function storedOnThePhone(page: Page) {
       localStorage: Object.entries(localStorage as unknown as Record<string, string>),
       registrations: (await navigator.serviceWorker.getRegistrations()).map((registration) => registration.scope),
     };
+  });
+}
+
+function isReleaseWaiting(page: Page) {
+  return page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    return registration?.waiting?.state === 'installed';
   });
 }
 
@@ -551,13 +559,21 @@ test.describe.serial("A Staff Member's app with a poor signal", () => {
       test.beforeAll(async () => {
         webHost.network = 'works';
         server.closeAllConnections();
-        await expect.poll(() => releasesKept(page)).toEqual(['weak', 'weak']);
         await page.reload();
       });
 
       test('opens the new release', async () => {
         await expect(shiftCard(page)).toBeVisible();
         expect(await release(page)).toBe('weak');
+      });
+
+      test('does not let the new worker take over under the open page', async () => {
+        await expect.poll(() => isReleaseWaiting(page)).toBe(true);
+        await page.evaluate(
+          (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+          TAKEOVER_WOULD_HAVE_HAPPENED_WITHIN_MS,
+        );
+        expect(await isReleaseWaiting(page)).toBe(true);
       });
     });
   });
@@ -594,7 +610,7 @@ test.describe.serial("A Staff Member's app with a poor signal", () => {
       webHost.release = 'sending';
       await setVisibility(page, 'hidden');
       await setVisibility(page, 'visible');
-      await expect.poll(() => releasesKept(page)).toEqual(['sending', 'sending']);
+      await expect.poll(() => isReleaseWaiting(page)).toBe(true);
       const reload = page.waitForEvent('load', { timeout: RELOAD_WOULD_HAVE_HAPPENED_WITHIN_MS });
       await setVisibility(page, 'hidden');
       wasReloaded = await reload.then(() => true).catch(() => false);
@@ -637,9 +653,7 @@ test.describe.serial("A Staff Member's app with a poor signal", () => {
       webHost.release = 'second';
       await setVisibility(page, 'hidden');
       await setVisibility(page, 'visible');
-      await expect
-        .poll(async () => (await cacheNames(page)).filter((name) => name.endsWith('-second')))
-        .toHaveLength(2);
+      await expect.poll(() => isReleaseWaiting(page)).toBe(true);
       await setVisibility(page, 'hidden');
     });
 
@@ -648,8 +662,11 @@ test.describe.serial("A Staff Member's app with a poor signal", () => {
       expect(await release(page)).toBe('first');
     });
 
-    test('replaces the stored files of the old release', async () => {
-      await expect.poll(async () => (await cacheNames(page)).filter((name) => cachesBefore.includes(name))).toEqual([]);
+    test('keeps the stored files of the old release for its page', async () => {
+      expect(await isReleaseWaiting(page)).toBe(true);
+      expect(await cacheNames(page)).toEqual(
+        expect.arrayContaining([expect.stringMatching(/\/my-shifts\/:\w+-first$/)]),
+      );
     });
 
     test.describe.serial('and the app is put away after the dialog is closed', () => {
@@ -666,6 +683,12 @@ test.describe.serial("A Staff Member's app with a poor signal", () => {
         await expect(shiftCard(page)).toBeVisible();
         expect(await release(page)).toBe('second');
       });
+
+      test('has dropped the stored files of the old release', async () => {
+        await expect
+          .poll(async () => (await cacheNames(page)).filter((name) => cachesBefore.includes(name)))
+          .toEqual([]);
+      });
     });
 
     test.describe.serial('when another release arrives while the app is closed', () => {
@@ -675,6 +698,10 @@ test.describe.serial("A Staff Member's app with a poor signal", () => {
         webHost.release = 'third';
         page = await openPageIn(context);
         await page.goto(`/my-shifts/${samsId}`);
+        await expect.poll(() => isReleaseWaiting(page)).toBe(true);
+        const reloaded = page.waitForEvent('load');
+        await setVisibility(page, 'hidden');
+        await reloaded;
         await expect.poll(() => releasesKept(page)).toEqual(['third', 'third']);
         await loseSignal(context);
         await page.reload();
@@ -860,7 +887,7 @@ test.describe.serial("A Staff Member's app with a poor signal", () => {
       await expect.poll(() => webHost.heldAnswers.length).toBe(1);
       webHost.release = 'failing';
       await lookAgain(page);
-      await expect.poll(() => releasesKept(page)).toEqual(['failing', 'failing']);
+      await expect.poll(() => isReleaseWaiting(page)).toBe(true);
       await setVisibility(page, 'hidden');
       const reload = page.waitForEvent('load', { timeout: RELOAD_WOULD_HAVE_HAPPENED_WITHIN_MS });
       webHost.isHoldingAnswers = false;

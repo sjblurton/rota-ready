@@ -20,8 +20,9 @@ If Render can't be reached, a person can clear one phone by hand: Android Chrome
 ## How a release reaches a phone
 
 - **Opening a page** asks the network first, so an app opened with a signal is on the newest release, also when its worker fails to install. The stored page is used when the network fails or answers with a server error, or when the new page and the files it needs to start take over 3 seconds. Those files keep downloading, so the next opening has them.
-- **An app left open** looks for a new release each time it comes back into view. It reloads the next time it is put away, unless something typed is still on screen, an answer is still being sent, or a save failed while nobody was looking.
-- **The stored files** of the release before are deleted once the new one is stored.
+- **An app left open** looks for a new release each time it comes back into view. The new worker waits. The next time the app is put away, the page lets it take over and reloads, unless something typed is still on screen, an answer is still being sent, or a save failed while nobody was looking. Closing the app also lets it take over.
+- **The new worker never takes over by itself** while a page is open. Taking over while a page is loading makes its scripts fail, which leaves it blank, so don't add `skipWaiting` to the worker's install. The removal worker above does skip waiting, because it is for phones that are already broken.
+- **The stored files** of the release before are deleted when the new worker takes over.
 
 ## What the phone keeps
 

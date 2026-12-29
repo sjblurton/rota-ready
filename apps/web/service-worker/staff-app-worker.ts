@@ -34,7 +34,6 @@ async function keepEverything() {
     await caches.delete(CACHE);
     throw error;
   });
-  await worker.skipWaiting();
 }
 
 async function dropEarlierReleases() {
@@ -87,6 +86,12 @@ async function fileFor(request: Request) {
 worker.addEventListener('install', (event) => event.waitUntil(keepEverything()));
 
 worker.addEventListener('activate', (event) => event.waitUntil(dropEarlierReleases()));
+
+worker.addEventListener('message', (event) => {
+  if (event.data === 'take-over') {
+    event.waitUntil(worker.skipWaiting());
+  }
+});
 
 worker.addEventListener('fetch', (event) => {
   const { request } = event;

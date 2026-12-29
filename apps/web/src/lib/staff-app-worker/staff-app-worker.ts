@@ -3,6 +3,13 @@ import type { QueryClient } from '@tanstack/react-query';
 const WORKER_URL = '/sw.js';
 const STAFF_SCOPES = ['/s/', '/my-shifts/'];
 
+async function letAWaitingReleaseTakeOver() {
+  const registrations = await navigator.serviceWorker.getRegistrations();
+  for (const { waiting } of registrations) {
+    waiting?.postMessage('take-over');
+  }
+}
+
 function reloadWhenANewReleaseTakesOver(queryClient: QueryClient) {
   let controller = navigator.serviceWorker.controller;
   let isOutdated = false;
@@ -15,9 +22,14 @@ function reloadWhenANewReleaseTakesOver(queryClient: QueryClient) {
 
   function reloadIfNobodyIsLooking() {
     const isUnnoticed = document.visibilityState === 'hidden' && !isSomethingHalfTyped() && !hasUnseenFailure;
-    if (isOutdated && isUnnoticed && queryClient.isMutating() === 0) {
-      location.reload();
+    if (!isUnnoticed || queryClient.isMutating() > 0) {
+      return;
     }
+    if (isOutdated) {
+      location.reload();
+      return;
+    }
+    void letAWaitingReleaseTakeOver().catch(() => undefined);
   }
 
   queryClient.getMutationCache().subscribe((event) => {
