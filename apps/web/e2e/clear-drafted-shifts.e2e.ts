@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 import { addDays, rotaSchema } from '@rota-ready/shared';
+import { STUB_HOLD_AFTER_ONE_SHIFT } from './anthropic-stub';
 import { openJourneyPage, phoneOptions, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
@@ -147,6 +148,109 @@ test.describe.serial('when the Owner clears a draft made in the panel', () => {
     await page.getByRole('button', { name: 'Draft with AI' }).click();
     await expect(page.getByRole('region', { name: 'Draft with AI' }).getByText('drafts left this month')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Draft with AI' }).getByText(/Finished/)).toHaveCount(0);
+  });
+});
+
+test.describe.serial('when the Owner clears a stopped draft', () => {
+  test.beforeAll(async () => {
+    await page.goto(`/venues/${venueId}/rota/${addDays(plannedWeek, 35)}`);
+    await page.getByRole('button', { name: 'Draft with AI' }).click();
+    const panel = page.getByRole('region', { name: 'Draft with AI' });
+    await panel.getByLabel('Instructions for this Week (optional)').fill(STUB_HOLD_AFTER_ONE_SHIFT);
+    await panel.getByRole('button', { name: 'Draft', exact: true }).click();
+    await expect(panel.getByRole('paragraph').filter({ hasText: '1 Shift added' })).toBeVisible();
+    await panel.getByRole('button', { name: 'Stop' }).click();
+    await page.getByRole('button', { name: 'Clear Shifts drafted by AI' }).click();
+  });
+
+  test('Remove Shift leaves Retry', async () => {
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove Shift' }).click();
+    const panel = page.getByRole('region', { name: 'Draft with AI' });
+    await expect(panel.getByRole('paragraph').filter({ hasText: 'Removed 1 Shift' })).toBeVisible();
+    await expect(panel.getByRole('paragraph').filter({ hasText: 'Stopped' })).toHaveCount(0);
+    await expect(panel.getByRole('button', { name: 'Retry' })).toBeVisible();
+  });
+});
+
+test.describe.serial('when every drafted Shift is edited while the question is open', () => {
+  test.beforeAll(async () => {
+    const week = addDays(plannedWeek, 42);
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await page.getByRole('button', { name: 'Draft with AI' }).click();
+    const panel = page.getByRole('region', { name: 'Draft with AI' });
+    await panel.getByRole('button', { name: 'Draft', exact: true }).click();
+    await expect(panel.getByRole('paragraph').filter({ hasText: 'Finished: 3 Shifts added' })).toBeVisible();
+    await page.getByRole('button', { name: 'Clear Shifts drafted by AI' }).click();
+    const response = await owner.api.get(`${departmentPath}/rotas/${week}`);
+    const { shifts } = rotaSchema.parse(await response.json());
+    for (const shift of shifts) {
+      await changeShift(owner, { venueId, shift, changes: { notes: 'Keep me' } });
+    }
+  });
+
+  test('Remove Shifts leaves what the draft said', async () => {
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove Shifts' }).click();
+    const panel = page.getByRole('region', { name: 'Draft with AI' });
+    await expect(panel.getByRole('paragraph').filter({ hasText: 'No Shifts removed' })).toBeVisible();
+    await expect(panel.getByRole('paragraph').filter({ hasText: 'Finished: 3 Shifts added' })).toBeVisible();
+  });
+});
+
+test.describe.serial('when the Owner drafts again while a clear is still being sent', () => {
+  let held: Route;
+
+  test.beforeAll(async () => {
+    await openDraftedWeek(addDays(plannedWeek, 49));
+    await page.getByRole('button', { name: 'Draft with AI' }).click();
+    await page.route('**/drafted-shifts', (route) => {
+      held = route;
+    });
+    await page.getByRole('button', { name: 'Clear Shifts drafted by AI' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove Shifts' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Close' }).click();
+    const panel = page.getByRole('region', { name: 'Draft with AI' });
+    await panel.getByRole('button', { name: 'Draft', exact: true }).click();
+    await expect(panel.getByRole('paragraph').filter({ hasText: 'Finished: 0 Shifts added' })).toBeVisible();
+  });
+
+  test.afterAll(async () => {
+    await page.unroute('**/drafted-shifts');
+  });
+
+  test('the late clear leaves what the new draft said', async () => {
+    await held.continue();
+    await expect(page.getByRole('table').getByText('Drafted by AI', { exact: true })).toHaveCount(0);
+    const panel = page.getByRole('region', { name: 'Draft with AI' });
+    await expect(panel.getByRole('paragraph').filter({ hasText: 'Finished: 0 Shifts added' })).toBeVisible();
+    await expect(panel.getByRole('paragraph').filter({ hasText: 'Removed' })).toHaveCount(0);
+  });
+});
+
+test.describe.serial('when the question is closed while the clear is being sent', () => {
+  let held: Route;
+
+  test.beforeAll(async () => {
+    await openDraftedWeek(addDays(plannedWeek, 56));
+    await page.getByRole('button', { name: 'Draft with AI' }).click();
+    await page.route('**/drafted-shifts', (route) => {
+      held = route;
+    });
+    await page.getByRole('button', { name: 'Clear Shifts drafted by AI' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove Shifts' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('button', { name: 'Clear Shifts drafted by AI' })).toBeFocused();
+  });
+
+  test.afterAll(async () => {
+    await page.unroute('**/drafted-shifts');
+  });
+
+  test('the answer moves focus to the instructions box', async () => {
+    await held.continue();
+    await expect(page.getByRole('button', { name: 'Clear Shifts drafted by AI' })).toHaveCount(0);
+    await expect(
+      page.getByRole('region', { name: 'Draft with AI' }).getByLabel('Instructions for this Week (optional)'),
+    ).toBeFocused();
   });
 });
 

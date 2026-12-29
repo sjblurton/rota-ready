@@ -5,27 +5,36 @@ import { rotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/ro
 import { useClearDraftedShiftsMutation } from './clear-drafted-shifts-mutation/clear-drafted-shifts-mutation';
 
 interface UseClearDraftedShiftsOptions {
-  onCleared: () => void;
+  beforeClearingShifts: () => (removedCount: number) => boolean;
   focusWhenButtonGoes: () => void;
 }
 
 export function useClearDraftedShifts(
   rotaRef: RotaRef,
-  { onCleared, focusWhenButtonGoes }: UseClearDraftedShiftsOptions,
+  { beforeClearingShifts, focusWhenButtonGoes }: UseClearDraftedShiftsOptions,
 ) {
   const { t } = useTranslation();
   const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
-  const clear = useClearDraftedShiftsMutation(rotaRef, onCleared);
+  const clear = useClearDraftedShiftsMutation(rotaRef);
   const draftedIds = rota.shifts.filter(({ drafted }) => drafted).map(({ id }) => id);
 
   function ask() {
+    const isSameDraftAfterRemoving = beforeClearingShifts();
+
+    async function removeAsked() {
+      const { removedShiftIds } = await clear.mutateAsync(draftedIds);
+      if (!isSameDraftAfterRemoving(removedShiftIds.length)) {
+        clear.reset();
+      }
+    }
+
     askToConfirm({
       actionKey: `clear-drafted-shifts:${rotaRef.departmentId}:${rotaRef.weekStart}`,
       title: t('rota.draft.clear.title', { count: draftedIds.length }),
       consequence: t('rota.draft.clear.consequence', { count: rota.shifts.length - draftedIds.length }),
       confirmLabel: t('rota.draft.clear.confirm', { count: draftedIds.length }),
       kind: 'destructive',
-      onConfirm: () => clear.mutateAsync(draftedIds),
+      onConfirm: removeAsked,
       focusIfOpenerGone: () => {
         focusWhenButtonGoes();
         return null;

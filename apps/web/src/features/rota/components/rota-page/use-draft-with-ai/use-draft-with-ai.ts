@@ -33,19 +33,20 @@ export const draftStatus = {
 interface DraftCounts {
   shiftsAdded: number;
   skipped: SkippedShift[];
+  areShiftsCleared?: true;
 }
 
 export type DraftState =
   | ({ status: 'idle' | 'drafting' | 'finished' | 'stoppedEarly' | 'stopped' } & DraftCounts)
   | ({ status: 'failed'; code: ApiErrorCode | undefined } & DraftCounts);
 
-const draftActionName = { started: 'started', stopped: 'stopped', forgotten: 'forgotten' } as const;
+const draftActionName = { started: 'started', stopped: 'stopped', shiftsCleared: 'shiftsCleared' } as const;
 
 type DraftAction =
   | DraftEvent
   | { event: typeof draftActionName.started }
   | { event: typeof draftActionName.stopped }
-  | { event: typeof draftActionName.forgotten }
+  | { event: typeof draftActionName.shiftsCleared }
   | { event: 'error'; data: { code: ApiErrorCode | undefined } };
 
 function failedWith(code: ApiErrorCode | undefined): DraftAction {
@@ -56,8 +57,9 @@ const idleDraft: DraftState = { status: draftStatus.idle, shiftsAdded: 0, skippe
 
 function draftReducer(state: DraftState, action: DraftAction): DraftState {
   switch (action.event) {
-    case draftActionName.forgotten: {
-      return idleDraft;
+    case draftActionName.shiftsCleared: {
+      const canRetry = state.status === draftStatus.stopped || state.status === draftStatus.failed;
+      return canRetry ? { ...state, shiftsAdded: 0, areShiftsCleared: true } : idleDraft;
     }
     case draftActionName.started: {
       return { status: draftStatus.drafting, shiftsAdded: 0, skipped: [] };
@@ -125,6 +127,7 @@ export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) =
   const [state, dispatch] = useReducer(draftReducer, idleDraft);
   const latestState = useRef<DraftState>(idleDraft);
   const inFlight = useRef<AbortController | null>(null);
+  const draftsStarted = useRef(0);
   const lastRequest = useRef<DraftBody>({ instructions: null });
 
   const { venueId, departmentId, weekStart } = rotaRef;
@@ -168,6 +171,7 @@ export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) =
     inFlight.current?.abort();
     const controller = new AbortController();
     inFlight.current = controller;
+    draftsStarted.current += 1;
     lastRequest.current = request;
     recordUsageEvent(usageEventName.draft_started, rotaRef.venueId);
     send({ event: draftActionName.started });
@@ -194,14 +198,18 @@ export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) =
     draft({ ...lastRequest.current, retry: true });
   }
 
-  function forget() {
-    if (inFlight.current) {
-      return;
-    }
-    send({ event: draftActionName.forgotten });
+  function beforeClearingShifts() {
+    const startedThen = draftsStarted.current;
+    return (removedCount: number) => {
+      const isSameDraft = draftsStarted.current === startedThen;
+      if (isSameDraft && removedCount > 0) {
+        send({ event: draftActionName.shiftsCleared });
+      }
+      return isSameDraft;
+    };
   }
 
-  return { state, draft, stop, retry, forget };
+  return { state, draft, stop, retry, beforeClearingShifts };
 }
 
 export type DraftWithAiControls = ReturnType<typeof useDraftWithAi>;

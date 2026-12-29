@@ -64,15 +64,23 @@ interface DraftWithAiPanelProps {
 export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWithAiPanelProps) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
-  const { state, draft, stop, retry, forget } = controls;
+  const { state, draft, stop, retry, beforeClearingShifts } = controls;
   const form = useForm({ resolver: zodResolver(draftRequestSchema), defaultValues: { instructions: '' } });
   const error = form.formState.errors.instructions;
   const isDrafting = state.status === draftStatus.drafting;
   const cleared = useClearDraftedShifts(rotaRef, {
-    onCleared: forget,
+    beforeClearingShifts,
     focusWhenButtonGoes: () => form.setFocus('instructions'),
   });
-  const shown = cleared.removedText ?? draftProgress(t, state);
+  const shown = draftProgress(t, state);
+
+  function keepFocusWhenClearGoes(clearButton: HTMLButtonElement) {
+    return () => {
+      if (document.activeElement === clearButton) {
+        form.setFocus('instructions');
+      }
+    };
+  }
   const { data: allowance } = useQuery(draftAllowanceQuery(rotaRef));
   const doesNeedCover = allowance?.needsCover === true;
   const hasNoDraftsLeft = allowance?.draftsLeft === 0;
@@ -129,6 +137,7 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
           {shown}
         </p>
       )}
+      {cleared.removedText && <p className="text-sm">{cleared.removedText}</p>}
       <SkippedShifts skipped={state.skipped} />
       {(state.status === draftStatus.failed || state.status === draftStatus.stopped) && (
         <div className="flex flex-wrap items-center gap-3">
@@ -144,6 +153,7 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
       )}
       {cleared.canClear && !isDrafting && (
         <DestructiveButton
+          ref={keepFocusWhenClearGoes}
           type="button"
           className={isPhone ? 'h-auto min-h-11 w-full shrink text-base whitespace-normal' : 'w-fit'}
           aria-haspopup="dialog"

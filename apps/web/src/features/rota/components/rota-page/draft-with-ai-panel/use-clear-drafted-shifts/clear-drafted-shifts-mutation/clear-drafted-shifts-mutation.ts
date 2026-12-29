@@ -8,15 +8,12 @@ import {
 } from '@/features/rota/queries/rota-queries/rota-queries';
 import { apiDelete } from '@/lib/api/api';
 
-export function useClearDraftedShiftsMutation(rotaRef: RotaRef, onCleared: () => void) {
+export function useClearDraftedShiftsMutation(rotaRef: RotaRef) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (shiftIds: string[]) =>
       apiDelete(`${rotaPath(rotaRef)}/drafted-shifts`, clearedDraftedShiftsSchema, { shiftIds }),
-    onSuccess: ({ removedShiftIds }) => {
-      removeShiftsFromRota(queryClient, rotaRef, removedShiftIds);
-      onCleared();
-    },
+    onSuccess: ({ removedShiftIds }) => removeShiftsFromRota(queryClient, rotaRef, removedShiftIds),
     onSettled: () => refetchRotaAfterShiftsChange(queryClient, rotaRef),
   });
 }
