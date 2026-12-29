@@ -37,6 +37,19 @@ describe('keyScreenLines', () => {
     });
   });
 
+  describe('when a dependency update changed a screen', () => {
+    const change = { status: 'M', path: 'apps/web/e2e/__screens__/rota.png', screen: 'rota' };
+    const report = lines({ outcome: 'needs-accepting', commit: null, thisRun: [change], sinceBase: [change] });
+
+    it('says how to accept it', () => {
+      expect(report).toContain('add the `accept-screens` label');
+    });
+
+    it('lists it without linking a picture CI never committed', () => {
+      expect(report).toContain('| rota | changed |');
+    });
+  });
+
   describe('when a removed screen is listed', () => {
     it('does not link it', () => {
       const change = { status: 'D', path: 'apps/web/e2e/__screens__/old.png', screen: 'old' };

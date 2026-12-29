@@ -161,7 +161,7 @@ test.describe.serial('A Staff Member comes back to their Shifts', () => {
     await page.unroute(coverRequest);
     await ownerMovesTheShift('11', '16');
     await comeBackTo(page);
-    await expect(shiftCard(page)).toContainText('12:00–17:00');
+    await expect(shiftCard(page).getByText('12:00–17:00', { exact: true })).toBeVisible();
   });
 
   test('keeps an answer when the fetch that started on coming back arrives after it', async () => {
