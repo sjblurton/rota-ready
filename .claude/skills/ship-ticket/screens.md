@@ -18,6 +18,6 @@ A full-page screenshot shrinks a misaligned stripe to a few pixels, so also take
 
 ## In the PR body
 
-A PR that changes what a screen looks like carries its screenshot under Evidence, before and after when there was a before (`rota-pr`, **Evidence**, says how to upload). A design check has its own layout (`docs/mockups/README.md`).
+A PR that changes what a screen looks like carries its screenshot under *Pictures*, before and after when there was a before (`rota-pr`, **Pictures**, says how to upload). A design check has its own layout (`docs/mockups/README.md`).
 
 Done when the design check's screens are compared and every changed screen and close-up passes the checks above.

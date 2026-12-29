@@ -1,8 +1,6 @@
 import type { BankHoliday, SpecialDayRequest } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { FormProvider } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
-import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
@@ -10,6 +8,7 @@ import { departmentsQuery } from '@/features/departments/queries/department-quer
 import { CancelButton } from '@/features/special-days/components/cancel-button/cancel-button';
 import { DateField } from '@/features/special-days/components/date-field/date-field';
 import { NoteField } from '@/features/special-days/components/note-field/note-field';
+import { PhoneFormDescription } from '@/features/special-days/components/phone-form-description/phone-form-description';
 import { RepeatEveryYearField } from '@/features/special-days/components/repeat-every-year-field/repeat-every-year-field';
 import { SaveButton } from '@/features/special-days/components/save-button/save-button';
 import { SpecialDayHoursFields } from '@/features/special-days/components/special-day-hours-fields/special-day-hours-fields';
@@ -29,8 +28,6 @@ export function AddSpecialDayForm({ venueId, bankHoliday, date = '', onDone }: A
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
   const form = useSpecialDayForm(newSpecialDayFormValues({ date, bankHoliday, departments }));
   const add = useAddSpecialDay(venueId, { form, onSuccess: onDone });
-  const { t } = useTranslation();
-  const isPhone = usePhoneLayout();
   const formRef = useUnsavedChangesRef({ hasChanges: form.formState.isDirty, isSaving: add.isPending });
 
   function save(request: SpecialDayRequest) {
@@ -46,7 +43,7 @@ export function AddSpecialDayForm({ venueId, bankHoliday, date = '', onDone }: A
         onSubmit={(event) => void form.handleSubmit(save)(event)}
       >
         <DialogBody gap="loose">
-          {isPhone && <p className="text-sm text-muted-foreground">{t('specialDays.form.description')}</p>}
+          <PhoneFormDescription />
           <div className="grid gap-4 sm:grid-cols-2">
             <DateField />
             <NoteField />
@@ -55,7 +52,7 @@ export function AddSpecialDayForm({ venueId, bankHoliday, date = '', onDone }: A
           <RepeatEveryYearField bankHoliday={bankHoliday} />
         </DialogBody>
         <DialogFooter>
-          {!isPhone && <CancelButton />}
+          <CancelButton />
           <SaveButton saving={add.isPending} />
         </DialogFooter>
       </form>

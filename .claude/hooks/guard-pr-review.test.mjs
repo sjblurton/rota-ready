@@ -21,9 +21,39 @@ const reviewFinished = {
   message: { content: '<tool-use-id>review-1</tool-use-id>\n<status>completed</status>' },
 };
 
-function reviewResult(content) {
-  return { message: { content: [{ type: 'tool_result', tool_use_id: 'review-1', content }] } };
+function reviewResult(content, id = 'review-1') {
+  return { message: { content: [{ type: 'tool_result', tool_use_id: id, content }] } };
 }
+
+function standardsReviewStarted(skillArguments) {
+  return {
+    message: {
+      content: [
+        {
+          type: 'tool_use',
+          id: 'standards-1',
+          name: 'Skill',
+          input: { skill: 'standards-review', args: skillArguments },
+        },
+      ],
+    },
+  };
+}
+
+function standardsReviewNotified(report) {
+  return {
+    message: {
+      content: `<tool-use-id>standards-1</tool-use-id>\n<status>completed</status>\n<result>${report}</result>`,
+    },
+  };
+}
+
+const standardsReviewed = [
+  standardsReviewStarted('12'),
+  standardsReviewNotified('No findings.\n\nStandards review of #12: finished'),
+];
+
+const reviewed = [reviewStarted('12'), reviewFinished, ...standardsReviewed];
 
 describe('when an agent opens a PR or takes one out of draft', () => {
   let root;
@@ -36,7 +66,18 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
   function pullRequestBodyIs(body) {
     writeFileSync(path.join(root, 'body.md'), body);
-    fakeGh('echo "$@" > "$(dirname "$0")/asked"\ncat "$(dirname "$0")/body.md"');
+    fakeGh(
+      [
+        'here="$(dirname "$0")"',
+        'echo "$@" > "$here/asked"',
+        'case "$*" in *changedFiles*) cat "$here/files.json" ;; *) cat "$here/body.md" ;; esac',
+      ].join('\n'),
+    );
+  }
+
+  function pullRequestChanges(files, changedFiles = files.length, changeType = 'MODIFIED') {
+    const answer = { changedFiles, files: files.map((file) => ({ path: file, changeType })) };
+    writeFileSync(path.join(root, 'files.json'), JSON.stringify(answer));
   }
 
   function runHook(command, transcript = []) {
@@ -49,14 +90,22 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     });
   }
 
-  function readyWithBody(body) {
+  function readyWithExactBody(body) {
     pullRequestBodyIs(body);
-    return runHook('gh pr ready 12', [reviewStarted('12'), reviewFinished]);
+    return runHook('gh pr ready 12', reviewed);
+  }
+
+  function readyWithBody(body) {
+    pullRequestBodyIs(`**Merge Danger:** easy to revert. Affects the API.\n\n${body}`);
+    return runHook('gh pr ready 12', reviewed);
   }
 
   beforeEach(() => {
     root = mkdtempSync(path.join(tmpdir(), 'guard-review-'));
-    pullRequestBodyIs('## Differences left\n\nNone\n\n## Product gaps left\n\nNone\n');
+    pullRequestBodyIs(
+      '**Merge Danger:** easy to revert. Affects the API.\n\n## Differences left\n\nNone\n\n## Product gaps left\n\nNone\n',
+    );
+    pullRequestChanges(['apps/api/src/app.ts']);
   });
 
   afterEach(() => {
@@ -179,12 +228,13 @@ describe('when an agent opens a PR or takes one out of draft', () => {
   });
 
   it('lets the PR out of draft once its review has finished', () => {
-    expect(runHook('gh pr ready 12', [reviewStarted('medium 12'), reviewFinished]).status).toBe(0);
+    const transcript = [reviewStarted('medium 12'), reviewFinished, ...standardsReviewed];
+    expect(runHook('gh pr ready 12', transcript).status).toBe(0);
   });
 
   it('lets the PR out of draft after a review that ran inside the session', () => {
     const ranInline = reviewResult('Launching skill: code-review');
-    expect(runHook('gh pr ready 12', [reviewStarted('12'), ranInline]).status).toBe(0);
+    expect(runHook('gh pr ready 12', [reviewStarted('12'), ranInline, ...standardsReviewed]).status).toBe(0);
   });
 
   describe('when the agent waited for the review to finish', () => {
@@ -195,19 +245,19 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       const result = reviewResult(
         `Skill "code-review" completed (forked execution).\n\nResult:\n\`\`\`json\n${findings}\n\`\`\``,
       );
-      expect(runHook('gh pr ready 12', [reviewStarted('12'), result]).status).toBe(0);
+      expect(runHook('gh pr ready 12', [reviewStarted('12'), result, ...standardsReviewed]).status).toBe(0);
     });
 
     it('blocks after a review that could not read the PR', () => {
       const result = reviewResult(
         'Skill "code-review" completed (forked execution).\n\nResult:\nPull request 12 was not reviewed.',
       );
-      expect(runHook('gh pr ready 12', [reviewStarted('12'), result]).status).toBe(2);
+      expect(runHook('gh pr ready 12', [reviewStarted('12'), result, ...standardsReviewed]).status).toBe(2);
     });
 
     it('blocks after a review that only started', () => {
       const result = reviewResult('Skill "code-review" launched (forked execution, running in the background).');
-      expect(runHook('gh pr ready 12', [reviewStarted('12'), result]).status).toBe(2);
+      expect(runHook('gh pr ready 12', [reviewStarted('12'), result, ...standardsReviewed]).status).toBe(2);
     });
   });
 
@@ -216,12 +266,12 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
     it('blocks if the agent waited for it', () => {
       const result = reviewResult(`Skill "code-review" completed (forked execution).\n\nResult:\n${otherBranchReview}`);
-      expect(runHook('gh pr ready 12', [reviewStarted('12'), result]).status).toBe(2);
+      expect(runHook('gh pr ready 12', [reviewStarted('12'), result, ...standardsReviewed]).status).toBe(2);
     });
 
     it('blocks if it finished in the background', () => {
       const result = { message: { content: `${reviewFinished.message.content}\n${otherBranchReview}` } };
-      expect(runHook('gh pr ready 12', [reviewStarted('12'), result]).status).toBe(2);
+      expect(runHook('gh pr ready 12', [reviewStarted('12'), result, ...standardsReviewed]).status).toBe(2);
     });
   });
 
@@ -265,6 +315,31 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       ],
       ['a bare "Leave:"', '## Product gaps left\n\n- Leave:', '- Leave:'],
       [
+        'a bullet with no verdict under the new heading',
+        '## Left undone or unchecked\n\n- Focus is lost',
+        '- Focus is lost',
+      ],
+      [
+        'a bad line in an old list beside the new one',
+        '## Left undone or unchecked\n\nNone\n\n## Product gaps left\n\n- Focus is lost',
+        '- Focus is lost',
+      ],
+      [
+        'the unfilled template',
+        '## Left undone or unchecked\n\n<!-- None, or one bullet each. -->',
+        '<!-- None, or one bullet each. -->',
+      ],
+      [
+        'text after the attribution line',
+        '## Left undone or unchecked\n\nNone\n\nhttps://claude.ai/code/session_1\nFocus is lost',
+        'Focus is lost',
+      ],
+      [
+        'an answer on the attribution line',
+        '## Left undone or unchecked\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code) but focus is lost',
+        '🤖 Generated with [Claude Code](https://claude.com/claude-code) but focus is lost',
+      ],
+      [
         'a bad line in the second list',
         '## Differences left\n\nNone\n\n## Product gaps left\n\n- Focus is lost',
         '- Focus is lost',
@@ -282,12 +357,12 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     });
 
     describe.each([
-      ['neither heading', '## Summary\n\n- A change', ['Differences left', 'Product gaps left']],
+      ['no list heading', '## Summary\n\n- A change', ['Left undone or unchecked']],
       ['only one heading', '## Product gaps left\n\nNone', ['Differences left']],
       [
         'the old titles',
         '### Differences left\n\nNone\n\n**Gaps**\n\n- Reloading loses the result',
-        ['Differences left', 'Product gaps left'],
+        ['Left undone or unchecked'],
       ],
     ])('when the body has %s', (_kind, body, titles) => {
       beforeEach(() => {
@@ -303,6 +378,27 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     });
 
     describe.each([
+      ['nothing under the heading', '## Left undone or unchecked\n\n## Merge Danger\n\n**Door:** two-way'],
+      [
+        'only the attribution lines under it',
+        '## Left undone or unchecked\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_1',
+      ],
+    ])('when the body has %s', (_kind, body) => {
+      beforeEach(() => {
+        result = readyWithBody(body);
+      });
+
+      it('refuses, saying the section is empty', () => {
+        expect(result.status).toBe(2);
+        expect(result.stderr).toContain('Nothing under `## Left undone or unchecked`');
+      });
+    });
+
+    describe.each([
+      [
+        'the new heading, answered, then the attribution lines',
+        '## Left undone or unchecked\n\n- #12: focus is lost\n- Leave: unverified on an iPhone\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_01Ab',
+      ],
       [
         'a ticket number or a reason on each',
         '## Differences left\n\n- #1006: smaller titles\n- Leave: the names are test data\n\n## Product gaps left\n\n- #12: focus is lost',
@@ -338,7 +434,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       ['after, with a repo option', 'gh pr ready 12; gh -R a/b pr edit 12 --body x'],
     ])('when the same command edits the PR %s', (_when, command) => {
       beforeEach(() => {
-        result = runHook(command, [reviewStarted('12'), reviewFinished]);
+        result = runHook(command, reviewed);
       });
 
       it('refuses and says to run them separately', () => {
@@ -350,7 +446,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     describe('when GitHub cannot be read', () => {
       beforeEach(() => {
         fakeGh('echo "HTTP 401: Bad credentials" >&2\nexit 1');
-        result = runHook('gh pr ready 12', [reviewStarted('12'), reviewFinished]);
+        result = runHook('gh pr ready 12', reviewed);
       });
 
       it('refuses with the error and what to run', () => {
@@ -362,13 +458,133 @@ describe('when an agent opens a PR or takes one out of draft', () => {
   });
 
   it('blocks while the review is still running', () => {
-    expect(runHook('gh pr ready 12', [reviewStarted('medium 12')]).status).toBe(2);
+    expect(runHook('gh pr ready 12', [reviewStarted('medium 12'), ...standardsReviewed]).status).toBe(2);
   });
 
   it.each([['medium 123'], ['high 5 --max-findings 12'], ['medium /tmp/12-wt']])(
     'blocks when the finished review was of something else, `%s`',
     (skillArguments) => {
-      expect(runHook('gh pr ready 12', [reviewStarted(skillArguments), reviewFinished]).status).toBe(2);
+      const transcript = [reviewStarted(skillArguments), reviewFinished, ...standardsReviewed];
+      expect(runHook('gh pr ready 12', transcript).status).toBe(2);
     },
   );
+
+  describe('when the reviewed PR has no gaps to settle', () => {
+    const noGaps = '## Left undone or unchecked\n\nNone\n';
+
+    describe.each([
+      ['no Merge Danger at all', noGaps],
+      ["the template's empty line", `**Merge Danger:**\n\n${noGaps}`],
+      ['an unfilled placeholder', `**Merge Danger:** <easy or hard to revert>\n\n${noGaps}`],
+      ['a fuller section but no line', `${noGaps}\n## Merge Danger\n\nThe migration drops a column.`],
+    ])('when the body has %s', (_kind, body) => {
+      let result;
+
+      beforeEach(() => {
+        result = readyWithExactBody(body);
+      });
+
+      it('blocks', () => {
+        expect(result.status).toBe(2);
+      });
+
+      it('says what to add', () => {
+        expect(result.stderr).toContain('**Merge Danger:** easy to revert.');
+      });
+    });
+
+    describe.each([
+      ['the one line', `**Merge Danger:** easy to revert. Affects the Special Day forms.\n\n${noGaps}`],
+      ['the one line with Windows line ends', `**Merge Danger:** easy to revert.\r\n\r\n${noGaps}`],
+      ['the old section', `${noGaps}\n## Merge Danger\n\n**Door:** two-way\n\n**Blast Radius:** CI`],
+    ])('when the body has %s', (_kind, body) => {
+      it('allows', () => {
+        expect(readyWithExactBody(body).status).toBe(0);
+      });
+    });
+  });
+
+  describe('when the PR has its code review but no standards review', () => {
+    const codeReviewed = [reviewStarted('12'), reviewFinished];
+    const finished = 'Standards review of #12: finished';
+
+    it('refuses, naming the skill to run', () => {
+      const result = runHook('gh pr ready 12', codeReviewed);
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain('`standards-review` skill');
+    });
+
+    it('lets the PR out of draft after a standards review the agent waited for', () => {
+      const waited = [standardsReviewStarted('12'), reviewResult(finished, 'standards-1')];
+      expect(runHook('gh pr ready 12', [...codeReviewed, ...waited]).status).toBe(0);
+    });
+
+    it.each([['##12'], ['#https://github.com/a/b/pull/12']])(
+      'lets the PR out of draft after a report that echoes the argument, `%s`',
+      (echoed) => {
+        const standards = [
+          standardsReviewStarted('12'),
+          standardsReviewNotified(`Standards review of ${echoed}: finished`),
+        ];
+        expect(runHook('gh pr ready 12', [...codeReviewed, ...standards]).status).toBe(0);
+      },
+    );
+
+    it.each([
+      ['only started', [standardsReviewStarted('12'), reviewResult('launched in the background', 'standards-1')]],
+      ['ran in the session', [standardsReviewStarted('12'), reviewResult('Launching skill', 'standards-1')]],
+      [
+        'could not read the diff',
+        [standardsReviewStarted('12'), standardsReviewNotified('Standards review of #12: not run, HTTP 401')],
+      ],
+      [
+        'reported on another PR',
+        [standardsReviewStarted('12'), standardsReviewNotified('Standards review of #123: finished')],
+      ],
+      ['reviewed another PR', [standardsReviewStarted('123'), standardsReviewNotified(finished)]],
+    ])('blocks after a standards review that %s', (_how, standards) => {
+      expect(runHook('gh pr ready 12', [...codeReviewed, ...standards]).status).toBe(2);
+    });
+  });
+
+  describe('when every file the PR changes is documentation', () => {
+    beforeEach(() => {
+      pullRequestChanges(['README.md', 'docs/images/rota.webp', '.claude/skills/go/SKILL.md']);
+    });
+
+    it('lets the PR out of draft without a standards review', () => {
+      expect(runHook('gh pr ready 12', [reviewStarted('12'), reviewFinished]).status).toBe(0);
+    });
+
+    it('still asks for the code review', () => {
+      const result = runHook('gh pr ready 12', standardsReviewed);
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain('no finished code-review run');
+    });
+  });
+
+  describe('when a file was renamed into documentation', () => {
+    beforeEach(() => {
+      pullRequestChanges(['docs/old-script.txt'], 1, 'RENAMED');
+    });
+
+    it('asks for a standards review', () => {
+      expect(runHook('gh pr ready 12', [reviewStarted('12'), reviewFinished]).status).toBe(2);
+    });
+  });
+
+  describe.each([
+    ['a hook under .claude', ['.claude/hooks/guard-pr-review.mjs', 'README.md'], 2],
+    ['a script under docs', ['docs/shots.ts'], 2],
+    ['more files than GitHub lists', ['README.md'], 101],
+    ['no files', [], 0],
+  ])('when the PR changes %s', (_what, files, changedFiles) => {
+    beforeEach(() => {
+      pullRequestChanges(files, changedFiles);
+    });
+
+    it('asks for a standards review', () => {
+      expect(runHook('gh pr ready 12', [reviewStarted('12'), reviewFinished]).status).toBe(2);
+    });
+  });
 });

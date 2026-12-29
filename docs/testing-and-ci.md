@@ -110,15 +110,34 @@ Nothing on the screens depends on the day they run:
 
 The PNGs are CI's. Chromium draws text a little differently on each machine, so CI takes them on GitHub's Ubuntu runner.
 
-On every PR from this repo, CI's **Key screens** job runs with `--update-snapshots=changed`, which rewrites only the PNGs that differ beyond a small threshold. When any PNG changed, the job commits it to the PR branch as `github-actions[bot]` ("test(screens): update the key screens CI took"). **Files changed** then shows each changed screen with GitHub's image diff (2-up, swipe and onion skin), and the CI report comment lists the screens the PR changes. That commit's own run takes the screens again, finds nothing changed and commits nothing. The job never commits to `main` or to a fork's branch.
+On every PR from this repo but Dependabot's (below), CI's **Key screens** job runs with `--update-snapshots=changed`, which rewrites only the PNGs that differ beyond a small threshold. When any PNG changed, the job commits it to the PR branch as `github-actions[bot]` ("test(screens): update the key screens CI took"). **Files changed** then shows each changed screen with GitHub's image diff (2-up, swipe and onion skin), and the CI report comment lists the screens the PR changes. That commit's own run takes the screens again, finds nothing changed and commits nothing. The job never commits to `main` or to a fork's branch.
 
 The job fails without pushing when the screens changed again on CI's own commit, because that means a screen isn't deterministic, and pushing would start a loop. It also fails when the token is set but the push is refused, such as after the token expires.
 
 CI pushes with a fine-grained personal access token in the `SCREENS_PUSH_TOKEN` Actions secret, scoped to this repository with Contents read and write. A push with the built-in `GITHUB_TOKEN` starts no new run, so the PR's head commit would have no checks. Until the secret exists, the job still passes. It lists the changed screens in the CI report, uploads them as the `changed-screens` artifact, and warns that it didn't push.
 
+### Dependency updates
+
+On a PR Dependabot opened, a changed picture fails the **Key screens** job and nothing is committed. This covers the key screens, the help screenshots and the component pictures. The job's error and the CI report comment name the pictures and link the `changed-screens` download, which holds the new ones. The old ones are in `apps/web/e2e/__screens__/` on `main`.
+
+- **A screen is broken:** don't merge. Fix it with a commit on the Dependabot branch, or close the PR.
+- **The new pictures are right:** add the `accept-screens` label to the PR. The **Accept new pictures** workflow (`.github/workflows/accept-screens.yml`) takes the pictures again, commits them to the branch and removes the label. The push starts a new CI run, which passes, and **Files changed** shows each picture before and after.
+
+No force push is needed. Re-running the failed job doesn't accept anything. CI reads who opened the PR and what a run may use when the run starts, so a re-run gets no more than the first run did. That is why accepting is a label: adding it is a new event, started by a person, so it gets the Actions secrets a Dependabot run doesn't. A label already on the PR does nothing on a later push.
+
+When **Accept new pictures** fails with *Nothing to accept*, the pictures it took match the committed ones, so **Key screens** most likely failed on a one-off difference in drawing. Re-run the failed **Key screens** job.
+
+The commit CI makes says `[dependabot skip]`, so Dependabot may still rebase the branch over it. A rebase drops the pictures, the check goes red again, and you look at the new ones.
+
+The updated npm packages run in one job, which has no secrets. A second job, which installs nothing, commits the PNGs it took.
+
+**The label is refused on a PR that changes anything under `.github/`**, such as a GitHub Actions update, because the committing job would run the updated actions beside the token. A first job, which uses no action, checks the PR's file list with the base branch's `.github/scripts/allow-accepting.sh`. On such a PR, commit the pictures yourself with the commands in [Dependency updates](dependency-updates.md#what-the-owner-does-with-a-bot-pr).
+
+A Dependabot branch from before this check still fails on a changed picture, and the error asks you to comment `@dependabot rebase`.
+
 ## Component pictures
 
-Each file in `apps/web/src/shadcn/components/ui/` has a picture of its own in `apps/web/e2e/__screens__/components/<name>.png`, so a change to a shadcn component shows in the PR as a before and after, as the key screens do. They come from `apps/web/e2e/components.screens.ts`, which runs in the same **Key screens** job and config, and CI commits changed ones to the PR branch in the same `test(screens)` commit.
+Each file in `apps/web/src/shadcn/components/ui/` has a picture of its own in `apps/web/e2e/__screens__/components/<name>.png`, so a change to a shadcn component shows in the PR as a before and after, as the key screens do. They come from `apps/web/e2e/components.screens.ts`, which runs in the same **Key screens** job and config, and CI commits changed ones to the PR branch in the same `test(screens)` commit (not on a Dependabot PR: see **Dependency updates**).
 
 - **The page.** `apps/web/e2e/component-pictures/index.html` is a second page of the Vite dev server, outside `src/`. `vite build` builds only the root `index.html`, so neither the page nor its samples reach the production build (Tailwind does scan the folder, so a class only the samples use would add a rule to the production CSS: use a Tailwind class the app already uses, or an inline `style`), and the web app's routes, `t()` and `en.json` never see it. Its sample text is plain English for that reason: the i18n lint rule covers `apps/web/src` only.
 - **The samples.** `component-pictures/samples/<name>.tsx` shows one shadcn component with the variants, sizes and states we use, such as a disabled button or a field with an error. A sample may use other shadcn components, so a change to `button.tsx` also changes the pictures of the dialogs and calendar that contain a button, and no others. The samples are on one page, at a fixed width and device scale, so the page loads once and each picture is that sample's element.
