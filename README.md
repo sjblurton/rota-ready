@@ -17,6 +17,8 @@
 
 Built by an ex-chef who has been on the wrong end of a WhatsApp rota.
 
+This is a personal project, and it doesn't take pull requests from outside.
+
 This README has these sections, in the order a new reader needs them:
 
 - [What it is](#what-it-is): screenshots, the Plans, Draft with AI and the Operator page.
