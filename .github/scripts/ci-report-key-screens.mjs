@@ -1,3 +1,5 @@
+// Writes the Key screens part of the CI report comment on a PR: what CI did with changed pictures, and a list of them.
+// It runs when CI builds that comment. Don't run it by itself: ci-report.mjs imports keyScreenLines from it.
 const screenChangeNames = { A: 'added', M: 'changed', D: 'removed' };
 const screensCommittedOutcomes = new Set(['pushed', 'confirmed', 'unchanged']);
 
@@ -17,6 +19,8 @@ const outcomeLines = {
     `CI committed ${count} that changed in ${commitLink({ commit, repositoryUrl })}, so **Files changed** shows each one before and after.`,
   confirmed: ({ commit, repositoryUrl }) =>
     `This commit, ${commitLink({ commit, repositoryUrl })}, is CI's screens commit, and this run took the same screens again.`,
+  'needs-accepting': ({ count, artifact }) =>
+    `${count} changed in this dependency update, so the Key screens job fails. Look at them in ${artifact}. If a screen is broken, don't merge until it is fixed. If they're right, add the \`accept-screens\` label: CI commits them and runs again, and **Files changed** shows each one before and after.`,
   'no-token': ({ count, artifact }) =>
     `${count} changed, but CI didn't commit them, because the \`SCREENS_PUSH_TOKEN\` secret isn't set (\`bash .github/scripts/screens-token-wizard.sh\`). They're in ${artifact}.`,
   main: ({ count, artifact }) => `${count} changed. CI never commits to \`main\`, so they're in ${artifact}.`,
