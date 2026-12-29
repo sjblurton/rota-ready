@@ -51,10 +51,8 @@ const DAYS_IN_WEEK = 7;
 type IsFixedShiftNeedEndArguments = { needs: ShiftNeedOnDate[]; endsAt: Date };
 
 function isFixedShiftNeedEnd({ needs, endsAt }: IsFixedShiftNeedEndArguments) {
-  if (needs.some(({ shiftNeed }) => shiftNeed.endTime === null)) {
-    return false;
-  }
-  return needs.some((need) => need.endsAt?.getTime() === endsAt.getTime());
+  const atThatEnd = needs.filter((need) => need.endsAt?.getTime() === endsAt.getTime());
+  return atThatEnd.length > 0 && atThatEnd.every(({ shiftNeed }) => shiftNeed.endTime !== null);
 }
 
 type EndOfArguments = {
