@@ -8,14 +8,18 @@ import {
   type StaffLinkShift,
 } from '@rota-ready/shared';
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
-import { z } from 'zod';
 import {
   staffMemberPath,
   type StaffMemberRef,
 } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { startedShiftOf } from './started-shift/started-shift';
 import { staffAppToken } from '@/features/staff-links/utils/staff-app-token/staff-app-token';
-import { forgetStaffShifts, storedStaffShifts, storeStaffShifts } from './stored-staff-shifts/stored-staff-shifts';
+import {
+  forgetStaffShifts,
+  storedStaffShifts,
+  storeStaffShifts,
+  updateStoredShifts,
+} from './stored-staff-shifts/stored-staff-shifts';
 import { apiGet, hasErrorCode, isApiDown } from '@/lib/api/api';
 
 const MAX_RETRIES = 3;
@@ -51,9 +55,21 @@ function staffLinkPagePath(token: string) {
 export function staffLinkPageQuery(token: string) {
   return queryOptions({
     queryKey: ['staff-links', token],
-    queryFn: () => apiGet(staffLinkPagePath(token), staffLinkPageSchema),
+    queryFn: ({ signal }) =>
+      apiGet(staffLinkPagePath(token), staffLinkPageSchema, signal)
+        .then((page) => {
+          storeStaffShifts({ page, loadedAt: Date.now() });
+          return page;
+        })
+        .catch((error: unknown) => {
+          if (hasErrorCode(error, apiErrorCode.not_found)) {
+            forgetStaffShifts(token);
+          }
+          throw error;
+        }),
     staleTime: Infinity,
     refetchOnWindowFocus: 'always',
+    refetchOnReconnect: 'always',
     retry: (failureCount, error) =>
       !hasErrorCode(error, apiErrorCode.not_found) && !isApiDown(error) && failureCount < MAX_RETRIES,
   });
@@ -81,25 +97,6 @@ export async function loadStaffLinkPage(queryClient: QueryClient, token: string)
     timer = setTimeout(() => resolve(onThePhone), STORED_SHIFTS_SHOWN_AFTER_MS);
   });
   return Promise.race([latest, whatIsOnThePhoneWillDo]).finally(() => clearTimeout(timer));
-}
-
-const staffLinkPageKeySchema = z.tuple([z.literal('staff-links'), z.string()]);
-
-export function keepStaffShiftsOnThisPhone(queryClient: QueryClient) {
-  queryClient.getQueryCache().subscribe((event) => {
-    const token = staffLinkPageKeySchema.safeParse(event.query.queryKey).data?.[1];
-    if (!token || event.type !== 'updated') {
-      return;
-    }
-    const isNewData = event.action.type === 'success' || event.action.type === 'setState';
-    if (isNewData && event.query.state.data !== undefined) {
-      const page = staffLinkPageSchema.parse(event.query.state.data);
-      storeStaffShifts({ page, loadedAt: event.query.state.dataUpdatedAt });
-    }
-    if (event.action.type === 'error' && hasErrorCode(event.action.error, apiErrorCode.not_found)) {
-      forgetStaffShifts(token);
-    }
-  });
 }
 
 export function staffAppTokenQuery(staffMemberId: string) {
@@ -144,8 +141,13 @@ async function updateStaffLinkShifts(queryClient: QueryClient, token: string, up
   }
 }
 
+function saveStaffLinkShifts(queryClient: QueryClient, token: string, update: UpdateShift) {
+  updateStoredShifts(token, update);
+  return updateStaffLinkShifts(queryClient, token, update);
+}
+
 export function replaceStaffLinkShift(queryClient: QueryClient, token: string, shift: StaffLinkShift) {
-  return updateStaffLinkShifts(queryClient, token, (existing) => (existing.id === shift.id ? shift : existing));
+  return saveStaffLinkShifts(queryClient, token, (existing) => (existing.id === shift.id ? shift : existing));
 }
 
 export function markStaffLinkShiftStarted(queryClient: QueryClient, token: string, shiftId: string) {
@@ -153,7 +155,10 @@ export function markStaffLinkShiftStarted(queryClient: QueryClient, token: strin
 }
 
 export function markStaffLinkShiftsSeen(queryClient: QueryClient, token: string, shiftIds: string[]) {
-  return updateStaffLinkShifts(queryClient, token, (shift) =>
+  if (shiftIds.length === 0) {
+    return Promise.resolve();
+  }
+  return saveStaffLinkShifts(queryClient, token, (shift) =>
     shiftIds.includes(shift.id) ? { ...shift, response: shiftResponse.confirmed, previous: null } : shift,
   );
 }

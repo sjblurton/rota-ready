@@ -7,19 +7,25 @@ function reloadWhenANewReleaseTakesOver(queryClient: QueryClient) {
   let controller = navigator.serviceWorker.controller;
   let isOutdated = false;
   let typedInto: EventTarget | null = null;
+  let hasUnseenFailure = false;
 
   function isSomethingHalfTyped() {
     return typedInto instanceof Node && typedInto.isConnected;
   }
 
   function reloadIfNobodyIsLooking() {
-    const isUnnoticed = document.visibilityState === 'hidden' && !isSomethingHalfTyped();
+    const isUnnoticed = document.visibilityState === 'hidden' && !isSomethingHalfTyped() && !hasUnseenFailure;
     if (isOutdated && isUnnoticed && queryClient.isMutating() === 0) {
       location.reload();
     }
   }
 
-  queryClient.getMutationCache().subscribe(reloadIfNobodyIsLooking);
+  queryClient.getMutationCache().subscribe((event) => {
+    if (event.type === 'updated' && event.action.type === 'error') {
+      hasUnseenFailure ||= document.visibilityState === 'hidden';
+    }
+    reloadIfNobodyIsLooking();
+  });
 
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     isOutdated ||= controller !== null;
@@ -29,7 +35,10 @@ function reloadWhenANewReleaseTakesOver(queryClient: QueryClient) {
   document.addEventListener('input', (event) => {
     typedInto = event.target;
   });
-  document.addEventListener('visibilitychange', reloadIfNobodyIsLooking);
+  document.addEventListener('visibilitychange', () => {
+    hasUnseenFailure &&= document.visibilityState === 'hidden';
+    reloadIfNobodyIsLooking();
+  });
 }
 
 function lookForANewRelease(registrations: ServiceWorkerRegistration[]) {

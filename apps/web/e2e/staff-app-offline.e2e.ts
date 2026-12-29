@@ -38,14 +38,14 @@ const LAST_UPDATED_EARLIER = /^Last updated (?!today).+ at \d\d:\d\d$/;
 const TWO_DAYS = 2 * 24 * 60 * 60 * 1000;
 const RELOAD_WOULD_HAVE_HAPPENED_WITHIN_MS = 2000;
 
-type Network = 'works' | 'gone' | 'hangs' | 'rotaReadyHangs' | 'rotaReadyFails' | 'newFilesHang';
+type Network = 'works' | 'gone' | 'hangs' | 'readsHang' | 'rotaReadyHangs' | 'rotaReadyFails' | 'newFilesHang';
 
 const webHost = {
   network: 'works' as Network,
   release: 'first',
   url: '',
   isHoldingAnswers: false,
-  heldAnswers: [] as (() => void)[],
+  heldAnswers: [] as ((failure?: number) => void)[],
 };
 
 function namedForThisRelease(text: string) {
@@ -123,7 +123,16 @@ function answer(incoming: IncomingMessage, outgoing: ServerResponse) {
     return;
   }
   if (isForRotaReady && incoming.method !== 'GET' && webHost.isHoldingAnswers) {
-    webHost.heldAnswers.push(() => passToApi(incoming, outgoing));
+    webHost.heldAnswers.push((failure) => {
+      if (failure) {
+        outgoing.writeHead(failure, { 'content-type': 'application/json' }).end('{"code":"internal"}');
+        return;
+      }
+      passToApi(incoming, outgoing);
+    });
+    return;
+  }
+  if (isForRotaReady && incoming.method === 'GET' && webHost.network === 'readsHang') {
     return;
   }
   if (isForRotaReady) {
@@ -146,6 +155,11 @@ async function tellThePageItIsOffline(context: BrowserContext) {
 async function getSignal(context: BrowserContext) {
   webHost.network = 'works';
   await context.setOffline(false);
+}
+
+async function lookAgain(page: Page) {
+  await setVisibility(page, 'hidden');
+  await setVisibility(page, 'visible');
 }
 
 async function setVisibility(page: Page, state: 'hidden' | 'visible') {
@@ -204,7 +218,7 @@ function shiftCard(page: Page) {
 }
 
 function notice(page: Page, message: RegExp) {
-  return page.getByRole('status').filter({ hasText: message });
+  return page.getByRole('status').getByText(message);
 }
 
 test.describe.serial("A Staff Member's app with a poor signal", () => {
@@ -214,6 +228,10 @@ test.describe.serial("A Staff Member's app with a poor signal", () => {
   let samsId: string;
   let samsLink: string;
   let shift: Shift;
+  let alexId: string;
+  let alexLink: string;
+  let joId: string;
+  let joLink: string;
   const contexts: BrowserContext[] = [];
 
   async function openPhone(browser: Browser) {
@@ -226,13 +244,21 @@ test.describe.serial("A Staff Member's app with a poor signal", () => {
     return openPageIn(context);
   }
 
-  async function openSamsApp(browser: Browser) {
+  async function openApp(browser: Browser, link: string, staffMemberId: string) {
     const page = await openPhone(browser);
-    await page.goto(new URL(samsLink).pathname);
+    await page.goto(new URL(link).pathname);
     await expect.poll(() => workersReady(page)).toBe(2);
-    await page.goto(`/my-shifts/${samsId}`);
+    await page.goto(`/my-shifts/${staffMemberId}`);
     await expect(shiftCard(page)).toBeVisible();
     return page;
+  }
+
+  function openSamsApp(browser: Browser) {
+    return openApp(browser, samsLink, samsId);
+  }
+
+  function openAlexsApp(browser: Browser) {
+    return openApp(browser, alexLink, alexId);
   }
 
   test.beforeAll(async ({ baseURL }) => {
@@ -247,7 +273,13 @@ test.describe.serial("A Staff Member's app with a poor signal", () => {
     const priya = await addStaffMember(owner, venueId, { name: 'Priya Shah', roleId: role.id });
     shift = await addShift(owner, venue, { staffMemberId: samsId, date: WEEK, startTime: '18:00', endTime: '23:00' });
     await addShift(owner, venue, { staffMemberId: priya.id, date: WEEK, startTime: '07:00', endTime: '11:00' });
+    alexId = (await addStaffMember(owner, venueId, { name: 'Alex Reed', roleId: role.id })).id;
+    await addShift(owner, venue, { staffMemberId: alexId, date: WEEK, startTime: '12:00', endTime: '16:00' });
+    joId = (await addStaffMember(owner, venueId, { name: 'Jo Park', roleId: role.id })).id;
+    await addShift(owner, venue, { staffMemberId: joId, date: WEEK, startTime: '16:00', endTime: '20:00' });
     await publishWeek(owner, { venueId, weekStart: WEEK });
+    joLink = await staffLinkOf(owner, { venueId, staffMemberId: joId });
+    alexLink = await staffLinkOf(owner, { venueId, staffMemberId: alexId });
     samsLink = await staffLinkOf(owner, { venueId, staffMemberId: samsId });
   });
 
@@ -519,6 +551,7 @@ test.describe.serial("A Staff Member's app with a poor signal", () => {
       test.beforeAll(async () => {
         webHost.network = 'works';
         server.closeAllConnections();
+        await expect.poll(() => releasesKept(page)).toEqual(['weak', 'weak']);
         await page.reload();
       });
 
@@ -671,6 +704,192 @@ test.describe.serial("A Staff Member's app with a poor signal", () => {
         await expect.poll(() => workersReady(page)).toBe(0);
         await expect.poll(() => cacheNames(page)).toEqual([]);
         await expect(shiftCard(page)).toBeVisible();
+      });
+    });
+  });
+
+  test.describe.serial('when an app left open is looked at two days later and nothing answers', () => {
+    let page: Page;
+
+    test.beforeAll(async ({ browser }) => {
+      page = await openAlexsApp(browser);
+      await page.clock.install();
+      await page.reload();
+      await expect(shiftCard(page)).toBeVisible();
+      webHost.network = 'hangs';
+      await setVisibility(page, 'hidden');
+      await page.clock.fastForward('48:00:00');
+      await setVisibility(page, 'visible');
+    });
+
+    test.afterAll(() => {
+      webHost.network = 'works';
+    });
+
+    test('says which day the Shifts loaded, and that there is no internet', async () => {
+      await expect(notice(page, /^No internet\. Last updated (?!today)/)).toBeVisible({ timeout: 15_000 });
+    });
+
+    test.describe.serial('and the signal comes back', () => {
+      test.beforeAll(() => {
+        webHost.network = 'works';
+      });
+
+      test('brings them up to date by itself', async () => {
+        await expect(page.getByRole('status').filter({ hasText: 'Last updated' })).toHaveCount(0, { timeout: 15_000 });
+      });
+    });
+  });
+
+  test.describe.serial('when the phone is still in the hand the morning after it lost signal', () => {
+    let page: Page;
+
+    test.beforeAll(async ({ browser }) => {
+      page = await openAlexsApp(browser);
+      await page.clock.install();
+      await page.reload();
+      await expect(shiftCard(page)).toBeVisible();
+      await loseSignal(page.context());
+      await expect(notice(page, NO_INTERNET)).toBeVisible();
+      await page.clock.fastForward('24:00:00');
+    });
+
+    test.afterAll(async () => {
+      await getSignal(page.context());
+    });
+
+    test('no longer calls the day they loaded today', async () => {
+      await expect(notice(page, /^No internet\. Last updated (?!today)/)).toBeVisible();
+    });
+  });
+
+  test.describe.serial('when Rota Ready answers with an error and then recovers', () => {
+    let page: Page;
+
+    test.beforeAll(async ({ browser }) => {
+      page = await openAlexsApp(browser);
+      webHost.network = 'rotaReadyFails';
+      await page.reload();
+      await expect(notice(page, LAST_UPDATED)).toBeVisible({ timeout: 10_000 });
+      webHost.network = 'works';
+      await page.getByRole('status').getByRole('button', { name: 'Try again' }).click();
+    });
+
+    test.afterAll(() => {
+      webHost.network = 'works';
+    });
+
+    test('is brought up to date by Try again, with the focus on the greeting', async () => {
+      await expect(page.getByRole('status').filter({ hasText: 'Last updated' })).toHaveCount(0);
+      await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    });
+  });
+
+  test.describe.serial('when the Shifts cannot be read back after Seen all', () => {
+    let page: Page;
+
+    test.beforeAll(async ({ browser }) => {
+      page = await openAlexsApp(browser);
+      webHost.network = 'readsHang';
+      await page.reload();
+      await expect(notice(page, LAST_UPDATED)).toBeVisible({ timeout: 10_000 });
+      await page.getByRole('button', { name: 'Seen all' }).click();
+      await expect(page.getByText(/Reload the page to see/)).toBeVisible({ timeout: 20_000 });
+    });
+
+    test.afterAll(() => {
+      webHost.network = 'works';
+    });
+
+    test('still says when they were last updated', async () => {
+      await expect(notice(page, LAST_UPDATED)).toBeVisible();
+    });
+
+    test.describe.serial('and another answer is given', () => {
+      test.beforeAll(async () => {
+        await page.getByRole('button', { name: /^Ask for cover for your Shift/ }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Ask for cover' }).click();
+        await expect(page.getByRole('button', { name: /^I can work it/ })).toBeVisible();
+      });
+
+      test('clears what Seen all said', async () => {
+        await expect(page.getByText(/Reload the page to see/)).toHaveCount(0);
+      });
+    });
+  });
+
+  test.describe.serial('when a link is replaced while Seen all is still being sent', () => {
+    let page: Page;
+
+    test.beforeAll(async ({ browser }) => {
+      const staffMember = `/api/venues/${venueId}/staff-members/${joId}`;
+      page = await openApp(browser, joLink, joId);
+      webHost.isHoldingAnswers = true;
+      await page.getByRole('button', { name: 'Seen all' }).click();
+      await expect.poll(() => webHost.heldAnswers.length).toBe(1);
+      expect((await owner.api.post(`${staffMember}/staff-link/regenerate`)).ok()).toBe(true);
+      await lookAgain(page);
+      await expect(page.getByRole('heading', { name: "This link isn't valid" })).toBeVisible();
+      const failed = page.waitForResponse((response) => response.url().endsWith('/confirm-shifts'));
+      webHost.isHoldingAnswers = false;
+      for (const send of webHost.heldAnswers.splice(0)) {
+        send();
+      }
+      await (await failed).finished();
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)));
+    });
+
+    test.afterAll(async () => {
+      joLink = await staffLinkOf(owner, { venueId, staffMemberId: joId });
+    });
+
+    test('leaves none of its Shifts on the phone', async () => {
+      const { localStorage } = await storedOnThePhone(page);
+      expect(localStorage.map(([key]) => key)).not.toContain(`rota-ready:staff-shifts:${joId}`);
+    });
+  });
+
+  test.describe.serial('when a new release arrives and then the Seen all being sent fails', () => {
+    let page: Page;
+    let wasReloaded: boolean;
+
+    test.beforeAll(async ({ browser }) => {
+      page = await openApp(browser, joLink, joId);
+      webHost.isHoldingAnswers = true;
+      await page.getByRole('button', { name: 'Seen all' }).click();
+      await expect.poll(() => webHost.heldAnswers.length).toBe(1);
+      webHost.release = 'failing';
+      await lookAgain(page);
+      await expect.poll(() => releasesKept(page)).toEqual(['failing', 'failing']);
+      await setVisibility(page, 'hidden');
+      const reload = page.waitForEvent('load', { timeout: RELOAD_WOULD_HAVE_HAPPENED_WITHIN_MS });
+      webHost.isHoldingAnswers = false;
+      for (const send of webHost.heldAnswers.splice(0)) {
+        send(500);
+      }
+      wasReloaded = await reload.then(() => true).catch(() => false);
+    });
+
+    test.afterAll(() => {
+      webHost.release = 'first';
+    });
+
+    test('does not reload the message away', async () => {
+      expect(wasReloaded).toBe(false);
+      await expect(page.getByText('Something went wrong. Please try again.')).toBeVisible();
+    });
+
+    test.describe.serial('and it has been seen and the app is put away', () => {
+      test.beforeAll(async () => {
+        await setVisibility(page, 'visible');
+        const reloaded = page.waitForEvent('load');
+        await setVisibility(page, 'hidden');
+        await reloaded;
+      });
+
+      test('reloads on the new release', async () => {
+        await expect(shiftCard(page)).toBeVisible();
+        expect(await release(page)).toBe('failing');
       });
     });
   });

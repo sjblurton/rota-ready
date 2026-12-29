@@ -1,4 +1,4 @@
-import { staffLinkPageSchema, type StaffLinkPage } from '@rota-ready/shared';
+import { staffLinkPageSchema, type StaffLinkPage, type StaffLinkShift } from '@rota-ready/shared';
 import { z } from 'zod';
 import { startedShiftOf } from '../started-shift/started-shift';
 import { staffMemberIdOfToken } from '@/features/staff-links/utils/staff-app-token/staff-app-token';
@@ -45,13 +45,24 @@ function asOf(page: StaffLinkPage, now: Date): StaffLinkPage {
   };
 }
 
-export function storedStaffShifts(token: string, now: Date) {
+function readStaffShifts(token: string) {
   const staffMemberId = staffMemberIdOfToken(token);
   if (!staffMemberId) {
     return null;
   }
-  const stored = storedStaffShiftsSchema.safeParse(jsonOf(storedText(staffMemberId) ?? 'null')).data;
+  return storedStaffShiftsSchema.safeParse(jsonOf(storedText(staffMemberId) ?? 'null')).data ?? null;
+}
+
+export function storedStaffShifts(token: string, now: Date) {
+  const stored = readStaffShifts(token);
   return stored ? { loadedAt: stored.loadedAt, page: asOf(stored.page, now) } : null;
+}
+
+export function updateStoredShifts(token: string, update: (shift: StaffLinkShift) => StaffLinkShift) {
+  const stored = readStaffShifts(token);
+  if (stored) {
+    storeStaffShifts({ loadedAt: stored.loadedAt, page: { ...stored.page, shifts: stored.page.shifts.map(update) } });
+  }
 }
 
 export function forgetStaffShifts(token: string) {

@@ -10,7 +10,7 @@ import { useIsOnline } from '@/lib/use-is-online/use-is-online';
 export function StaffLinkPageError({ error }: ErrorComponentProps) {
   const { t } = useTranslation();
   const isOnline = useIsOnline();
-  const hasNoInternet = useHasNoInternet({ isInDoubt: isApiDown(error), since: 0 });
+  const hasNoInternet = useHasNoInternet({ isInDoubt: isApiDown(error) });
 
   if (hasErrorCode(error, apiErrorCode.not_found)) {
     return (

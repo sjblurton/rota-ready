@@ -199,6 +199,7 @@ type ApiRequestArguments<Schema extends z.ZodType> = {
   path: string;
   schema: Schema;
   body?: unknown;
+  cancel?: AbortSignal | undefined;
 };
 
 async function apiRequest<Schema extends z.ZodType>({
@@ -206,8 +207,10 @@ async function apiRequest<Schema extends z.ZodType>({
   path,
   schema,
   body,
+  cancel,
 }: ApiRequestArguments<Schema>): Promise<z.infer<Schema>> {
   const controller = new AbortController();
+  cancel?.addEventListener('abort', () => controller.abort(cancel.reason));
   const giveUp = setTimeout(() => controller.abort(gaveUpWaiting), API_GIVE_UP_AFTER_MS);
   const answer = apiFetch({ method, path, signal: controller.signal, body }).then((response) =>
     answerOf(response, controller.signal),
@@ -229,8 +232,8 @@ export async function apiPostStream(path: string, body: unknown, signal: AbortSi
   return response.body.pipeThrough(new TextDecoderStream());
 }
 
-export function apiGet<Schema extends z.ZodType>(path: string, schema: Schema) {
-  return apiRequest({ method: 'GET', path, schema });
+export function apiGet<Schema extends z.ZodType>(path: string, schema: Schema, cancel?: AbortSignal) {
+  return apiRequest({ method: 'GET', path, schema, cancel });
 }
 
 export function apiPut<Schema extends z.ZodType>(path: string, body: unknown, schema: Schema) {

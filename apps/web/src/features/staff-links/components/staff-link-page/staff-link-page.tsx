@@ -37,7 +37,7 @@ export function StaffLinkPage({ token }: { token: string }) {
         </h1>
         <p className="text-muted-foreground">{t('staffLink.page.description', { venueName: page.venueName })}</p>
       </div>
-      <LastUpdatedNotice token={token} />
+      <LastUpdatedNotice token={token} onConfirmed={() => headingRef.current?.focus({ preventScroll: true })} />
       {install.offer === installOffer.card && <InstallCard app={page.app} onNotNow={notNow} />}
       <RemovedShifts token={token} />
       <section aria-labelledby="upcoming-shifts" className="flex flex-col gap-3">

@@ -20,7 +20,7 @@ If Render can't be reached, a person can clear one phone by hand: Android Chrome
 ## How a release reaches a phone
 
 - **Opening a page** asks the network first, so an app opened with a signal is on the newest release, also when its worker fails to install. The stored page is used when the network fails or answers with a server error, or when the new page and the files it needs to start take over 3 seconds. Those files keep downloading, so the next opening has them.
-- **An app left open** looks for a new release each time it comes back into view. It reloads the next time it is put away, unless something typed is still on screen or an answer is still being sent.
+- **An app left open** looks for a new release each time it comes back into view. It reloads the next time it is put away, unless something typed is still on screen, an answer is still being sent, or a save failed while nobody was looking.
 - **The stored files** of the release before are deleted once the new one is stored.
 
 ## What the phone keeps
@@ -31,7 +31,7 @@ If Render can't be reached, a person can clear one phone by hand: Android Chrome
 | localStorage, `rota-ready:staff-shifts:<Staff Member id>` | The Staff Member's Shifts as they last loaded, and when |
 | localStorage, `rota-ready:staff-app-token:<Staff Member id>` | The Staff Link's token, as before |
 
-The stored Shifts are deleted when the API answers `not_found` for the Staff Link, which it does once the link is replaced or the person archived. A server error, a timeout or no signal deletes nothing.
+The stored Shifts are deleted when the API answers `not_found` for the Staff Link, which it does once the link is replaced or the person archived. A server error, a timeout or no signal deletes nothing. Only an answer from the API writes them: the Staff Link page itself, or a Shift it has just said it saved.
 
 ## Testing
 

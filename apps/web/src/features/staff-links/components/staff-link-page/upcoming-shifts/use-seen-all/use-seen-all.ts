@@ -21,6 +21,7 @@ export type SeenAllOutcome = {
   newTimesCount: number;
   refreshed: boolean;
   dataUpdatedAt: number;
+  shifts: StaffLinkShift[];
 };
 
 type SeenResult = { seenShiftIds: string[]; refreshed: boolean };
@@ -41,12 +42,13 @@ function outcomeOf({ previous, result, sent, now, dataUpdatedAt }: OutcomeOf): S
     newTimesCount: refreshed ? countShiftsWithNewTimes({ sent, seenShiftIds, now }) : 0,
     refreshed,
     dataUpdatedAt,
+    shifts: now,
   };
 }
 
 function useSeenOutcome(token: string) {
   const queryClient = useQueryClient();
-  const { dataUpdatedAt } = useSuspenseQuery(staffLinkPageQuery(token));
+  const { data, dataUpdatedAt } = useSuspenseQuery(staffLinkPageQuery(token));
   const [outcome, setOutcome] = useState<SeenAllOutcome | null>(null);
 
   function clearOutcome() {
@@ -63,7 +65,7 @@ function useSeenOutcome(token: string) {
   return {
     clearOutcome,
     recordOutcome,
-    shownOutcome: outcome?.dataUpdatedAt === dataUpdatedAt ? outcome : null,
+    shownOutcome: outcome?.dataUpdatedAt === dataUpdatedAt && outcome.shifts === data.shifts ? outcome : null,
   };
 }
 
