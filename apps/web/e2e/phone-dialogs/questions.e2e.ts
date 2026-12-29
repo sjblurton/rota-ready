@@ -86,25 +86,32 @@ for (const width of phoneWidths) {
       expect(confirm.y).toBeGreaterThanOrEqual(cancel.y + cancel.height);
       await screenshotCloseUp(question('Leave without saving?'), { name: 'large-text', browserName, testInfo });
     });
+  });
+}
 
-    test.describe('when Archive is asked for someone with a long name that has no spaces', () => {
-      const name = 'Wolfeschlegelsteinhausenbergerdorff';
+for (const width of phoneWidths) {
+  test.describe.serial(`when Archive is asked for a long name with no spaces on a ${width} px wide phone`, () => {
+    const phone = onAPhone(width);
+    const name = 'Wolfeschlegelsteinhausenbergerdorff';
 
-      test.beforeAll(async () => {
-        const floor = await roleNamed(phone.owner, { venueId: phone.venue.id, name: 'Floor' });
-        await addStaffMember(phone.owner, phone.venue.id, { name, roleId: floor.id });
-        await phone.page.goto(`/venues/${phone.venue.id}`);
-        await phone.page.getByRole('tab', { name: 'Staff' }).click();
-        await phone.page.getByRole('button', { name: new RegExp(name) }).click();
-        await phone.page.getByRole('dialog').getByRole('button', { name: 'More' }).click();
-        await phone.page.getByRole('button', { name: `Archive ${name}` }).click();
-        await waitForAnimations(question(`Archive ${name}?`));
-      });
+    test.beforeAll(async () => {
+      const floor = await roleNamed(phone.owner, { venueId: phone.venue.id, name: 'Floor' });
+      await addStaffMember(phone.owner, phone.venue.id, { name, roleId: floor.id });
+      await phone.page.goto(`/venues/${phone.venue.id}`);
+      await phone.page.getByRole('tab', { name: 'Staff' }).click();
+    });
 
-      test('wraps the name inside the question', async () => {
-        const overflow = await question(`Archive ${name}?`).evaluate((box) => box.scrollWidth - box.clientWidth);
-        expect(overflow).toBe(0);
-      });
+    test('More offers to archive them', async () => {
+      await phone.page.getByRole('button', { name: new RegExp(name) }).click();
+      await phone.page.getByRole('dialog').getByRole('button', { name: 'More' }).click();
+      await expect(phone.page.getByRole('button', { name: `Archive ${name}` })).toBeVisible();
+    });
+
+    test('the question wraps the name inside itself', async () => {
+      const question = phone.page.getByRole('alertdialog', { name: `Archive ${name}?` });
+      await phone.page.getByRole('button', { name: `Archive ${name}` }).click();
+      await waitForAnimations(question);
+      expect(await question.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0);
     });
   });
 }

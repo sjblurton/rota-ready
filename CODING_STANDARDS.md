@@ -76,13 +76,27 @@ A yes/no question before an action goes through the global confirm in `src/compo
 
 ## Comments
 
-Challenge every comment in the diff: could a name, a smaller function, a structure or a test say this instead? The writer has to argue for keeping it. Comments should be very rare, and these kinds are the most likely to pass:
+Challenge every comment in the diff: could a name, a smaller function, a structure or a test say this instead? The writer has to argue for keeping it. `.mjs` scripts, shell scripts and YAML workflows have their own rules, below.
+
+In app code, comments should be very rare, and these kinds are the most likely to pass:
 
 - an explanation of a regular expression
 - `@ts-expect-error` with its reason
 - `/** @deprecated Use X instead. */` on an export
 
-Anything else is very unlikely to pass. ADR-0027 has the reason, and the separate rule for migrations.
+Anything else is very unlikely to pass.
+
+`.mjs` and shell scripts can be hard to follow, so:
+
+- A new script starts with a few lines saying what it does, when it runs and how to use it.
+- A PR that changes a script without those opening lines adds them. Scripts the PR doesn't change stay as they are.
+- A script's test file (`*.test.mjs`) needs no opening lines, because its `describe` names say what it checks.
+- A hard-to-read part has a note explaining it.
+- Any other comment is challenged as in app code.
+
+A YAML workflow has no comments, with one exception: a comment stays when a tidy-up of those lines would break security or ordering, and no test or check would catch it.
+
+ADR-0027 has the reasons, and the separate rule for migrations.
 
 ## Build what the ticket uses
 
@@ -94,7 +108,7 @@ When a diff adds a control to several screens, or to a screen whose siblings alr
 
 ## A changed journey test moves to the scenario pattern
 
-A diff that changes an old test in `apps/web/e2e` moves that test to *Scenarios* in `.claude/skills/scenario-tests/playwright.md`. Lint allows the actions an old file already had, so check the changed test itself.
+A diff that changes an old test in `apps/web/e2e` moves that test to *Scenarios* in `.claude/skills/scenario-tests/playwright.md`. Lint checks only for a `when` inside a `when`, and allows those an old file already had, so read the changed test against the whole section. Tests the diff doesn't change stay as they are.
 
 ## Function arguments
 

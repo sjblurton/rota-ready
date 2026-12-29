@@ -1,7 +1,12 @@
+// Stops Claude opening a PR that isn't a draft, or marking one ready before its reviews, list of gaps and Merge Danger line are done.
+// Claude Code runs it before each shell command (.claude/settings.json), so you don't run it yourself.
+// It reads the command as JSON on stdin. Exit code 2 blocks the command and says why.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import process from 'node:process';
 
+// These patterns spot commands that open or ready a PR, read its description's gaps and Merge Danger,
+// look for a finished review in the session's log, and pick out documentation files.
 const heredocBody = /(^|\n)([^\n]*)<<-?\s*(['"]?)(\w+)\3([^\n]*)\n[\s\S]*?\n\s*\4(?=\n|$)/g;
 const startsShell = /\b(?:ba|z)?sh\b/;
 const pullRequestCommand = /\bgh\s+(?:-\S+\s+(?:\S+\s+)?)*?pr\s+(?:-\S+\s+(?:\S+\s+)?)*?(create|new|ready)\b/g;
@@ -12,9 +17,16 @@ const apiPullsEndpoint = /\/pulls(?=["'`\s?;|&<>)]|$)/;
 const apiSendsFields = /\s(?:-[fF](?:\b|(?=["']?[\w[\]-]+=))|(?:--field|--raw-field|--input)\b)|(?:\b|-X)POST\b/;
 const apiReadsOrOpensDraft = /(?:-X|--method)[ =]*["']?GET\b|(?:-[fF]|--field|--raw-field)[ =]*["']?draft=true\b/;
 const pipedIntoShell = /\|\s*(?:ba|z)?sh\b/;
-const listHeading = /^## (?:differences|product gaps) left\b/i;
-const listTitles = ['Differences left', 'Product gaps left'];
+const listHeading = /^## (?:differences left|product gaps left|left undone or unchecked)\b/i;
+const exactListHeading = /^## (?:differences left|product gaps left|left undone or unchecked)$/i;
+const listTitle = 'Left undone or unchecked';
+const oldListTitles = ['Differences left', 'Product gaps left'];
+const attributionLine =
+  /^(?:🤖 Generated with \[Claude Code\]\(https:\/\/claude\.com\/claude-code\)|https:\/\/claude\.ai\/code\/session_\w+)$/;
 const settledBullet = /^- (?:#\d+|Leave): \S/;
+const mergeDangerLine = /^\*\*Merge Danger:\*\*[ \t]+(?!<)\S/m;
+const oldMergeDangerHeading = /^## Merge Danger\b/m;
+const oldMergeDangerDoor = /^\*\*Door:\*\* (?!<)\S/m;
 const pullRequestEdit = /\bgh\s+(?:-\S+\s+(?:\S+\s+)?)*?pr\s+(?:-\S+\s+(?:\S+\s+)?)*?edit\b/;
 const commandStart = /(?:^|[|;&(`\n])[ \t]*(?:(?:if|then|else|do|!|xargs)[ \t]+)*/.source;
 const searchOptions = new RegExp(String.raw`(${commandStart}(?:[ef]?grep|rg))(?:[ \t]+-[\w=-]+)+`, 'g');
@@ -22,6 +34,21 @@ const fileTest = new RegExp(String.raw`(${commandStart}(?:test|\[\[?)(?:[ \t]+!)
 const projectCommand = new RegExp(String.raw`${commandStart}gh[ \t]+project\b[^|;&()<>\n\x60]*`, 'g');
 const foregroundReviewWithFindings = /completed \(forked execution\)[\s\S]*```json/;
 const reviewedAnotherBranch = /Could not read GitHub pull request/;
+const scriptFile = /\.(?:[mc]?js|tsx?)$/;
+const documentationPath = /\.md$|^(?:docs|\.claude)\//;
+const changesThatKeepThePath = new Set(['ADDED', 'MODIFIED', 'DELETED']);
+
+const codeReview = {
+  skill: 'code-review',
+  isForegroundReport: (result) => result.includes('Launching skill') || foregroundReviewWithFindings.test(result),
+  isBackgroundReport: () => true,
+};
+
+function standardsReviewOf(pullRequest) {
+  const report = new RegExp(String.raw`Standards review of (?:#|https:\S*?/pull/)+${pullRequest}: finished`);
+  const isReport = (result) => report.test(result);
+  return { skill: 'standards-review', isForegroundReport: isReport, isBackgroundReport: isReport };
+}
 
 function withoutHeredocBodies(command) {
   return command.replaceAll(heredocBody, (whole, lineStart, before, _quote, _word, after) =>
@@ -66,16 +93,16 @@ function targetsOf(reviewArguments) {
     .filter(Boolean);
 }
 
-function hasFinishedReview(transcriptPath, pullRequest) {
+function hasFinishedReview(transcriptPath, pullRequest, { skill, isForegroundReport, isBackgroundReport }) {
   const lines = readTranscript(transcriptPath);
   const reviewIds = lines
-    .filter((line) => line.includes('"code-review"'))
+    .filter((line) => line.includes(`"${skill}"`))
     .flatMap(contentOf)
     .filter(
       ({ type, name, input }) =>
         type === 'tool_use' &&
         name === 'Skill' &&
-        input?.skill === 'code-review' &&
+        input?.skill === skill &&
         targetsOf(input.args ?? '').includes(pullRequest),
     )
     .map(({ id }) => id);
@@ -86,13 +113,14 @@ function hasFinishedReview(transcriptPath, pullRequest) {
       .filter(({ type, tool_use_id, is_error }) => type === 'tool_result' && tool_use_id === id && !is_error)
       .map(({ content }) => JSON.stringify(content))
       .filter((result) => !reviewedAnotherBranch.test(result))
-      .some((result) => result.includes('Launching skill') || foregroundReviewWithFindings.test(result));
+      .some(isForegroundReport);
   const finishedInBackground = (id) =>
     lines.some(
       (line) =>
         line.includes(`<tool-use-id>${id}</tool-use-id>`) &&
         line.includes('<status>completed</status>') &&
-        !reviewedAnotherBranch.test(line),
+        !reviewedAnotherBranch.test(line) &&
+        isBackgroundReport(line),
     );
   return reviewIds.some((id) => finishedInTheForeground(id) || finishedInBackground(id));
 }
@@ -105,10 +133,10 @@ function unsettledLines(body) {
     if (line.startsWith('## ')) {
       isList = listHeading.test(line);
       hasBullet = false;
-      return isList && !line.toLowerCase().endsWith(' left');
+      return isList && !exactListHeading.test(line);
     }
     const isContinuation = hasBullet && /^\s/.test(line);
-    if (!isList || !line || isContinuation) {
+    if (!isList || !line || isContinuation || attributionLine.test(line)) {
       return false;
     }
     hasBullet = settledBullet.test(line);
@@ -116,16 +144,66 @@ function unsettledLines(body) {
   });
 }
 
+function missingTitles(body) {
+  const hasHeading = (title) => new RegExp(String.raw`^## ${title}\b`, 'im').test(body);
+  if (hasHeading(listTitle)) {
+    return [];
+  }
+  if (oldListTitles.some(hasHeading)) {
+    return oldListTitles.filter((title) => !hasHeading(title));
+  }
+  return [listTitle];
+}
+
+function emptyListHeadings(body) {
+  return body
+    .split(/^(?=## )/m)
+    .map((section) => section.split('\n').map((line) => line.trimEnd()))
+    .filter(([heading]) => exactListHeading.test(heading))
+    .filter(([, ...lines]) => lines.every((line) => !line || attributionLine.test(line)))
+    .map(([heading]) => heading);
+}
+
+function hasMergeDanger(body) {
+  return mergeDangerLine.test(body) || (oldMergeDangerHeading.test(body) && oldMergeDangerDoor.test(body));
+}
+
+function viewPullRequest(pullRequest, directory, fields) {
+  return spawnSync('gh', ['pr', 'view', pullRequest, ...fields], { cwd: directory, encoding: 'utf8', timeout: 30_000 });
+}
+
+function isDocumentation({ path, changeType }) {
+  return changesThatKeepThePath.has(changeType) && !scriptFile.test(path) && documentationPath.test(path);
+}
+
+function isDocumentationOnly(pullRequest, directory) {
+  const { status, stdout } = viewPullRequest(pullRequest, directory, ['--json', 'changedFiles,files']);
+  if (status !== 0) {
+    return false;
+  }
+  const { changedFiles, files } = JSON.parse(stdout);
+  return files.length > 0 && files.length === changedFiles && files.every(isDocumentation);
+}
+
+function needsStandardsReview(pullRequest) {
+  return [
+    `Blocked: this session has no finished standards-review run on #${pullRequest}.`,
+    `Run the \`standards-review\` skill with ${pullRequest} as its argument, wait for its report, deal with its findings,`,
+    `then run \`gh pr ready ${pullRequest}\` again. Only a PR whose every file is documentation skips it.`,
+  ];
+}
+
+function needsMergeDanger(pullRequest) {
+  return [
+    `Blocked: #${pullRequest} has no Merge Danger line.`,
+    'Under `## What this does`, say whether the PR is easy to revert and what it affects, such as:',
+    '  **Merge Danger:** easy to revert. Affects the Special Day forms.',
+    'The format is in the `rota-pr` skill, **Merge Danger**. Edit the PR body, then run the command again.',
+  ];
+}
+
 function reasonInBody(pullRequest, directory) {
-  const { status, stdout, stderr, error } = spawnSync(
-    'gh',
-    ['pr', 'view', pullRequest, '--json', 'body', '-q', '.body'],
-    {
-      cwd: directory,
-      encoding: 'utf8',
-      timeout: 30_000,
-    },
-  );
+  const { status, stdout, stderr, error } = viewPullRequest(pullRequest, directory, ['--json', 'body', '-q', '.body']);
   if (status !== 0) {
     return [
       `Blocked: could not read the body of #${pullRequest} to check its gaps and differences.`,
@@ -133,21 +211,24 @@ function reasonInBody(pullRequest, directory) {
       `Make \`gh pr view ${pullRequest} --json body\` work, then run \`gh pr ready ${pullRequest}\` again.`,
     ];
   }
-  const missing = listTitles.filter((title) => !new RegExp(String.raw`^## ${title}\b`, 'im').test(stdout));
   const unsettled = [
-    ...missing.map(
+    ...missingTitles(stdout).map(
       (title) => `No \`## ${title}\` heading. Add it, with \`None\` under it if there is nothing to list.`,
+    ),
+    ...emptyListHeadings(stdout).map(
+      (heading) => `Nothing under \`${heading}\`. Write \`None\` if there is nothing to list.`,
     ),
     ...unsettledLines(stdout),
   ];
   if (unsettled.length === 0) {
-    return null;
+    return hasMergeDanger(stdout) ? null : needsMergeDanger(pullRequest);
   }
   return [
     `Blocked: #${pullRequest} has unsettled gaps or differences:`,
     ...unsettled.map((entry) => `  ${entry}`),
-    'Under `## Differences left` and `## Product gaps left`, write `None`, or bullets that start `- #123:` or `- Leave:`.',
-    'Only an indented line may carry on a bullet. The format is in the `rota-pr` skill, **Gaps and differences**.',
+    `Under \`## ${listTitle}\`, write \`None\`, or bullets that start \`- #123:\` or \`- Leave:\`.`,
+    'The same holds under the older `## Differences left` and `## Product gaps left`.',
+    'Only an indented line may carry on a bullet. The format is in the `rota-pr` skill, **Left undone or unchecked**.',
     'Edit the PR body, then run the command again.',
   ];
 }
@@ -189,8 +270,12 @@ function messageToBlock(shellCommand, transcriptPath, directory) {
     if (!pullRequest) {
       return needsReview('name the PR by its number');
     }
-    if (!hasFinishedReview(transcriptPath, pullRequest)) {
+    if (!hasFinishedReview(transcriptPath, pullRequest, codeReview)) {
       return needsReview(`this session has no finished code-review run on #${pullRequest}`);
+    }
+    const hasStandardsReview = hasFinishedReview(transcriptPath, pullRequest, standardsReviewOf(pullRequest));
+    if (!hasStandardsReview && !isDocumentationOnly(pullRequest, directory)) {
+      return needsStandardsReview(pullRequest);
     }
     if (pullRequestEdit.test(command)) {
       return [

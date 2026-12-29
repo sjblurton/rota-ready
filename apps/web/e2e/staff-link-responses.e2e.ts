@@ -14,13 +14,14 @@ import {
   addShift,
   addStaffMember,
   createVenue,
+  goToWeek,
   logIn,
   publishWeek,
   signUpOwner,
   thisWeekShownTo,
   staffLinkOf,
-  type Owner,
   weekHeadingName,
+  type Owner,
 } from './seed';
 import { resizeWindow } from './resize-window';
 
@@ -53,9 +54,8 @@ test.describe.serial('Staff Link responses', () => {
     const weeksAway = daysBetween({ from: shownWeek, to: weekStart }) / 7;
     const link = weeksAway > 0 ? 'Next Week' : 'Previous Week';
     for (let step = 1; step <= Math.abs(weeksAway); step++) {
-      await page.getByRole('link', { name: link }).click();
       const direction = Math.sign(weeksAway);
-      await expect(weekHeading(addDays(shownWeek, 7 * direction * step))).toBeVisible();
+      await goToWeek(page, { link, weekStart: addDays(shownWeek, 7 * direction * step) });
     }
     await expect(weekHeading(weekStart)).toBeVisible();
   }
@@ -247,8 +247,7 @@ test.describe.serial('Staff Link responses', () => {
   });
 
   test("shows the Seen on the Owner's grid after the next refresh", async () => {
-    await page.getByRole('link', { name: 'Previous Week' }).click();
-    await expect(weekHeading(plannedWeek)).toBeVisible();
+    await goToWeek(page, { link: 'Previous Week', weekStart: plannedWeek });
     await fastForwardOnceApiIsIdle(page, 30_000);
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: addDays(plannedWeek, 6) })).toContainText('Seen');
   });

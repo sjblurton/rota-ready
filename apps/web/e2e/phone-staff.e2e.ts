@@ -149,52 +149,6 @@ test.describe.serial('The phone Staff page', () => {
     await screenshotStep(page, { browserName, testInfo });
   });
 
-  test.describe('when a person is tapped part way down the list', () => {
-    let scrolled: number;
-
-    test.beforeAll(async () => {
-      await page.evaluate(() => window.scrollTo(0, 80));
-      scrolled = await page.evaluate(() => window.scrollY);
-      await list()
-        .getByRole('button', { name: /Bo Birch/ })
-        .click();
-    });
-
-    test('fills the screen with a person, a line for each thing, More and Staff Link', async ({
-      browserName,
-    }, testInfo) => {
-      await expect(person()).toBeVisible();
-      for (const line of ['Details', 'Roles', 'Hours', 'Note', 'Unavailable']) {
-        await expect(person().getByRole('button', { name: new RegExp(`^${line}`) })).toBeVisible();
-      }
-      await expect(person().getByRole('button', { name: 'More' })).toBeVisible();
-      await expect(person().getByRole('button', { name: 'Staff Link' })).toBeVisible();
-      await expectOneRowAtTheBottom(person(), { first: 'More', last: 'Staff Link' });
-      await expect(person().getByRole('button', { name: 'Staff Link' })).toHaveAttribute('data-variant', 'default');
-      await expectEdgeToEdgeRows(person().getByRole('listitem'), { count: 5, width: phone360.width });
-      await expect(person().getByRole('button', { name: /^Details/ })).toContainText(
-        'staff1@example.com, 07700 900123',
-      );
-      await expect(person().getByRole('button', { name: /^Roles/ })).toContainText('Chef');
-      await expect(person().getByRole('button', { name: /^Roles/ })).not.toContainText('(usual)');
-      await expect(person().getByRole('button', { name: /^Hours/ })).toContainText('20 target, 30 max hours');
-      await screenshotCloseUp(person(), { name: 'person', browserName, testInfo });
-      expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
-      await screenshotStep(page, { browserName, testInfo });
-    });
-
-    test.describe('when Back is pressed', () => {
-      test.beforeAll(async () => {
-        await page.goBack();
-      });
-
-      test('returns to the list where it was', async () => {
-        await expect(person()).toBeHidden();
-        expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
-      });
-    });
-  });
-
   test('goes Back from a form to the person, then to the list', async () => {
     await list()
       .getByRole('button', { name: /Bo Birch/ })
@@ -483,5 +437,76 @@ test.describe.serial('The phone Staff page', () => {
     await ask.getByRole('button', { name: 'Make a new link' }).click();
     await expect(ask).toBeHidden();
     await expect(staffLink.getByText(staffLinkAddress)).not.toHaveText(oldAddress);
+  });
+});
+
+test.describe.serial('when a person is tapped part way down the list', () => {
+  let context: BrowserContext;
+  let page: Page;
+  let scrolled: number;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    const owner = await signUpOwner(baseURL);
+    const venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
+    const chef = await addRole(owner, { venueId, name: 'Chef' });
+    for (const [index, name] of names.entries()) {
+      const staffMember = await addStaffMember(owner, venueId, {
+        name,
+        roleId: chef.id,
+        email: `staff${index}@example.com`,
+        phone: '07700 900123',
+      });
+      if (name !== 'Bo Birch') {
+        continue;
+      }
+      await setStaffMemberHours(owner, {
+        venueId,
+        staffMemberId: staffMember.id,
+        hours: { targetHours: 20, maximumHours: 30 },
+      });
+    }
+    context = await browser.newContext({ viewport: phone360, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    page = await openPageIn(context);
+    await logIn(page, owner, venueName);
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await expect(page).toHaveURL(/\/staff$/);
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+  });
+
+  test('fills the screen with a person, a line for each thing, More and Staff Link', async ({
+    browserName,
+  }, testInfo) => {
+    const person = page.getByRole('dialog', { name: 'Bo Birch' });
+    await page.evaluate(() => window.scrollTo(0, 80));
+    scrolled = await page.evaluate(() => window.scrollY);
+    await page
+      .getByRole('list', { name: 'Staff' })
+      .getByRole('button', { name: /Bo Birch/ })
+      .click();
+    await expect(person).toBeVisible();
+    for (const line of ['Details', 'Roles', 'Hours', 'Note', 'Unavailable']) {
+      await expect(person.getByRole('button', { name: new RegExp(`^${line}`) })).toBeVisible();
+    }
+    await expect(person.getByRole('button', { name: 'More' })).toBeVisible();
+    await expect(person.getByRole('button', { name: 'Staff Link' })).toBeVisible();
+    await expectOneRowAtTheBottom(person, { first: 'More', last: 'Staff Link' });
+    await expect(person.getByRole('button', { name: 'Staff Link' })).toHaveAttribute('data-variant', 'default');
+    await expectEdgeToEdgeRows(person.getByRole('listitem'), { count: 5, width: phone360.width });
+    await expect(person.getByRole('button', { name: /^Details/ })).toContainText('staff1@example.com, 07700 900123');
+    await expect(person.getByRole('button', { name: /^Roles/ })).toContainText('Chef');
+    await expect(person.getByRole('button', { name: /^Roles/ })).not.toContainText('(usual)');
+    await expect(person.getByRole('button', { name: /^Hours/ })).toContainText('20 target, 30 max hours');
+    await screenshotCloseUp(person, { name: 'person', browserName, testInfo });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test('Back returns to the list where it was', async () => {
+    await page.goBack();
+    await expect(page.getByRole('dialog', { name: 'Bo Birch' })).toBeHidden();
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
   });
 });

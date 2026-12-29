@@ -1,7 +1,7 @@
 import { addDays } from '@rota-ready/shared';
 import { expect, test } from '@playwright/test';
 import { screenshotCloseUp } from '../journey-page';
-import { weekHeadingName } from '../seed';
+import { goToWeek } from '../seed';
 import { onAPhone, phoneHeight, phoneWidths, settledBox } from './setup';
 
 const computerScreen = { width: 1280, height: 800 };
@@ -18,13 +18,8 @@ for (const width of phoneWidths) {
     test.beforeEach(async () => {
       await phone.page.goto(phone.rotaUrl);
       const week = phone.rotaUrl.slice(-10);
-      await phone.page.getByRole('link', { name: 'Previous Week' }).click();
-      await expect(phone.page).toHaveURL(new RegExp(`/rota/${addDays(week, -7)}$`), { timeout: 15_000 });
-      const nextWeek = phone.page.getByRole('link', { name: 'Next Week' });
-      await expect(nextWeek).toHaveAttribute('href', new RegExp(`/rota/${week}$`));
-      await nextWeek.click();
-      await expect(phone.page).toHaveURL(phone.rotaUrl);
-      await expect(phone.page.getByRole('heading', { name: weekHeadingName(week) })).toBeVisible();
+      await goToWeek(phone.page, { link: 'Previous Week', weekStart: addDays(week, -7) });
+      await goToWeek(phone.page, { link: 'Next Week', weekStart: week });
       await phone.page.getByRole('region', { name: 'Rota actions' }).getByRole('button', { name: 'More' }).click();
       await phone.page.getByRole('button', { name: 'Add someone to the Rota' }).click();
       await phone.page.getByRole('button', { name: 'Add a new Staff Member' }).click();
@@ -71,30 +66,27 @@ for (const width of phoneWidths) {
 }
 
 for (const width of phoneWidths) {
-  test.describe.serial(`A dialog footer with two buttons on a ${width} px wide phone`, () => {
+  test.describe.serial(`when a Staff Member is tapped on a ${width} px wide phone`, () => {
     const phone = onAPhone(width);
-    const { footer } = phone;
 
-    test.describe("when a Staff Member's screen is open", () => {
-      test.beforeAll(async () => {
-        await phone.page.goto(`/venues/${phone.venue.id}`);
-        await phone.page.getByRole('tab', { name: 'Staff' }).click();
-        await phone.page
-          .getByRole('list', { name: 'Staff' })
-          .getByRole('button', { name: /Sam Jones/ })
-          .click();
-        await settledBox(phone.page.getByRole('dialog', { name: 'Sam Jones' }));
-      });
+    test.beforeAll(async () => {
+      await phone.page.goto(`/venues/${phone.venue.id}`);
+      await phone.page.getByRole('tab', { name: 'Staff' }).click();
+    });
 
-      test('puts the first button at one share and the main button at two, 50 px tall', async () => {
-        const more = await footer().getByRole('button', { name: 'More' }).boundingBox();
-        const staffLink = await footer().getByRole('button', { name: 'Staff Link' }).boundingBox();
-        expect(more?.height).toBe(50);
-        expect(staffLink?.height).toBe(50);
-        expect(staffLink?.y).toBe(more?.y);
-        expect((staffLink?.width ?? 0) / (more?.width ?? 1)).toBeCloseTo(2, 0);
-        expect((staffLink?.y ?? 0) + (staffLink?.height ?? 0)).toBeGreaterThan(phoneHeight - 40);
-      });
+    test('puts the first button at one share and the main button at two, 50 px tall', async () => {
+      await phone.page
+        .getByRole('list', { name: 'Staff' })
+        .getByRole('button', { name: /Sam Jones/ })
+        .click();
+      await settledBox(phone.page.getByRole('dialog', { name: 'Sam Jones' }));
+      const more = await phone.footer().getByRole('button', { name: 'More' }).boundingBox();
+      const staffLink = await phone.footer().getByRole('button', { name: 'Staff Link' }).boundingBox();
+      expect(more?.height).toBe(50);
+      expect(staffLink?.height).toBe(50);
+      expect(staffLink?.y).toBe(more?.y);
+      expect((staffLink?.width ?? 0) / (more?.width ?? 1)).toBeCloseTo(2, 0);
+      expect((staffLink?.y ?? 0) + (staffLink?.height ?? 0)).toBeGreaterThan(phoneHeight - 40);
     });
   });
 }

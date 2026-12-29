@@ -17,6 +17,7 @@ import {
   addStaffMember,
   createVenue,
   giveManagerAccess,
+  goToWeek,
   publishWeek,
   putVenueOnPlan,
   removeManagerAccess,
@@ -152,7 +153,7 @@ test.describe.serial('A Manager who can view a Department', () => {
   });
 
   test('is told a Week still in Draft is not published yet', async () => {
-    await page.getByRole('link', { name: 'Next Week' }).click();
+    await goToWeek(page, { link: 'Next Week', weekStart: nextWeek });
     await expect(page.getByText('Not published yet', { exact: true }).first()).toBeVisible();
     await expect(page.getByText('Sam Jones')).toHaveCount(0);
     const draftDay = formatLocalDate(addDays(nextWeek, 2));
@@ -240,7 +241,7 @@ test.describe.serial('A Manager who can view a Department', () => {
   });
 
   test('changes Week on a phone', async () => {
-    await page.getByRole('link', { name: 'Next Week' }).click();
+    await goToWeek(page, { link: 'Next Week', weekStart: nextWeek });
     await expect(page.getByRole('button', { name: /^View Sam Jones's Shift on .*10:00/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /^View Sam Jones's Shift on .*09:00/ })).toHaveCount(0);
   });

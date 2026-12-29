@@ -17,13 +17,13 @@ import {
   addShiftNeed,
   addStaffMember,
   createVenue,
+  goToWeek,
   logIn,
   publishWeek,
   putVenueOnPlan,
   signUpOwner,
   thisWeekShownTo,
   type Owner,
-  weekHeadingName,
 } from './seed';
 
 const venueName = 'The Draft Horse';
@@ -262,12 +262,9 @@ test.describe.serial('Draft with AI', () => {
     await panel().getByRole('button', { name: 'Draft', exact: true }).click();
     await expect(samsShift({ day: farWeek })).toBeVisible();
     isTooOld = true;
-    await page.getByRole('link', { name: 'Next Week' }).click();
-    const weekAfterFarWeek = addDays(farWeek, 7);
-    await expect(page.getByRole('heading', { name: weekHeadingName(weekAfterFarWeek) })).toBeVisible();
+    await goToWeek(page, { link: 'Next Week', weekStart: addDays(farWeek, 7) });
     isTooOld = false;
-    await page.getByRole('link', { name: 'Previous Week' }).click();
-    await expect(page.getByRole('heading', { name: weekHeadingName(farWeek) })).toBeVisible();
+    await goToWeek(page, { link: 'Previous Week', weekStart: farWeek });
     await expect(samsShift({ day: farWeek })).toBeVisible();
     await expect(
       page

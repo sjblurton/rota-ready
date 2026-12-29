@@ -7,6 +7,7 @@ import {
   addShiftNeed,
   addStaffMember,
   createVenue,
+  goToWeek,
   logIn,
   putVenueOnPlan,
   signUpOwner,
@@ -208,13 +209,9 @@ test.describe.serial('Drafting and adding rows on the phone Rota', () => {
       { link: 'Next Week', offset: 3 },
       { link: 'Previous Week', offset: 2 },
       { link: 'Previous Week', offset: 1 },
-    ];
+    ] as const;
     for (const { link, offset } of steps) {
-      const weekPath = new RegExp(`/rota/${addDays(emptyWeek, offset * 7)}`);
-      const weekLink = page.getByRole('link', { name: link });
-      await expect(weekLink).toHaveAttribute('href', weekPath);
-      await weekLink.click();
-      await expect(page).toHaveURL(weekPath);
+      await goToWeek(page, { link, weekStart: addDays(emptyWeek, offset * 7) });
       await expect(page.getByText('Draft', { exact: true })).toHaveCount(1);
       expect(await page.getByRole('button', { name: 'Copy Last Week' }).count()).toBeLessThanOrEqual(1);
       expect(await page.getByRole('button', { name: 'Draft with AI' }).count()).toBeLessThanOrEqual(1);
