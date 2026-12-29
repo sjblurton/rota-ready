@@ -2,7 +2,9 @@
 
 This supersedes ADR-0011, which banned every comment in TypeScript and JavaScript with a local lint rule. Comments are now allowed, and the reviewer challenges each one against `CODING_STANDARDS.md` (*Comments*). The code-style lint rule `code-style/no-comments` is deleted.
 
-Comments go stale, explain too much and let code that should be clearer stay as it is, so they should still be very rare. A total ban was too strict for the few real cases: an explanation of a regular expression, a type suppression and a deprecation notice.
+Comments go stale, explain too much and let code that should be clearer stay as it is, so in app code they should still be very rare. A total ban was too strict for the few real cases: an explanation of a regular expression, a type suppression and a deprecation notice.
+
+`.mjs` and shell scripts are the exception to "very rare": the Owner finds the `.mjs` files hard to follow, so a script says at the top what it does, when it runs and how to use it. YAML workflows carry almost none. `CODING_STANDARDS.md` (*Comments*) has both rules.
 
 Lint still covers the type suppressions: `@typescript-eslint/ban-ts-comment` rejects `@ts-ignore`, and a `@ts-expect-error` without a reason. `noInlineConfig` stays on, so `eslint-disable` comments still don't work.
 
