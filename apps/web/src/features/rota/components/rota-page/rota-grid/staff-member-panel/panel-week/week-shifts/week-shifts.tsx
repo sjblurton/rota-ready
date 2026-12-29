@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ItemGroup } from '@/components/item-group/item-group';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { SheetHeadingContext } from '../../../sheet-heading/sheet-heading';
 import { AddAnotherShiftDialog } from '../../../add-another-shift-dialog/add-another-shift-dialog';
 import { WeekShiftLine } from './week-shift-line/week-shift-line';
 import { useWeekShifts } from './use-week-shifts';
@@ -24,16 +25,18 @@ export function WeekShifts({ rotaRef, staffMemberId }: WeekShiftsProps) {
       {theirs.length === 0 && <p className="text-sm text-muted-foreground">{t('rota.staffPanel.thisWeek.none')}</p>}
       {theirs.length > 0 && (
         <ItemGroup layout="ruled" aria-label={t('rota.staffPanel.thisWeek.heading')}>
-          {theirs.map((shift) => (
-            <WeekShiftLine
-              key={shift.id}
-              rotaRef={rotaRef}
-              shift={shift}
-              times={times(shift)}
-              editRef={shiftRef(shift.id)}
-              onAddAnother={addAnother}
-            />
-          ))}
+          <SheetHeadingContext value={headingRef}>
+            {theirs.map((shift) => (
+              <WeekShiftLine
+                key={shift.id}
+                rotaRef={rotaRef}
+                shift={shift}
+                times={times(shift)}
+                editRef={shiftRef(shift.id)}
+                onAddAnother={addAnother}
+              />
+            ))}
+          </SheetHeadingContext>
         </ItemGroup>
       )}
       <AddAnotherShiftDialog rotaRef={rotaRef} target={another} onClose={closeAnother} onCloseAutoFocus={returnFocus} />

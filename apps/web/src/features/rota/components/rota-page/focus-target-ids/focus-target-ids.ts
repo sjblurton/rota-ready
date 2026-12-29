@@ -4,6 +4,12 @@ export function shiftButtonId(shiftId: string) {
   return `shift-${shiftId}`;
 }
 
+type CellAddButtonIdArguments = { staffMemberId: string; day: string };
+
+export function cellAddButtonId({ staffMemberId, day }: CellAddButtonIdArguments) {
+  return `add-shift-${staffMemberId}-${day}`;
+}
+
 export function rotaRowNameId(staffMemberId: string) {
   return `rota-row-${staffMemberId}`;
 }

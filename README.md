@@ -17,6 +17,8 @@
 
 Built by an ex-chef who has been on the wrong end of a WhatsApp rota.
 
+This is a personal project, and it doesn't take pull requests from outside.
+
 This README has these sections, in the order a new reader needs them:
 
 - [What it is](#what-it-is): screenshots, the Plans, Draft with AI and the Operator page.
@@ -445,7 +447,7 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | --- | --- |
 | `pnpm dev` | Starts the web app on http://localhost:5173 and the API on http://localhost:3000. Never changes data. |
 | `pnpm dev:seed [<issue>]` | Runs `pnpm db:seed [<issue>]`, then `pnpm dev`. |
-| `pnpm db:start` | Starts the local Supabase stack (Postgres, Auth, the Mailpit inbox and Studio) in Docker. Studio, at http://127.0.0.1:54323, shows the database's tables. |
+| `pnpm db:start` | Starts the local Supabase stack (Postgres, Auth, the Mailpit inbox and Studio) in Docker. Studio, at http://127.0.0.1:54323, shows the database's tables. `pnpm dev` warns when `supabase/config.toml` or an email template has changed since. |
 | `pnpm db:stop` | Stops the local Supabase stack. |
 | `pnpm db:migrate` | Applies the Prisma migrations to the local database. |
 | `pnpm db:seed [<issue>]` | Rebuilds the busy Venue for `dev@seeded.com`, and a ticket seed's Venue for `<issue>@seeded.com`, password `seeded`, without starting the app. Local databases only. |
@@ -610,7 +612,7 @@ This repo is set up so that tests catch that bug:
 
 ### What "verified" means
 
-- **Every PR has a "Test it yourself" section.** It lists browser steps a reviewer can repeat. The PR also names the automated tests that cover the change.
+- **Every PR has a "Test it yourself" section.** It lists browser steps a reviewer can repeat.
 - **Integration tests hit a real Postgres database.** There is no mocked ORM, and no transaction rollback that hides bugs that show up only when a transaction commits.
 - **Nothing fakes the API.** The web app has no MSW and no mocked API client. The only test doubles sit at outside boundaries: the email outbox, the clock and the JWT signing key.
 - **Cross-venue 404 tests.** For every venue-scoped route, a member of venue A asks for venue B's data and must get a 404.
@@ -633,7 +635,7 @@ The tests exist to do these things:
 ### Skills used
 
 - [Matt Pocock's skills](https://github.com/mattpocock/skills): domain modelling, spec writing and ticket breakdown.
-- The project's own [`scenario-tests`](.claude/skills/scenario-tests/SKILL.md) skill: `describe("when …")` scenarios, setup in `beforeEach`, and one focused assertion per test.
+- The project's own [`scenario-tests`](.claude/skills/scenario-tests/SKILL.md) skill: `describe("when …")` scenarios with the setup in hooks. API and React tests assert one outcome each; in browser tests, each test does one thing a person would do and checks it.
 
 ## Roadmap
 

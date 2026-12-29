@@ -7,8 +7,8 @@
     "node": ">=26"
   },
   "scripts": {
-    "dev": "pnpm --filter @rota-ready/api exec prisma generate && pnpm --parallel --filter \"./apps/*\" dev",
-    "db:start": "supabase start",
+    "dev": "pnpm --filter @rota-ready/api exec prisma generate && node .github/scripts/supabase-settings.mjs check && pnpm --parallel --filter \"./apps/*\" dev",
+    "db:start": "node .github/scripts/supabase-settings.mjs start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset && pnpm db:migrate",
     "db:migrate": "pnpm --filter @rota-ready/api db:migrate",

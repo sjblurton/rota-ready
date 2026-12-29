@@ -5,7 +5,7 @@ description: Scenario-based test structure (describe "when…" + beforeEach setu
 
 # Scenario-based tests
 
-`describe('when …')` does the setup; each test checks one outcome.
+`describe('when …')` does the setup; each test checks one outcome. Playwright tests differ: each does one action and checks it (`playwright.md`, *Scenarios*).
 
 ```ts
 describe('when the submenu is reopened', () => {
@@ -27,7 +27,7 @@ Required reading beside this file. Where it differs from a rule here, it wins.
 
 - API, service, race or dev-seed test: read [`api.md`](api.md).
 - Web Vitest test (component, hook or plain function), or deciding whether to add one: read [`react.md`](react.md).
-- Playwright test or key screen, or a `code-style/no-action-in-test` or `eslint-suppressions.json` failure: read [`playwright.md`](playwright.md).
+- Playwright test or key screen, or a `code-style/no-when-in-when` or `eslint-suppressions.json` failure: read [`playwright.md`](playwright.md).
 - Restructuring an existing test file: read [`refactoring.md`](refactoring.md).
 
 ## Rules for every test
