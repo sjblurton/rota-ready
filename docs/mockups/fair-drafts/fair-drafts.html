@@ -21,7 +21,7 @@ p,h2,h3,h4,ul,ol{margin:0;padding:0}
 ul{list-style:none}
 h2{font-size:20px;line-height:1.25}h3{font-size:18px}h4{font-size:14px;font-weight:600}
 .soft{color:var(--soft);font-size:14px}
-#picker{display:flex;gap:8px;align-items:center;justify-content:center;background:var(--fill);border-bottom:1px dashed var(--soft);padding:6px 8px;font-size:14px}
+#picker{position:sticky;top:0;z-index:3;display:flex;gap:8px;align-items:center;justify-content:center;background:var(--fill);border-bottom:1px dashed var(--soft);padding:6px 8px;font-size:14px}
 #picker select{max-width:260px;min-height:32px}
 
 .screen{display:flex;flex-direction:column;height:100dvh}
@@ -94,7 +94,7 @@ textarea{padding:10px 12px;min-height:92px;line-height:1.45;resize:vertical}
   .screen.panel .foot button{flex:none}
   .screen.panel .foot .primary{order:-1}
   .guide ol{grid-template-columns:1fr 1fr}
-  .screen.dialog{position:fixed;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:576px;max-height:calc(100dvh - 40px);background:var(--bg);border-radius:14px;overflow:hidden;box-shadow:0 10px 40px #0003}
+  .screen.dialog{position:fixed;z-index:2;left:50%;top:calc(50% + var(--picker,45px) / 2);transform:translate(-50%,-50%);width:576px;max-height:calc(100dvh - 40px - var(--picker,45px));background:var(--bg);border-radius:14px;overflow:hidden;box-shadow:0 10px 40px #0003}
   .screen.dialog .head{border:0;padding:16px 16px 4px;flex-direction:row-reverse;justify-content:space-between}
   .screen.dialog .head h2{font-size:16px}
   .screen.dialog .back{font-size:16px;width:28px;min-height:28px}
@@ -139,11 +139,12 @@ const MORE = [
 ];
 const EXAMPLES = ['Friday will be about a third busier', 'Private party Saturday night, one more Chef', 'Put Ellie on with Tom on Saturday, for training', 'Quiet week, keep hours low'];
 
-let view, left, ticked, guideOpen, guideSeen = false, text, more;
+let view, left, ticked, guideOpen, text, more, beforeNote;
 const app = document.getElementById('app');
 const picker = document.getElementById('state');
+const wideScreen = matchMedia('(min-width:768px)');
 
-const head = (title, sub) => `<header class="head"><button class="back" aria-label="Back" data-act="back">${matchMedia('(min-width:768px)').matches ? '✕' : '←'}</button><div><h2>${title}</h2><p class="soft">${sub}</p></div></header>`;
+const head = (title, sub) => `<header class="head"><button class="back" aria-label="Back" data-act="back">${wideScreen.matches ? '✕' : '←'}</button><div><h2>${title}</h2><p class="soft">${sub}</p></div></header>`;
 
 function pageBehind() {
   const rows = ['Dan Price', 'Ellie Ward', 'Marek Nowak', 'Tom Okafor'].map((name) => `<div><b>${name}</b><span>11–19</span><span></span><span>11–19</span><span>12–close</span><span></span><span>11–19</span><span></span></div>`).join('');
@@ -235,7 +236,7 @@ function noteScreen() {
 
 function render() {
   const overlay = view.form ? shiftForm() : view.note ? noteScreen() : draftPanel();
-  const wide = matchMedia('(min-width:768px)').matches;
+  const wide = wideScreen.matches;
   app.innerHTML = `<div class="page">${pageBehind()}</div><div id="phone"></div>`;
   if (!view.form && !view.note && wide) {
     document.querySelector('#slot').innerHTML = `<div class="card" style="margin-bottom:16px">${overlay}</div>`;
@@ -245,7 +246,15 @@ function render() {
   if (!wide) document.querySelector('.screen').style.height = 'calc(100dvh - var(--picker, 45px))';
 }
 
-function open(id) {
+function renderKeepingFields() {
+  const fields = () => [...app.querySelectorAll('textarea, select, input')];
+  const prop = (field) => (field.type === 'checkbox' ? 'checked' : 'value');
+  const values = fields().map((field) => field[prop(field)]);
+  render();
+  fields().forEach((field, i) => { field[prop(field)] = values[i]; });
+}
+
+function open(id, kept = {}) {
   const key = STATES[id] ? id : 'edit-over';
   view = STATES[key][1];
   left = new Set(view.left);
@@ -253,6 +262,7 @@ function open(id) {
   guideOpen = view.guide === 'open';
   text = view.text ?? '';
   more = false;
+  ({ left = left, guideOpen = guideOpen, text = text, more = more } = kept);
   picker.value = key;
   history.replaceState(null, '', `#${key}`);
   render();
@@ -264,10 +274,20 @@ app.addEventListener('click', (event) => {
   const act = target.dataset.act;
   const box = document.getElementById('instructions');
   if (box) text = box.value;
-  if (act === 'back') return open(view.note ? 'guide' : 'draft');
-  if (act === 'note') return open('staff-note');
-  if (act === 'draft') return open('done');
-  if (act === 'tick') ticked = target.checked;
+  if (act === 'back') return view.note ? open(beforeNote?.id ?? 'guide', beforeNote) : open('draft');
+  if (act === 'note') {
+    beforeNote = { id: picker.value, left, guideOpen, text, more };
+    return open('staff-note');
+  }
+  if (act === 'draft') {
+    open('done', { text });
+    return document.getElementById('instructions').focus();
+  }
+  if (act === 'tick') {
+    ticked = target.checked;
+    document.querySelector('.over').outerHTML = overBox();
+    return document.querySelector('[data-act=tick]').focus();
+  }
   if (act === 'gotit') guideOpen = false;
   if (act === 'how') guideOpen = true;
   if (act === 'more') more = true;
@@ -278,13 +298,12 @@ app.addEventListener('click', (event) => {
   const body = document.querySelector('.body');
   if (body) body.scrollTop = scrolled;
   if (act === 'example') document.getElementById('instructions').focus();
-  if (act === 'tick') document.querySelector('[data-act=tick]').focus();
   if (act === 'leave') document.querySelector(`[data-name="${target.dataset.name}"]`).focus();
 });
 
 Object.entries(STATES).forEach(([id, [name]]) => picker.add(new Option(name, id)));
-picker.addEventListener('change', () => open(picker.value));
-addEventListener('resize', render);
+picker.addEventListener('change', () => { beforeNote = undefined; open(picker.value); });
+wideScreen.addEventListener('change', renderKeepingFields);
 open(location.hash.slice(1));
 </script>
 </body></html>
