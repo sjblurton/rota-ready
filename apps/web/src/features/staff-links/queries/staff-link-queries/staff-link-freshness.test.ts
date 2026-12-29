@@ -9,7 +9,7 @@ import {
   staffLinkPageQuery,
 } from './staff-link-queries';
 import { storedStaffShifts, storeStaffShifts } from './stored-staff-shifts/stored-staff-shifts';
-import { isLateToConfirm, shiftsDoubtedAt } from '@/features/staff-links/utils/shifts-doubt/shifts-doubt';
+import { doubtShifts, isLateToConfirm, shiftsDoubtedAt } from '@/features/staff-links/utils/shifts-doubt/shifts-doubt';
 
 vi.mock('@/lib/supabase/supabase', () => ({ accessToken: () => Promise.resolve('token') }));
 
@@ -79,6 +79,8 @@ async function open() {
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(0);
+  doubtShifts();
   vi.setSystemTime(OPENED_AT);
   vi.stubGlobal('localStorage', phoneStorage);
   vi.stubGlobal('document', { visibilityState: 'hidden' });
