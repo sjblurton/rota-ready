@@ -71,6 +71,7 @@ test.describe.serial('when the Staff Link was replaced while the phone had no si
     await loseSignal(page.context());
     await page.reload();
     await expect(page.getByRole('listitem').first()).toBeVisible();
+    await tellThePageItIsOffline(page.context());
     await replaceStaffLink(staffMember);
   });
 
@@ -248,6 +249,11 @@ function answer(incoming: IncomingMessage, outgoing: ServerResponse) {
     return;
   }
   passToApi(incoming, outgoing);
+}
+
+async function tellThePageItIsOffline(context: BrowserContext) {
+  await context.setOffline(false);
+  await context.setOffline(true);
 }
 
 async function loseSignal(context: BrowserContext) {
