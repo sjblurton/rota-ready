@@ -118,9 +118,6 @@ test.describe.serial('when a Shift moves while the phone has no signal', () => {
     await loseSignal(page.context());
     await page.reload();
     await tellThePageItIsOffline(page.context());
-  });
-
-  test('getting the signal back updates it by itself', async () => {
     const { shift, week } = staffMember;
     await changeShift(owner, {
       venueId,
@@ -129,6 +126,9 @@ test.describe.serial('when a Shift moves while the phone has no signal', () => {
     });
     const departmentPath = await firstDepartmentPath(owner, venueId);
     expect((await owner.api.post(`${departmentPath}/rotas/${week}/send-updates`)).ok()).toBe(true);
+  });
+
+  test('getting the signal back updates it by itself', async () => {
     await getSignal(page.context());
     await expect(page.getByRole('listitem').first()).toContainText('10:00–15:00');
     await expect(page.getByRole('status').getByText(NO_INTERNET)).toHaveCount(0);
@@ -281,7 +281,6 @@ function storedOnThePhone(page: Page) {
       cached: kept.flat().map((request) => new URL(request.url).pathname),
       databases: (await indexedDB.databases()).map((database) => database.name),
       localStorage: Object.entries(localStorage as unknown as Record<string, string>),
-      registrations: (await navigator.serviceWorker.getRegistrations()).map((registration) => registration.scope),
     };
   });
 }

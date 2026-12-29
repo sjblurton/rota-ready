@@ -180,12 +180,12 @@ async function newStaffMember() {
   const week = addDays(FIRST_WEEK, 7 * weeksUsed);
   const venue = { id: venueId, timeZone };
   const { id } = await addStaffMember(owner, venueId, { name: `Sam Jones ${weeksUsed}`, roleId });
-  const shift = await addShift(owner, venue, { staffMemberId: id, date: week, startTime: '18:00', endTime: '23:00' });
+  await addShift(owner, venue, { staffMemberId: id, date: week, startTime: '18:00', endTime: '23:00' });
   const priya = await addStaffMember(owner, venueId, { name: 'Priya Shah', roleId });
   await addShift(owner, venue, { staffMemberId: priya.id, date: week, startTime: '07:00', endTime: '11:00' });
   await publishWeek(owner, { venueId, weekStart: week });
   const link = await staffLinkOf(owner, { venueId, staffMemberId: id });
-  return { id, link, shift, week };
+  return { id, link, week };
 }
 
 async function replaceStaffLink({ id }: StaffMember) {

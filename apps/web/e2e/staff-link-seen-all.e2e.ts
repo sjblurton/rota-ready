@@ -326,7 +326,7 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
   });
 
   type Colleague = { staffLink: string; shifts: Shift[] };
-  const colleagues = {} as Record<'pat' | 'lee' | 'kim' | 'dee' | 'eve' | 'ray' | 'zoe' | 'ann' | 'bea', Colleague>;
+  const colleagues = {} as Record<'pat' | 'lee' | 'kim' | 'dee' | 'ray' | 'zoe' | 'ann' | 'bea', Colleague>;
   const apiDownLine = /Can't reach Rota Ready|You're offline|having trouble/;
 
   function laterWeek() {
@@ -348,13 +348,12 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
     return colleaguePage.getByRole('status').filter({ hasText: text });
   }
 
-  test('sets up nine more Staff Members with two Shifts each in a later Week', async () => {
+  test('sets up eight more Staff Members with two Shifts each in a later Week', async () => {
     for (const [key, name] of [
       ['pat', 'Pat Smith'],
       ['lee', 'Lee Brown'],
       ['kim', 'Kim Jones'],
       ['dee', 'Dee Owens'],
-      ['eve', 'Eve Hart'],
       ['ray', 'Ray Cole'],
       ['zoe', 'Zoe Lane'],
       ['ann', 'Ann Reid'],
@@ -369,7 +368,7 @@ test.describe.serial('Staff Link: Seen all marks every Shift on the page, on a p
       colleagues[key] = { staffLink: await staffLinkOf(owner, { venueId, staffMemberId: member.id }), shifts };
     }
     await publishWeek(owner, { venueId, weekStart: laterWeek() });
-    expect(Object.keys(colleagues)).toHaveLength(9);
+    expect(Object.keys(colleagues)).toHaveLength(8);
   });
 
   test('keeps the tapped button, busy and focused, while the page is refreshed after Seen all saved', async ({

@@ -167,9 +167,12 @@ describe('when a Shift that moved since it was opened has started', () => {
 
 describe('when the Staff Link is opened again after a refresh was abandoned', () => {
   beforeEach(async () => {
+    refetchStaffLinkPage(queryClient, TOKEN).catch(() => undefined);
+    await settle();
+    await queryClient.cancelQueries({ queryKey });
     const opened = loadStaffLinkPage(queryClient, TOKEN);
     await settle();
-    network.answer(0, pageWith(first, secondMoved));
+    network.answer(1, pageWith(first, secondMoved));
     await opened;
   });
 

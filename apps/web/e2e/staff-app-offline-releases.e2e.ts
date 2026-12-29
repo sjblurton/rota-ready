@@ -125,12 +125,12 @@ test.describe.serial('when a new release arrives while the app is open', () => {
     webHost.release = 'second';
     await page.reload();
     await expect.poll(() => isReleaseWaiting(page)).toBe(true);
-  });
-
-  test('putting it away on Privacy with no signal neither reloads it nor starts the new worker', async () => {
     await page.getByRole('link', { name: 'Privacy' }).click();
     await expect(page).toHaveURL(/\/privacy$/);
     await loseSignal(page.context());
+  });
+
+  test('putting it away on Privacy with no signal neither reloads it nor starts the new worker', async () => {
     await setVisibility(page, 'hidden');
     await page.evaluate(
       (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
@@ -279,10 +279,10 @@ async function newStaffMember() {
   const week = addDays(FIRST_WEEK, 7 * weeksUsed);
   const venue = { id: venueId, timeZone };
   const { id } = await addStaffMember(owner, venueId, { name: `Sam Jones ${weeksUsed}`, roleId });
-  const shift = await addShift(owner, venue, { staffMemberId: id, date: week, startTime: '18:00', endTime: '23:00' });
+  await addShift(owner, venue, { staffMemberId: id, date: week, startTime: '18:00', endTime: '23:00' });
   await publishWeek(owner, { venueId, weekStart: week });
   const link = await staffLinkOf(owner, { venueId, staffMemberId: id });
-  return { id, link, shift, week };
+  return { id, link };
 }
 
 async function openPhone(browser: Browser) {
