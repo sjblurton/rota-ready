@@ -635,7 +635,7 @@ The tests exist to do these things:
 ### Skills used
 
 - [Matt Pocock's skills](https://github.com/mattpocock/skills): domain modelling, spec writing and ticket breakdown.
-- The project's own [`scenario-tests`](.claude/skills/scenario-tests/SKILL.md) skill: `describe("when …")` scenarios, setup in `beforeEach`, and one focused assertion per test.
+- The project's own [`scenario-tests`](.claude/skills/scenario-tests/SKILL.md) skill: `describe("when …")` scenarios with the setup in hooks. API and React tests assert one outcome each; in browser tests, each test does one thing a person would do and checks it.
 
 ## Roadmap
 
