@@ -52,10 +52,18 @@ function staffLinkPagePath(token: string) {
   return `/api/staff-links/${encodeURIComponent(token)}`;
 }
 
+function forgetStaffLinkPage(queryClient: QueryClient, token: string) {
+  forgetStaffShifts(token);
+  queryClient
+    .getQueryCache()
+    .find({ queryKey: ['staff-links', token] })
+    ?.setState({ data: undefined });
+}
+
 export function staffLinkPageQuery(token: string) {
   return queryOptions({
     queryKey: ['staff-links', token],
-    queryFn: ({ signal }) =>
+    queryFn: ({ signal, client }) =>
       apiGet(staffLinkPagePath(token), staffLinkPageSchema, signal)
         .then((page) => {
           storeStaffShifts({ page, loadedAt: Date.now() });
@@ -63,7 +71,7 @@ export function staffLinkPageQuery(token: string) {
         })
         .catch((error: unknown) => {
           if (hasErrorCode(error, apiErrorCode.not_found)) {
-            forgetStaffShifts(token);
+            forgetStaffLinkPage(client, token);
           }
           throw error;
         }),

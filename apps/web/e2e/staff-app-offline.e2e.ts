@@ -47,7 +47,8 @@ type Network =
   | 'rotaReadyFails'
   | 'newFilesHang'
   | 'fontsFail'
-  | 'iconFails';
+  | 'iconFails'
+  | 'fontsHeld';
 
 const webHost = {
   network: 'works' as Network,
@@ -56,6 +57,7 @@ const webHost = {
   isHoldingAnswers: false,
   heldAnswers: [] as (() => void)[],
   failedFontRequests: 0,
+  heldFonts: [] as (() => void)[],
 };
 
 function namedForThisRelease(text: string) {
@@ -145,6 +147,10 @@ function answer(incoming: IncomingMessage, outgoing: ServerResponse) {
   }
   if (pathname === '/favicon.svg' && webHost.network === 'iconFails') {
     incoming.socket.destroy();
+    return;
+  }
+  if (webHost.network === 'fontsHeld' && pathname.endsWith('.woff2')) {
+    webHost.heldFonts.push(() => sendFile(pathname, outgoing));
     return;
   }
   if (webHost.network === 'fontsFail' && pathname.endsWith('.woff2')) {
@@ -678,6 +684,83 @@ test.describe.serial("A Staff Member's app with a poor signal", () => {
 
     test('the app still opens with no signal', async () => {
       await loseSignal(page.context());
+      await page.reload();
+      await expect(shiftCard(page)).toBeVisible();
+    });
+  });
+
+  test.describe.serial('when a waiting release takes over while a later one is still installing', () => {
+    let page: Page;
+
+    test.beforeAll(async ({ browser }) => {
+      page = await openSamsApp(browser);
+      webHost.release = 'second';
+      await page.reload();
+      await expect.poll(() => isReleaseWaiting(page)).toBe(true);
+      webHost.heldFonts = [];
+      webHost.network = 'fontsHeld';
+      webHost.release = 'third';
+      await page.reload();
+      await expect.poll(() => webHost.heldFonts.length).toBeGreaterThan(0);
+    });
+
+    test.afterAll(async () => {
+      webHost.release = 'first';
+      await getSignal(page.context());
+    });
+
+    test('closing the app and opening it lets the waiting release take over', async () => {
+      const context = page.context();
+      await page.close();
+      page = await openPageIn(context);
+      await page.goto(`/my-shifts/${samsId}`);
+      await expect(shiftCard(page)).toBeVisible();
+      await expect.poll(() => isReleaseWaiting(page)).toBe(false);
+    });
+
+    test('the later release finishes installing', async () => {
+      webHost.network = 'works';
+      for (const send of webHost.heldFonts.splice(0)) {
+        send();
+      }
+      await expect.poll(() => isReleaseWaiting(page)).toBe(true);
+    });
+
+    test('closing it again and opening it with no signal shows the later release', async () => {
+      const context = page.context();
+      await page.close();
+      await loseSignal(context);
+      page = await openPageIn(context);
+      await page.goto(`/my-shifts/${samsId}`);
+      await expect(shiftCard(page)).toBeVisible();
+      expect(await release(page)).toBe('third');
+    });
+  });
+
+  test.describe.serial("when the phone's storage for the app fails", () => {
+    let page: Page;
+
+    test.beforeAll(async ({ browser }) => {
+      page = await openSamsApp(browser);
+    });
+
+    test('opening the store failing still opens the app from the network', async () => {
+      for (const worker of page.context().serviceWorkers()) {
+        await worker.evaluate(() => {
+          caches.open = () => Promise.reject(new Error('Storage is broken'));
+        });
+      }
+      await page.reload();
+      await expect(shiftCard(page)).toBeVisible();
+    });
+
+    test('reading the store failing still opens the app from the network', async () => {
+      for (const worker of page.context().serviceWorkers()) {
+        await worker.evaluate(() => {
+          Reflect.deleteProperty(caches, 'open');
+          Cache.prototype.match = () => Promise.reject(new Error('Storage is broken'));
+        });
+      }
       await page.reload();
       await expect(shiftCard(page)).toBeVisible();
     });

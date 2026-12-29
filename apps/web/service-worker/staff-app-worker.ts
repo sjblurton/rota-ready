@@ -35,12 +35,25 @@ async function keepEverything() {
 
 async function dropEarlierReleases() {
   const names = await caches.keys();
+  const { installing, waiting } = worker.registration;
+  if (installing || waiting) {
+    return;
+  }
   const earlier = names.filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE);
   await Promise.all(earlier.map((name) => caches.delete(name)));
 }
 
+function storage() {
+  return caches.open(CACHE).catch(() => undefined);
+}
+
+async function stored(request: RequestInfo) {
+  const cache = await storage();
+  return cache?.match(request, { ignoreVary: true }).catch(() => undefined);
+}
+
 async function bringWhatStartsThePage(cache: Cache, path: string) {
-  if (await cache.match(path, { ignoreVary: true })) {
+  if (await stored(path)) {
     return;
   }
   const response = await fetched(path);
@@ -55,8 +68,8 @@ function filesThatStart(html: string) {
 
 async function newPageWithItsFiles(request: Request) {
   const response = await fetch(request);
-  if (response.ok) {
-    const cache = await caches.open(CACHE);
+  const cache = await storage();
+  if (cache && response.ok) {
     const html = await response.clone().text();
     await Promise.all(filesThatStart(html).map((path) => bringWhatStartsThePage(cache, path)));
   }
@@ -64,8 +77,7 @@ async function newPageWithItsFiles(request: Request) {
 }
 
 async function shownPage(newPage: Promise<Response>) {
-  const cache = await caches.open(CACHE);
-  const kept = await cache.match(PAGE);
+  const kept = await stored(PAGE);
   if (!kept) {
     return newPage;
   }
@@ -75,8 +87,7 @@ async function shownPage(newPage: Promise<Response>) {
 }
 
 async function fileFor(request: Request) {
-  const cache = await caches.open(CACHE);
-  return (await cache.match(request, { ignoreVary: true })) ?? fetch(request);
+  return (await stored(request)) ?? fetch(request);
 }
 
 worker.addEventListener('install', (event) => event.waitUntil(keepEverything()));

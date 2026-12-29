@@ -61,6 +61,8 @@ function fakeNetwork() {
   return {
     requests: () => fetchStub.mock.calls.length,
     answer: (index: number, page: StaffLinkPage) => waiting[index]?.(Response.json(page)),
+    notFound: (index: number) => waiting[index]?.(Response.json({ code: 'not_found' }, { status: 404 })),
+    unavailable: (index: number) => waiting[index]?.(new Response(null, { status: 503 })),
   };
 }
 
@@ -173,5 +175,29 @@ describe('when the Staff Link is opened again after a refresh was abandoned', ()
 
   it('shows the new times', () => {
     expect(cachedShifts()?.[1]).toEqual(secondMoved);
+  });
+});
+
+describe('when the Staff Link turns out to be gone, and the next fetch fails another way', () => {
+  let outcome: unknown;
+
+  beforeEach(async () => {
+    vi.stubGlobal('document', { visibilityState: 'hidden' });
+    const replaced = loadStaffLinkPage(queryClient, TOKEN).catch(() => undefined);
+    await settle();
+    network.notFound(0);
+    await replaced;
+    const openedAgain = loadStaffLinkPage(queryClient, TOKEN).catch((error: unknown) => error);
+    await settle();
+    network.unavailable(1);
+    outcome = await openedAgain;
+  });
+
+  it('fails rather than showing the old Shifts', () => {
+    expect(outcome).toBeInstanceOf(Error);
+  });
+
+  it('keeps none of them in memory', () => {
+    expect(cachedShifts()).toBeUndefined();
   });
 });
