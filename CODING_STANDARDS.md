@@ -108,7 +108,7 @@ When a diff adds a control to several screens, or to a screen whose siblings alr
 
 ## A changed journey test moves to the scenario pattern
 
-A diff that changes an old test in `apps/web/e2e` moves that test to *Scenarios* in `.claude/skills/scenario-tests/playwright.md`. Lint allows the actions an old file already had, so check the changed test itself.
+A diff that changes an old test in `apps/web/e2e` moves that test to *Scenarios* in `.claude/skills/scenario-tests/playwright.md`. Lint checks only for a `when` inside a `when`, and allows those an old file already had, so read the changed test against the whole section. Tests the diff doesn't change stay as they are.
 
 ## Function arguments
 
