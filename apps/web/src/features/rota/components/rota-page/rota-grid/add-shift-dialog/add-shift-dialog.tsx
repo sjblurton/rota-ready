@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import type { RotaDay } from '@/features/rota/components/rota-days/rota-days';
+import { cellAddButtonId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
+import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
 import { type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { AddShiftFormDialog } from '@/features/rota/components/rota-page/rota-grid/add-shift-form-dialog/add-shift-form-dialog';
 import type { UnavailableDay } from '@/features/rota/components/rota-page/rota-grid/unavailable-on-rota/unavailable-on-rota';
@@ -27,16 +29,20 @@ export function AddShiftDialog({ rotaRef, staffMember, day, phone }: AddShiftDia
   const [ownOpen, setOwnOpen] = useState(false);
   const open = phone?.open ?? ownOpen;
   const setOpen = phone?.onOpenChange ?? setOwnOpen;
+  const focusTargets = useRotaFocusTargets();
+  const addButtonRef = focusTargets.register(cellAddButtonId({ staffMemberId: staffMember.id, day }));
   const where = { name: staffMember.name, day: formatLocalDate(day) };
 
   const trigger = phone ? (
     <PhoneAddShiftTrigger
+      ref={addButtonRef}
       label={t('rota.addShift.label', where)}
       rotaDay={phone.rotaDay}
       unavailable={phone.unavailable}
     />
   ) : (
     <Button
+      ref={addButtonRef}
       variant="ghost"
       size="sm"
       className="h-auto min-h-8 w-full flex-1 text-muted-foreground/60 hover:text-foreground"

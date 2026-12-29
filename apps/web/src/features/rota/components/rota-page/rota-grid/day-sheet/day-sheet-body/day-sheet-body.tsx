@@ -5,7 +5,7 @@ import { DayWorkingSection } from '@/features/rota/components/day-working-sectio
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useDayPeople } from '../use-day-people/use-day-people';
 import { AddShiftFormDialog } from '../../add-shift-form-dialog/add-shift-form-dialog';
-import { DaySheetHeadingContext } from '@/features/rota/components/rota-page/rota-grid/day-sheet-heading/day-sheet-heading';
+import { SheetHeadingContext } from '@/features/rota/components/rota-page/rota-grid/sheet-heading/sheet-heading';
 import { PanelBody } from '@/features/rota/components/panel-body/panel-body';
 import { useDaySheetDialogs } from './use-day-sheet-dialogs';
 import { DaySpecialDayButton } from './day-special-day-button/day-special-day-button';
@@ -25,7 +25,7 @@ export function DaySheetBody({ rotaRef, today, date, headingRef }: DaySheetBodyP
   const dialogs = useDaySheetDialogs({ rotaRef, date, headingRef });
 
   return (
-    <DaySheetHeadingContext value={headingRef}>
+    <SheetHeadingContext value={headingRef}>
       <PanelBody>
         <DaySpecialDayButton key={date} rotaRef={rotaRef} today={today} date={date} />
         <DayWorkingSection headingRef={headingRef} isNobodyWorking={working.length === 0}>
@@ -70,6 +70,6 @@ export function DaySheetBody({ rotaRef, today, date, headingRef }: DaySheetBodyP
           onCloseAutoFocus={dialogs.focusAfterAdd}
         />
       )}
-    </DaySheetHeadingContext>
+    </SheetHeadingContext>
   );
 }

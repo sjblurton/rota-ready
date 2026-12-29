@@ -1,13 +1,11 @@
 import type { Shift } from '@rota-ready/shared';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useElementReferences } from '@/lib/use-element-references/use-element-references';
 import { useAddAnotherShift } from '../../../use-add-another-shift/use-add-another-shift';
 
 type UseWeekShiftsArguments = { rotaRef: RotaRef; staffMemberId: string };
-
-const headingTarget = 'heading';
 
 function useTheirShifts({ rotaRef, staffMemberId }: UseWeekShiftsArguments) {
   const { shifts, timeZone } = useRotaWeek(rotaRef);
@@ -22,6 +20,7 @@ function useAddAnotherFromThisWeek(rotaRef: RotaRef) {
   const { another, addAnotherAfter, closeAnother } = useAddAnotherShift(rotaRef);
   const [editedShiftId, setEditedShiftId] = useState('');
   const focusTargets = useElementReferences();
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
   function addAnother(saved: Shift) {
     setEditedShiftId(saved.id);
@@ -31,7 +30,7 @@ function useAddAnotherFromThisWeek(rotaRef: RotaRef) {
   function returnFocus(event: Event) {
     event.preventDefault();
     if (!focusTargets.focus(editedShiftId)) {
-      focusTargets.focus(headingTarget);
+      headingRef.current?.focus();
     }
   }
 
@@ -41,7 +40,7 @@ function useAddAnotherFromThisWeek(rotaRef: RotaRef) {
     closeAnother,
     returnFocus,
     shiftRef: focusTargets.register,
-    headingRef: focusTargets.register(headingTarget),
+    headingRef,
   };
 }
 
