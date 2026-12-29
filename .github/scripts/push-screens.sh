@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Usage: push-screens.sh <screens dir>
+# CI runs it after taking the screens, in ci.yml's Key screens job and in accept-screens.yml.
 # Commits the screens this run rewrote to the PR branch, pushing with SCREENS_PUSH_TOKEN so the new commit gets its own CI run.
 # Fails when NEEDS_ACCEPTING is true and a screen changed, when the token is set but the push fails,
 # or when the screens changed again on CI's own commit.

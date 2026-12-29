@@ -1,3 +1,5 @@
+// Writes the Key screens part of the CI report comment on a PR: what CI did with changed pictures, and a list of them.
+// It runs when CI builds that comment. Don't run it by itself: ci-report.mjs imports keyScreenLines from it.
 const screenChangeNames = { A: 'added', M: 'changed', D: 'removed' };
 const screensCommittedOutcomes = new Set(['pushed', 'confirmed', 'unchanged']);
 
