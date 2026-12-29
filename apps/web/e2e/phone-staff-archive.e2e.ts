@@ -44,16 +44,23 @@ test.describe.serial("when the Owner opens a person's screen on a phone", () => 
     await addStaffMemberAndShowTheList('Ana Ash');
   });
 
-  test('tapping their name offers More and Staff Link, and no Archive', async ({ browserName }, testInfo) => {
-    const person = page.getByRole('dialog', { name: 'Ana Ash' });
+  test('tapping their name opens their screen', async ({ browserName }, testInfo) => {
     await page
       .getByRole('list', { name: 'Staff' })
       .getByRole('button', { name: /Ana Ash/ })
       .click();
+    await expect(page.getByRole('dialog', { name: 'Ana Ash' })).toBeVisible();
+    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+  });
+
+  test('it offers More and Staff Link', async () => {
+    const person = page.getByRole('dialog', { name: 'Ana Ash' });
     await expect(person.getByRole('button', { name: 'More' })).toBeVisible();
     await expect(person.getByRole('button', { name: /^Staff Link/ })).toBeVisible();
-    await expect(person.getByRole('button', { name: /Archive/ })).toHaveCount(0);
-    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+  });
+
+  test('it has no Archive', async () => {
+    await expect(page.getByRole('dialog', { name: 'Ana Ash' }).getByRole('button', { name: /Archive/ })).toHaveCount(0);
   });
 });
 
@@ -66,16 +73,22 @@ test.describe.serial("when the Owner presses More on a person's screen", () => {
       .click();
   });
 
-  test('More names the person and offers Archive in red', async ({ browserName }, testInfo) => {
-    const more = page.getByRole('dialog', { name: 'More' });
+  test('More opens a screen that names the person', async () => {
     await page.getByRole('dialog', { name: 'Cy Cole' }).getByRole('button', { name: 'More' }).click();
-    await expect(more).toContainText('Cy Cole');
-    await expectRedOnWhite(more.getByRole('button', { name: 'Archive Cy Cole' }));
+    await expect(page.getByRole('dialog', { name: 'More' })).toContainText('Cy Cole');
+  });
+
+  test('it offers Archive in red', async ({ browserName }, testInfo) => {
+    await expectRedOnWhite(page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Archive Cy Cole' }));
     await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
   });
 
-  test('Back returns to the person with focus on More', async () => {
+  test('Back returns to the person', async () => {
     await goBackFrom(page.getByRole('dialog', { name: 'More' }));
+    await expect(page.getByRole('dialog', { name: 'Cy Cole' })).toBeVisible();
+  });
+
+  test('focus is then on More', async () => {
     await expect(page.getByRole('dialog', { name: 'Cy Cole' }).getByRole('button', { name: 'More' })).toBeFocused();
   });
 });
@@ -89,23 +102,33 @@ test.describe.serial('when the Owner cancels Archive', () => {
       .click();
   });
 
-  test('Archive under More asks first', async () => {
+  test('More offers to archive them', async () => {
     await page.getByRole('dialog', { name: 'Di Dunn' }).getByRole('button', { name: 'More' }).click();
+    await expect(page.getByRole('button', { name: 'Archive Di Dunn' })).toBeVisible();
+  });
+
+  test('Archive asks first', async () => {
     await page.getByRole('button', { name: 'Archive Di Dunn' }).click();
     await expect(page.getByRole('alertdialog', { name: 'Archive Di Dunn?' })).toBeVisible();
   });
 
-  test("Cancel leaves the person's screen open with focus on More", async () => {
-    const person = page.getByRole('dialog', { name: 'Di Dunn' });
+  test("Cancel leaves the person's screen open", async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByRole('alertdialog')).toBeHidden();
     await expect(page.getByRole('dialog', { name: 'More' })).toBeHidden();
-    await expect(person).toBeVisible();
-    await expect(person.getByRole('button', { name: 'More' })).toBeFocused();
+    await expect(page.getByRole('dialog', { name: 'Di Dunn' })).toBeVisible();
+  });
+
+  test('focus is then on More', async () => {
+    await expect(page.getByRole('dialog', { name: 'Di Dunn' }).getByRole('button', { name: 'More' })).toBeFocused();
   });
 
   test('one Back then returns to the list', async () => {
     await goBackFrom(page.getByRole('dialog', { name: 'Di Dunn' }));
+    await expect(page.getByRole('list', { name: 'Staff' })).toBeVisible();
+  });
+
+  test('focus is then on their row', async () => {
     await expect(page.getByRole('list', { name: 'Staff' }).getByRole('button', { name: /Di Dunn/ })).toBeFocused();
   });
 });
@@ -131,18 +154,20 @@ test.describe.serial('when archiving is slow and then fails', () => {
     await page.unroute('**/archive');
   });
 
-  test('confirming keeps the question open and busy', async () => {
+  test('confirming shows the question busy', async () => {
     const confirm = page.getByRole('alertdialog').getByRole('button', { name: 'Archive' });
     await confirm.click();
     await expect(confirm).toBeDisabled();
   });
 
   test('the failure is then said in the question', async ({ browserName }, testInfo) => {
-    const question = page.getByRole('alertdialog', { name: 'Archive Ed East?' });
     held.resolve(undefined);
-    await expect(question.getByRole('button', { name: 'Archive' })).toBeEnabled();
-    await expect(question.getByRole('alert')).toBeVisible();
+    await expect(page.getByRole('alertdialog', { name: 'Archive Ed East?' }).getByRole('alert')).toBeVisible();
     await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+  });
+
+  test('Archive can then be pressed again', async () => {
+    await expect(page.getByRole('alertdialog').getByRole('button', { name: 'Archive' })).toBeEnabled();
   });
 });
 
@@ -158,19 +183,25 @@ for (const screen of smallScreens) {
       await resizeWindow(page, phone);
     });
 
-    test("fits the person's screen", async ({ browserName }, testInfo) => {
+    test('tapping the long name opens their screen', async () => {
       await page.getByRole('button', { name: new RegExp(longName) }).click();
       await expect(page.getByRole('dialog').getByRole('button', { name: /^More$|Ṁöŕé/ })).toBeVisible();
+    });
+
+    test("the person's screen fits", async ({ browserName }, testInfo) => {
       await expectNothingCutOffSideways(page);
       await screenshotCloseUp(page.getByRole('dialog'), { name: `person-${screen.file}`, browserName, testInfo });
     });
 
-    test('fits the More screen', async ({ browserName }, testInfo) => {
+    test('More opens', async () => {
       await page
         .getByRole('dialog')
         .getByRole('button', { name: /^More$|Ṁöŕé/ })
         .click();
       await expect(page.getByRole('dialog', { name: /^More$|Ṁöŕé/ })).toBeVisible();
+    });
+
+    test('the More screen fits', async ({ browserName }, testInfo) => {
       await expectNothingCutOffSideways(page);
       await screenshotCloseUp(page.getByRole('dialog'), { name: `more-${screen.file}`, browserName, testInfo });
     });
@@ -186,28 +217,40 @@ test.describe.serial('when the Owner confirms Archive', () => {
       .click();
   });
 
-  test('Archive under More asks first', async () => {
+  test('More offers to archive them', async () => {
     await page.getByRole('dialog', { name: 'Flo Fox' }).getByRole('button', { name: 'More' }).click();
+    await expect(page.getByRole('button', { name: 'Archive Flo Fox' })).toBeVisible();
+  });
+
+  test('Archive asks first', async () => {
     await page.getByRole('button', { name: 'Archive Flo Fox' }).click();
     await expect(page.getByRole('alertdialog', { name: 'Archive Flo Fox?' })).toBeVisible();
   });
 
-  test('confirming closes the screens, takes them off the list and focuses the list', async () => {
-    const list = page.getByRole('list', { name: 'Staff' });
+  test('confirming takes you back to the list without them', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Archive' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
-    await expect(list.getByRole('button', { name: /Flo Fox/ })).toHaveCount(0);
-    await expect(list).toBeFocused();
+    await expect(page.getByRole('list', { name: 'Staff' }).getByRole('button', { name: /Flo Fox/ })).toHaveCount(0);
+  });
+
+  test('focus is then on the list', async () => {
+    await expect(page.getByRole('list', { name: 'Staff' })).toBeFocused();
+  });
+
+  test('the page still takes taps', async () => {
     expect(await page.evaluate(() => getComputedStyle(document.body).pointerEvents)).not.toBe('none');
   });
 
-  test("another person's screen then opens, and Back closes it", async () => {
+  test("another person's screen then opens", async () => {
     await page
       .getByRole('list', { name: 'Staff' })
       .getByRole('button', { name: /Bo Birch/ })
       .click();
     await expect(page.getByRole('dialog', { name: 'Bo Birch' })).toBeVisible();
+  });
+
+  test('Back closes it', async () => {
     await page.goBack();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });

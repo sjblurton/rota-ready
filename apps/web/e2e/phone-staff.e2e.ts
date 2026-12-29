@@ -470,38 +470,68 @@ test.describe.serial('when a person is tapped part way down the list', () => {
     await logIn(page, owner, venueName);
     await page.getByRole('tab', { name: 'Staff' }).click();
     await expect(page).toHaveURL(/\/staff$/);
+    await expect(page.getByRole('list', { name: 'Staff' }).getByRole('button')).toHaveCount(names.length);
+    await page.evaluate(() => window.scrollTo(0, 80));
+    scrolled = await page.evaluate(() => window.scrollY);
   });
 
   test.afterAll(async () => {
     await context.close();
   });
 
-  test('fills the screen with a person, a line for each thing, More and Staff Link', async ({
-    browserName,
-  }, testInfo) => {
-    const person = page.getByRole('dialog', { name: 'Bo Birch' });
-    await page.evaluate(() => window.scrollTo(0, 80));
-    scrolled = await page.evaluate(() => window.scrollY);
+  test('tapping Bo Birch part way down the list opens their screen', async () => {
     await page
       .getByRole('list', { name: 'Staff' })
       .getByRole('button', { name: /Bo Birch/ })
       .click();
-    await expect(person).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Bo Birch' })).toBeVisible();
+  });
+
+  test('there is a line each for Details, Roles, Hours, Note and Unavailable', async () => {
+    const person = page.getByRole('dialog', { name: 'Bo Birch' });
     for (const line of ['Details', 'Roles', 'Hours', 'Note', 'Unavailable']) {
       await expect(person.getByRole('button', { name: new RegExp(`^${line}`) })).toBeVisible();
     }
+  });
+
+  test('the lines go edge to edge', async () => {
+    const lines = page.getByRole('dialog', { name: 'Bo Birch' }).getByRole('listitem');
+    await expectEdgeToEdgeRows(lines, { count: 5, width: phone360.width });
+  });
+
+  test('nothing is wider than the phone', async ({ browserName }, testInfo) => {
+    const person = page.getByRole('dialog', { name: 'Bo Birch' });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    await screenshotCloseUp(person, { name: 'person', browserName, testInfo });
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test('More and Staff Link share one row at the bottom', async () => {
+    const person = page.getByRole('dialog', { name: 'Bo Birch' });
     await expect(person.getByRole('button', { name: 'More' })).toBeVisible();
     await expect(person.getByRole('button', { name: 'Staff Link' })).toBeVisible();
     await expectOneRowAtTheBottom(person, { first: 'More', last: 'Staff Link' });
+  });
+
+  test('Staff Link is the main button', async () => {
+    const person = page.getByRole('dialog', { name: 'Bo Birch' });
     await expect(person.getByRole('button', { name: 'Staff Link' })).toHaveAttribute('data-variant', 'default');
-    await expectEdgeToEdgeRows(person.getByRole('listitem'), { count: 5, width: phone360.width });
-    await expect(person.getByRole('button', { name: /^Details/ })).toContainText('staff1@example.com, 07700 900123');
+  });
+
+  test('Details shows their email and phone number', async () => {
+    const details = page.getByRole('dialog', { name: 'Bo Birch' }).getByRole('button', { name: /^Details/ });
+    await expect(details).toContainText('staff1@example.com, 07700 900123');
+  });
+
+  test('Roles shows their Role', async () => {
+    const person = page.getByRole('dialog', { name: 'Bo Birch' });
     await expect(person.getByRole('button', { name: /^Roles/ })).toContainText('Chef');
     await expect(person.getByRole('button', { name: /^Roles/ })).not.toContainText('(usual)');
+  });
+
+  test('Hours shows their hours', async () => {
+    const person = page.getByRole('dialog', { name: 'Bo Birch' });
     await expect(person.getByRole('button', { name: /^Hours/ })).toContainText('20 target, 30 max hours');
-    await screenshotCloseUp(person, { name: 'person', browserName, testInfo });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-    await screenshotStep(page, { browserName, testInfo });
   });
 
   test('Back returns to the list where it was', async () => {

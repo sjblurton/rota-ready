@@ -74,18 +74,31 @@ for (const width of phoneWidths) {
       await phone.page.getByRole('tab', { name: 'Staff' }).click();
     });
 
-    test('puts the first button at one share and the main button at two, 50 px tall', async () => {
+    test('tapping Sam Jones opens their screen', async () => {
       await phone.page
         .getByRole('list', { name: 'Staff' })
         .getByRole('button', { name: /Sam Jones/ })
         .click();
+      await expect(phone.page.getByRole('dialog', { name: 'Sam Jones' })).toBeVisible();
       await settledBox(phone.page.getByRole('dialog', { name: 'Sam Jones' }));
+    });
+
+    test('More and Staff Link are both 50 px tall', async () => {
       const more = await phone.footer().getByRole('button', { name: 'More' }).boundingBox();
       const staffLink = await phone.footer().getByRole('button', { name: 'Staff Link' }).boundingBox();
       expect(more?.height).toBe(50);
       expect(staffLink?.height).toBe(50);
+    });
+
+    test('they sit side by side with Staff Link twice as wide as More', async () => {
+      const more = await phone.footer().getByRole('button', { name: 'More' }).boundingBox();
+      const staffLink = await phone.footer().getByRole('button', { name: 'Staff Link' }).boundingBox();
       expect(staffLink?.y).toBe(more?.y);
       expect((staffLink?.width ?? 0) / (more?.width ?? 1)).toBeCloseTo(2, 0);
+    });
+
+    test('they sit at the bottom of the screen', async () => {
+      const staffLink = await phone.footer().getByRole('button', { name: 'Staff Link' }).boundingBox();
       expect((staffLink?.y ?? 0) + (staffLink?.height ?? 0)).toBeGreaterThan(phoneHeight - 40);
     });
   });

@@ -101,15 +101,23 @@ for (const width of phoneWidths) {
       await phone.page.getByRole('tab', { name: 'Staff' }).click();
     });
 
-    test('More offers to archive them', async () => {
+    test('tapping their name opens their screen', async () => {
       await phone.page.getByRole('button', { name: new RegExp(name) }).click();
-      await phone.page.getByRole('dialog').getByRole('button', { name: 'More' }).click();
+      await expect(phone.page.getByRole('dialog', { name })).toBeVisible();
+    });
+
+    test('More offers to archive them', async () => {
+      await phone.page.getByRole('dialog', { name }).getByRole('button', { name: 'More' }).click();
       await expect(phone.page.getByRole('button', { name: `Archive ${name}` })).toBeVisible();
+    });
+
+    test('Archive asks about them by name', async () => {
+      await phone.page.getByRole('button', { name: `Archive ${name}` }).click();
+      await expect(phone.page.getByRole('alertdialog', { name: `Archive ${name}?` })).toBeVisible();
     });
 
     test('the question wraps the name inside itself', async () => {
       const question = phone.page.getByRole('alertdialog', { name: `Archive ${name}?` });
-      await phone.page.getByRole('button', { name: `Archive ${name}` }).click();
       await waitForAnimations(question);
       expect(await question.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0);
     });

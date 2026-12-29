@@ -1,5 +1,5 @@
 import { addDays } from '@rota-ready/shared';
-import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { openPageIn, pickDate, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addDepartment,
@@ -313,98 +313,217 @@ test.describe.serial('The phone Staff page with five Departments and long names'
 });
 
 test.describe.serial('when the Owner adds someone on a phone', () => {
-  let context: BrowserContext;
-  let page: Page;
-  let owner: Owner;
-  let dayOff: string;
+  let opened: OpenedStaffPage;
 
   test.beforeAll(async ({ browser, baseURL }) => {
-    owner = await signUpOwner(baseURL);
-    const venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
-    await addDepartment(owner, venueId, { name: departments[1], currentDepartmentName: departments[0] });
-    await addDepartment(owner, venueId, { name: departments[3] });
-    const chef = await addRoleToDepartment(owner, { venueId, departmentName: departments[1], name: 'Chef' });
-    await addRoleToDepartment(owner, { venueId, departmentName: departments[3], name: 'Porter' });
-    await addStaffMember(owner, venueId, { name: kitchenFirstName, roleId: chef.id });
-    context = await browser.newContext({ viewport: phone, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
-    page = await openPageIn(context);
-    await logIn(page, owner, venueName);
-    dayOff = addDays(await thisWeekShownTo(page, venueId), 9);
-    await page.getByRole('tab', { name: 'Staff' }).click();
-    await expect(page).toHaveURL(/\/staff$/);
+    opened = await openStaffPageWithChefAndPorter({ browser, baseURL });
   });
 
   test.afterAll(async () => {
-    await context.close();
-    await owner.api.dispose();
+    await opened.close();
   });
 
-  test('adding them lists them with no usual Role marked', async () => {
-    await page.getByRole('button', { name: 'Add a staff member' }).click();
-    const add = page.getByRole('dialog', { name: 'Add a staff member' });
+  test('Add a staff member opens the form', async () => {
+    await opened.page.getByRole('button', { name: 'Add a staff member' }).click();
+    await expect(opened.page.getByRole('dialog', { name: 'Add a staff member' })).toBeVisible();
+  });
+
+  test('a name and a Role are enough to add them to the list', async () => {
+    const add = opened.page.getByRole('dialog', { name: 'Add a staff member' });
     await add.getByLabel('Name').fill(addedName);
     await add.getByRole('checkbox', { name: 'Chef', exact: true }).check();
     await add.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(add).toBeHidden();
     await expect(
-      page.getByRole('list', { name: 'Staff' }).getByRole('button', { name: new RegExp(addedName) }),
-    ).not.toContainText('(usual)');
+      opened.page.getByRole('list', { name: 'Staff' }).getByRole('button', { name: new RegExp(addedName) }),
+    ).toBeVisible();
   });
 
-  test('changing their Roles returns focus to the Roles line', async () => {
-    const rolesLine = page.getByRole('dialog', { name: addedName }).getByRole('button', { name: /^Roles/ });
-    const roles = page.getByRole('dialog', { name: 'Roles' });
-    await page
+  test("their Role isn't marked as usual", async () => {
+    const row = opened.page.getByRole('list', { name: 'Staff' }).getByRole('button', { name: new RegExp(addedName) });
+    await expect(row).toBeVisible();
+    await expect(row).not.toContainText('(usual)');
+  });
+});
+
+test.describe.serial("when the Owner changes someone's Roles on a phone", () => {
+  let opened: OpenedStaffPage;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    opened = await openStaffPageWithChefAndPorter({ browser, baseURL });
+  });
+
+  test.afterAll(async () => {
+    await opened.close();
+  });
+
+  test('tapping their name opens their screen', async () => {
+    await opened.page
       .getByRole('list', { name: 'Staff' })
-      .getByRole('button', { name: new RegExp(addedName) })
+      .getByRole('button', { name: new RegExp(kitchenFirstName) })
       .click();
-    await rolesLine.click();
+    await expect(opened.page.getByRole('dialog', { name: kitchenFirstName })).toBeVisible();
+  });
+
+  test('the Roles line opens the Roles form', async () => {
+    await opened.page
+      .getByRole('dialog', { name: kitchenFirstName })
+      .getByRole('button', { name: /^Roles/ })
+      .click();
+    await expect(opened.page.getByRole('dialog', { name: 'Roles' })).toBeVisible();
+  });
+
+  test('saving another Role shows it on the line', async () => {
+    const roles = opened.page.getByRole('dialog', { name: 'Roles' });
     await roles.getByRole('checkbox', { name: 'Porter' }).check();
     await roles.getByRole('button', { name: 'Save' }).click();
     await expect(roles).toBeHidden();
-    await expect(rolesLine).toContainText('Porter');
-    await expect(rolesLine).toBeFocused();
+    await expect(
+      opened.page.getByRole('dialog', { name: kitchenFirstName }).getByRole('button', { name: /^Roles/ }),
+    ).toContainText('Porter');
   });
 
-  test('adding a day off returns focus to Add dates', async () => {
-    const unavailable = page.getByRole('dialog', { name: 'Unavailable' });
-    const onDates = page.getByRole('dialog', { name: 'On dates' });
-    const datesForm = page.getByRole('dialog', { name: 'Add dates' });
-    await page
-      .getByRole('dialog', { name: addedName })
-      .getByRole('button', { name: /^Unavailable/ })
-      .click();
-    await unavailable.getByRole('button', { name: /^On dates/ }).click();
-    await onDates.getByRole('button', { name: 'Add dates' }).click();
-    await pickDate(datesForm.getByLabel('First date'), dayOff);
-    await datesForm.getByRole('button', { name: 'Save' }).click();
-    await expect(datesForm).toBeHidden();
-    await expect(onDates.getByRole('button', { name: 'Add dates' })).toBeFocused();
-  });
-
-  test('two Backs return to the person', async ({ browserName }, testInfo) => {
-    const unavailable = page.getByRole('dialog', { name: 'Unavailable' });
-    const onDates = page.getByRole('dialog', { name: 'On dates' });
-    await goBackFrom(onDates);
-    await expect(onDates).toBeHidden();
-    await goBackFrom(unavailable);
-    await expect(unavailable).toBeHidden();
-    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
-  });
-
-  test('archiving them from More takes them off the list and focuses it', async () => {
-    const list = page.getByRole('list', { name: 'Staff' });
-    await page.getByRole('dialog', { name: addedName }).getByRole('button', { name: 'More' }).click();
-    await page
-      .getByRole('dialog', { name: 'More' })
-      .getByRole('button', { name: `Archive ${addedName}` })
-      .click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Archive' }).click();
-    await expect(page.getByRole('dialog')).toBeHidden();
-    await expect(list.getByRole('button', { name: new RegExp(addedName) })).toHaveCount(0);
-    await expect(list).toBeFocused();
+  test('focus is then on the Roles line', async () => {
+    await expect(
+      opened.page.getByRole('dialog', { name: kitchenFirstName }).getByRole('button', { name: /^Roles/ }),
+    ).toBeFocused();
   });
 });
+
+test.describe.serial('when the Owner adds a day off on a phone', () => {
+  let opened: OpenedStaffPage;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    opened = await openStaffPageWithChefAndPorter({ browser, baseURL });
+    await opened.page
+      .getByRole('list', { name: 'Staff' })
+      .getByRole('button', { name: new RegExp(kitchenFirstName) })
+      .click();
+  });
+
+  test.afterAll(async () => {
+    await opened.close();
+  });
+
+  test('the Unavailable line opens Unavailable', async () => {
+    await opened.page
+      .getByRole('dialog', { name: kitchenFirstName })
+      .getByRole('button', { name: /^Unavailable/ })
+      .click();
+    await expect(opened.page.getByRole('dialog', { name: 'Unavailable' })).toBeVisible();
+  });
+
+  test('On dates opens their dates', async () => {
+    await opened.page
+      .getByRole('dialog', { name: 'Unavailable' })
+      .getByRole('button', { name: /^On dates/ })
+      .click();
+    await expect(opened.page.getByRole('dialog', { name: 'On dates' })).toBeVisible();
+  });
+
+  test('Add dates opens the form', async () => {
+    await opened.page.getByRole('dialog', { name: 'On dates' }).getByRole('button', { name: 'Add dates' }).click();
+    await expect(opened.page.getByRole('dialog', { name: 'Add dates' })).toBeVisible();
+  });
+
+  test('saving a day closes the form', async () => {
+    const datesForm = opened.page.getByRole('dialog', { name: 'Add dates' });
+    await pickDate(datesForm.getByLabel('First date'), opened.dayOff);
+    await datesForm.getByRole('button', { name: 'Save' }).click();
+    await expect(datesForm).toBeHidden();
+  });
+
+  test('focus is then on Add dates', async () => {
+    await expect(
+      opened.page.getByRole('dialog', { name: 'On dates' }).getByRole('button', { name: 'Add dates' }),
+    ).toBeFocused();
+  });
+
+  test('Back leaves On dates', async () => {
+    const onDates = opened.page.getByRole('dialog', { name: 'On dates' });
+    await goBackFrom(onDates);
+    await expect(onDates).toBeHidden();
+  });
+
+  test('Back again leaves Unavailable', async ({ browserName }, testInfo) => {
+    const unavailable = opened.page.getByRole('dialog', { name: 'Unavailable' });
+    await goBackFrom(unavailable);
+    await expect(unavailable).toBeHidden();
+    await screenshotStep(opened.page, { browserName, testInfo, viewportOnly: true });
+  });
+});
+
+test.describe.serial('when the Owner archives someone from More on a phone', () => {
+  let opened: OpenedStaffPage;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    opened = await openStaffPageWithChefAndPorter({ browser, baseURL });
+    await addStaffMember(opened.owner, opened.venueId, { name: addedName, roleId: opened.chefRoleId });
+    await opened.page.reload();
+    await opened.page
+      .getByRole('list', { name: 'Staff' })
+      .getByRole('button', { name: new RegExp(addedName) })
+      .click();
+  });
+
+  test.afterAll(async () => {
+    await opened.close();
+  });
+
+  test('More offers to archive them', async () => {
+    await opened.page.getByRole('dialog', { name: addedName }).getByRole('button', { name: 'More' }).click();
+    await expect(
+      opened.page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: `Archive ${addedName}` }),
+    ).toBeVisible();
+  });
+
+  test('Archive asks first', async () => {
+    await opened.page.getByRole('button', { name: `Archive ${addedName}` }).click();
+    await expect(opened.page.getByRole('alertdialog', { name: `Archive ${addedName}?` })).toBeVisible();
+  });
+
+  test('confirming takes you back to the list without them', async () => {
+    await opened.page.getByRole('alertdialog').getByRole('button', { name: 'Archive' }).click();
+    await expect(opened.page.getByRole('dialog')).toBeHidden();
+    await expect(
+      opened.page.getByRole('list', { name: 'Staff' }).getByRole('button', { name: new RegExp(addedName) }),
+    ).toHaveCount(0);
+  });
+
+  test('focus is then on the list', async () => {
+    await expect(opened.page.getByRole('list', { name: 'Staff' })).toBeFocused();
+  });
+});
+
+type OpenedStaffPage = Awaited<ReturnType<typeof openStaffPageWithChefAndPorter>>;
+
+type OpenStaffPageArguments = { browser: Browser; baseURL: string | undefined };
+
+async function openStaffPageWithChefAndPorter({ browser, baseURL }: OpenStaffPageArguments) {
+  const owner = await signUpOwner(baseURL);
+  const venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
+  await addDepartment(owner, venueId, { name: departments[1], currentDepartmentName: departments[0] });
+  await addDepartment(owner, venueId, { name: departments[3] });
+  const chef = await addRoleToDepartment(owner, { venueId, departmentName: departments[1], name: 'Chef' });
+  await addRoleToDepartment(owner, { venueId, departmentName: departments[3], name: 'Porter' });
+  await addStaffMember(owner, venueId, { name: kitchenFirstName, roleId: chef.id });
+  const context = await browser.newContext({
+    viewport: phone,
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: 'reduce',
+  });
+  const page = await openPageIn(context);
+  await logIn(page, owner, venueName);
+  const dayOff = addDays(await thisWeekShownTo(page, venueId), 9);
+  await page.getByRole('tab', { name: 'Staff' }).click();
+  await expect(page).toHaveURL(/\/staff$/);
+  async function close() {
+    await context.close();
+    await owner.api.dispose();
+  }
+  return { page, owner, venueId, chefRoleId: chef.id, dayOff, close };
+}
 
 async function goBackFrom(dialog: Locator) {
   await expect(dialog).toHaveAttribute('style', /pointer-events: auto/);
