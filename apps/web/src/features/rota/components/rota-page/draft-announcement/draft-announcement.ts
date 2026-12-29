@@ -2,8 +2,8 @@ import type { TFunction } from 'i18next';
 import { apiErrorCodeMessage } from '@/i18n/api-error-message';
 import { draftStatus, type DraftState } from '@/features/rota/components/rota-page/use-draft-with-ai/use-draft-with-ai';
 
-function withUnmet(t: TFunction, finishLine: string, unmetShiftNeeds: number) {
-  const unmet = unmetShiftNeeds > 0 ? t('rota.draft.notMet', { count: unmetShiftNeeds }) : '';
+function withUnmet(t: TFunction, finishLine: string, unmetShiftNeeds: number | null) {
+  const unmet = unmetShiftNeeds ? t('rota.draft.notMet', { count: unmetShiftNeeds }) : '';
   return [finishLine, unmet].filter(Boolean).join(', ');
 }
 

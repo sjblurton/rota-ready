@@ -1,4 +1,4 @@
-import { matchShiftNeeds, weekDays } from '@rota-ready/shared';
+import { closedDayOn, matchShiftNeeds, weekDays } from '@rota-ready/shared';
 import type { Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import { closesOf } from '#src/modules/until-close/until-close.js';
@@ -23,5 +23,7 @@ export async function countUnmetShiftNeeds(db: Db, { venue, department, weekStar
       endsAt: endsAt.toISOString(),
     })),
   });
-  return matched.filter(({ shiftNeed, shiftIds }) => shiftIds.length < shiftNeed.headcount).length;
+  return matched.filter(
+    ({ date, shiftNeed, shiftIds }) => !closedDayOn(date, departmentClose) && shiftIds.length < shiftNeed.headcount,
+  ).length;
 }

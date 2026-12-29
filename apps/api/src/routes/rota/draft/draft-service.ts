@@ -180,11 +180,19 @@ export function createDraftService({
         return;
       }
       if (ending.ok) {
-        const unmetShiftNeeds = await countUnmetShiftNeeds(db, { venue, department, weekStart });
+        if (ending.replyError) {
+          logger.warn({ err: ending.replyError }, 'Draft with AI got no reply');
+        }
+        const unmetShiftNeeds = await countUnmetShiftNeeds(db, { venue, department, weekStart }).catch(
+          (error: unknown) => {
+            logger.error({ err: error }, 'Draft with AI could not count the unmet Shift Needs');
+            return null;
+          },
+        );
         send(
           wasStoppedEarly
-            ? { event: 'stopped_early', data: { unmetShiftNeeds } }
-            : { event: 'done', data: { reply: ending.reply, unmetShiftNeeds } },
+            ? { event: draftEventName.stopped_early, data: { unmetShiftNeeds } }
+            : { event: draftEventName.done, data: { reply: ending.reply, unmetShiftNeeds } },
         );
         return;
       }

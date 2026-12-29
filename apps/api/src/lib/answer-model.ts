@@ -22,7 +22,8 @@ export interface TokensUsed {
 export const NO_TOKENS_USED: TokensUsed = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
 
 export type ToolCallsEnding =
-  { ok: true; usage: TokensUsed; reply: string | null } | { ok: false; error: unknown; usage: TokensUsed };
+  | { ok: true; usage: TokensUsed; reply: string | null; replyError?: unknown }
+  | { ok: false; error: unknown; usage: TokensUsed };
 
 export interface ToolCallsRequest {
   system: string;
@@ -43,6 +44,10 @@ export const DEFAULT_DRAFT_MODEL = 'claude-sonnet-5-5';
 const DRAFT_MAX_TOKENS = 16_000;
 
 const SERVER_SIDE_FALLBACK_BETA = 'server-side-fallback-2026-07-01';
+const TOOL_REMOVAL_BETA = 'inline-tools-2026-09-15';
+
+const REPLY_ONLY_MAX_TOKENS = 4000;
+const REPLY_ONLY_TIMEOUT_MS = 60_000;
 
 interface AnthropicAnswerModelOptions {
   apiKey: string;
@@ -78,6 +83,43 @@ function finalReplyOf({ stop_reason: stopReason, content }: Anthropic.Beta.BetaM
   return reply.trim() || null;
 }
 
+function withoutTool(name: string): Anthropic.Beta.BetaMessageParam {
+  return {
+    role: 'system',
+    content: [
+      { type: 'tool_removal', tool: { type: 'tool_reference', name } },
+      { type: 'text', text: 'You can add no more Shifts. Reply to the Owner now.' },
+    ],
+  };
+}
+
+type ReplyWithoutToolArguments = {
+  client: Anthropic;
+  turn: Anthropic.Beta.MessageCreateParamsNonStreaming;
+  toolName: string;
+  signal: AbortSignal;
+  tally: { usage: TokensUsed };
+};
+
+async function replyWithoutTool({ client, turn, toolName, signal, tally }: ReplyWithoutToolArguments) {
+  try {
+    const stream = client.beta.messages.stream(
+      {
+        ...turn,
+        max_tokens: REPLY_ONLY_MAX_TOKENS,
+        betas: [SERVER_SIDE_FALLBACK_BETA, TOOL_REMOVAL_BETA],
+        messages: [...turn.messages, withoutTool(toolName)],
+      },
+      { signal: AbortSignal.any([signal, AbortSignal.timeout(REPLY_ONLY_TIMEOUT_MS)]) },
+    );
+    const message = await stream.finalMessage();
+    tally.usage = addUsage(tally.usage, message.usage);
+    return { reply: finalReplyOf(message) };
+  } catch (error) {
+    return { reply: null, replyError: error };
+  }
+}
+
 async function runTurns({ client, draftModel, request, tally }: RunTurnsArguments) {
   const { system, prompt, tool, maxTurns, signal, onToolCall } = request;
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content: prompt }];
@@ -89,22 +131,20 @@ async function runTurns({ client, draftModel, request, tally }: RunTurnsArgument
       input_schema: { type: 'object', ...tool.inputSchema },
     },
   ];
-  for (let turn = 0; turn < maxTurns; turn += 1) {
-    const stream = client.beta.messages.stream(
-      {
-        model: draftModel,
-        max_tokens: DRAFT_MAX_TOKENS,
-        betas: [SERVER_SIDE_FALLBACK_BETA],
-        fallbacks: 'default',
-        cache_control: { type: 'ephemeral' },
-        output_config: { effort: 'medium' },
-        system,
-        tools,
-        tool_choice: { type: 'auto' },
-        messages,
-      },
-      { signal },
-    );
+  const turn: Anthropic.Beta.MessageCreateParamsNonStreaming = {
+    model: draftModel,
+    max_tokens: DRAFT_MAX_TOKENS,
+    betas: [SERVER_SIDE_FALLBACK_BETA],
+    fallbacks: 'default',
+    cache_control: { type: 'ephemeral' },
+    output_config: { effort: 'medium' },
+    system,
+    tools,
+    tool_choice: { type: 'auto' },
+    messages,
+  };
+  for (let turnsTaken = 0; turnsTaken < maxTurns; turnsTaken += 1) {
+    const stream = client.beta.messages.stream(turn, { signal });
     const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
     let isStopping = false;
     for await (const event of stream) {
@@ -122,11 +162,11 @@ async function runTurns({ client, draftModel, request, tally }: RunTurnsArgument
     const message = await stream.finalMessage();
     tally.usage = addUsage(tally.usage, message.usage);
     if (isStopping || message.stop_reason !== 'tool_use' || results.length === 0) {
-      return finalReplyOf(message);
+      return { reply: finalReplyOf(message) };
     }
     messages.push({ role: 'assistant', content: message.content }, { role: 'user', content: results });
   }
-  return null;
+  return replyWithoutTool({ client, turn, toolName: tool.name, signal, tally });
 }
 
 export function anthropicAnswerModel({ apiKey, draftModel, baseURL }: AnthropicAnswerModelOptions): AnswerModel {
@@ -136,8 +176,8 @@ export function anthropicAnswerModel({ apiKey, draftModel, baseURL }: AnthropicA
     async callTool(request) {
       const tally = { usage: NO_TOKENS_USED };
       try {
-        const reply = await runTurns({ client, draftModel, request, tally });
-        return { ok: true, usage: tally.usage, reply };
+        const finished = await runTurns({ client, draftModel, request, tally });
+        return { ok: true, usage: tally.usage, ...finished };
       } catch (error) {
         return { ok: false, error, usage: tally.usage };
       }
