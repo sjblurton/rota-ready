@@ -39,6 +39,9 @@ export function ConfirmDialog() {
 
   function confirmAndStayOpen(event: MouseEvent) {
     event.preventDefault();
+    if (isRunning) {
+      return;
+    }
     confirm();
   }
 
@@ -89,13 +92,23 @@ export function ConfirmDialog() {
           </div>
           <AlertDialogFooter layout="question">
             {request.kind === 'notice' ? (
-              <AlertDialogCancel variant="default" disabled={isRunning} onClick={confirmAndStayOpen}>
+              <AlertDialogCancel
+                variant="default"
+                aria-disabled={isRunning || undefined}
+                className={isRunning ? 'opacity-50' : undefined}
+                onClick={confirmAndStayOpen}
+              >
                 {request.confirmLabel}
               </AlertDialogCancel>
             ) : (
               <>
                 <AlertDialogCancel>{isRunning ? t('dialog.close') : t('confirm.cancel')}</AlertDialogCancel>
-                <AlertDialogAction {...confirmLook} disabled={isRunning} onClick={confirmAndStayOpen}>
+                <AlertDialogAction
+                  {...confirmLook}
+                  aria-disabled={isRunning || undefined}
+                  className={`${confirmLook.className} ${isRunning ? 'opacity-50' : ''}`}
+                  onClick={confirmAndStayOpen}
+                >
                   {isRunning && <LoaderCircleIcon aria-hidden="true" className="animate-spin" />}
                   {request.confirmLabel}
                 </AlertDialogAction>
