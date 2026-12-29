@@ -6,6 +6,7 @@ import {
   addShift,
   addStaffMember,
   createVenue,
+  goToWeek,
   logIn,
   publishWeek,
   roleNamed,
@@ -13,8 +14,8 @@ import {
   setStaffMemberHours,
   signUpOwner,
   thisWeekShownTo,
-  type Owner,
   weekHeadingName,
+  type Owner,
 } from './seed';
 import { resizeWindow } from './resize-window';
 
@@ -168,8 +169,7 @@ test.describe.serial('The phone Staff Member panel', () => {
   }, testInfo) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await openWeek(draftWeek);
-    await page.getByRole('link', { name: 'Previous Week' }).click();
-    await expect(page.getByRole('heading', { name: weekHeadingName(publishedWeek) })).toBeVisible();
+    await goToWeek(page, { link: 'Previous Week', weekStart: publishedWeek });
     const rotaUrl = page.url();
     await openPanelOf('Ana Ash');
     const opener = panelOf('Ana Ash').getByRole('button', { name: 'Staff Link for Ana Ash' });

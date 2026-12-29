@@ -1,7 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { openJourneyPage, pickTime, screenshotStep } from './journey-page';
-import { addRole, addStaffMember, createVenue, logIn, signUpOwner, thisWeekShownTo, type Owner } from './seed';
+import {
+  addRole,
+  addStaffMember,
+  createVenue,
+  goToWeek,
+  logIn,
+  signUpOwner,
+  thisWeekShownTo,
+  type Owner,
+} from './seed';
 
 const venueName = 'The First Shift';
 
@@ -38,10 +47,10 @@ test.describe.serial("Copy Last Week and a Venue's first Shift", () => {
   });
 
   test('shows no Copy Last Week button on either Week while the Venue has no Shifts', async () => {
-    await page.getByRole('link', { name: 'Next Week' }).click();
+    await goToWeek(page, { link: 'Next Week', weekStart: addDays(thisWeek, 7) });
     await expect(addShiftButton(addDays(thisWeek, 7))).toBeVisible();
     await expect(copyButton()).toHaveCount(0);
-    await page.getByRole('link', { name: 'Previous Week' }).click();
+    await goToWeek(page, { link: 'Previous Week', weekStart: thisWeek });
     await expect(addShiftButton(thisWeek)).toBeVisible();
     await expect(copyButton()).toHaveCount(0);
   });
@@ -53,7 +62,7 @@ test.describe.serial("Copy Last Week and a Venue's first Shift", () => {
     await pickTime(dialog, 'End', '17:00');
     await dialog.getByRole('button', { name: 'Add Shift' }).click();
     await expect(dialog).toHaveCount(0);
-    await page.getByRole('link', { name: 'Next Week' }).click();
+    await goToWeek(page, { link: 'Next Week', weekStart: addDays(thisWeek, 7) });
     await expect(copyButton()).toBeVisible();
   });
 });

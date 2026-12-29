@@ -1,7 +1,8 @@
-import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { formatLocalDate } from '@rota-ready/shared';
 import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { WeekLink } from './week-link/week-link';
+import { useWeekBeside } from '@/features/rota/hooks/week-beside/week-beside';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { PhoneWeekHeading } from './phone-week-heading/phone-week-heading';
 
@@ -17,12 +18,15 @@ interface WeekHeaderProps {
 export function WeekHeader({ venueId, weekStart, thisWeekStart, today, department, headingRef }: WeekHeaderProps) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
+  const weekBeside = useWeekBeside(weekStart);
 
   if (isPhone) {
     return (
       <PhoneWeekHeading
         venueId={venueId}
         weekStart={weekStart}
+        previousWeekStart={weekBeside('previous')}
+        nextWeekStart={weekBeside('next')}
         thisWeekStart={thisWeekStart}
         today={today}
         department={department}
@@ -37,7 +41,7 @@ export function WeekHeader({ venueId, weekStart, thisWeekStart, today, departmen
         {t('rota.weekOf', { date: formatLocalDate(weekStart, { withYear: true }) })}
       </h2>
       <div className="flex flex-wrap gap-2">
-        <WeekLink venueId={venueId} weekStart={addDays(weekStart, -7)} department={department}>
+        <WeekLink venueId={venueId} weekStart={weekBeside('previous')} department={department}>
           {t('rota.previousWeek')}
         </WeekLink>
         {weekStart !== thisWeekStart && (
@@ -45,7 +49,7 @@ export function WeekHeader({ venueId, weekStart, thisWeekStart, today, departmen
             {t('rota.today')}
           </WeekLink>
         )}
-        <WeekLink venueId={venueId} weekStart={addDays(weekStart, 7)} department={department}>
+        <WeekLink venueId={venueId} weekStart={weekBeside('next')} department={department}>
           {t('rota.nextWeek')}
         </WeekLink>
       </div>

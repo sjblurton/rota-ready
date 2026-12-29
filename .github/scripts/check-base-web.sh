@@ -7,10 +7,11 @@ repo=$(git rev-parse --show-toplevel)
 scripts=$(dirname "$(realpath "$0")")
 base=$(mktemp -d)
 output=$(mktemp)
+base_validation=$(mktemp)
 cleanup() {
   cd "$repo"
   git -C "$repo" worktree remove --force "$base" 2>/dev/null || true
-  rm -rf "$base" "$output"
+  rm -rf "$base" "$output" "$base_validation"
   git -C "$repo" worktree prune || true
 }
 trap cleanup EXIT
@@ -22,6 +23,9 @@ rm -rf "${base:?}/packages/shared/src"
 cp -R "$repo/packages/shared/src" "$base/packages/shared/src"
 cp "$repo/packages/shared/package.json" "$base/packages/shared/package.json"
 cp "$repo/pnpm-lock.yaml" "$base/pnpm-lock.yaml"
+validation=packages/shared/src/system/validation.ts
+git show "$base_ref:$validation" >"$base_validation" 2>/dev/null || true
+node "$scripts/base-web-new-messages.mjs" "$base_validation" "$repo/$validation" "$base/apps/web/src/i18n/locales/en.json"
 
 cd "$base"
 pnpm install --no-frozen-lockfile

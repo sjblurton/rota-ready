@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { expect, request, type APIRequestContext, type APIResponse, type Page } from '@playwright/test';
+import { expect, request, type APIRequestContext, type APIResponse, type Page, type Locator } from '@playwright/test';
 import {
   confirmedShiftsSchema,
   departmentListSchema,
@@ -563,7 +563,17 @@ export async function takeBackCoverAsStaffMember(owner: Owner, shift: AsStaffMem
   );
 }
 
-type GoToWeekArguments = { link: 'Next Week' | 'Previous Week'; weekStart: string };
+type WeekLink = 'Next Week' | 'Previous Week' | 'Today';
+
+type GoToWeekArguments = { link: WeekLink; weekStart: string };
+
+type ClickWeekLinkArguments = { link: WeekLink; by?: keyof typeof WAYS_TO_FOLLOW };
+
+const WAYS_TO_FOLLOW = {
+  click: (link: Locator) => link.click(),
+  enter: (link: Locator) => link.press('Enter'),
+  event: (link: Locator) => link.dispatchEvent('click'),
+};
 
 export function weekHeadingName(weekStart: string) {
   const onComputer = formatLocalDate(weekStart, { withYear: true });
@@ -578,7 +588,11 @@ export async function thisWeekShownTo(page: Page, venueId: string) {
   return thisWeek;
 }
 
+export async function clickWeekLinkWithoutWaiting(page: Page, { link, by = 'click' }: ClickWeekLinkArguments) {
+  await WAYS_TO_FOLLOW[by](page.getByRole('link', { name: link, includeHidden: by === 'event' }));
+}
+
 export async function goToWeek(page: Page, { link, weekStart }: GoToWeekArguments) {
-  await page.getByRole('link', { name: link }).click();
+  await clickWeekLinkWithoutWaiting(page, { link });
   await expect(page.getByRole('heading', { name: weekHeadingName(weekStart) })).toBeVisible();
 }
