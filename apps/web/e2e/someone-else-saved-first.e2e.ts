@@ -76,7 +76,7 @@ async function openNewShift({ notes = '', otherRoleIds = [] }: { notes?: string;
     .getByRole('cell')
     .nth(5);
   await shiftButton('12:00–16:00').click();
-  return { day: formatLocalDate(friday), shift, shiftButton, cell };
+  return { week, day: formatLocalDate(friday), shift, shiftButton, cell };
 }
 
 type OpenedShift = Awaited<ReturnType<typeof openNewShift>>;
@@ -111,7 +111,8 @@ async function holdBack(isHeld: (method: string, pathname: string) => boolean) {
 }
 
 const isShiftSave = (method: string, pathname: string) => method === 'PATCH' && pathname.includes('/shifts/');
-const isRotaLookup = (method: string, pathname: string) => method === 'GET' && /\/rotas\/[\d-]+$/.test(pathname);
+const rotaLookupOf = (week: string) => (method: string, pathname: string) =>
+  method === 'GET' && pathname.endsWith(`/rotas/${week}`);
 
 const refused = (method: string) =>
   page.waitForResponse((response) => response.request().method() === method && response.status() === 409);
@@ -262,8 +263,8 @@ test.describe.serial("when looking up the other person's version after a refused
   let letTheLookupThrough: () => void;
 
   test.beforeAll(async () => {
-    const { shift } = await openNewShift();
-    letTheLookupThrough = await holdBack(isRotaLookup);
+    const { shift, week } = await openNewShift();
+    letTheLookupThrough = await holdBack(rotaLookupOf(week));
     await typeNotesWhileSomeoneElseSaves(shift, { notes: 'Theirs' });
   });
 
@@ -284,8 +285,8 @@ test.describe.serial("when looking up the other person's version after a refused
   let letTheLookupThrough: () => void;
 
   test.beforeAll(async () => {
-    const { shift } = await openNewShift();
-    letTheLookupThrough = await holdBack(isRotaLookup);
+    const { shift, week } = await openNewShift();
+    letTheLookupThrough = await holdBack(rotaLookupOf(week));
     await askToDeleteWhileSomeoneElseSaves(shift, { notes: 'Theirs' });
   });
 
@@ -302,10 +303,10 @@ test.describe.serial("when looking up the other person's version after a refused
   });
 });
 
-async function failTheNextRotaLookup() {
+async function failTheNextRotaLookupOf(week: string) {
   let isLookupLost = true;
   await page.route(
-    (url) => /\/rotas\/[\d-]+$/.test(url.pathname),
+    (url) => url.pathname.endsWith(`/rotas/${week}`),
     (route) => {
       if (isLookupLost && route.request().method() === 'GET') {
         isLookupLost = false;
@@ -321,7 +322,7 @@ test.describe.serial("when looking up the other person's version fails after a r
 
   test.beforeAll(async () => {
     opened = await openNewShift();
-    await failTheNextRotaLookup();
+    await failTheNextRotaLookupOf(opened.week);
     await typeNotesWhileSomeoneElseSaves(opened.shift, { notes: 'Theirs' });
   });
 
