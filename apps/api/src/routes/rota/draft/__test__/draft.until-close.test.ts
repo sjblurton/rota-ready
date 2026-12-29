@@ -164,7 +164,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
     describe('when the model types an end at the dinner close for a Shift that starts before lunch closes', () => {
       beforeEach(() => draft({ date: '2026-01-13', start: '11:00', end: '22:30' }));
 
-      it('keeps the typed time, because "close" would end it after lunch', async () => {
+      it('keeps the typed time', async () => {
         expect(await savedShifts()).toEqual([{ endsAt: '2026-01-13T22:30:00.000Z', untilClose: false }]);
       });
     });
