@@ -64,11 +64,14 @@ interface DraftWithAiPanelProps {
 export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWithAiPanelProps) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
-  const { state, draft, stop, retry } = controls;
+  const { state, draft, stop, retry, forget } = controls;
   const form = useForm({ resolver: zodResolver(draftRequestSchema), defaultValues: { instructions: '' } });
   const error = form.formState.errors.instructions;
   const isDrafting = state.status === draftStatus.drafting;
-  const cleared = useClearDraftedShifts(rotaRef, () => form.setFocus('instructions'));
+  const cleared = useClearDraftedShifts(rotaRef, {
+    onCleared: forget,
+    focusWhenButtonGoes: () => form.setFocus('instructions'),
+  });
   const shown = cleared.removedText ?? draftProgress(t, state);
   const { data: allowance } = useQuery(draftAllowanceQuery(rotaRef));
   const doesNeedCover = allowance?.needsCover === true;

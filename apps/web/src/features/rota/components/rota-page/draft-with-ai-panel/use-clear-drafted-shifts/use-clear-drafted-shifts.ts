@@ -4,10 +4,18 @@ import { askToConfirm } from '@/components/confirm-dialog/confirm-dialog';
 import { rotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useClearDraftedShiftsMutation } from './clear-drafted-shifts-mutation/clear-drafted-shifts-mutation';
 
-export function useClearDraftedShifts(rotaRef: RotaRef, focusWhenButtonGoes: () => void) {
+interface UseClearDraftedShiftsOptions {
+  onCleared: () => void;
+  focusWhenButtonGoes: () => void;
+}
+
+export function useClearDraftedShifts(
+  rotaRef: RotaRef,
+  { onCleared, focusWhenButtonGoes }: UseClearDraftedShiftsOptions,
+) {
   const { t } = useTranslation();
   const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
-  const clear = useClearDraftedShiftsMutation(rotaRef);
+  const clear = useClearDraftedShiftsMutation(rotaRef, onCleared);
   const draftedIds = rota.shifts.filter(({ drafted }) => drafted).map(({ id }) => id);
 
   function ask() {

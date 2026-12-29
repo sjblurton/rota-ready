@@ -39,20 +39,26 @@ export type DraftState =
   | ({ status: 'idle' | 'drafting' | 'finished' | 'stoppedEarly' | 'stopped' } & DraftCounts)
   | ({ status: 'failed'; code: ApiErrorCode | undefined } & DraftCounts);
 
-const draftActionName = { started: 'started', stopped: 'stopped' } as const;
+const draftActionName = { started: 'started', stopped: 'stopped', forgotten: 'forgotten' } as const;
 
 type DraftAction =
   | DraftEvent
   | { event: typeof draftActionName.started }
   | { event: typeof draftActionName.stopped }
+  | { event: typeof draftActionName.forgotten }
   | { event: 'error'; data: { code: ApiErrorCode | undefined } };
 
 function failedWith(code: ApiErrorCode | undefined): DraftAction {
   return { event: draftEventName.error, data: { code } };
 }
 
+const idleDraft: DraftState = { status: draftStatus.idle, shiftsAdded: 0, skipped: [] };
+
 function draftReducer(state: DraftState, action: DraftAction): DraftState {
   switch (action.event) {
+    case draftActionName.forgotten: {
+      return idleDraft;
+    }
     case draftActionName.started: {
       return { status: draftStatus.drafting, shiftsAdded: 0, skipped: [] };
     }
@@ -105,8 +111,6 @@ async function streamDraft({ rotaRef, request, signal, onAction }: StreamDraftAr
   }
   onAction(failedWith(undefined));
 }
-
-const idleDraft: DraftState = { status: draftStatus.idle, shiftsAdded: 0, skipped: [] };
 
 function isDraftEnd(action: DraftAction) {
   return (
@@ -190,7 +194,14 @@ export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) =
     draft({ ...lastRequest.current, retry: true });
   }
 
-  return { state, draft, stop, retry };
+  function forget() {
+    if (inFlight.current) {
+      return;
+    }
+    send({ event: draftActionName.forgotten });
+  }
+
+  return { state, draft, stop, retry, forget };
 }
 
 export type DraftWithAiControls = ReturnType<typeof useDraftWithAi>;

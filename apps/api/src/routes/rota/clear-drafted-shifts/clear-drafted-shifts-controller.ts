@@ -12,7 +12,10 @@ export function clearDraftedShiftsController(clearDraftedShifts: ClearDraftedShi
         weekStart: params.weekStart,
         shiftIds: body.shiftIds,
       });
-      return cleared.ok ? reply({ removedShiftIds: cleared.removedShiftIds }) : cleared;
+      if (!cleared.ok) {
+        return cleared;
+      }
+      return reply({ removedShiftIds: cleared.removedShiftIds });
     }),
   };
 }

@@ -56,30 +56,45 @@ test.describe.serial('when the Week has drafted Shifts and one of the Owner’s'
 
   test('Draft with AI offers to clear the drafted Shifts', async ({ browserName }, testInfo) => {
     await page.getByRole('button', { name: 'Draft with AI' }).click();
-    await expect(clearButton()).toBeVisible();
-    await screenshotCloseUp(panel(), { name: 'can-clear', browserName, testInfo });
+    await expect(page.getByRole('button', { name: 'Clear Shifts drafted by AI' })).toBeVisible();
+    await screenshotCloseUp(page.getByRole('region', { name: 'Draft with AI' }), {
+      name: 'can-clear',
+      browserName,
+      testInfo,
+    });
   });
 
   test('Clear asks with the counts', async ({ browserName }, testInfo) => {
-    await clearButton().click();
-    await expect(question()).toContainText('Remove 3 Shifts drafted by AI?');
-    await expect(question()).toContainText('Your other Shift stays.');
-    await screenshotCloseUp(question(), { name: 'question', browserName, testInfo });
+    await page.getByRole('button', { name: 'Clear Shifts drafted by AI' }).click();
+    await expect(page.getByRole('alertdialog')).toContainText('Remove 3 Shifts drafted by AI?');
+    await expect(page.getByRole('alertdialog')).toContainText('Your other Shift stays.');
+    await screenshotCloseUp(page.getByRole('alertdialog'), { name: 'question', browserName, testInfo });
   });
 
   test('Cancel keeps the drafted Shifts', async () => {
-    await question().getByRole('button', { name: 'Cancel' }).click();
-    await expect(badges()).toHaveCount(3);
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('table').getByText('Drafted by AI', { exact: true })).toHaveCount(3);
   });
 
   test('Remove Shifts takes the drafted Shifts off the Rota', async ({ browserName }, testInfo) => {
-    await clearButton().click();
-    await question().getByRole('button', { name: 'Remove Shifts' }).click();
-    await expect(badges()).toHaveCount(0);
-    await expect(shifts()).toHaveCount(1);
-    await expect(panel().getByRole('paragraph').filter({ hasText: 'Removed 3 Shifts drafted by AI' })).toBeVisible();
-    await expect(panel().getByLabel('Instructions for this Week (optional)')).toBeFocused();
-    await screenshotCloseUp(panel(), { name: 'removed', browserName, testInfo });
+    await page.getByRole('button', { name: 'Clear Shifts drafted by AI' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove Shifts' }).click();
+    await expect(page.getByRole('table').getByText('Drafted by AI', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('table').getByRole('button', { name: /^Edit Sam Jones's Shift on / })).toHaveCount(1);
+    await expect(
+      page
+        .getByRole('region', { name: 'Draft with AI' })
+        .getByRole('paragraph')
+        .filter({ hasText: 'Removed 3 Shifts drafted by AI' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: 'Draft with AI' }).getByLabel('Instructions for this Week (optional)'),
+    ).toBeFocused();
+    await screenshotCloseUp(page.getByRole('region', { name: 'Draft with AI' }), {
+      name: 'removed',
+      browserName,
+      testInfo,
+    });
   });
 });
 
@@ -90,8 +105,8 @@ test.describe.serial('when a drafted Shift is edited while the question is open'
     week = addDays(plannedWeek, 7);
     await openDraftedWeek(week);
     await page.getByRole('button', { name: 'Draft with AI' }).click();
-    await clearButton().click();
-    await expect(question()).toContainText('Remove 3 Shifts drafted by AI?');
+    await page.getByRole('button', { name: 'Clear Shifts drafted by AI' }).click();
+    await expect(page.getByRole('alertdialog')).toContainText('Remove 3 Shifts drafted by AI?');
     const response = await owner.api.get(`${departmentPath}/rotas/${week}`);
     const first = rotaSchema.parse(await response.json()).shifts.find(({ drafted }) => drafted);
     if (!first) {
@@ -101,9 +116,37 @@ test.describe.serial('when a drafted Shift is edited while the question is open'
   });
 
   test('Remove Shifts keeps the edited Shift', async () => {
-    await question().getByRole('button', { name: 'Remove Shifts' }).click();
-    await expect(shifts()).toHaveCount(2);
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove Shifts' }).click();
+    await expect(page.getByRole('table').getByRole('button', { name: /^Edit Sam Jones's Shift on / })).toHaveCount(2);
     await expect(page.getByRole('table').getByText('Keep me')).toBeVisible();
+  });
+});
+
+test.describe.serial('when the Owner clears a draft made in the panel', () => {
+  test.beforeAll(async () => {
+    await page.goto(`/venues/${venueId}/rota/${addDays(plannedWeek, 28)}`);
+    await page.getByRole('button', { name: 'Draft with AI' }).click();
+    await page
+      .getByRole('region', { name: 'Draft with AI' })
+      .getByRole('button', { name: 'Draft', exact: true })
+      .click();
+    await expect(
+      page
+        .getByRole('region', { name: 'Draft with AI' })
+        .getByRole('paragraph')
+        .filter({ hasText: 'Finished: 3 Shifts added' }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Clear Shifts drafted by AI' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove Shifts' }).click();
+    await expect(page.getByRole('table').getByText('Drafted by AI', { exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Draft with AI' }).click();
+    await expect(page.getByRole('region', { name: 'Draft with AI' })).toHaveCount(0);
+  });
+
+  test('the reopened panel says nothing about the cleared draft', async () => {
+    await page.getByRole('button', { name: 'Draft with AI' }).click();
+    await expect(page.getByRole('region', { name: 'Draft with AI' }).getByText('drafts left this month')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Draft with AI' }).getByText(/Finished/)).toHaveCount(0);
   });
 });
 
@@ -126,18 +169,29 @@ test.describe.serial('when the Owner is on a phone', () => {
   });
 
   test('Clear asks with the counts on a phone', async ({ browserName }, testInfo) => {
-    await screenshotCloseUp(draftDialog(), { name: 'phone-can-clear', browserName, testInfo });
-    await clearButton().click();
-    await expect(question()).toContainText('Remove 3 Shifts drafted by AI?');
-    await screenshotCloseUp(question(), { name: 'phone-question', browserName, testInfo });
+    await screenshotCloseUp(page.getByRole('dialog', { name: 'Draft with AI' }), {
+      name: 'phone-can-clear',
+      browserName,
+      testInfo,
+    });
+    await page.getByRole('button', { name: 'Clear Shifts drafted by AI' }).click();
+    await expect(page.getByRole('alertdialog')).toContainText('Remove 3 Shifts drafted by AI?');
+    await screenshotCloseUp(page.getByRole('alertdialog'), { name: 'phone-question', browserName, testInfo });
   });
 
   test('Remove Shifts says how many went', async ({ browserName }, testInfo) => {
-    await question().getByRole('button', { name: 'Remove Shifts' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove Shifts' }).click();
     await expect(
-      draftDialog().getByRole('paragraph').filter({ hasText: 'Removed 3 Shifts drafted by AI' }),
+      page
+        .getByRole('dialog', { name: 'Draft with AI' })
+        .getByRole('paragraph')
+        .filter({ hasText: 'Removed 3 Shifts drafted by AI' }),
     ).toBeVisible();
-    await screenshotCloseUp(draftDialog(), { name: 'phone-removed', browserName, testInfo });
+    await screenshotCloseUp(page.getByRole('dialog', { name: 'Draft with AI' }), {
+      name: 'phone-removed',
+      browserName,
+      testInfo,
+    });
   });
 });
 
@@ -150,28 +204,4 @@ async function openDraftedWeek(weekStart: string) {
     { staffMemberId: samId, date: addDays(weekStart, 4), startTime: '12:00', endTime: '18:00' },
   );
   await page.goto(`/venues/${venueId}/rota/${weekStart}`);
-}
-
-function panel() {
-  return page.getByRole('region', { name: 'Draft with AI' });
-}
-
-function draftDialog() {
-  return page.getByRole('dialog', { name: 'Draft with AI' });
-}
-
-function clearButton() {
-  return page.getByRole('button', { name: 'Clear Shifts drafted by AI' });
-}
-
-function question() {
-  return page.getByRole('alertdialog');
-}
-
-function shifts() {
-  return page.getByRole('table').getByRole('button', { name: /^Edit Sam Jones's Shift on / });
-}
-
-function badges() {
-  return page.getByRole('table').getByText('Drafted by AI', { exact: true });
 }
