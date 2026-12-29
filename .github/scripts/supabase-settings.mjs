@@ -1,5 +1,5 @@
-// Warns when local Supabase is running with older settings than this folder's. Supabase reads
-// supabase/config.toml and the email templates only when it starts.
+// Warns when local Supabase has older settings than this folder's. Supabase reads config.toml
+// when it starts, and misses an email template that switching branches replaces.
 //
 // When it runs: `pnpm db:start` runs `start`, and `pnpm dev` (so `pnpm dev:seed` too) runs `check`.
 //
