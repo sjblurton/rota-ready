@@ -46,6 +46,9 @@ jobs:
   format:
     name: Formatting
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
 
@@ -53,6 +56,15 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
+
+      - name: Keep the PR description inside its word limit
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: |
+          set -o pipefail
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" | node .github/scripts/check-pr-description.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
 
   static:
     name: Lint, typecheck, build

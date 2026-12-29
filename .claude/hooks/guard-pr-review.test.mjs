@@ -90,14 +90,21 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     });
   }
 
-  function readyWithBody(body) {
+  function readyWithExactBody(body) {
     pullRequestBodyIs(body);
+    return runHook('gh pr ready 12', reviewed);
+  }
+
+  function readyWithBody(body) {
+    pullRequestBodyIs(`**Merge Danger:** easy to revert. Affects the API.\n\n${body}`);
     return runHook('gh pr ready 12', reviewed);
   }
 
   beforeEach(() => {
     root = mkdtempSync(path.join(tmpdir(), 'guard-review-'));
-    pullRequestBodyIs('## Differences left\n\nNone\n\n## Product gaps left\n\nNone\n');
+    pullRequestBodyIs(
+      '**Merge Danger:** easy to revert. Affects the API.\n\n## Differences left\n\nNone\n\n## Product gaps left\n\nNone\n',
+    );
     pullRequestChanges(['apps/api/src/app.ts']);
   });
 
@@ -308,6 +315,31 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       ],
       ['a bare "Leave:"', '## Product gaps left\n\n- Leave:', '- Leave:'],
       [
+        'a bullet with no verdict under the new heading',
+        '## Left undone or unchecked\n\n- Focus is lost',
+        '- Focus is lost',
+      ],
+      [
+        'a bad line in an old list beside the new one',
+        '## Left undone or unchecked\n\nNone\n\n## Product gaps left\n\n- Focus is lost',
+        '- Focus is lost',
+      ],
+      [
+        'the unfilled template',
+        '## Left undone or unchecked\n\n<!-- None, or one bullet each. -->',
+        '<!-- None, or one bullet each. -->',
+      ],
+      [
+        'text after the attribution line',
+        '## Left undone or unchecked\n\nNone\n\nhttps://claude.ai/code/session_1\nFocus is lost',
+        'Focus is lost',
+      ],
+      [
+        'an answer on the attribution line',
+        '## Left undone or unchecked\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code) but focus is lost',
+        '🤖 Generated with [Claude Code](https://claude.com/claude-code) but focus is lost',
+      ],
+      [
         'a bad line in the second list',
         '## Differences left\n\nNone\n\n## Product gaps left\n\n- Focus is lost',
         '- Focus is lost',
@@ -325,12 +357,12 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     });
 
     describe.each([
-      ['neither heading', '## Summary\n\n- A change', ['Differences left', 'Product gaps left']],
+      ['no list heading', '## Summary\n\n- A change', ['Left undone or unchecked']],
       ['only one heading', '## Product gaps left\n\nNone', ['Differences left']],
       [
         'the old titles',
         '### Differences left\n\nNone\n\n**Gaps**\n\n- Reloading loses the result',
-        ['Differences left', 'Product gaps left'],
+        ['Left undone or unchecked'],
       ],
     ])('when the body has %s', (_kind, body, titles) => {
       beforeEach(() => {
@@ -346,6 +378,27 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     });
 
     describe.each([
+      ['nothing under the heading', '## Left undone or unchecked\n\n## Merge Danger\n\n**Door:** two-way'],
+      [
+        'only the attribution lines under it',
+        '## Left undone or unchecked\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_1',
+      ],
+    ])('when the body has %s', (_kind, body) => {
+      beforeEach(() => {
+        result = readyWithBody(body);
+      });
+
+      it('refuses, saying the section is empty', () => {
+        expect(result.status).toBe(2);
+        expect(result.stderr).toContain('Nothing under `## Left undone or unchecked`');
+      });
+    });
+
+    describe.each([
+      [
+        'the new heading, answered, then the attribution lines',
+        '## Left undone or unchecked\n\n- #12: focus is lost\n- Leave: unverified on an iPhone\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_01Ab',
+      ],
       [
         'a ticket number or a reason on each',
         '## Differences left\n\n- #1006: smaller titles\n- Leave: the names are test data\n\n## Product gaps left\n\n- #12: focus is lost',
@@ -415,6 +468,41 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       expect(runHook('gh pr ready 12', transcript).status).toBe(2);
     },
   );
+
+  describe('when the reviewed PR has no gaps to settle', () => {
+    const noGaps = '## Left undone or unchecked\n\nNone\n';
+
+    describe.each([
+      ['no Merge Danger at all', noGaps],
+      ["the template's empty line", `**Merge Danger:**\n\n${noGaps}`],
+      ['an unfilled placeholder', `**Merge Danger:** <easy or hard to revert>\n\n${noGaps}`],
+      ['a fuller section but no line', `${noGaps}\n## Merge Danger\n\nThe migration drops a column.`],
+    ])('when the body has %s', (_kind, body) => {
+      let result;
+
+      beforeEach(() => {
+        result = readyWithExactBody(body);
+      });
+
+      it('blocks', () => {
+        expect(result.status).toBe(2);
+      });
+
+      it('says what to add', () => {
+        expect(result.stderr).toContain('**Merge Danger:** easy to revert.');
+      });
+    });
+
+    describe.each([
+      ['the one line', `**Merge Danger:** easy to revert. Affects the Special Day forms.\n\n${noGaps}`],
+      ['the one line with Windows line ends', `**Merge Danger:** easy to revert.\r\n\r\n${noGaps}`],
+      ['the old section', `${noGaps}\n## Merge Danger\n\n**Door:** two-way\n\n**Blast Radius:** CI`],
+    ])('when the body has %s', (_kind, body) => {
+      it('allows', () => {
+        expect(readyWithExactBody(body).status).toBe(0);
+      });
+    });
+  });
 
   describe('when the PR has its code review but no standards review', () => {
     const codeReviewed = [reviewStarted('12'), reviewFinished];

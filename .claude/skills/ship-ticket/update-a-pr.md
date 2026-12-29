@@ -16,7 +16,7 @@ When the user reports something missing or broken in the browser and the comment
 
 3. **Fix** the conflicts and address each finding or review comment. Run the checks from `SKILL.md` step 3, and read `screens.md` when a fix changes what a user sees. When it changes a screen, also answer the four questions in `SKILL.md`, **Before the commit**, again for what the fix touched.
 4. **Push** with `git push origin HEAD:refs/heads/<branch>`, following the rule in `SKILL.md` step 4 on picking up `origin/<branch>` and `origin/main`. When an HTML mock-up changed, republish it (`docs/mockups/README.md`, **Links in PRs**).
-5. **Answer:** reply to each review comment with what changed. After a code review, the body's `## Review` section names `code-review` as the method and lists each finding, marked fixed or left with its reason.
+5. **Answer:** reply to each review comment with what changed. A review finding you leave goes in the body under *Left undone or unchecked*, as `Leave:` with its reason.
 6. **CI:** with the user there, wait with `pnpm ci:wait <n>`. Under `/go`, don't: the coordinator watches it.
 7. **Clean up** with `pnpm wt:done <path>`. Tell the user their local copy of the branch is behind if they have it checked out.
 
