@@ -458,7 +458,6 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           BRANCH: ${{ github.head_ref }}
 
-      # A branch from before this check has a push-screens.sh that only warns.
       - name: Fail a dependency update whose branch is older than this check
         if: github.event.pull_request.user.login == 'dependabot[bot]' && steps.push.outputs.outcome == 'no-token'
         run: |

@@ -1,6 +1,5 @@
 name: Accept new pictures
 
-# Adding the accept-screens label to a Dependabot PR commits the pictures it changes (docs/testing-and-ci.md, Key screens).
 on:
   pull_request:
     types: [labeled]
@@ -95,7 +94,6 @@ jobs:
           retention-days: 1
 
   # A job of its own, so the token that can push is never on a runner that installed the updated packages.
-  # It does run actions, which is why check refuses a PR that updates one.
   commit:
     name: Commit the accepted pictures
     needs: take
