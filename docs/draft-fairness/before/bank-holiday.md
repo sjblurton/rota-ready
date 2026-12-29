@@ -2,6 +2,8 @@
 
 Model: claude-sonnet-5-5. Commit: dd4c700f.
 
+Time given back was worked out again from these Rotas after a fix to the figure. The Rotas are as drafted.
+
 ### Draft 1
 
 ```
@@ -12,7 +14,7 @@ Kit Morgan   5.5/12        -6.5  -6.5       -3.7         nothing owed     no (2)
 Marek Nowak  27.5/30       -2.5  -2.5       -10.7        nothing owed     yes (2)     no (0)      5 (14)          5
 Nia Evans    0/-           -     -          -            -                no (0)      no (0)      0 (0)           0
 Priya Shah   40/40         0     +8         +2           not given back   yes (3)     no (2)      0 (0)           5
-Tom Okafor   35.5/35       +0.5  +10        +7.8         full day off     no (4)      yes (4)     4 (19)          3
+Tom Okafor   35.5/35       +0.5  +10        +7.8         not given back   no (4)      yes (4)     4 (19)          3
 
 Good Friday: works it: Kit Morgan, Marek Nowak, Priya Shah, Tom Okafor
   Last big day, New Year's Day (Fri, 1 Jan 2027): Tom Okafor
@@ -52,7 +54,7 @@ Kit Morgan   5.5/12        -6.5  -6.5       -3.7         nothing owed     no (2)
 Marek Nowak  27.5/30       -2.5  -2.5       -10.7        nothing owed     yes (2)     no (0)      5 (14)          5
 Nia Evans    0/-           -     -          -            -                no (0)      no (0)      0 (0)           0
 Priya Shah   40/40         0     +8         +2           not given back   yes (3)     no (2)      0 (0)           5
-Tom Okafor   36/35         +1    +10        +7.8         full day off     no (4)      yes (4)     4 (19)          3
+Tom Okafor   36/35         +1    +10        +7.8         not given back   no (4)      yes (4)     4 (19)          3
 
 Good Friday: works it: Kit Morgan, Marek Nowak, Priya Shah, Tom Okafor
   Last big day, New Year's Day (Fri, 1 Jan 2027): Tom Okafor
@@ -92,7 +94,7 @@ Kit Morgan   5.5/12        -6.5  -6.5       -3.7         nothing owed     no (2)
 Marek Nowak  11/30         -19   -2.5       -10.7        nothing owed     yes (2)     no (0)      2 (14)          2
 Nia Evans    0/-           -     -          -            -                no (0)      no (0)      0 (0)           0
 Priya Shah   40/40         0     +8         +2           not given back   yes (3)     no (2)      0 (0)           5
-Tom Okafor   36/35         +1    +10        +7.8         full day off     no (4)      yes (4)     4 (19)          3
+Tom Okafor   36/35         +1    +10        +7.8         not given back   no (4)      yes (4)     4 (19)          3
 
 Good Friday: works it: Kit Morgan, Marek Nowak, Priya Shah, Tom Okafor
   Last big day, New Year's Day (Fri, 1 Jan 2027): Tom Okafor
@@ -170,7 +172,7 @@ Kit Morgan   5.5/12        -6.5  -6.5       -3.7         nothing owed     no (2)
 Marek Nowak  11/30         -19   -2.5       -10.7        nothing owed     yes (2)     no (0)      2 (14)          2
 Nia Evans    0/-           -     -          -            -                no (0)      no (0)      0 (0)           0
 Priya Shah   40/40         0     +8         +2           not given back   yes (3)     no (2)      0 (0)           5
-Tom Okafor   36/35         +1    +10        +7.8         full day off     yes (4)     no (4)      4 (19)          4
+Tom Okafor   36/35         +1    +10        +7.8         not given back   yes (4)     no (4)      4 (19)          4
 
 Good Friday: works it: Kit Morgan, Marek Nowak, Priya Shah, Tom Okafor
   Last big day, New Year's Day (Fri, 1 Jan 2027): Tom Okafor
@@ -200,14 +202,14 @@ Sun 28 Mar 14:00–22:30 (close), Chef, Ellie Ward, 8.5 h
 ### All 5 drafts together
 
 ```
-Person       Last Week  Over target, per draft    Time given back                     Saturday  Sunday  Late, per draft  Days in a row  Good Friday
-Dan Price    -9.5       -9.5 -9.5 -9.5 -9.5 -9.5  nothing owed x5                     5/5       0/5     1 1 1 1 1        1 1 1 1 1      0/5
-Ellie Ward   -11.5      -3 -3 -3 -5.5 -3          nothing owed x5                     3/5       1/5     2 2 2 1 2        1 1 1 1 1      1/5
-Kit Morgan   -6.5       -6.5 -6.5 -6.5 -6.5 -6.5  nothing owed x5                     0/5       0/5     1 1 1 1 1        1 1 1 1 1      5/5
-Marek Nowak  -2.5       -2.5 -2.5 -19 -2.5 -19    nothing owed x5                     5/5       0/5     5 5 2 5 2        5 5 2 5 2      5/5
-Nia Evans    -          - - - - -                 - x5                                0/5       0/5     0 0 0 0 0        0 0 0 0 0      0/5
-Priya Shah   +8         0 0 0 0 0                 not given back x5                   5/5       0/5     0 0 0 0 0        5 5 5 5 5      5/5
-Tom Okafor   +10        +0.5 +1 +1 +7.5 +1        full day off x4, not given back x1  2/5       4/5     4 4 4 5 4        3 3 3 5 4      5/5
+Person       Last Week  Over target, per draft    Time given back    Saturday  Sunday  Late, per draft  Days in a row  Good Friday
+Dan Price    -9.5       -9.5 -9.5 -9.5 -9.5 -9.5  nothing owed x5    5/5       0/5     1 1 1 1 1        1 1 1 1 1      0/5
+Ellie Ward   -11.5      -3 -3 -3 -5.5 -3          nothing owed x5    3/5       1/5     2 2 2 1 2        1 1 1 1 1      1/5
+Kit Morgan   -6.5       -6.5 -6.5 -6.5 -6.5 -6.5  nothing owed x5    0/5       0/5     1 1 1 1 1        1 1 1 1 1      5/5
+Marek Nowak  -2.5       -2.5 -2.5 -19 -2.5 -19    nothing owed x5    5/5       0/5     5 5 2 5 2        5 5 2 5 2      5/5
+Nia Evans    -          - - - - -                 - x5               0/5       0/5     0 0 0 0 0        0 0 0 0 0      0/5
+Priya Shah   +8         0 0 0 0 0                 not given back x5  5/5       0/5     0 0 0 0 0        5 5 5 5 5      5/5
+Tom Okafor   +10        +0.5 +1 +1 +7.5 +1        not given back x5  2/5       4/5     4 4 4 5 4        3 3 3 5 4      5/5
 
 Shift Needs filled: 15/15 15/15 15/15 15/15 15/15
 Total cost $0.2499

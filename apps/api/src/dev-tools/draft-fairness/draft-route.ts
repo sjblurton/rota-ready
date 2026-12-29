@@ -1,3 +1,4 @@
+import { draftEventName } from '@rota-ready/shared';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { pino } from 'pino';
 import { z } from 'zod';
@@ -122,11 +123,14 @@ export async function draftThroughTheRoute({
   server.closeAllConnections();
   server.close();
   const events = eventsOf(body);
-  if (!response.ok || events.every(({ name }) => name !== 'done' && name !== 'stopped_early')) {
+  if (
+    !response.ok ||
+    events.every(({ name }) => name !== draftEventName.done && name !== draftEventName.stopped_early)
+  ) {
     throw new Error(`The draft did not finish: ${String(response.status)} ${body.slice(-500)}`);
   }
   const skipped = events
-    .filter(({ name }) => name === 'skipped')
+    .filter(({ name }) => name === draftEventName.skipped)
     .map(({ data }) => skippedSchema.parse(data))
     .map(
       ({ staffMember, date, start, end, role, reasons }) =>

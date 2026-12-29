@@ -80,16 +80,19 @@ function longestRunTouching({ shifts, weekStart }: ShiftsInWeekArguments) {
   return Math.max(0, ...runs.filter((run) => run.some((date) => week.has(date))).map((run) => run.length));
 }
 
-type GivenBackArguments = {
+type GivenBackOfArguments = {
   draft: FairnessShift[];
   weeksBefore: FairnessShift[][];
   targetHours: number;
   lastWeekOverTarget: number;
 };
 
-function givenBackOf({ draft, weeksBefore, targetHours, lastWeekOverTarget }: GivenBackArguments): TimeGivenBack {
+function givenBackOf({ draft, weeksBefore, targetHours, lastWeekOverTarget }: GivenBackOfArguments): TimeGivenBack {
   if (lastWeekOverTarget < HALF_DAY_HOURS) {
     return timeGivenBack.nothing_owed;
+  }
+  if (hoursOf(draft) >= targetHours) {
+    return timeGivenBack.not_given_back;
   }
   const worked = weeksBefore.filter((week) => week.length > 0);
   const usualDays = Math.min(MOST_USUAL_DAYS, medianOf(worked.map(daysWorked)));
@@ -100,7 +103,7 @@ function givenBackOf({ draft, weeksBefore, targetHours, lastWeekOverTarget }: Gi
   if (draft.some((shift) => minutesWorked([shift]) <= usualShiftMinutes / 2)) {
     return timeGivenBack.half_day;
   }
-  return hoursOf(draft) < targetHours ? timeGivenBack.shorter_shifts : timeGivenBack.not_given_back;
+  return timeGivenBack.shorter_shifts;
 }
 
 type FiguresOfPersonArguments = { person: FairnessPerson; shifts: FairnessShift[]; weekStart: string };
@@ -168,13 +171,17 @@ export function bigDaysOf({ people, shifts, weekStart, bigDays }: BigDaysOfArgum
   const inOrder = bigDays.toSorted((a, b) => a.date.localeCompare(b.date));
   const week = new Set(weekDays(weekStart));
   const lastDay = inOrder.findLast(({ date }) => date < weekStart) ?? null;
-  const isOn = (name: string, date: string | undefined) =>
+  const isOn = ({ name, date }: { name: string; date: string | undefined }) =>
     shifts.some((shift) => shift.person === name && shift.date === date);
   return inOrder
     .filter(({ date }) => week.has(date))
     .map((day) => ({
       day,
       lastDay,
-      people: people.map(({ name }) => ({ name, works: isOn(name, day.date), workedLast: isOn(name, lastDay?.date) })),
+      people: people.map(({ name }) => ({
+        name,
+        works: isOn({ name, date: day.date }),
+        workedLast: isOn({ name, date: lastDay?.date }),
+      })),
     }));
 }

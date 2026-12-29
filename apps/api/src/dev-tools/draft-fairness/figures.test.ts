@@ -5,9 +5,9 @@ import { bigDaysOf, fairnessFiguresOf, type BigDayFigures, type PersonFigures } 
 const WEEK = '2027-03-08';
 const JOHN = { name: 'John', targetHours: 40 };
 
-type ShiftOfArguments = { date: string; hours?: number; isLate?: boolean };
+type ShiftOnArguments = { date: string; hours?: number; isLate?: boolean };
 
-function shiftOn({ date, hours = 8, isLate = false }: ShiftOfArguments) {
+function shiftOn({ date, hours = 8, isLate = false }: ShiftOnArguments) {
   const startsAt = new Date(`${date}T10:00:00Z`);
   return { person: JOHN.name, date, startsAt, endsAt: new Date(startsAt.getTime() + hours * 3_600_000), isLate };
 }
@@ -21,7 +21,7 @@ const threeUsualWeeks = [-28, -21, -14].flatMap((back) => daysOfWeek(addDays(WEE
 const fiftyHoursLastWeek = daysOfWeek(addDays(WEEK, -7), MONDAY_TO_FRIDAY, 10);
 
 describe.each([
-  { drafted: 'four days', draft: daysOfWeek(WEEK, [0, 1, 2, 3], 10), givenBack: 'full day off', hours: 40 },
+  { drafted: 'four days', draft: daysOfWeek(WEEK, [0, 1, 2, 3]), givenBack: 'full day off', hours: 32 },
   {
     drafted: 'five days, one of them a half',
     draft: [...daysOfWeek(WEEK, [0, 1, 2, 3]), shiftOn({ date: addDays(WEEK, 4), hours: 4 })],
@@ -34,6 +34,13 @@ describe.each([
     givenBack: 'shorter Shifts',
     hours: 35,
   },
+  {
+    drafted: 'five days and an extra half',
+    draft: [...daysOfWeek(WEEK, MONDAY_TO_FRIDAY), shiftOn({ date: addDays(WEEK, 5), hours: 4 })],
+    givenBack: 'not given back',
+    hours: 44,
+  },
+  { drafted: 'four longer days', draft: daysOfWeek(WEEK, [0, 1, 2, 3], 12), givenBack: 'not given back', hours: 48 },
   { drafted: 'a usual week', draft: daysOfWeek(WEEK, MONDAY_TO_FRIDAY), givenBack: 'not given back', hours: 40 },
 ])('when John is owed 10 hours and is drafted $drafted', ({ draft, givenBack, hours }) => {
   let john: PersonFigures | undefined;
@@ -56,25 +63,33 @@ describe.each([
 });
 
 describe('when John is over by less than half a day', () => {
-  it('owes nothing', () => {
-    const [john] = fairnessFiguresOf({
+  let john: PersonFigures | undefined;
+
+  beforeEach(() => {
+    [john] = fairnessFiguresOf({
       people: [JOHN],
       shifts: [...threeUsualWeeks, ...daysOfWeek(addDays(WEEK, -7), MONDAY_TO_FRIDAY, 8.5)],
       weekStart: WEEK,
     });
+  });
 
+  it('owes nothing', () => {
     expect(john?.givenBack).toBe('nothing owed');
   });
 });
 
 describe('when somebody has no Target Hours', () => {
-  it('has no balance and no time to give back', () => {
-    const [john] = fairnessFiguresOf({
+  let john: PersonFigures | undefined;
+
+  beforeEach(() => {
+    [john] = fairnessFiguresOf({
       people: [{ name: JOHN.name, targetHours: null }],
       shifts: fiftyHoursLastWeek,
       weekStart: WEEK,
     });
+  });
 
+  it('has no balance and no time to give back', () => {
     expect(john).toMatchObject({
       overTarget: null,
       lastWeekOverTarget: null,
@@ -108,11 +123,14 @@ describe.each([
   { pattern: 'ended before the Week', offsets: [-6, -5, -4, -3, -2, 1, 2], longest: 2 },
   { pattern: 'has no Shifts in the Week', offsets: [-2, -1], longest: 0 },
 ])('when the days John works in a row $pattern', ({ offsets, longest }) => {
-  it(`counts ${String(longest)}`, () => {
+  let john: PersonFigures | undefined;
+
+  beforeEach(() => {
     const shifts = offsets.map((offset) => shiftOn({ date: addDays(WEEK, offset) }));
+    [john] = fairnessFiguresOf({ people: [JOHN], shifts, weekStart: WEEK });
+  });
 
-    const [john] = fairnessFiguresOf({ people: [JOHN], shifts, weekStart: WEEK });
-
+  it(`counts ${String(longest)}`, () => {
     expect(john?.longestRun).toBe(longest);
   });
 });
