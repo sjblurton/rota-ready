@@ -1,11 +1,12 @@
-// Says which reviewers a PR needs, from the files it changes. guard-pr-review.mjs imports it for `gh pr ready`,
+// Says which reviewers a PR needs, from the files it changes and its `merge with care` label.
+// guard-pr-review.mjs imports it for `gh pr ready`,
 // and `/go` and `ship-ticket` run it: node .claude/hooks/pr-reviewers.mjs <PR number>
 // `rereads` picks the files that, committed after a review began, ask for that reviewer again.
 // While none of a PR's reviewers is built, `code-review` stands in, so that no PR goes unreviewed.
 // A reviewer with no `skill` isn't built yet. To build one, add its `skill` and the `report` its last line starts with.
-import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import process from 'node:process';
+import { careLabel, careReasons, mostFilesListed, readPullRequest } from '../../.github/scripts/merge-with-care.mjs';
 
 const testFile = /(?:^|\/)(?:__test__|e2e)\/|\.(?:test|spec)\.(?:[mc]?js|tsx?)$/;
 // Markdown anywhere, anything but a script under `docs/`, and pictures under `.claude/`, whose settings aren't documentation.
@@ -24,9 +25,6 @@ const componentFile = /^apps\/web\/src\/.*\.tsx$/;
 // An added or removed line that names a handler, a route loader or a hook other than the two for wording and layout.
 const behaviourLine =
   /^[+-].*(?:\bon[A-Z]\w*\s*[=:(]|\bhandle[A-Z]|\b(?:loader|beforeLoad)\b|\buse(?!Translation\b|PhoneLayout\b)[A-Z]\w*\s*[(<])/m;
-// GitHub lists no more files of a PR than this.
-const mostFilesListed = 3000;
-const pullRequests = 'repos/{owner}/{repo}/pulls/';
 
 const isDocumentation = (file) => documentationFile.test(file);
 const isPicture = (file) => pictureFile.test(file);
@@ -57,6 +55,13 @@ const bugsAndSpec = {
 };
 
 const browser = { name: 'Browser', goesOn: isBrowserFile };
+
+export const blastRadius = {
+  name: 'Blast radius',
+  skill: 'blast-radius-review',
+  report: 'Blast radius review',
+  rereads: isAppCode,
+};
 
 const reviewers = [
   bugsAndSpec,
@@ -90,7 +95,7 @@ function isQuickLook({ path: file, patch, changes }) {
   return !behaviourLine.test(patch);
 }
 
-function reviewersFor(changedFiles) {
+function reviewersForFiles(changedFiles) {
   const paths = changedFiles.flatMap((file) => [file.path, file.previousPath].filter(Boolean));
   const isListIncomplete = changedFiles.length === 0 || changedFiles.length >= mostFilesListed;
   const browserFiles = changedFiles.filter((file) =>
@@ -106,26 +111,15 @@ function reviewersFor(changedFiles) {
   return [{ ...bugsAndSpec, isStandingIn: true }, ...needed];
 }
 
-export function reviewersOfPullRequest({ pullRequest, directory }) {
-  const programArguments = ['api', '--paginate', '--slurp', `${pullRequests}${pullRequest}/files`];
-  const { status, stdout, stderr, error } = spawnSync('gh', programArguments, {
-    cwd: directory,
-    encoding: 'utf8',
-    timeout: 30_000,
-    maxBuffer: 100 * 1024 * 1024,
-  });
-  if (status !== 0) {
-    throw new Error(`\`gh ${programArguments.join(' ')}\` failed: ${(error?.message ?? stderr).trim()}`);
+export async function reviewersOfPullRequest({ pullRequest, directory }) {
+  const details = await readPullRequest({ pullRequest, directory });
+  const needed = reviewersForFiles(details.files);
+  const reasons = await careReasons(details, directory);
+  const isCareNeeded = details.labels.includes(careLabel) || reasons.length > 0;
+  if (isCareNeeded) {
+    return [...needed, blastRadius];
   }
-  const files = JSON.parse(stdout)
-    .flat()
-    .map(({ filename, previous_filename: previousPath, patch, changes }) => ({
-      path: filename,
-      previousPath,
-      patch,
-      changes,
-    }));
-  return reviewersFor(files);
+  return needed;
 }
 
 function lineFor({ name, skill, look, isStandingIn }, pullRequest) {
@@ -137,8 +131,8 @@ function lineFor({ name, skill, look, isStandingIn }, pullRequest) {
   return `${title}: run the \`${skill}\` skill with ${pullRequest}`;
 }
 
-function answer(pullRequest) {
-  const needed = reviewersOfPullRequest({ pullRequest, directory: process.cwd() });
+async function answer(pullRequest) {
+  const needed = await reviewersOfPullRequest({ pullRequest, directory: process.cwd() });
   return needed.map((reviewer) => lineFor(reviewer, pullRequest));
 }
 
@@ -148,5 +142,6 @@ if (path.resolve(process.argv[1] ?? '') === import.meta.filename) {
     process.stderr.write('Usage: node .claude/hooks/pr-reviewers.mjs <PR number>\n');
     process.exit(1);
   }
-  process.stdout.write(answer(pullRequest).join('\n') + '\n');
+  const lines = await answer(pullRequest);
+  process.stdout.write(lines.join('\n') + '\n');
 }

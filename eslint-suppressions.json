@@ -1,7 +1,7 @@
 {
   ".claude/hooks/guard-pr-review.test.mjs": {
     "nested-when/no-restricted-syntax": {
-      "count": 8
+      "count": 7
     }
   },
   "apps/api/src/routes/bank-holidays/get-bank-holidays/__test__/get-bank-holidays.test.ts": {

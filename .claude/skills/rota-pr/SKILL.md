@@ -15,8 +15,6 @@ Closes #<n>
 
 <two or three sentences on what we are achieving>
 
-**Merge Danger:** <easy or hard to revert, and what the PR affects>
-
 ## Test it yourself
 
 1. <Run `pnpm dev:seed`, sign in as `dev@seeded.com` / `seeded`>
@@ -80,14 +78,20 @@ Anything a user would notice that the PR leaves undone or behaves oddly, every d
 
 Up to the next `## `, the `gh pr ready` hook refuses every other line, tables and sub-headings included, and an empty section. Indent a line that carries on a bullet.
 
-### Merge Danger
+### Merge with care
 
-Every PR has the line, under **What this does**, saying in plain words whether it is easy to revert and what it affects: `**Merge Danger:** easy to revert. Affects the Special Day forms.` The `gh pr ready` hook refuses a body without it.
+Only a PR that needs care says what merging it risks: one with the `merge with care` label, or one `pr-reviewers.mjs` names the blast radius review for. Every other PR says nothing about it.
 
-When the PR is hard to revert, because a revert wouldn't undo what merging did, or touches a migration, sign-in or permissions, the line says so and a fuller section, last in the body, explains it:
+Such a PR has three lines under **What this does**, and the `gh pr ready` hook refuses a body without them. Start from the ones that review wrote:
 
 ```markdown
-## Merge Danger
+**What could go wrong:** <what breaks, and who would notice>
 
-<what could go wrong on merge, and how to back out>
+**How to undo it:** <the steps, or that it can't be undone>
+
+**What to check after merging:** <where to look, and what you should see>
 ```
+
+[`.github/scripts/merge-with-care.mjs`](../../../.github/scripts/merge-with-care.mjs) says which files earn the label. When the change needs care and the script misses it, or a review says `Needs merge with care`, add the label yourself with `gh pr edit <n> --add-label 'merge with care'`, then run `node .claude/hooks/pr-reviewers.mjs <n>` again.
+
+`gh pr ready` also waits for `blast-radius-review` on such a PR. Run it again after any change to app code.

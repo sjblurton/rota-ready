@@ -1,5 +1,5 @@
 // Stops Claude opening a PR that isn't a draft, or marking one ready before the reviewers that pr-reviewers.mjs names,
-// its list of gaps and its Merge Danger line are done,
+// its list of gaps and, on a PR that needs care, its three lines are done,
 // or when app code changed after its code review, a test after its tests review, or a page after its docs review.
 // Claude Code runs it before each shell command (.claude/settings.json), so you don't run it yourself.
 // It reads the command as JSON on stdin. Exit code 2 blocks the command and says why.
@@ -7,9 +7,9 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import process from 'node:process';
 import { commitsSinceReview } from './changed-since-review.mjs';
-import { reviewersOfPullRequest } from './pr-reviewers.mjs';
+import { blastRadius, reviewersOfPullRequest } from './pr-reviewers.mjs';
 
-// These patterns spot commands that open or ready a PR, read its description's gaps and Merge Danger,
+// These patterns spot commands that open or ready a PR, read its description's gaps,
 // and look for a finished review in the session's log.
 const heredocBody = /(^|\n)([^\n]*)<<-?\s*(['"]?)(\w+)\3([^\n]*)\n[\s\S]*?\n\s*\4(?=\n|$)/g;
 const startsShell = /\b(?:ba|z)?sh\b/;
@@ -28,9 +28,7 @@ const oldListTitles = ['Differences left', 'Product gaps left'];
 const attributionLine =
   /^(?:🤖 Generated with \[Claude Code\]\(https:\/\/claude\.com\/claude-code\)|https:\/\/claude\.ai\/code\/session_\w+)$/;
 const settledBullet = /^- (?:#\d+|Leave): \S/;
-const mergeDangerLine = /^\*\*Merge Danger:\*\*[ \t]+(?!<)\S/m;
-const oldMergeDangerHeading = /^## Merge Danger\b/m;
-const oldMergeDangerDoor = /^\*\*Door:\*\* (?!<)\S/m;
+const careLines = ['What could go wrong', 'How to undo it', 'What to check after merging'];
 const pullRequestEdit = /\bgh\s+(?:-\S+\s+(?:\S+\s+)?)*?pr\s+(?:-\S+\s+(?:\S+\s+)?)*?edit\b/;
 const gitPush = /\bgit\s+(?:-\S+\s+(?:\S+\s+)?)*?push\b/;
 const commandStart = /(?:^|[|;&(`\n])[ \t]*(?:(?:if|then|else|do|!|xargs)[ \t]+)*/.source;
@@ -171,8 +169,8 @@ function emptyListHeadings(body) {
     .map(([heading]) => heading);
 }
 
-function hasMergeDanger(body) {
-  return mergeDangerLine.test(body) || (oldMergeDangerHeading.test(body) && oldMergeDangerDoor.test(body));
+function missingCareLines(body) {
+  return careLines.filter((title) => !new RegExp(String.raw`^\*\*${title}:\*\*[ \t]+(?!<)\S`, 'm').test(body));
 }
 
 function viewPullRequest(pullRequest, directory, fields) {
@@ -188,10 +186,10 @@ function needsReviewers(pullRequest, missing) {
   ];
 }
 
-function reviewsOf({ pullRequest, transcriptPath, directory }) {
+async function reviewsOf({ pullRequest, transcriptPath, directory }) {
   let needed;
   try {
-    needed = reviewersOfPullRequest({ pullRequest, directory });
+    needed = await reviewersOfPullRequest({ pullRequest, directory });
   } catch (error) {
     return {
       message: [
@@ -214,7 +212,12 @@ function reviewsOf({ pullRequest, transcriptPath, directory }) {
   return { reviews };
 }
 
-const rereadThings = { 'code-review': 'app code', 'tests-review': 'tests', 'docs-review': 'pages' };
+const rereadThings = {
+  'code-review': 'app code',
+  'tests-review': 'tests',
+  'docs-review': 'pages',
+  'blast-radius-review': 'app code',
+};
 
 function reasonInCommits({ pullRequest, directory, skill, rereads, finished }) {
   let changes;
@@ -258,16 +261,27 @@ function reasonsInCommits({ pullRequest, directory, reviews }) {
   return reasons;
 }
 
-function needsMergeDanger(pullRequest) {
+function needsCareLines(pullRequest, missing) {
   return [
-    `Blocked: #${pullRequest} has no Merge Danger line.`,
-    'Under `## What this does`, say whether the PR is easy to revert and what it affects, such as:',
-    '  **Merge Danger:** easy to revert. Affects the Special Day forms.',
-    'The format is in the `rota-pr` skill, **Merge Danger**. Edit the PR body, then run the command again.',
+    `Blocked: #${pullRequest} needs care, and its body is missing:`,
+    ...missing.map((title) => `  **${title}:**`),
+    'Write all three lines under `## What this does`.',
+    'The format is in the `rota-pr` skill, **Merge with care**. Edit the PR body, then run the command again.',
   ];
 }
 
-function reasonInBody(pullRequest, directory) {
+function reasonInCareLines({ pullRequest, body, isCareNeeded }) {
+  if (!isCareNeeded) {
+    return null;
+  }
+  const missing = missingCareLines(body);
+  if (missing.length === 0) {
+    return null;
+  }
+  return needsCareLines(pullRequest, missing);
+}
+
+function reasonInBody({ pullRequest, directory, isCareNeeded }) {
   const { status, stdout, stderr, error } = viewPullRequest(pullRequest, directory, ['--json', 'body', '-q', '.body']);
   if (status !== 0) {
     return [
@@ -286,7 +300,7 @@ function reasonInBody(pullRequest, directory) {
     ...unsettledLines(stdout),
   ];
   if (unsettled.length === 0) {
-    return hasMergeDanger(stdout) ? null : needsMergeDanger(pullRequest);
+    return reasonInCareLines({ pullRequest, body: stdout, isCareNeeded });
   }
   return [
     `Blocked: #${pullRequest} has unsettled gaps or differences:`,
@@ -307,7 +321,7 @@ function needsReview(reason) {
   ];
 }
 
-function messageToBlock(shellCommand, transcriptPath, directory) {
+async function messageToBlock({ shellCommand, transcriptPath, directory }) {
   const command = withoutHeredocBodies(shellCommand).replaceAll('\\\n', ' ');
   if (apiCall.test(command)) {
     const doesOpenPullRequest =
@@ -335,7 +349,7 @@ function messageToBlock(shellCommand, transcriptPath, directory) {
     if (!pullRequest) {
       return needsReview('name the PR by its number');
     }
-    const { message: missingReview, reviews } = reviewsOf({ pullRequest, transcriptPath, directory });
+    const { message: missingReview, reviews } = await reviewsOf({ pullRequest, transcriptPath, directory });
     if (missingReview) {
       return missingReview;
     }
@@ -351,7 +365,9 @@ function messageToBlock(shellCommand, transcriptPath, directory) {
         'The PR body is checked before the command runs, so an edit in the same command goes unchecked.',
       ];
     }
-    const message = reasonInBody(pullRequest, directory) ?? reasonsInCommits({ pullRequest, directory, reviews });
+    const isCareNeeded = reviews.some(({ skill }) => skill === blastRadius.skill);
+    const message =
+      reasonInBody({ pullRequest, directory, isCareNeeded }) ?? reasonsInCommits({ pullRequest, directory, reviews });
     if (message) {
       return message;
     }
@@ -364,7 +380,11 @@ for await (const chunk of process.stdin) {
   stdin += chunk;
 }
 const input = JSON.parse(stdin);
-const message = messageToBlock(input.tool_input?.command ?? '', input.transcript_path ?? '', input.cwd);
+const message = await messageToBlock({
+  shellCommand: input.tool_input?.command ?? '',
+  transcriptPath: input.transcript_path ?? '',
+  directory: input.cwd,
+});
 
 if (message) {
   process.stderr.write(message.join('\n') + '\n');

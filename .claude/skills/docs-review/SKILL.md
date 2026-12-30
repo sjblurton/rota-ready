@@ -59,6 +59,8 @@ Two lists. **Must fix:** something untrue, a command that doesn't work, a claim 
 > Repo: <what it says instead, with the file and line that show it; for a suggestion, the rule>
 > Fix: <one line>
 
+When the PR could cause big problems or be hard to undo (saved data, who can see what, a package the live app runs on, messages to real people, or deploys) and `gh pr view <n> --json labels` shows no `merge with care`, add a line `Needs merge with care: <why>`.
+
 With nothing to report, write `No findings.` The last line, which the `gh pr ready` hook looks for, is exactly:
 
 `Docs review of #<n>: finished`
