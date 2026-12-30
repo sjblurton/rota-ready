@@ -1,7 +1,7 @@
 name: Merge with care
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions: {}
@@ -13,6 +13,10 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -20,8 +24,8 @@ jobs:
           sparse-checkout: .github/scripts
           persist-credentials: false
 
-      - run: node .github/scripts/merge-with-care.mjs "$PR" --label
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
+      - if: github.event.pull_request.head.repo.full_name == github.repository
+        run: node .github/scripts/merge-with-care.mjs "$PR" --label
+
+      - if: github.event.pull_request.head.repo.full_name != github.repository
+        run: node .github/scripts/merge-with-care.mjs "$PR" && echo "::warning title=Merge with care::A fork's run cannot add the label. If this step gives a reason, add it by hand."

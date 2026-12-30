@@ -455,8 +455,25 @@ describe("when the workflow's token can write", () => {
     steps = text.split('\n').flatMap((line) => /^\s*(?:- )?((?:uses|run): .*)$/.exec(line)?.[1] ?? []);
   });
 
-  it('runs nothing but the checkout and the label script', () => {
-    expect(steps).toEqual(['uses: actions/checkout@v7', 'run: node .github/scripts/merge-with-care.mjs "$PR" --label']);
+  it('starts on pull_request, because GitHub refuses pull_request_target on this repo', () => {
+    const [, triggers] = /^on:\n((?: .*\n)+)/m.exec(text);
+    expect(triggers).toBe('  pull_request:\n    types: [opened, synchronize, reopened]\n');
+  });
+
+  it('runs nothing but the checkout and the script', () => {
+    expect(steps).toEqual([
+      'uses: actions/checkout@v7',
+      'run: node .github/scripts/merge-with-care.mjs "$PR" --label',
+      `run: node .github/scripts/merge-with-care.mjs "$PR" && echo "::warning title=Merge with care::A fork's run cannot add the label. If this step gives a reason, add it by hand."`,
+    ]);
+  });
+
+  it("adds the label only for this repo's own branches, as a fork's token cannot", () => {
+    const conditions = text.split('\n').flatMap((line) => /^\s*(?:- )?if: (.*)$/.exec(line)?.[1] ?? []);
+    expect(conditions).toEqual([
+      'github.event.pull_request.head.repo.full_name == github.repository',
+      'github.event.pull_request.head.repo.full_name != github.repository',
+    ]);
   });
 
   it("checks out this repo's default branch and never the PR's code", () => {
