@@ -137,11 +137,11 @@ Making a Department's Draft Rota Published, so each Staff Member with Shifts on 
 _Avoid_: Send, release
 
 **Suggested Shift**:
-A Shift the AI added to a Draft that the Owner hasn't yet edited or Published. It shows a "Drafted by AI" badge while the Rota is a Draft. Editing it clears the badge, and Publishing the Rota hides it, so Staff never see it. Copy Last Week never makes one.
+A Shift the AI added to a Draft that the Owner hasn't yet edited or Published. It shows a "Drafted by AI" badge while the Rota is a Draft. Editing it clears the badge, and Publishing the Rota hides it, so Staff never see it. Copy Last Week never makes one. The Owner can remove all those of a Department's Week at once.
 _Avoid_: AI Shift, draft Shift, proposed Shift
 
 **Rota History**:
-The saved record of who changed a Rota, when, and what it said before and after. It covers Shifts (including each one Draft with AI saves), Rota Rows, Copy Last Week, Publish, Send Updates and Discard Changes, and is kept for 12 months. It points at Staff Members, Roles and Shifts by ID (ADR-0023). Nobody sees it in the app yet.
+The saved record of who changed a Rota, when, and what it said before and after. It covers Shifts (including each one Draft with AI saves), Rota Rows, Copy Last Week, Publish, Send Updates, Discard Changes and removing a Week's Suggested Shifts, and is kept for 12 months. It points at Staff Members, Roles and Shifts by ID (ADR-0023). Nobody sees it in the app yet.
 _Avoid_: Audit log, activity, usage (what Rota Ready records about how the app is used)
 
 **Copy Last Week**:

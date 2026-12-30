@@ -34,6 +34,7 @@ export * from './staff/unavailable-clash.js';
 export * from './staff/busy-times.js';
 export * from './rota/staff-link.js';
 export * from './rota/draft.js';
+export * from './rota/clear-drafted.js';
 export * from './venue/bank-holiday.js';
 export * from './rota/rest.js';
 export * from './rota/maximum-hours.js';

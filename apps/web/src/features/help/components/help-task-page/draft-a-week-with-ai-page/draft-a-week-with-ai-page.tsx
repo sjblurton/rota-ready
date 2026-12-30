@@ -20,6 +20,7 @@ export function DraftAWeekWithAiPage() {
         t('help.draftAWeekWithAi.tips.staff'),
         t('help.draftAWeekWithAi.tips.instructions'),
         t('help.draftAWeekWithAi.tips.stop'),
+        t('help.draftAWeekWithAi.tips.clear'),
         t('help.draftAWeekWithAi.tips.badge'),
       ]}
     />

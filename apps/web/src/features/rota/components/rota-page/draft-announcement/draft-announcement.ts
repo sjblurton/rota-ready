@@ -8,6 +8,9 @@ function withUnmet(t: TFunction, finishLine: string, unmetShiftNeeds: number | n
 }
 
 export function draftProgress(t: TFunction, state: DraftState): string {
+  if (state.areShiftsCleared) {
+    return '';
+  }
   switch (state.status) {
     case draftStatus.idle: {
       return '';

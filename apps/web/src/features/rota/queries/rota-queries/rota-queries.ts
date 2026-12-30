@@ -293,10 +293,14 @@ export async function fetchShiftNow({ rotaRef, shiftId }: FetchShiftNowArguments
 }
 
 export function removeShiftFromRota(queryClient: QueryClient, rotaRef: RotaRef, shiftId: string) {
+  removeShiftsFromRota(queryClient, rotaRef, [shiftId]);
+}
+
+export function removeShiftsFromRota(queryClient: QueryClient, rotaRef: RotaRef, shiftIds: string[]) {
   setRota(queryClient, rotaRef, (rota) =>
     withShifts(
       rota,
-      rota.shifts.filter((existing) => existing.id !== shiftId),
+      rota.shifts.filter((existing) => !shiftIds.includes(existing.id)),
     ),
   );
 }

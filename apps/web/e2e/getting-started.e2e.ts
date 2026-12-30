@@ -407,7 +407,7 @@ test.describe.serial('The Getting started page', () => {
     await screenshotCloseUp(steps.first(), { name: 'first-step', browserName, testInfo });
   });
 
-  test('ends Draft a week with AI with Tips on Shift Needs, Staff details, Instructions, Stop and checking Shifts', async ({
+  test('ends Draft a week with AI with Tips on Shift Needs, Staff details, Instructions, Stop, clearing and checking Shifts', async ({
     browserName,
   }, testInfo) => {
     const tipItems = page.getByRole('main').locator('ul > li');
@@ -416,6 +416,7 @@ test.describe.serial('The Getting started page', () => {
       /Target Hours, Maximum Hours, Note and Unavailable days/,
       /Use the Instructions box/,
       /Click Stop to keep the Shifts already added/,
+      /Click Clear Shifts drafted by AI/,
       /Staff never see Drafted by AI/,
     ]);
     await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), {
