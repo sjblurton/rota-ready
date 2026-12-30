@@ -130,6 +130,11 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
           {shown}
         </p>
       )}
+      <div role="status" className="empty:sr-only">
+        {state.status === draftStatus.finished && state.reply && (
+          <p className="text-sm wrap-break-word whitespace-pre-line">{state.reply}</p>
+        )}
+      </div>
       {cleared.removedText && <p className="text-sm">{cleared.removedText}</p>}
       <SkippedShifts skipped={state.skipped} />
       {(state.status === draftStatus.failed || state.status === draftStatus.stopped) && (

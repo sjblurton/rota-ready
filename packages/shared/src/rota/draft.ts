@@ -42,11 +42,15 @@ export const skippedShiftSchema = z.object({
 
 export type SkippedShift = z.infer<typeof skippedShiftSchema>;
 
+const unmetShiftNeedsSchema = z.number().int().nonnegative().nullable().default(null);
+const doneDataSchema = z.object({ reply: z.string().nullable().default(null), unmetShiftNeeds: unmetShiftNeedsSchema });
+const stoppedEarlyDataSchema = z.object({ unmetShiftNeeds: unmetShiftNeedsSchema });
+
 export const draftEventSchema = z.discriminatedUnion('event', [
   z.object({ event: z.literal(draftEventName.shift), data: shiftSchema }),
   z.object({ event: z.literal(draftEventName.skipped), data: skippedShiftSchema }),
-  z.object({ event: z.literal(draftEventName.done), data: z.object({}) }),
-  z.object({ event: z.literal(draftEventName.stopped_early), data: z.object({}) }),
+  z.object({ event: z.literal(draftEventName.done), data: doneDataSchema }),
+  z.object({ event: z.literal(draftEventName.stopped_early), data: stoppedEarlyDataSchema }),
   z.object({ event: z.literal(draftEventName.error), data: z.object({ code: apiErrorCodeSchema }) }),
 ]);
 

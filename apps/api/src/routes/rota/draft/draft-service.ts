@@ -2,27 +2,26 @@ import { apiErrorCode, draftEventName, weekStartOf, type DraftEvent } from '@rot
 import type { Logger } from 'pino';
 import { DraftOutcome, RotaStatus, type Venue } from '#src/generated/prisma/client.js';
 import { replyWithEvents, type EventRun } from '#src/contracts/endpoint.js';
-import type { AnswerModel, ToolCallOutcome } from '#src/lib/answer-model.js';
+import type { AnswerModel } from '#src/lib/answer-model.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { found, refuse } from '#src/lib/service-result.js';
 import { localDateColumn } from '#src/lib/local-date-column.js';
 import { findRotaOfWeek } from '#src/modules/rotas/rota-data.js';
-import { toSavedShift } from '#src/modules/shifts/shift-response.js';
 import { lockVenueUntilCommit } from '#src/modules/venues/venue-data.js';
 import { calendarMonthOf, countDraftsOfVenueBetween, hasDraftCover } from '#src/modules/draft/draft-limits.js';
 import type { DraftSettings } from '#src/modules/draft/draft-settings.js';
 import { findDraftRunInProgress, findInterruptedDraftRun, finishDraftRun, startDraftRun } from './draft-data.js';
 import { createDraftBurstLimit } from '#src/routes/rota/draft/service-utils/draft-burst-limit.js';
 import { PROPOSE_SHIFT_TOOL } from '#src/routes/rota/draft/service-utils/draft-prompt.js';
+import { sendFinishedDraft } from '#src/routes/rota/draft/service-utils/draft-ending.js';
+import { createDraftProposals } from '#src/routes/rota/draft/service-utils/draft-proposals.js';
 import { createSaveProposal } from '#src/routes/rota/draft/service-utils/draft-save-proposal.js';
 import { promptForWeek, type DraftDepartment } from '#src/routes/rota/draft/service-utils/draft-week.js';
 
 const DRAFT_MAX_TURNS = 3;
 
 const DRAFT_IN_PROGRESS_FOR_MS = 10 * 60 * 1000;
-
-const PROPOSAL_LIMIT_REPLY = 'No more Shifts can be added to this draft.';
 
 export interface DraftServiceDependencies {
   db: Db;
@@ -141,49 +140,44 @@ export function createDraftService({
       return started;
     }
     const { run } = started;
+    const proposalContext = {
+      venue,
+      userId,
+      department,
+      weekStart,
+      staffIdOf,
+      staffNameOf,
+      shiftNeeds,
+      draftRunId: run.id,
+    };
 
     const streamDraft: EventRun<DraftEvent> = async (send, signal) => {
-      const tally = { shiftsAdded: 0, shiftsSkipped: 0 };
-      let proposals = 0;
-
-      async function saveEachProposal(input: unknown): Promise<ToolCallOutcome> {
-        proposals += 1;
-        if (proposals > draftSettings.proposalsPerDraft) {
-          return { accepted: false, reply: PROPOSAL_LIMIT_REPLY, stop: true };
-        }
-        const saved = await saveProposal(
-          { venue, userId, department, weekStart, staffIdOf, staffNameOf, shiftNeeds, draftRunId: run.id },
-          input,
-        );
-        if (!saved.ok) {
-          tally.shiftsSkipped += 1;
-          send({ event: draftEventName.skipped, data: saved.skipped });
-          return { accepted: false, reply: saved.reply };
-        }
-        tally.shiftsAdded += 1;
-        send({ event: 'shift', data: toSavedShift(saved.shift, saved.rotaStatus, clock.now()) });
-        return { accepted: true, reply: saved.reply };
-      }
-
+      const proposals = createDraftProposals({
+        saveProposal,
+        context: proposalContext,
+        proposalLimit: draftSettings.proposalsPerDraft,
+        clock,
+        send,
+      });
       const ending = await answerModel.callTool({
         ...prompt,
         tool: PROPOSE_SHIFT_TOOL,
         maxTurns: DRAFT_MAX_TURNS,
         signal,
-        onToolCall: saveEachProposal,
+        onToolCall: proposals.onToolCall,
       });
-      const wasStoppedEarly = proposals > draftSettings.proposalsPerDraft;
+      const wasStoppedEarly = proposals.wentOverLimit();
       const outcome = draftOutcomeOf({ aborted: signal.aborted, finished: ending.ok, stoppedEarly: wasStoppedEarly });
-      await finishDraftRun(db, { id: run.id, tokensUsed: ending.usage, data: { ...tally, outcome } });
+      await finishDraftRun(db, { id: run.id, tokensUsed: ending.usage, data: { ...proposals.tally, outcome } });
       if (signal.aborted) {
         return;
       }
-      if (ending.ok) {
-        send({ event: wasStoppedEarly ? 'stopped_early' : 'done', data: {} });
+      if (!ending.ok) {
+        logger.error({ err: ending.error }, 'Draft with AI failed');
+        send({ event: draftEventName.error, data: { code: apiErrorCode.draft_failed } });
         return;
       }
-      logger.error({ err: ending.error }, 'Draft with AI failed');
-      send({ event: 'error', data: { code: apiErrorCode.draft_failed } });
+      await sendFinishedDraft({ db, logger, send, ending, wasStoppedEarly, venue, department, weekStart });
     };
 
     return replyWithEvents(streamDraft);

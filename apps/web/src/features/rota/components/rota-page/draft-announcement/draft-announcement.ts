@@ -2,6 +2,20 @@ import type { TFunction } from 'i18next';
 import { apiErrorCodeMessage } from '@/i18n/api-error-message';
 import { draftStatus, type DraftState } from '@/features/rota/components/rota-page/use-draft-with-ai/use-draft-with-ai';
 
+function unmetNote(t: TFunction, unmetShiftNeeds: number | null) {
+  if (unmetShiftNeeds === null) {
+    return t('rota.draft.notChecked');
+  }
+  if (unmetShiftNeeds === 0) {
+    return '';
+  }
+  return t('rota.draft.notMet', { count: unmetShiftNeeds });
+}
+
+function withUnmet(t: TFunction, finishLine: string, unmetShiftNeeds: number | null) {
+  return [finishLine, unmetNote(t, unmetShiftNeeds)].filter(Boolean).join(', ');
+}
+
 export function draftProgress(t: TFunction, state: DraftState): string {
   if (state.areShiftsCleared) {
     return '';
@@ -14,13 +28,13 @@ export function draftProgress(t: TFunction, state: DraftState): string {
       return state.shiftsAdded === 0 ? t('rota.draft.reading') : t('rota.draft.added', { count: state.shiftsAdded });
     }
     case draftStatus.finished: {
-      return t('rota.draft.finished', { count: state.shiftsAdded });
+      return withUnmet(t, t('rota.draft.finished', { count: state.shiftsAdded }), state.unmetShiftNeeds);
     }
     case draftStatus.stopped: {
       return t('rota.draft.stopped', { count: state.shiftsAdded });
     }
     case draftStatus.stoppedEarly: {
-      return t('rota.draft.stoppedEarly', { count: state.shiftsAdded });
+      return withUnmet(t, t('rota.draft.stoppedEarly', { count: state.shiftsAdded }), state.unmetShiftNeeds);
     }
     case draftStatus.failed: {
       return state.shiftsAdded === 0 ? '' : t('rota.draft.added', { count: state.shiftsAdded });

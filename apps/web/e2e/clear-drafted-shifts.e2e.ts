@@ -149,6 +149,10 @@ test.describe.serial('when the Owner clears a draft made in the panel', () => {
     await expect(page.getByRole('region', { name: 'Draft with AI' }).getByText('drafts left this month')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Draft with AI' }).getByText(/Finished/)).toHaveCount(0);
   });
+
+  test('the reopened panel shows no reply from the cleared draft', async () => {
+    await expect(page.getByRole('region', { name: 'Draft with AI' }).getByRole('status')).toHaveText('');
+  });
 });
 
 test.describe.serial('when the Owner clears a stopped draft', () => {

@@ -104,6 +104,7 @@ function createScriptedAnswerModel() {
   const toolCallReplies: ToolCallOutcome[] = [];
   let toolCallTurns: ScriptedTurn[] = [];
   let toolCallEnding: ScriptedEnding = 'done';
+  let finalReply: string | null = null;
   const model: AnswerModel = {
     draftModel: SCRIPTED_DRAFT_MODEL,
     async callTool(request) {
@@ -124,7 +125,7 @@ function createScriptedAnswerModel() {
         }
       }
       if (toolCallEnding === 'done') {
-        return { ok: true, usage: SCRIPTED_TOKENS };
+        return { ok: true, usage: SCRIPTED_TOKENS, reply: finalReply };
       }
       if (toolCallEnding === 'wait-for-abort') {
         await untilAborted(request.signal);
@@ -136,6 +137,9 @@ function createScriptedAnswerModel() {
     model,
     toolCallRequests,
     toolCallReplies,
+    replyWith(reply: string) {
+      finalReply = reply;
+    },
     callToolWith(turns: ScriptedTurn[], then: ScriptedEnding = 'done') {
       toolCallTurns = turns;
       toolCallEnding = then;
