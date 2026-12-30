@@ -1,9 +1,11 @@
-// Stops Claude opening a PR that isn't a draft, or marking one ready before its reviews, list of gaps and Merge Danger line are done.
+// Stops Claude opening a PR that isn't a draft, or marking one ready before its reviews, list of gaps and Merge Danger line are done,
+// or when app code changed after its code review.
 // Claude Code runs it before each shell command (.claude/settings.json), so you don't run it yourself.
 // It reads the command as JSON on stdin. Exit code 2 blocks the command and says why.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import process from 'node:process';
+import { appCommitsSinceReview } from './changed-since-review.mjs';
 
 // These patterns spot commands that open or ready a PR, read its description's gaps and Merge Danger,
 // look for a finished review in the session's log, and pick out documentation files.
@@ -28,6 +30,7 @@ const mergeDangerLine = /^\*\*Merge Danger:\*\*[ \t]+(?!<)\S/m;
 const oldMergeDangerHeading = /^## Merge Danger\b/m;
 const oldMergeDangerDoor = /^\*\*Door:\*\* (?!<)\S/m;
 const pullRequestEdit = /\bgh\s+(?:-\S+\s+(?:\S+\s+)?)*?pr\s+(?:-\S+\s+(?:\S+\s+)?)*?edit\b/;
+const gitPush = /\bgit\s+(?:-\S+\s+(?:\S+\s+)?)*?push\b/;
 const commandStart = /(?:^|[|;&(`\n])[ \t]*(?:(?:if|then|else|do|!|xargs)[ \t]+)*/.source;
 const searchOptions = new RegExp(String.raw`(${commandStart}(?:[ef]?grep|rg))(?:[ \t]+-[\w=-]+)+`, 'g');
 const fileTest = new RegExp(String.raw`(${commandStart}(?:test|\[\[?)(?:[ \t]+!)?)[ \t]+-[a-z](?=[ \t])`, 'g');
@@ -93,19 +96,21 @@ function targetsOf(reviewArguments) {
     .filter(Boolean);
 }
 
-function hasFinishedReview(transcriptPath, pullRequest, { skill, isForegroundReport, isBackgroundReport }) {
+function lastFinishedReview({ transcriptPath, pullRequest }, { skill, isForegroundReport, isBackgroundReport }) {
   const lines = readTranscript(transcriptPath);
-  const reviewIds = lines
+  const startsThisReview = ({ type, name, input }) =>
+    type === 'tool_use' &&
+    name === 'Skill' &&
+    input?.skill === skill &&
+    targetsOf(input.args ?? '').includes(pullRequest);
+  const reviews = lines
     .filter((line) => line.includes(`"${skill}"`))
-    .flatMap(contentOf)
-    .filter(
-      ({ type, name, input }) =>
-        type === 'tool_use' &&
-        name === 'Skill' &&
-        input?.skill === skill &&
-        targetsOf(input.args ?? '').includes(pullRequest),
+    .flatMap((line) =>
+      contentOf(line)
+        .filter(startsThisReview)
+        .map(({ id }) => ({ id, startedAt: JSON.parse(line).timestamp })),
     )
-    .map(({ id }) => id);
+    .filter(({ startedAt }) => startedAt);
   const finishedInTheForeground = (id) =>
     lines
       .filter((line) => line.includes(id))
@@ -122,7 +127,7 @@ function hasFinishedReview(transcriptPath, pullRequest, { skill, isForegroundRep
         !reviewedAnotherBranch.test(line) &&
         isBackgroundReport(line),
     );
-  return reviewIds.some((id) => finishedInTheForeground(id) || finishedInBackground(id));
+  return reviews.findLast(({ id }) => finishedInTheForeground(id) || finishedInBackground(id));
 }
 
 function unsettledLines(body) {
@@ -190,6 +195,38 @@ function needsStandardsReview(pullRequest) {
     `Blocked: this session has no finished standards-review run on #${pullRequest}.`,
     `Run the \`standards-review\` skill with ${pullRequest} as its argument, wait for its report, deal with its findings,`,
     `then run \`gh pr ready ${pullRequest}\` again. Only a PR whose every file is documentation skips it.`,
+  ];
+}
+
+function reasonInCommits({ pullRequest, reviewStartedAt, directory }) {
+  let changes;
+  try {
+    changes = appCommitsSinceReview({ pullRequest, reviewStartedAt, directory });
+  } catch (error) {
+    return [
+      `Blocked: could not check what changed in #${pullRequest} after its code review.`,
+      error.message,
+      `Make that work, then run \`gh pr ready ${pullRequest}\` again.`,
+    ];
+  }
+  const { droppedCommit, commits } = changes;
+  const reviewAgain = [
+    `Run the \`code-review\` skill with ${pullRequest} as its target again, wait for its findings,`,
+    `then run \`gh pr ready ${pullRequest}\`.`,
+  ];
+  if (droppedCommit) {
+    return [
+      `Blocked: #${pullRequest} was rewritten after its last code-review began: ${droppedCommit} is no longer on it.`,
+      ...reviewAgain,
+    ];
+  }
+  if (commits.length === 0) {
+    return null;
+  }
+  return [
+    `Blocked: app code in #${pullRequest} changed after its last code-review began, in:`,
+    ...commits.map((commit) => `  ${commit}`),
+    ...reviewAgain,
   ];
 }
 
@@ -270,12 +307,19 @@ function messageToBlock(shellCommand, transcriptPath, directory) {
     if (!pullRequest) {
       return needsReview('name the PR by its number');
     }
-    if (!hasFinishedReview(transcriptPath, pullRequest, codeReview)) {
+    const reviewed = lastFinishedReview({ transcriptPath, pullRequest }, codeReview);
+    if (!reviewed) {
       return needsReview(`this session has no finished code-review run on #${pullRequest}`);
     }
-    const hasStandardsReview = hasFinishedReview(transcriptPath, pullRequest, standardsReviewOf(pullRequest));
+    const hasStandardsReview = lastFinishedReview({ transcriptPath, pullRequest }, standardsReviewOf(pullRequest));
     if (!hasStandardsReview && !isDocumentationOnly(pullRequest, directory)) {
       return needsStandardsReview(pullRequest);
+    }
+    if (gitPush.test(command)) {
+      return [
+        'Blocked: run `git push` and `gh pr ready` as separate commands.',
+        'The pushed commits are checked before the command runs, so a push in the same command goes unchecked.',
+      ];
     }
     if (pullRequestEdit.test(command)) {
       return [
@@ -283,9 +327,11 @@ function messageToBlock(shellCommand, transcriptPath, directory) {
         'The PR body is checked before the command runs, so an edit in the same command goes unchecked.',
       ];
     }
-    const bodyMessage = reasonInBody(pullRequest, directory);
-    if (bodyMessage) {
-      return bodyMessage;
+    const message =
+      reasonInBody(pullRequest, directory) ??
+      reasonInCommits({ pullRequest, reviewStartedAt: reviewed.startedAt, directory });
+    if (message) {
+      return message;
     }
   }
   return null;
