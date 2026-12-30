@@ -1,3 +1,6 @@
+// Writes the CI report comment: what tests ran on the changed lines, the slowest test files, coverage and changed screens.
+// ci.yml's report job runs it on each PR, from the repository root, with the other jobs' results downloaded there.
+// node .github/scripts/ci-report.mjs <output file>
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';

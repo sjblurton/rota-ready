@@ -4,7 +4,7 @@ This page is for developers changing a screen that a help page shows. It explain
 
 Read the [rules for help pages](../help-pages.md) before you add or change one.
 
-Each help page has a suite in [`apps/web/e2e/help/`](../../apps/web/e2e/help). For each step, it rings the button or field, numbers it and takes a close-up. It also takes one picture of the whole screen with the steps ringed. The test draws the rings, so they are never part of the app.
+Each help page has a suite in [`apps/web/e2e/help/`](../../apps/web/e2e/help) that takes its pictures. The same rules say which pictures a page has, and how the steps are ringed.
 
 The pictures are in `apps/web/e2e/__screens__/help/`, and the help pages show those files. So a picture CI commits is the one people see after the next deploy.
 

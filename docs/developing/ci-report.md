@@ -33,7 +33,7 @@ If your file fails, split it by area, as [the testing rules](../../.claude/skill
 
 ## Overall coverage
 
-Coverage is the share of the code that tests ran. There is one line for each part of the code, with no comparison with `main`. It is for information only and fails no build. [How coverage is measured](coverage.md) says where each figure comes from.
+There is one [coverage](coverage.md) line for each part of the code, with no comparison with `main`. It is for information only and fails no build.
 
 If the **Web (journey)** line says incomplete, run CI again.
 
