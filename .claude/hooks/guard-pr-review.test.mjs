@@ -1,14 +1,20 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const hook = path.join(import.meta.dirname, 'guard-pr-review.mjs');
+const environmentWithoutGit = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')),
+);
 
-function reviewStarted(skillArguments) {
+const reviewBegan = '2026-01-01T12:00:00Z';
+
+function reviewStarted(skillArguments, { startedAt = reviewBegan } = {}) {
   return {
+    timestamp: startedAt,
     message: {
       content: [
         { type: 'tool_use', id: 'review-1', name: 'Skill', input: { skill: 'code-review', args: skillArguments } },
@@ -27,6 +33,7 @@ function reviewResult(content, id = 'review-1') {
 
 function standardsReviewStarted(skillArguments) {
   return {
+    timestamp: reviewBegan,
     message: {
       content: [
         {
@@ -55,8 +62,21 @@ const standardsReviewed = [
 
 const reviewed = [reviewStarted('12'), reviewFinished, ...standardsReviewed];
 
+function git(directory, ...gitArguments) {
+  const { status, stdout, stderr } = spawnSync(
+    'git',
+    ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...gitArguments],
+    { cwd: directory, encoding: 'utf8', env: environmentWithoutGit },
+  );
+  if (status !== 0) {
+    throw new Error(stderr);
+  }
+  return stdout.trim();
+}
+
 describe('when an agent opens a PR or takes one out of draft', () => {
   let root;
+  let hookDirectory;
 
   function fakeGh(script) {
     const gh = path.join(root, 'gh');
@@ -69,9 +89,22 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     fakeGh(
       [
         'here="$(dirname "$0")"',
-        'echo "$@" > "$here/asked"',
-        'case "$*" in *changedFiles*) cat "$here/files.json" ;; *) cat "$here/body.md" ;; esac',
+        'case "$*" in',
+        '  *activity*) cat "$here/pushes.json" ;;',
+        '  *headRefOid*) cat "$here/head.json" ;;',
+        '  *changedFiles*) cat "$here/files.json" ;;',
+        '  *) echo "$@" > "$here/asked"; cat "$here/body.md" ;;',
+        'esac',
       ].join('\n'),
+    );
+  }
+
+  function branchWasPushed(...pushes) {
+    const newestFirst = pushes.map(([after, timestamp]) => ({ after, timestamp })).toReversed();
+    writeFileSync(path.join(root, 'pushes.json'), JSON.stringify(newestFirst));
+    writeFileSync(
+      path.join(root, 'head.json'),
+      JSON.stringify({ headRefName: 'feature', headRefOid: newestFirst[0].after }),
     );
   }
 
@@ -84,9 +117,9 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     const transcriptPath = path.join(root, 'transcript.jsonl');
     writeFileSync(transcriptPath, transcript.map((entry) => JSON.stringify(entry)).join('\n'));
     return spawnSync('node', [hook], {
-      input: JSON.stringify({ tool_input: { command }, transcript_path: transcriptPath }),
+      input: JSON.stringify({ tool_input: { command }, transcript_path: transcriptPath, cwd: hookDirectory }),
       encoding: 'utf8',
-      env: { ...process.env, PATH: `${root}${path.delimiter}${process.env.PATH}` },
+      env: { ...environmentWithoutGit, PATH: `${root}${path.delimiter}${process.env.PATH}` },
     });
   }
 
@@ -102,10 +135,12 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
   beforeEach(() => {
     root = mkdtempSync(path.join(tmpdir(), 'guard-review-'));
+    hookDirectory = root;
     pullRequestBodyIs(
       '**Merge Danger:** easy to revert. Affects the API.\n\n## Differences left\n\nNone\n\n## Product gaps left\n\nNone\n',
     );
     pullRequestChanges(['apps/api/src/app.ts']);
+    branchWasPushed(['reviewed-commit', '2026-01-01T11:00:00Z']);
   });
 
   afterEach(() => {
@@ -469,6 +504,26 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     },
   );
 
+  describe.each([
+    ['before', 'git push origin HEAD && gh pr ready 12'],
+    ['with a folder option', 'git -C /tmp/wt push; gh pr ready 12'],
+    ['after', 'gh pr ready 12 && git push'],
+  ])('when the same command pushes %s', (_when, command) => {
+    let result;
+
+    beforeEach(() => {
+      result = runHook(command, reviewed);
+    });
+
+    it('refuses', () => {
+      expect(result.status).toBe(2);
+    });
+
+    it('says to run them separately', () => {
+      expect(result.stderr).toContain('`git push` and `gh pr ready` as separate commands');
+    });
+  });
+
   describe('when the reviewed PR has no gaps to settle', () => {
     const noGaps = '## Left undone or unchecked\n\nNone\n';
 
@@ -585,6 +640,237 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
     it('asks for a standards review', () => {
       expect(runHook('gh pr ready 12', [reviewStarted('12'), reviewFinished]).status).toBe(2);
+    });
+  });
+
+  let remote;
+  let work;
+  let reviewedHead;
+
+  function commit({ message, file, content = message }) {
+    const target = path.join(remote, file);
+    mkdirSync(path.dirname(target), { recursive: true });
+    writeFileSync(target, content);
+    git(remote, 'add', '.');
+    git(remote, 'commit', '-qm', message);
+  }
+
+  function commitOnMain(file) {
+    git(remote, 'checkout', '-q', 'main');
+    commit({ message: 'feat: from main', file });
+    git(remote, 'checkout', '-q', 'feature');
+  }
+
+  function push(timestamp = '2026-01-01T13:00:00Z') {
+    const head = git(remote, 'rev-parse', 'feature');
+    git(remote, 'update-ref', 'refs/pull/12/head', head);
+    branchWasPushed([reviewedHead, '2026-01-01T11:00:00Z'], [head, timestamp]);
+  }
+
+  function ready(transcript = reviewed) {
+    return runHook('gh pr ready 12', transcript);
+  }
+
+  function openReviewedBranch() {
+    remote = path.join(root, 'remote');
+    work = path.join(root, 'work');
+    hookDirectory = work;
+    mkdirSync(remote);
+    git(remote, 'init', '-q', '-b', 'main');
+    commit({ message: 'chore: start', file: 'apps/api/src/app.ts' });
+    git(root, 'clone', '-q', remote, work);
+    git(remote, 'checkout', '-qb', 'feature');
+    commit({ message: 'feat: reviewed work', file: 'apps/api/src/rota.ts' });
+    reviewedHead = git(remote, 'rev-parse', 'feature');
+    push('2026-01-01T11:00:00Z');
+  }
+
+  describe('when app code was committed after the review began', () => {
+    let result;
+
+    beforeEach(() => {
+      openReviewedBranch();
+      commit({ message: 'fix: later change', file: 'apps/api/src/rota.ts' });
+      push();
+      result = ready();
+    });
+
+    it('refuses', () => {
+      expect(result.status).toBe(2);
+    });
+
+    it('names the commit', () => {
+      expect(result.stderr).toContain(`${git(remote, 'log', '-1', '--format=%h', 'feature')} fix: later change`);
+    });
+  });
+
+  describe('when the code review has run again after a later commit', () => {
+    let result;
+
+    beforeEach(() => {
+      openReviewedBranch();
+      commit({ message: 'fix: later change', file: 'apps/api/src/rota.ts' });
+      push();
+      const startedAt = '2026-01-01T14:00:00Z';
+      result = ready([reviewStarted('12', { startedAt }), reviewFinished, ...standardsReviewed]);
+    });
+
+    it('allows', () => {
+      expect(result.status).toBe(0);
+    });
+  });
+
+  describe('when the session log repeats the review call without a time', () => {
+    let result;
+
+    beforeEach(() => {
+      openReviewedBranch();
+      const { message } = reviewStarted('12');
+      result = ready([...reviewed, { type: 'api-request-blob', message }]);
+    });
+
+    it('allows the unchanged PR', () => {
+      expect(result.status).toBe(0);
+    });
+  });
+
+  describe('when a force push dropped a reviewed commit', () => {
+    let result;
+
+    beforeEach(() => {
+      openReviewedBranch();
+      git(work, 'fetch', '-q', 'origin', 'refs/pull/12/head');
+      git(remote, 'reset', '-q', '--hard', 'HEAD~1');
+      push();
+      result = ready();
+    });
+
+    it('refuses', () => {
+      expect(result.status).toBe(2);
+    });
+
+    it('asks for a new review', () => {
+      expect(result.stderr).toContain('was rewritten');
+    });
+  });
+
+  describe.each([
+    ['an API test', 'apps/api/src/__test__/rota.test.ts'],
+    ['a test beside its file', 'packages/shared/src/rota/rota.test.ts'],
+    ['a journey', 'apps/web/e2e/rota.e2e.ts'],
+    ["CI's screenshot", 'apps/web/e2e/__screens__/rota.png'],
+    ['a doc', 'docs/hosting.md'],
+    ['an HTML mock-up', 'docs/mockups/rota/phone.html'],
+  ])('when a later commit only changes %s', (_kind, file) => {
+    let result;
+
+    beforeEach(() => {
+      openReviewedBranch();
+      commit({ message: 'chore: later change', file });
+      push();
+      result = ready();
+    });
+
+    it('allows', () => {
+      expect(result.status).toBe(0);
+    });
+  });
+
+  describe.each([
+    ['a hook', '.claude/hooks/guard.mjs'],
+    ['a workflow', '.github/workflows/ci.yml'],
+    ['the Claude settings', '.claude/settings.json'],
+  ])('when a later commit changes %s', (_kind, file) => {
+    let result;
+
+    beforeEach(() => {
+      openReviewedBranch();
+      commit({ message: 'chore: later change', file });
+      push();
+      result = ready();
+    });
+
+    it('refuses', () => {
+      expect(result.status).toBe(2);
+    });
+  });
+
+  describe('when main was merged cleanly', () => {
+    let result;
+
+    beforeEach(() => {
+      openReviewedBranch();
+      commitOnMain('apps/api/src/staff.ts');
+      git(remote, 'merge', '-q', '--no-edit', 'main');
+      push();
+      result = ready();
+    });
+
+    it('allows', () => {
+      expect(result.status).toBe(0);
+    });
+  });
+
+  describe('when a merge of main edited app code to settle a conflict', () => {
+    let result;
+
+    beforeEach(() => {
+      openReviewedBranch();
+      commitOnMain('apps/api/src/rota.ts');
+      spawnSync('git', ['merge', '-q', 'main'], { cwd: remote, env: environmentWithoutGit });
+      commit({ message: 'merge: settle the conflict', file: 'apps/api/src/rota.ts', content: 'both' });
+      push();
+      result = ready();
+    });
+
+    it('refuses', () => {
+      expect(result.status).toBe(2);
+    });
+
+    it('names the merge', () => {
+      expect(result.stderr).toContain('merge: settle the conflict');
+    });
+  });
+
+  describe('when GitHub cannot list the pushes', () => {
+    let result;
+
+    beforeEach(() => {
+      openReviewedBranch();
+      fakeGh(
+        [
+          'here="$(dirname "$0")"',
+          'case "$*" in',
+          '  *activity*) echo "HTTP 401: Bad credentials" >&2; exit 1 ;;',
+          '  *headRefOid*) cat "$here/head.json" ;;',
+          '  *) cat "$here/body.md" ;;',
+          'esac',
+        ].join('\n'),
+      );
+      result = ready();
+    });
+
+    it('refuses with the reason', () => {
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain('HTTP 401: Bad credentials');
+    });
+  });
+
+  describe('when no push is as old as the review', () => {
+    let result;
+
+    beforeEach(() => {
+      openReviewedBranch();
+      const startedAt = '2026-01-01T09:00:00Z';
+      result = ready([reviewStarted('12', { startedAt }), reviewFinished, ...standardsReviewed]);
+    });
+
+    it('refuses', () => {
+      expect(result.status).toBe(2);
+    });
+
+    it('says no push is that old', () => {
+      expect(result.stderr).toContain('no push to feature');
     });
   });
 });
