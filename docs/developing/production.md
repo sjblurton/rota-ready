@@ -9,6 +9,8 @@ This page is for whoever looks after the live Rota Ready. It explains where the 
 
 Render hosts two services: `rota-ready-api`, the server, and `rota-ready`, the web app. Supabase provides the database and sign-in.
 
+Both services were set up by hand in Render's dashboard, not from a Blueprint, Render's setup file. So editing [`render.yaml`](../../render.yaml) changes nothing on the live site.
+
 Rota Ready is a free proof of concept, with no paid Supabase plan or email service. A change that needs a paid service, or a changed [dashboard setting](production-settings.md#production-auth-and-email-settings), needs the project owner to agree first.
 
 ## The first request can be slow
@@ -31,9 +33,9 @@ Each step finishes before the next starts. So every migration must work with the
 
 ## Local and hosted Supabase
 
-[On your computer](run-it-yourself.md), Supabase runs in Docker and catches every email in a local inbox. The hosted Supabase project is only for the deployed app. Its values live in Render, never in `.env`.
+[On your computer](run-it-yourself.md), Supabase runs in Docker and catches every email in a local inbox. The hosted Supabase project is only for the deployed app. Its values live in Render and in GitHub's `production` environment, never in `.env`.
 
-The database has row level security on every table, which refuses direct access from a browser. A [migration](../../apps/api/prisma/migrations/20261117000000_security_baseline/migration.sql) turns it on for each new table.
+Every table in the database has row level security, Postgres rules on who can read each row. With no rules added, it refuses direct access from a browser. A [migration](../../apps/api/prisma/migrations/20261117000000_security_baseline/migration.sql) turns it on for each new table.
 
 ## Related pages
 

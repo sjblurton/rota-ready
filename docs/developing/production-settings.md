@@ -10,7 +10,7 @@ In the `production` environment, used by the [deploy job](production.md#what-a-m
 
 | Name | What it is |
 | --- | --- |
-| `DATABASE_URL` | Secret. Supabase's session pooler connection string (port 5432), for migrations |
+| `DATABASE_URL` | Secret. The address of Supabase's session pooler, which passes connections on to the database (port 5432), for migrations |
 | `RENDER_API_DEPLOY_HOOK`, `RENDER_WEB_DEPLOY_HOOK` | Secrets. The address that starts a deploy of `rota-ready-api` and of `rota-ready` |
 | `RENDER_API_KEY` | Secret. Lets the job wait for each deploy to go live |
 | `RENDER_API_SERVICE_ID`, `RENDER_WEB_SERVICE_ID` | Variables. The `srv-…` ID of each service |
@@ -71,5 +71,6 @@ The Supabase project has the Data API and **Automatically expose new tables** tu
 | App email sender (`EMAIL_FROM`) | Resend's test sender, `Rota Ready <onboarding@resend.dev>` | It only delivers to the Resend account's own address. Anything else shows as Failed |
 | Password reset email (Supabase: Authentication → Emails → Templates → Reset Password) | Supabase's wording until you [turn on password reset](account-emails.md#turn-on-password-reset) | With Supabase's wording, the link logs the person in without asking for a new password |
 | Site URL (Supabase: Authentication → URL Configuration) | `https://rotaready.dev` | Where links in Supabase's emails point |
+| Redirect URLs (same place) | `https://rotaready.dev/**` and `https://rota-ready.onrender.com/**`, added when you [turn on email confirmation](account-emails.md#turn-on-email-confirmation) | The addresses an emailed link may send someone back to |
 
 The app emails Staff Members only for a Venue on Pro or Preview. Nobody can choose a plan in the app yet.

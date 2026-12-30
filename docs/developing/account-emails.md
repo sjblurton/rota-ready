@@ -9,7 +9,7 @@ You need the Resend, Cloudflare, Supabase and Render dashboards. [Production set
 Do these in order. If you switch **Confirm email** on before step 3, new Users can't get in, because Supabase's built-in sender can't reach them.
 
 1. **Resend:** add the domain `rotaready.dev` and keep the records it lists.
-2. **Cloudflare:** add each of those DNS records (SPF, DKIM and the return-path MX) to `rotaready.dev`. Set each to **DNS only**, because Cloudflare's proxy breaks mail records. Wait until Resend shows the domain as **Verified**.
+2. **Cloudflare:** add each of those DNS records (SPF, DKIM and the return-path MX, which prove the mail is yours and handle bounces) to `rotaready.dev`. Set each to **DNS only**, because Cloudflare's proxy breaks mail records. Wait until Resend shows the domain as **Verified**.
 3. **Supabase:** in Authentication → Emails → SMTP Settings, turn on custom SMTP with:
    - Sender email `noreply@rotaready.dev`, sender name `Rota Ready`
    - Host `smtp.resend.com`, port `465`
@@ -24,13 +24,13 @@ Supabase limits its emails, to 30 an hour by default with custom SMTP. You can c
 
 ## Turn on password reset
 
-The **Forgot password?** page says an email is on its way whether or not the address has an account. So a missing setting shows only as an email that never arrives.
+The **Forgot password?** page says an email is on its way whether or not the address has an account. So check for yourself that the email arrives, and that its link asks for a new password. With Supabase's own template, the link logs the person in without asking for one.
 
-1. **Supabase:** complete steps 1 to 3 of [email confirmation](#turn-on-email-confirmation). A new free project can't edit its email templates without its own SMTP.
+1. Complete steps 1 to 3 of [email confirmation](#turn-on-email-confirmation). A new free project can't edit its email templates without its own SMTP.
 2. **Supabase:** check the Site URL is `https://rotaready.dev`, with no `/` at the end.
 3. **Resend:** leave click tracking off for `rotaready.dev`. Tracking sends the link through Resend, which would then see its secret code.
 4. **Supabase:** in Authentication → Emails → Templates → Reset Password, set the subject to `Reset your Rota Ready password`. Set the body to the whole of [`recovery.html`](../../supabase/templates/recovery.html).
-5. **Check it:** ask for a reset for your own address, open the link, choose a password and land on your Venue.
+5. **Check it:** ask for a reset for your own address. Check that the email arrives and its link asks for a new password. Choose one and land on your Venue.
 6. Update the [settings table](production-settings.md#production-auth-and-email-settings).
 
 A link works once, for as long as **Email OTP Expiration** says (1 hour by default). Supabase also limits how often someone can ask: once a minute for each address.
