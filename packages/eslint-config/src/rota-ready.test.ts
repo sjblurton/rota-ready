@@ -146,7 +146,7 @@ describe('the code-style rules rotaReady turns on', () => {
     [
       'a journey file',
       'apps/web/e2e/journey-page.ts',
-      ['code-style/no-week-link-click', 'code-style/no-when-in-when', 'code-style/private-children'],
+      ['code-style/no-week-link-click', 'code-style/private-children'],
     ],
     [
       'an API service',
@@ -331,48 +331,65 @@ describe('the Playwright rules rotaReady sets', () => {
   });
 });
 
-type RestrictedSyntaxInArguments = { file: string; code: string };
+type RestrictedSyntaxMessagesInArguments = { file: string; code: string };
 
-async function restrictedSyntaxIn({ file, code }: RestrictedSyntaxInArguments) {
+async function restrictedSyntaxMessagesIn({ file, code }: RestrictedSyntaxMessagesInArguments) {
   const { 'no-restricted-syntax': restrictedSyntax } = await rulesFor(file);
   const eslint = new ESLint({
     cwd: repositoryRoot,
     overrideConfigFile: true,
     baseConfig: {
-      files: ['**/*.ts'],
+      files: ['**/*.{ts,tsx,mjs}'],
       languageOptions: { parser: tseslint.parser },
-      rules: { 'no-restricted-syntax': restrictedSyntax as Linter.RuleEntry },
+      rules: { 'no-restricted-syntax': (restrictedSyntax ?? 'off') as Linter.RuleEntry },
     },
   });
-  const [result] = await eslint.lintText(code, { filePath: path.join(repositoryRoot, file) });
-  return result?.messages.map(({ ruleId }) => ruleId);
+  const results = await eslint.lintText(code, { filePath: path.join(repositoryRoot, file) });
+  const messages = results.flatMap((result) => result.messages);
+  const unparsed = messages.find(({ fatal }) => fatal);
+  if (unparsed) {
+    throw new Error(`ESLint could not parse the code as ${file}: ${unparsed.message}`);
+  }
+  return messages.map(({ message }) => message);
 }
 
 describe('the syntax rotaReady refuses in an end-to-end file', () => {
   const file = 'apps/web/e2e/seed.ts';
 
   describe.each([
-    { problem: 'an element found by the one before it', code: "page.locator('xpath=preceding-sibling::*[1]');\n" },
-    { problem: 'an element found by the one after it', code: "page.locator('xpath=following-sibling::span');\n" },
-    { problem: 'a neighbour in a template', code: 'page.locator(`xpath=following-sibling::*[${position}]`);\n' },
-    { problem: 'a read of the real clock', code: 'export const now = new Date();\n' },
-  ])('when it lints $problem', ({ code }) => {
-    let failures: unknown[] | undefined;
+    {
+      problem: 'an element found by the one before it',
+      code: "page.locator('xpath=preceding-sibling::*[1]');\n",
+      says: /element beside it/,
+    },
+    {
+      problem: 'an element found by the one after it',
+      code: "page.locator('xpath=following-sibling::span');\n",
+      says: /element beside it/,
+    },
+    {
+      problem: 'a neighbour in a template',
+      code: 'page.locator(`xpath=following-sibling::*[${position}]`);\n',
+      says: /element beside it/,
+    },
+    { problem: 'a read of the real clock', code: 'export const now = new Date();\n', says: /real clock/ },
+  ])('when it lints $problem', ({ code, says }) => {
+    let failures: string[];
 
     beforeEach(async () => {
-      failures = await restrictedSyntaxIn({ file, code });
+      failures = await restrictedSyntaxMessagesIn({ file, code });
     });
 
     it('fails it once', () => {
-      expect(failures).toEqual(['no-restricted-syntax']);
+      expect(failures).toEqual([expect.stringMatching(says)]);
     });
   });
 
   describe('when it lints an element found by the card around it', () => {
-    let failures: unknown[] | undefined;
+    let failures: string[];
 
     beforeEach(async () => {
-      failures = await restrictedSyntaxIn({ file, code: "page.locator('xpath=ancestor::div[1]');\n" });
+      failures = await restrictedSyntaxMessagesIn({ file, code: "page.locator('xpath=ancestor::div[1]');\n" });
     });
 
     it('passes it', () => {
@@ -787,28 +804,6 @@ describe('the shadcn native field parts rotaReady forbids importing', () => {
 });
 
 const emailPage = 'apps/web/src/features/users/components/confirm-email-page/confirm-email-page.tsx';
-type RestrictedSyntaxMessagesInArguments = { file: string; code: string };
-
-async function restrictedSyntaxMessagesIn({ file, code }: RestrictedSyntaxMessagesInArguments) {
-  const { 'no-restricted-syntax': restrictedSyntax } = await rulesFor(file);
-  const eslint = new ESLint({
-    cwd: repositoryRoot,
-    overrideConfigFile: true,
-    baseConfig: {
-      files: ['**/*.{ts,tsx}'],
-      languageOptions: { parser: tseslint.parser },
-      rules: { 'no-restricted-syntax': (restrictedSyntax ?? 'off') as Linter.RuleEntry },
-    },
-  });
-  const results = await eslint.lintText(code, { filePath: path.join(repositoryRoot, file) });
-  const messages = results.flatMap((result) => result.messages);
-  const unparsed = messages.find(({ fatal }) => fatal);
-  if (unparsed) {
-    throw new Error(`ESLint could not parse the code as ${file}: ${unparsed.message}`);
-  }
-  return messages.map(({ message }) => message);
-}
-
 const nestedIf =
   'export function pick(a: boolean) {\n  if (a) {\n    if (a) {\n      return 1;\n    }\n  }\n  return 2;\n}\n';
 const fourDeep =
@@ -910,6 +905,116 @@ describe('the syntax rotaReady still refuses beside the nesting', () => {
 
     it('still fails it', () => {
       expect(failures).toEqual([expect.stringMatching(says)]);
+    });
+  });
+});
+
+type Block = { call?: string; title?: string; body?: string };
+const block = ({ call = 'describe', title = "'when it saves'", body = '' }: Block = {}) =>
+  `${call}(${title}, () => {\n${body}});\n`;
+const around = (body: string) => block({ body: block({ body }) });
+
+const vitestFiles = [
+  { kind: 'an API test', file: 'apps/api/src/routes/roles/add-role/__test__/add-role.test.ts' },
+  { kind: 'a web component test', file: 'apps/web/src/components/date-picker/date-picker.test.tsx' },
+  { kind: 'a shared package test', file: 'packages/shared/src/venue/__test__/venue.test.ts' },
+  { kind: 'an end-to-end Vitest file', file: 'apps/web/e2e/journey-coverage.test.ts' },
+  { kind: 'a CI script test', file: '.github/scripts/board.test.mjs' },
+];
+
+describe('the whens rotaReady refuses in a Vitest file', () => {
+  let failures: string[];
+
+  describe.each(vitestFiles)('when it lints a third when in $kind', ({ file }) => {
+    beforeEach(async () => {
+      failures = await restrictedSyntaxMessagesIn({ file, code: around(block()) });
+    });
+
+    it('says to make it a sibling', () => {
+      expect(failures).toEqual([expect.stringMatching(/sibling and repeat the setup/)]);
+    });
+  });
+
+  describe.each([
+    { kind: 'a describe.each', third: block({ call: 'describe.each(cases)', title: "'when %s'" }) },
+    { kind: 'a describe.each table', third: block({ call: 'describe.each`a`', title: "'when $a'" }) },
+    { kind: 'a describe.skip', third: block({ call: 'describe.skip' }) },
+    { kind: 'a describe.concurrent.each', third: block({ call: 'describe.concurrent.each(cases)' }) },
+    { kind: 'a describe.skipIf', third: block({ call: 'describe.skipIf(isSlow)' }) },
+    { kind: 'a template title', third: block({ title: '`When ${device} is turned`' }) },
+    { kind: 'a describe in between', third: block({ title: "'on a phone'", body: block() }) },
+  ])('when the third when is $kind', ({ third }) => {
+    beforeEach(async () => {
+      failures = await restrictedSyntaxMessagesIn({ file: 'packages/shared/src/snippet.test.ts', code: around(third) });
+    });
+
+    it('fails it', () => {
+      expect(failures).toEqual([expect.stringMatching(/sibling and repeat the setup/)]);
+    });
+  });
+
+  const oneInside = block({ body: block() });
+  const whenever = block({ title: "'whenever'" });
+  const namedTest = block({ call: 'it' });
+
+  describe.each([
+    { kind: 'a when inside one other', code: oneInside },
+    { kind: 'two whens inside a route name', code: block({ title: "'POST /roles'", body: oneInside }) },
+    { kind: 'a third that only starts like when', code: around(whenever) },
+    { kind: 'a test named when inside two whens', code: around(namedTest) },
+  ])('when it lints $kind', ({ code }) => {
+    beforeEach(async () => {
+      failures = await restrictedSyntaxMessagesIn({ file: 'packages/shared/src/snippet.test.ts', code });
+    });
+
+    it('passes it', () => {
+      expect(failures).toEqual([]);
+    });
+  });
+});
+
+const playwrightWhen = (body = '', call = 'test.describe') => block({ call, body });
+const pageWhen = playwrightWhen();
+const serialOnly = playwrightWhen('', 'test.describe.serial.only');
+
+describe('the whens rotaReady refuses in a Playwright file', () => {
+  const file = 'apps/web/e2e/seed.ts';
+  let failures: string[];
+
+  describe.each([
+    { kind: 'a when in a when', code: playwrightWhen(pageWhen) },
+    {
+      kind: 'serial blocks',
+      code: playwrightWhen(serialOnly, 'test.describe.serial'),
+    },
+    {
+      kind: 'a describe in between',
+      code: playwrightWhen(block({ call: 'test.describe', title: "'on a phone'", body: pageWhen })),
+    },
+  ])('when it lints $kind', ({ code }) => {
+    beforeEach(async () => {
+      failures = await restrictedSyntaxMessagesIn({ file, code });
+    });
+
+    it('says to move it out', () => {
+      expect(failures).toEqual([expect.stringMatching(/Move this `when` out/)]);
+    });
+  });
+
+  describe.each([
+    { kind: 'two side by side', code: pageWhen + pageWhen },
+    {
+      kind: 'a when inside a screen name',
+      code: block({ call: 'test.describe', title: "'Rota'", body: pageWhen }),
+    },
+    { kind: 'settings for a when', code: playwrightWhen("test.describe.configure({ mode: 'serial' });\n") },
+  ])('when it lints $kind', ({ code }) => {
+    beforeEach(async () => {
+      failures = await restrictedSyntaxMessagesIn({ file, code });
+    });
+
+    it('passes it', () => {
+      expect(failures).toEqual([]);
     });
   });
 });

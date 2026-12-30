@@ -14,7 +14,6 @@ import { noOtherLayerUtilities } from './rules/no-other-layer-utils.ts';
 import { noRoutesInModules } from './rules/no-routes-in-modules.ts';
 import { noTryInServices } from './rules/no-try-in-services.ts';
 import { noWeekLinkClick } from './rules/no-week-link-click.ts';
-import { noWhenInWhen } from './rules/no-when-in-when.ts';
 import { oneClassCondition } from './rules/one-class-condition.ts';
 import { oneComponentPerFile } from './rules/one-component-per-file.ts';
 import { privateChildren } from './rules/private-children.ts';
@@ -45,7 +44,6 @@ export function codeStylePlugin(root: string): ESLint.Plugin {
       'no-hooks-in-tsx': noHooksInTsx,
       'no-try-in-services': noTryInServices,
       'no-week-link-click': noWeekLinkClick,
-      'no-when-in-when': noWhenInWhen,
       'state-updater-function': stateUpdaterFunction,
     },
   };

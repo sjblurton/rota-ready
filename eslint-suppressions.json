@@ -1,36 +1,171 @@
 {
+  ".claude/hooks/guard-pr-review.test.mjs": {
+    "no-restricted-syntax": {
+      "count": 8
+    }
+  },
+  "apps/api/src/routes/bank-holidays/get-bank-holidays/__test__/get-bank-holidays.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "apps/api/src/routes/departments/add-department/__test__/add-department.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/api/src/routes/roles/add-role/__test__/add-role.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/api/src/routes/roles/archive-role/__test__/archive-role.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "apps/api/src/routes/rota/edit-shift/__test__/edit-shift.changed.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/api/src/routes/rota/edit-shift/__test__/edit-shift.responses.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "apps/api/src/routes/rota/publish/__test__/publish.departments.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/api/src/routes/rota/publish/__test__/publish.email-failure.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/api/src/routes/rota/publish/__test__/publish.emails.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/api/src/routes/rota/send-updates/__test__/send-updates.free-after-send.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "apps/api/src/routes/rota/send-updates/__test__/send-updates.free-edits.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/api/src/routes/rota/send-updates/__test__/send-updates.free-recipients.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "apps/api/src/routes/rota/send-updates/__test__/send-updates.free.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "apps/api/src/routes/rota/send-updates/__test__/send-updates.pro-after-send.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "apps/api/src/routes/rota/send-updates/__test__/send-updates.pro-delivery.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "apps/api/src/routes/rota/send-updates/__test__/send-updates.pro.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "apps/api/src/routes/special-days/__test__/special-days-first-year-restored.test.ts": {
+    "no-restricted-syntax": {
+      "count": 7
+    }
+  },
+  "apps/api/src/routes/special-days/__test__/special-days-repeating-every-year.rota.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/api/src/routes/special-days/__test__/special-days-repeating-every-year.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "apps/api/src/routes/staff-links/get-staff-link-page/__test__/get-staff-link-page.deleted.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "apps/api/src/routes/staff-links/get-staff-link-page/__test__/get-staff-link-page.moved.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "apps/api/src/routes/staff-links/get-staff-link-page/__test__/get-staff-link-page.reassigned.test.ts": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "apps/api/src/routes/staff-links/get-staff-link-page/__test__/get-staff-link-page.until-close.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "apps/api/src/routes/staff-links/set-cover-request/__test__/set-cover-request.ending.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/api/src/routes/staff-links/set-cover-request/__test__/set-cover-request.unsent-changes.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/api/src/routes/staff-members/get-staff-link/__test__/get-staff-link.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
   "apps/web/e2e/help-paid-extra.e2e.ts": {
-    "code-style/no-when-in-when": {
+    "no-restricted-syntax": {
       "count": 1
     }
   },
   "apps/web/e2e/key-screens.screens.ts": {
-    "code-style/no-when-in-when": {
+    "no-restricted-syntax": {
       "count": 1
     }
   },
   "apps/web/e2e/needs-cover-at-top.e2e.ts": {
-    "code-style/no-when-in-when": {
+    "no-restricted-syntax": {
       "count": 4
     }
   },
   "apps/web/e2e/phone-dialogs/errors.e2e.ts": {
-    "code-style/no-when-in-when": {
+    "no-restricted-syntax": {
       "count": 1
     }
   },
   "apps/web/e2e/phone-rota-bar.e2e.ts": {
-    "code-style/no-when-in-when": {
+    "no-restricted-syntax": {
       "count": 1
     }
   },
   "apps/web/e2e/quick-week-presses.e2e.ts": {
-    "code-style/no-when-in-when": {
+    "no-restricted-syntax": {
       "count": 3
     }
   },
   "apps/web/e2e/rest-warnings.e2e.ts": {
-    "code-style/no-when-in-when": {
+    "no-restricted-syntax": {
       "count": 10
     }
   }

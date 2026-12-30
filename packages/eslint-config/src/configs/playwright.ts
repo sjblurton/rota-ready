@@ -20,11 +20,6 @@ export const playwrightRules = defineConfig([
   {
     files: ['apps/web/e2e/**/*.ts'],
     ignores: ['**/*.test.ts'],
-    rules: { 'code-style/no-when-in-when': 'error' },
-  },
-  {
-    files: ['apps/web/e2e/**/*.ts'],
-    ignores: ['**/*.test.ts'],
     rules: { 'code-style/no-week-link-click': 'error' },
   },
   {

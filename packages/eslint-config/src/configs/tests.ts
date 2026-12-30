@@ -20,6 +20,35 @@ const noNeighbourLookup = [`Literal[value=${neighbour}]`, `TemplateElement[value
       'Find an element by what it is (role, name, text or data-slot), not by the element beside it, which changes when something new is put between them.',
   }),
 );
+const describes = (callee: string) => `CallExpression:matches(${callee})${whenTitle}`;
+const whenTitle = ':matches([arguments.0.value=/^when\\b/i], [arguments.0.quasis.0.value.raw=/^when\\b/i])';
+const vitestWhen = describes(
+  [
+    "[callee.name='describe']",
+    "[callee.object.name='describe']",
+    "[callee.object.object.name='describe']",
+    "[callee.tag.object.name='describe']",
+    "[callee.callee.object.name='describe']",
+    "[callee.callee.object.object.name='describe']",
+  ].join(', '),
+);
+const playwrightWhen = describes(
+  [
+    "[callee.object.name='test'][callee.property.name='describe']",
+    "[callee.object.object.name='test'][callee.object.property.name='describe']",
+    "[callee.object.object.object.name='test'][callee.object.object.property.name='describe']",
+  ].join(', '),
+);
+const noThirdWhen = {
+  selector: `${vitestWhen} ${vitestWhen} ${vitestWhen}`,
+  message:
+    'No `when` inside two others: make this one a sibling and repeat the setup (.claude/skills/scenario-tests/SKILL.md).',
+};
+const noWhenInPlaywrightWhen = {
+  selector: `${playwrightWhen} ${playwrightWhen}`,
+  message:
+    'Move this `when` out of the one around it: each `when` gets ready on its own data (.claude/skills/scenario-tests/playwright.md, Scenarios).',
+};
 const testRunnerSetupOnRealTime = ['apps/api/__test__/global-setup.ts'];
 
 export const tests = defineConfig([
@@ -29,8 +58,21 @@ export const tests = defineConfig([
     rules: { 'no-restricted-syntax': ['error', ...noRealClockInTests] },
   },
   {
+    files: ['**/*.test.{ts,tsx}'],
+    ignores: testRunnerSetupOnRealTime,
+    rules: { 'no-restricted-syntax': ['error', ...noRealClockInTests, noThirdWhen] },
+  },
+  {
+    files: ['**/*.test.mjs'],
+    rules: { 'no-restricted-syntax': ['error', noThirdWhen] },
+  },
+  {
     files: ['apps/web/e2e/**/*.ts'],
-    rules: { 'no-restricted-syntax': ['error', ...noRealClockInTests, ...noNeighbourLookup] },
+    rules: { 'no-restricted-syntax': ['error', ...noRealClockInTests, ...noNeighbourLookup, noWhenInPlaywrightWhen] },
+  },
+  {
+    files: ['apps/web/e2e/**/*.test.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...noRealClockInTests, ...noNeighbourLookup, noThirdWhen] },
   },
   {
     files: ['**/*.test.{ts,tsx}'],
