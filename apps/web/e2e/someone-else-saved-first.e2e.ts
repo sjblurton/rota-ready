@@ -381,6 +381,7 @@ test.describe.serial('when the answer to a save that went through is lost', () =
 
   test('nothing says someone else changed the Shift', async () => {
     await expect(page.getByRole('alertdialog')).toBeHidden();
+    await expect(page.getByText('Someone else changed this Shift')).toHaveCount(0);
   });
 
   test('the Rota shows the saved note', async () => {
