@@ -50,7 +50,7 @@ Open http://localhost:5173/?lng=pseudo. The app's own wording shows in a made-up
 
 ## See the Operator page
 
-The Operator is whoever runs Rota Ready. [The Operator page](../adr/0022-usage-and-errors-recorded-in-our-own-postgres.md), `/operator`, shows how the app is used and the errors people hit.
+[The Operator page](../adr/0022-usage-and-errors-recorded-in-our-own-postgres.md), `/operator`, is for the [Operator](../../GLOSSARY.md#people-and-places). It shows how the app is used and the errors people hit.
 
 1. In `.env`, set `OPERATOR_EMAILS=dev@seeded.com`.
 2. Stop the app, then run `pnpm dev:seed`. It adds made-up usage records and errors and starts the app.

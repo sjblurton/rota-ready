@@ -9,7 +9,7 @@ A ticket is a GitHub issue, one piece of work. The boards are GitHub Projects:
 
 ## What was planned
 
-Each large piece of work starts as a spec, also called a PRD:
+Each large piece of work starts as a spec, also called a PRD (product requirements document):
 
 - [The first version](https://github.com/sjblurton/rota-ready/issues/1)
 - [Draft with AI](https://github.com/sjblurton/rota-ready/issues/188)

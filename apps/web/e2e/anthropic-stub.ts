@@ -1,4 +1,5 @@
 import { createServer, type ServerResponse } from 'node:http';
+import type { UNTIL_CLOSE_END } from '@rota-ready/shared';
 
 export const STUB_DRAFT_SHIFT = { days: 3, startTime: '09:00', endTime: '17:00' };
 
@@ -21,6 +22,7 @@ export const STUB_FILL_THE_WEEK = 'Friday will be about a third busier';
 const FILL_THE_WEEK_REPLY =
   'Saturday still needs a second Kitchen Porter: that Shift would take Dan over their Maximum Hours.';
 
+const UNTIL_CLOSE: typeof UNTIL_CLOSE_END = 'close';
 const TUESDAY = 1;
 const WEDNESDAY = 2;
 const THURSDAY = 3;
@@ -33,26 +35,26 @@ type ScriptedShift = [day: number, name: string, start: string, end: string, rol
 const FILLED_WEEK: ScriptedShift[] = [
   [TUESDAY, 'Priya Shah', '11:00', '19:00', 'Head Chef'],
   [TUESDAY, 'Tom Okafor', '11:00', '19:00', 'Chef'],
-  [TUESDAY, 'Ellie Ward', '14:00', 'close', 'Chef'],
-  [TUESDAY, 'Marek Nowak', '17:00', 'close', 'Kitchen Porter'],
+  [TUESDAY, 'Ellie Ward', '14:00', UNTIL_CLOSE, 'Chef'],
+  [TUESDAY, 'Marek Nowak', '17:00', UNTIL_CLOSE, 'Kitchen Porter'],
   [WEDNESDAY, 'Priya Shah', '11:00', '19:00', 'Head Chef'],
-  [WEDNESDAY, 'Tom Okafor', '14:00', 'close', 'Chef'],
-  [WEDNESDAY, 'Marek Nowak', '17:00', 'close', 'Kitchen Porter'],
+  [WEDNESDAY, 'Tom Okafor', '14:00', UNTIL_CLOSE, 'Chef'],
+  [WEDNESDAY, 'Marek Nowak', '17:00', UNTIL_CLOSE, 'Kitchen Porter'],
   [THURSDAY, 'Priya Shah', '11:00', '19:00', 'Head Chef'],
-  [THURSDAY, 'Tom Okafor', '14:00', 'close', 'Chef'],
+  [THURSDAY, 'Tom Okafor', '14:00', UNTIL_CLOSE, 'Chef'],
   [THURSDAY, 'Dan Price', '11:00', '16:00', 'Kitchen Porter'],
-  [THURSDAY, 'Marek Nowak', '17:00', 'close', 'Kitchen Porter'],
+  [THURSDAY, 'Marek Nowak', '17:00', UNTIL_CLOSE, 'Kitchen Porter'],
   [FRIDAY, 'Priya Shah', '11:00', '19:00', 'Head Chef'],
-  [FRIDAY, 'Tom Okafor', '14:00', 'close', 'Chef'],
-  [FRIDAY, 'Ellie Ward', '17:00', 'close', 'Chef'],
-  [FRIDAY, 'Marek Nowak', '17:00', 'close', 'Kitchen Porter'],
-  [FRIDAY, 'Dan Price', '17:00', 'close', 'Kitchen Porter'],
+  [FRIDAY, 'Tom Okafor', '14:00', UNTIL_CLOSE, 'Chef'],
+  [FRIDAY, 'Ellie Ward', '17:00', UNTIL_CLOSE, 'Chef'],
+  [FRIDAY, 'Marek Nowak', '17:00', UNTIL_CLOSE, 'Kitchen Porter'],
+  [FRIDAY, 'Dan Price', '17:00', UNTIL_CLOSE, 'Kitchen Porter'],
   [SATURDAY, 'Priya Shah', '11:00', '19:00', 'Head Chef'],
-  [SATURDAY, 'Tom Okafor', '14:00', 'close', 'Chef'],
-  [SATURDAY, 'Marek Nowak', '17:00', 'close', 'Kitchen Porter'],
-  [SATURDAY, 'Dan Price', '11:00', 'close', 'Kitchen Porter'],
+  [SATURDAY, 'Tom Okafor', '14:00', UNTIL_CLOSE, 'Chef'],
+  [SATURDAY, 'Marek Nowak', '17:00', UNTIL_CLOSE, 'Kitchen Porter'],
+  [SATURDAY, 'Dan Price', '11:00', UNTIL_CLOSE, 'Kitchen Porter'],
   [SUNDAY, 'Ellie Ward', '11:00', '19:00', 'Chef'],
-  [SUNDAY, 'Tom Okafor', '14:00', 'close', 'Chef'],
+  [SUNDAY, 'Tom Okafor', '14:00', UNTIL_CLOSE, 'Chef'],
 ];
 
 export async function releaseHeldStub(token: string) {

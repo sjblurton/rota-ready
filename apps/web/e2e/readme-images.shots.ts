@@ -6,7 +6,6 @@ import { STUB_FILL_THE_WEEK } from './anthropic-stub';
 import { gifOf, type Shot } from './gif-of-shots';
 import { answerGovUkWith } from './gov-uk-stub';
 import { required } from './required';
-import { SOCIAL_PREVIEW_SIZE, socialPreviewOf } from './social-preview';
 import { logIn, signInOwner, thisWeekShownTo, type Owner } from './seed';
 
 const IMAGES = new URL('../../../docs/images/', import.meta.url);
@@ -20,6 +19,9 @@ const PHONE = {
   hasTouch: true,
   colorScheme: 'light' as const,
 };
+const SOCIAL_PREVIEW_SIZE = { width: 1280, height: 640 };
+const DRAFTED_SHIFTS = 20;
+const QUIET_ROWS = [/Dan Price/, /Kit Morgan/];
 const WEBP_QUALITY = 0.8;
 const MAX_IMAGE_BYTES = 200_000;
 const INSTRUCTIONS_HOLD_MS = 1500;
@@ -80,6 +82,22 @@ async function saveAsGif(browser: Browser, shots: Shot[], name: string) {
   writeFileSync(new URL(`${name}.gif`, IMAGES), gif);
 }
 
+type SocialPreviewOfArguments = { logo: Buffer; rota: Buffer };
+
+function socialPreviewOf({ logo, rota }: SocialPreviewOfArguments) {
+  return `<!doctype html>
+<body style="margin: 0; width: 1280px; height: 640px; overflow: hidden; background: #0f3d3e; color: #fff; font-family: system-ui, sans-serif">
+  <header style="display: flex; align-items: center; gap: 24px; padding: 40px 64px">
+    <img src="data:image/svg+xml;base64,${logo.toString('base64')}" width="96" height="96" alt="Rota Ready logo">
+    <div>
+      <div style="font-size: 56px; font-weight: 700">Rota Ready</div>
+      <div style="font-size: 30px">Staff rotas for UK pubs and restaurants</div>
+    </div>
+  </header>
+  <img src="data:image/png;base64,${rota.toString('base64')}" style="display: block; width: 1152px; margin: 0 auto; border-radius: 16px" alt="A Week on the Rota">
+</body>`;
+}
+
 async function scrollToVenueName(page: Page) {
   await page.getByRole('heading', { level: 1 }).evaluate((venueName) => {
     venueName.scrollIntoView();
@@ -100,6 +118,7 @@ test.describe.serial('README, landing page and shared link images', () => {
   let page: Page;
   let owner: Owner;
   let venueId: string;
+  let draftWeek: string;
 
   test.beforeAll(async ({ browser: launched, baseURL }) => {
     execFileSync('pnpm', ['--filter', '@rota-ready/api', 'db:seed'], { stdio: 'inherit' });
@@ -109,6 +128,7 @@ test.describe.serial('README, landing page and shared link images', () => {
     owner = await signInOwner(baseURL, SEEDED_OWNER);
     await logIn(page, owner, SEEDED_VENUE);
     venueId = venueIdOf(page);
+    draftWeek = addDays(await thisWeekShownTo(page, venueId), 21);
   });
 
   test.afterAll(async () => {
@@ -124,20 +144,7 @@ test.describe.serial('README, landing page and shared link images', () => {
     await saveAsWebp(browser, await page.screenshot(), 'rota-grid');
   });
 
-  test('the picture for shared links', async () => {
-    const card = await browser.newPage({ viewport: SOCIAL_PREVIEW_SIZE });
-    const logo = readFileSync(new URL('../public/favicon.svg', import.meta.url));
-    const rota = await page.getByRole('table').first().screenshot();
-    await card.setContent(socialPreviewOf({ logo, rota }));
-    await card.evaluate(() => Promise.all(Array.from(document.images, (image) => image.decode())));
-    const png = await card.screenshot();
-    expect(png.byteLength, 'GitHub refuses a social preview of 1 MB or more').toBeLessThan(1_000_000);
-    writeFileSync(new URL('social-preview.png', IMAGES), png);
-    await card.close();
-  });
-
   test('Draft with AI filling a Draft Week on a phone, answered by the e2e stub', async () => {
-    const draftWeek = addDays(await thisWeekShownTo(page, venueId), 21);
     const phone = await browser.newPage({ ...PHONE, reducedMotion: 'reduce' });
     await logIn(phone, owner, SEEDED_VENUE);
     await phone.goto(`/venues/${venueId}/rota/${draftWeek}`);
@@ -152,6 +159,9 @@ test.describe.serial('README, landing page and shared link images', () => {
     const finished = phone.getByText(/^Finished: \d+ Shifts? added/);
     const filling = await recordUntil(phone, async () => (await finished.count()) > 0);
 
+    const drafted = phone.getByRole('table', { name: 'Rota' }).getByRole('button', { name: /^Edit .+'s Shift on/ });
+    await expect(drafted).toHaveCount(DRAFTED_SHIFTS);
+
     await phone.getByRole('button', { name: 'More' }).click();
     await phone.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Draft with AI' }).click();
     await dialog.getByText('2 skipped', { exact: true }).click();
@@ -162,5 +172,25 @@ test.describe.serial('README, landing page and shared link images', () => {
 
     await saveAsGif(browser, withStillsAround(filling, { asked, answered }), 'draft-with-ai');
     await phone.close();
+  });
+
+  test('the picture for shared links', async () => {
+    const card = await browser.newPage({ viewport: SOCIAL_PREVIEW_SIZE });
+    const logo = readFileSync(new URL('../public/favicon.svg', import.meta.url));
+    await page.goto(`/venues/${venueId}/rota/${draftWeek}`);
+    const table = page.getByRole('table').first();
+    await expect(table.getByText('Drafted by AI')).toHaveCount(DRAFTED_SHIFTS);
+    for (const name of QUIET_ROWS) {
+      await table.getByRole('row', { name }).evaluate((row) => row.remove());
+    }
+    await page.mouse.move(0, 0);
+    const rota = await table.screenshot();
+    await card.setContent(socialPreviewOf({ logo, rota }));
+    await expect(card.getByRole('img')).toHaveCount(2);
+    await card.evaluate(() => Promise.all(Array.from(document.images, (image) => image.decode())));
+    const png = await card.screenshot();
+    expect(png.byteLength, 'GitHub refuses a social preview of 1 MB or more').toBeLessThan(1_000_000);
+    writeFileSync(new URL('social-preview.png', IMAGES), png);
+    await card.close();
   });
 });

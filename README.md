@@ -17,7 +17,7 @@ I used to be a head chef. The rota was a pain: keeping it fair and covered, with
   <em>I think watching it fill in is pretty cool. A scripted stand-in here, not Claude.</em>
 </p>
 
-**[Open the app](https://rotaready.dev)** (Draft with AI is off there) · **[API docs](https://rotaready.dev/api/docs)**
+**[Open the app](https://rotaready.dev)** (without Draft with AI) · **[API docs](https://rotaready.dev/api/docs)**
 
 ## What it does
 
@@ -39,21 +39,21 @@ Code now checks each shift for overlaps, days off, maximum hours, rest, closing 
 
 My first attempt aimed for 100% test coverage, but mocking the back end covered up errors. In the worst one, any signed-in user could read any pub's data.
 
-Now tests run against a real back end. [Zod](https://zod.dev) schemas sit between the web app and the API, so both talk the same language, and each endpoint's [contract](docs/adr/0020-endpoint-contracts-drive-mounting-parsing-and-docs.md) checks input and writes the API docs.
+Now tests run against a real back end. [Zod](https://zod.dev) schemas sit between the web app and the API (the server), so both talk the same language, and each endpoint's [contract](docs/adr/0020-endpoint-contracts-drive-mounting-parsing-and-docs.md) checks input and writes the API docs.
 
 ### Folders that had to be rethought
 
-A quick plan and flat folders got out of hand as the app grew. I moved to feature folders in the front end and modules in the back end, with lint rules keeping each one's insides private.
+A quick plan and flat folders got out of hand as the app grew. I moved to feature folders in the front end and modules in the back end, with lint rules keeping each component's and endpoint's own files private.
 
 ## How I work with AI agents
 
 Claude writes the code. I direct it, as reviewer and manager.
 
-I usually run a retro once a day on that day's problems. What slipped through becomes a lint rule, a hook or a reviewer.
+I usually run a retro once a day, looking back at what went wrong. What slipped through becomes a lint rule, a hook or a reviewer.
 
-Planning is the main thing. Claude questions me until we know what done is. That becomes a spec and tickets, and AI reviewers check the code against the spec. Screen changes get prototypes first. It leans on [Matt Pocock's skills](https://github.com/mattpocock/skills).
+Planning is the main thing. Claude questions me until we know what done is. That becomes a spec and tickets, and AI reviewers check the code against the spec. Screen changes get prototypes first. The planning leans on [Matt Pocock's skills](https://github.com/mattpocock/skills).
 
-An overnight run once built six tickets or so on code I disliked, so anything new is now built alone until I approve it.
+An overnight run once built about six tickets on a new kind of code. I wasn't happy with the syntax: it all had to be rewritten. Now a new kind of code is built alone until I approve it.
 
 ## Stack
 
@@ -68,9 +68,9 @@ It's a fun problem that I think I can solve, to give people time back.
 - [Run it yourself](docs/developing/run-it-yourself.md)
 - [Where the code lives](docs/developing/code-layout.md)
 - [Where a test goes](docs/developing/test-seams.md)
-- [How fair a draft was before any fairness work](docs/draft-fairness/before/ordinary.md)
+- [How unfair a draft was](docs/draft-fairness/before/ordinary.md)
 - [What's planned](docs/developing/project-board.md)
 
 **Simon Blurton** · [LinkedIn](https://www.linkedin.com/in/simon-blurton)
 
-Nothing is for sale, and I don't take pull requests. © Simon Blurton, all rights reserved. The code is a portfolio; no licence is granted.
+Nothing's for sale; no pull requests. © Simon Blurton, all rights reserved.
