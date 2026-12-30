@@ -7,8 +7,10 @@ import { chromium, type BrowserContext, type Page } from '@playwright/test';
 import { addressesToReopen, isAppPage, keepToApp } from './app-address.ts';
 import { pictureType, readBrief } from './brief.ts';
 import { image, serve, text, tool, type Tool } from './mcp-server.ts';
-import { checkPictureReport, checkScreenReport } from './report-rules.ts';
-import { noFindings, reportMarkdown, SCREEN_SIZE, SEVERITY, VERDICT, VIEWPORTS, type ScreenSize } from './report.ts';
+import { listed } from './listed.ts';
+import { checkExpectation, checkPictureReport } from './report-rules.ts';
+import { reportTools } from './report-tools.ts';
+import { noFindings, reportMarkdown, SCREEN_SIZE, VIEWPORTS, type ScreenSize } from './report.ts';
 import {
   chooseInput,
   clickInput,
@@ -16,8 +18,6 @@ import {
   pictureInput,
   pressInput,
   reportPictureInput,
-  reportProblemInput,
-  reportScreenInput,
   screenInput,
   screenSizeInput,
   scrollInput,
@@ -96,10 +96,6 @@ async function shownNow() {
   return [...notes, shown];
 }
 
-function listed<Item>(list: Item[], number: number, what: string) {
-  return required(list[number - 1], `There is no ${what} ${number}.`);
-}
-
 type Point = { x: number; y: number };
 
 async function openDropDownAt(tab: Page, point: Point) {
@@ -132,9 +128,10 @@ const tools: Tool<ToolName>[] = [
   tool({
     name: 'click',
     description:
-      'Click or tap a point, in pixels from the top left of what you see. On a drop-down you are told its choices: pick one with choose.',
+      'Click or tap a point, in pixels from the top left of what you see. On a drop-down you are told its choices: pick one with choose. In the blind try of a full test, say in expecting where you expect the control to be and what you expect to happen.',
     input: clickInput,
-    call: async (at) => {
+    call: async ({ expecting, ...at }) => {
+      checkExpectation({ brief, findings, expecting });
       const choices = await openDropDownAt(newestTab(), at);
       if (choices) {
         const words = choices.map(({ label, isChosen }) => (isChosen ? `${label} (chosen now)` : label));
@@ -254,32 +251,7 @@ const tools: Tool<ToolName>[] = [
       return [text(`Kept as picture ${findings.kept.length}, at ${size} width.`)];
     },
   }),
-  tool({
-    name: 'report_screen',
-    description: `Report one screen. verdict is "${VERDICT.clear}", "${VERDICT.hardToUse}" or "${VERDICT.notChecked}". For a screen you could not reach, use "${VERDICT.notChecked}", say in notes how far you got, and leave purpose and next_step out.`,
-    input: reportScreenInput,
-    call: ({ screen, ...finding }) => {
-      listed(brief.screens, screen, 'screen');
-      checkScreenReport({ findings, screen, verdict: finding.verdict });
-      findings.screens.set(screen, finding);
-      writeReport();
-      return Promise.resolve([text('Saved.')]);
-    },
-  }),
-  tool({
-    name: 'report_problem',
-    description: `Report one problem, one call each. sentence: one plain sentence. severity: "${SEVERITY.worthFixing}" when somebody would get stuck, do the wrong thing or think it was broken, otherwise "${SEVERITY.small}". picture: the number keep_picture gave for a picture of this screen and size that shows it. steps: how somebody signed in to a freshly set up app sees it for themselves.`,
-    input: reportProblemInput,
-    call: ({ picture, screen, ...problem }) => {
-      const kept = listed(findings.kept, picture, 'kept picture');
-      if (kept.screen !== screen || kept.size !== problem.size) {
-        throw new Error(`Not saved: picture ${picture} is of screen ${kept.screen} on a ${kept.size}.`);
-      }
-      findings.problems.push({ ...problem, screen, file: kept.file });
-      writeReport();
-      return Promise.resolve([text('Saved.')]);
-    },
-  }),
+  ...reportTools({ brief, findings, onSaved: writeReport }),
   tool({
     name: 'given_picture',
     description: 'See one of the pictures you were asked to check, with the step it goes with.',

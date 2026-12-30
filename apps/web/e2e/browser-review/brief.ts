@@ -56,12 +56,17 @@ const pictureFile = z.string().refine((file) => pictureType(file) !== null, {
 });
 const pictureSchema = z.strictObject({ file: pictureFile, step: plainText });
 
-const briefSchema = z.strictObject({
-  title: plainText.default('Browser review'),
-  seed: ticketNumber.optional(),
-  screens: z.array(screenSchema).default([]),
-  pictures: z.array(pictureSchema).default([]),
-});
+const briefSchema = z
+  .strictObject({
+    title: plainText.default('Browser review'),
+    seed: ticketNumber.optional(),
+    screens: z.array(screenSchema).default([]),
+    pictures: z.array(pictureSchema).default([]),
+    criteria: z.array(plainText).default([]),
+  })
+  .refine(({ screens, criteria }) => criteria.length === 0 || screens.length > 0, {
+    error: 'A full test needs a screen to try blind before the criteria are read.',
+  });
 
 export type Brief = z.infer<typeof briefSchema>;
 
@@ -80,11 +85,14 @@ const DEV_EMAIL = 'dev@seeded.com';
 
 const ticketEmail = (seed: string) => `${seed}@seeded.com`;
 
+const FULL_TEST =
+  'This is a full test. Try every screen blind first. When each one is reported, read_ticket gives you what was asked for.';
+
 export function operatorEmails(seed: Brief['seed']) {
   return [DEV_EMAIL, ...(seed ? [ticketEmail(seed)] : [])].join(',');
 }
 
-export function briefMessage({ seed, screens, pictures }: Brief) {
+export function briefMessage({ seed, screens, pictures, criteria }: Brief) {
   const email = seed ? ticketEmail(seed) : DEV_EMAIL;
   return [
     `Sign in with the email ${email} and the password seeded.`,
@@ -94,5 +102,6 @@ export function briefMessage({ seed, screens, pictures }: Brief) {
     ...(screens.length === 0 ? ['None.'] : []),
     '',
     `Pictures to check: ${pictures.length}.`,
+    ...(criteria.length > 0 ? ['', FULL_TEST] : []),
   ].join('\n');
 }

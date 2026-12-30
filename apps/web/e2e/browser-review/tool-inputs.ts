@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { plainText } from './brief.ts';
-import { SCREEN_SIZE, SEVERITY, VERDICT } from './report.ts';
+import { RESULT, SCREEN_SIZE, SEVERITY, VERDICT, WHY } from './report.ts';
 
 const listNumber = z.int().min(1);
 const LONGEST_PROBLEM = 200;
@@ -11,7 +11,7 @@ const size = z.enum(SCREEN_SIZE);
 const point = { x: z.number(), y: z.number() };
 
 export const noInput = z.object({});
-export const clickInput = z.object(point);
+export const clickInput = z.object({ ...point, expecting: z.string().optional() });
 export const scrollInput = z.object({ ...point, distance: z.number() });
 export const typeInput = z.object({ text: z.string() });
 export const pressInput = z.object({ key: z.string().min(1) });
@@ -52,14 +52,22 @@ export const reportScreenInput = z
     };
   });
 
-export const reportProblemInput = z.object({
-  screen: listNumber,
-  size,
-  severity: z.enum(SEVERITY),
-  sentence: problemSentence,
-  picture: listNumber,
-  steps,
-});
+export const reportProblemInput = z
+  .object({
+    screen: listNumber,
+    size,
+    why: z.enum(WHY),
+    criterion: listNumber.optional(),
+    sentence: problemSentence,
+    picture: listNumber,
+    steps,
+  })
+  .transform((problem) => ({
+    ...problem,
+    severity: problem.why === WHY.easeOfUse ? SEVERITY.small : SEVERITY.worthFixing,
+  }));
+
+export const reportCriterionInput = z.object({ criterion: listNumber, result: z.enum(RESULT), saw: plainText });
 
 const wrongPicture = z.object({ sentence: problemSentence, size, steps });
 

@@ -1,6 +1,6 @@
 ---
 name: browser-review
-description: Have a reviewer who can only use the app, never read its code, look at a PR's changed screens and committed pictures. Use when asked to browser-review a PR.
+description: Have a reviewer who can only use the app, never read its code, look at a PR's changed screens and committed pictures, and check the ticket after a blind try. Use when asked to browser-review a PR.
 argument-hint: <PR number>
 ---
 
@@ -21,7 +21,8 @@ In a worktree at the PR's head, or at its merge commit once merged (`pnpm wt <di
   "title": "Staff pages",
   "screens": [{ "screen": "One person's page", "wants": "from the Staff list, remove somebody who has left" }],
   "pictures": [{ "file": "<absolute path to a .png>", "step": "Click **Publish**, once the Week looks right." }],
-  "seed": "123"
+  "seed": "123",
+  "criteria": ["An Owner can archive somebody from their own page."]
 }
 ```
 
@@ -29,8 +30,11 @@ In a worktree at the PR's head, or at its merge commit once merged (`pnpm wt <di
 - **screens**: each screen the PR changes, named in a few words as somebody using the app would name it, with what they came there to do. Say how to reach it only as far as a person would already know.
 - **pictures**: each committed picture the PR changes, with the step it belongs to.
 - **seed**: the ticket seed's number, only when the state needs one.
+- **criteria**: for a full test, the ticket's acceptance criteria that somebody using the app can check. Put each in plain words without changing what it asks. Leave it out for a quick look. `node .claude/hooks/pr-reviewers.mjs <pr>` says which the PR needs.
 
-The script refuses file names and code. Also leave out what changed, the ticket's wording and where the controls are: those are what the reviewer is there to find out.
+With `criteria`, the reviewer first tries each screen blind. The program shows it the criteria only once every screen is reported, and then a screen's report can't change.
+
+The script refuses file names and code. In `title`, `screens` and `pictures`, leave out what changed, the ticket's wording and where the controls are: those are what the reviewer is there to find out.
 
 ## 3. Run it
 
@@ -38,7 +42,7 @@ The script refuses file names and code. Also leave out what changed, the ticket'
 pnpm browser-review <folder>/brief.json <folder>/out
 ```
 
-The `out` folder must be new or empty. Run it in the background: it waits for other heavy tests, takes several minutes and stops everything it started. It needs local Supabase: start it as the `pnpm db:start` line in `.claude/skills/ship-ticket/SKILL.md` says. A failed run is a failed review: report it, with the error.
+The `out` folder must be new or empty. It counts as one of the two heavy agents, and only one runs at a time. Run it in the background: it waits for other heavy tests, takes several minutes and stops everything it started. It needs local Supabase: start it as the `pnpm db:start` line in `.claude/skills/ship-ticket/SKILL.md` says. A failed run is a failed review: report it, with the error.
 
 ## 4. Post the report
 

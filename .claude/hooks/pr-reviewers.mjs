@@ -37,10 +37,13 @@ const isAgentPage = (file) => isPage(file) && agentPageFile.test(file);
 const isMockUp = (file) => mockUpFile.test(file);
 
 function isBrowserFile(file, allFiles) {
+  if (isPicture(file)) {
+    return true;
+  }
   if (isDocumentation(file) || isTest(file)) {
     return false;
   }
-  if (isPicture(file) || webAppFile.test(file) || sharedPackageFile.test(file)) {
+  if (webAppFile.test(file) || sharedPackageFile.test(file)) {
     return true;
   }
   // With a `package.json` in the PR, that file says whose package moved.

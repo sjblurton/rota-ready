@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { checkPictureReport, checkScreenReport } from './report-rules.ts';
+import type { Brief } from './brief.ts';
+import { checkExpectation, checkPictureReport, checkScreenReport } from './report-rules.ts';
 import { noFindings, SCREEN_SIZE, SEVERITY, VERDICT, type Findings } from './report.ts';
 
 function keptAtBothWidths() {
@@ -75,5 +76,42 @@ describe('when a picture is reported after being looked at', () => {
 
   it('takes it', () => {
     expect(() => checkPictureReport({ findings, picture: 1 })).not.toThrow();
+  });
+});
+
+const quickLook: Brief = { title: 'Staff pages', screens: [], pictures: [], criteria: [] };
+const fullTest: Brief = { ...quickLook, criteria: ['An Owner can archive somebody.'] };
+
+describe('when a click in the blind try says nothing about what is expected', () => {
+  let click: () => void;
+
+  beforeEach(() => {
+    click = () => checkExpectation({ brief: fullTest, findings: noFindings() });
+  });
+
+  it('refuses it', () => {
+    expect(click).toThrow('what you expect');
+  });
+});
+
+describe.each([
+  {
+    when: 'a click in the blind try says what is expected',
+    brief: fullTest,
+    isRead: false,
+    expecting: 'The Staff tab',
+  },
+  { when: 'a click comes after the ticket is read', brief: fullTest, isRead: true, expecting: undefined },
+  { when: 'a click is part of a quick look', brief: quickLook, isRead: false, expecting: undefined },
+])('when $when', ({ brief, isRead, expecting }) => {
+  let click: () => void;
+
+  beforeEach(() => {
+    const findings = { ...noFindings(), isTicketRead: isRead };
+    click = () => checkExpectation({ brief, findings, expecting });
+  });
+
+  it('takes it', () => {
+    expect(click).not.toThrow();
   });
 });
