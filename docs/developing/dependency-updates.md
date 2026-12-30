@@ -14,7 +14,7 @@ Nothing merges itself.
 
 1. Open the PR and read the release notes it links to.
 2. Wait for CI, the checks GitHub runs on each PR.
-3. Merge it or close it. **Merging deploys to production.** To stop a major version coming back, comment `@dependabot ignore this major version`.
+3. Merge it or close it. **Merging deploys to production.** To stop a major version coming back, comment `@dependabot ignore this major version` on a PR that updates one package. On a grouped PR, such as React's, comment `@dependabot ignore <package> major version`. GitHub lists [Dependabot's comment commands](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-pull-request-comment-commands).
 
 ## When the pictures change
 
@@ -40,7 +40,7 @@ Never add `SCREENS_PUSH_TOKEN`, the token that lets CI push pictures, to Dependa
 
 ## When a version is too new
 
-pnpm, which installs the packages, refuses a version published very recently. Don't get round it by lowering the age or adding a `minimumReleaseAgeExclude` entry. For a security fix, leave the warning and wait.
+pnpm, which installs the packages, refuses a version published very recently. Don't get round it by lowering the minimum age pnpm asks for or adding a `minimumReleaseAgeExclude` entry. For a security fix, leave the warning and wait.
 
 ## Forced versions
 
