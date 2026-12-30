@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { Locator, Page } from '@playwright/test';
+import type { Locator, Page, ViewportSize } from '@playwright/test';
 import { gifOf, type Crop, type Shot } from './gif-of-shots';
 import { required } from './required';
 
@@ -53,7 +53,7 @@ async function boxWhileShown(part: Locator) {
   return part.boundingBox({ timeout: 500 }).catch(() => null);
 }
 
-function around(boxes: Crop[], viewport: { width: number; height: number }): Crop {
+function around(boxes: Crop[], viewport: ViewportSize): Crop {
   const lefts = boxes.map((box) => box.x);
   const tops = boxes.map((box) => box.y);
   const rights = boxes.map((box) => box.x + box.width);
@@ -118,16 +118,27 @@ export async function startGif(part: Locator, { name }: StartGifArguments) {
   await page.evaluate(showPointer, POINTER);
   await shoot();
   const stopped = new AbortController();
-  const filming = (async () => {
+  async function film() {
     while (!stopped.signal.aborted) {
       await shoot();
+    }
+  }
+  const filming = (async () => {
+    try {
+      await film();
+      return null;
+    } catch (error) {
+      return { error };
     }
   })();
   await sleep(READING_MS);
 
   async function stop(folder: string) {
     stopped.abort();
-    await filming;
+    const failure = await filming;
+    if (failure) {
+      throw failure.error;
+    }
     await shoot();
     shots.push({
       png: required(shots.at(-1), 'The GIF has no frames').png,
