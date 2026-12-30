@@ -33,13 +33,13 @@ Required reading beside this file. Where it differs from a rule here, it wins.
 ## Rules for every test
 
 - `describe` names a situation, usually `when` or `if`. Its `beforeEach` does all the setup, interactions included.
-- No `when` inside a `when`: each sets up its whole scenario, even one that builds on the last. In an old nested file, flatten only the `when`s you touch.
+- A situation that builds on another nests inside it, one `when` in a `when` at most: a third is a sibling and repeats the setup. An outer `describe` naming the route or component isn't a `when`. Playwright stays flat, as its tests share a page and run in order. Old deeper files change when a PR reworks them.
 - `it` or `test` asserts only the outcome it names: one assertion, or a handful for one inseparable outcome. Each test is independent, with a fresh scenario and cleanup where needed.
 - Assert what users see (text, role, label, accessible name), never class names.
 - Each test file is self-contained (WET is fine): no shared `testUtils`, except the shared files `api.md` and `playwright.md` list. Small local helpers are OK if the scenario stays clear in `beforeEach`.
-- A handle several `when`s use (`user`, a `setOpen`) is a `let` above them, assigned in a `beforeEach`.
+- A handle several blocks use (`user`, a `setOpen`) is a `let` in the outer block, assigned in its `beforeEach`.
 - For cases, `describe.each(…)('when …%s', …)` with a `beforeEach`, not `it.each` with setup in the body.
-- A mid-flow check ("error shows, fix it, error clears") is two `when`s: the second shows the error again and fixes it.
+- A mid-flow check ("error shows, fix it, error clears") is an `it` in the parent, then a nested `describe('when … is fixed')`.
 - An `it` that only repeats what its `beforeEach` waited for can never fail: assert something more specific (the payload) or drop it.
 - When many scenarios end the same way (the modal closes), one asserts that and the others assert what differs.
 - Keep the file's global guards (an `afterEach` asserting no `console.error`) and remove `screen.debug()` and other leftovers.

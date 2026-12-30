@@ -13,7 +13,7 @@ Read `SKILL.md` first: its rules apply here.
 
 Vitest and testing-library.
 
-- **`user`:** `let user: ReturnType<typeof userEvent.setup>;` above the `when`s, `user = userEvent.setup()` in each `beforeEach` that interacts.
+- **`user`:** `let user: ReturnType<typeof userEvent.setup>;` in the outermost scenario that interacts, `user = userEvent.setup()` in its `beforeEach`.
 - **Fake timers:** with `vi.useFakeTimers({ shouldAdvanceTime: true })`, use `userEvent.setup({ advanceTimers: vi.advanceTimersByTime })`, or each keystroke waits on the fake clock in real time (about 40% of runtime idle).
 - **Timeouts:** each `beforeEach` has its own `hookTimeout` (10 s), and only the `it` body counts towards `testTimeout` (5 s), so heavy interaction belongs in `beforeEach`.
 - **Waiting:** settle async state in `beforeEach` (`await screen.findBy…`, `await waitFor(…)`) so `it` can use synchronous `getBy` and `queryBy`.
