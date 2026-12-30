@@ -4,7 +4,7 @@
 
 # Rota Ready
 
-**Weekly staff rotas for UK bars and restaurants.** Owners build the week, and staff see their shifts on a private link.
+**Weekly staff rotas for UK pubs and restaurants.** Owners build the week, and staff see their shifts on a private link.
 
 [![CI](https://github.com/sjblurton/rota-ready/actions/workflows/ci.yml/badge.svg)](https://github.com/sjblurton/rota-ready/actions/workflows/ci.yml)
 [![Live demo](https://img.shields.io/badge/live_demo-rotaready.dev-brightgreen)](https://rotaready.dev)

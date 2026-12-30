@@ -16,6 +16,63 @@ const password = 'correct-horse-battery-staple';
 const venueName = 'The Crown';
 const renamedVenue = 'The Rose & Crown';
 
+test.describe.serial('when a logged-out visitor opens the landing page', () => {
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await openJourneyPage(browser);
+    await page.goto('/');
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('says who Rota Ready is for', async () => {
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Weekly staff rotas for UK pubs and restaurants' }),
+    ).toBeVisible();
+  });
+
+  test('shows the Rota grid at the size the page keeps for it', async () => {
+    const rotaScreenshot = page.getByRole('img', { name: /^The Owner's Rota grid/ });
+    await expect(rotaScreenshot).toHaveJSProperty('complete', true);
+    const { natural, declared } = await rotaScreenshot.evaluate((image: HTMLImageElement) => ({
+      natural: [image.naturalWidth, image.naturalHeight],
+      declared: [Number(image.getAttribute('width')), Number(image.getAttribute('height'))],
+    }));
+    expect(natural).toEqual(declared);
+  });
+
+  test('shows a Free plan', async () => {
+    await expect(page.getByRole('heading', { name: 'Free' })).toBeVisible();
+  });
+
+  test('marks Pro as coming soon', async () => {
+    const proPlan = page.locator('[data-slot="card"]').filter({ has: page.getByRole('heading', { name: 'Pro' }) });
+    await expect(proPlan.getByText('Coming soon')).toBeVisible();
+  });
+
+  test('puts the email Reminder in Pro', async () => {
+    const proPlan = page.locator('[data-slot="card"]').filter({ has: page.getByRole('heading', { name: 'Pro' }) });
+    await expect(proPlan.getByText('An email Reminder the day before each Shift')).toBeVisible();
+  });
+
+  test('says Draft with AI comes to Pro later', async () => {
+    const proPlan = page.locator('[data-slot="card"]').filter({ has: page.getByRole('heading', { name: 'Pro' }) });
+    await expect(proPlan.getByText(/^Coming later: Draft with AI/)).toBeVisible();
+  });
+
+  test('gives Pro no link', async () => {
+    const proPlan = page.locator('[data-slot="card"]').filter({ has: page.getByRole('heading', { name: 'Pro' }) });
+    await expect(proPlan.getByRole('link')).toHaveCount(0);
+  });
+});
+
 test.describe.serial('Sign-up and the Venue', () => {
   let page: Page;
   const hostedSupabaseRequests: string[] = [];
@@ -43,6 +100,7 @@ test.describe.serial('Sign-up and the Venue', () => {
         hostedSupabaseRequests.push(url.origin);
       }
     });
+    await page.goto('/');
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
@@ -51,26 +109,6 @@ test.describe.serial('Sign-up and the Venue', () => {
 
   test.afterAll(async () => {
     await page.close();
-  });
-
-  test('shows a logged-out visitor the landing page, with the Rota grid, a Free plan, and Pro and Draft with AI coming', async () => {
-    await page.goto('/');
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Weekly staff rotas for UK bars and restaurants' }),
-    ).toBeVisible();
-    const rotaScreenshot = page.getByRole('img', { name: /^The Owner's Rota grid/ });
-    await expect(rotaScreenshot).toHaveJSProperty('complete', true);
-    const { natural, declared } = await rotaScreenshot.evaluate((image: HTMLImageElement) => ({
-      natural: [image.naturalWidth, image.naturalHeight],
-      declared: [Number(image.getAttribute('width')), Number(image.getAttribute('height'))],
-    }));
-    expect(natural).toEqual(declared);
-    await expect(page.getByRole('heading', { name: 'Free' })).toBeVisible();
-    const proPlan = page.locator('[data-slot="card"]').filter({ has: page.getByRole('heading', { name: 'Pro' }) });
-    await expect(proPlan.getByText('Coming soon')).toBeVisible();
-    await expect(proPlan.getByText('An email Reminder the day before each Shift')).toBeVisible();
-    await expect(proPlan.getByText(/^Coming later: Draft with AI/)).toBeVisible();
-    await expect(proPlan.getByRole('link')).toHaveCount(0);
   });
 
   test('starts the Free plan at sign-up', async () => {
