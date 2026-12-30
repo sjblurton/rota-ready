@@ -14,13 +14,19 @@ export const careLabel = 'merge with care';
 
 const repository = 'repos/{owner}/{repo}/';
 const lockFile = 'pnpm-lock.yaml';
+const wordingFile = 'apps/web/src/i18n/locales/en.json';
 // GitHub lists no more files of a PR than this.
 export const mostFilesListed = 3000;
 
-// Neither the live site nor the live API runs these.
-const notLiveFile = /(?:^|\/)(?:__test__|e2e|dev-seed|dev-tools|generated)\/|\.(?:test|spec)\.(?:[mc]?js|tsx?)$|\.md$/;
+const notRunLiveFile =
+  /(?:^|\/)(?:__test__|e2e|dev-seed|dev-tools|generated)\/|\.(?:test|spec)\.(?:[mc]?js|tsx?)$|\.md$/;
 const contractFile = /^apps\/api\/src\/.*-contract\.ts$/;
 const accessLine = /^[+-].*\baccess:/m;
+const packageFile = /^(?:apps\/(?:api|web)\/)?package\.json$/;
+// The scripts Render and the deploy run.
+const deployScriptLine = /^[+-]\s*"(?:build|start|db:migrate)"\s*:/m;
+const otherWorkflowFile = /^\.github\/workflows\/(?!ci\.yml$)[^/]+\.ya?ml$/;
+const writeOrSecret = /:\s*write\b|\bwrite-all\b|\bsecrets\b/;
 
 const kinds = {
   database: {
@@ -31,9 +37,14 @@ const kinds = {
     name: 'sign-in, or who can see what',
     files: [
       /^apps\/api\/src\/(?:app\.ts$|lib\/auth\.ts$|contracts\/(?:checks\/|endpoint\.ts$))/,
-      /^apps\/api\/src\/modules\/(?:department-access|users|operators|staff-links)\//,
-      /^apps\/api\/src\/modules\/venues\/require-/,
+      /^apps\/api\/src\/modules\/(?:department-access|managers|operators|staff-link-reports|staff-links|users)\//,
+      /^apps\/api\/src\/modules\/venues\/(?:require-|venue-data\.ts$|venue-service\.ts$)/,
+      /^apps\/api\/src\/modules\/departments\/require-department\.ts$/,
+      /^apps\/api\/src\/modules\/staff-members\/staff-member-(?:data|service)\.ts$/,
       /^apps\/api\/src\/routes\/(?:users|managers|operator|staff-apps|staff-links)\//,
+      /^apps\/api\/src\/routes\/staff-members\/(?:add-staff-member\/add-staff-member-service\.ts$|get-department-days-worked\/|get-staff-link\/|regenerate-staff-link\/)/,
+      /^apps\/api\/src\/routes\/venues\/(?:create-venue|list-venues)\//,
+      /^apps\/api\/src\/routes\/rota\/(?:get-comparison|get-published-rota)\//,
       /^apps\/web\/src\/(?:lib\/(?:supabase|api)\/|routes\/_authenticated\.tsx$|features\/managers\/queries\/)/,
       /^apps\/web\/src\/features\/users\/(?:utils|queries|hooks)\//,
       /^apps\/web\/src\/features\/users\/components\/(?:auth-form|signup|login|forgot-password|reset-password|confirm-email)/,
@@ -54,7 +65,8 @@ const kinds = {
     name: 'deploys and production settings',
     files: [
       /^(?:render\.yaml|mise\.toml|\.github\/workflows\/ci\.yml)$/,
-      /^\.github\/scripts\/(?:deploy-gate|render-deploy|last-deployed-sha|docs-only)\.sh$/,
+      /^\.github\/scripts\/(?:ci-gate|deploy-gate|render-deploy|last-deployed-sha|docs-only)\.sh$/,
+      /^apps\/web\/src\/lib\/api-base-url\//,
       /^apps\/(?:api\/(?:prisma|tsdown)|web\/vite)\.config\.ts$/,
       /^apps\/api\/src\/(?:start-)?server\.ts$/,
     ],
@@ -80,24 +92,28 @@ function namesOf({ path: file, previousPath }) {
   return [file, previousPath].filter(Boolean);
 }
 
-function changesAccess({ path: file, patch, changes }) {
-  if (!contractFile.test(file)) {
-    return false;
-  }
+function changesLine({ patch, changes }, line) {
   if (patch === undefined) {
     return changes > 0;
   }
-  return accessLine.test(patch);
+  return line.test(patch);
 }
+
+const changesAccess = (file) => contractFile.test(file.path) && changesLine(file, accessLine);
+const changesDeployScript = (file) => packageFile.test(file.path) && changesLine(file, deployScriptLine);
+const linesThatCount = { access: changesAccess, deploy: changesDeployScript };
 
 function reasonsInFiles(files) {
   return Object.entries(kinds).flatMap(([key, { name, files: patterns }]) => {
     const found = files.filter(
       (file) =>
-        namesOf(file).some((each) => !notLiveFile.test(each) && patterns.some((pattern) => pattern.test(each))) ||
-        (key === 'access' && changesAccess(file)),
+        namesOf(file).some((each) => !notRunLiveFile.test(each) && patterns.some((pattern) => pattern.test(each))) ||
+        linesThatCount[key]?.(file),
     );
-    return found.length > 0 ? [{ kind: name, because: found.map((file) => file.path) }] : [];
+    if (found.length === 0) {
+      return [];
+    }
+    return [{ kind: name, because: found.map((file) => file.path) }];
   });
 }
 
@@ -105,56 +121,48 @@ function unquoted(text) {
   return text.replaceAll(/^'|'$/g, '');
 }
 
+function addToLock({ importers, snapshots }, keys, value) {
+  const [section, entry, group, name, field] = keys;
+  if (section === 'importers' && field === 'version') {
+    importers.set(entry, [...(importers.get(entry) ?? []), { name, group, version: value }]);
+  }
+  if (section === 'snapshots' && keys.length === 2) {
+    snapshots.set(entry, []);
+  }
+  if (section === 'snapshots' && keys.length === 4 && /^(?:optionalD|d)ependencies$/.test(group)) {
+    snapshots.get(entry).push({ name, version: value });
+  }
+}
+
 // Reads the parts of pnpm's lock file that say who depends on what. The last YAML document is the project's own.
 function readLockFile(text) {
-  const importers = new Map();
-  const snapshots = new Map();
-  let section;
-  let entry;
-  let group;
-  let dependency;
+  const lock = { importers: new Map(), snapshots: new Map() };
+  const keys = [];
   const projectDocument = text.split(/^---$/m).at(-1);
   const lines = projectDocument.split('\n');
   for (const line of lines) {
-    const indent = line.search(/\S/);
-    const [, key, value = ''] = /^ *('[^']*'|[^ ][^:]*(?::[^ :][^:]*)*):(?: (.*))?$/.exec(line) ?? [];
+    const [, spaces, key, value = ''] = /^( *)('[^']*'|[^ ][^:]*(?::[^ :][^:]*)*):(?: (.*))?$/.exec(line) ?? [];
     if (key === undefined) {
       continue;
     }
-    if (indent === 0) {
-      section = key;
-    } else if (indent === 2) {
-      entry = unquoted(key);
-      if (section === 'importers') {
-        importers.set(entry, []);
-      }
-      if (section === 'snapshots') {
-        snapshots.set(entry, []);
-      }
-    } else if (indent === 4) {
-      group = key;
-    } else if (indent === 6 && section === 'importers') {
-      dependency = { name: unquoted(key), group };
-      importers.get(entry).push(dependency);
-    } else if (indent === 6 && section === 'snapshots' && /^(?:optionalD|d)ependencies$/.test(group)) {
-      snapshots.get(entry).push({ name: unquoted(key), version: unquoted(value) });
-    } else if (indent === 8 && section === 'importers' && key === 'version') {
-      dependency.version = unquoted(value);
-    }
+    const depth = spaces.length / 2;
+    keys.length = depth;
+    keys[depth] = unquoted(key);
+    addToLock(lock, keys, unquoted(value));
   }
-  return { importers, snapshots };
+  return lock;
 }
 
 const withoutPeers = (key) => key.replace(/\(.*$/, '');
 
-// Every `name@version` the live app installs, plus the packages that build it.
-export function livePackages(text) {
+function liveAndBuildPackagesIn(text) {
   const { importers, snapshots } = readLockFile(text);
   const live = new Set();
   const seen = new Set();
   const keyOf = ({ name, version }) => (snapshots.has(`${name}@${version}`) ? `${name}@${version}` : version);
   const follow = (key) => {
-    if (seen.has(key)) {
+    // Types are never run, and build tools list them as dependencies.
+    if (seen.has(key) || key.startsWith('@types/')) {
       return;
     }
     seen.add(key);
@@ -164,25 +172,25 @@ export function livePackages(text) {
       follow(keyOf(next));
     }
   };
-  const apps = [...importers.keys()].filter((importer) => importer.startsWith('apps/'));
   const followImporter = (importer) => {
     if (seen.has(importer)) {
       return;
     }
     seen.add(importer);
     const declared = importers.get(importer) ?? [];
-    for (const { name, version, group } of declared) {
-      if (group === 'devDependencies') {
-        if (buildPackages.has(name)) {
-          live.add(withoutPeers(`${name}@${version}`));
-        }
-      } else if (version.startsWith('link:')) {
-        followImporter(path.posix.join(importer, version.slice('link:'.length)));
-      } else {
-        follow(keyOf({ name, version }));
+    for (const dependency of declared) {
+      const { name, version, group } = dependency;
+      if (group === 'devDependencies' && !buildPackages.has(name)) {
+        continue;
       }
+      if (version.startsWith('link:')) {
+        followImporter(path.posix.join(importer, version.slice('link:'.length)));
+        continue;
+      }
+      follow(keyOf(dependency));
     }
   };
+  const apps = [...importers.keys()].filter((importer) => importer.startsWith('apps/'));
   for (const app of apps) {
     followImporter(app);
   }
@@ -218,32 +226,88 @@ export async function readPullRequest({ pullRequest, directory }) {
   const { base, head, labels = [] } = JSON.parse(details);
   const files = JSON.parse(listed)
     .flat()
-    .map(({ filename, previous_filename: previousPath, patch, changes }) => ({
+    .map(({ filename, previous_filename: previousPath, status, patch, changes }) => ({
       path: filename,
       previousPath,
+      status,
       patch,
       changes,
     }));
   return { files, labels: labels.map(({ name }) => name), baseSha: base?.sha, headSha: head?.sha };
 }
 
-async function reasonsInPackages({ files, baseSha, headSha }, directory) {
-  if (files.every((file) => file.path !== lockFile)) {
+function contentAt(directory, file, commit) {
+  const accept = 'Accept: application/vnd.github.raw+json';
+  return api(directory, '-H', accept, `${repository}contents/${file}?ref=${commit}`);
+}
+
+async function beforeAndAfter({ baseSha, headSha }, directory, file) {
+  const compared = await api(directory, `${repository}compare/${baseSha}...${headSha}`);
+  const commits = [JSON.parse(compared).merge_base_commit.sha, headSha];
+  return Promise.all(commits.map((commit) => contentAt(directory, file, commit)));
+}
+
+const changesFile = ({ files }, name) => files.some((file) => file.path === name);
+
+async function reasonsInPackages(details, directory) {
+  if (!changesFile(details, lockFile)) {
     return [];
   }
-  const compared = await api(directory, `${repository}compare/${baseSha}...${headSha}`);
-  const lockFileAt = (commit) =>
-    api(directory, '-H', 'Accept: application/vnd.github.raw+json', `${repository}contents/${lockFile}?ref=${commit}`);
-  const [before, after] = await Promise.all([JSON.parse(compared).merge_base_commit.sha, headSha].map(lockFileAt));
-  const moved = changedPackages(livePackages(before), livePackages(after));
-  return moved.length > 0 ? [{ kind: packagesKind, because: moved }] : [];
+  const [before, after] = await beforeAndAfter(details, directory, lockFile);
+  const moved = changedPackages(liveAndBuildPackagesIn(before), liveAndBuildPackagesIn(after));
+  if (moved.length === 0) {
+    return [];
+  }
+  return [{ kind: packagesKind, because: moved }];
+}
+
+function whatsAppWording(text) {
+  const { rota, staffLink } = JSON.parse(text);
+  return JSON.stringify([rota?.notify?.whatsApp, staffLink?.whatsAppMessage]);
+}
+
+async function reasonsInWording(details, directory) {
+  if (!changesFile(details, wordingFile)) {
+    return [];
+  }
+  const [before, after] = await beforeAndAfter(details, directory, wordingFile);
+  if (whatsAppWording(before) === whatsAppWording(after)) {
+    return [];
+  }
+  return [{ kind: kinds.messages.name, because: [wordingFile] }];
+}
+
+async function canWriteOrUseSecrets(file, { baseSha, headSha }, directory) {
+  if (writeOrSecret.test(file.patch ?? '')) {
+    return true;
+  }
+  const commit = file.status === 'removed' ? baseSha : headSha;
+  return writeOrSecret.test(await contentAt(directory, file.path, commit));
+}
+
+async function reasonsInWorkflows(details, directory) {
+  const workflows = details.files.filter((file) => namesOf(file).some((name) => otherWorkflowFile.test(name)));
+  const counts = await Promise.all(workflows.map((file) => canWriteOrUseSecrets(file, details, directory)));
+  const found = workflows.filter((_file, index) => counts[index]);
+  if (found.length === 0) {
+    return [];
+  }
+  return [{ kind: kinds.deploy.name, because: found.map((file) => file.path) }];
+}
+
+function joinedByKind(reasons) {
+  const byKind = Map.groupBy(reasons, ({ kind }) => kind);
+  return [...byKind].map(([kind, same]) => ({ kind, because: same.flatMap(({ because }) => because) }));
 }
 
 export async function careReasons(details, directory) {
   if (details.files.length >= mostFilesListed) {
     return [{ kind: 'too many files for GitHub to list, so any of them', because: [] }];
   }
-  return [...reasonsInFiles(details.files), ...(await reasonsInPackages(details, directory))];
+  const readFromContents = await Promise.all(
+    [reasonsInPackages, reasonsInWording, reasonsInWorkflows].map((reasonsIn) => reasonsIn(details, directory)),
+  );
+  return joinedByKind([...reasonsInFiles(details.files), ...readFromContents.flat()]);
 }
 
 function lineFor({ kind, because }) {

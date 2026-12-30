@@ -17,6 +17,8 @@ const fullTest = 'Browser, full test: not built yet, so there is nothing to run'
 
 const blastRadius = 'Blast radius: run the `blast-radius-review` skill with 12';
 
+const dependencyChange = (app) => ({ filename: `${app}/package.json`, patch: '+    "zod": "^4.7.0",', changes: 1 });
+
 const component = 'apps/web/src/features/rota/components/rota-page/rota-page.tsx';
 
 describe('when an agent asks which reviewers a PR needs', () => {
@@ -46,6 +48,7 @@ describe('when an agent asks which reviewers a PR needs', () => {
         'case "$*" in',
         '  */files*) cat "$here/files.json" ;;',
         `  */compare/*) echo '{"merge_base_commit":{"sha":"fork-point"}}' ;;`,
+        `  */en.json*) echo '{}' ;;`,
         '  */contents/*) cat "$here/lock.yaml" ;;',
         '  *) cat "$here/details.json" ;;',
         'esac',
@@ -96,10 +99,10 @@ describe('when an agent asks which reviewers a PR needs', () => {
     ['the wording', ['apps/web/src/i18n/locales/en.json'], [bugs, standards, quickLook]],
     ['the styles', ['apps/web/src/index.css'], [bugs, standards, quickLook]],
     ['a web hook', ['apps/web/src/features/rota/hooks/use-week.ts'], [bugs, standards, fullTest]],
-    ["the web app's packages", ['apps/web/package.json', 'pnpm-lock.yaml'], [bugs, standards, fullTest]],
+    ["the web app's packages", [dependencyChange('apps/web'), 'pnpm-lock.yaml'], [bugs, standards, fullTest]],
     ['the shared package', ['packages/shared/src/time/week.ts'], [bugs, standards, fullTest]],
     ['only the lock file', ['pnpm-lock.yaml'], [bugs, standards, fullTest]],
-    ["the API's packages", ['apps/api/package.json', 'pnpm-lock.yaml'], [bugs, standards]],
+    ["the API's packages", [dependencyChange('apps/api'), 'pnpm-lock.yaml'], [bugs, standards]],
     ['only a web test', ['apps/web/src/lib/dates.test.ts'], [bugs, tests]],
   ])('when the PR changes %s', (_what, files, lines) => {
     let answer;

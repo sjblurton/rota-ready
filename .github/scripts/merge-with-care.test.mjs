@@ -14,7 +14,9 @@ const packages = 'packages the live app runs on';
 const messages = 'emails or texts to real people';
 const deploys = 'deploys and production settings';
 
-function lockFileWith({ express = '5.3.0', qs = '6.14.0', vite = '8.4.5', vitest = '5.1.2', shared = '4.6.7' } = {}) {
+function lockFileWith(versions = {}) {
+  const { express = '5.3.0', qs = '6.14.0', vite = '8.4.5', vitest = '5.1.2', shared = '4.6.7' } = versions;
+  const { rolldown = '1.5.0', types = '26.6.12' } = versions;
   return `---
 lockfileVersion: '9.0'
 
@@ -60,7 +62,14 @@ snapshots:
 
   qs@${qs}: {}
 
-  vite@${vite}(tsx@4.23.16): {}
+  vite@${vite}(tsx@4.23.16):
+    dependencies:
+      '@types/node': ${types}
+      rolldown: ${rolldown}
+
+  rolldown@${rolldown}: {}
+
+  '@types/node@${types}': {}
 
   vitest@${vitest}: {}
 
@@ -75,9 +84,16 @@ function files(...listed) {
   writeFileSync(path.join(root, 'files.json'), JSON.stringify([answer]));
 }
 
-function lockFiles({ before, after }) {
-  writeFileSync(path.join(root, 'before.yaml'), before);
-  writeFileSync(path.join(root, 'after.yaml'), after);
+function contents({ before, after }) {
+  writeFileSync(path.join(root, 'before'), before);
+  writeFileSync(path.join(root, 'after'), after);
+}
+
+function wording({ message = 'Your link: {{url}}', title = 'Rota' } = {}) {
+  return JSON.stringify({
+    rota: { title, notify: { whatsApp: { person: 'Hi' } } },
+    staffLink: { whatsAppMessage: message },
+  });
 }
 
 function labelledAlready(...names) {
@@ -112,8 +128,8 @@ beforeEach(() => {
       '  *POST*) echo "$@" > "$here/added" ;;',
       '  */files*) cat "$here/files.json" ;;',
       `  */compare/*) echo '{"merge_base_commit":{"sha":"fork-point"}}' ;;`,
-      '  *ref=fork-point*) cat "$here/before.yaml" ;;',
-      '  *ref=head*) cat "$here/after.yaml" ;;',
+      '  *ref=fork-point*) cat "$here/before" ;;',
+      '  *ref=head*) cat "$here/after" ;;',
       '  *) cat "$here/details.json" ;;',
       'esac',
       '',
@@ -136,6 +152,16 @@ describe.each([
   ["an email's template", 'supabase/templates/recovery.html', messages],
   ['the deploy workflow', '.github/workflows/ci.yml', deploys],
   ["the API's settings", 'apps/api/src/start-server.ts', deploys],
+  [
+    'how a Staff Link is made',
+    'apps/api/src/routes/staff-members/regenerate-staff-link/regenerate-staff-link-service.ts',
+    access,
+  ],
+  ['how a Staff Link is shown', 'apps/api/src/routes/staff-members/get-staff-link/get-staff-link-service.ts', access],
+  ["a Staff Member's link columns", 'apps/api/src/modules/staff-members/staff-member-service.ts', access],
+  ['who belongs to a Venue, in its service', 'apps/api/src/modules/venues/venue-service.ts', access],
+  ['who belongs to a Venue, in its data', 'apps/api/src/modules/venues/venue-data.ts', access],
+  ['what gates the deploy', '.github/scripts/ci-gate.sh', deploys],
 ])('when a PR changes %s', (_what, file, kind) => {
   let result;
 
@@ -160,11 +186,16 @@ describe.each([
       'apps/api/src/lib/clock.ts',
       'apps/api/src/modules/users/require-user.test.ts',
       'apps/api/src/routes/users/__test__/sign-in.ts',
+      'apps/api/src/routes/users/README.md',
     ],
   ],
   [
     'an endpoint but not who may call it',
     [{ filename: 'apps/api/src/routes/roles/add-role/add-role-contract.ts', patch: "+  summary: 'Add',", changes: 1 }],
+  ],
+  [
+    'a package script that is not deployed',
+    [{ filename: 'package.json', patch: '+    "lint": "eslint",', changes: 1 }],
   ],
 ])('when a PR changes %s', (_what, listed) => {
   let result;
@@ -219,12 +250,13 @@ describe.each([
   ['a package one of those brings in', { qs: '6.15.0' }, '"qs@6.14.0", "qs@6.15.0"'],
   ['a package the shared code runs on', { shared: '4.7.0' }, '"zod@4.6.7", "zod@4.7.0"'],
   ['a package that builds the live app', { vite: '8.5.0' }, '"vite@8.4.5", "vite@8.5.0"'],
+  ['only what a build package brings in', { rolldown: '1.5.1' }, '"rolldown@1.5.0", "rolldown@1.5.1"'],
 ])('when the lock file moves %s', (_what, change, named) => {
   let result;
 
   beforeEach(() => {
     files('pnpm-lock.yaml');
-    lockFiles({ before: lockFileWith(), after: lockFileWith(change) });
+    contents({ before: lockFileWith(), after: lockFileWith(change) });
     result = run('--label');
   });
 
@@ -237,12 +269,15 @@ describe.each([
   });
 });
 
-describe('when the lock file moves only a package the tests use', () => {
+describe.each([
+  ['a package the tests use', { vitest: '5.2.0' }],
+  ['the types a build package lists', { types: '26.7.0' }],
+])('when the lock file moves only %s', (_what, change) => {
   let result;
 
   beforeEach(() => {
     files('pnpm-lock.yaml');
-    lockFiles({ before: lockFileWith(), after: lockFileWith({ vitest: '5.2.0' }) });
+    contents({ before: lockFileWith(), after: lockFileWith(change) });
     result = run('--label');
   });
 
@@ -256,7 +291,7 @@ describe('when the lock file cannot be read', () => {
 
   beforeEach(() => {
     files('pnpm-lock.yaml');
-    lockFiles({ before: lockFileWith(), after: 'a new format' });
+    contents({ before: lockFileWith(), after: 'a new format' });
     result = run('--label');
   });
 
@@ -291,8 +326,94 @@ describe('when a file name holds a line break', () => {
   });
 });
 
+describe.each([
+  ['root', 'package.json', '+    "build": "pnpm -r build",'],
+  ["API's", 'apps/api/package.json', '-    "start": "node dist/server.mjs",'],
+  ['root', 'package.json', '+    "db:migrate": "prisma migrate deploy",'],
+])('when a PR changes a deploy script in the %s `package.json`', (_which, filename, patch) => {
+  let result;
+
+  beforeEach(() => {
+    files({ filename, patch, changes: 1 });
+    result = run();
+  });
+
+  it('gives the reason', () => {
+    expect(kindsIn(result.stdout)).toEqual([deploys]);
+  });
+});
+
+describe('when a PR changes the WhatsApp message', () => {
+  let result;
+
+  beforeEach(() => {
+    files('apps/web/src/i18n/locales/en.json');
+    contents({ before: wording(), after: wording({ message: 'Shifts: {{url}}' }) });
+    result = run();
+  });
+
+  it('gives the reason', () => {
+    expect(kindsIn(result.stdout)).toEqual([messages]);
+  });
+});
+
+describe('when a PR changes other wording', () => {
+  let result;
+
+  beforeEach(() => {
+    files('apps/web/src/i18n/locales/en.json');
+    contents({ before: wording(), after: wording({ title: 'The Rota' }) });
+    result = run();
+  });
+
+  it('finds no reason', () => {
+    expect(result.stdout).toBe('No reason found to merge with care.\n');
+  });
+});
+
+describe.each([
+  ['can write', 'permissions:\n  pull-requests: write\n'],
+  ['uses a secret', 'env:\n  TOKEN: ${{ secrets.TOKEN }}\n'],
+])('when a PR changes a workflow that %s', (_what, text) => {
+  let result;
+
+  beforeEach(() => {
+    files('.github/workflows/nightly.yml');
+    contents({ before: '', after: text });
+    result = run();
+  });
+
+  it('gives the reason', () => {
+    expect(kindsIn(result.stdout)).toEqual([deploys]);
+  });
+});
+
+describe('when a PR changes a workflow that only reads', () => {
+  let result;
+
+  beforeEach(() => {
+    files('.github/workflows/audit.yml');
+    contents({ before: '', after: 'permissions:\n  contents: read\n' });
+    result = run();
+  });
+
+  it('finds no reason', () => {
+    expect(result.stdout).toBe('No reason found to merge with care.\n');
+  });
+});
+
 describe("when the workflow's token can write", () => {
-  const text = readFileSync(workflow, 'utf8');
+  let steps;
+  let text;
+
+  beforeEach(() => {
+    text = readFileSync(workflow, 'utf8');
+    steps = text.split('\n').flatMap((line) => /^\s*(?:- )?((?:uses|run): .*)$/.exec(line)?.[1] ?? []);
+  });
+
+  it('runs nothing but the checkout and the label script', () => {
+    expect(steps).toEqual(['uses: actions/checkout@v7', 'run: node .github/scripts/merge-with-care.mjs "$PR" --label']);
+  });
 
   it("checks out the default branch and never the PR's code", () => {
     expect(text.match(/ref: .*/g)).toEqual(['ref: ${{ github.event.repository.default_branch }}']);

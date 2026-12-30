@@ -116,7 +116,10 @@ export async function reviewersOfPullRequest({ pullRequest, directory }) {
   const needed = reviewersForFiles(details.files);
   const reasons = await careReasons(details, directory);
   const isCareNeeded = details.labels.includes(careLabel) || reasons.length > 0;
-  return isCareNeeded ? [...needed, blastRadius] : needed;
+  if (isCareNeeded) {
+    return [...needed, blastRadius];
+  }
+  return needed;
 }
 
 function lineFor({ name, skill, look, isStandingIn }, pullRequest) {

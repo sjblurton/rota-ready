@@ -289,9 +289,15 @@ function needsCareLines(pullRequest, missing) {
 function reasonInMergeDanger({ pullRequest, body, isCareNeeded }) {
   if (isCareNeeded) {
     const missing = missingCareLines(body);
-    return missing.length > 0 ? needsCareLines(pullRequest, missing) : null;
+    if (missing.length > 0) {
+      return needsCareLines(pullRequest, missing);
+    }
+    return null;
   }
-  return hasMergeDanger(body) ? null : needsMergeDanger(pullRequest);
+  if (hasMergeDanger(body)) {
+    return null;
+  }
+  return needsMergeDanger(pullRequest);
 }
 
 function reasonInBody({ pullRequest, directory, isCareNeeded }) {
@@ -334,7 +340,7 @@ function needsReview(reason) {
   ];
 }
 
-async function messageToBlock(shellCommand, transcriptPath, directory) {
+async function messageToBlock({ shellCommand, transcriptPath, directory }) {
   const command = withoutHeredocBodies(shellCommand).replaceAll('\\\n', ' ');
   if (apiCall.test(command)) {
     const doesOpenPullRequest =
@@ -393,7 +399,11 @@ for await (const chunk of process.stdin) {
   stdin += chunk;
 }
 const input = JSON.parse(stdin);
-const message = await messageToBlock(input.tool_input?.command ?? '', input.transcript_path ?? '', input.cwd);
+const message = await messageToBlock({
+  shellCommand: input.tool_input?.command ?? '',
+  transcriptPath: input.transcript_path ?? '',
+  directory: input.cwd,
+});
 
 if (message) {
   process.stderr.write(message.join('\n') + '\n');
