@@ -1036,7 +1036,9 @@ const listedFile = 'apps/api/src/routes/roles/add-role/__test__/add-role.test.ts
 const beforeTheSwap = around(block());
 const afterTheSwap = `${block({ body: block() })}export const now = new Date();\n`;
 
-async function suppressionsOf({ file, code }: { file: string; code: string }) {
+type SuppressionsOfArguments = { file: string; code: string };
+
+async function suppressionsOf({ file, code }: SuppressionsOfArguments) {
   const eslint = new ESLint({
     cwd: repositoryRoot,
     overrideConfigFile: true,
