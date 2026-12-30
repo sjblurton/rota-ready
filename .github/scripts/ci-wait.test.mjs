@@ -36,6 +36,8 @@ function run(id, { status = 'completed', workflow = 1, path = '.github/workflows
 
 const dependabotRun = run(11, { workflow: 2, path: 'dynamic/dependabot/dependabot-updates' });
 
+const careRun = run(12, { workflow: 3, path: '.github/workflows/merge-with-care.yml' });
+
 function checkRun(name, conclusion, { suite = 10, at = '2026-12-24T00:00:00Z' } = {}) {
   return { name, status: 'completed', conclusion, check_suite: { id: suite }, started_at: at };
 }
@@ -185,6 +187,62 @@ describe('ci-wait', () => {
 
     it('exits 2', () => {
       expect(result.status).toBe(2);
+    });
+  });
+
+  describe.each(['success', 'failure'])(
+    'when the only run on the commit is a merge-with-care one that ended in %s',
+    (conclusion) => {
+      beforeEach(() => {
+        answerRuns(careRun);
+        answerChecks(checkRun('Merge with care', conclusion, { suite: 12 }));
+        result = wait({ env: { CI_WAIT_NO_RUN_LIMIT: '0' } });
+      });
+
+      it('exits 2 as no CI run started', () => {
+        expect([result.status, result.stderr]).toEqual([2, expect.stringContaining('No CI run started on abc')]);
+      });
+
+      it('lists how that run ended', () => {
+        expect(result.stdout).toContain(`${conclusion.toUpperCase().padEnd(9)} Merge with care`);
+      });
+    },
+  );
+
+  describe('when the CI run is created after the merge-with-care one finished', () => {
+    beforeEach(() => {
+      answer('runs.1', { workflow_runs: [careRun] });
+      answerRuns(run(10), careRun);
+      result = wait();
+    });
+
+    it('waits for CI', () => {
+      expect(result.stdout).toMatch(/^No CI run on abc yet\.\nChecks on PR #7/);
+    });
+  });
+
+  describe('when only the merge-with-care check has reported beside a finished CI run', () => {
+    beforeEach(() => {
+      answerRuns(run(10), careRun);
+      answerChecks(checkRun('Formatting', 'success'), checkRun('Merge with care', 'success', { suite: 12 }));
+      answer('check-runs.1', { check_runs: [checkRun('Merge with care', 'success', { suite: 12 })] });
+      result = wait();
+    });
+
+    it("waits for CI's checks", () => {
+      expect(result.stdout).toMatch(/waiting for its checks to report\.\nChecks on PR #7/);
+    });
+  });
+
+  describe('when the merge-with-care run failed beside a passing CI run', () => {
+    beforeEach(() => {
+      answerRuns(run(10), careRun);
+      answerChecks(checkRun('Formatting', 'success'), checkRun('Merge with care', 'failure', { suite: 12 }));
+      result = wait();
+    });
+
+    it('fails', () => {
+      expect([result.status, result.stdout]).toEqual([1, expect.stringContaining('CI failed.')]);
     });
   });
 
