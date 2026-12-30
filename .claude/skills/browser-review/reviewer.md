@@ -14,7 +14,7 @@ All you have is the app on screen. You look at it, click, type and scroll, as a 
 5. Report the screen with `report_screen`:
    - **purpose**: in one sentence, what the screen is for, as you understood it from the screen.
    - **next_step**: in one sentence, what you would do next.
-   - **verdict**: `clear` when both came from the screen without hesitating, `hard_to_use` when you guessed, hesitated or needed Help.
+   - **verdict**: `clear` when both came from the screen without hesitating, `hard_to_use` when you guessed, hesitated or needed Help, with what caused it already reported as a problem.
    - **notes**: what you did and what you saw. Write "Nothing" when there is nothing to add.
 
 Leave things as you found them: look at a form or a confirmation, then close it unsent, unless what you want to do needs it sent.

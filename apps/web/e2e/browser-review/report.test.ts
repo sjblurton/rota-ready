@@ -31,6 +31,7 @@ describe.each([
     const findings = bothClear();
     findings.screens.set(2, { ...seen, verdict: VERDICT.hardToUse });
     findings.problems.push({
+      screen: 2,
       severity,
       sentence: 'On a computer, there is no Archive button.',
       size: SCREEN_SIZE.computer,
@@ -150,5 +151,26 @@ describe('when the reviewer never reports on what it was asked to look at', () =
 
   it('does not say there are no problems', () => {
     expect(report).not.toContain('No problems found.');
+  });
+});
+
+describe('when a problem uses a kept picture', () => {
+  let report: string;
+
+  beforeEach(() => {
+    const findings = bothClear();
+    findings.problems.push({
+      screen: 1,
+      severity: SEVERITY.small,
+      sentence: 'On a phone, the names are cut off.',
+      size: SCREEN_SIZE.phone,
+      file: 'screen-1-phone-1.png',
+      steps: ['Press Staff.', 'The names end in dots.'],
+    });
+    report = reportMarkdown(brief, findings);
+  });
+
+  it('shows the picture once', () => {
+    expect(report.split('src="screen-1-phone-1.png"')).toHaveLength(2);
   });
 });

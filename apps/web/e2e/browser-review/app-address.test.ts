@@ -33,14 +33,22 @@ describe.each([
   { asked: 'a script the page loads', resourceType: 'script', url: `${app}/src/main.tsx`, blocked: false },
 ])('when the browser asks for $asked', ({ resourceType, url, blocked }) => {
   const route = { continue: vi.fn(), abort: vi.fn() };
+  const onBlocked = vi.fn();
 
   beforeEach(async () => {
     vi.clearAllMocks();
-    await keepToApp(app)({ ...route, request: () => ({ resourceType: () => resourceType, url: () => url }) });
+    await keepToApp({ appUrl: app, onBlocked })({
+      ...route,
+      request: () => ({ resourceType: () => resourceType, url: () => url }),
+    });
   });
 
   it(`${blocked ? 'blocks' : 'allows'} it`, () => {
     expect([route.abort.mock.calls.length, route.continue.mock.calls.length]).toEqual(blocked ? [1, 0] : [0, 1]);
+  });
+
+  it(`${blocked ? 'tells' : 'does not tell'} the reviewer`, () => {
+    expect(onBlocked).toHaveBeenCalledTimes(blocked ? 1 : 0);
   });
 });
 

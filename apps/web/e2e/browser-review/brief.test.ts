@@ -80,10 +80,23 @@ describe('when a brief is read', () => {
     });
   });
 
+  describe('when a picture it names is not there', () => {
+    let file: string;
+
+    beforeEach(() => {
+      file = briefOf({ pictures: [{ file: 'gone.png', step: 'Click Publish.' }] });
+    });
+
+    it('is refused', () => {
+      expect(() => readBrief(file)).toThrow('There is no picture file');
+    });
+  });
+
   describe('when it lists a screen and a picture', () => {
     let message: string;
 
     beforeEach(() => {
+      writeFileSync(path.join(folder, 'step.png'), 'a');
       const file = briefOf({
         screens: [{ screen: 'The Staff list', wants: 'add somebody' }],
         pictures: [{ file: 'step.png', step: 'Click Publish.' }],

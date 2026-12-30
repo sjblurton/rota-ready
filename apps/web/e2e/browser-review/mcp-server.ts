@@ -5,21 +5,26 @@ import type { PictureType } from './brief.ts';
 
 type Content = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: PictureType };
 
-export type Tool = {
-  name: string;
+export type Tool<Name extends string = string> = {
+  name: Name;
   description: string;
   input: z.ZodType;
   call: (input: unknown) => Promise<Content[]>;
 };
 
-type ToolArguments<Input extends z.ZodType> = {
-  name: string;
+type ToolArguments<Name extends string, Input extends z.ZodType> = {
+  name: Name;
   description: string;
   input: Input;
   call: (input: z.output<Input>) => Promise<Content[]>;
 };
 
-export function tool<Input extends z.ZodType>({ name, description, input, call }: ToolArguments<Input>): Tool {
+export function tool<Name extends string, Input extends z.ZodType>({
+  name,
+  description,
+  input,
+  call,
+}: ToolArguments<Name, Input>): Tool<Name> {
   return { name, description, input, call: async (raw) => call(input.parse(raw)) };
 }
 

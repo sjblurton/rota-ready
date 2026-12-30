@@ -10,14 +10,20 @@ export function isAppPage({ address, appUrl }: IsAppPageArguments) {
 type RoutedRequest = {
   request: () => { resourceType: () => string; url: () => string };
   continue: () => Promise<void>;
-  abort: () => Promise<void>;
+  abort: (errorCode: string) => Promise<void>;
 };
 
-export function keepToApp(appUrl: string) {
+type KeepToAppArguments = { appUrl: string; onBlocked: () => void };
+
+export function keepToApp({ appUrl, onBlocked }: KeepToAppArguments) {
   return (route: RoutedRequest) => {
     const request = route.request();
     const isShowable = request.resourceType() !== 'document' || isAppPage({ address: request.url(), appUrl });
-    return isShowable ? route.continue() : route.abort();
+    if (!isShowable) {
+      onBlocked();
+      return route.abort('aborted');
+    }
+    return route.continue();
   };
 }
 

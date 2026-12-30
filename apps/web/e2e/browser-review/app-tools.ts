@@ -7,6 +7,7 @@ import { chromium, type BrowserContext, type Page } from '@playwright/test';
 import { addressesToReopen, isAppPage, keepToApp } from './app-address.ts';
 import { pictureType, readBrief } from './brief.ts';
 import { image, serve, text, tool, type Tool } from './mcp-server.ts';
+import { checkPictureReport, checkScreenReport } from './report-rules.ts';
 import { noFindings, reportMarkdown, SCREEN_SIZE, SEVERITY, VERDICT, VIEWPORTS, type ScreenSize } from './report.ts';
 import {
   chooseInput,
@@ -22,6 +23,7 @@ import {
   scrollInput,
   typeInput,
 } from './tool-inputs.ts';
+import type { ToolName } from './tool-names.ts';
 import { required } from '../required.ts';
 
 const appUrl = required(process.env.BROWSER_REVIEW_APP_URL, 'BROWSER_REVIEW_APP_URL is not set');
@@ -31,6 +33,8 @@ const findings = noFindings();
 
 const SETTLE_MS = 500;
 const MOST_SETTLE_ROUNDS = 8;
+const LEFT_THE_APP =
+  'That link goes outside the app, such as to WhatsApp, and this review blocks it. It is not broken in the app.';
 
 function writeReport() {
   writeFileSync(path.join(outFolder, 'report.md'), reportMarkdown(brief, findings));
@@ -38,18 +42,23 @@ function writeReport() {
 
 const browser = await chromium.launch();
 
+function noteBlockedLink() {
+  hasBlockedLink = true;
+}
+
 async function openContext(size: ScreenSize, saved?: Awaited<ReturnType<BrowserContext['storageState']>>) {
   const opened = await browser.newContext({
     viewport: VIEWPORTS[size],
     ...(size === SCREEN_SIZE.phone && { isMobile: true, hasTouch: true }),
     ...(saved && { storageState: saved }),
   });
-  await opened.route('**/*', keepToApp(appUrl));
+  await opened.route('**/*', keepToApp({ appUrl, onBlocked: noteBlockedLink }));
   opened.on('dialog', (dialog) => void dialog.accept());
   await opened.grantPermissions(['clipboard-read', 'clipboard-write']);
   return opened;
 }
 
+let hasBlockedLink = false;
 let size: ScreenSize = SCREEN_SIZE.computer;
 let context = await openContext(size);
 const firstTab = await context.newPage();
@@ -79,7 +88,12 @@ async function view() {
 async function shownNow() {
   const shown = image(await view());
   const isNewTab = context.pages().length > 1;
-  return isNewTab ? [text('This is a new tab. close_tab goes back to the one before.'), shown] : [shown];
+  const notes = [
+    ...(hasBlockedLink ? [text(LEFT_THE_APP)] : []),
+    ...(isNewTab ? [text('This is a new tab. close_tab goes back to the one before.')] : []),
+  ];
+  hasBlockedLink = false;
+  return [...notes, shown];
 }
 
 function listed<Item>(list: Item[], number: number, what: string) {
@@ -113,7 +127,7 @@ async function chooseFromDropDown(tab: Page, label: string) {
   await dropDown.selectOption({ label });
 }
 
-const tools: Tool[] = [
+const tools: Tool<ToolName>[] = [
   tool({ name: 'look', description: 'See the screen as it is now.', input: noInput, call: shownNow }),
   tool({
     name: 'click',
@@ -246,10 +260,7 @@ const tools: Tool[] = [
     input: reportScreenInput,
     call: ({ screen, ...finding }) => {
       listed(brief.screens, screen, 'screen');
-      const sizes = new Set(findings.kept.filter((picture) => picture.screen === screen).map((kept) => kept.size));
-      if (finding.verdict !== VERDICT.notChecked && sizes.size < Object.values(SCREEN_SIZE).length) {
-        throw new Error('Not saved: keep a picture of this screen at phone width and at computer width first.');
-      }
+      checkScreenReport({ findings, screen, verdict: finding.verdict });
       findings.screens.set(screen, finding);
       writeReport();
       return Promise.resolve([text('Saved.')]);
@@ -264,7 +275,7 @@ const tools: Tool[] = [
       if (kept.screen !== screen || kept.size !== problem.size) {
         throw new Error(`Not saved: picture ${picture} is of screen ${kept.screen} on a ${kept.size}.`);
       }
-      findings.problems.push({ ...problem, file: kept.file });
+      findings.problems.push({ ...problem, screen, file: kept.file });
       writeReport();
       return Promise.resolve([text('Saved.')]);
     },
@@ -277,6 +288,7 @@ const tools: Tool[] = [
       const wanted = listed(brief.pictures, picture, 'picture');
       const type = required(pictureType(wanted.file), `Picture ${picture} is not a kind that can be shown.`);
       const contents = await readFile(wanted.file);
+      findings.lookedAt.add(picture);
       return [text(`The step says: ${wanted.step}`), image(contents, type)];
     },
   }),
@@ -285,15 +297,15 @@ const tools: Tool[] = [
     description:
       'Report one checked picture: whether it shows what its step says, and what it shows. A ring or mark in it must be on the thing the step names. When it does not, also give sentence (the problem, in one plain sentence), size ("phone" or "computer", as the picture shows) and steps (how somebody signed in to a freshly set up app finds the picture and sees what is wrong).',
     input: reportPictureInput,
-    call: (report) => {
-      const wanted = listed(brief.pictures, report.picture, 'picture');
-      if (report.matches) {
-        findings.pictures.set(report.picture, { shows: report.shows });
-      } else {
-        const { shows, sentence, size: shownOn, steps } = report;
-        const file = `help-picture-${report.picture}${path.extname(wanted.file)}`;
+    call: ({ picture, shows, problem }) => {
+      const wanted = listed(brief.pictures, picture, 'picture');
+      checkPictureReport({ findings, picture });
+      if (problem) {
+        const file = `help-picture-${picture}${path.extname(wanted.file)}`;
         copyFileSync(wanted.file, path.join(outFolder, file));
-        findings.pictures.set(report.picture, { shows, problem: { sentence, size: shownOn, steps, file } });
+        findings.pictures.set(picture, { shows, problem: { ...problem, file } });
+      } else {
+        findings.pictures.set(picture, { shows });
       }
       writeReport();
       return Promise.resolve([text('Saved.')]);

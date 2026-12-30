@@ -8,7 +8,7 @@ import { expect, test } from '@playwright/test';
 import { required } from '../required';
 import { briefMessage, readBrief } from './brief.ts';
 import { noFindings, reportMarkdown, unreportedIn } from './report.ts';
-import { refusedTools, reviewerArguments, reviewerEnvironment, toolConfig } from './reviewer-run.ts';
+import { toolsRefusal, reviewerArguments, reviewerEnvironment, toolConfig } from './reviewer-run.ts';
 
 const INSTRUCTIONS = new URL('../../../../.claude/skills/browser-review/reviewer.md', import.meta.url);
 
@@ -60,15 +60,19 @@ function runReviewer({ message, folder, toolConfigFile, transcript }: RunReviewe
     reviewer.on('error', reject);
     createInterface({ input: reviewer.stdout }).on('line', (line) => {
       appendFileSync(transcript, `${line}\n`);
-      const refused = refusedTools(line);
-      if (!refused) {
+      const refusal = toolsRefusal(line);
+      if (!refusal) {
         return;
       }
       reviewer.kill();
-      reject(new Error(`The reviewer must have the app's tools and no others. It had: ${refused.join(', ')}`));
+      reject(new Error(refusal));
     });
-    reviewer.on('close', (code) =>
-      code === 0 ? resolve() : reject(new Error(`The reviewer ended with exit code ${String(code)}`)),
-    );
+    reviewer.on('close', (code) => {
+      if (code !== 0) {
+        reject(new Error(`The reviewer ended with exit code ${String(code)}`));
+        return;
+      }
+      resolve();
+    });
   });
 }

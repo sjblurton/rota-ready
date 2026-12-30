@@ -62,9 +62,25 @@ export const reportProblemInput = z.object({
   steps,
 });
 
-const pictureReport = { picture: listNumber, shows: sentence };
+const wrongPicture = z.object({ sentence: problemSentence, size, steps });
 
-export const reportPictureInput = z.discriminatedUnion('matches', [
-  z.object({ ...pictureReport, matches: z.literal(true) }),
-  z.object({ ...pictureReport, matches: z.literal(false), sentence: problemSentence, size, steps }),
-]);
+export const reportPictureInput = z
+  .object({
+    picture: listNumber,
+    shows: sentence,
+    matches: z.boolean(),
+    sentence: z.string().optional(),
+    size: size.optional(),
+    steps: z.array(z.string()).optional(),
+  })
+  .transform(({ picture, shows, matches, ...wrong }, context) => {
+    if (matches) {
+      return { picture, shows };
+    }
+    const parsed = wrongPicture.safeParse(wrong);
+    if (!parsed.success) {
+      context.addIssue({ code: 'custom', message: z.prettifyError(parsed.error) });
+      return z.NEVER;
+    }
+    return { picture, shows, problem: parsed.data };
+  });

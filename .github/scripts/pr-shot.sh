@@ -27,7 +27,7 @@ usage() {
 pr="$1"
 shift
 for file in "$@"; do
-  [[ -f "$file" && "$file" =~ \.(png|gif|jpe?g|webp)$ ]] || { echo "pr-shot: $file is not a picture file (png, gif, jpg or webp)." >&2; exit 2; }
+  [[ -f "$file" && "${file,,}" =~ \.(png|gif|jpe?g|webp)$ ]] || { echo "pr-shot: $file is not a picture file (png, gif, jpg or webp)." >&2; exit 2; }
 done
 
 remote_url="$(git remote get-url "$remote")"

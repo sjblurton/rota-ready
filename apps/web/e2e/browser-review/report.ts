@@ -42,24 +42,28 @@ type Problem = Picture & { severity: Severity; sentence: string; steps: string[]
 
 type PictureFinding = { shows: string; problem?: Omit<Problem, 'severity'> };
 
-type Findings = {
+export type Findings = {
   screens: Map<number, ScreenFinding>;
   pictures: Map<number, PictureFinding>;
-  problems: Problem[];
+  problems: (Problem & { screen: number })[];
+  lookedAt: Set<number>;
   kept: (Picture & { screen: number })[];
 };
 
 export function noFindings(): Findings {
-  return { screens: new Map(), pictures: new Map(), problems: [], kept: [] };
+  return { screens: new Map(), pictures: new Map(), problems: [], lookedAt: new Set(), kept: [] };
 }
 
 type Checked = { name: string; isChecked: boolean; isFine: boolean; reason: string };
 
-function statusLine({ name, isChecked, isFine, reason }: Checked, verdicts: { fine: string; wrong: string }) {
+type StatusLineArguments = { checked: Checked; fine: string; wrong: string };
+
+function statusLine({ checked, fine, wrong }: StatusLineArguments) {
+  const { name, isChecked, isFine, reason } = checked;
   if (!isChecked) {
     return `❔ **${name}:** not checked. ${reason}`;
   }
-  return isFine ? `✅ **${name}:** ${verdicts.fine}` : `⚠️ **${name}:** ${verdicts.wrong}`;
+  return isFine ? `✅ **${name}:** ${fine}` : `⚠️ **${name}:** ${wrong}`;
 }
 
 function checkedScreens({ screens }: Brief, findings: Findings): Checked[] {
@@ -85,9 +89,9 @@ function checkedPictures({ pictures }: Brief, findings: Findings): Checked[] {
   });
 }
 
-type Count = { checked: Checked[]; noun: string; good: boolean; one: string; many: string };
+type CountOfArguments = { checked: Checked[]; noun: string; good: boolean; one: string; many: string };
 
-function countOf({ checked, noun, good, one, many }: Count) {
+function countOf({ checked, noun, good, one, many }: CountOfArguments) {
   const counted = checked.filter(({ isChecked, isFine }) => isChecked && isFine === good).length;
   const total = `${counted} of ${checked.length} ${noun}${checked.length === 1 ? '' : 's'}`;
   return `${total} ${counted === 1 ? one : many}`;
@@ -119,7 +123,9 @@ function pictureTag({ file, size }: Picture) {
   return `<img src="${file}" alt="On a ${size}" width="${PICTURE_WIDTHS[size]}">`;
 }
 
-function folded(summary: string, content: string) {
+type FoldedArguments = { summary: string; content: string };
+
+function folded({ summary, content }: FoldedArguments) {
   return `<details><summary>${summary}</summary>\n\n${content}\n\n</details>`;
 }
 
@@ -132,7 +138,7 @@ function signInStep({ seed }: Brief) {
 function problemItem(brief: Brief, { sentence, size, file, steps }: Problem, marker: string) {
   const all = [signInStep(brief), SIZE_STEPS[size], ...steps];
   const numbered = all.map((step, index) => `${index + 1}. ${step}`).join('\n');
-  const body = [pictureTag({ file, size }), folded('Try it yourself', numbered)].join('\n\n');
+  const body = [pictureTag({ file, size }), folded({ summary: 'Try it yourself', content: numbered })].join('\n\n');
   const indent = ' '.repeat(marker.length + 1);
   const indented = body
     .split('\n')
@@ -188,15 +194,15 @@ function everythingTried(brief: Brief, findings: Findings) {
     ...brief.pictures.flatMap((picture, index) => pictureNotes(picture, index + 1, findings)),
     ...unused,
   ];
-  return content.length > 0 ? [folded('Everything it tried', content.join('\n\n'))] : [];
+  return content.length > 0 ? [folded({ summary: 'Everything it tried', content: content.join('\n\n') })] : [];
 }
 
 export function reportMarkdown(brief: Brief, findings: Findings) {
   const screens = checkedScreens(brief, findings);
   const pictures = checkedPictures(brief, findings);
   const statuses = [
-    ...screens.map((screen) => statusLine(screen, { fine: 'clear', wrong: 'hard to use' })),
-    ...pictures.map((picture) => statusLine(picture, { fine: 'shows its step', wrong: 'does not show its step' })),
+    ...screens.map((checked) => statusLine({ checked, fine: 'clear', wrong: 'hard to use' })),
+    ...pictures.map((checked) => statusLine({ checked, fine: 'shows its step', wrong: 'does not show its step' })),
   ];
   const problems = problemSections(brief, findings);
   const isAnyChecked = [...screens, ...pictures].some(({ isChecked }) => isChecked);

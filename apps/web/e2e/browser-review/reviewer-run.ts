@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { TOOL_NAMES } from './tool-names.ts';
 
 const TOOL_SERVER = 'app';
 
@@ -44,9 +45,20 @@ export function toolConfig({ appUrl, briefFile, outFolder }: ToolConfigArguments
 
 type OutputLine = { type: string; subtype?: string; tools?: string[] };
 
-export function refusedTools(line: string) {
+function listed(names: string[]) {
+  return names.join(', ') || 'none';
+}
+
+export function toolsRefusal(line: string) {
   const { type, subtype, tools = [] } = JSON.parse(line) as OutputLine;
-  const isStartLine = type === 'system' && subtype === 'init';
-  const hasOnlyAppTools = tools.length > 0 && tools.every((tool) => tool.startsWith(`mcp__${TOOL_SERVER}__`));
-  return isStartLine && !hasOnlyAppTools ? tools : null;
+  if (type !== 'system' || subtype !== 'init') {
+    return null;
+  }
+  const expected: string[] = TOOL_NAMES.map((name) => `mcp__${TOOL_SERVER}__${name}`);
+  const extra = tools.filter((tool) => !expected.includes(tool));
+  const missing = expected.filter((tool) => !tools.includes(tool));
+  if (extra.length === 0 && missing.length === 0) {
+    return null;
+  }
+  return `The reviewer must have the app's tools and no others. Extra: ${listed(extra)}. Missing: ${listed(missing)}.`;
 }

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { refusedTools, reviewerArguments, reviewerEnvironment } from './reviewer-run.ts';
+import { TOOL_NAMES } from './tool-names.ts';
+import { toolsRefusal, reviewerArguments, reviewerEnvironment } from './reviewer-run.ts';
 
 describe('when the reviewer is started', () => {
   let started: string[];
@@ -43,23 +44,35 @@ describe('when the shell that starts it holds keys and a project folder', () => 
   });
 });
 
+const appTools = TOOL_NAMES.map((name) => `mcp__app__${name}`);
+
 describe.each([
-  ['only the app tools', ['mcp__app__look', 'mcp__app__click'], null],
-  ['a tool that reads files', ['mcp__app__look', 'Read'], ['mcp__app__look', 'Read']],
-  [
-    "another server's tool",
-    ['mcp__app__look', 'mcp__filesystem__read_file'],
-    ['mcp__app__look', 'mcp__filesystem__read_file'],
-  ],
-  ['no tools at all', [], []],
-])('when the run starts with %s', (_what, tools, refused) => {
-  it(`${refused ? 'refuses' : 'allows'} it`, () => {
-    expect(refusedTools(JSON.stringify({ type: 'system', subtype: 'init', tools }))).toEqual(refused);
+  { had: 'the app tools', tools: appTools, refusal: null },
+  { had: 'a tool that reads files', tools: [...appTools, 'Read'], refusal: 'Extra: Read. Missing: none.' },
+  {
+    had: "another server's tool",
+    tools: [...appTools, 'mcp__filesystem__read_file'],
+    refusal: 'Extra: mcp__filesystem__read_file. Missing: none.',
+  },
+  {
+    had: 'an app tool missing',
+    tools: appTools.filter((tool) => tool !== 'mcp__app__report_picture'),
+    refusal: 'Extra: none. Missing: mcp__app__report_picture.',
+  },
+])('when the run starts with $had', ({ tools, refusal }) => {
+  let given: string | null;
+
+  beforeEach(() => {
+    given = toolsRefusal(JSON.stringify({ type: 'system', subtype: 'init', tools }));
+  });
+
+  it(refusal ? 'refuses, saying which' : 'allows it', () => {
+    expect(given?.replace("The reviewer must have the app's tools and no others. ", '') ?? null).toBe(refusal);
   });
 });
 
 describe('when a later line of the run is read', () => {
   it('has nothing to refuse', () => {
-    expect(refusedTools(JSON.stringify({ type: 'system', subtype: 'thinking_tokens' }))).toBeNull();
+    expect(toolsRefusal(JSON.stringify({ type: 'system', subtype: 'thinking_tokens' }))).toBeNull();
   });
 });

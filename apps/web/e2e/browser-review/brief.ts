@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 
@@ -68,6 +68,10 @@ export function readBrief(file: string): Brief {
   const brief = briefSchema.parse(JSON.parse(readFileSync(file, 'utf8')));
   const folder = path.dirname(file);
   const pictures = brief.pictures.map((picture) => ({ ...picture, file: path.resolve(folder, picture.file) }));
+  const missing = pictures.find((picture) => !statSync(picture.file, { throwIfNoEntry: false })?.isFile());
+  if (missing) {
+    throw new Error(`There is no picture file at ${missing.file}.`);
+  }
   return { ...brief, pictures };
 }
 

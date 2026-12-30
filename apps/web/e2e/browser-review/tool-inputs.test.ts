@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import * as inputs from './tool-inputs.ts';
 import { reportPictureInput, reportProblemInput, reportScreenInput } from './tool-inputs.ts';
 import { SCREEN_SIZE, SEVERITY, VERDICT } from './report.ts';
 
@@ -91,5 +93,11 @@ describe.each([
 
   it('is refused', () => {
     expect(isTaken).toBe(false);
+  });
+});
+
+describe.each(Object.entries(inputs))('when the reviewer is told what %s takes', (_name, input) => {
+  it('is an object, or Claude Code drops the tool', () => {
+    expect(z.toJSONSchema(input, { io: 'input' })).toHaveProperty('type', 'object');
   });
 });
