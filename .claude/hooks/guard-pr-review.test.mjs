@@ -478,24 +478,6 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       });
     });
 
-    describe.each([
-      ['before', 'git push origin HEAD && gh pr ready 12'],
-      ['with a folder option', 'git -C /tmp/wt push; gh pr ready 12'],
-      ['after', 'gh pr ready 12 && git push'],
-    ])('when the same command pushes %s', (_when, command) => {
-      beforeEach(() => {
-        result = runHook(command, reviewed);
-      });
-
-      it('refuses', () => {
-        expect(result.status).toBe(2);
-      });
-
-      it('says to run them separately', () => {
-        expect(result.stderr).toContain('`git push` and `gh pr ready` as separate commands');
-      });
-    });
-
     describe('when GitHub cannot be read', () => {
       beforeEach(() => {
         fakeGh('echo "HTTP 401: Bad credentials" >&2\nexit 1');
@@ -521,6 +503,26 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       expect(runHook('gh pr ready 12', transcript).status).toBe(2);
     },
   );
+
+  describe.each([
+    ['before', 'git push origin HEAD && gh pr ready 12'],
+    ['with a folder option', 'git -C /tmp/wt push; gh pr ready 12'],
+    ['after', 'gh pr ready 12 && git push'],
+  ])('when the same command pushes %s', (_when, command) => {
+    let result;
+
+    beforeEach(() => {
+      result = runHook(command, reviewed);
+    });
+
+    it('refuses', () => {
+      expect(result.status).toBe(2);
+    });
+
+    it('says to run them separately', () => {
+      expect(result.stderr).toContain('`git push` and `gh pr ready` as separate commands');
+    });
+  });
 
   describe('when the reviewed PR has no gaps to settle', () => {
     const noGaps = '## Left undone or unchecked\n\nNone\n';
