@@ -12,7 +12,7 @@ if (!pullRequest || !folder) {
   throw new Error('Usage: pnpm browser-review:comment <pr> <out folder>');
 }
 
-const PROBLEM = /^(\d+)\. .*$/gm;
+const PROBLEM = /^(\d+)\. .*(?=\n\n +<img )/gm;
 const TICKET_LINE = /^(\d+)\. (\S.*)$/;
 
 const report = readFileSync(path.join(folder, 'report.md'), 'utf8');

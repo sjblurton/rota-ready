@@ -6,7 +6,7 @@ argument-hint: <PR number>
 
 # Browser review of a PR
 
-You start the reviewer and post what it says. It is a separate Claude that sits in an empty folder with tools for one hidden browser, so what it knows of the change is what you put in its brief.
+You start the reviewer and post what it says. It is a separate Claude that sits in a new temporary folder, away from the repo, with tools for one hidden browser, so what it knows of the change is what you put in its brief.
 
 ## 1. Check out the PR
 
@@ -38,7 +38,7 @@ The script refuses file names and code. Also leave out what changed, the ticket'
 pnpm browser-review <folder>/brief.json <folder>/out
 ```
 
-The `out` folder must be new or empty. Run it in the background: it waits for other heavy tests, takes several minutes and stops everything it started. It needs `pnpm db:start` (from the main checkout). A failed run is a failed review: report it, with the error.
+The `out` folder must be new or empty. Run it in the background: it waits for other heavy tests, takes several minutes and stops everything it started. It needs local Supabase: start it as the `pnpm db:start` line in `.claude/skills/ship-ticket/SKILL.md` says. A failed run is a failed review: report it, with the error.
 
 ## 4. Post the report
 

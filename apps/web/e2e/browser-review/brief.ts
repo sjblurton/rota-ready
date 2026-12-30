@@ -46,7 +46,8 @@ export const plainText = z
         message: `"${found}" is a file name or code. Say what a person sees instead.`,
       });
     }
-  });
+  })
+  .transform((text) => text.replaceAll(/\s+/g, ' '));
 
 const ticketNumber = z.string().regex(/^\d+$/);
 const screenSchema = z.strictObject({ screen: plainText, wants: plainText });

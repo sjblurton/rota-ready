@@ -3,11 +3,10 @@ import { plainText } from './brief.ts';
 import { SCREEN_SIZE, SEVERITY, VERDICT } from './report.ts';
 
 const listNumber = z.int().min(1);
-const sentence = plainText.transform((text) => text.replaceAll(/\s+/g, ' '));
 const LONGEST_PROBLEM = 200;
 
-const problemSentence = sentence.pipe(z.string().max(LONGEST_PROBLEM, 'Say it in one short sentence.'));
-const steps = z.array(sentence).min(2, 'Give the steps: where to start, what to press and what is seen.');
+const problemSentence = plainText.pipe(z.string().max(LONGEST_PROBLEM, 'Say it in one short sentence.'));
+const steps = z.array(plainText).min(2, 'Give the steps: where to start, what to press and what is seen.');
 const size = z.enum(SCREEN_SIZE);
 const point = { x: z.number(), y: z.number() };
 
@@ -29,14 +28,14 @@ export const reportScreenInput = z
     verdict: z.enum(VERDICT),
     purpose: z.string().trim().default(''),
     next_step: z.string().trim().default(''),
-    notes: sentence,
+    notes: plainText,
   })
   .transform((report, context) => {
     const answerIn = (field: 'purpose' | 'next_step', written: string) => {
       if (!written && !isChecked(report)) {
         return '';
       }
-      const parsed = sentence.safeParse(written);
+      const parsed = plainText.safeParse(written);
       if (!parsed.success) {
         context.addIssue({ code: 'custom', path: [field], message: z.prettifyError(parsed.error) });
         return '';
@@ -67,7 +66,7 @@ const wrongPicture = z.object({ sentence: problemSentence, size, steps });
 export const reportPictureInput = z
   .object({
     picture: listNumber,
-    shows: sentence,
+    shows: plainText,
     matches: z.boolean(),
     sentence: z.string().optional(),
     size: size.optional(),

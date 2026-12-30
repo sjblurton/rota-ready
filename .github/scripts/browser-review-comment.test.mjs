@@ -47,7 +47,18 @@ describe('when a report with a picture is made into a comment', () => {
   });
 });
 
-const twoProblems = '1. No Archive button.\n\n   1. Press Staff.\n\n2. Names are cut off.\n';
+const picture = '   <img src="screen-1.png">';
+const twoProblems = `1. No Archive button.\n\n${picture}\n\n   1. Press Staff.\n\n2. Names are cut off.\n\n${picture}\n`;
+
+describe('when a line starts with a number but no picture is under it', () => {
+  beforeEach(() => {
+    makeComment({ 'report.md': '- Step: Open Staff.\n2. Click Add.\n' });
+  });
+
+  it('is not taken for a problem', () => {
+    expect(comment()).toContain('2. Click Add.');
+  });
+});
 
 describe('when every problem number has a ticket line', () => {
   beforeEach(() => {
@@ -55,10 +66,11 @@ describe('when every problem number has a ticket line', () => {
     makeComment({ 'report.md': twoProblems, 'tickets.md': tickets });
   });
 
-  it('puts each line straight under its problem', () => {
-    expect(comment()).toContain(
-      '1. No Archive button.\n\n   **Ticket:** #1393 covers it.\n\n   1. Press Staff.\n\n2. Names are cut off.\n\n   **Ticket:** none yet.\n',
-    );
+  it.each([
+    '1. No Archive button.\n\n   **Ticket:** #1393 covers it.\n\n   <img ',
+    '2. Names are cut off.\n\n   **Ticket:** none yet.\n\n   <img ',
+  ])('puts each line straight under its problem', (item) => {
+    expect(comment()).toContain(item);
   });
 
   it('says the lines are not from the reviewer', () => {

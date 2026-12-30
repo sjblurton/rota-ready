@@ -92,6 +92,20 @@ describe('when a brief is read', () => {
     });
   });
 
+  describe('when a step runs over two lines', () => {
+    let step: string | undefined;
+
+    beforeEach(() => {
+      writeFileSync(path.join(folder, 'step.png'), 'a');
+      const file = briefOf({ pictures: [{ file: 'step.png', step: '1. Open Staff.\n2. Click Add.' }] });
+      step = readBrief(file).pictures[0]?.step;
+    });
+
+    it('is read as one line', () => {
+      expect(step).toBe('1. Open Staff. 2. Click Add.');
+    });
+  });
+
   describe('when it lists a screen and a picture', () => {
     let message: string;
 
