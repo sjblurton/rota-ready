@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
+import { recordGif } from './record-gif';
 import { addDepartment, addRole, addRoleToDepartment, addStaffMember, createVenue, logIn, signUpOwner } from './seed';
 import { resizeWindow } from './resize-window';
 
@@ -167,8 +168,17 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await expect(addScreen()).toBeHidden();
   });
 
-  test('saves and goes back to the list, with focus on the button', async ({ browserName }, testInfo) => {
-    await fillInAndAdd('Ana Ash', 'Chef');
+  test('saves once the missing Role is ticked, and goes back to the list', async ({ browserName }, testInfo) => {
+    await addButton().click();
+    await recordGif(page.locator('body'), { name: 'add-staff-member' }, async (gif) => {
+      const add = addScreen().getByRole('button', { name: 'Add', exact: true });
+      await gif.type(addScreen().getByLabel('Name'), 'Ana Ash');
+      await gif.press(add);
+      await expect(addScreen().getByText('Tick at least one Role.')).toBeVisible();
+      await gif.press(tick('Chef'));
+      await gif.press(add);
+      await expect(addScreen()).toBeHidden();
+    });
     await expect(list().getByRole('button', { name: /Ana Ash/ })).toBeVisible();
     await expect(addButton()).toBeFocused();
     await screenshotStep(page, { browserName, testInfo });

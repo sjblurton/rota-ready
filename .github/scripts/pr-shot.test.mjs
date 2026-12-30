@@ -138,7 +138,22 @@ describe('pr-shot', () => {
     });
   });
 
-  describe('when a file is not a png', () => {
+  describe('when a PR gets a GIF', () => {
+    let result;
+
+    beforeEach(() => {
+      result = prShot(clones[0], ['12', png(root, 'add-staff.gif', 'g')]);
+    });
+
+    it('prints an image line for it', () => {
+      const commit = git(origin, 'rev-parse', 'pr-screenshots');
+      expect(result.stdout.trim()).toBe(
+        `![add-staff](https://raw.githubusercontent.com/${path.basename(root)}/rota-ready/${commit}/12/add-staff.gif)`,
+      );
+    });
+  });
+
+  describe('when a file is not a png or a gif', () => {
     let result;
 
     beforeEach(() => {

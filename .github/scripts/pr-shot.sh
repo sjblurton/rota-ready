@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: pr-shot.sh <pr> <png>...
+# Usage: pr-shot.sh <pr> <png|gif>...
 #   Commits the images into <pr>/ on the orphan pr-screenshots branch and pushes it, without
 #   checking the branch out, then prints one Markdown image line per file, pinned to the commit.
 #   Creates the branch with its README when the remote has none. Retries when another run pushed first.
@@ -19,7 +19,7 @@ Never delete this branch: every image link in a merged PR points at a commit on 
 '
 
 usage() {
-  echo "Usage: pnpm pr:shot <pr> <png>..." >&2
+  echo "Usage: pnpm pr:shot <pr> <png|gif>..." >&2
   exit 2
 }
 
@@ -27,7 +27,7 @@ usage() {
 pr="$1"
 shift
 for file in "$@"; do
-  [[ -f "$file" && "$file" == *.png ]] || { echo "pr-shot: $file is not a .png file." >&2; exit 2; }
+  [[ -f "$file" && ( "$file" == *.png || "$file" == *.gif ) ]] || { echo "pr-shot: $file is not a .png or .gif file." >&2; exit 2; }
 done
 
 remote_url="$(git remote get-url "$remote")"
@@ -80,7 +80,7 @@ for ((attempt = 1; attempt <= attempts; attempt++)); do
   if push_error="$(git push -q "$remote" "$commit:refs/heads/$branch" 2>&1)"; then
     for file in "$@"; do
       name="$(basename -- "$file")"
-      echo "![${name%.png}](https://raw.githubusercontent.com/$repo/$commit/$pr/$name)"
+      echo "![${name%.*}](https://raw.githubusercontent.com/$repo/$commit/$pr/$name)"
     done
     exit 0
   fi
