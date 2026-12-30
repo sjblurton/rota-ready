@@ -1,6 +1,8 @@
+import type { Logger } from 'pino';
 import { endpoint, type EndpointGroup } from '#src/contracts/endpoint.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
+import { createDemoTemplates } from '#src/modules/demo-templates/demo-template-service.js';
 import { checkOperatorContract } from '#src/routes/operator/check-operator/check-operator-contract.js';
 import { checkOperatorController } from '#src/routes/operator/check-operator/check-operator-controller.js';
 import { getErrorContract } from '#src/routes/operator/get-error/get-error-contract.js';
@@ -27,10 +29,14 @@ import { createListVenueErrorsService } from '#src/routes/operator/list-venue-er
 import { listVenuesContract } from '#src/routes/operator/list-venues/list-venues-contract.js';
 import { listVenuesController } from '#src/routes/operator/list-venues/list-venues-controller.js';
 import { createListVenuesService } from '#src/routes/operator/list-venues/list-venues-service.js';
+import { timeDemoCopyContract } from '#src/routes/operator/time-demo-copy/time-demo-copy-contract.js';
+import { timeDemoCopyController } from '#src/routes/operator/time-demo-copy/time-demo-copy-controller.js';
+import { createTimeDemoCopyService } from '#src/routes/operator/time-demo-copy/time-demo-copy-service.js';
 
-type OperatorEndpointsArguments = { db: Db; clock: Clock };
+type OperatorEndpointsArguments = { db: Db; clock: Clock; staffLinkKey: Buffer; logger: Logger };
 
-export function operatorEndpoints({ db, clock }: OperatorEndpointsArguments): EndpointGroup {
+export function operatorEndpoints({ db, clock, staffLinkKey, logger }: OperatorEndpointsArguments): EndpointGroup {
+  const templates = createDemoTemplates({ db, clock, staffLinkKey, logger });
   return {
     tag: 'Operator',
     endpoints: [
@@ -43,6 +49,7 @@ export function operatorEndpoints({ db, clock }: OperatorEndpointsArguments): En
       endpoint(listVenuesContract, listVenuesController(createListVenuesService({ db, clock }))),
       endpoint(getVenueUsageContract, getVenueUsageController(createGetVenueUsageService({ db, clock }))),
       endpoint(listVenueErrorsContract, listVenueErrorsController(createListVenueErrorsService({ db }))),
+      endpoint(timeDemoCopyContract, timeDemoCopyController(createTimeDemoCopyService({ db, templates }))),
     ],
   };
 }

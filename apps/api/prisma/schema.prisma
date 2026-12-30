@@ -43,6 +43,7 @@ model Venue {
   errorOccurrences ErrorOccurrence[]
   usageRecords     UsageRecord[]
   rotaHistory      RotaHistoryEntry[]
+  demoTemplate     DemoTemplate?
 
   @@map("venues")
 }
@@ -61,6 +62,17 @@ enum BankHolidayArea {
   northern_ireland
 
   @@map("bank_holiday_area")
+}
+
+model DemoTemplate {
+  weekStart   DateTime  @id @map("week_start") @db.Date
+  ownerUserId String    @map("owner_user_id") @db.Uuid
+  venueId     String?   @unique @map("venue_id") @db.Uuid
+  buildMs     Float?    @map("build_ms")
+  failedAt    DateTime? @map("failed_at") @db.Timestamptz
+  venue       Venue?    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@map("demo_templates")
 }
 
 model BankHolidayCopy {

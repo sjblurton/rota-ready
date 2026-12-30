@@ -102,7 +102,7 @@ export function createApp(dependencies: AppDependencies): Express {
     userEndpoints({ db }),
     browserErrorEndpoints({ db, clock, mapBrowserStack, alertNewError }),
     usageEndpoints({ db, clock }),
-    operatorEndpoints({ db, clock }),
+    operatorEndpoints({ db, clock, staffLinkKey, logger }),
     venueEndpoints({
       db,
       features: {

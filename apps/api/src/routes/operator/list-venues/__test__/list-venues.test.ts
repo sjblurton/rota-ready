@@ -60,6 +60,22 @@ describe('GET /api/operator/venues', () => {
     });
   });
 
+  describe('when the Operator asks while there is a demo template', () => {
+    beforeEach(async () => {
+      const templateOwner = await createUser(app.db);
+      const template = await createVenueFor(app.db, templateOwner.id, { name: 'The Red Lion' });
+      await app.db.demoTemplate.create({
+        data: { weekStart: new Date('2026-12-28T00:00:00Z'), ownerUserId: templateOwner.id, venueId: template.id },
+      });
+      response = await app.request('GET', '/api/operator/venues', { as: OPERATOR });
+    });
+
+    it('leaves it out', async () => {
+      const venues = (await response.json()) as { name: string }[];
+      expect(venues.map(({ name }) => name)).not.toContain('The Red Lion');
+    });
+  });
+
   describe('when an Owner who is not the Operator asks', () => {
     beforeEach(async () => {
       response = await app.request('GET', '/api/operator/venues', { as: OWNER });

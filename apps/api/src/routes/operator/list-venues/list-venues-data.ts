@@ -1,8 +1,14 @@
 import { usageKind } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
+import { findDemoTemplateOwnerIds } from '#src/modules/demo-templates/demo-template-data.js';
 
-export function findVenuesWithPlan(db: DbClient) {
-  return db.venue.findMany({ select: { id: true, name: true, plan: true }, orderBy: { name: 'asc' } });
+export async function findVenuesWithPlan(db: DbClient) {
+  const templateOwnerIds = await findDemoTemplateOwnerIds(db);
+  return db.venue.findMany({
+    where: { members: { none: { userId: { in: templateOwnerIds } } } },
+    select: { id: true, name: true, plan: true },
+    orderBy: { name: 'asc' },
+  });
 }
 
 export async function findLastActiveByVenue(db: DbClient) {

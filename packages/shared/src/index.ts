@@ -1,4 +1,5 @@
 export * from './system/api-error.js';
+export * from './system/demo.js';
 export * from './time/date-time.js';
 export * from './system/health.js';
 export * from './account/user.js';

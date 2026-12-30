@@ -16,7 +16,7 @@ import { type Shift, type StaffMember, type Venue } from '#src/generated/prisma/
 import { inParallel } from './in-parallel.js';
 import type { SeedDepartment, SeedOwner, Seeder } from './seeder.js';
 
-const TIME_ZONE = 'Europe/London';
+export const TIME_ZONE = 'Europe/London';
 const UNTIL_CLOSE = 'close';
 const FROM_OPENING = 'open';
 const MONDAY = 0;
