@@ -11,6 +11,9 @@ const testFile = /(?:^|\/)(?:__test__|e2e)\/|\.(?:test|spec)\.(?:[mc]?js|tsx?)$/
 // Markdown anywhere, anything but a script under `docs/`, and pictures under `.claude/`, whose settings aren't documentation.
 const documentationFile = /\.md$|^docs\/(?!.*\.(?:[mc]?js|tsx?)$)|^\.claude\/.*\.(?:png|jpe?g|gif|webp|svg)$/;
 
+// Documentation that agents act on, so it gets the bug review too.
+const agentPageFile = /^\.claude\/|(?:^|\/)AGENTS\.md$|^docs\/agents\/|^CODING_STANDARDS\.md$/;
+const mockUpFile = /^docs\/.*\.html$/;
 const pictureFile = /\.(?:png|jpe?g|gif|webp|svg)$/i;
 const webAppFile = /^apps\/web\//;
 const sharedPackageFile = /^packages\/shared\//;
@@ -30,6 +33,8 @@ const isPicture = (file) => pictureFile.test(file);
 const isCode = (file) => !isDocumentation(file) && !isPicture(file);
 const isTest = (file) => isCode(file) && testFile.test(file);
 const isAppCode = (file) => !testFile.test(file) && !isDocumentation(file);
+const isPage = (file) => isDocumentation(file) && !isPicture(file) && !mockUpFile.test(file);
+const isAgentPage = (file) => isPage(file) && agentPageFile.test(file);
 
 function isBrowserFile(file, allFiles) {
   if (isDocumentation(file) || isTest(file)) {
@@ -42,7 +47,12 @@ function isBrowserFile(file, allFiles) {
   return file === lockFile && allFiles.every((other) => !packageManifest.test(other));
 }
 
-const bugsAndSpec = { name: 'Bugs and spec', skill: 'code-review', goesOn: isCode, rereads: isAppCode };
+const bugsAndSpec = {
+  name: 'Bugs and spec',
+  skill: 'code-review',
+  goesOn: (file) => isCode(file) || isAgentPage(file),
+  rereads: isAppCode,
+};
 
 const browser = { name: 'Browser', goesOn: isBrowserFile };
 
@@ -59,7 +69,8 @@ const reviewers = [
     name: 'Docs',
     skill: 'docs-review',
     report: 'Docs review',
-    goesOn: (file) => isDocumentation(file) && !isPicture(file),
+    goesOn: isPage,
+    rereads: isPage,
   },
   browser,
 ];

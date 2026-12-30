@@ -81,20 +81,24 @@ const testsReviewed = testsReviewedAt(reviewBegan);
 
 const reviewed = [reviewStarted('12'), reviewFinished, ...standardsReviewed];
 
-const documentationReviewed = [
-  {
-    timestamp: reviewBegan,
-    message: {
-      content: [{ type: 'tool_use', id: 'docs-1', name: 'Skill', input: { skill: 'docs-review', args: '12' } }],
+function documentationReviewedAt(startedAt) {
+  return [
+    {
+      timestamp: startedAt,
+      message: {
+        content: [{ type: 'tool_use', id: 'docs-1', name: 'Skill', input: { skill: 'docs-review', args: '12' } }],
+      },
     },
-  },
-  {
-    message: {
-      content:
-        '<tool-use-id>docs-1</tool-use-id>\n<status>completed</status>\n<result>Docs review of #12: finished</result>',
+    {
+      message: {
+        content:
+          '<tool-use-id>docs-1</tool-use-id>\n<status>completed</status>\n<result>Docs review of #12: finished</result>',
+      },
     },
-  },
-];
+  ];
+}
+
+const documentationReviewed = documentationReviewedAt(reviewBegan);
 
 // Lines copied from a real session log, cut down to what the hook reads. PR 1300 changed a journey test.
 const realLog = readFileSync(path.join(import.meta.dirname, 'real-session-log.jsonl'), 'utf8')
@@ -666,7 +670,9 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     ['the Claude settings', ['.claude/settings.json'], ['Bugs and spec', 'Code standards']],
     ['a script under docs', ['docs/shots.ts'], ['Bugs and spec', 'Code standards']],
     ['nothing GitHub lists', [], ['Bugs and spec', 'Code standards', 'Tests', 'Docs']],
-    ['only docs', ['docs/hosting.md', 'AGENTS.md'], ['Docs']],
+    ['only pages for people', ['docs/hosting.md'], ['Docs']],
+    ['only a skill', ['.claude/skills/go/SKILL.md'], ['Bugs and spec', 'Docs']],
+    ['only an HTML mock-up', ['docs/mockups/rota/phone.html'], ['Bugs and spec']],
     [
       'as many files as GitHub lists',
       Array.from({ length: 3000 }, () => 'README.md'),
@@ -731,7 +737,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     let result;
 
     beforeEach(() => {
-      pullRequestChanges(['README.md', 'docs/images/rota.webp', '.claude/skills/go/SKILL.md']);
+      pullRequestChanges(['README.md', 'docs/images/rota.webp']);
       result = runHook('gh pr ready 12', transcript);
     });
 
@@ -1087,6 +1093,26 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
     it('allows', () => {
       expect(result.status).toBe(0);
+    });
+  });
+
+  describe.each([
+    ['began before a later change to a page', [], 2, 'pages in #12 changed after its last docs-review began'],
+    ['has run again since that change', documentationReviewedAt('2026-01-01T14:00:00Z'), 0, ''],
+  ])('when the docs review %s', (_what, laterReview, status, message) => {
+    let result;
+
+    beforeEach(() => {
+      openReviewedBranch();
+      pullRequestChanges(['docs/hosting.md']);
+      commit({ message: 'docs: later change', file: 'docs/hosting.md' });
+      push();
+      result = ready([...documentationReviewed, ...laterReview]);
+    });
+
+    it('answers by whether the page was read again', () => {
+      expect(result.status).toBe(status);
+      expect(result.stderr).toContain(message);
     });
   });
 
