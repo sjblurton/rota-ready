@@ -4,8 +4,14 @@ import { addressesToReopen, isAppPage, keepToApp } from './app-address.ts';
 const app = 'http://localhost:4000';
 
 describe.each(['/', '/login', '/venues/1/rota/2026-12-28', '/s/abc.def-ghi'])('when the address is %s', (path) => {
+  let isShown: boolean;
+
+  beforeEach(() => {
+    isShown = isAppPage({ address: `${app}${path}`, appUrl: app });
+  });
+
   it('can be opened', () => {
-    expect(isAppPage({ address: `${app}${path}`, appUrl: app })).toBe(true);
+    expect(isShown).toBe(true);
   });
 });
 
@@ -21,8 +27,14 @@ describe.each([
   'https://github.com/sjblurton/rota-ready',
   'file:///etc/hostname',
 ])('when the address is %s', (address) => {
+  let isShown: boolean;
+
+  beforeEach(() => {
+    isShown = isAppPage({ address, appUrl: app });
+  });
+
   it('cannot be opened', () => {
-    expect(isAppPage({ address, appUrl: app })).toBe(false);
+    expect(isShown).toBe(false);
   });
 });
 
@@ -56,7 +68,13 @@ describe.each([
   ['an error page alone', ['chrome-error://chromewebdata/'], [app]],
   ['a page of the app and an error page', [`${app}/login`, 'chrome-error://chromewebdata/'], [`${app}/login`]],
 ])('when the tabs hold %s', (_what, open, addresses) => {
+  let reopened: string[];
+
+  beforeEach(() => {
+    reopened = addressesToReopen({ open, appUrl: app });
+  });
+
   it('reopens a page of the app', () => {
-    expect(addressesToReopen({ open, appUrl: app })).toEqual(addresses);
+    expect(reopened).toEqual(addresses);
   });
 });

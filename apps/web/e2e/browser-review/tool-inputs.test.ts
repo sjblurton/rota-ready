@@ -97,7 +97,13 @@ describe.each([
 });
 
 describe.each(Object.entries(inputs))('when the reviewer is told what %s takes', (_name, input) => {
+  let schema: object;
+
+  beforeEach(() => {
+    schema = z.toJSONSchema(input, { io: 'input' });
+  });
+
   it('is an object, or Claude Code drops the tool', () => {
-    expect(z.toJSONSchema(input, { io: 'input' })).toHaveProperty('type', 'object');
+    expect(schema).toHaveProperty('type', 'object');
   });
 });

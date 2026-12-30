@@ -63,19 +63,24 @@ describe.each([
     expect(report).toContain(`${sentence}\n\n${picture}`);
   });
 
-  it('folds the steps under the picture', () => {
-    const lines = [
-      picture,
-      '',
-      `${indent}<details><summary>Try it yourself</summary>`,
-      '',
-      `${indent}1. Run \`pnpm dev:seed\` and sign in as \`dev@seeded.com\` / \`seeded\`.`,
-      `${indent}2. Use a computer.`,
-      `${indent}3. Press Staff.`,
-      `${indent}4. You see no Archive.`,
-    ];
+  const opened = [`${indent}<details><summary>Try it yourself</summary>`, ''];
+  const first = [
+    `${indent}1. Run \`pnpm dev:seed\` and sign in as \`dev@seeded.com\` / \`seeded\`.`,
+    `${indent}2. Use a computer.`,
+  ];
 
-    expect(report).toContain(lines.join('\n'));
+  it('folds the steps under the picture', () => {
+    expect(report).toContain([picture, '', ...opened].join('\n'));
+  });
+
+  it('starts the steps with how to sign in and which screen to use', () => {
+    expect(report).toContain([...opened, ...first].join('\n'));
+  });
+
+  it('goes on with the steps the reviewer gave', () => {
+    const own = [`${indent}3. Press Staff.`, `${indent}4. You see no Archive.`];
+
+    expect(report).toContain([...first, ...own].join('\n'));
   });
 });
 
@@ -101,11 +106,13 @@ describe('when there are no problems', () => {
 
 describe('when a screen could not be checked', () => {
   let report: string;
+  let unreported: string[];
 
   beforeEach(() => {
     const findings = bothClear();
     findings.screens.set(2, { verdict: VERDICT.notChecked, notes: 'I could not sign in.' });
     report = reportMarkdown(brief, findings);
+    unreported = unreportedIn(report);
   });
 
   it('counts it in the first line', () => {
@@ -117,7 +124,7 @@ describe('when a screen could not be checked', () => {
   });
 
   it('does not count it as never reported', () => {
-    expect(unreportedIn(report)).toEqual([]);
+    expect(unreported).toEqual([]);
   });
 });
 
@@ -150,13 +157,15 @@ describe('when a help picture rings the wrong thing', () => {
 
 describe('when the reviewer never reports on what it was asked to look at', () => {
   let report: string;
+  let unreported: string[];
 
   beforeEach(() => {
     report = reportMarkdown(brief, noFindings());
+    unreported = unreportedIn(report);
   });
 
   it('counts each screen as never reported', () => {
-    expect(unreportedIn(report)).toHaveLength(2);
+    expect(unreported).toHaveLength(2);
   });
 
   it('does not say there are no problems', () => {

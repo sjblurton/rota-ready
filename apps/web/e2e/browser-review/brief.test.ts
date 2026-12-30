@@ -11,8 +11,14 @@ describe.each([
   ['a function name', 'press archivePerson'],
   ['a markup tag', 'the <Button> at the top'],
 ])('when a sentence holds %s', (_what, sentence) => {
+  let found: string | null;
+
+  beforeEach(() => {
+    found = codeIn(sentence);
+  });
+
   it('is read as code', () => {
-    expect(codeIn(sentence)).not.toBeNull();
+    expect(found).not.toBeNull();
   });
 });
 
@@ -21,8 +27,14 @@ describe.each([
   'Click **Publish**, once the Week looks right.',
   "A person's own page, e.g. from the Staff list, 09:00–17:00 (£12.50).",
 ])('when a sentence is what a person would say: %s', (sentence) => {
+  let found: string | null;
+
+  beforeEach(() => {
+    found = codeIn(sentence);
+  });
+
   it('is not read as code', () => {
-    expect(codeIn(sentence)).toBeNull();
+    expect(found).toBeNull();
   });
 });
 
@@ -106,14 +118,17 @@ describe('when a brief is read', () => {
     });
   });
 
-  describe('when it lists a screen and a picture', () => {
+  describe('when it lists a screen and two pictures', () => {
     let message: string;
 
     beforeEach(() => {
       writeFileSync(path.join(folder, 'step.png'), 'a');
       const file = briefOf({
         screens: [{ screen: 'The Staff list', wants: 'add somebody' }],
-        pictures: [{ file: 'step.png', step: 'Click Publish.' }],
+        pictures: [
+          { file: 'step.png', step: 'Click Publish.' },
+          { file: 'step.png', step: 'Click Add.' },
+        ],
       });
       message = briefMessage(readBrief(file));
     });
@@ -127,10 +142,10 @@ describe('when a brief is read', () => {
     });
 
     it('says how many pictures there are', () => {
-      expect(message).toContain('Pictures to check: 1.');
+      expect(message).toContain('Pictures to check: 2.');
     });
 
-    it('keeps the file of the picture from the reviewer', () => {
+    it('keeps the files of the pictures from the reviewer', () => {
       expect(message).not.toContain('step.png');
     });
   });
@@ -143,7 +158,13 @@ describe.each([
   ['photo.jpeg', 'image/jpeg'],
   ['logo.svg', null],
 ])('when a picture is called %s', (file, type) => {
+  let sentAs: string | null;
+
+  beforeEach(() => {
+    sentAs = pictureType(file);
+  });
+
   it(`is sent as ${type ?? 'nothing'}`, () => {
-    expect(pictureType(file)).toBe(type);
+    expect(sentAs).toBe(type);
   });
 });

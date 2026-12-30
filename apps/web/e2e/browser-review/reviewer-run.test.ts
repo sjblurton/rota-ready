@@ -88,11 +88,17 @@ describe.each([
   });
 });
 
-describe('when a later line of the run is read', () => {
-  it.each([{ type: 'system', subtype: 'thinking_tokens' }, { type: 'assistant' }])(
-    'has nothing to refuse in a $type line',
-    (line) => {
-      expect(toolsRefusal(JSON.stringify(line))).toBeNull();
-    },
-  );
-});
+describe.each([{ type: 'system', subtype: 'thinking_tokens' }, { type: 'assistant' }])(
+  'when a later $type line of the run is read',
+  (line) => {
+    let refusal: string | null;
+
+    beforeEach(() => {
+      refusal = toolsRefusal(JSON.stringify(line));
+    });
+
+    it('has nothing to refuse', () => {
+      expect(refusal).toBeNull();
+    });
+  },
+);
