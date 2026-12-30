@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { briefMessage, codeIn, readBrief } from './brief.ts';
+import { briefMessage, codeIn, operatorEmails, readBrief } from './brief.ts';
 
 describe.each([
   ['a file name', 'the dialog in archive-person.tsx'],
@@ -26,7 +26,7 @@ describe.each([
   });
 });
 
-describe('a brief', () => {
+describe('when a brief is read', () => {
   let folder: string;
 
   function briefOf(contents: object) {
@@ -95,5 +95,14 @@ describe('a brief', () => {
     it('keeps the file of the picture from the reviewer', () => {
       expect(message).not.toContain('step.png');
     });
+  });
+});
+
+describe.each([
+  ['no seed', undefined, 'dev@seeded.com'],
+  ['a ticket seed', '123', 'dev@seeded.com,123@seeded.com'],
+])('when the brief has %s', (_what, seed, emails) => {
+  it('lets those sign-ins open the Operator screen', () => {
+    expect(operatorEmails(seed)).toBe(emails);
   });
 });

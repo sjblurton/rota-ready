@@ -49,8 +49,16 @@ export function readBrief(file: string): Brief {
   return { ...brief, pictures };
 }
 
+const DEV_EMAIL = 'dev@seeded.com';
+
+const ticketEmail = (seed: string) => `${seed}@seeded.com`;
+
+export function operatorEmails(seed: Brief['seed']) {
+  return [DEV_EMAIL, ...(seed ? [ticketEmail(seed)] : [])].join(',');
+}
+
 export function briefMessage({ seed, screens, pictures }: Brief) {
-  const email = seed ? `${seed}@seeded.com` : 'dev@seeded.com';
+  const email = seed ? ticketEmail(seed) : DEV_EMAIL;
   return [
     `Sign in with the email ${email} and the password seeded.`,
     '',

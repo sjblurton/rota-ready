@@ -1,20 +1,28 @@
 import type { Brief } from './brief.ts';
 
-export const VERDICTS = {
-  clear: 'Clear',
-  hard_to_use: 'Hard to use',
-  not_checked: 'Not checked',
-} as const;
+export const VERDICT = { clear: 'clear', hardToUse: 'hard_to_use', notChecked: 'not_checked' } as const;
 
-export const SCREEN_SIZES = {
-  phone: { width: 390, height: 844 },
-  computer: { width: 1280, height: 800 },
-} as const;
+export type Verdict = (typeof VERDICT)[keyof typeof VERDICT];
 
-export type ScreenSize = keyof typeof SCREEN_SIZES;
+const VERDICT_TITLES: Record<Verdict, string> = {
+  [VERDICT.clear]: 'Clear',
+  [VERDICT.hardToUse]: 'Hard to use',
+  [VERDICT.notChecked]: 'Not checked',
+};
+
+export const SCREEN_SIZE = { phone: 'phone', computer: 'computer' } as const;
+
+export type ScreenSize = (typeof SCREEN_SIZE)[keyof typeof SCREEN_SIZE];
+
+export const VIEWPORTS: Record<ScreenSize, { width: number; height: number }> = {
+  [SCREEN_SIZE.phone]: { width: 390, height: 844 },
+  [SCREEN_SIZE.computer]: { width: 1280, height: 800 },
+};
+
+const NEVER_REPORTED = 'The reviewer never reported on it.';
 
 type ScreenFinding = {
-  verdict: keyof typeof VERDICTS;
+  verdict: Verdict;
   purpose?: string;
   nextStep?: string;
   notes: string;
@@ -22,7 +30,7 @@ type ScreenFinding = {
 
 type PictureFinding = { matches: boolean; shows: string };
 
-export type Findings = {
+type Findings = {
   screens: Map<number, ScreenFinding>;
   pictures: Map<number, PictureFinding>;
   kept: { screen: number; size: ScreenSize; file: string }[];
@@ -33,12 +41,12 @@ export function noFindings(): Findings {
 }
 
 function screenSection({ screen }: Brief['screens'][number], number: number, { screens, kept }: Findings) {
-  const finding = screens.get(number) ?? { verdict: 'not_checked', notes: 'The reviewer never reported on it.' };
+  const finding = screens.get(number) ?? { verdict: VERDICT.notChecked, notes: NEVER_REPORTED };
   const images = kept
     .filter((picture) => picture.screen === number)
     .map(({ size, file }) => `![screen ${number}, ${size}](${file})`);
   return [
-    `### ${number}. ${screen}: ${VERDICTS[finding.verdict]}`,
+    `### ${number}. ${screen}: ${VERDICT_TITLES[finding.verdict]}`,
     ...(finding.purpose ? [`- What it is for: ${finding.purpose}`] : []),
     ...(finding.nextStep ? [`- What to do next: ${finding.nextStep}`] : []),
     `- Noticed: ${finding.notes}`,
@@ -49,7 +57,7 @@ function screenSection({ screen }: Brief['screens'][number], number: number, { s
 function pictureLine({ step }: Brief['pictures'][number], number: number, { pictures }: Findings) {
   const finding = pictures.get(number);
   if (!finding) {
-    return `${number}. **Not checked.** Step: ${step}`;
+    return `${number}. **${VERDICT_TITLES[VERDICT.notChecked]}.** Step: ${step} ${NEVER_REPORTED}`;
   }
   const verdict = finding.matches ? 'Shows its step' : 'Does not show its step';
   return `${number}. **${verdict}.** Step: ${step} ${finding.shows}`;
@@ -65,4 +73,8 @@ export function reportMarkdown(brief: Brief, findings: Findings) {
       ...(pictures.length > 0 ? ['### Committed pictures', pictures.join('\n')] : []),
     ].join('\n\n') + '\n'
   );
+}
+
+export function unreportedIn(report: string) {
+  return report.split('\n').filter((line) => line.includes(NEVER_REPORTED));
 }

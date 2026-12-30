@@ -3,11 +3,19 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { setTimeout } from 'node:timers/promises';
-import { chromium, type BrowserContext, type Page } from '@playwright/test';
+import { chromium, type BrowserContext } from '@playwright/test';
 import { isAppPage } from './app-address.ts';
 import { codeIn, readBrief } from './brief.ts';
 import { image, serve, text, type Tool } from './mcp-server.ts';
-import { noFindings, reportMarkdown, SCREEN_SIZES, VERDICTS, type ScreenSize } from './report.ts';
+import {
+  noFindings,
+  reportMarkdown,
+  SCREEN_SIZE,
+  VERDICT,
+  VIEWPORTS,
+  type ScreenSize,
+  type Verdict,
+} from './report.ts';
 import { required } from '../required.ts';
 
 const appUrl = required(process.env.BROWSER_REVIEW_APP_URL, 'BROWSER_REVIEW_APP_URL is not set');
@@ -25,27 +33,31 @@ function writeReport() {
 const browser = await chromium.launch();
 
 async function openContext(size: ScreenSize, saved?: Awaited<ReturnType<BrowserContext['storageState']>>) {
-  const context = await browser.newContext({
-    viewport: SCREEN_SIZES[size],
-    ...(size === 'phone' && { isMobile: true, hasTouch: true }),
+  const opened = await browser.newContext({
+    viewport: VIEWPORTS[size],
+    ...(size === SCREEN_SIZE.phone && { isMobile: true, hasTouch: true }),
     ...(saved && { storageState: saved }),
   });
-  await context.route('**/*', (route) => {
+  await opened.route('**/*', (route) => {
     const request = route.request();
-    const isShowable = request.resourceType() !== 'document' || isAppPage(request.url(), appUrl);
+    const isShowable = request.resourceType() !== 'document' || isAppPage({ address: request.url(), appUrl });
     return isShowable ? route.continue() : route.abort();
   });
-  const opened = await context.newPage();
   opened.on('dialog', (dialog) => void dialog.accept());
   return opened;
 }
 
-let size: ScreenSize = 'computer';
-let page: Page = await openContext(size);
-await page.goto(appUrl);
+let size: ScreenSize = SCREEN_SIZE.computer;
+let context = await openContext(size);
+const firstTab = await context.newPage();
+await firstTab.goto(appUrl);
+
+function newestTab() {
+  return required(context.pages().at(-1), 'No tab is open.');
+}
 
 function screenshot() {
-  return page.screenshot({ style: 'vite-error-overlay { display: none !important }' });
+  return newestTab().screenshot({ style: 'vite-error-overlay { display: none !important }' });
 }
 
 async function view() {
@@ -62,7 +74,9 @@ async function view() {
 }
 
 async function shownNow() {
-  return [image(await view())];
+  const shown = image(await view());
+  const isNewTab = context.pages().length > 1;
+  return isNewTab ? [text('This is a new tab. close_tab goes back to the one before.'), shown] : [shown];
 }
 
 const number = { type: 'number' };
@@ -93,10 +107,10 @@ const tools: Tool[] = [
     description: 'Click or tap a point, in pixels from the top left of what you see.',
     properties: { x: number, y: number },
     call: async ({ x, y }) => {
-      if (size === 'phone') {
-        await page.touchscreen.tap(Number(x), Number(y));
+      if (size === SCREEN_SIZE.phone) {
+        await newestTab().touchscreen.tap(Number(x), Number(y));
       } else {
-        await page.mouse.click(Number(x), Number(y));
+        await newestTab().mouse.click(Number(x), Number(y));
       }
       return shownNow();
     },
@@ -106,7 +120,7 @@ const tools: Tool[] = [
     description: 'Type text where the cursor is.',
     properties: { text: string },
     call: async (input) => {
-      await page.keyboard.type(String(input.text));
+      await newestTab().keyboard.type(String(input.text));
       return shownNow();
     },
   },
@@ -115,7 +129,7 @@ const tools: Tool[] = [
     description: 'Press a key, such as Enter, Tab, Escape, ArrowDown, Backspace or Control+a.',
     properties: { key: string },
     call: async ({ key }) => {
-      await page.keyboard.press(String(key));
+      await newestTab().keyboard.press(String(key));
       return shownNow();
     },
   },
@@ -124,8 +138,8 @@ const tools: Tool[] = [
     description: 'Scroll with the pointer at a point. A positive distance moves down the page.',
     properties: { x: number, y: number, distance: number },
     call: async ({ x, y, distance }) => {
-      await page.mouse.move(Number(x), Number(y));
-      await page.mouse.wheel(0, Number(distance));
+      await newestTab().mouse.move(Number(x), Number(y));
+      await newestTab().mouse.wheel(0, Number(distance));
       return shownNow();
     },
   },
@@ -133,7 +147,23 @@ const tools: Tool[] = [
     name: 'back',
     description: 'Press the browser Back button.',
     call: async () => {
-      await page.goBack();
+      const tab = newestTab();
+      await tab.goBack();
+      if (!isAppPage({ address: tab.url(), appUrl })) {
+        await tab.goForward();
+        throw new Error('There is nothing to go back to.');
+      }
+      return shownNow();
+    },
+  },
+  {
+    name: 'close_tab',
+    description: 'Close the newest tab and return to the one before, as when a link opened a new tab.',
+    call: async () => {
+      if (context.pages().length < 2) {
+        throw new Error('This is the only tab.');
+      }
+      await newestTab().close();
       return shownNow();
     },
   },
@@ -141,23 +171,27 @@ const tools: Tool[] = [
     name: 'reload',
     description: 'Reload the page.',
     call: async () => {
-      await page.reload();
+      await newestTab().reload();
       return shownNow();
     },
   },
   {
     name: 'screen_size',
     description:
-      'Change between "phone" and "computer" width. You stay signed in, and the page is opened afresh, so anything open on it closes. That is this tool, not the app.',
-    properties: { size: { type: 'string', enum: Object.keys(SCREEN_SIZES) } },
+      'Change between "phone" and "computer" width. You stay signed in, and each tab is opened afresh, so anything open on a page closes and Back has nowhere to go. That is this tool, not the app.',
+    properties: { size: { type: 'string', enum: Object.values(SCREEN_SIZE) } },
     call: async (input) => {
-      const wanted: ScreenSize = input.size === 'phone' ? 'phone' : 'computer';
-      const previous = page.context();
-      const address = page.url();
-      page = await openContext(wanted, await previous.storageState());
+      const wanted = input.size === SCREEN_SIZE.phone ? SCREEN_SIZE.phone : SCREEN_SIZE.computer;
+      const previous = context;
+      const open = previous.pages().map((tab) => tab.url());
+      const addresses = open.filter((address) => isAppPage({ address, appUrl }));
+      context = await openContext(wanted, await previous.storageState());
       size = wanted;
       await previous.close();
-      await page.goto(address);
+      for (const address of addresses) {
+        const tab = await context.newPage();
+        await tab.goto(address);
+      }
       return shownNow();
     },
   },
@@ -177,23 +211,24 @@ const tools: Tool[] = [
   },
   {
     name: 'report_screen',
-    description:
-      'Report one screen. verdict is "clear", "hard_to_use" or "not_checked". For a screen you could not reach, use "not_checked" and say in notes how far you got, leaving purpose and next_step empty.',
+    description: `Report one screen. verdict is "${VERDICT.clear}", "${VERDICT.hardToUse}" or "${VERDICT.notChecked}". For a screen you could not reach, use "${VERDICT.notChecked}" and say in notes how far you got, leaving purpose and next_step empty.`,
     properties: {
       screen: number,
-      verdict: { type: 'string', enum: Object.keys(VERDICTS) },
+      verdict: { type: 'string', enum: Object.values(VERDICT) },
       purpose: string,
       next_step: string,
       notes: string,
     },
     call: (input) => {
       const screen = numbered(input.screen, brief.screens, 'screen');
-      const verdict = String(input.verdict) as keyof typeof VERDICTS;
-      if (!Object.hasOwn(VERDICTS, verdict)) {
-        throw new Error(`Not saved: there is no verdict ${verdict}.`);
+      const verdict = Object.values<string>(VERDICT).includes(String(input.verdict))
+        ? (input.verdict as Verdict)
+        : undefined;
+      if (!verdict) {
+        throw new Error(`Not saved: there is no verdict ${String(input.verdict)}.`);
       }
       const sizes = new Set(findings.kept.filter((picture) => picture.screen === screen).map((kept) => kept.size));
-      if (verdict !== 'not_checked' && sizes.size < Object.keys(SCREEN_SIZES).length) {
+      if (verdict !== VERDICT.notChecked && sizes.size < Object.values(SCREEN_SIZE).length) {
         throw new Error('Not saved: keep a picture of this screen at phone width and at computer width first.');
       }
       findings.screens.set(screen, {

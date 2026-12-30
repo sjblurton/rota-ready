@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Brief } from './brief.ts';
-import { noFindings, reportMarkdown } from './report.ts';
+import { noFindings, reportMarkdown, SCREEN_SIZE, unreportedIn, VERDICT } from './report.ts';
 
 const brief: Brief = {
   screens: [{ screen: 'The Staff list', wants: 'add somebody' }],
@@ -21,6 +21,10 @@ describe('when the reviewer never reports on what it was asked to look at', () =
   it('says the picture is not checked', () => {
     expect(report).toContain('1. **Not checked.** Step: Click Publish.');
   });
+
+  it('counts both as never reported', () => {
+    expect(unreportedIn(report)).toHaveLength(2);
+  });
 });
 
 describe('when the reviewer reports a screen and a picture', () => {
@@ -28,8 +32,13 @@ describe('when the reviewer reports a screen and a picture', () => {
 
   beforeEach(() => {
     const findings = noFindings();
-    findings.screens.set(1, { verdict: 'clear', purpose: 'Who works here.', nextStep: 'Add one.', notes: 'Nothing' });
-    findings.kept.push({ screen: 1, size: 'phone', file: 'screen-1-phone-1.png' });
+    findings.screens.set(1, {
+      verdict: VERDICT.clear,
+      purpose: 'Who works here.',
+      nextStep: 'Add one.',
+      notes: 'Nothing',
+    });
+    findings.kept.push({ screen: 1, size: SCREEN_SIZE.phone, file: 'screen-1-phone-1.png' });
     findings.pictures.set(1, { matches: false, shows: 'The ring is on Compare.' });
     report = reportMarkdown(brief, findings);
   });
@@ -48,5 +57,20 @@ describe('when the reviewer reports a screen and a picture', () => {
 
   it('says the picture does not show its step', () => {
     expect(report).toContain('**Does not show its step.** Step: Click Publish. The ring is on Compare.');
+  });
+});
+
+describe('when the reviewer reports that it could not check them', () => {
+  let report: string;
+
+  beforeEach(() => {
+    const findings = noFindings();
+    findings.screens.set(1, { verdict: VERDICT.notChecked, notes: 'I could not sign in.' });
+    findings.pictures.set(1, { matches: false, shows: 'A blank box.' });
+    report = reportMarkdown(brief, findings);
+  });
+
+  it('counts nothing as never reported', () => {
+    expect(unreportedIn(report)).toEqual([]);
   });
 });

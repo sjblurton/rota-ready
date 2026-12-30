@@ -3,7 +3,14 @@ import { text as readAll } from 'node:stream/consumers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { serve, text, type Tool } from './mcp-server.ts';
 
-const tools: Tool[] = [{ name: 'look', description: 'See.', call: () => Promise.resolve([text('a screen')]) }];
+const tools: Tool[] = [
+  {
+    name: 'look',
+    description: 'See.',
+    properties: { size: { type: 'string' } },
+    call: () => Promise.resolve([text('a screen')]),
+  },
+];
 
 async function replyTo(message: object) {
   const input = new PassThrough();
@@ -23,7 +30,13 @@ describe('when the tools are listed', () => {
 
   it('names each with what it takes', () => {
     expect(reply.result).toEqual({
-      tools: [{ name: 'look', description: 'See.', inputSchema: { type: 'object', properties: {}, required: [] } }],
+      tools: [
+        {
+          name: 'look',
+          description: 'See.',
+          inputSchema: { type: 'object', properties: { size: { type: 'string' } }, required: ['size'] },
+        },
+      ],
     });
   });
 });

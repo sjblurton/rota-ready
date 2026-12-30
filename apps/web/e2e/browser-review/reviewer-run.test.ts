@@ -46,6 +46,7 @@ describe('when the shell that starts it holds keys and a project folder', () => 
 describe.each([
   ['only the app tools', ['mcp__app__look', 'mcp__app__click'], true],
   ['a tool that reads files', ['mcp__app__look', 'Read'], false],
+  ["another server's tool", ['mcp__app__look', 'mcp__filesystem__read_file'], false],
   ['no tools at all', [], false],
 ])('when the run starts with %s', (_what, tools, expected) => {
   it(`is ${expected ? 'allowed' : 'refused'}`, () => {

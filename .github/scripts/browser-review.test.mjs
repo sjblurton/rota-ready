@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const script = path.join(import.meta.dirname, 'browser-review.sh');
 
-describe('browser-review', () => {
+describe('when browser-review.sh is run', () => {
   let root;
   let env;
 
