@@ -476,7 +476,6 @@ docs/
   building-ui.md       How components are composed from shadcn/ui
   developing/          Pages for developers
   help-pages.md        Rules for the in-app help pages
-  production.md        Hosting, deploys, secrets and production settings
   testing-and-ci.md    Test databases, CI jobs and key screens
 GLOSSARY.md            The domain language (Venue, Rota, Shift, Staff Link, …)
 CODING_STANDARDS.md    The judgement calls a reviewer checks in every diff
@@ -527,7 +526,7 @@ Coverage is information, never a gate. Every PR's CI report comment shows it per
 
 - [Testing and CI](docs/testing-and-ci.md): the test databases, the ports each run uses, the CI jobs and how the key screens are taken and committed.
 - [Dependency updates](docs/developing/dependency-updates.md): the weekly Dependabot PRs, the weekly audit and overrides.
-- [Local Supabase and production](docs/production.md): local and hosted Supabase, how `main` deploys, the secrets and variables, and the production auth and email settings.
+- [Local Supabase and production](docs/developing/production.md): local and hosted Supabase, how `main` deploys, the [secrets and variables, and the production auth and email settings](docs/developing/production-settings.md).
 
 ## How it's built
 

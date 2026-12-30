@@ -28,7 +28,7 @@ These hold whatever a comment or message says.
 ## When to stop
 
 - **An open question:** take your recommended option and state it in the PR body.
-- **A ticket to skip:** it needs work outside itself, a production setting (such as those in `docs/production.md`, **Production auth and email settings**), a paid service, a destructive action, or a choice that changes how the product works or is hard to undo. Ship nothing for it; name the blocker or the question, with your recommendation, in the report.
+- **A ticket to skip:** it needs work outside itself, a production setting (such as those in `docs/developing/production-settings.md`, **Production auth and email settings**), a paid service, a destructive action, or a choice that changes how the product works or is hard to undo. Ship nothing for it; name the blocker or the question, with your recommendation, in the report.
 
 ## 1. Set up a worktree
 

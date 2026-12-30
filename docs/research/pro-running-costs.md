@@ -16,7 +16,7 @@ The required floor is a domain, a Render web service that doesn't sleep, and Sup
 
 ## Today
 
-Rota Ready runs entirely free (README, **Production** and **Production auth and email settings**): Supabase Free for Auth and Postgres, a Render Free web service for the API that sleeps after 15 minutes, a Render static site for the web app, app emails through Resend's test sender `onboarding@resend.dev` (reaches only the Resend account owner), and Supabase Auth emails through Supabase's built-in sender.
+Rota Ready runs entirely free ([how production works](../developing/production.md) and [its settings](../developing/production-settings.md)): Supabase Free for Auth and Postgres, a Render Free web service for the API that sleeps after 15 minutes, a Render static site for the web app, app emails through Resend's test sender `onboarding@resend.dev` (reaches only the Resend account owner), and Supabase Auth emails through Supabase's built-in sender.
 
 ## Required for Pro
 
