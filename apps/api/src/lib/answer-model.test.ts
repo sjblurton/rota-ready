@@ -28,7 +28,9 @@ function textBlock(text: string, index: number) {
   return contentBlock({ type: 'text', text: '' }, index, { type: 'text_delta', text });
 }
 
-function message({ stopReason, blocks }: { stopReason: string; blocks: string }): FakeResponse {
+type MessageArguments = { stopReason: string; blocks: string };
+
+function message({ stopReason, blocks }: MessageArguments): FakeResponse {
   const start = sse('message_start', {
     message: {
       id: 'msg_fake',

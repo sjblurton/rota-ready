@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { i18n } from '@/i18n/i18n';
+import { draftStatus } from '@/features/rota/components/rota-page/use-draft-with-ai/use-draft-with-ai';
 import { draftProgress } from './draft-announcement';
 
 describe.each([
-  { status: 'finished', line: "Finished: 2 Shifts added, your Shift Needs couldn't be checked" },
+  { status: draftStatus.finished, line: "Finished: 2 Shifts added, your Shift Needs couldn't be checked" },
   {
-    status: 'stoppedEarly',
+    status: draftStatus.stoppedEarly,
     line: "Stopped at the AI's limit for one draft: 2 Shifts added, your Shift Needs couldn't be checked",
   },
-] as const)('when the Shift Needs could not be counted on a $status draft', ({ status, line }) => {
+])('when the Shift Needs could not be counted on a $status draft', ({ status, line }) => {
   let shown: string;
 
   beforeEach(() => {
