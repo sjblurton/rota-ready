@@ -22,14 +22,16 @@ function bothClear() {
 }
 
 describe.each([
-  { severity: SEVERITY.worthFixing, heading: '**Worth fixing**', marker: '1.', indent: ' '.repeat(3) },
-  { severity: SEVERITY.small, heading: '**Small things**', marker: '-', indent: '  ' },
-])('when there is a problem marked $severity', ({ severity, heading, marker, indent }) => {
+  { severity: SEVERITY.worthFixing, heading: '**Worth fixing**' },
+  { severity: SEVERITY.small, heading: '**Small things**' },
+])('when there is a problem marked $severity', ({ severity, heading }) => {
+  const indent = ' '.repeat(3);
   let report: string;
 
   beforeEach(() => {
     const findings = bothClear();
     findings.screens.set(2, { ...seen, verdict: VERDICT.hardToUse });
+    findings.screens.set(3, { ...seen, verdict: VERDICT.clear });
     findings.problems.push({
       screen: 2,
       severity,
@@ -38,11 +40,12 @@ describe.each([
       file: 'screen-2-computer-2.png',
       steps: ['Press Staff.', 'You see no Archive.'],
     });
-    report = reportMarkdown(brief, findings);
+    const screens = [...brief.screens, { screen: 'New person', wants: 'add somebody' }];
+    report = reportMarkdown({ ...brief, screens }, findings);
   });
 
   it('counts the hard screens in the first line', () => {
-    expect(report.split('\n', 1)[0]).toBe('**Staff pages: 1 of 2 screens is hard to use**');
+    expect(report.split('\n', 1)[0]).toBe('**Staff pages: 1 of 3 screens is hard to use**');
   });
 
   it('marks each screen', () => {
@@ -53,7 +56,7 @@ describe.each([
     const lines = [
       heading,
       '',
-      `${marker} On a computer, there is no Archive button.`,
+      '1. On a computer, there is no Archive button.',
       '',
       `${indent}<img src="screen-2-computer-2.png" alt="On a computer" width="600">`,
       '',
@@ -172,5 +175,52 @@ describe('when a problem uses a kept picture', () => {
 
   it('shows the picture once', () => {
     expect(report.split('src="screen-1-phone-1.png"')).toHaveLength(2);
+  });
+});
+
+describe('when there are problems of both kinds', () => {
+  let report: string;
+
+  beforeEach(() => {
+    const findings = bothClear();
+    const problem = { screen: 1, size: SCREEN_SIZE.phone, file: 'screen-1-phone-1.png', steps: ['Press Staff.'] };
+    findings.problems.push(
+      { ...problem, severity: SEVERITY.small, sentence: 'The names are cut off.' },
+      { ...problem, severity: SEVERITY.worthFixing, sentence: 'There is no Archive button.' },
+      { ...problem, severity: SEVERITY.small, sentence: 'The dates are cut off.' },
+    );
+    report = reportMarkdown(brief, findings);
+  });
+
+  it('numbers them in one run, the ones worth fixing first', () => {
+    expect(report.match(/^(?:\*\*(?:Worth|Small).*|\d+\. .*)$/gm)).toEqual([
+      '**Worth fixing**',
+      '1. There is no Archive button.',
+      '**Small things**',
+      '2. The names are cut off.',
+      '3. The dates are cut off.',
+    ]);
+  });
+});
+
+describe('when a picture shows its step', () => {
+  let tried: string;
+
+  beforeEach(() => {
+    const findings = bothClear();
+    findings.pictures.set(1, { shows: 'The ring is on the Draft badge.' });
+    const pictured = { ...brief, pictures: [{ file: '/step.png', step: 'Open a Draft Week.' }] };
+    const report = reportMarkdown(pictured, findings);
+    tried = report.slice(report.indexOf('<summary>Everything it tried</summary>'));
+  });
+
+  it('folds away what it noticed on each screen', () => {
+    expect(tried).toContain(
+      '**Staff list**\n\n- What it is for: Who works here.\n- What to do next: Add one.\n- Noticed: Nothing',
+    );
+  });
+
+  it('folds away what the picture shows', () => {
+    expect(tried).toContain('- Step: Open a Draft Week.\n- Shows: The ring is on the Draft badge.');
   });
 });

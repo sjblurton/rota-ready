@@ -42,14 +42,18 @@ The `out` folder must be new or empty. Run it in the background: it waits for ot
 
 ## 4. Post the report
 
-Look at every picture in `<folder>/out`, then upload them and build the comment:
+Look at every picture in `<folder>/out`. The report numbers its problems in one run. Check each one in the app and among the open tickets (`gh issue list --search "<words>"`), then write `<folder>/out/tickets.md`: one line for each number. The reviewer can't see code or tickets, so these lines are yours. Say when a problem is wrong.
+
+```md
+1. **Ticket:** #567 covers it.
+2. **Ticket:** none yet. I recommend a small one.
+3. **No ticket needed:** it's meant to be there, because it is harder to press by accident.
+```
+
+A report with no problems needs no `tickets.md`. Then upload the pictures and build the comment, which puts each line under its number:
 
 ```bash
 pnpm browser-review:comment <pr> <folder>/out
 ```
 
-`<folder>/out/comment.md` is the comment. Keep the reviewer's words and layout.
-
-Before posting, check each problem in the app and among the open tickets (`gh issue list --search "<words>"`). What you learn goes in a last part, `**Notes from <who you are>, not the reviewer**`: one line for each problem that is wrong, already known or ticketed.
-
-Post it with `gh pr comment <pr> --body-file <folder>/out/comment.md`. Done when the comment is on the PR, with every screen and picture in the brief listed, not checked ones included.
+`<folder>/out/comment.md` is the comment. Keep the reviewer's words and layout. Post it with `gh pr comment <pr> --body-file <folder>/out/comment.md`. Done when the comment is on the PR, with every screen and picture in the brief listed, not checked ones included.

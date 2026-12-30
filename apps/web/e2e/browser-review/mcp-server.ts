@@ -1,7 +1,7 @@
 import { createInterface } from 'node:readline';
 import type { Readable, Writable } from 'node:stream';
 import { z } from 'zod';
-import type { PictureType } from './brief.ts';
+import { PICTURE_TYPES, type PictureType } from './brief.ts';
 
 type Content = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: PictureType };
 
@@ -30,7 +30,7 @@ export function tool<Name extends string, Input extends z.ZodType>({
 
 export const text = (value: string): Content => ({ type: 'text', text: value });
 
-export const image = (picture: Buffer, mimeType: PictureType = 'image/png'): Content => ({
+export const image = (picture: Buffer, mimeType: PictureType = PICTURE_TYPES['.png']): Content => ({
   type: 'image',
   data: picture.toString('base64'),
   mimeType,

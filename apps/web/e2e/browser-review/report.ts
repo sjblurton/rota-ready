@@ -154,17 +154,15 @@ function problemsOf(findings: Findings): Problem[] {
   return [...findings.problems, ...wrongPictures];
 }
 
-function markerFor(severity: Severity, index: number) {
-  return severity === SEVERITY.worthFixing ? `${index + 1}.` : '-';
-}
-
 function problemSections(brief: Brief, findings: Findings) {
   const problems = problemsOf(findings);
-  return Object.values(SEVERITY).flatMap((severity) => {
-    const items = problems
-      .filter((problem) => problem.severity === severity)
-      .map((problem, index) => problemItem(brief, problem, markerFor(severity, index)));
-    return items.length > 0 ? [SEVERITY_HEADINGS[severity], ...items] : [];
+  const ordered = Object.values(SEVERITY).flatMap((severity) =>
+    problems.filter((problem) => problem.severity === severity),
+  );
+  return ordered.flatMap((problem, index) => {
+    const isFirstOfItsKind = ordered[index - 1]?.severity !== problem.severity;
+    const heading = isFirstOfItsKind ? [SEVERITY_HEADINGS[problem.severity]] : [];
+    return [...heading, problemItem(brief, problem, `${index + 1}.`)];
   });
 }
 

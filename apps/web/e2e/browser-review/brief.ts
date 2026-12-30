@@ -16,7 +16,7 @@ export function codeIn(text: string) {
   return match?.[0] ?? null;
 }
 
-const PICTURE_TYPES = {
+export const PICTURE_TYPES = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
