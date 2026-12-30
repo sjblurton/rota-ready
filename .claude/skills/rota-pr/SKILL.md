@@ -15,8 +15,6 @@ Closes #<n>
 
 <two or three sentences on what we are achieving>
 
-**Merge Danger:** <easy or hard to revert, and what the PR affects>
-
 ## Test it yourself
 
 1. <Run `pnpm dev:seed`, sign in as `dev@seeded.com` / `seeded`>
@@ -80,13 +78,11 @@ Anything a user would notice that the PR leaves undone or behaves oddly, every d
 
 Up to the next `## `, the `gh pr ready` hook refuses every other line, tables and sub-headings included, and an empty section. Indent a line that carries on a bullet.
 
-### Merge Danger
+### Merge with care
 
-Under **What this does**, every PR says what merging it risks. The `gh pr ready` hook refuses a body without it.
+Only a PR that needs care says what merging it risks: one with the `merge with care` label, or one `pr-reviewers.mjs` names the blast radius review for. Every other PR says nothing about it.
 
-A PR that needs no care has one line, saying in plain words whether it is easy to revert and what it affects: `**Merge Danger:** easy to revert. Affects the Special Day forms.`
-
-A PR with the label, or one `pr-reviewers.mjs` names the blast radius review for, has three lines in its place. Start from the ones that review wrote:
+Such a PR has three lines under **What this does**, and the `gh pr ready` hook refuses a body without them. Start from the ones that review wrote:
 
 ```markdown
 **What could go wrong:** <what breaks, and who would notice>

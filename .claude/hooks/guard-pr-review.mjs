@@ -1,5 +1,5 @@
 // Stops Claude opening a PR that isn't a draft, or marking one ready before the reviewers that pr-reviewers.mjs names,
-// its list of gaps and its Merge Danger line (three lines on a PR that needs care) are done,
+// its list of gaps and, on a PR that needs care, its three lines are done,
 // or when app code changed after its code review, a test after its tests review, or a page after its docs review.
 // Claude Code runs it before each shell command (.claude/settings.json), so you don't run it yourself.
 // It reads the command as JSON on stdin. Exit code 2 blocks the command and says why.
@@ -9,7 +9,7 @@ import process from 'node:process';
 import { commitsSinceReview } from './changed-since-review.mjs';
 import { blastRadius, reviewersOfPullRequest } from './pr-reviewers.mjs';
 
-// These patterns spot commands that open or ready a PR, read its description's gaps and Merge Danger,
+// These patterns spot commands that open or ready a PR, read its description's gaps,
 // and look for a finished review in the session's log.
 const heredocBody = /(^|\n)([^\n]*)<<-?\s*(['"]?)(\w+)\3([^\n]*)\n[\s\S]*?\n\s*\4(?=\n|$)/g;
 const startsShell = /\b(?:ba|z)?sh\b/;
@@ -28,9 +28,6 @@ const oldListTitles = ['Differences left', 'Product gaps left'];
 const attributionLine =
   /^(?:🤖 Generated with \[Claude Code\]\(https:\/\/claude\.com\/claude-code\)|https:\/\/claude\.ai\/code\/session_\w+)$/;
 const settledBullet = /^- (?:#\d+|Leave): \S/;
-const mergeDangerLine = /^\*\*Merge Danger:\*\*[ \t]+(?!<)\S/m;
-const oldMergeDangerHeading = /^## Merge Danger\b/m;
-const oldMergeDangerDoor = /^\*\*Door:\*\* (?!<)\S/m;
 const careLines = ['What could go wrong', 'How to undo it', 'What to check after merging'];
 const pullRequestEdit = /\bgh\s+(?:-\S+\s+(?:\S+\s+)?)*?pr\s+(?:-\S+\s+(?:\S+\s+)?)*?edit\b/;
 const gitPush = /\bgit\s+(?:-\S+\s+(?:\S+\s+)?)*?push\b/;
@@ -172,10 +169,6 @@ function emptyListHeadings(body) {
     .map(([heading]) => heading);
 }
 
-function hasMergeDanger(body) {
-  return mergeDangerLine.test(body) || (oldMergeDangerHeading.test(body) && oldMergeDangerDoor.test(body));
-}
-
 function missingCareLines(body) {
   return careLines.filter((title) => !new RegExp(String.raw`^\*\*${title}:\*\*[ \t]+(?!<)\S`, 'm').test(body));
 }
@@ -268,36 +261,24 @@ function reasonsInCommits({ pullRequest, directory, reviews }) {
   return reasons;
 }
 
-function needsMergeDanger(pullRequest) {
-  return [
-    `Blocked: #${pullRequest} has no Merge Danger line.`,
-    'Under `## What this does`, say whether the PR is easy to revert and what it affects, such as:',
-    '  **Merge Danger:** easy to revert. Affects the Special Day forms.',
-    'The format is in the `rota-pr` skill, **Merge Danger**. Edit the PR body, then run the command again.',
-  ];
-}
-
 function needsCareLines(pullRequest, missing) {
   return [
     `Blocked: #${pullRequest} needs care, and its body is missing:`,
     ...missing.map((title) => `  **${title}:**`),
-    'Under `## What this does`, in place of the Merge Danger line, write all three lines.',
-    'The format is in the `rota-pr` skill, **Merge Danger**. Edit the PR body, then run the command again.',
+    'Write all three lines under `## What this does`.',
+    'The format is in the `rota-pr` skill, **Merge with care**. Edit the PR body, then run the command again.',
   ];
 }
 
-function reasonInMergeDanger({ pullRequest, body, isCareNeeded }) {
-  if (isCareNeeded) {
-    const missing = missingCareLines(body);
-    if (missing.length > 0) {
-      return needsCareLines(pullRequest, missing);
-    }
+function reasonInCareLines({ pullRequest, body, isCareNeeded }) {
+  if (!isCareNeeded) {
     return null;
   }
-  if (hasMergeDanger(body)) {
+  const missing = missingCareLines(body);
+  if (missing.length === 0) {
     return null;
   }
-  return needsMergeDanger(pullRequest);
+  return needsCareLines(pullRequest, missing);
 }
 
 function reasonInBody({ pullRequest, directory, isCareNeeded }) {
@@ -319,7 +300,7 @@ function reasonInBody({ pullRequest, directory, isCareNeeded }) {
     ...unsettledLines(stdout),
   ];
   if (unsettled.length === 0) {
-    return reasonInMergeDanger({ pullRequest, body: stdout, isCareNeeded });
+    return reasonInCareLines({ pullRequest, body: stdout, isCareNeeded });
   }
   return [
     `Blocked: #${pullRequest} has unsettled gaps or differences:`,
