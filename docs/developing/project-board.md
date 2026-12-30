@@ -7,6 +7,16 @@ A ticket is a GitHub issue, one piece of work. The boards are GitHub Projects:
 - [Rota Ready: future work](https://github.com/users/sjblurton/projects/2) is the one in use.
 - [Rota Ready MVP](https://github.com/users/sjblurton/projects/1) holds the tickets for the first version. MVP means minimum viable product, the smallest version worth using.
 
+## What was planned
+
+Each large piece of work starts as a spec, also called a PRD:
+
+- [The first version](https://github.com/sjblurton/rota-ready/issues/1)
+- [Draft with AI](https://github.com/sjblurton/rota-ready/issues/188)
+- [Pro, the paid Plan](https://github.com/sjblurton/rota-ready/issues/152), from a [map of its decisions](https://github.com/sjblurton/rota-ready/issues/140). Nothing is for sale yet.
+
+One idea has no ticket yet: open Shifts, which nobody is assigned to.
+
 ## Status
 
 | Status | Meaning |

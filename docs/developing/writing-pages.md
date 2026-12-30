@@ -26,10 +26,10 @@ pnpm check:docs
 It refuses:
 
 - a link to a file or a heading in the repo that isn't there, on any Markdown page
-- a page over its limit in `docs/developing/` or `docs/how-its-built/`
+- the README, or a page in `docs/developing/` or `docs/how-its-built/`, over its limit
 
-It doesn't count code blocks, diagrams written as code, pictures or link addresses. The README isn't held to its limit yet: it joins when it is rewritten. The script doesn't open links to other websites.
+It doesn't count code blocks, diagrams written as code, pictures or link addresses. The script doesn't open links to other websites.
 
-The script has no way to accept a long page. A page in those two folders that needs to go over also needs a change to [the script](../../.github/scripts/check-docs.mjs), with the reason in the pull request.
+The script has no way to accept a long page. One of those pages that needs to go over also needs a change to [the script](../../.github/scripts/check-docs.mjs), with the reason in the pull request.
 
 Review checks the rest. A pull request is held up for something untrue, a command that doesn't work, or a claim about the Owner that they didn't make. Comments on wording and style are suggestions.

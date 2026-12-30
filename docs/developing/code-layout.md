@@ -38,7 +38,7 @@ apps/
     src/routes/        The app's pages and their addresses
     src/i18n/          The text on the screens
     src/shadcn/        shadcn/ui components, written by the shadcn tool only
-    e2e/               Browser tests, key screens and README screenshots
+    e2e/               Browser tests, key screens and README pictures
     __test__/          Tests that read the whole app
     public/            The logo and icons
 packages/
@@ -56,7 +56,7 @@ docs/
   developing/          Pages for developers
   draft-fairness/      Saved results of how fairly Draft with AI shared the work
   help-pages.md        Rules for the app's help pages
-  images/              README and landing page screenshots
+  images/              README, landing page and shared link pictures
   mockups/             Designs for screens
   research/            Research behind decisions
 GLOSSARY.md            The words the code uses, such as Venue, Rota and Shift

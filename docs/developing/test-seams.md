@@ -18,6 +18,15 @@ Start with the HTTP API, the default place for a new test. For what a person see
 
 No test result may depend on the day it runs.
 
+## What the tests are for
+
+- keep `main` deployable, because merging deploys
+- make refactoring safe
+- protect the risky rules: who can see which Venue, clock changes, who is notified, and row locks
+- show what the user sees
+- stay fast and give the same result every time, with CI, the checks on each pull request, under 5 minutes
+- make the right place for a new test obvious
+
 ## What gets faked
 
 API tests fake only the things outside the app, such as email, the clock, Claude and the keys that sign people in. They never fake our API, database or access checks. A journey test fakes an answer from our API, or drops the connection, only to reach a case it can't reach otherwise, such as an error or a slow reply.
