@@ -6,6 +6,7 @@ import { setTimeout } from 'node:timers/promises';
 import { chromium, type BrowserContext, type Page } from '@playwright/test';
 import { addressesToReopen, isAppPage, keepToApp } from './app-address.ts';
 import { pictureType, readBrief } from './brief.ts';
+import { camera } from './camera.ts';
 import { image, serve, text, tool, type Tool } from './mcp-server.ts';
 import { listed } from './listed.ts';
 import { checkExpectation, checkPictureReport } from './report-rules.ts';
@@ -32,7 +33,6 @@ const brief = readBrief(required(process.env.BROWSER_REVIEW_BRIEF, 'BROWSER_REVI
 const findings = noFindings();
 
 const SETTLE_MS = 500;
-const MOST_SETTLE_ROUNDS = 8;
 const LEFT_THE_APP =
   'That link goes outside the app, such as to WhatsApp, and this review blocks it. It is not broken in the app.';
 
@@ -72,21 +72,10 @@ function screenshot() {
   return newestTab().screenshot({ style: 'vite-error-overlay { display: none !important }' });
 }
 
-async function view() {
-  let shown = await screenshot();
-  for (let round = 0; round < MOST_SETTLE_ROUNDS; round += 1) {
-    await setTimeout(SETTLE_MS);
-    const next = await screenshot();
-    if (next.equals(shown)) {
-      return next;
-    }
-    shown = next;
-  }
-  return shown;
-}
+const shots = camera({ take: screenshot, pause: () => setTimeout(SETTLE_MS) });
 
 async function shownNow() {
-  const shown = image(await view());
+  const shown = image(await shots.look());
   const isNewTab = context.pages().length > 1;
   const notes = [
     ...(hasBlockedLink ? [text(LEFT_THE_APP)] : []),
@@ -239,16 +228,16 @@ const tools: Tool<ToolName>[] = [
   tool({
     name: 'keep_picture',
     description:
-      'Keep what you see now as a picture for the report, under a screen number from your list. You are told its picture number.',
+      'Keep the screen as you were last shown it as a picture for the report, under a screen number from your list. You are told its picture number.',
     input: screenInput,
-    call: async ({ screen }) => {
+    call: ({ screen }) => {
       listed(brief.screens, screen, 'screen');
       const taken = findings.kept.filter((picture) => picture.screen === screen).length;
       const file = `screen-${screen}-${size}-${taken + 1}.png`;
-      writeFileSync(path.join(outFolder, file), await view());
+      writeFileSync(path.join(outFolder, file), shots.lastSeen());
       findings.kept.push({ screen, size, file });
       writeReport();
-      return [text(`Kept as picture ${findings.kept.length}, at ${size} width.`)];
+      return Promise.resolve([text(`Kept as picture ${findings.kept.length}, at ${size} width.`)]);
     },
   }),
   ...reportTools({ brief, findings, onSaved: writeReport }),
