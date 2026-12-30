@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { camera } from './camera.ts';
+import { SCREEN_SIZE } from './report.ts';
 
 let frame: string;
 
@@ -13,13 +14,27 @@ describe('when a message goes before the reviewer keeps the picture', () => {
 
   beforeEach(async () => {
     const seen = pointedAt('the Rota with a message');
-    await seen.look();
+    await seen.look(SCREEN_SIZE.computer);
     frame = 'the Rota';
-    kept = seen.lastSeen().toString();
+    kept = seen.lastSeen().picture.toString();
   });
 
   it('keeps what the reviewer was shown', () => {
     expect(kept).toBe('the Rota with a message');
+  });
+});
+
+describe('when the width changes without the reviewer being shown', () => {
+  let size: string;
+
+  beforeEach(async () => {
+    const seen = pointedAt('the Rota');
+    await seen.look(SCREEN_SIZE.computer);
+    size = seen.lastSeen().size;
+  });
+
+  it('keeps the width the picture was taken at', () => {
+    expect(size).toBe(SCREEN_SIZE.computer);
   });
 });
 
@@ -32,7 +47,7 @@ describe('when the screen is still changing', () => {
       take: () => Promise.resolve(Buffer.from(frames.shift() ?? 'later')),
       pause: () => Promise.resolve(),
     });
-    shown = (await seen.look()).toString();
+    shown = (await seen.look(SCREEN_SIZE.computer)).toString();
   });
 
   it('waits for two looks to match', () => {
@@ -41,7 +56,7 @@ describe('when the screen is still changing', () => {
 });
 
 describe('when nothing has been looked at', () => {
-  let keep: () => Buffer;
+  let keep: () => unknown;
 
   beforeEach(() => {
     keep = pointedAt('the Rota').lastSeen;

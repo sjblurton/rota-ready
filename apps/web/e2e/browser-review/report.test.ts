@@ -275,8 +275,10 @@ describe('when everything asked for is there', () => {
     expect(report).toContain('✅ **One person:** clear\n✅ **What was asked:** 2 of 2 points are there\n');
   });
 
-  it('folds away what it saw for each point', () => {
-    expect(report).toContain('**What was asked**\n\n- ✅ An Owner can archive somebody. Saw: It was archived.\n');
+  it.each(asked.criteria)('folds away what it saw for "%s"', (criterion) => {
+    const folded = /<summary>Everything it tried<\/summary>([\s\S]*)<\/details>/.exec(report)?.[1];
+
+    expect(folded).toContain(`- ✅ ${criterion} Saw: It was archived.\n`);
   });
 });
 

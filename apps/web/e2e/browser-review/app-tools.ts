@@ -75,7 +75,7 @@ function screenshot() {
 const shots = camera({ take: screenshot, pause: () => setTimeout(SETTLE_MS) });
 
 async function shownNow() {
-  const shown = image(await shots.look());
+  const shown = image(await shots.look(size));
   const isNewTab = context.pages().length > 1;
   const notes = [
     ...(hasBlockedLink ? [text(LEFT_THE_APP)] : []),
@@ -233,11 +233,12 @@ const tools: Tool<ToolName>[] = [
     call: ({ screen }) => {
       listed(brief.screens, screen, 'screen');
       const taken = findings.kept.filter((picture) => picture.screen === screen).length;
-      const file = `screen-${screen}-${size}-${taken + 1}.png`;
-      writeFileSync(path.join(outFolder, file), shots.lastSeen());
-      findings.kept.push({ screen, size, file });
+      const seen = shots.lastSeen();
+      const file = `screen-${screen}-${seen.size}-${taken + 1}.png`;
+      writeFileSync(path.join(outFolder, file), seen.picture);
+      findings.kept.push({ screen, size: seen.size, file });
       writeReport();
-      return Promise.resolve([text(`Kept as picture ${findings.kept.length}, at ${size} width.`)]);
+      return Promise.resolve([text(`Kept as picture ${findings.kept.length}, at ${seen.size} width.`)]);
     },
   }),
   ...reportTools({ brief, findings, onSaved: writeReport }),

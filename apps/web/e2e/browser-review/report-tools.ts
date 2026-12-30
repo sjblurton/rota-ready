@@ -37,7 +37,14 @@ export function reportTools({ brief, findings, onSaved }: ReportToolsArguments):
         }
         checkProblem({ findings, why, criterion: problem.criterion });
         findings.problems.push({ ...problem, screen, file: kept.file });
-        return saved();
+        const { criterion } = problem;
+        const answer = criterion === undefined ? undefined : findings.criteria.get(criterion);
+        if (criterion === undefined || answer === undefined || answer.result === RESULT.notMet) {
+          return saved();
+        }
+        findings.criteria.delete(criterion);
+        onSaved();
+        return Promise.resolve([text(`Saved. Now report point ${criterion} again with report_criterion.`)]);
       },
     }),
     tool({
@@ -56,8 +63,11 @@ export function reportTools({ brief, findings, onSaved }: ReportToolsArguments):
       name: 'report_criterion',
       description: `Report one point of the ticket, after read_ticket. result is "${RESULT.met}", "${RESULT.notMet}" (report the problem first) or "${RESULT.notChecked}". saw: in one sentence, what you did and saw, or why it cannot be checked in the app.`,
       input: reportCriterionInput,
-      call: ({ criterion, ...answer }) => {
-        checkCriterionReport({ brief, findings, criterion, result: answer.result });
+      call: ({ criterion, withdraw_problem: isWithdrawing, ...answer }) => {
+        checkCriterionReport({ brief, findings, criterion, result: answer.result, isWithdrawing });
+        if (answer.result !== RESULT.notMet) {
+          findings.problems = findings.problems.filter((problem) => problem.criterion !== criterion);
+        }
         findings.criteria.set(criterion, answer);
         return saved();
       },

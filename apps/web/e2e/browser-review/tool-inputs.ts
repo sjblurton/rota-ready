@@ -67,7 +67,12 @@ export const reportProblemInput = z
     severity: problem.why === WHY.easeOfUse ? SEVERITY.small : SEVERITY.worthFixing,
   }));
 
-export const reportCriterionInput = z.object({ criterion: listNumber, result: z.enum(RESULT), saw: plainText });
+export const reportCriterionInput = z.object({
+  criterion: listNumber,
+  result: z.enum(RESULT),
+  saw: plainText,
+  withdraw_problem: z.boolean().default(false),
+});
 
 const wrongPicture = z.object({ sentence: problemSentence, size, steps });
 

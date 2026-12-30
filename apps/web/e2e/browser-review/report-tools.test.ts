@@ -161,16 +161,72 @@ describe('when the ticket has been read', () => {
     await callTool('read_ticket');
   });
 
-  describe('when a point is called missing with no problem for it', () => {
+  describe('when a point is called missing with a problem for another point only', () => {
     let reported: Promise<unknown>;
 
-    beforeEach(() => {
+    beforeEach(async () => {
+      await callTool('report_problem', { ...missed, criterion: 1 });
       reported = callTool('report_criterion', { criterion: 2, result: RESULT.notMet, saw: 'No name.' });
       reported.catch(() => undefined);
     });
 
     it('refuses', async () => {
       await expect(reported).rejects.toThrow('report_problem first');
+    });
+  });
+
+  describe('when a problem that is not about the ticket names a point', () => {
+    let reported: Promise<unknown>;
+
+    beforeEach(() => {
+      reported = callTool('report_problem', { ...missed, why: WHY.easeOfUse, criterion: 2 });
+      reported.catch(() => undefined);
+    });
+
+    it('refuses', async () => {
+      await expect(reported).rejects.toThrow('only for missed_ticket');
+    });
+  });
+
+  describe.each([RESULT.met, RESULT.notChecked])('when a point with a problem is then reported %s', (result) => {
+    let reported: Promise<unknown>;
+
+    beforeEach(async () => {
+      await callTool('report_problem', { ...missed, criterion: 2 });
+      reported = callTool('report_criterion', { criterion: 2, result, saw: 'It was under More.' });
+      reported.catch(() => undefined);
+    });
+
+    it('refuses', async () => {
+      await expect(reported).rejects.toThrow('withdraw_problem');
+    });
+  });
+
+  describe('when the problem for a point is withdrawn', () => {
+    beforeEach(async () => {
+      await callTool('report_problem', { ...missed, criterion: 1 });
+      await callTool('report_problem', { ...missed, criterion: 2 });
+      const found = { criterion: 2, result: RESULT.met, saw: 'It was under More.' };
+      await callTool('report_criterion', { ...found, withdraw_problem: true });
+    });
+
+    it('takes out that problem alone', () => {
+      expect(findings.problems.map((problem) => problem.criterion)).toEqual([1]);
+    });
+
+    it('saves the point', () => {
+      expect(findings.criteria.get(2)?.result).toBe(RESULT.met);
+    });
+  });
+
+  describe('when a problem is reported for a point already called met', () => {
+    beforeEach(async () => {
+      await callTool('report_criterion', { criterion: 2, result: RESULT.met, saw: 'It was there.' });
+      await callTool('report_problem', { ...missed, criterion: 2 });
+    });
+
+    it('drops that answer, so the point is reported again', () => {
+      expect(findings.criteria.has(2)).toBe(false);
     });
   });
 
