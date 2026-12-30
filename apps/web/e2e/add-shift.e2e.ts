@@ -174,13 +174,8 @@ test.describe.serial("when the Owner adds a split shift under Sam's Sunday Overn
     await pickTime(page.getByRole('dialog', { name: 'Add a Shift' }), 'End', '15:00');
   });
 
-  test('Add Shift closes the dialog', async () => {
-    const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
-    await dialog.getByRole('button', { name: 'Add Shift' }).click();
-    await expect(dialog).toBeHidden();
-  });
-
-  test('Sunday shows both Shifts with a Rest warning', async () => {
+  test('Add Shift shows both Shifts with a Rest warning', async () => {
+    await page.getByRole('dialog', { name: 'Add a Shift' }).getByRole('button', { name: 'Add Shift' }).click();
     const sam = page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' });
     await expect(sam.getByRole('cell').nth(7)).toHaveText(
       `11:00–15:0020:00–02:00 (+1)Only 5h rest since ${formatLocalDate(sunday)}, 11:00–15:00Rest`,
@@ -205,12 +200,8 @@ test.describe.serial("when Sam works next Monday and the Owner adds Sam's Sunday
     await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(sunday)}` }).click();
     await pickTime(page.getByRole('dialog', { name: 'Add a Shift' }), 'Start', '20:00');
     await pickTime(page.getByRole('dialog', { name: 'Add a Shift' }), 'End', '02:00');
-  });
-
-  test('Add Shift closes the dialog', async () => {
-    const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
-    await dialog.getByRole('button', { name: 'Add Shift' }).click();
-    await expect(dialog).toBeHidden();
+    await page.getByRole('dialog', { name: 'Add a Shift' }).getByRole('button', { name: 'Add Shift' }).click();
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toBeHidden();
   });
 
   test('Next Week warns of only 7h rest on Monday', async () => {
