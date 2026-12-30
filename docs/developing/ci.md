@@ -2,7 +2,7 @@
 
 This page is for developers whose pull request (PR) is being checked, or who are changing the checks. It tells you what each job does and where to look when one fails.
 
-CI, continuous integration, is the set of checks GitHub runs for you. This page covers the ones in [`ci.yml`](../../.github/workflows/ci.yml), which run on each push to a PR and to `main`. A new push to a PR cancels its earlier run. A run on `main` is never cancelled, as it may be changing the live database.
+CI, continuous integration, is the set of checks GitHub runs for you. This page covers the ones in [`ci.yml`](../../.github/workflows/ci.yml), which run on each push to a PR and to `main`. A new push to a PR cancels its earlier run. A run on `main` that has started is never cancelled, as it may be changing the live database. One still waiting is replaced by a newer one.
 
 ## The jobs
 
@@ -10,7 +10,7 @@ CI, continuous integration, is the set of checks GitHub runs for you. This page 
 | --- | --- |
 | Look for a docs-only change | Decides which jobs to skip |
 | Formatting | Checks formatting. On a PR, also links and the length of pages and the description |
-| Lint, typecheck, build | Lints, type-checks and builds the code, and tests the repo's scripts and hooks. On a PR, also checks new migrations are safe |
+| Lint, typecheck, build | Lints, type-checks and builds the code, and tests the repo's scripts and hooks. On a PR, also checks that new migrations, the files that change the database's tables, are safe |
 | Unit and API tests | Runs them, and checks the migrations match `schema.prisma`. On a PR, [fails a slow test file](../testing-and-ci.md#the-ci-report) you changed |
 | Base branch's API tests against new migrations | On a PR with new migrations, checks the API on `main` still works with them |
 | Base branch's web app against this PR's shared types | Checks the web app on `main` still type-checks against your `packages/shared` |

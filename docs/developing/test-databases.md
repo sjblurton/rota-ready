@@ -6,7 +6,7 @@ The tests make their own databases on the server in `DATABASE_URL`, locally the 
 
 ## API tests
 
-Test files run side by side, shared between Vitest workers. A run:
+Vitest, the test runner, runs test files side by side. It shares them between workers, processes that each run one file at a time. A run:
 
 1. drops the databases of abandoned runs, over an hour old and unused
 2. makes one template database and applies the migrations to it
@@ -16,7 +16,7 @@ Test files run side by side, shared between Vitest workers. A run:
 
 Each database is named after its run, so two copies of the repo can test at once.
 
-Runs take turns to migrate, using a lock on the whole database server. One migration changes database roles, which all its databases share, so two at once would fail. Anything else that migrates a new database takes [the same lock](../../apps/api/__test__/fresh-database.ts).
+Runs take turns to migrate, using a lock on the whole database server. One migration changes what the database roles may do, and running it for two new databases at once has failed. Anything else that migrates a new database takes [the same lock](../../apps/api/__test__/fresh-database.ts).
 
 The tests sign in with tokens signed by a key they generate. The app checks them with the same code as in production.
 
@@ -24,7 +24,7 @@ The tests sign in with tokens signed by a key they generate. The app checks them
 
 The journey is the Playwright run that uses the app in a browser. Each run makes a database called `rota_ready_e2e_run_` plus the time and a random code, and drops it at the end. So the Venues and Staff Members it creates never reach your dev database. The `screens` and `screenshots` picture runs do the same, and a later run drops what a killed run left behind.
 
-`e2e:dev-servers` is the exception: it uses your dev servers and database. Sign-ups from any run also stay in local Supabase's own database, which the API never reads.
+`e2e:dev-servers` is the exception: it uses your dev servers and database. Sign-ups from any run also stay in Supabase Auth's own tables in your local database. The API never reads those tables.
 
 The run's database doesn't wait for the disk when it saves (`synchronous_commit = off`). Slow saves once made requests fail on CI, and the data is thrown away anyway.
 

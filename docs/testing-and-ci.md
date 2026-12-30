@@ -1,6 +1,6 @@
 # The CI report and screen pictures
 
-How to read CI's comment on a pull request, and how CI takes pictures of the app. [Test databases and ports](developing/test-databases.md) and [what each CI job does](developing/ci.md) have pages of their own.
+This page is for developers reading CI's comment on their pull request, or changing how CI takes pictures of the app. It explains both. [Test databases and ports](developing/test-databases.md) and [what each CI job does](developing/ci.md) have pages of their own.
 
 ## The CI report
 
