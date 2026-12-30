@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -41,6 +41,29 @@ describe('when browser-review.sh is run', () => {
       expect(result.stdout).toBe(
         `${root}/brief.json ${root}/out\n--filter @rota-ready/web exec playwright test -c playwright.browser-review.config.ts browser-review.review.ts\n`,
       );
+    });
+  });
+
+  describe('when the out folder already holds something', () => {
+    let result;
+
+    beforeEach(() => {
+      writeFileSync(path.join(root, 'brief.json'), '{}');
+      mkdirSync(path.join(root, 'out'));
+      writeFileSync(path.join(root, 'out', 'old.png'), 'old');
+      result = browserReview('brief.json', 'out');
+    });
+
+    it('says so', () => {
+      expect(result.stderr).toContain('out is not empty');
+    });
+
+    it('runs nothing', () => {
+      expect([result.status, result.stdout]).toEqual([2, '']);
+    });
+
+    it('leaves what is there', () => {
+      expect(existsSync(path.join(root, 'out', 'old.png'))).toBe(true);
     });
   });
 

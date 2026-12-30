@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { briefMessage, codeIn, operatorEmails, readBrief } from './brief.ts';
+import { briefMessage, codeIn, pictureType, readBrief } from './brief.ts';
 
 describe.each([
   ['a file name', 'the dialog in archive-person.tsx'],
@@ -56,6 +56,18 @@ describe('when a brief is read', () => {
     });
   });
 
+  describe('when a picture is of a kind that cannot be shown', () => {
+    let file: string;
+
+    beforeEach(() => {
+      file = briefOf({ pictures: [{ file: 'logo.svg', step: 'Click Publish.' }] });
+    });
+
+    it('is refused', () => {
+      expect(() => readBrief(file)).toThrow('A picture must be one of');
+    });
+  });
+
   describe('when it has a field for the diff', () => {
     let file: string;
 
@@ -99,10 +111,13 @@ describe('when a brief is read', () => {
 });
 
 describe.each([
-  ['no seed', undefined, 'dev@seeded.com'],
-  ['a ticket seed', '123', 'dev@seeded.com,123@seeded.com'],
-])('when the brief has %s', (_what, seed, emails) => {
-  it('lets those sign-ins open the Operator screen', () => {
-    expect(operatorEmails(seed)).toBe(emails);
+  ['ring.PNG', 'image/png'],
+  ['rota.webp', 'image/webp'],
+  ['draft.gif', 'image/gif'],
+  ['photo.jpeg', 'image/jpeg'],
+  ['logo.svg', null],
+])('when a picture is called %s', (file, type) => {
+  it(`is sent as ${type ?? 'nothing'}`, () => {
+    expect(pictureType(file)).toBe(type);
   });
 });

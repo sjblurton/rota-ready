@@ -1,18 +1,35 @@
 import { createInterface } from 'node:readline';
 import type { Readable, Writable } from 'node:stream';
+import { z } from 'zod';
+import type { PictureType } from './brief.ts';
 
-type Content = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: 'image/png' };
+type Content = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: PictureType };
 
 export type Tool = {
   name: string;
   description: string;
-  properties?: Record<string, object>;
-  call: (input: Record<string, unknown>) => Promise<Content[]>;
+  input: z.ZodType;
+  call: (input: unknown) => Promise<Content[]>;
 };
+
+type ToolArguments<Input extends z.ZodType> = {
+  name: string;
+  description: string;
+  input: Input;
+  call: (input: z.output<Input>) => Promise<Content[]>;
+};
+
+export function tool<Input extends z.ZodType>({ name, description, input, call }: ToolArguments<Input>): Tool {
+  return { name, description, input, call: async (raw) => call(input.parse(raw)) };
+}
 
 export const text = (value: string): Content => ({ type: 'text', text: value });
 
-export const image = (png: Buffer): Content => ({ type: 'image', data: png.toString('base64'), mimeType: 'image/png' });
+export const image = (picture: Buffer, mimeType: PictureType = 'image/png'): Content => ({
+  type: 'image',
+  data: picture.toString('base64'),
+  mimeType,
+});
 
 const METHOD_NOT_FOUND = -32_601;
 
@@ -31,10 +48,10 @@ async function resultOf({ method, params = {} }: Message, tools: Tool[]) {
   }
   if (method === 'tools/list') {
     return {
-      tools: tools.map(({ name, description, properties = {} }) => ({
+      tools: tools.map(({ name, description, input }) => ({
         name,
         description,
-        inputSchema: { type: 'object', properties, required: Object.keys(properties) },
+        inputSchema: z.toJSONSchema(input, { io: 'input' }),
       })),
     };
   }
@@ -45,15 +62,19 @@ async function resultOf({ method, params = {} }: Message, tools: Tool[]) {
 }
 
 async function called({ name, arguments: input = {} }: Record<string, unknown>, tools: Tool[]) {
-  const tool = tools.find((one) => one.name === name);
-  if (!tool) {
+  const wanted = tools.find((one) => one.name === name);
+  if (!wanted) {
     return refusal(`There is no tool called ${String(name)}.`);
   }
   try {
-    return { content: await tool.call(input as Record<string, unknown>) };
+    return { content: await wanted.call(input) };
   } catch (error) {
-    return refusal(String(error));
+    return refusal(reasonOf(error));
   }
+}
+
+function reasonOf(error: unknown) {
+  return error instanceof z.ZodError ? `Not done. Send it again.\n${z.prettifyError(error)}` : String(error);
 }
 
 function refusal(reason: string) {

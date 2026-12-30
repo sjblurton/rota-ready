@@ -1,15 +1,16 @@
 import { PassThrough } from 'node:stream';
 import { text as readAll } from 'node:stream/consumers';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { serve, text, type Tool } from './mcp-server.ts';
+import { z } from 'zod';
+import { serve, text, tool, type Tool } from './mcp-server.ts';
 
 const tools: Tool[] = [
-  {
+  tool({
     name: 'look',
     description: 'See.',
-    properties: { size: { type: 'string' } },
+    input: z.object({ size: z.string() }),
     call: () => Promise.resolve([text('a screen')]),
-  },
+  }),
 ];
 
 async function replyTo(message: object) {
@@ -34,7 +35,10 @@ describe('when the tools are listed', () => {
         {
           name: 'look',
           description: 'See.',
-          inputSchema: { type: 'object', properties: { size: { type: 'string' } }, required: ['size'] },
+          inputSchema: expect.objectContaining({
+            properties: { size: { type: 'string' } },
+            required: ['size'],
+          }) as object,
         },
       ],
     });
@@ -45,7 +49,7 @@ describe('when a tool is called', () => {
   let reply: Awaited<ReturnType<typeof replyTo>>;
 
   beforeEach(async () => {
-    reply = await replyTo({ method: 'tools/call', params: { name: 'look' } });
+    reply = await replyTo({ method: 'tools/call', params: { name: 'look', arguments: { size: 'phone' } } });
   });
 
   it('answers with what the tool saw', () => {
@@ -62,5 +66,17 @@ describe('when a tool it does not have is called', () => {
 
   it('refuses', () => {
     expect(reply.result).toMatchObject({ isError: true });
+  });
+});
+
+describe('when a tool is called with an input missing', () => {
+  let reply: Awaited<ReturnType<typeof replyTo>>;
+
+  beforeEach(async () => {
+    reply = await replyTo({ method: 'tools/call', params: { name: 'look', arguments: {} } });
+  });
+
+  it('asks for it again, naming the field', () => {
+    expect(JSON.stringify(reply.result)).toMatch(/Send it again.*size/);
   });
 });

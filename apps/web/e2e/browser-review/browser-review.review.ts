@@ -8,7 +8,7 @@ import { expect, test } from '@playwright/test';
 import { required } from '../required';
 import { briefMessage, readBrief } from './brief.ts';
 import { noFindings, reportMarkdown, unreportedIn } from './report.ts';
-import { hasOnlyAppTools, reviewerArguments, reviewerEnvironment, toolConfig } from './reviewer-run.ts';
+import { refusedTools, reviewerArguments, reviewerEnvironment, toolConfig } from './reviewer-run.ts';
 
 const INSTRUCTIONS = new URL('../../../../.claude/skills/browser-review/reviewer.md', import.meta.url);
 
@@ -43,12 +43,6 @@ test('the browser reviewer looks at the screens in its brief', async ({ baseURL 
 });
 
 type RunReviewerArguments = { message: string; folder: string; toolConfigFile: string; transcript: string };
-
-function refusedTools(line: string) {
-  const event = JSON.parse(line) as { type: string; subtype?: string; tools: string[] };
-  const isStartLine = event.type === 'system' && event.subtype === 'init';
-  return isStartLine && !hasOnlyAppTools(event) ? event.tools : null;
-}
 
 function runReviewer({ message, folder, toolConfigFile, transcript }: RunReviewerArguments) {
   const reviewer = spawn(

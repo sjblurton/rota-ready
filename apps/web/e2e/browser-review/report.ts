@@ -2,7 +2,7 @@ import type { Brief } from './brief.ts';
 
 export const VERDICT = { clear: 'clear', hardToUse: 'hard_to_use', notChecked: 'not_checked' } as const;
 
-export type Verdict = (typeof VERDICT)[keyof typeof VERDICT];
+type Verdict = (typeof VERDICT)[keyof typeof VERDICT];
 
 const VERDICT_TITLES: Record<Verdict, string> = {
   [VERDICT.clear]: 'Clear',

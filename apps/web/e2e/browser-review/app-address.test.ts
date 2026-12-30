@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { isAppPage } from './app-address.ts';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { addressesToReopen, isAppPage, keepToApp } from './app-address.ts';
 
 const app = 'http://localhost:4000';
 
@@ -23,5 +23,32 @@ describe.each([
 ])('when the address is %s', (address) => {
   it('cannot be opened', () => {
     expect(isAppPage({ address, appUrl: app })).toBe(false);
+  });
+});
+
+describe.each([
+  { asked: 'a page outside the app', resourceType: 'document', url: 'https://github.com/sjblurton', blocked: true },
+  { asked: 'a source file of the app', resourceType: 'document', url: `${app}/src/main.tsx`, blocked: true },
+  { asked: 'a page of the app', resourceType: 'document', url: `${app}/login`, blocked: false },
+  { asked: 'a script the page loads', resourceType: 'script', url: `${app}/src/main.tsx`, blocked: false },
+])('when the browser asks for $asked', ({ resourceType, url, blocked }) => {
+  const route = { continue: vi.fn(), abort: vi.fn() };
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    await keepToApp(app)({ ...route, request: () => ({ resourceType: () => resourceType, url: () => url }) });
+  });
+
+  it(`${blocked ? 'blocks' : 'allows'} it`, () => {
+    expect([route.abort.mock.calls.length, route.continue.mock.calls.length]).toEqual(blocked ? [1, 0] : [0, 1]);
+  });
+});
+
+describe.each([
+  ['an error page alone', ['chrome-error://chromewebdata/'], [app]],
+  ['a page of the app and an error page', [`${app}/login`, 'chrome-error://chromewebdata/'], [`${app}/login`]],
+])('when the tabs hold %s', (_what, open, addresses) => {
+  it('reopens a page of the app', () => {
+    expect(addressesToReopen({ open, appUrl: app })).toEqual(addresses);
   });
 });

@@ -42,8 +42,11 @@ export function toolConfig({ appUrl, briefFile, outFolder }: ToolConfigArguments
   };
 }
 
-type StartLine = { tools: string[] };
+type OutputLine = { type: string; subtype?: string; tools?: string[] };
 
-export function hasOnlyAppTools({ tools }: StartLine) {
-  return tools.length > 0 && tools.every((tool) => tool.startsWith(`mcp__${TOOL_SERVER}__`));
+export function refusedTools(line: string) {
+  const { type, subtype, tools = [] } = JSON.parse(line) as OutputLine;
+  const isStartLine = type === 'system' && subtype === 'init';
+  const hasOnlyAppTools = tools.length > 0 && tools.every((tool) => tool.startsWith(`mcp__${TOOL_SERVER}__`));
+  return isStartLine && !hasOnlyAppTools ? tools : null;
 }

@@ -5,7 +5,7 @@ import { z } from 'zod';
 const CODE = [
   /`/,
   /\b(?:apps|packages|src|e2e)\//,
-  /[\w-]\.(?:tsx?|mjs|cjs|jsx|json|css|md|png|gif|prisma|sql|ya?ml|sh)\b/i,
+  /[\w-]\.(?:tsx?|mjs|cjs|jsx|json|css|md|png|jpe?g|webp|gif|prisma|sql|ya?ml|sh)\b/i,
   /\b(?!iPhone\b|iPad\b|iOS\b|WhatsApp\b)(?:[a-z]+|[A-Z][a-z]+)[A-Z]\w*/,
   /\b[a-z0-9]+_[a-z0-9_]+\b/,
   /<\/?[A-Za-z]|=>|\w\(\)/,
@@ -16,7 +16,25 @@ export function codeIn(text: string) {
   return match?.[0] ?? null;
 }
 
-const plainText = z
+const PICTURE_TYPES = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+} as const;
+
+export type PictureType = (typeof PICTURE_TYPES)[keyof typeof PICTURE_TYPES];
+
+const isPictureExtension = (extension: string): extension is keyof typeof PICTURE_TYPES =>
+  Object.hasOwn(PICTURE_TYPES, extension);
+
+export function pictureType(file: string) {
+  const extension = path.extname(file).toLowerCase();
+  return isPictureExtension(extension) ? PICTURE_TYPES[extension] : null;
+}
+
+export const plainText = z
   .string()
   .trim()
   .min(1)
@@ -32,7 +50,10 @@ const plainText = z
 
 const ticketNumber = z.string().regex(/^\d+$/);
 const screenSchema = z.strictObject({ screen: plainText, wants: plainText });
-const pictureSchema = z.strictObject({ file: z.string(), step: plainText });
+const pictureFile = z.string().refine((file) => pictureType(file) !== null, {
+  error: `A picture must be one of: ${Object.keys(PICTURE_TYPES).join(', ')}.`,
+});
+const pictureSchema = z.strictObject({ file: pictureFile, step: plainText });
 
 const briefSchema = z.strictObject({
   seed: ticketNumber.optional(),

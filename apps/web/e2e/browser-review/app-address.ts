@@ -6,3 +6,24 @@ export function isAppPage({ address, appUrl }: IsAppPageArguments) {
   const { origin, pathname } = new URL(address);
   return origin === new URL(appUrl).origin && !NOT_A_PAGE.test(decodeURIComponent(pathname));
 }
+
+type RoutedRequest = {
+  request: () => { resourceType: () => string; url: () => string };
+  continue: () => Promise<void>;
+  abort: () => Promise<void>;
+};
+
+export function keepToApp(appUrl: string) {
+  return (route: RoutedRequest) => {
+    const request = route.request();
+    const isShowable = request.resourceType() !== 'document' || isAppPage({ address: request.url(), appUrl });
+    return isShowable ? route.continue() : route.abort();
+  };
+}
+
+type AddressesToReopenArguments = { open: string[]; appUrl: string };
+
+export function addressesToReopen({ open, appUrl }: AddressesToReopenArguments) {
+  const pages = open.filter((address) => isAppPage({ address, appUrl }));
+  return pages.length > 0 ? pages : [appUrl];
+}

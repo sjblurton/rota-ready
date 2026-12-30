@@ -1,6 +1,7 @@
 import process from 'node:process';
 import { defineConfig, devices } from '@playwright/test';
-import { operatorEmails, readBrief } from './e2e/browser-review/brief.ts';
+import { readBrief } from './e2e/browser-review/brief.ts';
+import { reviewServers } from './e2e/browser-review/review-servers.ts';
 import journeyConfig from './playwright.config';
 
 if (!Array.isArray(journeyConfig.webServer)) {
@@ -10,15 +11,9 @@ if (!Array.isArray(journeyConfig.webServer)) {
 const briefFile = process.env.BROWSER_REVIEW_BRIEF;
 const seed = briefFile ? readBrief(briefFile).seed : undefined;
 
-const servers = journeyConfig.webServer.map((server) =>
-  server.env?.OPERATOR_EMAILS === undefined
-    ? server
-    : { ...server, env: { ...server.env, OPERATOR_EMAILS: operatorEmails(seed) } },
-);
-
 export default defineConfig({
   ...journeyConfig,
-  webServer: servers,
+  webServer: reviewServers(journeyConfig.webServer, seed),
   testMatch: '**/*.review.ts',
   retries: 0,
   workers: 1,

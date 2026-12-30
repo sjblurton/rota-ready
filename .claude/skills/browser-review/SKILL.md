@@ -36,7 +36,7 @@ The script refuses file names and code. Also leave out what changed, the ticket'
 pnpm browser-review <folder>/brief.json <folder>/out
 ```
 
-Run it in the background: it waits for other heavy tests, takes several minutes and stops everything it started. It needs `pnpm db:start` (from the main checkout). A failed run is a failed review: report it, with the error.
+The `out` folder must be new or empty. Run it in the background: it waits for other heavy tests, takes several minutes and stops everything it started. It needs `pnpm db:start` (from the main checkout). A failed run is a failed review: report it, with the error.
 
 ## 4. Post the report
 

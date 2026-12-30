@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { hasOnlyAppTools, reviewerArguments, reviewerEnvironment } from './reviewer-run.ts';
+import { refusedTools, reviewerArguments, reviewerEnvironment } from './reviewer-run.ts';
 
 describe('when the reviewer is started', () => {
   let started: string[];
@@ -44,12 +44,22 @@ describe('when the shell that starts it holds keys and a project folder', () => 
 });
 
 describe.each([
-  ['only the app tools', ['mcp__app__look', 'mcp__app__click'], true],
-  ['a tool that reads files', ['mcp__app__look', 'Read'], false],
-  ["another server's tool", ['mcp__app__look', 'mcp__filesystem__read_file'], false],
-  ['no tools at all', [], false],
-])('when the run starts with %s', (_what, tools, expected) => {
-  it(`is ${expected ? 'allowed' : 'refused'}`, () => {
-    expect(hasOnlyAppTools({ tools })).toBe(expected);
+  ['only the app tools', ['mcp__app__look', 'mcp__app__click'], null],
+  ['a tool that reads files', ['mcp__app__look', 'Read'], ['mcp__app__look', 'Read']],
+  [
+    "another server's tool",
+    ['mcp__app__look', 'mcp__filesystem__read_file'],
+    ['mcp__app__look', 'mcp__filesystem__read_file'],
+  ],
+  ['no tools at all', [], []],
+])('when the run starts with %s', (_what, tools, refused) => {
+  it(`${refused ? 'refuses' : 'allows'} it`, () => {
+    expect(refusedTools(JSON.stringify({ type: 'system', subtype: 'init', tools }))).toEqual(refused);
+  });
+});
+
+describe('when a later line of the run is read', () => {
+  it('has nothing to refuse', () => {
+    expect(refusedTools(JSON.stringify({ type: 'assistant' }))).toBeNull();
   });
 });
