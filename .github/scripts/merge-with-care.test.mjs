@@ -96,8 +96,14 @@ function wording({ message = 'Your link: {{url}}', person = 'Hi', title = 'Rota'
   });
 }
 
-function labelledAlready(...names) {
-  const details = { base: { sha: 'base' }, head: { sha: 'head' }, labels: names.map((name) => ({ name })) };
+function pullRequestIs({ labels = [], body = '', author = 'owner' } = {}) {
+  const details = {
+    base: { sha: 'base', repo: { owner: { login: 'owner' } } },
+    head: { sha: 'head' },
+    user: { login: author },
+    body,
+    labels: labels.map((name) => ({ name })),
+  };
   writeFileSync(path.join(root, 'details.json'), JSON.stringify(details));
 }
 
@@ -136,7 +142,7 @@ beforeEach(() => {
     ].join('\n'),
   );
   chmodSync(gh, 0o755);
-  labelledAlready();
+  pullRequestIs();
 });
 
 afterEach(() => {
@@ -344,7 +350,7 @@ describe('when the lock file cannot be read', () => {
 describe('when the PR already has the label', () => {
   beforeEach(() => {
     files('apps/api/src/lib/auth.ts');
-    labelledAlready('merge with care');
+    pullRequestIs({ labels: ['merge with care'] });
     run('--label');
   });
 
@@ -415,10 +421,18 @@ describe('when a PR changes other wording', () => {
   });
 });
 
+const actualWorkflow = (name) => readFileSync(path.join(path.dirname(workflow), name), 'utf8');
+const job = (...lines) => ['jobs:', '  run:', '    runs-on: ubuntu-latest', ...lines, ''].join('\n');
+const stepWithSecret = (command, name) =>
+  job('    steps:', `      - run: ${command}`, '        env:', `          VALUE: \${{ secrets.${name} }}`);
+
 describe.each([
-  ['can write', 'permissions:\n  pull-requests: write\n'],
-  ['uses a secret', 'env:\n  TOKEN: ${{ secrets.TOKEN }}\n'],
-])('when a PR changes a workflow that %s', (_what, text) => {
+  ['deploys', stepWithSecret('./deploy.sh', 'RENDER_API_DEPLOY_HOOK')],
+  ['migrates the production database', stepWithSecret('pnpm db:migrate', 'DATABASE_URL')],
+  ['uses any other production secret', stepWithSecret('./send.sh', 'RESEND_API_KEY')],
+  ['runs in the production environment', job('    environment: production')],
+  ['passes every secret on', job('    uses: ./.github/workflows/other.yml', '    secrets: inherit')],
+])('when a PR adds a workflow that %s', (_what, text) => {
   let result;
 
   beforeEach(() => {
@@ -432,17 +446,55 @@ describe.each([
   });
 });
 
-describe('when a PR changes a workflow that only reads', () => {
+describe.each(['accept-screens.yml', 'merge-with-care.yml', 'audit.yml'])('when a PR changes %s', (name) => {
   let result;
 
   beforeEach(() => {
-    files('.github/workflows/audit.yml');
-    contents({ before: '', after: 'permissions:\n  contents: read\n' });
+    files(`.github/workflows/${name}`);
+    contents({ before: '', after: actualWorkflow(name) });
     result = run();
   });
 
   it('finds no reason', () => {
     expect(result.stdout).toBe('No reason found to merge with care.\n');
+  });
+});
+
+const waiver = '- Leave: no `merge with care` label, because only a comment moved.';
+const leftUndone = (line) => `## Left undone or unchecked\n\n${line}\n`;
+const migration = 'apps/api/prisma/migrations/1_add/migration.sql';
+
+describe("when the description of the Owner's PR says why it needs no care", () => {
+  let result;
+
+  beforeEach(() => {
+    files(migration);
+    pullRequestIs({ body: leftUndone(waiver) });
+    result = run('--label');
+  });
+
+  it('leaves the label off', () => {
+    expect(addedLabel()).toBe('');
+  });
+
+  it('still lists the reason', () => {
+    expect(kindsIn(result.stdout)).toEqual([database]);
+  });
+});
+
+describe.each([
+  ['somebody else wrote it', { body: leftUndone(waiver), author: 'dependabot[bot]' }],
+  ['the line is outside Left undone or unchecked', { body: `## What this does\n\n${waiver}\n` }],
+  ['the line gives no reason', { body: leftUndone('- Leave: no `merge with care` label, because <why>.') }],
+])('when a description says it needs no care but %s', (_what, pullRequest) => {
+  beforeEach(() => {
+    files(migration);
+    pullRequestIs(pullRequest);
+    run('--label');
+  });
+
+  it('adds the label', () => {
+    expect(addedLabel()).toContain('labels[]=merge with care');
   });
 });
 

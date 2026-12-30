@@ -115,7 +115,7 @@ export async function reviewersOfPullRequest({ pullRequest, directory }) {
   const details = await readPullRequest({ pullRequest, directory });
   const needed = reviewersForFiles(details.files);
   const reasons = await careReasons(details, directory);
-  const isCareNeeded = details.labels.includes(careLabel) || reasons.length > 0;
+  const isCareNeeded = details.labels.includes(careLabel) || (reasons.length > 0 && !details.isWaived);
   if (isCareNeeded) {
     return [...needed, blastRadius];
   }

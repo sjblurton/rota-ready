@@ -24,10 +24,18 @@ const component = 'apps/web/src/features/rota/components/rota-page/rota-page.tsx
 describe('when an agent asks which reviewers a PR needs', () => {
   let root;
 
-  function answerFor(files, { labels = [] } = {}) {
+  function answerFor(files, { labels = [], body = '' } = {}) {
     const listed = files.map((file) => (typeof file === 'string' ? { filename: file, changes: 1 } : file));
     writeFileSync(path.join(root, 'files.json'), JSON.stringify([listed]));
-    writeFileSync(path.join(root, 'details.json'), JSON.stringify({ labels: labels.map((name) => ({ name })) }));
+    writeFileSync(
+      path.join(root, 'details.json'),
+      JSON.stringify({
+        base: { repo: { owner: { login: 'owner' } } },
+        user: { login: 'owner' },
+        body,
+        labels: labels.map((name) => ({ name })),
+      }),
+    );
     const { stdout } = spawnSync('node', [script, '12'], {
       cwd: root,
       encoding: 'utf8',
@@ -125,6 +133,33 @@ describe('when an agent asks which reviewers a PR needs', () => {
 
     it('asks for the blast radius check too', () => {
       expect(answer).toEqual([documentation, blastRadius]);
+    });
+  });
+
+  const waiver = '## Left undone or unchecked\n\n- Leave: no `merge with care` label, because it only renames.\n';
+  const migration = 'apps/api/prisma/migrations/1_a/migration.sql';
+
+  describe('when the description says why a risky file needs no care', () => {
+    let answer;
+
+    beforeEach(() => {
+      answer = answerFor([migration], { body: waiver });
+    });
+
+    it('leaves out the blast radius check', () => {
+      expect(answer).not.toContain(blastRadius);
+    });
+  });
+
+  describe('when a PR with that line still has the label', () => {
+    let answer;
+
+    beforeEach(() => {
+      answer = answerFor([migration], { body: waiver, labels: ['merge with care'] });
+    });
+
+    it('asks for the blast radius check', () => {
+      expect(answer).toContain(blastRadius);
     });
   });
 

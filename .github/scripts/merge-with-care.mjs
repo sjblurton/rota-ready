@@ -1,6 +1,8 @@
 // Says why a PR needs care before it is merged, from the files it changes, and labels it `merge with care`.
 // .github/workflows/merge-with-care.yml runs it on each push to a PR, and .claude/hooks/pr-reviewers.mjs imports it.
 // To see the reasons: node .github/scripts/merge-with-care.mjs <PR number>. Add --label to put the label on.
+// On the repo owner's PR, a "- Leave: no `merge with care` label, because <why>." line under
+// "Left undone or unchecked" keeps the label off.
 // It only reads what GitHub says about the PR, and never runs the PR's code.
 // A PR's file names and lock file are written by whoever opened it, so it prints them quoted.
 import { execFile } from 'node:child_process';
@@ -26,7 +28,12 @@ const packageFile = /^(?:apps\/(?:api|web)\/)?package\.json$/;
 // The scripts Render and the deploy run.
 const deployScriptLine = /^[+-]\s*"(?:build|start|db:migrate)"\s*:/m;
 const otherWorkflowFile = /^\.github\/workflows\/(?!ci\.yml$)[^/]+\.ya?ml$/;
-const writeOrSecret = /:\s*write\b|\bwrite-all\b|\bsecrets\b/;
+// Any use of `secrets` but the two that can't reach production: GitHub's own token, and the one that pushes pictures.
+const productionSecret = /\bsecrets\b[ \t]*(?:\.(?!(?:GITHUB_TOKEN|SCREENS_PUSH_TOKEN)\b)|\[|:|\))/;
+// An `environment:` key, on its own line or a patch's.
+const environmentKey = /^[+-]?[ \t]*environment:/m;
+// A "Leave" bullet with a reason that isn't a `<placeholder>`.
+const waiverLine = /^- Leave: no `merge with care` label, because (?!<)\S/m;
 
 const kinds = {
   database: {
@@ -227,7 +234,7 @@ export async function readPullRequest({ pullRequest, directory }) {
     api(directory, `${repository}pulls/${pullRequest}`),
     api(directory, '--paginate', '--slurp', `${repository}pulls/${pullRequest}/files`),
   ]);
-  const { base, head, labels = [] } = JSON.parse(details);
+  const { base, head, user, body = '', labels = [] } = JSON.parse(details);
   const files = JSON.parse(listed)
     .flat()
     .map(({ filename, previous_filename: previousPath, status, patch, changes }) => ({
@@ -237,7 +244,19 @@ export async function readPullRequest({ pullRequest, directory }) {
       patch,
       changes,
     }));
-  return { files, labels: labels.map(({ name }) => name), baseSha: base?.sha, headSha: head?.sha };
+  const isOwners = user !== undefined && user.login === base?.repo?.owner.login;
+  return {
+    files,
+    labels: labels.map(({ name }) => name),
+    isWaived: isOwners && waivesCare(body),
+    baseSha: base?.sha,
+    headSha: head?.sha,
+  };
+}
+
+function waivesCare(body) {
+  const sections = String(body).split(/^(?=## )/m);
+  return sections.some((section) => /^## Left undone or unchecked\b/i.test(section) && waiverLine.test(section));
 }
 
 function contentAt({ directory, file, commit }) {
@@ -281,17 +300,19 @@ async function reasonsInWording(details, directory) {
   return [{ kind: kinds.messages.name, because: [wordingFile] }];
 }
 
-async function canWriteOrUseSecrets(file, { baseSha, headSha }, directory) {
-  if (writeOrSecret.test(file.patch ?? '')) {
+const canReachProduction = (text) => productionSecret.test(text) || environmentKey.test(text);
+
+async function canChangeProduction(file, { baseSha, headSha }, directory) {
+  if (canReachProduction(file.patch ?? '')) {
     return true;
   }
   const commit = file.status === 'removed' ? baseSha : headSha;
-  return writeOrSecret.test(await contentAt({ directory, file: file.path, commit }));
+  return canReachProduction(await contentAt({ directory, file: file.path, commit }));
 }
 
 async function reasonsInWorkflows(details, directory) {
   const workflows = details.files.filter((file) => namesOf(file).some((name) => otherWorkflowFile.test(name)));
-  const counts = await Promise.all(workflows.map((file) => canWriteOrUseSecrets(file, details, directory)));
+  const counts = await Promise.all(workflows.map((file) => canChangeProduction(file, details, directory)));
   const found = workflows.filter((_file, index) => counts[index]);
   if (found.length === 0) {
     return [];
@@ -327,7 +348,7 @@ async function main(pullRequest, shouldLabel) {
     return;
   }
   process.stdout.write(reasons.map(lineFor).join('\n') + '\n');
-  if (!shouldLabel || details.labels.includes(careLabel)) {
+  if (!shouldLabel || details.isWaived || details.labels.includes(careLabel)) {
     return;
   }
   await api(directory, '--method', 'POST', `${repository}issues/${pullRequest}/labels`, '-f', `labels[]=${careLabel}`);

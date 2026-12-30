@@ -31,7 +31,7 @@ Closes #<n>
 <`None`, or one bullet each>
 ```
 
-Write one `Closes #<n>` line for each ticket, or `Part of #<n>` when the ticket stays open. A choice the Owner must make goes above `## What this does`. Use the domain language from `GLOSSARY.md`, and skip preambles.
+A PR that needs care puts a box above all of this (**Merge with care**, below). Write one `Closes #<n>` line for each ticket, or `Part of #<n>` when the ticket stays open. A choice the Owner must make goes above `## What this does`. Use the domain language from `GLOSSARY.md`, and skip preambles.
 
 ## Word limit
 
@@ -80,18 +80,25 @@ Up to the next `## `, the `gh pr ready` hook refuses every other line, tables an
 
 ### Merge with care
 
-Only a PR that needs care says what merging it risks: one with the `merge with care` label, or one `pr-reviewers.mjs` names the blast radius review for. Every other PR says nothing about it.
-
-Such a PR has three lines under **What this does**, and the `gh pr ready` hook refuses a body without them. Start from the ones that review wrote:
+A PR needs care when it has the `merge with care` label, or `pr-reviewers.mjs` names the blast radius review for it. Its description starts with this box, above `Closes #<n>` and outside `<details>`, where GitHub draws no alert. GitHub shows it in red. No other PR says anything about care.
 
 ```markdown
-**What could go wrong:** <what breaks, and who would notice>
-
-**How to undo it:** <the steps, or that it can't be undone>
-
-**What to check after merging:** <where to look, and what you should see>
+> [!CAUTION]
+> **Merge with care: <why, in one plain sentence a non-expert understands>.**
+>
+> - **What could go wrong:** <what breaks, and who would notice>
+> - **How to undo it:** <the steps, or that it can't be undone>
+> - **Check after merging:** <where to look, and what you should see>
 ```
+
+The `gh pr ready` hook refuses such a PR without all four parts, and waits for `blast-radius-review`. Run that review again after any change to app code.
 
 [`.github/scripts/merge-with-care.mjs`](../../../.github/scripts/merge-with-care.mjs) says which files earn the label. When the change needs care and the script misses it, or a review says `Needs merge with care`, add the label yourself with `gh pr edit <n> --add-label 'merge with care'`, then run `node .claude/hooks/pr-reviewers.mjs <n>` again.
 
-`gh pr ready` also waits for `blast-radius-review` on such a PR. Run it again after any change to app code.
+When the script's reason isn't real on this PR, write this under **Left undone or unchecked**, then take the label off with `gh pr edit <n> --remove-label 'merge with care'`:
+
+```markdown
+- Leave: no `merge with care` label, because <why the reason isn't a real one here>.
+```
+
+The line keeps the label off and drops the box and the review. It counts only on a PR the repo's owner opened, and never while the label is on.
