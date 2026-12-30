@@ -15,7 +15,7 @@
 [![Draft PRD](https://img.shields.io/badge/Draft_PRD-%23188-informational)](https://github.com/sjblurton/rota-ready/issues/188)
 [![API docs](https://img.shields.io/badge/API_docs-Scalar-orange)](https://rotaready.dev/api/docs)
 
-Built by an ex-chef who has been on the wrong end of a WhatsApp rota.
+Built by a former head chef who wrote the kitchen's rota with pen and paper.
 
 This is a personal project, and it doesn't take pull requests from outside.
 
