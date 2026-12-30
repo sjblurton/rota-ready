@@ -284,3 +284,15 @@ describe('when the ticket has been read', () => {
     });
   });
 });
+
+describe('when a problem uses a GIF that was cut short', () => {
+  beforeEach(async () => {
+    started(fullTest);
+    findings.kept.push({ screen: 1, size: SCREEN_SIZE.phone, file: 'screen-1-phone-2.gif', isCut: true });
+    await callTool('report_problem', { ...missed, why: WHY.broken, picture: findings.kept.length });
+  });
+
+  it('remembers that for the report', () => {
+    expect(findings.problems.map(({ isCut }) => isCut)).toEqual([true]);
+  });
+});

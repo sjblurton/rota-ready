@@ -6,17 +6,26 @@ import { setTimeout } from 'node:timers/promises';
 import { chromium, type BrowserContext, type Page } from '@playwright/test';
 import { gifOf } from '../gif-of-shots.ts';
 import { POINTER, showPointer } from '../gif-pointer.ts';
-import { addressesToReopen, isAppPage, keepToApp } from './app-address.ts';
+import { addressesToReopen, keepToApp } from './app-address.ts';
+import { goBackInApp } from './back.ts';
 import { breakTools, type BreakControls } from './break-tools.ts';
 import { pictureType, readBrief } from './brief.ts';
 import { camera } from './camera.ts';
 import { image, serve, text, tool, type Tool } from './mcp-server.ts';
 import { listed } from './listed.ts';
-import { outage } from './outage.ts';
+import { isBreakable, outage } from './outage.ts';
 import { gifWithin, recording } from './recording.ts';
 import { checkExpectation, checkPictureReport } from './report-rules.ts';
 import { reportTools } from './report-tools.ts';
-import { noFindings, reportMarkdown, SCREEN_SIZE, VIEWPORTS, type ScreenSize } from './report.ts';
+import {
+  noFindings,
+  PICTURE_TYPE,
+  reportMarkdown,
+  SCREEN_SIZE,
+  VIEWPORTS,
+  type PictureType,
+  type ScreenSize,
+} from './report.ts';
 import {
   chooseInput,
   clickInput,
@@ -55,7 +64,7 @@ function writeReport() {
 }
 
 const browser = await chromium.launch();
-const requests = outage();
+const requests = outage({ setOffline: (isOffline) => context.setOffline(isOffline) });
 
 function noteBlockedLink() {
   hasBlockedLink = true;
@@ -68,10 +77,7 @@ async function openContext(size: ScreenSize, saved?: Awaited<ReturnType<BrowserC
     ...(saved && { storageState: saved }),
   });
   await opened.route('**/*', keepToApp({ appUrl, onBlocked: noteBlockedLink }));
-  await opened.route(
-    (url) => url.pathname.startsWith('/api/'),
-    (route) => requests.handle(route),
-  );
+  await opened.route(isBreakable, (route) => requests.handle(route));
   opened.on('page', (tab) => {
     current = tab;
   });
@@ -97,7 +103,19 @@ function screenshot() {
 }
 
 const shots = camera({ take: screenshot, pause: () => setTimeout(SETTLE_MS) });
-const film = recording({ take: screenshot, pause: () => setTimeout(BETWEEN_FRAMES_MS), now: () => performance.now() });
+function takePointersOff() {
+  const offEachTab = context
+    .pages()
+    .map((tab) => tab.evaluate((id) => document.querySelector(`#${id}`)?.remove(), POINTER.id).catch(() => undefined));
+  return Promise.all(offEachTab);
+}
+
+const film = recording({
+  take: screenshot,
+  pause: () => setTimeout(BETWEEN_FRAMES_MS),
+  now: () => performance.now(),
+  tidy: takePointersOff,
+});
 
 function tabNote() {
   const open = context.pages();
@@ -164,6 +182,10 @@ function focusedNow() {
   });
 }
 
+function tellPageSomebodyCameBack(tab: Page) {
+  return tab.evaluate(() => dispatchEvent(new Event('visibilitychange')));
+}
+
 const controls: BreakControls = {
   paste: async (value) => {
     await currentTab().keyboard.insertText(value);
@@ -185,26 +207,32 @@ const controls: BreakControls = {
     current = open[(open.indexOf(currentTab()) + 1) % open.length];
     const tab = currentTab();
     await tab.bringToFront();
-    // A hidden browser never tells a page somebody has come back to it, and the app fetches again when told.
-    await tab.evaluate(() => dispatchEvent(new Event('visibilitychange')));
+    await tellPageSomebodyCameBack(tab);
     return shownNow();
   },
   breakRequests: async (breakage) => {
-    requests.breakRequests(breakage);
+    await requests.breakRequests(breakage);
     return shownNow();
   },
   focused: async () => [text(await focusedNow()), ...(await shownNow())],
 };
 
-type KeepArguments = { screen: number; contents: Buffer; size: ScreenSize; extension: 'png' | 'gif' };
+type KeepArguments = {
+  screen: number;
+  contents: Buffer;
+  size: ScreenSize;
+  extension: PictureType;
+  isCut?: boolean;
+};
 
-function keep({ screen, contents, size: width, extension }: KeepArguments) {
+function keep({ screen, contents, size: width, extension, isCut = false }: KeepArguments) {
   const taken = findings.kept.filter((picture) => picture.screen === screen).length;
   const file = `screen-${screen}-${width}-${taken + 1}.${extension}`;
   writeFileSync(path.join(outFolder, file), contents);
-  findings.kept.push({ screen, size: width, file });
+  findings.kept.push({ screen, size: width, file, isCut });
   writeReport();
-  return [text(`Kept as picture ${findings.kept.length}, at ${width} width.`)];
+  const cut = isCut ? ' It was too long, so it is cut short: only the start of what you recorded is in it.' : '';
+  return [text(`Kept as picture ${findings.kept.length}, at ${width} width.${cut}`)];
 }
 
 let recordingScreen = 0;
@@ -296,14 +324,15 @@ const tools: Tool<ToolName>[] = [
     input: noInput,
     call: async () => {
       const tab = currentTab();
-      if (!(await tab.evaluate(() => navigation.canGoBack))) {
-        throw new Error('There is nothing to go back to.');
-      }
-      await tab.goBack();
-      if (!isAppPage({ address: tab.url(), appUrl })) {
-        await tab.goForward();
-        throw new Error('There is nothing to go back to.');
-      }
+      await goBackInApp({
+        appUrl,
+        history: {
+          canGoBack: () => tab.evaluate(() => navigation.canGoBack),
+          goBack: () => tab.goBack(),
+          goForward: () => tab.goForward(),
+          url: () => tab.url(),
+        },
+      });
       return shownNow();
     },
   }),
@@ -338,6 +367,9 @@ const tools: Tool<ToolName>[] = [
       if (film.isRecording()) {
         throw new Error('Not changed: call stop_recording first. A GIF has one width.');
       }
+      if (requests.isOffline()) {
+        throw new Error('Not changed: the browser is offline. Call mend_requests first.');
+      }
       const previous = context;
       const open = previous.pages().map((tab) => tab.url());
       const place = previous.pages().indexOf(currentTab());
@@ -361,7 +393,7 @@ const tools: Tool<ToolName>[] = [
     call: ({ screen }) => {
       listed(brief.screens, screen, 'screen');
       const seen = shots.lastSeen();
-      return Promise.resolve(keep({ screen, contents: seen.picture, size: seen.size, extension: 'png' }));
+      return Promise.resolve(keep({ screen, contents: seen.picture, size: seen.size, extension: PICTURE_TYPE.png }));
     },
   }),
   tool({
@@ -390,11 +422,14 @@ const tools: Tool<ToolName>[] = [
     description: 'Stop recording and keep the GIF. You are told its picture number.',
     input: noInput,
     call: async () => {
-      const taken = film.stop();
-      await currentTab().evaluate((id) => document.querySelector(`#${id}`)?.remove(), POINTER.id);
-      const encode = (widest: number) => gifOf(browser, { shots: taken, widest });
-      const gif = await gifWithin({ widths: GIF_WIDTHS[size], encode });
-      return keep({ screen: recordingScreen, contents: gif, size, extension: 'gif' });
+      const taken = await film.stop();
+      const made = await gifWithin({
+        shots: taken.shots,
+        widths: GIF_WIDTHS[size],
+        encode: (of) => gifOf(browser, of),
+      });
+      const isCut = taken.isCut || made.isCut;
+      return keep({ screen: recordingScreen, contents: made.gif, size, extension: PICTURE_TYPE.gif, isCut });
     },
   }),
   tool({

@@ -7,19 +7,38 @@ const LAST_FRAME_HOLD_MS = 2000;
 const LONGEST_GIF_MS = 30_000;
 const MOST_GIF_BYTES = 1_000_000;
 
-type RecordingArguments = { take: () => Promise<Buffer>; pause: () => Promise<unknown>; now: () => number };
+type RecordingArguments = {
+  take: () => Promise<Buffer>;
+  pause: () => Promise<unknown>;
+  now: () => number;
+  tidy: () => Promise<unknown>;
+};
 
-export function recording({ take, pause, now }: RecordingArguments) {
+function heldAtTheEnd(shots: Shot[]) {
+  const last = required(shots.at(-1), 'The recording has no frames.');
+  return [...shots, { png: last.png, at: last.at + LAST_FRAME_HOLD_MS }];
+}
+
+export function recording({ take, pause, now, tidy }: RecordingArguments) {
   let shots: Shot[] | undefined;
   let resumeAt = 0;
+  let isCut = false;
 
   async function shoot(into: Shot[], at: () => number) {
+    if (isCut) {
+      return;
+    }
     const png = await take().catch(() => null);
     const last = into.at(-1);
     if (!png || last?.png.equals(png)) {
       return;
     }
-    into.push({ png, at: Math.min(at(), (last?.at ?? 0) + LONGEST_STILL_MS) });
+    const shownAt = Math.min(at(), (last?.at ?? 0) + LONGEST_STILL_MS);
+    if (shownAt > LONGEST_GIF_MS) {
+      isCut = true;
+      return;
+    }
+    into.push({ png, at: shownAt });
   }
 
   async function during<Answer>(act: () => Promise<Answer>) {
@@ -52,29 +71,40 @@ export function recording({ take, pause, now }: RecordingArguments) {
     isRecording: () => shots !== undefined,
     start: async () => {
       const into: Shot[] = [];
+      isCut = false;
       await shoot(into, () => 0);
       shots = into;
       resumeAt = READING_MS;
     },
-    stop: () => {
+    stop: async () => {
+      await tidy();
       const taken = required(shots, 'Nothing is being recorded. Call start_recording first.');
       shots = undefined;
-      const last = required(taken.at(-1), 'The recording has no frames.');
-      if (last.at > LONGEST_GIF_MS) {
-        throw new Error('Not kept: nobody watches a GIF that long. Record fewer steps, or start nearer the moment.');
-      }
-      return [...taken, { png: last.png, at: last.at + LAST_FRAME_HOLD_MS }];
+      return { shots: heldAtTheEnd(taken), isCut };
     },
   };
 }
 
-type GifWithinArguments = { widths: number[]; encode: (widest: number) => Promise<Buffer> };
+type GifWithinArguments = {
+  shots: Shot[];
+  widths: number[];
+  encode: (of: { shots: Shot[]; widest: number }) => Promise<Buffer>;
+};
 
-export async function gifWithin({ widths, encode }: GifWithinArguments) {
+export async function gifWithin({ shots, widths, encode }: GifWithinArguments) {
   for (const widest of widths) {
-    const gif = await encode(widest);
+    const gif = await encode({ shots, widest });
     if (gif.byteLength <= MOST_GIF_BYTES) {
-      return gif;
+      return { gif, isCut: false };
+    }
+  }
+  const narrowest = required(widths.at(-1), 'A GIF needs a width.');
+  let front = shots.slice(0, -1);
+  while (front.length > 1) {
+    front = front.slice(0, Math.floor((front.length * 3) / 4));
+    const gif = await encode({ shots: heldAtTheEnd(front), widest: narrowest });
+    if (gif.byteLength <= MOST_GIF_BYTES) {
+      return { gif, isCut: true };
     }
   }
   throw new Error('The GIF is too big to show. Record fewer steps.');

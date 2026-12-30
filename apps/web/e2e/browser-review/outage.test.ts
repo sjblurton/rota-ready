@@ -1,9 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BREAK, outage, REQUESTS } from './outage.ts';
+import { BREAK, isBreakable, outage, REQUESTS } from './outage.ts';
 
 let happened: string[];
+let isOffline: boolean;
 
-function request(method: string, path = '/api/shifts') {
+function started() {
+  isOffline = false;
+  return outage({ setOffline: (isSetOffline) => Promise.resolve(void (isOffline = isSetOffline)) });
+}
+
+function request({ method, path = '/api/shifts' }: { method: string; path?: string }) {
   return {
     request: () => ({ method: () => method, url: () => `http://localhost:4000${path}` }),
     fallback: () => Promise.resolve(void happened.push('went through')),
@@ -14,7 +20,7 @@ function request(method: string, path = '/api/shifts') {
 describe('when nothing is broken', () => {
   beforeEach(async () => {
     happened = [];
-    await outage().handle(request('POST'));
+    await started().handle(request({ method: 'POST' }));
   });
 
   it('lets a request through', () => {
@@ -29,9 +35,9 @@ describe.each([
 ])('when $which requests fail and a $method is made', ({ which, method }) => {
   beforeEach(async () => {
     happened = [];
-    const broken = outage();
-    broken.breakRequests({ how: BREAK.fail, which });
-    await broken.handle(request(method));
+    const broken = started();
+    await broken.breakRequests({ how: BREAK.fail, which });
+    await broken.handle(request({ method }));
   });
 
   it('drops it', () => {
@@ -45,9 +51,9 @@ describe.each([
 ])('when $which requests fail and a $method is made', ({ which, method }) => {
   beforeEach(async () => {
     happened = [];
-    const broken = outage();
-    broken.breakRequests({ how: BREAK.fail, which });
-    await broken.handle(request(method));
+    const broken = started();
+    await broken.breakRequests({ how: BREAK.fail, which });
+    await broken.handle(request({ method }));
   });
 
   it('lets it through', () => {
@@ -58,9 +64,9 @@ describe.each([
 describe('when requests hang', () => {
   beforeEach(async () => {
     happened = [];
-    const broken = outage();
-    broken.breakRequests({ how: BREAK.hang, which: REQUESTS.saving });
-    await broken.handle(request('POST'));
+    const broken = started();
+    await broken.breakRequests({ how: BREAK.hang, which: REQUESTS.saving });
+    await broken.handle(request({ method: 'POST' }));
   });
 
   it('gives no answer', () => {
@@ -71,9 +77,9 @@ describe('when requests hang', () => {
 describe('when requests are mended after one hung', () => {
   beforeEach(async () => {
     happened = [];
-    const broken = outage();
-    broken.breakRequests({ how: BREAK.hang, which: REQUESTS.saving });
-    await broken.handle(request('POST'));
+    const broken = started();
+    await broken.breakRequests({ how: BREAK.hang, which: REQUESTS.saving });
+    await broken.handle(request({ method: 'POST' }));
     await broken.mend();
   });
 
@@ -85,10 +91,10 @@ describe('when requests are mended after one hung', () => {
 describe('when requests are mended after failing', () => {
   beforeEach(async () => {
     happened = [];
-    const broken = outage();
-    broken.breakRequests({ how: BREAK.fail, which: REQUESTS.saving });
+    const broken = started();
+    await broken.breakRequests({ how: BREAK.fail, which: REQUESTS.saving });
     await broken.mend();
-    await broken.handle(request('POST'));
+    await broken.handle(request({ method: 'POST' }));
   });
 
   it('lets the next one through', () => {
@@ -99,9 +105,9 @@ describe('when requests are mended after failing', () => {
 describe('when saving requests fail and the app loads who is signed in by writing', () => {
   beforeEach(async () => {
     happened = [];
-    const broken = outage();
-    broken.breakRequests({ how: BREAK.fail, which: REQUESTS.saving });
-    await broken.handle(request('PUT', '/api/me'));
+    const broken = started();
+    await broken.breakRequests({ how: BREAK.fail, which: REQUESTS.saving });
+    await broken.handle(request({ method: 'PUT', path: '/api/me' }));
   });
 
   it('lets it through, so no page is lost that would have loaded', () => {
@@ -112,9 +118,9 @@ describe('when saving requests fail and the app loads who is signed in by writin
 describe('when loading requests fail and the app loads who is signed in by writing', () => {
   beforeEach(async () => {
     happened = [];
-    const broken = outage();
-    broken.breakRequests({ how: BREAK.fail, which: REQUESTS.loading });
-    await broken.handle(request('PUT', '/api/me'));
+    const broken = started();
+    await broken.breakRequests({ how: BREAK.fail, which: REQUESTS.loading });
+    await broken.handle(request({ method: 'PUT', path: '/api/me' }));
   });
 
   it('drops it', () => {
@@ -125,9 +131,114 @@ describe('when loading requests fail and the app loads who is signed in by writi
 describe.each(['GET', 'POST'])('when all requests fail and a %s is made', (method) => {
   beforeEach(async () => {
     happened = [];
-    const broken = outage();
-    broken.breakRequests({ how: BREAK.fail, which: REQUESTS.all });
-    await broken.handle(request(method));
+    const broken = started();
+    await broken.breakRequests({ how: BREAK.fail, which: REQUESTS.all });
+    await broken.handle(request({ method }));
+  });
+
+  it('drops it', () => {
+    expect(happened).toEqual(['dropped']);
+  });
+});
+
+describe.each([
+  { path: '/venues/1/departments/2/rotas/2027-01-04/rest-warnings', what: 'asks for rest warnings' },
+  { path: '/auth/v1/token?grant_type=refresh_token', what: 'renews the sign-in' },
+])('when loading requests fail and the app $what', ({ path }) => {
+  beforeEach(async () => {
+    happened = [];
+    const broken = started();
+    await broken.breakRequests({ how: BREAK.fail, which: REQUESTS.loading });
+    await broken.handle(request({ method: 'POST', path: `/api${path}` }));
+  });
+
+  it('drops it', () => {
+    expect(happened).toEqual(['dropped']);
+  });
+});
+
+describe('when saving requests fail and somebody signs in', () => {
+  beforeEach(async () => {
+    happened = [];
+    const broken = started();
+    await broken.breakRequests({ how: BREAK.fail, which: REQUESTS.saving });
+    await broken.handle(request({ method: 'POST', path: '/auth/v1/token?grant_type=password' }));
+  });
+
+  it('drops it', () => {
+    expect(happened).toEqual(['dropped']);
+  });
+});
+
+describe.each(['http://localhost:4000/api/shifts', 'http://localhost:54321/auth/v1/signup'])(
+  'when the app sends to %s',
+  (address) => {
+    let canBreak: boolean;
+
+    beforeEach(() => {
+      canBreak = isBreakable(new URL(address));
+    });
+
+    it('can be broken', () => {
+      expect(canBreak).toBe(true);
+    });
+  },
+);
+
+describe('when the app loads one of its own files', () => {
+  let canBreak: boolean;
+
+  beforeEach(() => {
+    canBreak = isBreakable(new URL('http://localhost:4000/src/main.tsx'));
+  });
+
+  it('leaves it alone', () => {
+    expect(canBreak).toBe(false);
+  });
+});
+
+describe('when every request is made to fail', () => {
+  beforeEach(async () => {
+    await started().breakRequests({ how: BREAK.fail, which: REQUESTS.all });
+  });
+
+  it('takes the browser offline', () => {
+    expect(isOffline).toBe(true);
+  });
+});
+
+describe.each([
+  { how: BREAK.hang, which: REQUESTS.all },
+  { how: BREAK.fail, which: REQUESTS.server },
+  { how: BREAK.fail, which: REQUESTS.saving },
+])('when $which requests are made to $how', (breakage) => {
+  beforeEach(async () => {
+    await started().breakRequests(breakage);
+  });
+
+  it('leaves the browser online', () => {
+    expect(isOffline).toBe(false);
+  });
+});
+
+describe('when a lost connection is mended', () => {
+  beforeEach(async () => {
+    const broken = started();
+    await broken.breakRequests({ how: BREAK.fail, which: REQUESTS.all });
+    await broken.mend();
+  });
+
+  it('puts the browser back online', () => {
+    expect(isOffline).toBe(false);
+  });
+});
+
+describe.each(['GET', 'POST'])('when the server cannot be reached and a %s is made', (method) => {
+  beforeEach(async () => {
+    happened = [];
+    const broken = started();
+    await broken.breakRequests({ how: BREAK.fail, which: REQUESTS.server });
+    await broken.handle(request({ method }));
   });
 
   it('drops it', () => {

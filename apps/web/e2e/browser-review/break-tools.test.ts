@@ -17,7 +17,10 @@ function started() {
   findings = noFindings();
   done = [];
   tools = breakTools({
-    screens: [{ screen: 'Staff list', wants: 'find somebody' }],
+    screens: [
+      { screen: 'Staff list', wants: 'find somebody' },
+      { screen: 'Staff page', wants: 'change a name' },
+    ],
     findings,
     controls: {
       paste: does('paste'),
@@ -76,7 +79,9 @@ describe.each(CALLS)('when $name is refused', ({ name, input }) => {
 
 describe.each([
   { name: 'break_requests', input: breakage, tried: `1:${TRIED.hang}` },
+  { name: 'break_requests', input: { ...breakage, how: BREAK.fail }, tried: `1:${TRIED.fail}` },
   { name: 'open_tab', input: { screen: 1 }, tried: `1:${TRIED.secondTab}` },
+  { name: 'open_tab', input: { screen: 2 }, tried: `2:${TRIED.secondTab}` },
   { name: 'focused', input: { screen: 1 }, tried: `1:${TRIED.focused}` },
 ])('when $name is used while breaking', ({ name, input, tried }) => {
   beforeEach(async () => {

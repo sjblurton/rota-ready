@@ -206,6 +206,28 @@ describe('when a problem uses a kept picture', () => {
   });
 });
 
+describe('when the GIF of a problem was cut short', () => {
+  let report: string;
+
+  beforeEach(() => {
+    const findings = bothClear();
+    findings.problems.push({
+      screen: 1,
+      severity: SEVERITY.small,
+      sentence: 'The button spins for ever.',
+      size: SCREEN_SIZE.phone,
+      file: 'screen-1-phone-1.gif',
+      isCut: true,
+      steps: ['Press Save.'],
+    });
+    report = reportMarkdown(brief, findings);
+  });
+
+  it('says so on the line of the problem', () => {
+    expect(report).toContain('1. The button spins for ever. (The GIF is cut short.)');
+  });
+});
+
 describe('when there are problems of both kinds', () => {
   let report: string;
 

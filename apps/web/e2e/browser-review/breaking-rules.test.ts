@@ -59,7 +59,7 @@ function refusedLater(name: string, input: object = {}) {
   return asked;
 }
 
-const check = (name: string, result: string = CHECK_RESULT.held) => ({
+const check = ({ name, result = CHECK_RESULT.held }: { name: string; result?: string }) => ({
   screen: 1,
   check: name,
   result,
@@ -124,7 +124,7 @@ describe('when an attempt is reported before breaking has started', () => {
 
   beforeEach(() => {
     readyToBreak();
-    asked = refusedLater('report_check', check(CHECK.neighbours));
+    asked = refusedLater('report_check', check({ name: CHECK.neighbours }));
   });
 
   it('refuses', async () => {
@@ -146,7 +146,7 @@ describe.each([
     for (const what of tried) {
       findings.tried.add(`1:${what}`);
     }
-    asked = refusedLater('report_check', check(name));
+    asked = refusedLater('report_check', check({ name }));
   });
 
   it('refuses', async () => {
@@ -160,7 +160,7 @@ describe('when an attempt is called broken with no problem reported', () => {
   beforeEach(async () => {
     readyToBreak();
     await callTool('start_breaking');
-    asked = refusedLater('report_check', check(CHECK.neighbours, CHECK_RESULT.broke));
+    asked = refusedLater('report_check', check({ name: CHECK.neighbours, result: CHECK_RESULT.broke }));
   });
 
   it('refuses', async () => {
@@ -175,7 +175,7 @@ describe('when another attempt is reported with requests still broken', () => {
     readyToBreak();
     await callTool('start_breaking');
     isBroken = true;
-    asked = refusedLater('report_check', check(CHECK.neighbours));
+    asked = refusedLater('report_check', check({ name: CHECK.neighbours }));
   });
 
   it('refuses until they are mended', async () => {

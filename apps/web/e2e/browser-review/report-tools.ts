@@ -8,7 +8,7 @@ import {
   checkScreenReport,
   checkTicketRead,
 } from './report-rules.ts';
-import { CHECK, CHECK_RESULT, RESULT, VERDICT, WHY, type Findings } from './report.ts';
+import { CHECK, CHECK_RESULT, RESULT, VERDICT, WHY, type Findings, PICTURE_TYPE } from './report.ts';
 import {
   noInput,
   reportCheckInput,
@@ -56,11 +56,11 @@ export function reportTools(given: ReportToolsArguments): Tool<ToolName>[] {
         if (kept.screen !== screen || kept.size !== problem.size) {
           throw new Error(`Not saved: picture ${picture} is of screen ${kept.screen} on a ${kept.size}.`);
         }
-        if (moves && !kept.file.endsWith('.gif')) {
+        if (moves && !kept.file.endsWith(`.${PICTURE_TYPE.gif}`)) {
           throw new Error('Not saved: it moves, so record it with start_recording and stop_recording, and use that.');
         }
         checkProblem({ brief, findings, why, criterion: problem.criterion });
-        findings.problems.push({ ...problem, screen, file: kept.file });
+        findings.problems.push({ ...problem, screen, file: kept.file, ...(kept.isCut && { isCut: true }) });
         const { criterion } = problem;
         const answer = criterion === undefined ? undefined : findings.criteria.get(criterion);
         if (criterion === undefined || answer === undefined || answer.result === RESULT.notMet) {

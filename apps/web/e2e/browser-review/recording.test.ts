@@ -5,10 +5,11 @@ import { gifWithin, recording } from './recording.ts';
 let frame: string;
 let time: number;
 
-function recorded() {
+function recorded(tidy: () => Promise<unknown> = () => Promise.resolve()) {
   frame = 'the form';
   time = 0;
   return recording({
+    tidy,
     take: () => Promise.resolve(Buffer.from(frame)),
     pause: () => Promise.resolve(),
     now: () => time,
@@ -36,15 +37,19 @@ describe('when two things change the screen while recording', () => {
     await film.during(change('saving', 300));
     time += 60_000;
     await film.during(change('saved', 300));
-    shots = film.stop();
+    ({ shots } = await film.stop());
   });
 
-  it('keeps each screen once, with the last one held', () => {
-    expect(framesIn(shots)).toEqual(['the form', 'saving', 'saved', 'saved']);
+  it('keeps each screen once', () => {
+    expect(framesIn(shots.slice(0, -1))).toEqual(['the form', 'saving', 'saved']);
+  });
+
+  it('holds the last one', () => {
+    expect(framesIn(shots.slice(-1))).toEqual(['saved']);
   });
 
   it('leaves out the time between them', () => {
-    expect(Math.max(...delaysIn(shots))).toBeLessThan(3000);
+    expect(delaysIn(shots)).toEqual([1000, 1000, 2000]);
   });
 });
 
@@ -54,13 +59,12 @@ describe('when the screen stays still for a long time', () => {
   beforeEach(async () => {
     const film = recorded();
     await film.start();
-    await film.during(change('the form', 30_000));
-    await film.during(change('saved', 100));
-    shots = film.stop();
+    await film.during(change('saved', 30_000));
+    ({ shots } = await film.stop());
   });
 
   it('shortens the wait', () => {
-    expect(Math.max(...delaysIn(shots))).toBeLessThan(3000);
+    expect(delaysIn(shots)).toEqual([1500, 2000]);
   });
 });
 
@@ -77,36 +81,75 @@ describe('when nothing is being recorded', () => {
 });
 
 describe('when a recording is stopped before one was started', () => {
-  let stop: () => unknown;
+  let stopped: Promise<unknown>;
 
   beforeEach(() => {
-    stop = recorded().stop;
+    stopped = recorded().stop();
+    stopped.catch(() => undefined);
   });
 
-  it('refuses', () => {
-    expect(stop).toThrow('start_recording first');
+  it('refuses', async () => {
+    await expect(stopped).rejects.toThrow('start_recording first');
   });
 });
 
-const sizedByWidth = (widest: number) => Promise.resolve(Buffer.alloc(widest * 1000));
-
-describe('when a GIF is too big at its widest', () => {
-  let gif: Buffer;
+describe('when a recording is refused', () => {
+  let tidied: number;
 
   beforeEach(async () => {
-    gif = await gifWithin({ widths: [1200, 800], encode: sizedByWidth });
+    tidied = 0;
+    const film = recorded(() => Promise.resolve((tidied += 1)));
+    await film.stop().catch(() => undefined);
+  });
+
+  it('still tidies the screen', () => {
+    expect(tidied).toBe(1);
+  });
+});
+
+const framesOf = (count: number) => Array.from({ length: count }, (_, at) => ({ png: Buffer.from('frame'), at }));
+
+type Sized = { shots: Shot[]; widest: number };
+
+const sized = ({ shots, widest }: Sized) => Promise.resolve(Buffer.alloc(shots.length * widest * 100));
+
+describe('when a GIF is too big at its widest', () => {
+  let made: Awaited<ReturnType<typeof gifWithin>>;
+
+  beforeEach(async () => {
+    made = await gifWithin({ shots: framesOf(10), widths: [1200, 800], encode: sized });
   });
 
   it('is made narrower', () => {
-    expect(gif.byteLength).toBe(800_000);
+    expect(made.gif.byteLength).toBe(800_000);
+  });
+
+  it('is not called cut', () => {
+    expect(made.isCut).toBe(false);
   });
 });
 
 describe('when a GIF is too big at every width', () => {
+  let made: Awaited<ReturnType<typeof gifWithin>>;
+
+  beforeEach(async () => {
+    made = await gifWithin({ shots: framesOf(16), widths: [1200], encode: sized });
+  });
+
+  it('loses its end until it fits', () => {
+    expect(made.gif.byteLength).toBe(840_000);
+  });
+
+  it('is called cut', () => {
+    expect(made.isCut).toBe(true);
+  });
+});
+
+describe('when even the start of a recording is too big', () => {
   let made: Promise<unknown>;
 
   beforeEach(() => {
-    made = gifWithin({ widths: [1200], encode: sizedByWidth });
+    made = gifWithin({ shots: framesOf(3), widths: [20_000], encode: sized });
     made.catch(() => undefined);
   });
 
@@ -115,19 +158,23 @@ describe('when a GIF is too big at every width', () => {
   });
 });
 
-describe('when a recording shows more than half a minute of changes', () => {
-  let stop: () => unknown;
+describe('when a recording shows just over half a minute of changes', () => {
+  let stopped: { shots: Shot[]; isCut: boolean };
 
   beforeEach(async () => {
     const film = recorded();
     await film.start();
-    for (let step = 0; step < 40; step += 1) {
-      await film.during(change(`step ${step}`, 1000));
+    for (let step = 1; step <= 21; step += 1) {
+      await film.during(change(`step ${step}`, 800));
     }
-    stop = film.stop;
+    stopped = await film.stop();
   });
 
-  it('refuses it, because nobody watches that long', () => {
-    expect(stop).toThrow('Record fewer steps');
+  it('keeps the first half minute, with its last screen held', () => {
+    expect(stopped.shots.at(-1)?.at).toBe(32_000);
+  });
+
+  it('is called cut', () => {
+    expect(stopped.isCut).toBe(true);
   });
 });

@@ -90,7 +90,11 @@ const NEVER_REPORTED = 'The reviewer never reported on it.';
 
 type ScreenFinding = { verdict: Verdict; purpose?: string; nextStep?: string; notes: string };
 
-type Picture = { file: string; size: ScreenSize };
+export const PICTURE_TYPE = { png: 'png', gif: 'gif' } as const;
+
+export type PictureType = (typeof PICTURE_TYPE)[keyof typeof PICTURE_TYPE];
+
+type Picture = { file: string; size: ScreenSize; isCut?: boolean };
 
 type Problem = Picture & { severity: Severity; sentence: string; steps: string[]; criterion?: number | undefined };
 
@@ -290,7 +294,7 @@ function signInStep({ seed }: Brief) {
   return `Run \`${command}\` and sign in as \`${email}\` / \`seeded\`.`;
 }
 
-function problemItem(brief: Brief, { sentence, size, file, steps }: Problem, marker: string) {
+function problemItem(brief: Brief, { sentence, size, file, steps, isCut }: Problem, marker: string) {
   const all = [signInStep(brief), SIZE_STEPS[size], ...steps];
   const numbered = all.map((step, index) => `${index + 1}. ${step}`).join('\n');
   const body = [pictureTag({ file, size }), folded({ summary: 'Try it yourself', content: numbered })].join('\n\n');
@@ -299,7 +303,8 @@ function problemItem(brief: Brief, { sentence, size, file, steps }: Problem, mar
     .split('\n')
     .map((line) => (line ? `${indent}${line}` : line))
     .join('\n');
-  return `${marker} ${sentence}\n\n${indented}`;
+  const cut = isCut ? ' (The GIF is cut short.)' : '';
+  return `${marker} ${sentence}${cut}\n\n${indented}`;
 }
 
 function problemsOf(findings: Findings): Problem[] {

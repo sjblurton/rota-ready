@@ -59,7 +59,7 @@ export function breakTools({ screens, findings, controls }: BreakToolsArguments)
     tool({
       name: 'break_requests',
       description:
-        'From now until mend_requests, make what the app sends to its server fail or hang. how: "fail" drops the connection, "hang" never answers. which: "all" for a lost or stuck connection, "saving" for only what it sends to change something, "loading" for only what it fetches to show.',
+        'From now until mend_requests, make what the app sends to its server fail or hang. how: "fail" drops the connection, "hang" never answers. which: "all" for a lost or stuck connection (with "fail" the browser goes offline), "server" for everything failing while the browser is still online, as when the app\'s server is down, "saving" for only what it sends to change something, "loading" for only what it fetches to show.',
       input: breakInput,
       call: ({ screen, ...breakage }) => {
         tried(screen, breakage.how);

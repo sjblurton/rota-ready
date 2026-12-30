@@ -17,7 +17,9 @@ function allHeld() {
   return findings;
 }
 
-function withCheck(findings: Findings, check: string, result: (typeof CHECK_RESULT)[keyof typeof CHECK_RESULT]) {
+type CheckedAs = { check: string; result: (typeof CHECK_RESULT)[keyof typeof CHECK_RESULT] };
+
+function withCheck(findings: Findings, { check, result }: CheckedAs) {
   findings.checks.set(`1:${check}`, { result, saw: 'The button spun for ever.' });
   return findings;
 }
@@ -42,7 +44,7 @@ describe('when an attempt found a problem', () => {
   let report: string;
 
   beforeEach(() => {
-    report = reportMarkdown(brief, withCheck(allHeld(), CHECK.failure, CHECK_RESULT.broke));
+    report = reportMarkdown(brief, withCheck(allHeld(), { check: CHECK.failure, result: CHECK_RESULT.broke }));
   });
 
   it('counts it in the status line', () => {
@@ -58,7 +60,7 @@ describe('when an attempt could not be made', () => {
   let report: string;
 
   beforeEach(() => {
-    report = reportMarkdown(brief, withCheck(allHeld(), CHECK.twoTabs, CHECK_RESULT.notChecked));
+    report = reportMarkdown(brief, withCheck(allHeld(), { check: CHECK.twoTabs, result: CHECK_RESULT.notChecked }));
   });
 
   it('says which and why', () => {
