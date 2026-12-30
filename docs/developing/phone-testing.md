@@ -2,7 +2,7 @@
 
 This page is for developers who want to try a pull request (PR) on a real phone before merging it. By the end you'll have a web address that runs the PR's copy of the app, with a made-up pub to sign in to.
 
-Most people will use Rota Ready on a phone, so it's worth doing for any change to a screen.
+A phone shows things a computer doesn't, so it's worth doing for any change to a screen.
 
 ## Before you start
 
@@ -17,7 +17,7 @@ To open the link away from home you also need your own domain on Cloudflare. Run
 pnpm phone-test:setup
 ```
 
-It walks you through installing `cloudflared`, which makes a tunnel: a route from a web address to your computer. It also sets up Cloudflare Access, a login page that lets only your email through. It saves three settings to `.env`.
+It asks you to install `cloudflared` and log in, then creates a tunnel: a route from a web address to your computer. Next it tells you how to set up Cloudflare Access, a login page that lets only your email through, and waits while you do that in Cloudflare's dashboard. Last, it saves three settings to `.env`.
 
 ## Make the link
 

@@ -4,7 +4,7 @@ This page is for whoever looks after the repo. It shows you how to deal with the
 
 ## What arrives
 
-- **Update PRs.** Dependabot, GitHub's update bot, opens them on Monday mornings for npm packages and GitHub Actions. npm's small updates arrive in one PR, and Actions updates in another. Packages that must move together, such as React and its types, get a PR of their own. So does any other major version, meaning one that may break things. The groups are in [`dependabot.yml`](../../.github/dependabot.yml), which also stops it offering a new major version of Prisma.
+- **Update pull requests (PRs).** Dependabot, GitHub's update bot, opens them on Monday mornings for npm packages and GitHub Actions. npm's small updates arrive in one PR, and Actions updates in another. Packages that must move together, such as React and its types, get a PR of their own. So does any other major version, meaning one that may break things. The groups are in [`dependabot.yml`](../../.github/dependabot.yml), which also stops it offering a new major version of Prisma.
 - **Security updates.** Dependabot's alerts and security PRs are turned on. A normal update waits 5 days after a release, but a security update doesn't.
 - **A weekly audit.** On Mondays, [a workflow](../../.github/workflows/audit.yml) runs `pnpm audit --audit-level high`. A high or critical warning fails the run, and GitHub emails whoever last changed the schedule. It isn't a PR check, so it never blocks other work. You can also run it from the **Actions** tab.
 
