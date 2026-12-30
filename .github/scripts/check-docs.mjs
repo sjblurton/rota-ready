@@ -12,6 +12,7 @@ const wordLimits = { 'docs/developing/': 1000, 'docs/how-its-built/': 900 };
 const runningText = new Set(['paragraph', 'heading', 'emphasis', 'strong', 'link', 'linkReference']);
 // YAML between two --- lines at the very top of a file, as skills have.
 const frontMatter = /^---\n[\s\S]*?\n---\n/;
+const htmlComment = /<!--[\s\S]*?-->/g;
 // An HTML comment, or a tag.
 const htmlMarkup = /<!--[\s\S]*?-->|<[^>]*>/g;
 // The value of an href, src, id or name attribute.
@@ -34,6 +35,21 @@ function textOf(node) {
   return (node.children ?? []).map(textOf).join(separator);
 }
 
+function slugTextOf(node) {
+  if (node.type === 'html' || node.type === 'image') {
+    return '';
+  }
+  return node.value ?? (node.children ?? []).map(slugTextOf).join('');
+}
+
+function decoded(text) {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
 function nodesIn(node) {
   return [node, ...(node.children ?? []).flatMap(nodesIn)];
 }
@@ -42,10 +58,15 @@ function attributesIn(node, attribute) {
   if (node.type !== 'html') {
     return [];
   }
-  return [...node.value.matchAll(attribute)].map(([, value]) => value);
+  const uncommented = node.value.replaceAll(htmlComment, ' ');
+  return [...uncommented.matchAll(attribute)].map(([, value]) => value);
 }
 
 function linksFrom(node) {
+  // A footnote such as [^1]: Note parses as a link definition.
+  if (node.type === 'definition' && node.label.startsWith('^')) {
+    return [];
+  }
   const urls = ['link', 'image', 'definition'].includes(node.type) ? [node.url] : attributesIn(node, linkAttributes);
   return urls.map((url) => ({ url, line: node.position.start.line }));
 }
@@ -56,11 +77,7 @@ function readPage(file) {
   const tree = fromMarkdown(body);
   const nodes = nodesIn(tree);
   const slugger = new GithubSlugger();
-  const headings = nodes
-    .filter((node) => node.type === 'heading')
-    .map((heading) =>
-      slugger.slug(textOf({ ...heading, children: heading.children.filter(({ type }) => type !== 'image') })),
-    );
+  const headings = nodes.filter((node) => node.type === 'heading').map((heading) => slugger.slug(slugTextOf(heading)));
   return {
     anchors: new Set([...headings, ...nodes.flatMap((node) => attributesIn(node, anchorAttributes))]),
     links: nodes.flatMap(linksFrom),
@@ -81,7 +98,7 @@ function targetOf({ file, pathPart }) {
     return file;
   }
   const from = pathPart.startsWith('/') ? '.' : path.dirname(file);
-  return path.join(from, decodeURIComponent(pathPart));
+  return path.join(from, decoded(pathPart));
 }
 
 function problemWith({ file, url }) {
@@ -93,10 +110,10 @@ function problemWith({ file, url }) {
   if (!existsSync(target)) {
     return 'no such file';
   }
-  if (!anchor || !pages.has(target)) {
+  if (!anchor || anchor === 'top' || !pages.has(target)) {
     return;
   }
-  if (!pages.get(target).anchors.has(decodeURIComponent(anchor))) {
+  if (!pages.get(target).anchors.has(decoded(anchor))) {
     return 'no such heading';
   }
 }
@@ -104,7 +121,10 @@ function problemWith({ file, url }) {
 function brokenLinksIn([file, { links }]) {
   return links.flatMap(({ url, line }) => {
     const problem = problemWith({ file, url });
-    return problem ? [`${file}:${line}: broken link ${url} (${problem}).`] : [];
+    if (!problem) {
+      return [];
+    }
+    return [`${file}:${line}: broken link ${url} (${problem}).`];
   });
 }
 

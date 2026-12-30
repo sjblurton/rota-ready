@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 const script = path.join(import.meta.dirname, 'check-docs.mjs');
 let repository;
 
-function write(file, text) {
+function write({ file, text }) {
   mkdirSync(path.join(repository, path.dirname(file)), { recursive: true });
   writeFileSync(path.join(repository, file), text);
 }
@@ -29,10 +29,13 @@ describe('when every page is within its limit and every link leads somewhere', (
   let result;
 
   beforeEach(() => {
-    write('docs/developing/run.md', `# Run it\n\n${'word '.repeat(998)}\n\n\`\`\`sh\npnpm dev\n\`\`\`\n`);
-    write(
-      'README.md',
-      [
+    write({
+      file: 'docs/developing/run.md',
+      text: `# Run it\n\n${'word '.repeat(998)}\n\n\`\`\`sh\npnpm dev\n\`\`\`\n`,
+    });
+    write({
+      file: 'README.md',
+      text: [
         '# Home',
         '## The `pnpm dev` command!',
         '## The `pnpm dev` command!',
@@ -40,7 +43,7 @@ describe('when every page is within its limit and every link leads somewhere', (
         '[site](https://example.com/missing) <a href="docs/developing/run.md">Run</a>',
         '```md\n[an example](missing.md)\n```',
       ].join('\n\n'),
-    );
+    });
     result = check();
   });
 
@@ -57,7 +60,7 @@ describe.each([
   let result;
 
   beforeEach(() => {
-    write(page, 'word '.repeat(limit + 1));
+    write({ file: page, text: 'word '.repeat(limit + 1) });
     result = check();
   });
 
@@ -71,8 +74,21 @@ describe('when a long page is outside the folders with a limit', () => {
   let result;
 
   beforeEach(() => {
-    write('README.md', 'word '.repeat(2000));
-    write('docs/old.md', 'word '.repeat(2000));
+    write({ file: 'README.md', text: 'word '.repeat(2000) });
+    write({ file: 'docs/old.md', text: 'word '.repeat(2000) });
+    result = check();
+  });
+
+  it('passes', () => {
+    expect(result.status).toBe(0);
+  });
+});
+
+describe('when a page with front matter is exactly at its limit', () => {
+  let result;
+
+  beforeEach(() => {
+    write({ file: 'docs/developing/full.md', text: `---\nname: full\n---\n\n${'word '.repeat(1000)}\n` });
     result = check();
   });
 
@@ -82,21 +98,53 @@ describe('when a long page is outside the folders with a limit', () => {
 });
 
 describe.each([
-  ['a missing file', '[gone](gone.md)', 'gone.md (no such file)'],
-  ['a missing picture in HTML', '<img src="gone.webp" alt="">', 'gone.webp (no such file)'],
-  ['a missing heading on the same page', '[gone](#gone)', '#gone (no such heading)'],
-  ['a missing heading on another page', '[gone](other.md#gone)', 'other.md#gone (no such heading)'],
+  ['a file from the root of the repo', '[other](/docs/other.md)'],
+  ['an anchor written in HTML', '[here](other.md#here)'],
+  ['an email address', '[mail](mailto:someone@example.com)'],
+  ['a heading with a tag in it', '[water](other.md#h2o)'],
+  ['the top of a page', '[up](#top)'],
+  ['nothing but a footnote', 'Text.[^1]\n\n[^1]: Note'],
+  ['a missing file inside an HTML comment', '<!--\n<a href="gone.md">gone</a>\n-->'],
+])('when a page links to %s', (_, link) => {
+  let result;
+
+  beforeEach(() => {
+    write({ file: 'docs/other.md', text: '# Other\n\n## H<sub>2</sub>O\n\n<a id="here"></a>\n' });
+    write({ file: 'docs/page.md', text: `# Page\n\n${link}\n` });
+    result = check();
+  });
+
+  it('passes', () => {
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+  });
+});
+
+describe.each([
+  ['a missing file', '[gone](gone.md)', '3: broken link gone.md (no such file)'],
+  ['a missing Markdown picture', '![gone](gone.webp)', '3: broken link gone.webp (no such file)'],
+  ['a missing picture in HTML', '<img src="gone.webp" alt="">', '3: broken link gone.webp (no such file)'],
+  ['a missing reference-style link', '[gone][g]\n\n[g]: gone.md', '5: broken link gone.md (no such file)'],
+  ['a file with a stray % in its name', '[gone](100%.md)', '3: broken link 100%.md (no such file)'],
+  ['a heading with a stray %', '[gone](#100%)', '3: broken link #100% (no such heading)'],
+  [
+    'an anchor inside an HTML comment',
+    '<!-- <a id="gone"></a> -->\n\n[gone](#gone)',
+    '5: broken link #gone (no such heading)',
+  ],
+  ['a missing heading on the same page', '[gone](#gone)', '3: broken link #gone (no such heading)'],
+  ['a missing heading on another page', '[gone](other.md#gone)', '3: broken link other.md#gone (no such heading)'],
 ])('when a page links to %s', (_, link, named) => {
   let result;
 
   beforeEach(() => {
-    write('docs/other.md', '# Other\n');
-    write('docs/page.md', `# Page\n\n${link}\n`);
+    write({ file: 'docs/other.md', text: '# Other\n' });
+    write({ file: 'docs/page.md', text: `# Page\n\n${link}\n` });
     result = check();
   });
 
   it('names the page with its broken link', () => {
-    expect(result.stderr).toBe(`docs/page.md:3: broken link ${named}.\n`);
+    expect(result.stderr).toBe(`docs/page.md:${named}.\n`);
     expect(result.status).toBe(1);
   });
 });
