@@ -25,7 +25,7 @@ This README has these sections, in the order a new reader needs them:
 
 - [What it is](#what-it-is): screenshots, the Plans, Draft with AI and the Operator page.
 - [How-to guides](#how-to-guides): tasks you do while you work on the app.
-- [Reference](#reference): commands, stack, layout, decisions and tests, with links to CI and production.
+- [Reference](#reference): commands, stack, layout and decisions, with links to CI and production.
 - [How it's built](#how-its-built): the workflow and the testing choices behind it.
 - [Roadmap](#roadmap): what is done and what comes next.
 
@@ -66,7 +66,7 @@ On a phone the whole Week still fits across the screen. A small mark on each Shi
   <em>The landing page: Free today, Pro coming soon</em>
 </p>
 
-The screenshots come from the real app. To take them again, see [Retake the README screenshots](#retake-the-readme-screenshots).
+The screenshots come from the real app. To take them again, see [Retake the README screenshots](docs/developing/take-screen-pictures.md#retake-the-readme-screenshots).
 
 ### Plans
 
@@ -150,82 +150,9 @@ These have pages of their own:
 - [What the busy Venue holds](docs/developing/busy-venue.md) and [how to reseed it](docs/developing/reseed-the-venue.md)
 - [Check the app by hand](docs/developing/check-by-hand.md): emails, Plans, a stopped API and untranslated text
 - [Try Draft with AI](docs/developing/draft-with-ai.md)
-
-### Run the tests
-
-1. Make sure `.env` exists and local Supabase is running (`pnpm db:start`).
-2. Run the unit and integration tests in every package:
-
-   ```sh
-   pnpm test
-   ```
-
-To see V8 coverage as well, run `pnpm test:coverage`. It covers the API and the packages; the web app's coverage comes from the journey in CI.
-
-### Run the journey
-
-The journey is the Playwright suite in `apps/web/e2e/`. It runs against the real stack and needs local Supabase.
-
-1. Before the first run, install Chromium:
-
-   ```sh
-   pnpm --filter @rota-ready/web exec playwright install chromium
-   ```
-
-2. Run the journey on its own servers and its own database:
-
-   ```sh
-   pnpm --filter @rota-ready/web e2e
-   ```
-
-`e2e` never tests dev servers already running from another branch, and it never changes the dev database. A bare `pnpm exec playwright test` does the same, and `e2e:isolated` is another name for it. Two worktrees can run it at the same time, but on an 8-core machine they slow each other down until tests time out. Put `pnpm in-turn` in front of each run, and the second waits for the first to finish. `in-turn` refuses a run that names no test file, because CI runs the whole suite. `pnpm in-turn --full <command>` runs it anyway.
-
-To use the dev ports and the dev database on purpose, run `pnpm --filter @rota-ready/web e2e:dev-servers`. Outside CI, it reuses dev servers that are already running, and the journey's Venues stay in the dev database.
-
-To save a screenshot after every step, add `E2E_SCREENSHOTS=<dir>` to either command.
-
-To record a GIF of chosen steps, call `startGif` from `apps/web/e2e/record-gif.ts` before them, make each action with its `press` or `type`, and call `stop` after them (in a `when`, start it in `beforeAll` and stop it in `afterAll`), then run `pnpm pr:gif <dir> e2e/<file>.e2e.ts`. It writes `<dir>/<name>.gif` with a dot where the pointer or tap is, and prints its size and length. Without `pnpm pr:gif`, CI included, the steps run at full speed and nothing is recorded.
-
-To reproduce one CI shard locally, add `--shard=1/2` to `e2e`.
-
-### Run the journey against production builds
-
-CI runs the journey against the production builds. To do the same locally:
-
-1. Move any `.env.production` aside. `pnpm build` reads it, so the build would call hosted Supabase, and the `sign-up-and-venue` journey would fail.
-2. Build with the pseudo-locale on:
-
-   ```sh
-   VITE_PSEUDO_LOCALE=true pnpm build
-   ```
-
-3. Run the journey on the builds:
-
-   ```sh
-   E2E_BUILDS=true pnpm --filter @rota-ready/web e2e
-   ```
-
-The journey serves whatever `dist` holds, so build again after every change.
-
-### Check the key screens
-
-The key screens are about 20 committed PNGs in `apps/web/e2e/__screens__/` ([Key screens](docs/testing-and-ci.md#key-screens) describes them). CI takes them on its own runner, so use local runs only to compare.
-
-- To compare locally, run `pnpm --filter @rota-ready/web screens`. Any difference shows in `apps/web/test-results/`.
-- To rewrite a PNG on purpose, add `--update-snapshots=changed`. CI rewrites it again on the PR if your machine draws it differently.
-- To add a screen, add a step with `toHaveScreenshot('<screen>.png')` to `apps/web/e2e/key-screens.screens.ts` and push. CI commits the new PNG.
-- To remove a screen, delete its step and its PNG.
-- To review a PR's screens, open **Files changed** and look at each PNG under `apps/web/e2e/__screens__/`.
-
-### Retake the README screenshots
-
-Run this in the same PR as any change to a screen shown in this README:
-
-```sh
-pnpm screenshots
-```
-
-It seeds the busy Venue into a database of its own, on its own servers, so the dev database stays as it is. It saves each screen to `docs/images/` as WebP, and records Draft with AI filling an empty Draft Week as a GIF, answered by the journey's Anthropic stub, so it costs nothing. The phone pictures come from the same run, in a 390 by 844 pixel window. It fails if any image is 200 KB or more.
+- [Run the tests](docs/developing/run-the-tests.md) and [the journey](docs/developing/run-the-journey.md)
+- [Take pictures of the screens](docs/developing/take-screen-pictures.md): the key screens and the README screenshots
+- [Where a test goes](docs/developing/test-seams.md)
 
 ### Change the database schema
 
@@ -394,21 +321,6 @@ CODING_STANDARDS.md    The judgement calls a reviewer checks in every diff
 - [ADR-0024](docs/adr/0024-api-endpoint-folders-hold-four-files-and-helper-folders.md): an endpoint folder holds its four layer files, `__test__/` for tests of the whole endpoint, and a helper folder per layer, with a unit test beside the file it tests.
 - [ADR-0025](docs/adr/0025-shared-source-grouped-by-subject.md): `packages/shared/src` is grouped by subject, with each unit test beside its file.
 
-### Test seams
-
-| Seam | What it covers | Tooling |
-| --- | --- | --- |
-| HTTP API | Almost all behaviour, including auth failures and cross-venue 404s. The default place for a new test | Vitest against `createApp`, real Postgres (a dedicated test database, truncated before each test) |
-| Email | Who was and wasn't emailed on a Pro Venue, and which link they got, and that a Free Venue is sent nothing (#134) | In-memory outbox passed into `createApp` from #11. A test moves the Venue to Pro in the database, since no API does yet |
-| Clock | "Upcoming", "has started", "No reply", March and October clock changes | API tests run on a fixed default instant passed into `createApp`. A time scenario sets its own. React and shared tests take instants as input. No test result depends on the day it runs |
-| Row locks | Two requests racing on the same Staff Member or Rota | API tests that force the race: a second connection holds the row lock (`holdStaffMemberLock` in `test-app.ts`) until the request is blocked on it. Both the Staff Member lock (#82) and the Rota lock (#113) are covered |
-| Shared logic | Week attribution, Shift times across clock changes, date formatting | Vitest unit tests in `packages/shared` |
-| End to end | Independent journeys, one per area, through the real stack, on real time, with their Shifts two Weeks ahead so none starts during a run. Each creates its own User and Venue, and sets up through the API what it isn't testing, so the journeys run in parallel and one failure doesn't skip the others. One step per screen or message. Rule variants stay in API tests | Playwright against local Supabase (`apps/web/e2e/*.e2e.ts`), with a screenshot of every step |
-| Key screens | About 20 screens a reviewer should see change, each committed as a PNG, so a PR that changes one shows it before and after in **Files changed** | Playwright `toHaveScreenshot` (`apps/web/e2e/key-screens.screens.ts`) against the dev seed's busy Venue, with the browser and the API both fixed at 10:00 UTC on Wednesday 18 November 2026 |
-| Migrations | Every new migration is atomic, free of statements known to break the API already running, and passes the base branch's API tests. The migrations together produce exactly `schema.prisma` | CI checks on every PR with migration changes: `pnpm lint:migrations`, then `pnpm test:migrations`. On every run: `pnpm db:check-migrations` (ADR-0006) |
-
-Coverage is information, never a gate. Every PR's CI report comment shows it per package and for the files the PR changed.
-
 ### Testing, CI and production
 
 - [Testing and CI](docs/testing-and-ci.md): the test databases, the ports each run uses, the CI jobs and how the key screens are taken and committed.
@@ -441,7 +353,7 @@ This repo is set up so that tests catch that bug:
 
 - **Every PR has a "Test it yourself" section.** It lists browser steps a reviewer can repeat.
 - **Integration tests hit a real Postgres database.** There is no mocked ORM, and no transaction rollback that hides bugs that show up only when a transaction commits.
-- **Nothing fakes the API.** The web app has no MSW and no mocked API client. The only test doubles sit at outside boundaries: the email outbox, the clock and the JWT signing key.
+- **[What the tests fake](docs/developing/test-seams.md#what-gets-faked).**
 - **Cross-venue 404 tests.** For every venue-scoped route, a member of venue A asks for venue B's data and must get a 404.
 - **A Playwright journey that grew with each slice.** The whole owner-and-staff journey runs in CI against the real stack.
 - **Screenshots of every journey step.** CI attaches them to each PR as a `journey-screenshots` download, linked from the [CI report](docs/testing-and-ci.md#the-ci-report).
@@ -457,7 +369,7 @@ The tests exist to do these things:
 - stay fast and deterministic, with CI under 5 minutes
 - make the right place for a new test obvious
 
-[Test seams](#test-seams) lists where each kind of test lives.
+[Where a test goes](docs/developing/test-seams.md) lists what each kind of test covers.
 
 ### Skills used
 
