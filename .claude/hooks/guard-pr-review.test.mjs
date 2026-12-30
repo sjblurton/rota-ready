@@ -754,6 +754,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     ['the box inside a collapsed block', ['<details>', '', ...careBlock, '', '</details>'], allParts],
     ['a plain quote without the alert', careBlock.slice(1), allParts],
     ['no sentence saying why', ['> [!CAUTION]', ...threeLines], ['Merge with care']],
+    ['a placeholder for why', ['> [!CAUTION]', '> **Merge with care: <why>.**', ...threeLines], ['Merge with care']],
     ['two of the three lines', careBlock.slice(0, -1), ['Check after merging']],
     ['a line outside the box', [...careBlock.slice(0, -1), '', threeLines[2]], ['Check after merging']],
     [
@@ -779,7 +780,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
   });
 
   describe("when a risky PR's description says why it needs no care", () => {
-    const body = '## Left undone or unchecked\n\n- Leave: no `merge with care` label, because it only renames.\n';
+    const body = `## Left undone or unchecked\n\n- Leave: no \`merge with care\` label for the database's structure or its saved data, because it only renames.\n`;
     let result;
 
     beforeEach(() => {

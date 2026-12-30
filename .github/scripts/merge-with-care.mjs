@@ -1,8 +1,8 @@
 // Says why a PR needs care before it is merged, from the files it changes, and labels it `merge with care`.
 // .github/workflows/merge-with-care.yml runs it on each push to a PR, and .claude/hooks/pr-reviewers.mjs imports it.
 // To see the reasons: node .github/scripts/merge-with-care.mjs <PR number>. Add --label to put the label on.
-// On the repo owner's PR, a "- Leave: no `merge with care` label, because <why>." line under
-// "Left undone or unchecked" keeps the label off.
+// On the repo owner's PR, a "- Leave: no `merge with care` label for <reason>, because <why>." line under
+// "Left undone or unchecked" keeps that one reason from labelling it.
 // It only reads what GitHub says about the PR, and never runs the PR's code.
 // A PR's file names and lock file are written by whoever opened it, so it prints them quoted.
 import { execFile } from 'node:child_process';
@@ -28,12 +28,16 @@ const packageFile = /^(?:apps\/(?:api|web)\/)?package\.json$/;
 // The scripts Render and the deploy run.
 const deployScriptLine = /^[+-]\s*"(?:build|start|db:migrate)"\s*:/m;
 const otherWorkflowFile = /^\.github\/workflows\/(?!ci\.yml$)[^/]+\.ya?ml$/;
-// Any use of `secrets` but the two that can't reach production: GitHub's own token, and the one that pushes pictures.
-const productionSecret = /\bsecrets\b[ \t]*(?:\.(?!(?:GITHUB_TOKEN|SCREENS_PUSH_TOKEN)\b)|\[|:|\))/;
+// Any use of `secrets` but GitHub's own token: `secrets.X`, `secrets[...]`, `secrets:` and `toJSON(secrets)`.
+const secretUse = /\bsecrets\b[ \t]*(?:\.(?!GITHUB_TOKEN\b)|\[|:|\))/;
+// A permission that can push code, start a workflow or sign in to a cloud.
+const widePermission = /\b(?:contents|actions|id-token):[ \t]*['"]?write\b|\bwrite-all\b/;
 // An `environment:` key, on its own line or a patch's.
 const environmentKey = /^[+-]?[ \t]*environment:/m;
-// A "Leave" bullet with a reason that isn't a `<placeholder>`.
-const waiverLine = /^- Leave: no `merge with care` label, because (?!<)\S/m;
+// It pushes pictures to PR branches only, so it counts when a changed line says what it may do or where it pushes.
+const picturesWorkflow = '.github/workflows/accept-screens.yml';
+const pictureReachLine =
+  /^[+-](?:[ \t-]*(?:permissions|environment|ref|\w*TOKEN|REPOSITORY|BRANCH)[ \t]*:|.*(?:\bsecrets\b|:[ \t]*(?:read|write|none)\b|\bwrite-all\b|\bgit push\b|push-screens))/m;
 
 const kinds = {
   database: {
@@ -62,21 +66,20 @@ const kinds = {
     name: 'emails or texts to real people',
     files: [
       /^apps\/api\/src\/(?:lib\/email-sender\.ts|i18n\/en\.ts)$/,
-      /^apps\/api\/src\/modules\/(?:notify-staff|shift-notifications|error-records\/new-error-alert)\//,
+      /^apps\/api\/src\/modules\/(?:notify-staff|shift-notifications)\//,
       /^apps\/api\/src\/routes\/rota\/(?:publish|send-updates)\//,
       /^apps\/web\/src\/features\/staff-links\/(?:utils\/whats-app|hooks\/copy-staff-link|queries\/staff-link-queries)\//,
       /^apps\/web\/src\/features\/staff-links\/components\/staff-link-dialog\/whats-app-button\/use-whats-app-staff-link\//,
       /^apps\/web\/src\/features\/rota\/components\/rota-page\/notify-result-list\/message-group-button\//,
       /^apps\/web\/src\/features\/rota\/components\/rota-page\/notify-result-list\/notify-group\/notify-person\/share-staff-link\/share-staff-link\.tsx$/,
       /^apps\/web\/src\/features\/users\/utils\/(?:confirmation-email|reset-password-link)\//,
-      /^supabase\/templates\//,
     ],
   },
   deploy: {
     name: 'deploys and production settings',
     files: [
-      /^(?:render\.yaml|mise\.toml|\.github\/workflows\/ci\.yml)$/,
-      /^\.github\/scripts\/(?:ci-gate|deploy-gate|render-deploy|last-deployed-sha|docs-only)\.sh$/,
+      /^(?:mise\.toml|\.github\/workflows\/ci\.yml)$/,
+      /^\.github\/scripts\/(?:ci-gate|deploy-gate|render-deploy|last-deployed-sha|docs-only|push-screens)\.sh$/,
       /^apps\/web\/src\/lib\/api-base-url\//,
       /^apps\/(?:api\/(?:prisma|tsdown)|web\/vite)\.config\.ts$/,
       /^apps\/api\/src\/(?:start-)?server\.ts$/,
@@ -84,6 +87,7 @@ const kinds = {
   },
 };
 const packagesKind = 'packages the live app runs on';
+const waivableKinds = [...Object.values(kinds).map(({ name }) => name), packagesKind];
 
 // Development dependencies whose output is part of what gets deployed.
 const buildPackages = new Set([
@@ -245,18 +249,31 @@ export async function readPullRequest({ pullRequest, directory }) {
       changes,
     }));
   const isOwners = user !== undefined && user.login === base?.repo?.owner.login;
+  const waivedKinds = isOwners ? waivedIn(String(body)) : [];
   return {
     files,
     labels: labels.map(({ name }) => name),
-    isWaived: isOwners && waivesCare(body),
+    waivedKinds,
     baseSha: base?.sha,
     headSha: head?.sha,
   };
 }
 
-function waivesCare(body) {
-  const sections = String(body).split(/^(?=## )/m);
-  return sections.some((section) => /^## Left undone or unchecked\b/i.test(section) && waiverLine.test(section));
+// A reason counts as waived only when its line says why, and the why isn't a `<placeholder>`.
+function waivedIn(body) {
+  const sections = body.split(/^(?=## )/m);
+  const lines = sections
+    .filter((section) => /^## Left undone or unchecked\b/i.test(section))
+    .join('')
+    .split('\n');
+  return waivableKinds.filter((kind) => {
+    const start = `- Leave: no \`${careLabel}\` label for ${kind}, because `;
+    return lines.some((line) => line.startsWith(start) && /^(?!<)\S/.test(line.slice(start.length)));
+  });
+}
+
+export function unwaivedReasons({ waivedKinds }, reasons) {
+  return reasons.filter(({ kind }) => !waivedKinds.includes(kind));
 }
 
 function contentAt({ directory, file, commit }) {
@@ -300,9 +317,12 @@ async function reasonsInWording(details, directory) {
   return [{ kind: kinds.messages.name, because: [wordingFile] }];
 }
 
-const canReachProduction = (text) => productionSecret.test(text) || environmentKey.test(text);
+const canReachProduction = (text) => [secretUse, widePermission, environmentKey].some((each) => each.test(text));
 
 async function canChangeProduction(file, { baseSha, headSha }, directory) {
+  if (namesOf(file).every((name) => name === picturesWorkflow)) {
+    return changesLine(file, pictureReachLine);
+  }
   if (canReachProduction(file.patch ?? '')) {
     return true;
   }
@@ -348,7 +368,7 @@ async function main(pullRequest, shouldLabel) {
     return;
   }
   process.stdout.write(reasons.map(lineFor).join('\n') + '\n');
-  if (!shouldLabel || details.isWaived || details.labels.includes(careLabel)) {
+  if (!shouldLabel || details.labels.includes(careLabel) || unwaivedReasons(details, reasons).length === 0) {
     return;
   }
   await api(directory, '--method', 'POST', `${repository}issues/${pullRequest}/labels`, '-f', `labels[]=${careLabel}`);

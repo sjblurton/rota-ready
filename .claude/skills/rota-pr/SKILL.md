@@ -95,10 +95,10 @@ The `gh pr ready` hook refuses such a PR without all four parts, and waits for `
 
 [`.github/scripts/merge-with-care.mjs`](../../../.github/scripts/merge-with-care.mjs) says which files earn the label. When the change needs care and the script misses it, or a review says `Needs merge with care`, add the label yourself with `gh pr edit <n> --add-label 'merge with care'`, then run `node .claude/hooks/pr-reviewers.mjs <n>` again.
 
-When the script's reason isn't real on this PR, write this under **Left undone or unchecked**, then take the label off with `gh pr edit <n> --remove-label 'merge with care'`:
+When a reason the script gives isn't real on this PR, write this under **Left undone or unchecked**, one line for each, then take the label off with `gh pr edit <n> --remove-label 'merge with care'`:
 
 ```markdown
-- Leave: no `merge with care` label, because <why the reason isn't a real one here>.
+- Leave: no `merge with care` label for <the reason, as the script prints it before the colon>, because <why it isn't real here>.
 ```
 
-The line keeps the label off and drops the box and the review. It counts only on a PR the repo's owner opened, and never while the label is on.
+Each line waives only the reason it names, so any other reason still brings the label, the box and the review. "Too many files" can't be waived. The lines count only on a PR the repo's owner opened, and never while the label is on.
