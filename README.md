@@ -353,7 +353,7 @@ This repo is set up so that tests catch that bug:
 
 - **Every PR has a "Test it yourself" section.** It lists browser steps a reviewer can repeat.
 - **Integration tests hit a real Postgres database.** There is no mocked ORM, and no transaction rollback that hides bugs that show up only when a transaction commits.
-- **Nothing fakes the API.** The web app has no MSW and no mocked API client. The only test doubles sit at outside boundaries: the email outbox, the clock and the JWT signing key.
+- **[What the tests fake](docs/developing/test-seams.md#what-gets-faked).**
 - **Cross-venue 404 tests.** For every venue-scoped route, a member of venue A asks for venue B's data and must get a 404.
 - **A Playwright journey that grew with each slice.** The whole owner-and-staff journey runs in CI against the real stack.
 - **Screenshots of every journey step.** CI attaches them to each PR as a `journey-screenshots` download, linked from the [CI report](docs/testing-and-ci.md#the-ci-report).

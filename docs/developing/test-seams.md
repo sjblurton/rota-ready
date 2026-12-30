@@ -10,7 +10,7 @@ Start with the HTTP API, the default place for a new test. For what a person see
 | Email | Who was and wasn't sent one, and which link they got. A Free Venue sends Staff Members nothing | Emails are kept in memory. A test moves a Venue to Pro in the database, since no API does yet |
 | Clock | Upcoming and started Shifts, "No reply", and the clock changes in March and October | API tests run at a fixed time, and set another when they need one. Web and shared tests pass the time in |
 | Row locks | Two requests racing to change the same record, such as a Staff Member or Rota | A second database connection holds the lock while the request waits for it. `apps/api/__test__/test-app.ts` has the helpers |
-| Draft with AI | What the app does with Claude's replies | A scripted stand-in replies instead of Claude |
+| Draft with AI | What the app does with replies from Claude, the AI model that drafts Shifts | A scripted stand-in replies instead of Claude |
 | Shared logic | Which week a Shift belongs to, Shift times across clock changes, and date formatting | Vitest unit tests in `packages/shared` |
 | Journey | What a person does, one area at a time, through the whole app | Playwright, which drives a real browser |
 | Key screens | Screens a reviewer should see change | [Pictures](take-screen-pictures.md) that show before and after in the pull request |
@@ -24,7 +24,7 @@ API tests fake only the things outside the app, such as email, the clock, Claude
 
 ## Journey tests
 
-- Each file makes its own User and Venue, so files run side by side and one failure doesn't skip the others.
+- A file that needs a User or Venue makes its own, so files run side by side and one failure doesn't skip the others.
 - It sets up through the API whatever it isn't testing.
 - It runs on the real date, and plans Shifts two weeks ahead so none starts during a run.
 - Variations of one rule belong in API tests.

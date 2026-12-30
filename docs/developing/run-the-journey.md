@@ -24,7 +24,7 @@ pnpm in-turn pnpm --filter @rota-ready/web e2e:isolated e2e/roles.e2e.ts
 
 `e2e` is another name for `e2e:isolated`.
 
-Keep `pnpm in-turn` in front. It makes a second run wait for the first, because two journeys at once slow each other until tests time out. It also refuses a run that names no test file. To run the whole journey on purpose:
+Keep `pnpm in-turn` in front. [On Linux](run-the-tests.md#run-everything), it makes a second run wait for the first, because two journeys at once slow each other until tests time out. It also refuses a run that names no test file. To run the whole journey on purpose:
 
 ```sh
 pnpm in-turn --full pnpm --filter @rota-ready/web e2e
