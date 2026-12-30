@@ -147,6 +147,9 @@ export async function startGif(part: Locator, { name }: StartGifArguments) {
     await page.evaluate((id) => document.querySelector(`#${id}`)?.remove(), POINTER_ID);
 
     const crop = around(boxes, viewport);
+    if (!(crop.width > 0 && crop.height > 0)) {
+      throw new Error(`${name}.gif has nothing to show: its part was never on screen while recording`);
+    }
     const gif = await gifOf(browser, { shots, crop });
     const file = path.join(folder, `${name}.gif`);
     mkdirSync(folder, { recursive: true });
