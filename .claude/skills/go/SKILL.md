@@ -79,7 +79,7 @@ Done when the PR is out of draft, or you can name what it waits for.
 
 ### The phone link
 
-`docs/phone-testing.md` has the commands. Keep the oldest PR that is ready to test on the link, putting one that another PR depends on first. Post numbered phone steps on that PR with "On your phone link now", and leave out the address, because the repo is public. Say it in the notification too.
+`docs/agents/phone-testing.md` has the commands and what to send. Keep the oldest PR that is ready to test on the link, putting one that another PR depends on first. Post numbered phone steps on that PR with "On your phone link now", and leave out the address, because the repo is public. Say it in the notification too.
 
 Swap only when the Owner merges that PR, asks for a change on it, or comments "link" on another one. A swap wipes what they entered.
 
