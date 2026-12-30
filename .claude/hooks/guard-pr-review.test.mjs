@@ -780,7 +780,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
   });
 
   describe("when a risky PR's description says why it needs no care", () => {
-    const body = `## Left undone or unchecked\n\n- Leave: no \`merge with care\` label for the database's structure or its saved data, because it only renames.\n`;
+    const body = `## Left undone or unchecked\n\n- Leave: no \`merge with care\` label for \`apps/api/prisma/migrations/1_a/migration.sql\`, because it only renames.\n`;
     let result;
 
     beforeEach(() => {

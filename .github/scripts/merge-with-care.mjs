@@ -1,8 +1,8 @@
 // Says why a PR needs care before it is merged, from the files it changes, and labels it `merge with care`.
 // .github/workflows/merge-with-care.yml runs it on each push to a PR, and .claude/hooks/pr-reviewers.mjs imports it.
 // To see the reasons: node .github/scripts/merge-with-care.mjs <PR number>. Add --label to put the label on.
-// On the repo owner's PR, a "- Leave: no `merge with care` label for <reason>, because <why>." line under
-// "Left undone or unchecked" keeps that one reason from labelling it.
+// On the repo owner's PR, a "- Leave: no `merge with care` label for `<file>`, because <why>." line under
+// "Left undone or unchecked" stops that one file, or package, earning the label.
 // It only reads what GitHub says about the PR, and never runs the PR's code.
 // A PR's file names and lock file are written by whoever opened it, so it prints them quoted.
 import { execFile } from 'node:child_process';
@@ -34,11 +34,6 @@ const secretUse = /\bsecrets\b[ \t]*(?:\.(?!GITHUB_TOKEN\b)|\[|:|\))/;
 const widePermission = /\b(?:contents|actions|id-token):[ \t]*['"]?write\b|\bwrite-all\b/;
 // An `environment:` key, on its own line or a patch's.
 const environmentKey = /^[+-]?[ \t]*environment:/m;
-// It pushes pictures to PR branches only, so it counts when a changed line says what it may do or where it pushes.
-const picturesWorkflow = '.github/workflows/accept-screens.yml';
-const pictureReachLine =
-  /^[+-](?:[ \t-]*(?:permissions|environment|ref|\w*TOKEN|REPOSITORY|BRANCH)[ \t]*:|.*(?:\bsecrets\b|:[ \t]*(?:read|write|none)\b|\bwrite-all\b|\bgit push\b|push-screens))/m;
-
 const kinds = {
   database: {
     name: "the database's structure or its saved data",
@@ -79,7 +74,7 @@ const kinds = {
     name: 'deploys and production settings',
     files: [
       /^(?:mise\.toml|\.github\/workflows\/ci\.yml)$/,
-      /^\.github\/scripts\/(?:ci-gate|deploy-gate|render-deploy|last-deployed-sha|docs-only|push-screens)\.sh$/,
+      /^\.github\/scripts\/(?:ci-gate|deploy-gate|render-deploy|last-deployed-sha|docs-only|push-screens|allow-accepting)\.sh$/,
       /^apps\/web\/src\/lib\/api-base-url\//,
       /^apps\/(?:api\/(?:prisma|tsdown)|web\/vite)\.config\.ts$/,
       /^apps\/api\/src\/(?:start-)?server\.ts$/,
@@ -87,7 +82,8 @@ const kinds = {
   },
 };
 const packagesKind = 'packages the live app runs on';
-const waivableKinds = [...Object.values(kinds).map(({ name }) => name), packagesKind];
+// The reason after "because" mustn't be a `<placeholder>`.
+const waiverLine = /^- Leave: no `merge with care` label for `([^`]+)`, because (?!<)\S/;
 
 // Development dependencies whose output is part of what gets deployed.
 const buildPackages = new Set([
@@ -249,31 +245,28 @@ export async function readPullRequest({ pullRequest, directory }) {
       changes,
     }));
   const isOwners = user !== undefined && user.login === base?.repo?.owner.login;
-  const waivedKinds = isOwners ? waivedIn(String(body)) : [];
+  const waived = isOwners ? waivedIn(String(body)) : [];
   return {
     files,
     labels: labels.map(({ name }) => name),
-    waivedKinds,
+    waived,
     baseSha: base?.sha,
     headSha: head?.sha,
   };
 }
 
-// A reason counts as waived only when its line says why, and the why isn't a `<placeholder>`.
 function waivedIn(body) {
   const sections = body.split(/^(?=## )/m);
   const lines = sections
     .filter((section) => /^## Left undone or unchecked\b/i.test(section))
     .join('')
     .split('\n');
-  return waivableKinds.filter((kind) => {
-    const start = `- Leave: no \`${careLabel}\` label for ${kind}, because `;
-    return lines.some((line) => line.startsWith(start) && /^(?!<)\S/.test(line.slice(start.length)));
-  });
+  return lines.flatMap((line) => waiverLine.exec(line)?.[1] ?? []);
 }
 
-export function unwaivedReasons({ waivedKinds }, reasons) {
-  return reasons.filter(({ kind }) => !waivedKinds.includes(kind));
+// A reason with nothing to name, such as too many files to list, can't be waived.
+export function unwaivedReasons({ waived }, reasons) {
+  return reasons.filter(({ because }) => because.length === 0 || because.some((each) => !waived.includes(each)));
 }
 
 function contentAt({ directory, file, commit }) {
@@ -320,9 +313,6 @@ async function reasonsInWording(details, directory) {
 const canReachProduction = (text) => [secretUse, widePermission, environmentKey].some((each) => each.test(text));
 
 async function canChangeProduction(file, { baseSha, headSha }, directory) {
-  if (namesOf(file).every((name) => name === picturesWorkflow)) {
-    return changesLine(file, pictureReachLine);
-  }
   if (canReachProduction(file.patch ?? '')) {
     return true;
   }

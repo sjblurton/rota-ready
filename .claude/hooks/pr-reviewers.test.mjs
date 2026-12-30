@@ -137,7 +137,7 @@ describe('when an agent asks which reviewers a PR needs', () => {
   });
 
   const waiver =
-    "## Left undone or unchecked\n\n- Leave: no `merge with care` label for the database's structure or its saved data, because it only renames.\n";
+    '## Left undone or unchecked\n\n- Leave: no `merge with care` label for `apps/api/prisma/migrations/1_a/migration.sql`, because it only renames.\n';
   const migration = 'apps/api/prisma/migrations/1_a/migration.sql';
 
   describe('when the description says why a risky file needs no care', () => {
@@ -147,8 +147,8 @@ describe('when an agent asks which reviewers a PR needs', () => {
       answer = answerFor([migration], { body: waiver });
     });
 
-    it('leaves out the blast radius check', () => {
-      expect(answer).not.toContain(blastRadius);
+    it('leaves out only the blast radius check', () => {
+      expect(answer).toEqual([bugs, standards]);
     });
   });
 

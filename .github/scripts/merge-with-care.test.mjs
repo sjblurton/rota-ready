@@ -207,6 +207,7 @@ describe.each([
     messages,
   ],
   ['how pictures are pushed', '.github/scripts/push-screens.sh', deploys],
+  ['what guards the screens token', '.github/scripts/allow-accepting.sh', deploys],
   ['what gates the deploy', '.github/scripts/ci-gate.sh', deploys],
 ])('when a PR changes %s', (_what, file, kind) => {
   let result;
@@ -485,38 +486,12 @@ describe.each(['merge-with-care.yml', 'audit.yml'])('when a PR changes %s', (nam
   });
 });
 
-const acceptScreens = '.github/workflows/accept-screens.yml';
-const patched = (patch) => ({ filename: acceptScreens, patch, changes: 1 });
-
-describe.each([
-  ['renames a step', '-      - name: Gather\n+      - name: Gather the pictures'],
-  ['rewords an error that names the token', '+          echo "::error::This run has no SCREENS_PUSH_TOKEN."'],
-])('when a PR only %s in the workflow that accepts pictures', (_what, patch) => {
+describe('when a PR changes the workflow that accepts pictures', () => {
   let result;
 
   beforeEach(() => {
-    files(patched(patch));
-    result = run();
-  });
-
-  it('finds no reason', () => {
-    expect(result.stdout).toBe('No reason found to merge with care.\n');
-  });
-});
-
-describe.each([
-  ['its permissions', '+      contents: write'],
-  ['its secrets', '+          KEY: ${{ secrets.DATABASE_URL }}'],
-  ['the branch it pushes to', '+          BRANCH: main'],
-  ['the repository it pushes to', '+          REPOSITORY: someone/else'],
-  ['how it pushes', '+        run: git push origin HEAD:main'],
-  ['the code it checks out', '+          ref: main'],
-  ['the token it hands over', '+          TOKEN: ${{ github.token }}'],
-])('when a PR changes %s in the workflow that accepts pictures', (_what, patch) => {
-  let result;
-
-  beforeEach(() => {
-    files(patched(patch));
+    files('.github/workflows/accept-screens.yml');
+    contents({ before: '', after: actualWorkflow('accept-screens.yml') });
     result = run();
   });
 
@@ -542,17 +517,17 @@ describe.each([
   });
 });
 
-const waiverFor = (kind) => `- Leave: no \`merge with care\` label for ${kind}, because only a comment moved.`;
+const waiverFor = (name) => `- Leave: no \`merge with care\` label for \`${name}\`, because only a comment moved.`;
 const leftUndone = (...lines) => `## Left undone or unchecked\n\n${lines.join('\n')}\n`;
 const migration = 'apps/api/prisma/migrations/1_add/migration.sql';
-const signIn = 'apps/api/src/lib/auth.ts';
+const secondMigration = 'apps/api/prisma/migrations/2_drop/migration.sql';
 
-describe("when the description of the Owner's PR says why its reason isn't real", () => {
+describe("when the description of the Owner's PR says why a file needs no care", () => {
   let result;
 
   beforeEach(() => {
     files(migration);
-    pullRequestIs({ body: leftUndone(waiverFor(database)) });
+    pullRequestIs({ body: leftUndone(waiverFor(migration)) });
     result = run('--label');
   });
 
@@ -565,10 +540,10 @@ describe("when the description of the Owner's PR says why its reason isn't real"
   });
 });
 
-describe('when the description waives each of two reasons', () => {
+describe('when the description names each of two files', () => {
   beforeEach(() => {
-    files(migration, signIn);
-    pullRequestIs({ body: leftUndone(waiverFor(database), waiverFor(access)) });
+    files(migration, secondMigration);
+    pullRequestIs({ body: leftUndone(waiverFor(migration), waiverFor(secondMigration)) });
     run('--label');
   });
 
@@ -578,13 +553,27 @@ describe('when the description waives each of two reasons', () => {
 });
 
 describe.each([
-  ['somebody else wrote it', { body: leftUndone(waiverFor(database)), author: 'dependabot[bot]' }],
-  ['the line is outside Left undone or unchecked', { body: `## What this does\n\n${waiverFor(database)}\n` }],
-  ['the reason is a placeholder', { body: leftUndone(waiverFor(database).replace(/because .*/, 'because <why>.')) }],
-  ['nothing follows "because"', { body: leftUndone(waiverFor(database).replace(/because .*/, 'because ')) }],
-  ['the line names another reason', { body: leftUndone(waiverFor(access)) }],
-  ['the line names no reason', { body: leftUndone('- Leave: no `merge with care` label, because it is fine.') }],
-])('when a description waives a reason but %s', (_what, pullRequest) => {
+  ['a second migration', secondMigration],
+  ['a risky file of another kind', 'apps/api/src/lib/auth.ts'],
+])('when %s turns up beside a waived file', (_what, file) => {
+  beforeEach(() => {
+    files(migration, file);
+    pullRequestIs({ body: leftUndone(waiverFor(migration)) });
+    run('--label');
+  });
+
+  it('adds the label', () => {
+    expect(addedLabel()).toContain('labels[]=merge with care');
+  });
+});
+
+describe.each([
+  ['somebody else wrote it', { body: leftUndone(waiverFor(migration)), author: 'dependabot[bot]' }],
+  ['the line is outside Left undone or unchecked', { body: `## What this does\n\n${waiverFor(migration)}\n` }],
+  ['the reason is a placeholder', { body: leftUndone(waiverFor(migration).replace(/because .*/, 'because <why>.')) }],
+  ['nothing follows "because"', { body: leftUndone(waiverFor(migration).replace(/because .*/, 'because ')) }],
+  ['the line names no file', { body: leftUndone('- Leave: no `merge with care` label, because it is fine.') }],
+])('when a description waives a file but %s', (_what, pullRequest) => {
   beforeEach(() => {
     files(migration);
     pullRequestIs(pullRequest);
@@ -596,24 +585,10 @@ describe.each([
   });
 });
 
-describe('when a second reason turns up beside a waived one', () => {
-  beforeEach(() => {
-    files(migration, signIn);
-    pullRequestIs({ body: leftUndone(waiverFor(database)) });
-    run('--label');
-  });
-
-  it('adds the label', () => {
-    expect(addedLabel()).toContain('labels[]=merge with care');
-  });
-});
-
-describe('when a description tries to waive a PR with too many files to list', () => {
-  const tooMany = 'too many files for GitHub to list, so any of them';
-
+describe('when a description names a file of a PR with too many files to list', () => {
   beforeEach(() => {
     files(...Array.from({ length: 3000 }, (_, index) => `docs/${index}.md`));
-    pullRequestIs({ body: leftUndone(waiverFor(tooMany)) });
+    pullRequestIs({ body: leftUndone(waiverFor('docs/1.md')) });
     run('--label');
   });
 
