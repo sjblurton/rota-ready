@@ -48,6 +48,12 @@ export function checkTicketRead({ brief, findings }: CheckTicketReadArguments) {
   }
 }
 
+function checkNoPointNamed(criterion: number | undefined) {
+  if (criterion !== undefined) {
+    throw new Error('Not saved: criterion is only for missed_ticket. Leave it out.');
+  }
+}
+
 function checkPointExists({ criteria }: Brief, criterion: number) {
   if (criterion > criteria.length) {
     throw new Error(`There is no point ${criterion}.`);
@@ -64,9 +70,7 @@ type CheckProblemArguments = { brief: Brief; findings: Findings; why: string; cr
 
 export function checkProblem({ brief, findings, why, criterion }: CheckProblemArguments) {
   if (why !== WHY.missedTicket) {
-    if (criterion !== undefined) {
-      throw new Error('Not saved: criterion is only for missed_ticket. Leave it out.');
-    }
+    checkNoPointNamed(criterion);
     return;
   }
   checkIsRead(findings);

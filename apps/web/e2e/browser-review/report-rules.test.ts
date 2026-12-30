@@ -82,11 +82,14 @@ describe('when a picture is reported after being looked at', () => {
 const quickLook: Brief = { title: 'Staff pages', screens: [], pictures: [], criteria: [] };
 const fullTest: Brief = { ...quickLook, criteria: ['An Owner can archive somebody.'] };
 
-describe('when a click in the blind try says nothing about what is expected', () => {
+describe.each([
+  { said: 'nothing', expecting: undefined },
+  { said: 'only a space', expecting: ' ' },
+])('when a click in the blind try says $said about what is expected', ({ expecting }) => {
   let click: () => void;
 
   beforeEach(() => {
-    click = () => checkExpectation({ brief: fullTest, findings: noFindings() });
+    click = () => checkExpectation({ brief: fullTest, findings: noFindings(), expecting });
   });
 
   it('refuses it', () => {

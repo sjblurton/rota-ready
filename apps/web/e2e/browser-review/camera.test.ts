@@ -29,12 +29,12 @@ describe('when the width changes without the reviewer being shown', () => {
 
   beforeEach(async () => {
     const seen = pointedAt('the Rota');
-    await seen.look(SCREEN_SIZE.computer);
+    await seen.look(SCREEN_SIZE.phone);
     size = seen.lastSeen().size;
   });
 
   it('keeps the width the picture was taken at', () => {
-    expect(size).toBe(SCREEN_SIZE.computer);
+    expect(size).toBe(SCREEN_SIZE.phone);
   });
 });
 

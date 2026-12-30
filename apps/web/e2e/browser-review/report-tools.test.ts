@@ -106,14 +106,17 @@ describe('when a quick look asks for a ticket', () => {
   });
 });
 
-describe('when a screen is reported again after the ticket is read', () => {
+describe.each([
+  { verdict: VERDICT.clear, report: seen },
+  { verdict: VERDICT.notChecked, report: { verdict: VERDICT.notChecked, notes: 'It was easy.' } },
+])('when a screen is reported again as $verdict after the ticket is read', ({ report }) => {
   let again: Promise<unknown>;
 
   beforeEach(async () => {
     started(fullTest);
     await reportBothScreens();
     await callTool('read_ticket');
-    again = callTool('report_screen', { ...seen, screen: 1, notes: 'It was easy.' });
+    again = callTool('report_screen', { ...report, screen: 1, notes: 'It was easy.' });
     again.catch(() => undefined);
   });
 
