@@ -54,8 +54,9 @@ docs/
   agents/              Rules for AI agents
   building-ui.md       How to build parts of a screen
   developing/          Pages for developers
+  draft-fairness/      Saved results of how fairly Draft with AI shared the work
   help-pages.md        Rules for the app's help pages
-  images/              README screenshots
+  images/              README and landing page screenshots
   mockups/             Designs for screens
   research/            Research behind decisions
 GLOSSARY.md            The words the code uses, such as Venue, Rota and Shift

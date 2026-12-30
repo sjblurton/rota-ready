@@ -27,9 +27,9 @@ This page is for anyone asking why something is built the way it is. Each line s
 | [0021](../adr/0021-api-routes-and-modules.md) | The API splits into `routes/` and shared `modules/`. 0024 moved some tests |
 | [0022](../adr/0022-usage-and-errors-recorded-in-our-own-postgres.md) | Usage and errors are recorded in our own database, and only the Operator reads them |
 | [0023](../adr/0023-rota-history-points-at-things-by-id.md) | Rota history refers to people and Shifts by ID, so deleting one doesn't delete the history |
-| [0024](../adr/0024-api-endpoint-folders-hold-four-files-and-helper-folders.md) | An endpoint folder holds four main files, with tests and helpers in their own folders |
+| [0024](../adr/0024-api-endpoint-folders-hold-four-files-and-helper-folders.md) | An endpoint folder holds four main files, with helpers and whole-endpoint tests in their own folders, and a unit test beside its file |
 | [0025](../adr/0025-shared-source-grouped-by-subject.md) | Shared code is grouped by subject, with each unit test beside its file |
 | [0026](../adr/0026-dialogs-our-bricks-over-shadcn-a-global-confirm-dialogs-own-their-open-state.md) | Dialogs use our own building blocks and one shared confirm box, and hold their own open state |
 | [0027](../adr/0027-comments-are-a-last-resort-that-review-challenges.md) | Comments are a last resort, and review challenges each one |
 | [0028](../adr/0028-dialog-and-sheet-parts-get-their-look-from-bricks.md) | Dialog and side panel parts get their look from our building blocks, not from edits to shadcn's files |
-| [0029](../adr/0029-the-public-demo-uses-anonymous-sign-ins-and-copies-a-template-venue.md) | Proposed: a public demo with no sign-up. The app still makes each visitor a User, and gives them a copy of one Venue |
+| [0029](../adr/0029-the-public-demo-uses-anonymous-sign-ins-and-copies-a-template-venue.md) | Proposed: a public demo with no sign-up. The app would still make each visitor a User, and give them a copy of one Venue |
