@@ -42,8 +42,8 @@ export const skippedShiftSchema = z.object({
 
 export type SkippedShift = z.infer<typeof skippedShiftSchema>;
 
-const unmetShiftNeedsSchema = z.number().int().nonnegative().nullable();
-const doneDataSchema = z.object({ reply: z.string().nullable(), unmetShiftNeeds: unmetShiftNeedsSchema });
+const unmetShiftNeedsSchema = z.number().int().nonnegative().nullable().default(null);
+const doneDataSchema = z.object({ reply: z.string().nullable().default(null), unmetShiftNeeds: unmetShiftNeedsSchema });
 const stoppedEarlyDataSchema = z.object({ unmetShiftNeeds: unmetShiftNeedsSchema });
 
 export const draftEventSchema = z.discriminatedUnion('event', [

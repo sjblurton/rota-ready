@@ -1106,6 +1106,7 @@
       "stoppedEarly_other": "Stopped at the AI's limit for one draft: {{count}} Shifts added",
       "notMet_one": "1 Shift Need not met",
       "notMet_other": "{{count}} Shift Needs not met",
+      "notChecked": "your Shift Needs couldn't be checked",
       "noDraftsLeft": "No drafts left this month. They come back on the 1st.",
       "draftsLeft_one": "1 of {{total}} drafts left this month",
       "draftsLeft_other": "{{count}} of {{total}} drafts left this month",
