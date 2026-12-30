@@ -62,12 +62,12 @@ test.describe.serial('when the Owner is on this Week', () => {
 
   test('Next Week moves to the next Week', async () => {
     await goToWeek(page, { link: 'Next Week', weekStart: nextWeek });
-    await expect(weekHeading(nextWeek)).toBeVisible();
+    await expect(page.getByRole('heading', { name: weekHeadingName(nextWeek) })).toBeVisible();
   });
 
   test('Previous Week moves back to this Week', async () => {
     await goToWeek(page, { link: 'Previous Week', weekStart: thisWeek });
-    await expect(weekHeading(thisWeek)).toBeVisible();
+    await expect(page.getByRole('heading', { name: weekHeadingName(thisWeek) })).toBeVisible();
   });
 });
 
@@ -87,7 +87,7 @@ test.describe.serial('when the Owner is two Weeks ahead', () => {
   test('Today returns to this Week on a computer', async () => {
     await resizeWindow(page, { width: 1280, height: 720 });
     await goToWeek(page, { link: 'Today', weekStart: thisWeek });
-    await expect(weekHeading(thisWeek)).toBeVisible();
+    await expect(page.getByRole('heading', { name: weekHeadingName(thisWeek) })).toBeVisible();
   });
 });
 
@@ -102,7 +102,7 @@ test.describe.serial('when the Week address is not a Monday', () => {
 
   test('Go to this Week opens this Week', async () => {
     await page.getByRole('link', { name: 'Go to this Week' }).click();
-    await expect(weekHeading(thisWeek)).toBeVisible();
+    await expect(page.getByRole('heading', { name: weekHeadingName(thisWeek) })).toBeVisible();
   });
 });
 
@@ -119,7 +119,7 @@ test.describe.serial('when the Owner leaves a later Week for Settings', () => {
 
   test('the Rota tab returns to that Week', async () => {
     await page.getByRole('tab', { name: 'Rota' }).click();
-    await expect(weekHeading(nextWeek)).toBeVisible();
+    await expect(page.getByRole('heading', { name: weekHeadingName(nextWeek) })).toBeVisible();
   });
 });
 
@@ -138,7 +138,7 @@ test.describe.serial('when the Owner leaves a later Week for Help', () => {
 
   test('Back to your Venue returns to that Week', async () => {
     await page.getByRole('link', { name: 'Back to your Venue' }).click();
-    await expect(weekHeading(laterWeek)).toBeVisible();
+    await expect(page.getByRole('heading', { name: weekHeadingName(laterWeek) })).toBeVisible();
   });
 
   test('the Settings tab then opens Settings', async () => {
@@ -148,7 +148,7 @@ test.describe.serial('when the Owner leaves a later Week for Help', () => {
 
   test('the Rota tab still returns to that Week', async () => {
     await page.getByRole('tab', { name: 'Rota' }).click();
-    await expect(weekHeading(laterWeek)).toBeVisible();
+    await expect(page.getByRole('heading', { name: weekHeadingName(laterWeek) })).toBeVisible();
   });
 });
 
@@ -164,7 +164,7 @@ test.describe.serial('when the Owner logs out on a later Week', () => {
 
   test('logging in again opens this Week', async () => {
     await logIn(page, owner, venueName);
-    await expect(weekHeading(thisWeek)).toBeVisible();
+    await expect(page.getByRole('heading', { name: weekHeadingName(thisWeek) })).toBeVisible();
   });
 });
 
@@ -196,15 +196,11 @@ test.describe.serial('when another Owner logs in after a later Week was viewed',
 
   test('their Rota tab opens this Week', async () => {
     await page.getByRole('tab', { name: 'Rota' }).click();
-    await expect(weekHeading(thisWeek)).toBeVisible();
+    await expect(page.getByRole('heading', { name: weekHeadingName(thisWeek) })).toBeVisible();
   });
 });
 
-function weekHeading(weekStart: string) {
-  return page.getByRole('heading', { name: weekHeadingName(weekStart) });
-}
-
 async function openWeek(weekStart: string) {
   await page.goto(`/venues/${venueId}/rota/${weekStart}`);
-  await expect(weekHeading(weekStart)).toBeVisible();
+  await expect(page.getByRole('heading', { name: weekHeadingName(weekStart) })).toBeVisible();
 }
