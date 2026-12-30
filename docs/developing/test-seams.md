@@ -9,7 +9,7 @@ Start with the HTTP API, the default place for a new test. For what a person see
 | HTTP API | Almost all behaviour, including sign-in failures, and that asking for another Venue's data gets "not found" (a 404) | Vitest, the test runner, sends requests to `createApp`, the function that builds the API, with a real Postgres database |
 | Email | Who was and wasn't sent one, and which link they got. A Free Venue sends Staff Members nothing | Emails are kept in memory. A test moves a Venue to Pro in the database, since no API does yet |
 | Clock | Upcoming and started Shifts, "No reply", and the clock changes in March and October | API tests run at a fixed time, and set another when they need one. Web and shared tests pass the time in |
-| Row locks | Two requests racing to change the same Staff Member or Rota | A second database connection holds the lock while the request waits for it. `apps/api/__test__/test-app.ts` has the helpers |
+| Row locks | Two requests racing to change the same record, such as a Staff Member or Rota | A second database connection holds the lock while the request waits for it. `apps/api/__test__/test-app.ts` has the helpers |
 | Draft with AI | What the app does with Claude's replies | A scripted stand-in replies instead of Claude |
 | Shared logic | Which week a Shift belongs to, Shift times across clock changes, and date formatting | Vitest unit tests in `packages/shared` |
 | Journey | What a person does, one area at a time, through the whole app | Playwright, which drives a real browser |
@@ -20,7 +20,7 @@ No test result may depend on the day it runs.
 
 ## What gets faked
 
-Only the things outside the app, such as email, the clock, Claude and the keys that sign people in. No test fakes our own API, database or access checks.
+API tests fake only the things outside the app, such as email, the clock, Claude and the keys that sign people in. They never fake our API, database or access checks. A journey test fakes an answer from our API, or drops the connection, only to reach a case it can't reach otherwise, such as an error or a slow reply.
 
 ## Journey tests
 

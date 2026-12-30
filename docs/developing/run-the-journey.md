@@ -2,7 +2,7 @@
 
 This page is for developers who want to run the browser tests. The journey is the set of tests in `apps/web/e2e/` that uses the app in a real browser, driven by a tool called Playwright.
 
-You need local Supabase running (`pnpm db:start`). Each run has [a database and ports of its own](test-databases.md#the-journeys-database), so it never tests dev servers left running from another branch.
+You need local Supabase running (`pnpm db:start`). Each `e2e` run has [a database and ports of its own](test-databases.md#the-journeys-database), so it never tests dev servers left running from another branch. `e2e:dev-servers`, [below](#use-your-dev-servers), is the exception.
 
 ## Install the browsers
 
@@ -32,7 +32,7 @@ pnpm in-turn --full pnpm --filter @rota-ready/web e2e
 
 ## Use your dev servers
 
-To test against your dev servers and dev database on purpose:
+Your dev servers are the web app and API that `pnpm dev` starts, and your dev database is the local one they use. To test against them on purpose:
 
 ```sh
 pnpm in-turn pnpm --filter @rota-ready/web e2e:dev-servers e2e/roles.e2e.ts
@@ -45,7 +45,7 @@ It reuses servers that are already running. The Venues it creates stay in your d
 CI runs the journey against production builds, which are the files a deploy would serve.
 
 1. If you have a `.env.production` file, move it aside. `pnpm build` reads it, so the app would call the hosted Supabase and `sign-up-and-venue.e2e.ts` would fail.
-2. Build with the pseudo-locale, a made-up language that one of the tests needs:
+2. Build with the pseudo-locale, a made-up language that several of the test files need:
 
    ```sh
    VITE_PSEUDO_LOCALE=true pnpm build
@@ -62,7 +62,7 @@ The run serves whatever was built last, so build again after every change.
 CI splits the journey into two parts, called shards. To run the first one:
 
 ```sh
-pnpm in-turn --full pnpm --filter @rota-ready/web e2e --shard=1/2
+E2E_BUILDS=true pnpm in-turn --full pnpm --filter @rota-ready/web e2e --shard=1/2
 ```
 
 ## Save a picture of each step
