@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Usage: pr-gif.sh <folder> <journey file> [<playwright argument>...]
-#   Runs the journey with E2E_GIFS set, so each recordGif call in it writes <folder>/<name>.gif.
+#   Runs the journey with E2E_GIFS set, so each startGif recording in it writes <folder>/<name>.gif.
 #   Waits its turn, as every Playwright run does (in-turn.sh).
 set -euo pipefail
 

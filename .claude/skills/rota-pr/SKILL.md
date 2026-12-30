@@ -61,7 +61,7 @@ Every number in the body is one you read from a command's output, a test, or the
 
 Only when a screen changes: before and after, side by side, with just an `After` column for a new screen. A design check (`docs/mockups/README.md`, **Design check**) puts mock-up beside build here.
 
-Add a GIF when the PR adds or changes an action or a form error, or fixes a bug you can see move. A change that a still shows stays a still. To make one, wrap the journey steps that show it in `recordGif` (`apps/web/e2e/record-gif.ts`), on a phone-sized page, and run `pnpm pr:gif <folder> e2e/<file>.e2e.ts`. Name the part that changes, keep it to a few seconds, watch the frames before uploading, and write the size it printed under the GIF. A journey's data is made up; never record real data.
+Add a GIF when the PR adds or changes an action or a form error, or fixes a bug you can see move. A change that a still shows stays a still. To make one, start a recording with `startGif` (`apps/web/e2e/record-gif.ts`) on a phone-sized page, make each action in the journey with its `press` or `type`, call `stop` (in a `when`: `beforeAll` and `afterAll`), and run `pnpm pr:gif <folder> e2e/<file>.e2e.ts`. Name the part that changes, keep it to a few seconds, watch the frames before uploading, and write the size it printed under the GIF. A journey's data is made up; never record real data.
 
 Upload with `pnpm pr:shot <pr> <png|gif>...` and paste the image lines it prints: they are pinned to a commit on the permanent `pr-screenshots` branch, so they outlive the PR. Open the PR first, since the script needs its number. Screenshot only the app running on seeded dev data: the repo is public.
 

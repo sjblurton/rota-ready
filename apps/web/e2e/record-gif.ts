@@ -15,7 +15,7 @@ const AROUND_THE_PART_PX = 8;
 const MAX_GIF_BYTES = 1_000_000;
 const POINTER = { id: POINTER_ID, travelMs: POINTER_TRAVEL_MS, tapShownMs: TAP_SHOWN_MS };
 
-export type GifSteps = {
+type GifSteps = {
   press: (target: Locator) => Promise<void>;
   type: (field: Locator, text: string) => Promise<void>;
 };
@@ -29,7 +29,7 @@ function showPointer({ id, travelMs, tapShownMs }: ShowPointerArguments) {
   const pointer = document.createElement('div');
   pointer.id = id;
   pointer.setAttribute('aria-hidden', 'true');
-  pointer.style.cssText = `position:fixed;left:-14px;top:-14px;width:28px;height:28px;box-sizing:border-box;border-radius:50%;background:rgba(234,88,12,0.55);border:2px solid white;pointer-events:none;z-index:2147483647;transform:translate(${window.innerWidth / 2}px,${window.innerHeight / 2}px);transition:transform ${travelMs}ms ease-in-out`;
+  pointer.style.cssText = `position:fixed;left:-14px;top:-14px;width:28px;height:28px;box-sizing:border-box;border-radius:50%;background:rgba(234,88,12,0.55);border:2px solid white;pointer-events:none;z-index:2147483647;transform:translate(${window.innerWidth / 2}px,${window.innerHeight / 2}px);transition:transform ${travelMs}ms ease-in-out !important`;
   document.documentElement.append(pointer);
   const follow = ({ clientX, clientY }: PointerEvent) => {
     pointer.style.transform = `translate(${clientX}px,${clientY}px)`;
@@ -80,6 +80,7 @@ function pointingSteps(page: Page): GifSteps {
     press,
     type: async (field, text) => {
       await press(field);
+      await field.clear();
       await field.pressSequentially(text, { delay: TYPING_DELAY_MS });
       await sleep(READING_MS);
     },
@@ -91,13 +92,12 @@ const plainSteps: GifSteps = {
   type: (field, text) => field.fill(text),
 };
 
-type RecordGifArguments = { name: string };
+type StartGifArguments = { name: string };
 
-export async function recordGif(part: Locator, { name }: RecordGifArguments, steps: (gif: GifSteps) => Promise<void>) {
+export async function startGif(part: Locator, { name }: StartGifArguments) {
   const directory = process.env.E2E_GIFS;
   if (!directory) {
-    await steps(plainSteps);
-    return;
+    return { ...plainSteps, stop: () => Promise.resolve() };
   }
   const page = part.page();
   const browser = required(page.context().browser(), 'Recording a GIF needs a browser');
@@ -117,31 +117,41 @@ export async function recordGif(part: Locator, { name }: RecordGifArguments, ste
 
   await page.evaluate(showPointer, POINTER);
   await shoot();
-  const acted = new AbortController();
-  const acting = sleep(READING_MS)
-    .then(() => steps(pointingSteps(page)))
-    .finally(() => acted.abort());
+  const stopped = new AbortController();
   const filming = (async () => {
-    while (!acted.signal.aborted) {
+    while (!stopped.signal.aborted) {
       await shoot();
     }
   })();
-  await Promise.all([acting, filming]);
-  await shoot();
-  shots.push({ png: required(shots.at(-1), 'The GIF has no frames').png, at: performance.now() + LAST_FRAME_HOLD_MS });
-  await page.evaluate((id) => document.querySelector(`#${id}`)?.remove(), POINTER_ID);
+  await sleep(READING_MS);
 
-  const crop = around(boxes, viewport);
-  const gif = await gifOf(browser, { shots, crop });
-  const file = path.join(directory, `${name}.gif`);
-  mkdirSync(directory, { recursive: true });
-  writeFileSync(file, gif);
-  const [first, last] = [required(shots[0], 'The GIF has no frames'), required(shots.at(-1), 'The GIF has no frames')];
-  const seconds = (last.at - first.at) / 1000;
-  process.stdout.write(
-    `${file}: ${crop.width}×${crop.height}, ${seconds.toFixed(1)} s, ${Math.round(gif.byteLength / 1000)} KB\n`,
-  );
-  if (gif.byteLength > MAX_GIF_BYTES) {
-    throw new Error(`${name}.gif is over 1 MB, too big for mobile data: record fewer steps or a smaller part`);
+  async function stop(folder: string) {
+    stopped.abort();
+    await filming;
+    await shoot();
+    shots.push({
+      png: required(shots.at(-1), 'The GIF has no frames').png,
+      at: performance.now() + LAST_FRAME_HOLD_MS,
+    });
+    await page.evaluate((id) => document.querySelector(`#${id}`)?.remove(), POINTER_ID);
+
+    const crop = around(boxes, viewport);
+    const gif = await gifOf(browser, { shots, crop });
+    const file = path.join(folder, `${name}.gif`);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(file, gif);
+    const [first, last] = [
+      required(shots[0], 'The GIF has no frames'),
+      required(shots.at(-1), 'The GIF has no frames'),
+    ];
+    const seconds = (last.at - first.at) / 1000;
+    process.stdout.write(
+      `${file}: ${crop.width}×${crop.height}, ${seconds.toFixed(1)} s, ${Math.round(gif.byteLength / 1000)} KB\n`,
+    );
+    if (gif.byteLength > MAX_GIF_BYTES) {
+      throw new Error(`${name}.gif is over 1 MB, too big for mobile data: record fewer steps or a smaller part`);
+    }
   }
+
+  return { ...pointingSteps(page), stop: () => stop(directory) };
 }

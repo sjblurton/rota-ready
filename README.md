@@ -306,7 +306,7 @@ To use the dev ports and the dev database on purpose, run `pnpm --filter @rota-r
 
 To save a screenshot after every step, add `E2E_SCREENSHOTS=<dir>` to either command.
 
-To record a GIF of chosen steps, wrap them in `recordGif` from `apps/web/e2e/record-gif.ts`, then run `pnpm pr:gif <dir> e2e/<file>.e2e.ts`. It writes `<dir>/<name>.gif` with a dot where the pointer or tap is, and prints its size and length. Without `pnpm pr:gif`, CI included, the steps run at full speed and nothing is recorded.
+To record a GIF of chosen steps, call `startGif` from `apps/web/e2e/record-gif.ts` before them, make each action with its `press` or `type`, and call `stop` after them (in a `when`, start it in `beforeAll` and stop it in `afterAll`), then run `pnpm pr:gif <dir> e2e/<file>.e2e.ts`. It writes `<dir>/<name>.gif` with a dot where the pointer or tap is, and prints its size and length. Without `pnpm pr:gif`, CI included, the steps run at full speed and nothing is recorded.
 
 To reproduce one CI shard locally, add `--shard=1/2` to `e2e`.
 
@@ -483,7 +483,7 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | `pnpm phone-test:setup` | Walks you through the one-off Cloudflare setup for the tunnel. |
 | `pnpm ci:wait <pr>` | Waits for CI on a PR's head commit (or `--main` for `main`), then prints every check and fails if any failed. With `--main` it reads only the runs of `ci.yml`, which includes the deploys, so Dependabot's update runs don't count. |
 | `pnpm pr:shot <pr> <png\|gif>...` | Commits screenshots and GIFs to the permanent `pr-screenshots` branch and prints an image line for each, for a PR body. |
-| `pnpm pr:gif <dir> <journey file>` | Runs a journey and writes a GIF of each `recordGif` call in it to `<dir>`. |
+| `pnpm pr:gif <dir> <journey file>` | Runs a journey and writes a GIF of each `startGif` recording in it to `<dir>`. |
 | `pnpm board [<issue>]` | Reads and edits the project board over REST: one ticket, one Status (`pnpm board Todo`) or everything; `set`, `add` and `move` change it. |
 | `pnpm pr:wait [<pr>]` | Waits until a PR is merged, or any open PR when none is named, then lists the PRs still open. |
 | `pnpm pr:activity <since>` | Waits until a PR is merged or closed, or you comment on or review one, then prints it. That includes a line comment saved in a review you haven't sent, printed once. `--unsent` lists the unsent ones and exits. Skips Claude's own comments. `<since>` is a UTC time such as `2026-12-21T16:56:00Z`. |
