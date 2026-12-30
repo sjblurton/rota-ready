@@ -379,6 +379,8 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 
 ### Commands
 
+`pnpm install` also sets up a commit hook. It lints the files you stage, and refuses the commit if it finds a problem.
+
 | Command | What it does |
 | --- | --- |
 | `pnpm dev` | Starts the web app on http://localhost:5173 and the API on http://localhost:3000. Never changes data. |
