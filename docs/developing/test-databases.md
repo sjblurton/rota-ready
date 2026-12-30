@@ -16,7 +16,7 @@ Vitest, the test runner, runs test files side by side. It shares them between wo
 
 Each database is named after its run, so two copies of the repo can test at once.
 
-Runs take turns to migrate, using a lock on the whole database server. One migration changes what the database roles may do, and running it for two new databases at once has failed. Anything else that migrates a new database takes [the same lock](../../apps/api/__test__/fresh-database.ts).
+Runs take turns to migrate, using a lock on the whole database server. One migration changes what the database roles may do, and running it for two new databases at once has failed. The API tests, the journey, the migration tests and the scripts that make their own databases take [this lock](../../apps/api/__test__/fresh-database.ts). `pnpm db:reset` and CI's own migrate step don't. If you write a script that migrates a new database, take it too.
 
 The tests sign in with tokens signed by a key they generate. The app checks them with the same code as in production.
 
