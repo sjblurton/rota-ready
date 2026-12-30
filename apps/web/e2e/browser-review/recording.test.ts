@@ -114,3 +114,20 @@ describe('when a GIF is too big at every width', () => {
     await expect(made).rejects.toThrow('Record fewer steps');
   });
 });
+
+describe('when a recording shows more than half a minute of changes', () => {
+  let stop: () => unknown;
+
+  beforeEach(async () => {
+    const film = recorded();
+    await film.start();
+    for (let step = 0; step < 40; step += 1) {
+      await film.during(change(`step ${step}`, 1000));
+    }
+    stop = film.stop;
+  });
+
+  it('refuses it, because nobody watches that long', () => {
+    expect(stop).toThrow('Record fewer steps');
+  });
+});

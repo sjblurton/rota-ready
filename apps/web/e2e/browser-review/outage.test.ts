@@ -3,9 +3,9 @@ import { BREAK, outage, REQUESTS } from './outage.ts';
 
 let happened: string[];
 
-function request(method: string) {
+function request(method: string, path = '/api/shifts') {
   return {
-    request: () => ({ method: () => method }),
+    request: () => ({ method: () => method, url: () => `http://localhost:4000${path}` }),
     fallback: () => Promise.resolve(void happened.push('went through')),
     abort: () => Promise.resolve(void happened.push('dropped')),
   };
@@ -93,5 +93,31 @@ describe('when requests are mended after failing', () => {
 
   it('lets the next one through', () => {
     expect(happened).toEqual(['went through']);
+  });
+});
+
+describe('when saving requests fail and the app loads who is signed in by writing', () => {
+  beforeEach(async () => {
+    happened = [];
+    const broken = outage();
+    broken.breakRequests({ how: BREAK.fail, which: REQUESTS.saving });
+    await broken.handle(request('PUT', '/api/me'));
+  });
+
+  it('lets it through, so no page is lost that would have loaded', () => {
+    expect(happened).toEqual(['went through']);
+  });
+});
+
+describe('when loading requests fail and the app loads who is signed in by writing', () => {
+  beforeEach(async () => {
+    happened = [];
+    const broken = outage();
+    broken.breakRequests({ how: BREAK.fail, which: REQUESTS.loading });
+    await broken.handle(request('PUT', '/api/me'));
+  });
+
+  it('drops it', () => {
+    expect(happened).toEqual(['dropped']);
   });
 });

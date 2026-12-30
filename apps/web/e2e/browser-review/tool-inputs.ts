@@ -24,7 +24,7 @@ export const pictureInput = z.object({ picture: listNumber });
 export const doubleClickInput = z.object(point);
 export const pasteInput = z.object({ what: z.enum(Object.keys(AWKWARD) as [keyof typeof AWKWARD]) });
 export const breakInput = z.object({ screen: listNumber, how: z.enum(BREAK), which: z.enum(REQUESTS) });
-export const waitInput = z.object({ seconds: z.int().min(1).max(30) });
+export const waitInput = z.object({ seconds: z.int().min(1).max(120) });
 export const reportCheckInput = z.object({
   screen: listNumber,
   check: z.enum(CHECK),
