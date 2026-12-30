@@ -199,7 +199,7 @@ test.describe.serial('when the Owner fills an empty Week with Copy Last Week', (
     await expect(alex.getByRole('cell').nth(1)).toHaveText('09:00–17:00');
   });
 
-  test("Sam's Shift is kept too", async () => {
+  test("a reload keeps Sam's Shift", async () => {
     const sam = page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' });
     await expect(sam.getByRole('cell').nth(4)).toHaveText('18:00–23:00KitchenOpen up at 17:45');
   });
