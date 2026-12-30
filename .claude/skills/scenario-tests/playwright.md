@@ -4,12 +4,12 @@ Read `SKILL.md` first: its rules apply here, except where this file says otherwi
 
 ## Scenarios
 
-Copy `apps/web/e2e/someone-else-saved-first.e2e.ts`. Where this section differs from `SKILL.md`, this section wins: tests in a `when` share a page and run in order, a test does an action, and setup may repeat.
+Copy `apps/web/e2e/someone-else-saved-first.e2e.ts`. Unlike `SKILL.md`, tests in a `when` share a page, run in order and each do an action.
 
 - **Order in the file:** imports, short setup (shared variables, `beforeAll`, `afterEach`, `afterAll`), then tests almost at once. Helpers go at the bottom.
 - **Each `when` is a `test.describe.serial`.** Its `beforeAll` gets it ready on its own data. What no test changes, such as the login, is set up once for the file, and a `when` makes its own only for what it changes.
 - **A few tests in a `when`, in order.** More than four is fine when they follow one task; a second task gets its own `when`. One action in each test, such as one press or one short form, written in the test, then its check. A second, separate outcome of that action gets its own test, which only checks. A comma or an "and" in a test's name is a sign it is two tests, not a ban: "More and Staff Link share one row" is one outcome. The `when` and the test's name together say what broke. Four steps (lines that find something and act on it) is already big: question a test with more.
-- **`when`s are flat and independent.** None sits inside another or relies on another, so each passes alone.
+- **`when`s are independent.** None relies on another, so each passes alone.
 - **Repetition is fine.** Write out what only finds or presses something. A helper is for real work, such as setup or holding back a request.
 
 ```ts

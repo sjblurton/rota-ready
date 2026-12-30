@@ -6,7 +6,7 @@ Read `SKILL.md` first: its rules apply here.
 
 Vitest against real Postgres. Files run in parallel with one database per worker, truncated before each test.
 
-- The outer `beforeEach` builds the app and seeds the scenario through HTTP or the database, nested `describe('when …')` blocks make the request, and `it` blocks assert the status, body, database row or outbox.
+- Each `describe('when …')` seeds through HTTP or the database and makes the request; `it` blocks assert the status, body, database row or outbox. An outer `describe` that names the route and starts the app isn't a `when`, so it stays.
 - Prefer the response or a follow-up request. Check a row only when the API can't show the outcome (nothing was stored, say), so a schema change doesn't force test edits.
 - Global migrate and truncate setup lives in Vitest config, which doesn't count as a shared `testUtils` file.
 
