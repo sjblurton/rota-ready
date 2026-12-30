@@ -136,7 +136,7 @@ jobs:
       - name: Fail when there was no token to push with
         if: steps.push.outputs.outcome == 'no-token'
         run: |
-          echo "::error::The pictures weren't committed: this run has no SCREENS_PUSH_TOKEN. See docs/testing-and-ci.md, Key screens."
+          echo "::error::The pictures weren't committed: this run has no SCREENS_PUSH_TOKEN. See docs/developing/key-screens.md, The token."
           exit 1
 
       - name: Fail when there was nothing to accept

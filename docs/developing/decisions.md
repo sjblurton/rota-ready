@@ -5,9 +5,9 @@ This page is for anyone asking why something is built the way it is. Each line s
 | ADR | What it decided |
 | --- | --- |
 | [0001](../adr/0001-venue-membership-and-404-scoping.md) | Access goes through a list of each Venue's members. Anything outside your Venue is "not found" (a 404) |
-| [0002](../adr/0002-staff-link-tokens-hashed-and-encrypted.md) | Staff Link tokens are stored as a hash, to look them up, and an encrypted copy, to show them again |
-| [0003](../adr/0003-shift-times-utc-week-by-start-in-venue-timezone.md) | Shift times are stored in UTC. A Shift's day and week come from its start in the Venue's timezone |
-| [0004](../adr/0004-stack.md) | The stack: a Vite single-page app with React Compiler, Express and Prisma on Supabase, email over SMTP |
+| [0002](../adr/0002-staff-link-tokens-hashed-and-encrypted.md) | A Staff Link's secret is stored twice: scrambled for good, to look it up, and locked with a key, to show it again |
+| [0003](../adr/0003-shift-times-utc-week-by-start-in-venue-timezone.md) | Shift times are stored in one time zone for everyone (UTC). A Shift's day and week come from its start in the Venue's timezone |
+| [0004](../adr/0004-stack.md) | The stack: a Vite single-page app with React Compiler, Express and Prisma on Supabase, and email sent the standard way (SMTP) |
 | [0005](../adr/0005-i18n-english-only-with-typed-keys.md) | All screen text goes through translation keys, and API errors send a code, not a message |
 | [0006](../adr/0006-hosting-on-render-with-migrations-from-github-actions.md) | Render hosts the app, on one address. GitHub Actions runs migrations before each deploy |
 | [0007](../adr/0007-forms-with-react-hook-form-and-shared-zod-schemas.md) | Forms use React Hook Form and the same Zod schemas as the API |
@@ -32,4 +32,4 @@ This page is for anyone asking why something is built the way it is. Each line s
 | [0026](../adr/0026-dialogs-our-bricks-over-shadcn-a-global-confirm-dialogs-own-their-open-state.md) | Dialogs use our own building blocks and one shared confirm box, and hold their own open state |
 | [0027](../adr/0027-comments-are-a-last-resort-that-review-challenges.md) | Comments are a last resort, and review challenges each one |
 | [0028](../adr/0028-dialog-and-sheet-parts-get-their-look-from-bricks.md) | Dialog and side panel parts get their look from our building blocks, not from edits to shadcn's files |
-| [0029](../adr/0029-the-public-demo-uses-anonymous-sign-ins-and-copies-a-template-venue.md) | Proposed: a public demo that signs visitors in without an account and gives each a copy of one Venue |
+| [0029](../adr/0029-the-public-demo-uses-anonymous-sign-ins-and-copies-a-template-venue.md) | Proposed: a public demo with no sign-up. The app still makes each visitor a User, and gives them a copy of one Venue |

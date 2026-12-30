@@ -14,7 +14,7 @@ This page is for developers finding their way round the repo. It lists what Rota
 | Tests | Vitest and Playwright |
 | Tooling | pnpm workspaces, strict TypeScript, ESLint, Prettier, mise (which installs Node 26), GitHub Actions |
 
-[ADR-0004](../adr/0004-stack.md) says why.
+A decision record, [ADR-0004](../adr/0004-stack.md), says why.
 
 ## Folders
 

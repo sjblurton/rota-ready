@@ -1,6 +1,6 @@
 # Commands
 
-This page is for developers looking for a command. It lists what you can run from the top folder of the repo, and links to the page that explains each job.
+This page is for developers looking for a command. It lists the commands you're likely to need, run from the top folder of the repo, and links to the page that explains each job.
 
 ## Run the app and its database
 
@@ -50,7 +50,7 @@ CI, the checks GitHub runs on a pull request (PR), runs [most of these](ci.md#th
 
 ## Draft with AI
 
-[Try Draft with AI](draft-with-ai.md) explains these.
+[Try Draft with AI](draft-with-ai.md) explains the first two. For the third, see **AI features** in [the agents' rules](../../AGENTS.md#ai-features).
 
 | Command | What it does |
 | --- | --- |

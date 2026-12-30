@@ -1,3 +1,6 @@
+// Writes the CI report comment: what tests ran on the changed lines, the slowest test files, coverage and changed screens.
+// ci.yml's report job runs it on each PR, from the repository root, with the other jobs' results downloaded there.
+// node .github/scripts/ci-report.mjs <output file>
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
@@ -30,8 +33,8 @@ const summaries = readPackageSummaries(repositoryRoot);
 const journey = readJourneyCoverage(repositoryRoot);
 
 const documentationUrl = REPO_URL
-  ? `${REPO_URL}/blob/main/docs/testing-and-ci.md#the-ci-report`
-  : 'docs/testing-and-ci.md';
+  ? `${REPO_URL}/blob/main/docs/developing/ci-report.md`
+  : 'docs/developing/ci-report.md';
 
 function footerLine() {
   const commit = HEAD_SHA && `commit ${HEAD_SHA.slice(0, 7)}`;

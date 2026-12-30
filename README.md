@@ -167,7 +167,9 @@ These have pages of their own:
 
 ### Testing, CI and production
 
-- [Testing and CI](docs/testing-and-ci.md): the test databases, the ports each run uses, the CI jobs and how the key screens are taken and committed.
+- [Test databases and ports](docs/developing/test-databases.md): how test runs stay out of each other's way.
+- [What CI does](docs/developing/ci.md): each job on a PR, and [how to read the CI report](docs/developing/ci-report.md).
+- [Key screens](docs/developing/key-screens.md): how CI takes pictures of the app and commits the changed ones.
 - [Dependency updates](docs/developing/dependency-updates.md): the weekly Dependabot PRs, the weekly audit and overrides.
 - [Local Supabase and production](docs/developing/production.md): local and hosted Supabase, how `main` deploys, the [secrets and variables, and the production auth and email settings](docs/developing/production-settings.md).
 
@@ -200,7 +202,7 @@ This repo is set up so that tests catch that bug:
 - **[What the tests fake](docs/developing/test-seams.md#what-gets-faked).**
 - **Cross-venue 404 tests.** For every venue-scoped route, a member of venue A asks for venue B's data and must get a 404.
 - **A Playwright journey that grew with each slice.** The whole owner-and-staff journey runs in CI against the real stack.
-- **Screenshots of every journey step.** CI attaches them to each PR as a `journey-screenshots` download, linked from the [CI report](docs/testing-and-ci.md#the-ci-report).
+- **Screenshots of every journey step.** CI attaches them to each PR's run as a `journey-screenshots` download, and the [CI report](docs/developing/ci-report.md) links the run.
 
 ### What the tests are for
 
