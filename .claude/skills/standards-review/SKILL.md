@@ -13,7 +13,7 @@ disallowed-tools: Agent, Edit, Write, NotebookEdit
 
 The argument is `$ARGUMENTS`. `<n>` below is the PR number in it, digits only: `12` for `12`, `#12` or a PR URL.
 
-Find where this PR's diff breaks a rule the repo has written down. `code-review` hunts bugs and checks the ticket, and CI runs lint, types and tests, so both are theirs. One pass, done by you alone. Report only: the PR, its comments and the working tree stay as they are.
+Find where this PR's diff breaks a rule the repo has written down. `code-review` hunts bugs and checks the ticket, `tests-review` reads the tests and their helpers, and CI runs lint, types and tests, so those are theirs. One pass, done by you alone. Report only: the PR, its comments and the working tree stay as they are.
 
 Keep what you read small. Read each thing once, printed straight to you, in commands whose output stays under 25,000 characters.
 
@@ -22,23 +22,18 @@ Keep what you read small. Read each thing once, printed straight to you, in comm
 ```bash
 gh pr view <n> --json baseRefName,baseRefOid,headRefOid
 git fetch -q origin <baseRefName> pull/<n>/head
-git diff --stat <baseRefOid>...<headRefOid> -- . ':(exclude)*.png' ':(exclude)*.webp' ':(exclude)*.gif' ':(exclude)pnpm-lock.yaml' ':(exclude)eslint-suppressions.json' ':(exclude)*.gen.ts' ':(exclude)docs/mockups'
+git diff --stat <baseRefOid>...<headRefOid> -- . ':(exclude)*.png' ':(exclude)*.webp' ':(exclude)*.gif' ':(exclude)pnpm-lock.yaml' ':(exclude)eslint-suppressions.json' ':(exclude)*.gen.ts' ':(exclude)docs/mockups' ':(exclude,glob)**/__test__/**' ':(exclude,glob)**/e2e/**' ':(exclude,glob)**/*.test.*' ':(exclude,glob)**/*.spec.*'
 ```
 
 Then run the same `git diff` without `--stat`, a few paths at a time, until every file listed is read. When a command fails, report `Standards review of #<n>: not run, <the error>` and stop.
 
 ## 2. Read the rules that match
 
-Read each file whose row matches a changed file, whole, and no other rule file: `git show origin/main:<file>`.
+Read each file whose row matches a changed file, whole, and no other rule file (rules that are only about tests have no lines to hold here): `git show origin/main:<file>`.
 
 | A changed file | Rule file |
 | --- | --- |
 | Any that isn't documentation | `AGENTS.md`, `CODING_STANDARDS.md` |
-| A test, or a helper only tests use | `.claude/skills/scenario-tests/SKILL.md` |
-| … in `apps/api` | `.claude/skills/scenario-tests/api.md` |
-| … in `apps/web/e2e` | `.claude/skills/scenario-tests/playwright.md` |
-| … a Vitest test in `apps/web` | `.claude/skills/scenario-tests/react.md` |
-| … an existing test file, restructured | `.claude/skills/scenario-tests/refactoring.md` |
 | A component (`.tsx`) in `apps/web/src` | `docs/building-ui.md` |
 | A hook, or a component with state, effects, handlers, queries or mutations | `.claude/skills/writing-hooks/SKILL.md` |
 | A migration | `docs/adr/0006-hosting-on-render-with-migrations-from-github-actions.md` |
@@ -47,9 +42,9 @@ When no row matches, there is nothing to find.
 
 ## 3. Check
 
-Take one rule file at a time and go through it rule by rule, checking every changed file against each, its imports and added test steps included. Done when no rule you read is left unchecked.
+Take one rule file at a time and go through it rule by rule, checking every changed file against each, its imports included. Done when no rule you read is left unchecked.
 
-Hold the added and changed lines against every rule you read, from the diff. A line the PR left alone counts only where a rule says a changed thing must move as a whole, such as an old journey test. Open a file at the head only to confirm a finding you already have, and only the lines you need: `git show <headRefOid>:<path> | sed -n <from>,<to>p`.
+Hold the added and changed lines against every rule you read, from the diff. A line the PR left alone counts only where a rule says a changed thing must move as a whole. Open a file at the head only to confirm a finding you already have, and only the lines you need: `git show <headRefOid>:<path> | sed -n <from>,<to>p`.
 
 A finding needs both quotes, copied exactly: the rule's sentence from its file, and the line that breaks it. Where you can't quote a sentence that the line plainly breaks, there is no finding, and a finding you would hedge ("arguably", "a weaker case") is left out. Where a rule allows an exception, check the code for it first.
 
