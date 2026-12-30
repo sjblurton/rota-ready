@@ -1,6 +1,6 @@
 # Check the app by hand
 
-This page is for developers who want to see what Rota Ready does at its edges: its emails, a lost connection and untranslated text. Start with the app [running and signed in](run-it-yourself.md).
+This page is for developers who want to see what Rota Ready does at its edges: its emails, its Plans, a lost connection and untranslated text. Start with the app [running and signed in](run-it-yourself.md).
 
 ## Read the emails
 
@@ -46,4 +46,4 @@ To see what being offline looks like, switch your browser to offline in its deve
 
 ## Find untranslated text
 
-Open http://localhost:5173/?lng=pseudo. The app's own wording shows in a made-up form, so any of it that still reads as English has been left out of the translation files. Dates and day names stay in English, because they are always formatted as British English. Names of Venues, Departments, Roles and Staff Members stay as they were typed.
+Open http://localhost:5173/?lng=pseudo. The app's own wording shows in a made-up form, so any of it that still reads as English has been left out of the translation files. Formatted dates, such as those on the Rota, stay in British English. Day names that come from the translation files, such as those on Opening Hours, change like the rest. Names of Venues, Departments, Roles and Staff Members stay as they were typed.
