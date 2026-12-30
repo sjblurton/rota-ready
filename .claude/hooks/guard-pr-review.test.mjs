@@ -801,8 +801,11 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       result = ready();
     });
 
-    it('refuses, naming the merge', () => {
+    it('refuses', () => {
       expect(result.status).toBe(2);
+    });
+
+    it('names the merge', () => {
       expect(result.stderr).toContain('merge: settle the conflict');
     });
   });
@@ -840,8 +843,11 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       result = ready([reviewStarted('12', { startedAt }), reviewFinished, ...standardsReviewed]);
     });
 
-    it('refuses, saying so', () => {
+    it('refuses', () => {
       expect(result.status).toBe(2);
+    });
+
+    it('says no push is that old', () => {
       expect(result.stderr).toContain('no push to feature');
     });
   });
