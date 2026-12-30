@@ -69,14 +69,14 @@ A Venue is one pub or restaurant. The seed makes one called The Red Lion, and an
 2. Choose **Log in**.
 3. Log in as `dev@seeded.com` with the password `seeded`. You land on The Red Lion's rota.
 
-[What the busy Venue holds](../../README.md#what-the-busy-venue-holds) lists what you'll find there. A Manager is somebody the Owner lets see or change some of the rotas. To sign in as one, see [Reseed the busy Venue](../../README.md#reseed-the-busy-venue).
+[What the busy Venue holds](busy-venue.md) lists what you'll find there. To sign in as a Manager, see [Who you can sign in as](busy-venue.md#who-you-can-sign-in-as).
 
 ## Sign up as a new Owner
 
 This shows you what somebody new to the app sees. Log out first if you're signed in.
 
 1. Open http://localhost:5173 and choose **Start free** or **Sign up**.
-2. Create an account with any email address. The app shows **Check your email**. No real email is sent: it arrives in [the local inbox](../../README.md#read-the-emails-the-app-sends).
+2. Create an account with any email address. The app shows **Check your email**. No real email is sent: it arrives in [the local inbox](check-by-hand.md#read-the-emails).
 3. Open the link in that email. It signs you in and asks for your Venue's name and timezone.
 
 ## See what happens when things go wrong

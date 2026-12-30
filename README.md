@@ -100,7 +100,7 @@ Draft with AI can't break these rules. The prompt states them, and code checks e
 - nothing on a closed day, or past the day's close plus Close-down Time
 - only Roles they can work
 
-It never Publishes, edits or deletes a Shift. It only adds Shifts that passed the checks, so the Owner reviews the Week before Publishing. By default each Venue gets 20 drafts a month, and each User 5 every 10 minutes. It is off in production ([ADR-0015](docs/adr/0015-draft-with-ai-saves-each-shift-from-a-tool-call.md), [PRD #188](https://github.com/sjblurton/rota-ready/issues/188)). To try it locally, see [Put a Venue on Pro or Preview](#put-a-venue-on-pro-or-preview), and to read what Claude was sent and answered, see [Read the Claude API calls](#read-the-claude-api-calls).
+It never Publishes, edits or deletes a Shift. It only adds Shifts that passed the checks, so the Owner reviews the Week before Publishing. By default each Venue gets 20 drafts a month, and each User 5 every 10 minutes. It is off in production ([ADR-0015](docs/adr/0015-draft-with-ai-saves-each-shift-from-a-tool-call.md), [PRD #188](https://github.com/sjblurton/rota-ready/issues/188)). To try it locally and read what Claude was sent and answered, see [Try Draft with AI](docs/developing/draft-with-ai.md).
 
 ### Usage and errors
 
@@ -144,68 +144,12 @@ Nothing is for sale yet. The only paid service is the Claude API behind Draft wi
 
 ## How-to guides
 
-### What the busy Venue holds
+These have pages of their own:
 
-The Red Lion has these parts:
-
-- A Kitchen, closed on Mondays, and a Bar. Each has its own Opening Hours, Close-down Time and Roles.
-- 12 Staff Members. One is Archived, and most have weekly Hours. One is Unavailable this Week and one next Week.
-- Weeks dated from today:
-  - Last Week is Published with every Shift answered.
-  - This Week is Published with Seen, Needs cover and Not seen Shifts, plus a Changed Shift and a Removed one.
-  - Next Week is Published and unanswered.
-  - The Week after that is a Draft with a Special Day.
-- 8 more Published Weeks before last Week. They vary the pattern: quiet Mondays and Tuesdays, busy Fridays and Saturdays, rotating days off, a swap, and a Shift in another Role.
-- Last year's Christmas Week, Published with Christmas Day closed and everyone in on Christmas Eve and Boxing Day.
-- A Special Day that follows the Christmas Day Bank Holiday and closes the Venue every year.
-- Liam on Holiday for the first Christmas Week after the Draft. That Week is this year's, unless the seed runs from mid-December.
-
-### See what happens when the API is down
-
-1. Stop the API.
-2. Use the app. A banner says **Can't reach Rota Ready. Trying again…** and checks `/api/health` until the API is back.
-3. Start the API again. The page reloads its data and shows **Back online**.
-4. Turn the browser offline. The banner says **You're offline**.
-
-A request that is still waiting after 5 seconds shows **This is taking longer than usual**, and the app gives up on it after 90 seconds. While the API is fine, the app makes no health checks.
-
-### See every string in pseudo-text
-
-Open http://localhost:5173/?lng=pseudo. Every string shows as pseudo-text, so untranslated text stands out. The pseudo-locale is in dev builds and in builds made with `VITE_PSEUDO_LOCALE=true`.
-
-### Read the emails the app sends
-
-Open the local Supabase inbox (Mailpit) at http://127.0.0.1:54324 while `pnpm db:start` is running. Every email sent locally lands there, from Supabase Auth and from the app, such as the Staff Link email from Publish on a Pro Venue.
-
-Local sign-up sends a confirmation email (`enable_confirmations` in `supabase/config.toml`). Venues are on Free, and Free sends no emails. To see the app's emails, [put a Venue on Pro](#put-a-venue-on-pro-or-preview).
-
-The seeded Owners (`pnpm dev:seed`) and the journey's Owners are created already confirmed, through Supabase's admin API with the local service key from `supabase status`, so they log in without an email.
-
-### Reseed the busy Venue
-
-`pnpm dev:seed` rebuilds The Red Lion for `dev@seeded.com`, then starts `pnpm dev` and prints the login block once the API and the web app answer. Plain `pnpm dev` prints no login. To rebuild it without starting the app, run `pnpm db:seed`.
-
-The seed also makes `manager@seeded.com` (password `seeded`) a Manager of The Red Lion. A Manager can read Published Rotas and change nothing. They have Can view on the first Department only. The Venue is on Preview, which includes Managers, so logging in as them shows that Department's Published Rotas with no plan change. To see the page that says Managers are part of Pro, [put it on Free](#put-a-venue-on-pro-or-preview) and log in again.
-
-The seed lives in `apps/api/src/dev-seed/`, so each branch seeds its own version. To see what a branch changed, switch to it and run the seed again.
-
-The seed works like this:
-
-- It refuses to run unless `DATABASE_URL` and `SUPABASE_URL` point at this machine.
-- It applies any new migrations.
-- It deletes `dev@seeded.com`'s Venue and builds it again through the app's own services. It leaves every other User and Venue alone.
-
-If the seed fails because another branch left the database ahead of this one, run `pnpm db:reset`, which clears everything. Then run `pnpm db:seed` again.
-
-### Add a ticket seed
-
-Add a ticket seed when a branch needs a state that the shared Venue can't hold at the same time, such as an empty Venue.
-
-1. Add `apps/api/src/dev-seed/tickets/<issue>.ts`, exporting `seedVenue`.
-2. Run `pnpm dev:seed <issue>`.
-3. Before the PR leaves draft, delete the file, so `main` keeps none. A tester brings it back with `git restore --source=<commit that has it> -- apps/api/src/dev-seed/tickets/<issue>.ts`.
-
-The seed also builds that Venue for `<issue>@seeded.com`, password `seeded`. It clears only that User's Venue first.
+- [Run it yourself](docs/developing/run-it-yourself.md)
+- [What the busy Venue holds](docs/developing/busy-venue.md) and [how to reseed it](docs/developing/reseed-the-venue.md)
+- [Check the app by hand](docs/developing/check-by-hand.md): emails, Plans, a stopped API and untranslated text
+- [Try Draft with AI](docs/developing/draft-with-ai.md)
 
 ### Run the tests
 
@@ -302,66 +246,9 @@ Read [ADR-0006](docs/adr/0006-hosting-on-render-with-migrations-from-github-acti
 
 If a migration that you already applied has changed, run `pnpm db:reset`. It wipes the local database, including Users and logins, and applies the migrations again.
 
-### Put a Venue on Pro or Preview
-
-Nobody can choose a plan in the app yet. Set `venues.plan` with `psql` against the local database, or in the Supabase SQL editor in production. The Venue's id is in the app's URL, after `/venues/`.
-
-- To see the app's emails locally, set `plan` to `'pro'`.
-- To try Draft with AI, set `plan` to `'preview'`. Preview includes everything Pro does (emails to Staff Members, Managers), so on Preview a Venue's Staff Members are emailed too:
-
-  ```sql
-  UPDATE venues SET plan = 'preview' WHERE id = '<venue-id>';
-  ```
-
-- To try [Draft with AI](#draft-with-ai) as well, also set `DRAFT_ENABLED=true` in your `.env`, restart the API, run `pnpm dev:seed`, sign in as `dev@seeded.com` / `seeded`, and open a Draft Week that has not started. The button sits next to Copy Last Week. It calls the real Claude API and costs money, so use a Console key with a spend limit, then run `pnpm --filter @rota-ready/api draft:cost` to see what each draft cost.
-
-To turn the feature off again, set `plan` back to `'free'`.
-
-### Read the Claude API calls
-
-To see what Draft with AI sent to Claude and what came back, put a logging proxy between the API and the Claude API. It never writes headers, so your API key can't reach the log. It refuses to start with `NODE_ENV=production`.
-
-1. Start the proxy in its own terminal. It listens on `127.0.0.1:8787` (`--port <port>` changes that) and appends each request and reply body to `.claude-log/calls.jsonl`, which git ignores:
-
-   ```sh
-   pnpm dev:claude-log
-   ```
-
-2. In `.env`, uncomment `ANTHROPIC_BASE_URL=http://127.0.0.1:8787` and restart the API. Draft with AI still fills the Week Shift by Shift, because the proxy passes the stream on as it arrives.
-3. Draft a Week as in [Put a Venue on Pro or Preview](#put-a-venue-on-pro-or-preview).
-4. Read the log. Each draft prints its Venue, Department, Week and instruction, every `propose_shift` call with its result (Added, or why it was skipped), Claude's final reply and the tokens used. `--last <n>` keeps the last `n` drafts. Calls that aren't a draft print one line and no detail.
-
-   ```sh
-   pnpm dev:claude-log read --last 1
-   ```
-
-5. Comment out `ANTHROPIC_BASE_URL` again and stop the proxy. The log holds Staff Member names, so use it with dev seed data only, and delete `.claude-log/` when you're done.
-
 ### Test a PR on your phone
 
-`pnpm phone-test <pr>` puts a PR's dev app on a web address you can open on your phone, at home or away. It makes a copy of the PR's branch beside this checkout, a database of its own (`rota_ready_phone_<pr>`, seeded like `pnpm db:seed`), and the API and web app on free ports, so it runs beside your own copy of the app and never touches your dev Venue. It prints the link and the seeded sign-in.
-
-One address serves everything. A small proxy sends `/auth/v1` to the local Supabase sign-in service and everything else to the web app, so a phone needs nothing from your computer but that address. It works for any PR, because it doesn't depend on the PR's own `vite.config.ts`.
-
-The proxy sends `Cache-Control: no-store` on every response and clears the browser's cache on its first page load, so a phone that opened an earlier PR at the same address shouldn't show its old files. See [the phone testing page](docs/developing/phone-testing.md).
-
-It only runs against the local database and the local sign-in service. If `DATABASE_URL` or `SUPABASE_URL` points anywhere else, it stops.
-
-**Through a Cloudflare Tunnel (the default).** The link is a subdomain of your own domain, behind Cloudflare Access, so only your email can open it. The seeded password is in this public repo and Draft with AI can spend money, so the command never opens the tunnel unprotected:
-
-1. It starts the tunnel with a placeholder behind it that serves nothing.
-2. From outside, with no sign-in, it asks for `/`, `/api/health` and `/auth/v1/health`. Each must be sent to the Cloudflare Access login.
-3. Only then does it start the app. Any other answer, a timeout included, closes the tunnel, says why and exits with an error.
-
-The one-off setup needs your Cloudflare account. Run `pnpm phone-test:setup` and follow it: it installs nothing for you, but walks you through `cloudflared tunnel login`, a tunnel of its own, the subdomain, and the Access application with one Allow rule for your email. It saves `PHONE_TEST_HOSTNAME`, `PHONE_TEST_TUNNEL` and `PHONE_TEST_CREDENTIALS_FILE` to `.env`. See `.env.example`.
-
-**On the home Wi-Fi.** `pnpm phone-test <pr> --wifi` gives a link on your computer's home network address, with no tunnel and no Access. Anyone on that network can open it, so use it only at home. `PHONE_TEST_WIFI_ADDRESS` picks the address when the command finds the wrong one.
-
-The copy reaches no outside service except gov.uk's public Bank Holiday list, whatever `.env` says. The command forces `DRAFT_ENABLED=false` and empties `ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL`, so nothing spends money on Claude. It sends email (`SMTP_URL`) to the local Supabase mail inbox. The gov.uk list is a public read-only request that sends nothing of ours, so it is left on. The database and the sign-in service must be local, or it refuses to start. After the servers are up, it checks that each port is answered by a process it started, and stops if not.
-
-**Stop it.** `pnpm phone-test:stop <pr>` stops the processes the start command recorded, removes the PR's copy and drops its database. It stops a process only when its id and its start time, read from `/proc`, still match the record, and it stops the whole process group, with a forced stop for anything that ignores the first one. If an id now belongs to something else, it touches nothing, keeps the record, the copy and the database, and exits with an error. After a restart it treats the old processes as gone. If you are sure the old process is gone, `pnpm phone-test:stop <pr> --forget` leaves that process alone and finishes the cleanup. The record and logs are in `~/.local/state/rota-ready-phone-test/`, outside the repo. The computer has to stay on and awake while you test.
-
-An agent that sends you the link follows [its own page](docs/agents/phone-testing.md).
+[Test a pull request on your phone](docs/developing/phone-testing.md) says how to set it up, make the link and stop it.
 
 ### Skip the Prettier reformat in `git blame`
 
@@ -427,7 +314,7 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | `pnpm prove-red <file> <old> <new> -- <command>` | Breaks one line, runs the command to show a test goes red, then puts the file back. |
 | `pnpm test:scripts`, `pnpm test:hooks` | Tests for the CI scripts in `.github/scripts/` and the agent hooks in `.claude/hooks/`. |
 | `pnpm test:file-times` | Fails when a test file you changed runs far over its run's median, as CI does. Pass the base ref (`origin/main`) to say what you changed; without one every file only warns. |
-| `pnpm dev:claude-log`, `pnpm dev:claude-log read [--last <n>]` | Logs the Claude API calls the API makes to `.claude-log/`, and prints the logged drafts readably. See [Read the Claude API calls](#read-the-claude-api-calls). |
+| `pnpm dev:claude-log`, `pnpm dev:claude-log read [--last <n>]` | Logs the Claude API calls the API makes to `.claude-log/`, and prints the logged drafts readably. See [Try Draft with AI](docs/developing/draft-with-ai.md#read-what-claude-was-sent). |
 | `pnpm --filter @rota-ready/api draft:cost` | Lists what each Draft with AI run cost, from the tokens it used. |
 | `pnpm dev:draft-fairness [--runs <n>]` | Drafts for a made-up unfair history and prints how fairly Draft with AI shared the work. It calls the real Claude API unless you pass `--scripted` (`AGENTS.md`, *AI features*). |
 
