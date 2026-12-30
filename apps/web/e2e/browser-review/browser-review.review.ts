@@ -12,7 +12,7 @@ import { toolsRefusal, reviewerArguments, reviewerEnvironment, toolConfig } from
 
 const INSTRUCTIONS = new URL('../../../../.claude/skills/browser-review/reviewer.md', import.meta.url);
 
-const LONGEST_REVIEW_MS = 25 * 60_000;
+const LONGEST_REVIEW_MS = 45 * 60_000;
 
 test('the browser reviewer looks at the screens in its brief', async ({ baseURL }) => {
   const briefFile = required(process.env.BROWSER_REVIEW_BRIEF, 'Run this with pnpm browser-review');

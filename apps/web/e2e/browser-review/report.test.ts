@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Brief } from './brief.ts';
 import {
+  CHECK,
+  CHECK_RESULT,
   noFindings,
   reportMarkdown,
   RESULT,
@@ -252,7 +254,12 @@ describe('when a picture shows its step', () => {
 const asked = { ...brief, criteria: ['An Owner can archive somebody.', 'The list says who left.'] };
 
 function answered(results: Findings['criteria']) {
-  return reportMarkdown(asked, { ...bothClear(), criteria: results });
+  const checks: Findings['checks'] = new Map(
+    [1, 2].flatMap((screen) =>
+      Object.values(CHECK).map((check) => [`${screen}:${check}`, { result: CHECK_RESULT.held, saw: 'Held.' }]),
+    ),
+  );
+  return reportMarkdown(asked, { ...bothClear(), criteria: results, checks });
 }
 
 type Answered = NonNullable<ReturnType<Findings['criteria']['get']>>;

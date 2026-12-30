@@ -24,17 +24,17 @@ describe('when a message goes before the reviewer keeps the picture', () => {
   });
 });
 
-describe('when the width changes without the reviewer being shown', () => {
+describe.each(Object.values(SCREEN_SIZE))('when a picture was taken at %s width', (width) => {
   let size: string;
 
   beforeEach(async () => {
     const seen = pointedAt('the Rota');
-    await seen.look(SCREEN_SIZE.phone);
+    await seen.look(width);
     size = seen.lastSeen().size;
   });
 
-  it('keeps the width the picture was taken at', () => {
-    expect(size).toBe(SCREEN_SIZE.phone);
+  it('keeps the width it was taken at', () => {
+    expect(size).toBe(width);
   });
 });
 

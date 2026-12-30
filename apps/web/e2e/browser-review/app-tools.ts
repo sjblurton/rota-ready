@@ -1,14 +1,19 @@
-import { copyFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { setTimeout } from 'node:timers/promises';
 import { chromium, type BrowserContext, type Page } from '@playwright/test';
+import { gifOf } from '../gif-of-shots.ts';
+import { POINTER, showPointer } from '../gif-pointer.ts';
 import { addressesToReopen, isAppPage, keepToApp } from './app-address.ts';
+import { breakTools, type BreakControls } from './break-tools.ts';
 import { pictureType, readBrief } from './brief.ts';
 import { camera } from './camera.ts';
 import { image, serve, text, tool, type Tool } from './mcp-server.ts';
 import { listed } from './listed.ts';
+import { outage } from './outage.ts';
+import { gifWithin, recording } from './recording.ts';
 import { checkExpectation, checkPictureReport } from './report-rules.ts';
 import { reportTools } from './report-tools.ts';
 import { noFindings, reportMarkdown, SCREEN_SIZE, VIEWPORTS, type ScreenSize } from './report.ts';
@@ -23,6 +28,7 @@ import {
   screenSizeInput,
   scrollInput,
   typeInput,
+  waitInput,
 } from './tool-inputs.ts';
 import type { ToolName } from './tool-names.ts';
 import { required } from '../required.ts';
@@ -33,6 +39,14 @@ const brief = readBrief(required(process.env.BROWSER_REVIEW_BRIEF, 'BROWSER_REVI
 const findings = noFindings();
 
 const SETTLE_MS = 500;
+const BETWEEN_FRAMES_MS = 100;
+const GIF_WIDTHS: Record<ScreenSize, number[]> = {
+  [SCREEN_SIZE.phone]: [VIEWPORTS.phone.width, 300],
+  [SCREEN_SIZE.computer]: [800, 640],
+};
+const CHECKLIST = new URL('../../../../.claude/skills/owner-testing/break-it.md', import.meta.url);
+const BROKEN =
+  'Requests are failing or hanging because you asked for it: that is not the app. The app may try again a few times before saying anything, so use wait. mend_requests ends it.';
 const LEFT_THE_APP =
   'That link goes outside the app, such as to WhatsApp, and this review blocks it. It is not broken in the app.';
 
@@ -41,6 +55,7 @@ function writeReport() {
 }
 
 const browser = await chromium.launch();
+const requests = outage();
 
 function noteBlockedLink() {
   hasBlockedLink = true;
@@ -53,39 +68,146 @@ async function openContext(size: ScreenSize, saved?: Awaited<ReturnType<BrowserC
     ...(saved && { storageState: saved }),
   });
   await opened.route('**/*', keepToApp({ appUrl, onBlocked: noteBlockedLink }));
+  await opened.route(
+    (url) => url.pathname.startsWith('/api/'),
+    (route) => requests.handle(route),
+  );
+  opened.on('page', (tab) => {
+    current = tab;
+  });
   opened.on('dialog', (dialog) => void dialog.accept());
   await opened.grantPermissions(['clipboard-read', 'clipboard-write']);
   return opened;
 }
 
 let hasBlockedLink = false;
+let current: Page | undefined;
 let size: ScreenSize = SCREEN_SIZE.computer;
 let context = await openContext(size);
 const firstTab = await context.newPage();
 await firstTab.goto(appUrl);
 
-function newestTab() {
-  return required(context.pages().at(-1), 'No tab is open.');
+function currentTab() {
+  const open = current && !current.isClosed() ? current : context.pages().at(-1);
+  return required(open, 'No tab is open.');
 }
 
 function screenshot() {
-  return newestTab().screenshot({ style: 'vite-error-overlay { display: none !important }' });
+  return currentTab().screenshot({ style: 'vite-error-overlay { display: none !important }' });
 }
 
 const shots = camera({ take: screenshot, pause: () => setTimeout(SETTLE_MS) });
+const film = recording({ take: screenshot, pause: () => setTimeout(BETWEEN_FRAMES_MS), now: () => performance.now() });
+
+function tabNote() {
+  const open = context.pages();
+  if (open.length < 2) {
+    return [];
+  }
+  const where = `This is tab ${open.indexOf(currentTab()) + 1} of ${open.length}. close_tab closes it.`;
+  return [text(findings.isBreaking ? `${where} switch_tab moves to the next.` : where)];
+}
 
 async function shownNow() {
   const shown = image(await shots.look(size));
-  const isNewTab = context.pages().length > 1;
   const notes = [
     ...(hasBlockedLink ? [text(LEFT_THE_APP)] : []),
-    ...(isNewTab ? [text('This is a new tab. close_tab goes back to the one before.')] : []),
+    ...(requests.isBroken() ? [text(BROKEN)] : []),
+    ...tabNote(),
   ];
   hasBlockedLink = false;
   return [...notes, shown];
 }
 
 type Point = { x: number; y: number };
+
+async function pointTo({ x, y }: Point) {
+  if (!film.isRecording()) {
+    return;
+  }
+  await currentTab().evaluate(showPointer, POINTER);
+  await currentTab().mouse.move(x, y);
+  await setTimeout(POINTER.travelMs);
+}
+
+async function press(at: Point) {
+  if (size === SCREEN_SIZE.phone) {
+    await currentTab().touchscreen.tap(at.x, at.y);
+    return;
+  }
+  await currentTab().mouse.click(at.x, at.y);
+}
+
+async function doublePress(at: Point) {
+  if (size === SCREEN_SIZE.phone) {
+    await press(at);
+    await press(at);
+    return;
+  }
+  await currentTab().mouse.dblclick(at.x, at.y);
+}
+
+function focusedNow() {
+  return currentTab().evaluate(() => {
+    const focused = document.activeElement;
+    if (!focused || focused === document.body) {
+      return 'Nothing: the focus is on the page itself, not on a control.';
+    }
+    const labelled = focused.getAttribute('aria-labelledby');
+    const named =
+      focused.getAttribute('aria-label') ??
+      (labelled ? document.getElementById(labelled.split(' ', 1)[0] ?? '')?.textContent : null) ??
+      (focused as HTMLInputElement).labels?.[0]?.textContent ??
+      focused.textContent;
+    const kind = focused.getAttribute('role') ?? focused.tagName.toLowerCase();
+    return `A ${kind} reading "${named.trim().slice(0, 100)}".`;
+  });
+}
+
+const controls: BreakControls = {
+  paste: async (value) => {
+    await currentTab().keyboard.insertText(value);
+    return shownNow();
+  },
+  doubleClick: async (at) => {
+    await pointTo(at);
+    await doublePress(at);
+    return shownNow();
+  },
+  openTab: async () => {
+    const address = currentTab().url();
+    const tab = await context.newPage();
+    await tab.goto(address);
+    return shownNow();
+  },
+  switchTab: async () => {
+    const open = context.pages();
+    current = open[(open.indexOf(currentTab()) + 1) % open.length];
+    const tab = currentTab();
+    await tab.bringToFront();
+    // A hidden browser never tells a page somebody has come back to it, and the app fetches again when told.
+    await tab.evaluate(() => dispatchEvent(new Event('visibilitychange')));
+    return shownNow();
+  },
+  breakRequests: async (breakage) => {
+    requests.breakRequests(breakage);
+    return shownNow();
+  },
+  focused: async () => [text(await focusedNow()), ...(await shownNow())],
+};
+
+type KeepArguments = { screen: number; contents: Buffer; size: ScreenSize; extension: 'png' | 'gif' };
+
+function keep({ screen, contents, size: width, extension }: KeepArguments) {
+  const taken = findings.kept.filter((picture) => picture.screen === screen).length;
+  const file = `screen-${screen}-${width}-${taken + 1}.${extension}`;
+  writeFileSync(path.join(outFolder, file), contents);
+  findings.kept.push({ screen, size: width, file });
+  writeReport();
+  return [text(`Kept as picture ${findings.kept.length}, at ${width} width.`)];
+}
+
+let recordingScreen = 0;
 
 async function openDropDownAt(tab: Page, point: Point) {
   return tab.evaluate(({ x, y }) => {
@@ -121,16 +243,13 @@ const tools: Tool<ToolName>[] = [
     input: clickInput,
     call: async ({ expecting, ...at }) => {
       checkExpectation({ brief, findings, expecting });
-      const choices = await openDropDownAt(newestTab(), at);
+      await pointTo(at);
+      const choices = await openDropDownAt(currentTab(), at);
       if (choices) {
         const words = choices.map(({ label, isChosen }) => (isChosen ? `${label} (chosen now)` : label));
         return [text(`A drop-down opened. Its choices: ${words.join(', ')}.`), ...(await shownNow())];
       }
-      if (size === SCREEN_SIZE.phone) {
-        await newestTab().touchscreen.tap(at.x, at.y);
-      } else {
-        await newestTab().mouse.click(at.x, at.y);
-      }
+      await press(at);
       return shownNow();
     },
   }),
@@ -139,7 +258,7 @@ const tools: Tool<ToolName>[] = [
     description: 'Pick a choice from the drop-down you just clicked, by its words.',
     input: chooseInput,
     call: async ({ option }) => {
-      await chooseFromDropDown(newestTab(), option);
+      await chooseFromDropDown(currentTab(), option);
       return shownNow();
     },
   }),
@@ -148,7 +267,7 @@ const tools: Tool<ToolName>[] = [
     description: 'Type text where the cursor is.',
     input: typeInput,
     call: async (input) => {
-      await newestTab().keyboard.type(input.text);
+      await currentTab().keyboard.type(input.text);
       return shownNow();
     },
   }),
@@ -157,7 +276,7 @@ const tools: Tool<ToolName>[] = [
     description: 'Press a key, such as Enter, Tab, Escape, ArrowDown, Backspace or Control+a.',
     input: pressInput,
     call: async ({ key }) => {
-      await newestTab().keyboard.press(key);
+      await currentTab().keyboard.press(key);
       return shownNow();
     },
   }),
@@ -166,8 +285,8 @@ const tools: Tool<ToolName>[] = [
     description: 'Scroll with the pointer at a point. A positive distance moves down the page.',
     input: scrollInput,
     call: async ({ x, y, distance }) => {
-      await newestTab().mouse.move(x, y);
-      await newestTab().mouse.wheel(0, distance);
+      await currentTab().mouse.move(x, y);
+      await currentTab().mouse.wheel(0, distance);
       return shownNow();
     },
   }),
@@ -176,7 +295,7 @@ const tools: Tool<ToolName>[] = [
     description: 'Press the browser Back button.',
     input: noInput,
     call: async () => {
-      const tab = newestTab();
+      const tab = currentTab();
       await tab.goBack();
       if (!isAppPage({ address: tab.url(), appUrl })) {
         await tab.goForward();
@@ -187,13 +306,14 @@ const tools: Tool<ToolName>[] = [
   }),
   tool({
     name: 'close_tab',
-    description: 'Close the newest tab and return to the one before, as when a link opened a new tab.',
+    description: 'Close the tab you are on and return to the newest one left, as when a link opened a new tab.',
     input: noInput,
     call: async () => {
       if (context.pages().length < 2) {
         throw new Error('This is the only tab.');
       }
-      await newestTab().close();
+      await currentTab().close();
+      current = undefined;
       return shownNow();
     },
   }),
@@ -202,7 +322,7 @@ const tools: Tool<ToolName>[] = [
     description: 'Reload the page.',
     input: noInput,
     call: async () => {
-      await newestTab().reload();
+      await currentTab().reload();
       return shownNow();
     },
   }),
@@ -212,8 +332,12 @@ const tools: Tool<ToolName>[] = [
       'Change between "phone" and "computer" width. You stay signed in, and each tab is opened afresh, so anything open on a page closes and Back has nowhere to go. That is this tool, not the app.',
     input: screenSizeInput,
     call: async (input) => {
+      if (film.isRecording()) {
+        throw new Error('Not changed: call stop_recording first. A GIF has one width.');
+      }
       const previous = context;
       const open = previous.pages().map((tab) => tab.url());
+      const place = previous.pages().indexOf(currentTab());
       context = await openContext(input.size, await previous.storageState());
       size = input.size;
       await previous.close();
@@ -222,6 +346,7 @@ const tools: Tool<ToolName>[] = [
         const tab = await context.newPage();
         await tab.goto(address);
       }
+      current = context.pages()[place];
       return shownNow();
     },
   }),
@@ -232,16 +357,63 @@ const tools: Tool<ToolName>[] = [
     input: screenInput,
     call: ({ screen }) => {
       listed(brief.screens, screen, 'screen');
-      const taken = findings.kept.filter((picture) => picture.screen === screen).length;
       const seen = shots.lastSeen();
-      const file = `screen-${screen}-${seen.size}-${taken + 1}.png`;
-      writeFileSync(path.join(outFolder, file), seen.picture);
-      findings.kept.push({ screen, size: seen.size, file });
-      writeReport();
-      return Promise.resolve([text(`Kept as picture ${findings.kept.length}, at ${seen.size} width.`)]);
+      return Promise.resolve(keep({ screen, contents: seen.picture, size: seen.size, extension: 'png' }));
     },
   }),
-  ...reportTools({ brief, findings, onSaved: writeReport }),
+  tool({
+    name: 'wait',
+    description: 'Wait, then see the screen. Use it when something is still loading or saving.',
+    input: waitInput,
+    call: async ({ seconds }) => {
+      await setTimeout(seconds * 1000);
+      return shownNow();
+    },
+  }),
+  tool({
+    name: 'start_recording',
+    description:
+      'Start recording a GIF of the screen, for a problem that can only be seen as something happens. Only what changes is kept, not the time you spend thinking. screen: its number from your list.',
+    input: screenInput,
+    call: async ({ screen }) => {
+      listed(brief.screens, screen, 'screen');
+      recordingScreen = screen;
+      await film.start();
+      return [text('Recording. Do the fewest steps that show it, then call stop_recording.')];
+    },
+  }),
+  tool({
+    name: 'stop_recording',
+    description: 'Stop recording and keep the GIF. You are told its picture number.',
+    input: noInput,
+    call: async () => {
+      const taken = film.stop();
+      await currentTab().evaluate((id) => document.querySelector(`#${id}`)?.remove(), POINTER.id);
+      const encode = (widest: number) => gifOf(browser, { shots: taken, widest });
+      const gif = await gifWithin({ widths: GIF_WIDTHS[size], encode });
+      return keep({ screen: recordingScreen, contents: gif, size, extension: 'gif' });
+    },
+  }),
+  tool({
+    name: 'mend_requests',
+    description: 'Make requests work again. Every tab is loaded afresh, so nothing is left over from the failure.',
+    input: noInput,
+    call: async () => {
+      await requests.mend();
+      for (const tab of context.pages()) {
+        await tab.reload();
+      }
+      return shownNow();
+    },
+  }),
+  ...breakTools({ screens: brief.screens, findings, controls }),
+  ...reportTools({
+    brief,
+    findings,
+    checklist: readFileSync(CHECKLIST, 'utf8'),
+    isBroken: requests.isBroken,
+    onSaved: writeReport,
+  }),
   tool({
     name: 'given_picture',
     description: 'See one of the pictures you were asked to check, with the step it goes with.',
@@ -275,6 +447,12 @@ const tools: Tool<ToolName>[] = [
   }),
 ];
 
+const RECORDING_TOOLS = new Set<ToolName>(['start_recording', 'stop_recording']);
+
+const filmed = tools.map((one) =>
+  RECORDING_TOOLS.has(one.name) ? one : { ...one, call: (input: unknown) => film.during(() => one.call(input)) },
+);
+
 writeReport();
-await serve({ tools, input: process.stdin, output: process.stdout });
+await serve({ tools: filmed, input: process.stdin, output: process.stdout });
 await browser.close();

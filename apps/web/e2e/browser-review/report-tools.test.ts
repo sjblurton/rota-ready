@@ -20,6 +20,7 @@ const missed = {
   screen: 1,
   size: SCREEN_SIZE.phone,
   why: WHY.missedTicket,
+  moves: false,
   sentence: 'The list never says who was archived.',
   picture: 1,
   steps: ['Press Staff.', 'No name is there.'],
@@ -44,7 +45,7 @@ function started(brief: Brief) {
       { screen, size: SCREEN_SIZE.computer, file: `screen-${screen}-computer-1.png` },
     );
   }
-  tools = reportTools({ brief, findings, onSaved: () => undefined });
+  tools = reportTools({ brief, findings, checklist: '', isBroken: () => false, onSaved: () => undefined });
 }
 
 async function reportBothScreens() {

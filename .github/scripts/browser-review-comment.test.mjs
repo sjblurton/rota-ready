@@ -105,3 +105,13 @@ describe.each([
     expect(existsSync(path.join(root, 'out', 'comment.md'))).toBe(false);
   });
 });
+
+describe('when the report shows a GIF', () => {
+  beforeEach(() => {
+    makeComment({ 'report.md': '<img src="screen-1.gif" width="240">\n', 'screen-1.gif': 'GIF89a' });
+  });
+
+  it('links the uploaded GIF', () => {
+    expect(comment()).toMatch(/<img src="https:\/\/raw\.githubusercontent\.com\/\S+\/12\/screen-1\.gif" width="240">/);
+  });
+});
