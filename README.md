@@ -343,7 +343,7 @@ To see what Draft with AI sent to Claude and what came back, put a logging proxy
 
 One address serves everything. A small proxy sends `/auth/v1` to the local Supabase sign-in service and everything else to the web app, so a phone needs nothing from your computer but that address. It works for any PR, because it doesn't depend on the PR's own `vite.config.ts`.
 
-The proxy sends `Cache-Control: no-store` on every response and clears the browser's cache on its first page load, so a phone that opened an earlier PR at the same address never shows its old files. See `docs/phone-testing.md`.
+The proxy sends `Cache-Control: no-store` on every response and clears the browser's cache on its first page load, so a phone that opened an earlier PR at the same address never shows its old files. See [the phone testing page](docs/developing/phone-testing.md).
 
 It only runs against the local database and the local sign-in service. If `DATABASE_URL` or `SUPABASE_URL` points anywhere else, it stops.
 
@@ -361,7 +361,7 @@ The copy reaches no outside service except gov.uk's public Bank Holiday list, wh
 
 **Stop it.** `pnpm phone-test:stop <pr>` stops the processes the start command recorded, removes the PR's copy and drops its database. It stops a process only when its id and its start time, read from `/proc`, still match the record, and it stops the whole process group, with a forced stop for anything that ignores the first one. If an id now belongs to something else, it touches nothing, keeps the record, the copy and the database, and exits with an error. After a restart it treats the old processes as gone. If you are sure the old process is gone, `pnpm phone-test:stop <pr> --forget` leaves that process alone and finishes the cleanup. The record and logs are in `~/.local/state/rota-ready-phone-test/`, outside the repo. The computer has to stay on and awake while you test.
 
-`docs/phone-testing.md` is the page an agent follows to send you the link.
+An agent that sends you the link follows [its own page](docs/agents/phone-testing.md).
 
 ### Skip the Prettier reformat in `git blame`
 
@@ -474,7 +474,7 @@ docs/
   adr/                 Architecture decision records
   agents/              Configuration for the agent skills
   building-ui.md       How components are composed from shadcn/ui
-  dependency-updates.md Dependabot, the weekly audit and what the Owner does with them
+  developing/          Pages for developers
   help-pages.md        Rules for the in-app help pages
   production.md        Hosting, deploys, secrets and production settings
   testing-and-ci.md    Test databases, CI jobs and key screens
@@ -526,7 +526,7 @@ Coverage is information, never a gate. Every PR's CI report comment shows it per
 ### Testing, CI and production
 
 - [Testing and CI](docs/testing-and-ci.md): the test databases, the ports each run uses, the CI jobs and how the key screens are taken and committed.
-- [Dependency updates](docs/dependency-updates.md): the weekly Dependabot PRs, the weekly audit, overrides and the settings the Owner turns on.
+- [Dependency updates](docs/developing/dependency-updates.md): the weekly Dependabot PRs, the weekly audit and overrides.
 - [Local Supabase and production](docs/production.md): local and hosted Supabase, how `main` deploys, the secrets and variables, and the production auth and email settings.
 
 ## How it's built
@@ -571,7 +571,7 @@ The tests exist to do these things:
 - stay fast and deterministic, with CI under 5 minutes
 - make the right place for a new test obvious
 
-[The November 2026 audit](docs/testing-audit-2026-11.md) measured the approach against those goals. [Test seams](#test-seams) lists where each kind of test lives.
+[Test seams](#test-seams) lists where each kind of test lives.
 
 ### Skills used
 
