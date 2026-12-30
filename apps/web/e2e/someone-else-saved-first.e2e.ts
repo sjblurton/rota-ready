@@ -55,23 +55,35 @@ test.describe.serial('when someone else changes the Shift before the Owner saves
     await changeShift(owner, { venueId, shift: opened.shift, changes: { endsAt: anHourLater, notes: 'Theirs' } });
   });
 
-  test('Save says what they changed', async () => {
-    const changed = page.getByRole('alertdialog', { name: 'Someone else changed this Shift' });
+  test('Save says someone else changed the Shift', async () => {
     await page.getByRole('button', { name: 'Save changes' }).click();
-    await expect(changed).toBeVisible();
-    await expect.soft(changed).toContainText(`When: ${opened.day}, 12:00–17:00 (was ${opened.day}, 12:00–16:00)`);
-    await expect.soft(changed).toContainText('Notes: Theirs (was no notes)');
+    await expect(page.getByRole('alertdialog', { name: 'Someone else changed this Shift' })).toBeVisible();
+  });
+
+  test('the dialog shows the times they changed', async () => {
+    await expect(page.getByRole('alertdialog')).toContainText(
+      `When: ${opened.day}, 12:00–17:00 (was ${opened.day}, 12:00–16:00)`,
+    );
+  });
+
+  test('the dialog shows the notes they changed', async () => {
+    await expect(page.getByRole('alertdialog')).toContainText('Notes: Theirs (was no notes)');
   });
 
   test("the dialog says the Owner's change wasn't saved", async () => {
-    const changed = page.getByRole('alertdialog');
-    await expect.soft(changed).toContainText("Your change wasn't saved.");
-    await expect.soft(changed.getByRole('button')).toHaveText(['OK']);
+    await expect(page.getByRole('alertdialog')).toContainText("Your change wasn't saved.");
   });
 
-  test('OK closes both dialogs', async () => {
+  test('OK is the only button', async () => {
+    await expect(page.getByRole('alertdialog').getByRole('button')).toHaveText(['OK']);
+  });
+
+  test('OK closes the changed dialog', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
     await expect(page.getByRole('alertdialog')).toBeHidden();
+  });
+
+  test('Edit Shift closes too', async () => {
     await expect(page.getByRole('dialog')).toBeHidden();
   });
 
@@ -84,11 +96,14 @@ test.describe.serial('when someone else changes the Shift before the Owner saves
     await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeVisible();
   });
 
-  test('saving a new note now works', async () => {
+  test('saving a new note closes Edit Shift', async () => {
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
     await dialog.getByLabel('Notes (optional)').fill('Mine again');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
+  });
+
+  test('the Rota shows the new note', async () => {
     await expect(opened.cell).toHaveText('12:00–17:00Mine again');
   });
 });
@@ -102,22 +117,29 @@ test.describe.serial('when someone else changes the Shift before the Owner confi
     await changeShift(owner, { venueId, shift: opened.shift, changes: { notes: 'Changed again' } });
   });
 
-  test('Delete says what they changed', async () => {
-    const changed = page.getByRole('alertdialog', { name: 'Someone else changed this Shift' });
+  test('Delete says someone else changed the Shift', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
-    await expect(changed).toBeVisible();
-    await expect(changed).toContainText('Notes: Changed again (was First)');
+    await expect(page.getByRole('alertdialog', { name: 'Someone else changed this Shift' })).toBeVisible();
+  });
+
+  test('the dialog shows the notes they changed', async () => {
+    await expect(page.getByRole('alertdialog')).toContainText('Notes: Changed again (was First)');
   });
 
   test("the dialog says the Shift wasn't deleted", async () => {
-    const changed = page.getByRole('alertdialog');
-    await expect.soft(changed).toContainText("The Shift wasn't deleted.");
-    await expect.soft(changed.getByRole('button')).toHaveText(['OK']);
+    await expect(page.getByRole('alertdialog')).toContainText("The Shift wasn't deleted.");
   });
 
-  test('OK closes both dialogs', async () => {
+  test('OK is the only button', async () => {
+    await expect(page.getByRole('alertdialog').getByRole('button')).toHaveText(['OK']);
+  });
+
+  test('OK closes the changed dialog', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
     await expect(page.getByRole('alertdialog')).toBeHidden();
+  });
+
+  test('Edit Shift closes too', async () => {
     await expect(page.getByRole('dialog')).toBeHidden();
   });
 
@@ -139,10 +161,16 @@ test.describe.serial('when someone else changes the Shift before the Owner confi
     await expect(page.getByRole('alertdialog')).toBeVisible();
   });
 
-  test('confirming now deletes the Shift', async () => {
+  test('confirming now closes the question', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
     await expect(page.getByRole('alertdialog')).toBeHidden();
+  });
+
+  test('Edit Shift closes after the delete', async () => {
     await expect(page.getByRole('dialog')).toBeHidden();
+  });
+
+  test('the Shift is gone from the Rota', async () => {
     await expect(opened.cell).toHaveText('');
   });
 });
@@ -183,10 +211,16 @@ test.describe.serial('when the Owner leaves the changed dialog with Escape', () 
     await expect(page.getByRole('alertdialog', { name: 'Someone else changed this Shift' })).toBeVisible();
   });
 
-  test('Escape does the same as OK', async () => {
+  test('Escape closes the changed dialog', async () => {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('alertdialog')).toBeHidden();
+  });
+
+  test('Edit Shift closes too', async () => {
     await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeHidden();
+  });
+
+  test('the Rota shows their version', async () => {
     await expect(opened.cell).toHaveText('12:00–16:00Theirs');
   });
 });
@@ -209,17 +243,25 @@ test.describe.serial('when a save that will be refused is slow', () => {
   });
 
   test('Escape keeps Edit Shift open', async () => {
-    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
     await page.keyboard.press('Escape');
-    await expect.soft(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled();
-    await expect.soft(dialog).toHaveAttribute('data-state', 'open');
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toHaveAttribute('data-state', 'open');
+  });
+
+  test('Cancel is still off after Escape', async () => {
+    await expect(
+      page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Cancel' }),
+    ).toBeDisabled();
   });
 
   test('the refusal then says they saved it while it was open', async () => {
     letTheSaveThrough();
     await expect(page.getByRole('alertdialog')).toContainText(
-      "They saved it while you had it open. This is what is different now. Your change wasn't saved.",
+      'They saved it while you had it open. This is what is different now.',
     );
+  });
+
+  test("the dialog says the change wasn't saved", async () => {
+    await expect(page.getByRole('alertdialog')).toContainText("Your change wasn't saved.");
   });
 
   test('OK closes Edit Shift', async () => {
@@ -272,7 +314,7 @@ test.describe.serial("when looking up the other person's version after a refused
     await changeShift(owner, { venueId, shift, changes: { notes: 'Theirs' } });
   });
 
-  test('the confirmation stays open with Delete off after the refusal', async () => {
+  test('Delete stays off after the refusal', async () => {
     const confirm = page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true });
     const refusal = page.waitForResponse(
       (response) => response.request().method() === 'DELETE' && response.status() === 409,
@@ -331,11 +373,18 @@ test.describe.serial('when the answer to a save that went through is lost', () =
     await expect(save).toBeEnabled();
   });
 
-  test('saving again closes Edit Shift as saved', async () => {
+  test('saving again closes Edit Shift', async () => {
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
+  });
+
+  test('nothing says someone else changed the Shift', async () => {
     await expect(page.getByRole('alertdialog')).toBeHidden();
+    await expect(page.getByText('Someone else changed this Shift')).toHaveCount(0);
+  });
+
+  test('the Rota shows the saved note', async () => {
     await expect(opened.cell).toHaveText('12:00–16:00Mine');
   });
 });
@@ -351,6 +400,9 @@ test.describe.serial('when the chosen Role is archived before the Owner saves', 
   test("Save says it couldn't find something", async () => {
     await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByText("We couldn't find what you were looking for.")).toBeVisible();
+  });
+
+  test('it does not say the Shift was deleted', async () => {
     await expect(page.getByText('This Shift has already been deleted')).toHaveCount(0);
   });
 
