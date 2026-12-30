@@ -26,7 +26,7 @@ test.describe.serial('Draft a week with AI', () => {
   });
 
   function draftBadge() {
-    return publish().locator('xpath=preceding-sibling::*[1]');
+    return page.locator('[data-slot="badge"]:not([role="tablist"] *)').filter({ hasText: /^Draft$/ });
   }
 
   function draftWithAi() {
