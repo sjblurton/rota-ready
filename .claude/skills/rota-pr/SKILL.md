@@ -84,7 +84,7 @@ Up to the next `## `, the `gh pr ready` hook refuses every other line, tables an
 
 Under **What this does**, every PR says what merging it risks. The `gh pr ready` hook refuses a body without it.
 
-A PR without the `merge with care` label has one line, saying in plain words whether it is easy to revert and what it affects: `**Merge Danger:** easy to revert. Affects the Special Day forms.`
+A PR that needs no care has one line, saying in plain words whether it is easy to revert and what it affects: `**Merge Danger:** easy to revert. Affects the Special Day forms.`
 
 A PR with the label, or one `pr-reviewers.mjs` names the blast radius review for, has three lines in its place. Start from the ones that review wrote:
 

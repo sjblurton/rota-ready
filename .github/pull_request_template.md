@@ -6,7 +6,7 @@ Closes #
 
 <!-- What we are achieving, in two or three sentences. -->
 
-<!-- On the next line: easy or hard to revert, and what this affects. A PR labelled "merge with care" has three lines instead: **What could go wrong:**, **How to undo it:** and **What to check after merging:**. -->
+<!-- On the next line: easy or hard to revert, and what this affects. A PR that needs care (labelled "merge with care", or its files earn it) has three lines instead: **What could go wrong:**, **How to undo it:** and **What to check after merging:**. -->
 
 **Merge Danger:**
 
