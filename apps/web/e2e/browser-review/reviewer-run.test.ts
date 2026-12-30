@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TOOL_NAMES } from './tool-names.ts';
-import { toolsRefusal, reviewerArguments, reviewerEnvironment } from './reviewer-run.ts';
+import { toolConfig, toolsRefusal, reviewerArguments, reviewerEnvironment } from './reviewer-run.ts';
 
 describe('when the reviewer is started', () => {
   let started: string[];
@@ -13,8 +13,12 @@ describe('when the reviewer is started', () => {
     expect(started).toContain('--tools=');
   });
 
-  it('gets no tool server but the app one', () => {
-    expect(started).toEqual(expect.arrayContaining(['--strict-mcp-config', '--allowedTools=mcp__app']));
+  it('gets no tool server but the ones it is handed', () => {
+    expect(started).toContain('--strict-mcp-config');
+  });
+
+  it('may use the app tools without asking', () => {
+    expect(started).toContain('--allowedTools=mcp__app');
   });
 
   it('loads no settings, so no hooks, plugins or instructions of ours', () => {
@@ -23,6 +27,19 @@ describe('when the reviewer is started', () => {
 
   it("is given its instructions in place of Claude Code's", () => {
     expect(started).toContain('--system-prompt=Look.');
+  });
+});
+
+describe('when the reviewer is handed its tool servers', () => {
+  let servers: string[];
+
+  beforeEach(() => {
+    const config = toolConfig({ appUrl: 'http://localhost:4000', briefFile: '/tmp/brief.json', outFolder: '/tmp/out' });
+    servers = Object.keys(config.mcpServers);
+  });
+
+  it('gets the app one alone', () => {
+    expect(servers).toEqual(['app']);
   });
 });
 
@@ -72,7 +89,10 @@ describe.each([
 });
 
 describe('when a later line of the run is read', () => {
-  it('has nothing to refuse', () => {
-    expect(toolsRefusal(JSON.stringify({ type: 'system', subtype: 'thinking_tokens' }))).toBeNull();
-  });
+  it.each([{ type: 'system', subtype: 'thinking_tokens' }, { type: 'assistant' }])(
+    'has nothing to refuse in a $type line',
+    (line) => {
+      expect(toolsRefusal(JSON.stringify(line))).toBeNull();
+    },
+  );
 });

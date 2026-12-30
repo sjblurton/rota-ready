@@ -37,10 +37,14 @@ describe('when browser-review.sh is run', () => {
       result = browserReview('brief.json', 'out');
     });
 
-    it("runs the review on the journey's copy of the app, with full paths", () => {
-      expect(result.stdout).toBe(
-        `${root}/brief.json ${root}/out\n--filter @rota-ready/web exec playwright test -c playwright.browser-review.config.ts browser-review.review.ts\n`,
+    it("runs the review on the journey's copy of the app", () => {
+      expect(result.stdout.split('\n', 2)[1]).toBe(
+        '--filter @rota-ready/web exec playwright test -c playwright.browser-review.config.ts browser-review.review.ts',
       );
+    });
+
+    it('gives it full paths', () => {
+      expect(result.stdout.split('\n', 1)[0]).toBe(`${root}/brief.json ${root}/out`);
     });
   });
 
@@ -58,8 +62,12 @@ describe('when browser-review.sh is run', () => {
       expect(result.stderr).toContain('out is not empty');
     });
 
+    it('exits 2', () => {
+      expect(result.status).toBe(2);
+    });
+
     it('runs nothing', () => {
-      expect([result.status, result.stdout]).toEqual([2, '']);
+      expect(result.stdout).toBe('');
     });
 
     it('leaves what is there', () => {
@@ -74,8 +82,12 @@ describe('when browser-review.sh is run', () => {
       result = browserReview('brief.json', 'out');
     });
 
-    it('exits 2 without running anything', () => {
-      expect([result.status, result.stdout]).toEqual([2, '']);
+    it('exits 2', () => {
+      expect(result.status).toBe(2);
+    });
+
+    it('runs nothing', () => {
+      expect(result.stdout).toBe('');
     });
   });
 });

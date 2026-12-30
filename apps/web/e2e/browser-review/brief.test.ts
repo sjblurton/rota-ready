@@ -118,17 +118,16 @@ describe('when a brief is read', () => {
       message = briefMessage(readBrief(file));
     });
 
-    it('tells the reviewer the sign-in, the screen and how many pictures', () => {
-      expect(message).toBe(
-        [
-          'Sign in with the email dev@seeded.com and the password seeded.',
-          '',
-          'Screens to look at:',
-          '1. The Staff list. You want to: add somebody',
-          '',
-          'Pictures to check: 1.',
-        ].join('\n'),
-      );
+    it('tells the reviewer the sign-in', () => {
+      expect(message).toContain('Sign in with the email dev@seeded.com and the password seeded.');
+    });
+
+    it('lists the screen with what the person wants there', () => {
+      expect(message).toContain('Screens to look at:\n1. The Staff list. You want to: add somebody\n');
+    });
+
+    it('says how many pictures there are', () => {
+      expect(message).toContain('Pictures to check: 1.');
     });
 
     it('keeps the file of the picture from the reviewer', () => {

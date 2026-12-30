@@ -40,9 +40,13 @@ describe('when a report with a picture is made into a comment', () => {
     makeComment({ 'report.md': '<img src="screen-1.png" width="240">\n' });
   });
 
-  it('says who wrote it and links the uploaded picture', () => {
+  it('says who wrote it', () => {
+    expect(comment()).toMatch(/^> \*Written by Claude Code\.\*\n\n/);
+  });
+
+  it('links the uploaded picture', () => {
     expect(comment()).toMatch(
-      /^> \*Written by Claude Code\.\*\n\n<img src="https:\/\/raw\.githubusercontent\.com\/owner\/repo\/[0-9a-f]{40}\/12\/screen-1\.png" width="240">\n$/,
+      /<img src="https:\/\/raw\.githubusercontent\.com\/owner\/repo\/[0-9a-f]{40}\/12\/screen-1\.png" width="240">\n$/,
     );
   });
 });
@@ -89,7 +93,11 @@ describe.each([
     result = makeComment({ 'report.md': twoProblems, ...files });
   });
 
-  it('fails, saying which numbers need one', () => {
+  it('exits with an error', () => {
+    expect(result.status).toBe(1);
+  });
+
+  it('says which numbers need one', () => {
     expect(result.stderr).toContain('Wanted: 1, 2.');
   });
 

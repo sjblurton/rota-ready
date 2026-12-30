@@ -79,7 +79,11 @@ describe('when a tool is called with an input missing', () => {
     reply = await replyTo({ method: 'tools/call', params: { name: 'look', arguments: {} } });
   });
 
-  it('asks for it again, naming the field', () => {
-    expect(JSON.stringify(reply.result)).toMatch(/Send it again.*size/);
+  it('asks for it again', () => {
+    expect(JSON.stringify(reply.result)).toContain('Send it again.');
+  });
+
+  it('names the missing field', () => {
+    expect(JSON.stringify(reply.result)).toContain('size');
   });
 });

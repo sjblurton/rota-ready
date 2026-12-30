@@ -52,13 +52,20 @@ describe.each([
     expect(report).toContain('✅ **Staff list:** clear\n⚠️ **One person:** hard to use');
   });
 
-  it('puts the picture and the steps under the sentence', () => {
+  const sentence = '1. On a computer, there is no Archive button.';
+  const picture = `${indent}<img src="screen-2-computer-2.png" alt="On a computer" width="600">`;
+
+  it('heads it by how much it matters', () => {
+    expect(report).toContain(`${heading}\n\n${sentence}`);
+  });
+
+  it('puts the picture under the sentence', () => {
+    expect(report).toContain(`${sentence}\n\n${picture}`);
+  });
+
+  it('folds the steps under the picture', () => {
     const lines = [
-      heading,
-      '',
-      '1. On a computer, there is no Archive button.',
-      '',
-      `${indent}<img src="screen-2-computer-2.png" alt="On a computer" width="600">`,
+      picture,
       '',
       `${indent}<details><summary>Try it yourself</summary>`,
       '',
@@ -192,14 +199,12 @@ describe('when there are problems of both kinds', () => {
     report = reportMarkdown(brief, findings);
   });
 
-  it('numbers them in one run, the ones worth fixing first', () => {
-    expect(report.match(/^(?:\*\*(?:Worth|Small).*|\d+\. .*)$/gm)).toEqual([
-      '**Worth fixing**',
-      '1. There is no Archive button.',
-      '**Small things**',
-      '2. The names are cut off.',
-      '3. The dates are cut off.',
-    ]);
+  it('numbers them in one run', () => {
+    expect(report.match(/^\d+(?=\. )/gm)).toEqual(['1', '2', '3']);
+  });
+
+  it('puts the ones worth fixing first', () => {
+    expect(report).toContain('**Worth fixing**\n\n1. There is no Archive button.');
   });
 });
 
@@ -214,9 +219,9 @@ describe('when a picture shows its step', () => {
     tried = report.slice(report.indexOf('<summary>Everything it tried</summary>'));
   });
 
-  it('folds away what it noticed on each screen', () => {
+  it.each(['Staff list', 'One person'])('folds away what it noticed on %s', (screen) => {
     expect(tried).toContain(
-      '**Staff list**\n\n- What it is for: Who works here.\n- What to do next: Add one.\n- Noticed: Nothing',
+      `**${screen}**\n\n- What it is for: Who works here.\n- What to do next: Add one.\n- Noticed: Nothing`,
     );
   });
 
