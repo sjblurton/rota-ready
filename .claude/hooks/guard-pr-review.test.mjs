@@ -734,6 +734,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
   describe.each([
     ['opens with the whole care box', careBlock],
+    ['has a care box saved with Windows line endings', [careBlock.join('\r\n')]],
     ["has only the template's comment above the care box", ['<!-- How to fill this in. -->', '', ...careBlock]],
   ])('when a labelled PR with its check %s', (_what, lines) => {
     let result;

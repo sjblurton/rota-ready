@@ -98,7 +98,7 @@ The `gh pr ready` hook refuses such a PR without all four parts, and waits for `
 When a file the script names can't hurt anybody live on this PR, such as a reworded message in a workflow, write this under **Left undone or unchecked**, one line for each file, then take the label off with `gh pr edit <n> --remove-label 'merge with care'`:
 
 ```markdown
-- Leave: no `merge with care` label for `<path, as the script prints it>`, because <why it isn't real here>.
+- Leave: no `merge with care` label for `<path>`, because <why it isn't real here>.
 ```
 
 A moved package is named the same way, by each name the script prints. Any file or package without a line still brings the label, the box and the review. "Too many files" can't be waived. The lines count only on a PR the repo's owner opened, and never while the label is on.

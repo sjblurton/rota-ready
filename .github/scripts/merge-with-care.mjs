@@ -83,7 +83,7 @@ const kinds = {
 };
 const packagesKind = 'packages the live app runs on';
 // The reason after "because" mustn't be a `<placeholder>`.
-const waiverLine = /^- Leave: no `merge with care` label for `([^`]+)`, because (?!<)\S/;
+const waiverLine = /^- Leave: no `merge with care` label for `"?([^`"]+)"?`, because (?!<)\S/;
 
 // Development dependencies whose output is part of what gets deployed.
 const buildPackages = new Set([

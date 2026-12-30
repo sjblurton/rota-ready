@@ -540,6 +540,18 @@ describe("when the description of the Owner's PR says why a file needs no care",
   });
 });
 
+describe('when the description copies the quotes the script prints round a file', () => {
+  beforeEach(() => {
+    files(migration);
+    pullRequestIs({ body: leftUndone(waiverFor(`"${migration}"`)) });
+    run('--label');
+  });
+
+  it('leaves the label off', () => {
+    expect(addedLabel()).toBe('');
+  });
+});
+
 describe('when the description names each of two files', () => {
   beforeEach(() => {
     files(migration, secondMigration);
@@ -572,6 +584,7 @@ describe.each([
   ['the line is outside Left undone or unchecked', { body: `## What this does\n\n${waiverFor(migration)}\n` }],
   ['the reason is a placeholder', { body: leftUndone(waiverFor(migration).replace(/because .*/, 'because <why>.')) }],
   ['nothing follows "because"', { body: leftUndone(waiverFor(migration).replace(/because .*/, 'because ')) }],
+  ['the line is under a later heading', { body: `${leftUndone('None')}\n## Notes\n\n${waiverFor(migration)}\n` }],
   ['the line names no file', { body: leftUndone('- Leave: no `merge with care` label, because it is fine.') }],
 ])('when a description waives a file but %s', (_what, pullRequest) => {
   beforeEach(() => {
