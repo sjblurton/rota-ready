@@ -21,7 +21,7 @@ A ticket is a GitHub issue, one piece of work. The boards are GitHub Projects:
 
 Every ticket has a Theme: Product, Engineering, Agent workflow (the rules and tools for AI agents), Paid version or Restaurant trial.
 
-A low-priority ticket goes to Backlog, with its Theme's `future:` label, such as `future: product`.
+A low-priority ticket goes to Backlog, with its Theme's `future:` label, such as `future: product`. Paid version's label is `future: paid`, and Restaurant trial has none.
 
 ## From the command line
 

@@ -60,7 +60,7 @@ CI, the checks GitHub runs on a pull request (PR), runs [most of these](ci.md#th
 
 ## Pull requests and the board
 
-AI agents use most of these. Each script in [`.github/scripts/`](../../.github/scripts/) says at the top how to use it.
+AI agents use most of these. Apart from the phone test's, the script behind each, in [`.github/scripts/`](../../.github/scripts/), says at the top how to use it.
 
 | Command | What it does |
 | --- | --- |

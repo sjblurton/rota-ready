@@ -40,7 +40,7 @@ pnpm in-turn pnpm test:migrations
 ```
 
 - `db:check-migrations` fails when the migrations don't produce exactly `schema.prisma`.
-- `lint:migrations` checks each new migration for the wrapper, and for statements that would break the running API or lock a busy table.
+- `lint:migrations` checks each new migration for the wrapper, and for some statements that would break the running API or lock a busy table. It [lets index creation through](../../.squawk.toml), which locks the table while it runs.
 - `test:migrations` runs `main`'s API tests against your migrations.
 
 CI, the checks GitHub runs on a PR, [runs them too](ci.md#the-jobs).
