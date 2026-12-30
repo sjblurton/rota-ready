@@ -19,10 +19,11 @@ Built by a former head chef who wrote the kitchen's rota with pen and paper.
 
 This is a personal project, and it doesn't take pull requests from outside.
 
+To run the app on your machine, see [Run it yourself](docs/developing/run-it-yourself.md).
+
 This README has these sections, in the order a new reader needs them:
 
 - [What it is](#what-it-is): screenshots, the Plans, Draft with AI and the Operator page.
-- [Getting started](#getting-started): run the app on your machine and sign in to a busy Venue.
 - [How-to guides](#how-to-guides): tasks you do while you work on the app.
 - [Reference](#reference): commands, stack, layout, decisions and tests, with links to CI and production.
 - [How it's built](#how-its-built): the workflow and the testing choices behind it.
@@ -141,67 +142,9 @@ Nothing is for sale yet. The only paid service is the Claude API behind Draft wi
 
 **Built AI-first, human-verified.** AI agents write the code from small, fully specified tickets. I check every change in the browser and review it. I merge it only when the tests against a real database pass. [How it's built](#how-its-built) explains the workflow and what "verified" means here.
 
-## Getting started
+## How-to guides
 
-In this section you run Rota Ready on your machine, sign in to a busy Venue, and see the app's email and error states. Everything runs on a local Supabase stack in Docker, so you need no hosted credentials.
-
-### Install the tools
-
-You need these tools:
-
-- [mise](https://mise.jdx.dev/), which installs the pinned Node 26 and pnpm.
-- Docker, which runs the local Supabase stack. On Linux with Docker Desktop, run `docker context use desktop-linux` once.
-
-The Supabase CLI is a dev dependency, so `pnpm install` installs it.
-
-### Start the app
-
-1. Install Node and pnpm, at the versions pinned in `mise.toml`:
-
-   ```sh
-   mise trust && mise install
-   ```
-
-2. Install the dependencies. This step also generates the Prisma client, and sets up a commit hook that lints the files you stage and refuses the commit on a lint problem.
-
-   ```sh
-   pnpm install
-   ```
-
-3. Copy the example environment file. Its values match the local Supabase stack.
-
-   ```sh
-   cp .env.example .env
-   ```
-
-4. Start local Supabase (Postgres and Auth) in Docker. The first run downloads the images.
-
-   ```sh
-   pnpm db:start
-   ```
-
-5. Apply the Prisma migrations to the local database:
-
-   ```sh
-   pnpm db:migrate
-   ```
-
-6. Seed a busy Venue and start the app:
-
-   ```sh
-   pnpm dev:seed
-   ```
-
-   The seed prints `Seeded dev@seeded.com (password: seeded)`, then starts the web app and the API. Once both answer, a block with each seeded email, the password and the web address is the last thing printed. It refuses to start if something is already running at the web address or the API's port (`WEB_URL`, `PORT`); `pnpm db:seed` still works while the app runs. The web app is on http://localhost:5173 and the API is on http://localhost:3000. To start the app without seeding, run `pnpm dev`. Plain `pnpm dev` never changes data.
-
-The API docs are at http://localhost:5173/api/docs (Scalar, through the web app's proxy, as in production) and the OpenAPI document at http://localhost:5173/api/openapi.json.
-
-### Sign in to the busy Venue
-
-1. Open http://localhost:5173. You see the landing page.
-2. Choose **Log in**.
-3. Log in as `dev@seeded.com` with the password `seeded`.
-4. Open The Red Lion.
+### What the busy Venue holds
 
 The Red Lion has these parts:
 
@@ -216,13 +159,6 @@ The Red Lion has these parts:
 - Last year's Christmas Week, Published with Christmas Day closed and everyone in on Christmas Eve and Boxing Day.
 - A Special Day that follows the Christmas Day Bank Holiday and closes the Venue every year.
 - Liam on Holiday for the first Christmas Week after the Draft. That Week is this year's, unless the seed runs from mid-December.
-
-### Sign up as a new Owner
-
-1. Open http://localhost:5173 and choose **Start free** or **Sign up**.
-2. Create an account. Rota Ready shows **Check your email**, and the confirmation email lands in the local inbox, [Mailpit](#read-the-emails-the-app-sends). Open its link: it signs you in and asks for your Venue's name and timezone. Your email address appears in the header.
-3. To see the other paths, choose **Resend the email** (the earlier link stops working), open a link twice (the second shows **That link has expired**, with a form for a new one), or log in before confirming (**Confirm your email first**).
-4. To reset a password, log out and choose **Forgot password?** on Log in. The email lands in Mailpit too. A stack started before `supabase/templates/recovery.html` existed sends Supabase's own wording until you run `pnpm db:stop` and `pnpm db:start`.
 
 ### See what happens when the API is down
 
@@ -244,8 +180,6 @@ Open the local Supabase inbox (Mailpit) at http://127.0.0.1:54324 while `pnpm db
 Local sign-up sends a confirmation email (`enable_confirmations` in `supabase/config.toml`). Venues are on Free, and Free sends no emails. To see the app's emails, [put a Venue on Pro](#put-a-venue-on-pro-or-preview).
 
 The seeded Owners (`pnpm dev:seed`) and the journey's Owners are created already confirmed, through Supabase's admin API with the local service key from `supabase status`, so they log in without an email.
-
-## How-to guides
 
 ### Reseed the busy Venue
 
