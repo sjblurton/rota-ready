@@ -123,7 +123,7 @@ export function createDraftService({
     if (!(await hasDraftCover(db, department, weekStart))) {
       return refuse(apiErrorCode.draft_needs_cover);
     }
-    const { staffIdOf, staffNameOf, ...prompt } = await promptForWeek(db, {
+    const { staffIdOf, staffNameOf, shiftNeeds, ...prompt } = await promptForWeek(db, {
       venue,
       department,
       weekStart,
@@ -152,7 +152,7 @@ export function createDraftService({
           return { accepted: false, reply: PROPOSAL_LIMIT_REPLY, stop: true };
         }
         const saved = await saveProposal(
-          { venue, userId, department, weekStart, staffIdOf, staffNameOf, draftRunId: run.id },
+          { venue, userId, department, weekStart, staffIdOf, staffNameOf, shiftNeeds, draftRunId: run.id },
           input,
         );
         if (!saved.ok) {
