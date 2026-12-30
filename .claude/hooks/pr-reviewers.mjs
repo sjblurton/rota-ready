@@ -55,7 +55,12 @@ const reviewers = [
     goesOn: (file) => isCode(file) && !isTest(file),
   },
   { name: 'Tests', skill: 'tests-review', report: 'Tests review', goesOn: isTest, rereads: isTest },
-  { name: 'Docs', goesOn: (file) => isDocumentation(file) && !isPicture(file) },
+  {
+    name: 'Docs',
+    skill: 'docs-review',
+    report: 'Docs review',
+    goesOn: (file) => isDocumentation(file) && !isPicture(file),
+  },
   browser,
 ];
 
