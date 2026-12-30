@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import query from '@tanstack/eslint-plugin-query';
-import { ESLint } from 'eslint';
+import { ESLint, type Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { rotaReady } from './rota-ready.ts';
@@ -334,13 +334,18 @@ describe('the Playwright rules rotaReady sets', () => {
 type RestrictedSyntaxInArguments = { file: string; code: string };
 
 async function restrictedSyntaxIn({ file, code }: RestrictedSyntaxInArguments) {
+  const { 'no-restricted-syntax': restrictedSyntax } = await rulesFor(file);
   const eslint = new ESLint({
     cwd: repositoryRoot,
     overrideConfigFile: true,
-    baseConfig: rotaReady({ root: repositoryRoot }),
+    baseConfig: {
+      files: ['**/*.ts'],
+      languageOptions: { parser: tseslint.parser },
+      rules: { 'no-restricted-syntax': restrictedSyntax as Linter.RuleEntry },
+    },
   });
-  const results = await eslint.lintText(code, { filePath: path.join(repositoryRoot, file) });
-  return results.flatMap(({ messages }) => messages.filter(({ ruleId }) => ruleId === 'no-restricted-syntax'));
+  const [result] = await eslint.lintText(code, { filePath: path.join(repositoryRoot, file) });
+  return result?.messages.map(({ ruleId }) => ruleId);
 }
 
 describe('the syntax rotaReady refuses in an end-to-end file', () => {
@@ -352,19 +357,19 @@ describe('the syntax rotaReady refuses in an end-to-end file', () => {
     { problem: 'a neighbour in a template', code: 'page.locator(`xpath=following-sibling::*[${position}]`);\n' },
     { problem: 'a read of the real clock', code: 'export const now = new Date();\n' },
   ])('when it lints $problem', ({ code }) => {
-    let failures: unknown[];
+    let failures: unknown[] | undefined;
 
     beforeEach(async () => {
       failures = await restrictedSyntaxIn({ file, code });
     });
 
     it('fails it once', () => {
-      expect(failures).toHaveLength(1);
+      expect(failures).toEqual(['no-restricted-syntax']);
     });
   });
 
   describe('when it lints an element found by the card around it', () => {
-    let failures: unknown[];
+    let failures: unknown[] | undefined;
 
     beforeEach(async () => {
       failures = await restrictedSyntaxIn({ file, code: "page.locator('xpath=ancestor::div[1]');\n" });
