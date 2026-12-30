@@ -161,6 +161,46 @@ describe.each([
   ["a Staff Member's link columns", 'apps/api/src/modules/staff-members/staff-member-service.ts', access],
   ['who belongs to a Venue, in its service', 'apps/api/src/modules/venues/venue-service.ts', access],
   ['who belongs to a Venue, in its data', 'apps/api/src/modules/venues/venue-data.ts', access],
+  [
+    'whose days worked a Manager sees',
+    'apps/api/src/routes/staff-members/get-days-worked/get-days-worked-data.ts',
+    access,
+  ],
+  [
+    'which Departments a Manager lists',
+    'apps/api/src/routes/departments/list-departments/list-departments-controller.ts',
+    access,
+  ],
+  [
+    'which Rota statuses a Manager sees',
+    'apps/api/src/routes/rota/get-rota-statuses/get-rota-statuses-controller.ts',
+    access,
+  ],
+  [
+    'what a Staff Link points to',
+    'apps/web/src/features/staff-links/queries/staff-link-queries/staff-link-queries.ts',
+    messages,
+  ],
+  [
+    'what copying a Staff Link gives',
+    'apps/web/src/features/staff-links/hooks/copy-staff-link/copy-staff-link.ts',
+    messages,
+  ],
+  [
+    'the WhatsApp message with one Staff Link',
+    'apps/web/src/features/staff-links/components/staff-link-dialog/whats-app-button/use-whats-app-staff-link/use-whats-app-staff-link.ts',
+    messages,
+  ],
+  [
+    'the WhatsApp message after publishing, to one person',
+    'apps/web/src/features/rota/components/rota-page/notify-result-list/notify-group/notify-person/share-staff-link/share-staff-link.tsx',
+    messages,
+  ],
+  [
+    'the WhatsApp message after publishing, to a group',
+    'apps/web/src/features/rota/components/rota-page/notify-result-list/message-group-button/message-group-button.tsx',
+    messages,
+  ],
   ['what gates the deploy', '.github/scripts/ci-gate.sh', deploys],
 ])('when a PR changes %s', (_what, file, kind) => {
   let result;
