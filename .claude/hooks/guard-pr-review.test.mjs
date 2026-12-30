@@ -766,9 +766,13 @@ describe('when an agent opens a PR or takes one out of draft', () => {
   });
 
   describe.each([
-    ['only a Merge Danger line', ['**Merge Danger:** easy to revert.'], 'What could go wrong'],
-    ['two of the three lines', threeLines.slice(0, 2), 'What to check after merging'],
-    ['an unfilled placeholder', [threeLines[0], '**How to undo it:** <how>', threeLines[2]], 'How to undo it'],
+    [
+      'only a Merge Danger line',
+      ['**Merge Danger:** easy to revert.'],
+      ['What could go wrong', 'How to undo it', 'What to check after merging'],
+    ],
+    ['two of the three lines', threeLines.slice(0, 2), ['What to check after merging']],
+    ['an unfilled placeholder', [threeLines[0], '**How to undo it:** <how>', threeLines[2]], ['How to undo it']],
   ])('when a labelled PR with its check has %s', (_what, lines, missing) => {
     let result;
 
@@ -780,8 +784,9 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       expect(result.status).toBe(2);
     });
 
-    it('names the missing line', () => {
-      expect(result.stderr).toContain(`  **${missing}:**`);
+    it('names only the missing lines', () => {
+      const named = [...result.stderr.matchAll(/^ {2}\*\*(.+):\*\*$/gm)].map(([, title]) => title);
+      expect(named).toEqual(missing);
     });
   });
 

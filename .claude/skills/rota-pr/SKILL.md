@@ -96,4 +96,6 @@ A PR with the label, or one `pr-reviewers.mjs` names the blast radius review for
 **What to check after merging:** <where to look, and what you should see>
 ```
 
-[`.github/scripts/merge-with-care.mjs`](../../../.github/scripts/merge-with-care.mjs) says which files earn the label. When the change needs care and the script misses it, add the label yourself: `gh pr edit <n> --add-label 'merge with care'`.
+[`.github/scripts/merge-with-care.mjs`](../../../.github/scripts/merge-with-care.mjs) says which files earn the label. When the change needs care and the script misses it, or a review says `Needs merge with care`, add the label yourself with `gh pr edit <n> --add-label 'merge with care'`, then run `node .claude/hooks/pr-reviewers.mjs <n>` again.
+
+`gh pr ready` also waits for `blast-radius-review` on such a PR. Run it again after any change to app code.
