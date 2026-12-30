@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { addDays } from '@rota-ready/shared';
-import { encodeGif, type RgbaFrame } from './gif';
+import { gifOf, type Shot } from './gif-of-shots';
 import { answerGovUkWith } from './gov-uk-stub';
 import { required } from './required';
 import { logIn, putVenueOnPlan, signInOwner, staffLinkOf, staffMemberNamed, thisWeekShownTo, type Owner } from './seed';
@@ -45,30 +45,10 @@ async function saveAsWebp(browser: Browser, png: Buffer, name: string) {
   writeFileSync(new URL(`${name}.webp`, IMAGES), webp);
 }
 
-async function rgbaOf(converter: Page, png: Buffer) {
-  const decoded = await converter.evaluate(async (pngBase64) => {
-    const image = new Image();
-    image.src = `data:image/png;base64,${pngBase64}`;
-    await image.decode();
-    const canvas = document.createElement('canvas');
-    canvas.width = image.naturalWidth;
-    canvas.height = image.naturalHeight;
-    const context = canvas.getContext('2d');
-    context?.drawImage(image, 0, 0);
-    const pixels = context?.getImageData(0, 0, canvas.width, canvas.height).data ?? new Uint8ClampedArray();
-    let binary = '';
-    for (let start = 0; start < pixels.length; start += 0x80_00) {
-      binary += String.fromCodePoint(...pixels.subarray(start, start + 0x80_00));
-    }
-    return { width: canvas.width, height: canvas.height, base64: btoa(binary) };
-  }, png.toString('base64'));
-  return { width: decoded.width, height: decoded.height, rgba: new Uint8Array(Buffer.from(decoded.base64, 'base64')) };
-}
-
 type RecordUntilArguments = { x: number; y: number; width: number; height: number };
 
 async function recordUntil(page: Page, clip: RecordUntilArguments, isDone: () => Promise<boolean>) {
-  const shots: { png: Buffer; at: number }[] = [];
+  const shots: Shot[] = [];
   do {
     const png = await page.screenshot({ clip });
     const previous = shots.at(-1);
@@ -80,18 +60,8 @@ async function recordUntil(page: Page, clip: RecordUntilArguments, isDone: () =>
   return shots;
 }
 
-async function saveAsGif(browser: Browser, shots: { png: Buffer; at: number }[], name: string) {
-  const converter = await browser.newPage();
-  const frames: RgbaFrame[] = [];
-  for (const [position, { png, at }] of shots.entries()) {
-    const next = shots[position + 1];
-    if (!next) {
-      break;
-    }
-    frames.push({ ...(await rgbaOf(converter, png)), delayMs: next.at - at });
-  }
-  await converter.close();
-  const gif = encodeGif(frames);
+async function saveAsGif(browser: Browser, shots: Shot[], name: string) {
+  const gif = await gifOf(browser, { shots });
   expect(gif.byteLength, `${name}.gif is too big for the README`).toBeLessThan(MAX_IMAGE_BYTES);
   writeFileSync(new URL(`${name}.gif`, IMAGES), gif);
 }
