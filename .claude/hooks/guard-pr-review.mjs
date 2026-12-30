@@ -95,7 +95,7 @@ function targetsOf(reviewArguments) {
     .filter(Boolean);
 }
 
-function lastFinishedReview(transcriptPath, pullRequest, { skill, isForegroundReport, isBackgroundReport }) {
+function lastFinishedReview({ transcriptPath, pullRequest }, { skill, isForegroundReport, isBackgroundReport }) {
   const lines = readTranscript(transcriptPath);
   const startsThisReview = ({ type, name, input }) =>
     type === 'tool_use' &&
@@ -108,7 +108,8 @@ function lastFinishedReview(transcriptPath, pullRequest, { skill, isForegroundRe
       contentOf(line)
         .filter(startsThisReview)
         .map(({ id }) => ({ id, startedAt: JSON.parse(line).timestamp })),
-    );
+    )
+    .filter(({ startedAt }) => startedAt);
   const finishedInTheForeground = (id) =>
     lines
       .filter((line) => line.includes(id))
@@ -200,15 +201,26 @@ function needsStandardsReview(pullRequest) {
   ];
 }
 
-function reasonInCommits(pullRequest, reviewStartedAt, directory) {
-  let commits;
+function reasonInCommits({ pullRequest, reviewStartedAt, directory }) {
+  let changes;
   try {
-    commits = appCommitsSinceReview({ pullRequest, reviewStartedAt, directory, isDocumentationPath });
+    changes = appCommitsSinceReview({ pullRequest, reviewStartedAt, directory, isDocumentationPath });
   } catch (error) {
     return [
       `Blocked: could not check what changed in #${pullRequest} after its code review.`,
       error.message,
       `Make that work, then run \`gh pr ready ${pullRequest}\` again.`,
+    ];
+  }
+  const { droppedCommit, commits } = changes;
+  const reviewAgain = [
+    `Run the \`code-review\` skill with ${pullRequest} as its target again, wait for its findings,`,
+    `then run \`gh pr ready ${pullRequest}\`.`,
+  ];
+  if (droppedCommit) {
+    return [
+      `Blocked: #${pullRequest} was rewritten after its last code-review began: ${droppedCommit} is no longer on it.`,
+      ...reviewAgain,
     ];
   }
   if (commits.length === 0) {
@@ -217,8 +229,7 @@ function reasonInCommits(pullRequest, reviewStartedAt, directory) {
   return [
     `Blocked: app code in #${pullRequest} changed after its last code-review began, in:`,
     ...commits.map((commit) => `  ${commit}`),
-    `Run the \`code-review\` skill with ${pullRequest} as its target again, wait for its findings,`,
-    `then run \`gh pr ready ${pullRequest}\`.`,
+    ...reviewAgain,
   ];
 }
 
@@ -299,11 +310,11 @@ function messageToBlock(shellCommand, transcriptPath, directory) {
     if (!pullRequest) {
       return needsReview('name the PR by its number');
     }
-    const reviewed = lastFinishedReview(transcriptPath, pullRequest, codeReview);
+    const reviewed = lastFinishedReview({ transcriptPath, pullRequest }, codeReview);
     if (!reviewed) {
       return needsReview(`this session has no finished code-review run on #${pullRequest}`);
     }
-    const hasStandardsReview = lastFinishedReview(transcriptPath, pullRequest, standardsReviewOf(pullRequest));
+    const hasStandardsReview = lastFinishedReview({ transcriptPath, pullRequest }, standardsReviewOf(pullRequest));
     if (!hasStandardsReview && !isDocumentationOnly(pullRequest, directory)) {
       return needsStandardsReview(pullRequest);
     }
@@ -313,7 +324,9 @@ function messageToBlock(shellCommand, transcriptPath, directory) {
         'The PR body is checked before the command runs, so an edit in the same command goes unchecked.',
       ];
     }
-    const message = reasonInBody(pullRequest, directory) ?? reasonInCommits(pullRequest, reviewed.startedAt, directory);
+    const message =
+      reasonInBody(pullRequest, directory) ??
+      reasonInCommits({ pullRequest, reviewStartedAt: reviewed.startedAt, directory });
     if (message) {
       return message;
     }

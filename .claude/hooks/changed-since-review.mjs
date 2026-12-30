@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 const testFile = /(?:^|\/)(?:__test__|e2e)\/|\.(?:test|spec)\.(?:[mc]?js|tsx?)$/;
 const pushesOfBranch = 'repos/{owner}/{repo}/activity?per_page=100&ref=refs/heads/';
 
-function read(program, programArguments, directory) {
+function read({ program, programArguments, directory }) {
   const { status, stdout, stderr, error } = spawnSync(program, programArguments, {
     cwd: directory,
     encoding: 'utf8',
@@ -18,8 +18,9 @@ function read(program, programArguments, directory) {
   return stdout;
 }
 
-function reviewedCommit(branch, reviewStartedAt, directory) {
-  const pushes = JSON.parse(read('gh', ['api', `${pushesOfBranch}${branch}`], directory));
+function reviewedCommit({ branch, reviewStartedAt, directory }) {
+  const programArguments = ['api', `${pushesOfBranch}${branch}`];
+  const pushes = JSON.parse(read({ program: 'gh', programArguments, directory }));
   const seen = pushes.find(({ timestamp }) => Date.parse(timestamp) <= Date.parse(reviewStartedAt));
   if (!seen) {
     throw new Error(`GitHub lists no push to ${branch} from before the review began.`);
@@ -27,32 +28,37 @@ function reviewedCommit(branch, reviewStartedAt, directory) {
   return seen.after;
 }
 
+function isStillOnBranch({ commit, head, directory }) {
+  return spawnSync('git', ['merge-base', '--is-ancestor', commit, head], { cwd: directory }).status === 0;
+}
+
 export function appCommitsSinceReview({ pullRequest, reviewStartedAt, directory, isDocumentationPath }) {
-  const view = read('gh', ['pr', 'view', pullRequest, '--json', 'headRefName,headRefOid'], directory);
-  const { headRefName, headRefOid } = JSON.parse(view);
-  const reviewed = reviewedCommit(headRefName, reviewStartedAt, directory);
+  const git = (...programArguments) => read({ program: 'git', programArguments, directory });
+  const viewArguments = ['pr', 'view', pullRequest, '--json', 'headRefName,headRefOid'];
+  const { headRefName, headRefOid } = JSON.parse(read({ program: 'gh', programArguments: viewArguments, directory }));
+  const reviewed = reviewedCommit({ branch: headRefName, reviewStartedAt, directory });
   if (reviewed === headRefOid) {
-    return [];
+    return { commits: [] };
   }
-  read('git', ['fetch', '-q', 'origin', 'main', `refs/pull/${pullRequest}/head`], directory);
+  git('fetch', '-q', 'origin', 'main', `refs/pull/${pullRequest}/head`);
+  if (!isStillOnBranch({ commit: reviewed, head: headRefOid, directory })) {
+    return { droppedCommit: reviewed, commits: [] };
+  }
   // `--remerge-diff` lists only what a merge commit changed by hand, so a clean merge of `main` lists no files.
-  const log = read(
-    'git',
-    [
-      'log',
-      '--format=%x00%h %s',
-      '--name-only',
-      '--no-renames',
-      '--remerge-diff',
-      headRefOid,
-      `^${reviewed}`,
-      '^origin/main',
-    ],
-    directory,
+  const log = git(
+    'log',
+    '--format=%x00%h %s',
+    '--name-only',
+    '--no-renames',
+    '--remerge-diff',
+    headRefOid,
+    `^${reviewed}`,
+    '^origin/main',
   );
-  return log
+  const commits = log
     .split('\0')
     .map((entry) => entry.split('\n').filter(Boolean))
     .filter(([, ...paths]) => paths.some((path) => !testFile.test(path) && !isDocumentationPath(path)))
     .map(([commit]) => commit);
+  return { commits };
 }
