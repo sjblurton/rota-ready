@@ -55,13 +55,13 @@ A finding needs both quotes, copied exactly: the rule's sentence from its file, 
 
 ## 4. Judge each test: one thing or two
 
-Step 3 reads rule by rule and lets doubles through, so go again test by test. The report opens with this list: a line for every added or changed `it`, `test` and `describe`, in file order, written from its whole body at the head.
+Step 3 reads rule by rule and lets doubles through, so go again test by test. The report opens with this list: a line for every added or changed `it` and `test`, and every journey `describe` the PR adds, renames or adds a test to, in file order, written from its whole body at the head.
 
 `<file>:<line>` does: <each press, pick, fill or request> | checks: <each fact> | **one** or **two**
 
-A fact is something the app could get wrong while getting the rest right: something closing, where focus goes, each thing shown. One assertion on a text can hold several, such as two sentences or two values. Two facts are two, whatever the name says, unless they only mean something together, as two buttons sharing one row do. Filling a form and sending it is one action; a change followed by any other button is two. Resizing or waiting is no action.
+A fact is something the app could get wrong while getting the rest right: something closing, where focus goes, each thing shown. The rows a panel always has are one fact. One assertion on a text can hold several, such as two sentences or two values. Two facts are two, whatever the name says, unless they only mean something together, as two buttons sharing one row do. Filling a form and sending it is one action; a change followed by any other button is two. Resizing or waiting is no action.
 
-Judge by `playwright.md`, *Scenarios*, for a journey test, `SKILL.md`, *Rules for every test*, for any other, and the rule on a second task for a `describe`. Every **two** is a finding, however small: its line ends with the names of both new tests.
+Judge by `playwright.md`, *Scenarios*, for a journey test, `SKILL.md`, *Rules for every test*, for any other, and the rule on a second task for a `describe`. A step 2 rule file that allows several checks in one test wins. Every **two** is a finding, however small: its line ends with the names of both new tests.
 
 ## 5. Ask whether each test would fail
 
@@ -69,7 +69,7 @@ The rule: "Each test fails when the behaviour it names breaks."
 
 For each added or changed test, read its setup and assertions, then the code it covers at the head: `git show <headRefOid>:<path>`. A test's `describe` and `it` names are its promise. Find a change to the code that breaks that promise and leaves the test green, such as a removed condition, a wrong value or a dropped call.
 
-A finding names that change exactly, by file, line and what it becomes, and says why every assertion still passes. A change that another line of the test would catch, or that leaves the named behaviour working, is no finding.
+A finding names that change exactly, by file, line and what it becomes, and says why every assertion still passes. Trace it through the code before you report it: a change that another line of the test would catch, or that leaves the named behaviour working, is no finding.
 
 ## 6. Report
 
