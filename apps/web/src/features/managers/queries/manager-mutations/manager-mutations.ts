@@ -32,10 +32,10 @@ function useSettle(venueId: string) {
   const queryClient = useQueryClient();
   return async (error: Error | null, saved: SavedChange) => {
     await queryClient.cancelQueries(managersQuery(venueId));
+    if (!error && saved) {
+      queryClient.setQueryData(managersQuery(venueId).queryKey, (current) => current && saved(current));
+    }
     if (!error) {
-      if (saved) {
-        queryClient.setQueryData(managersQuery(venueId).queryKey, (current) => current && saved(current));
-      }
       refetchLists(queryClient, venueId, { alsoDepartments: false }).catch(noop);
       return;
     }

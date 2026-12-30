@@ -785,3 +785,131 @@ describe('the shadcn native field parts rotaReady forbids importing', () => {
     });
   });
 });
+
+const emailPage = 'apps/web/src/features/users/components/confirm-email-page/confirm-email-page.tsx';
+type RestrictedSyntaxMessagesInArguments = { file: string; code: string };
+
+async function restrictedSyntaxMessagesIn({ file, code }: RestrictedSyntaxMessagesInArguments) {
+  const { 'no-restricted-syntax': restrictedSyntax } = await rulesFor(file);
+  const eslint = new ESLint({
+    cwd: repositoryRoot,
+    overrideConfigFile: true,
+    baseConfig: {
+      files: ['**/*.{ts,tsx}'],
+      languageOptions: { parser: tseslint.parser },
+      rules: { 'no-restricted-syntax': (restrictedSyntax ?? 'off') as Linter.RuleEntry },
+    },
+  });
+  const results = await eslint.lintText(code, { filePath: path.join(repositoryRoot, file) });
+  const messages = results.flatMap((result) => result.messages);
+  const unparsed = messages.find(({ fatal }) => fatal);
+  if (unparsed) {
+    throw new Error(`ESLint could not parse the code as ${file}: ${unparsed.message}`);
+  }
+  return messages.map(({ message }) => message);
+}
+
+const nestedIf =
+  'export function pick(a: boolean) {\n  if (a) {\n    if (a) {\n      return 1;\n    }\n  }\n  return 2;\n}\n';
+const fourDeep =
+  'export function a() {\n  return () => {\n    return () => {\n      return () => {\n        return 1;\n      };\n    };\n  };\n}\n';
+const threeDeepWithFlatIfs =
+  'export function a(b: boolean) {\n  return () => {\n    return () => {\n      if (b) {\n        return 1;\n      }\n      if (b) {\n        return 2;\n      }\n      return [3].map((n) => n);\n    };\n  };\n}\n';
+
+const appFiles = [
+  { kind: 'an API service', file: 'apps/api/src/routes/roles/add-role/add-role-service.ts' },
+  { kind: 'a web component', file: emailPage },
+  { kind: 'the FieldError component', file: 'apps/web/src/components/field-error/field-error.tsx' },
+  { kind: 'a shared package file', file: 'packages/shared/src/index.ts' },
+  { kind: 'an ESLint rule', file: 'packages/eslint-config/src/rules/no-direct-route.ts' },
+  { kind: 'an API script', file: 'apps/api/scripts/claude-log.ts' },
+];
+
+describe('the nesting rotaReady refuses in app code', () => {
+  let failures: string[];
+
+  describe.each(appFiles)('when it lints an if inside an if in $kind', ({ file }) => {
+    beforeEach(async () => {
+      failures = await restrictedSyntaxMessagesIn({ file, code: nestedIf });
+    });
+
+    it('says to return early or name the inner part', () => {
+      expect(failures).toEqual([expect.stringMatching(/return early.*named function/)]);
+    });
+  });
+
+  describe.each(appFiles)('when it lints a function inside three others in $kind', ({ file }) => {
+    beforeEach(async () => {
+      failures = await restrictedSyntaxMessagesIn({ file, code: fourDeep });
+    });
+
+    it('says to name the inner part or return early', () => {
+      expect(failures).toEqual([expect.stringMatching(/named function.*return early/)]);
+    });
+  });
+
+  describe.each(appFiles)('when it lints flat code in $kind', ({ file }) => {
+    beforeEach(async () => {
+      failures = await restrictedSyntaxMessagesIn({ file, code: threeDeepWithFlatIfs });
+    });
+
+    it('passes it', () => {
+      expect(failures).toEqual([]);
+    });
+  });
+
+  describe('when it lints nesting in a test', () => {
+    beforeEach(async () => {
+      const file = 'apps/api/src/routes/roles/add-role/__test__/add-role.test.ts';
+      failures = await restrictedSyntaxMessagesIn({ file, code: `${nestedIf}${fourDeep}` });
+    });
+
+    it('passes it', () => {
+      expect(failures).toEqual([]);
+    });
+  });
+});
+
+const service = 'apps/api/src/routes/roles/add-role/add-role-service.ts';
+const literalStatus = "export const isDraft = (rota: { status: string }) => rota.status === 'draft';\n";
+
+describe('the syntax rotaReady still refuses beside the nesting', () => {
+  let failures: string[];
+
+  describe.each([
+    { problem: 'a literal error code', file: service, code: "sendError('nope');\n", says: /apiErrorCode/ },
+    { problem: 'a literal status in a web file', file: emailPage, code: literalStatus, says: /by its set/ },
+    {
+      problem: 'an API error toast by hand',
+      file: emailPage,
+      code: 'toast.error(apiErrorMessage(error));\n',
+      says: /toastApiError/,
+    },
+    {
+      problem: "shadcn's FieldError",
+      file: emailPage,
+      code: "import { FieldError } from '@/shadcn/components/ui/field';\n",
+      says: /translates each message/,
+    },
+    {
+      problem: 'a literal status in the FieldError component',
+      file: 'apps/web/src/components/field-error/field-error.tsx',
+      code: literalStatus,
+      says: /by its set/,
+    },
+    {
+      problem: 'a read of the real clock in a test',
+      file: 'apps/api/src/routes/roles/add-role/__test__/add-role.test.ts',
+      code: 'export const now = new Date();\n',
+      says: /real clock/,
+    },
+  ])('when it lints $problem', ({ file, code, says }) => {
+    beforeEach(async () => {
+      failures = await restrictedSyntaxMessagesIn({ file, code });
+    });
+
+    it('still fails it', () => {
+      expect(failures).toEqual([expect.stringMatching(says)]);
+    });
+  });
+});

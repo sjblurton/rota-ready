@@ -11,13 +11,15 @@ const { positionals, values } = parseArgs({
   options: { last: { type: 'string' }, port: { type: 'string' } },
 });
 
-if (positionals[0] === 'read') {
+const isRead = positionals[0] === 'read';
+const last = values.last === undefined ? undefined : Number(values.last);
+if (isRead && last !== undefined && (!Number.isSafeInteger(last) || last < 1)) {
+  scriptLog.error('--last must be a whole number above 0');
+  process.exit(1);
+}
+
+if (isRead) {
   const text = await readFile(LOG_FILE, 'utf8').catch(() => '');
-  const last = values.last === undefined ? undefined : Number(values.last);
-  if (last !== undefined && (!Number.isSafeInteger(last) || last < 1)) {
-    scriptLog.error('--last must be a whole number above 0');
-    process.exit(1);
-  }
   scriptLog.info(formatLog(parseLog(text), last));
   process.exit(0);
 }

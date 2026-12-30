@@ -32,10 +32,10 @@ export function endpointFolderHoldsOnlyLayers(root: string): Rule.RuleModule {
             return;
           }
           const [subfolder] = placement.inside;
+          if (subfolder && !allowedSubfolders.has(subfolder)) {
+            context.report({ node, messageId: 'unknownSubfolder' });
+          }
           if (subfolder) {
-            if (!allowedSubfolders.has(subfolder)) {
-              context.report({ node, messageId: 'unknownSubfolder' });
-            }
             return;
           }
           const mainFiles = endpointMainFileKinds.map((kind) => `${placement.endpoint}-${kind}.ts`);

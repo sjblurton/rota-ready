@@ -46,17 +46,15 @@ export function sharedSourceLayout(root: string): Rule.RuleModule {
             return;
           }
           const folder = path.dirname(file);
-          if (folder === sharedSource) {
-            if (path.basename(file) !== ENTRY_FILE) {
-              context.report({
-                node,
-                messageId: 'notInSubjectFolder',
-                data: { folders: subjectFolders(sharedSource).join('/, ') + '/' },
-              });
-            }
-            return;
+          const isAtTopLevel = folder === sharedSource;
+          if (isAtTopLevel && path.basename(file) !== ENTRY_FILE) {
+            context.report({
+              node,
+              messageId: 'notInSubjectFolder',
+              data: { folders: subjectFolders(sharedSource).join('/, ') + '/' },
+            });
           }
-          if (!file.endsWith(TEST_SUFFIX)) {
+          if (isAtTopLevel || !file.endsWith(TEST_SUFFIX)) {
             return;
           }
           const name = testSubject(file);

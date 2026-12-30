@@ -1,4 +1,5 @@
 import { defineConfig } from 'eslint/config';
+import { noDeepNesting } from './deep-nesting.ts';
 
 const fixedSetValuesByField = {
   status: 'draft|published|sent|no_email|failed',
@@ -49,7 +50,7 @@ const noUntranslatedFieldError = [
   },
 ];
 
-const everyFileRules = [...noLiteralErrorCode, ...noLiteralFixedSetValue, ...noApiErrorToastByHand];
+const everyFileRules = [...noLiteralErrorCode, ...noLiteralFixedSetValue, ...noApiErrorToastByHand, ...noDeepNesting];
 
 export const namedValues = defineConfig([
   {

@@ -22,6 +22,17 @@ type AnswerShownShiftArguments = {
 export type AnsweredShift =
   Refused<'not_found' | 'shift_started' | 'shift_changed'> | { ok: true; shift: ShownToStaff<StaffLinkShift> };
 
+type RefusalForArguments = { staffMemberId: string; shiftId: string; instant: Date };
+
+async function refusalFor(db: Db, { staffMemberId, shiftId, instant }: RefusalForArguments) {
+  const stored = await findPublishedShiftShownTo(db, { staffMemberId, shiftId });
+  const shownNow = stored && shownToStaff(stored);
+  if (!shownNow) {
+    return refuse(apiErrorCode.not_found);
+  }
+  return refuse(shownNow.startsAt <= instant ? apiErrorCode.shift_started : apiErrorCode.shift_changed);
+}
+
 export async function answerShownShift(
   db: Db,
   { staffMemberId, shiftId, shown, instant, coverRequest }: AnswerShownShiftArguments,
@@ -41,12 +52,7 @@ export async function answerShownShift(
     return findPublishedShiftShownToWithDetails(tx, { staffMemberId, shiftId });
   });
   if (!answered) {
-    const stored = await findPublishedShiftShownTo(db, { staffMemberId, shiftId });
-    const shownNow = stored && shownToStaff(stored);
-    if (!shownNow) {
-      return refuse(apiErrorCode.not_found);
-    }
-    return refuse(shownNow.startsAt <= instant ? apiErrorCode.shift_started : apiErrorCode.shift_changed);
+    return refusalFor(db, { staffMemberId, shiftId, instant });
   }
   const shift = shownToStaff(answered);
   return shift ? { ok: true, shift } : refuse(apiErrorCode.not_found);

@@ -137,7 +137,7 @@ A piece of JSX that a component places in more than one branch becomes its own c
 ## Code stays flat
 
 - **Check, return early, return the result last.** A function checks each reason to stop with its own `if` and returns the refusal there, then returns its result last. A ternary chooses between two values. It doesn't return a refusal or a result.
-- **One level at a time.** Flag an `if` inside an `if`, and a function inside three others. Return early for the case that stops, and move the inner part into a named function. In #1309, the end of a draft sat two `if`s down and became `sendFinishedDraft`, and a function inside three others became `createDraftProposals`.
+- **One level at a time.** Lint refuses an `if` inside an `if`, and a function inside three others, in app code; a one-line callback is fine. It doesn't check a `.mjs` script, so flag them there.
 - **Separate `if`s with braces**, in place of `else if`. For one action per case, prefer a lookup of functions to a `switch`.
 
 ## Where code lives

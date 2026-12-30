@@ -94,6 +94,13 @@ function updatesFor(staffMember: StaffMember, updates: ShiftUpdate[]) {
     .toSorted((a, b) => a.times.startsAt.getTime() - b.times.startsAt.getTime());
 }
 
+type ShiftOfRota = Awaited<ReturnType<typeof findLiveAndNotifiedShiftsOfRota>>[number];
+
+function unsentOf(shift: ShiftOfRota, rotaStatus: RotaStatus) {
+  const update = sentUpdateOf(shift, rotaStatus);
+  return update ? [{ shift, update }] : [];
+}
+
 type SendUpdatesArguments = {
   venue: Venue;
   userId: string;
@@ -126,10 +133,7 @@ export function createSendUpdatesService({
     const unsent = await db.$transaction(async (tx) => {
       await lockRotaUntilCommit(tx, rota.id);
       const shifts = await findLiveAndNotifiedShiftsOfRota(tx, rota.id);
-      const toSend = shifts.flatMap((shift) => {
-        const update = sentUpdateOf(shift, rota.status);
-        return update ? [{ shift, update }] : [];
-      });
+      const toSend = shifts.flatMap((shift) => unsentOf(shift, rota.status));
       for (const { shift, update } of toSend) {
         await writeSentUpdate(tx, shift.id, update);
       }

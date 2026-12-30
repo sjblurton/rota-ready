@@ -7,16 +7,20 @@ const [command, ticket] = process.argv.slice(2);
 const webUrl = process.env.WEB_URL ?? 'http://localhost:5173';
 const apiUrl = `http://localhost:${process.env.PORT ?? '3000'}/api/health`;
 
-if (command === 'check') {
+async function checkExitCode() {
   const results = await Promise.all([webUrl, apiUrl].map(isAddressInUse));
   const taken = [webUrl, apiUrl].find((_url, index) => results[index]);
   if (taken) {
     scriptLog.error(
       `Something is already running at ${taken}. Stop that app before pnpm dev:seed, or run pnpm db:seed.`,
     );
-    process.exit(1);
+    return 1;
   }
-  process.exit(0);
+  return 0;
+}
+
+if (command === 'check') {
+  process.exit(await checkExitCode());
 }
 
 if (command !== 'show') {
