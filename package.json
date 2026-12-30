@@ -44,6 +44,7 @@
     "in-turn": ".github/scripts/in-turn.sh",
     "prove-red": ".github/scripts/prove-red.sh",
     "pr:shot": ".github/scripts/pr-shot.sh",
+    "pr:gif": ".github/scripts/pr-gif.sh",
     "pr:wait": ".github/scripts/pr-wait-merge.sh",
     "pr:activity": ".github/scripts/pr-activity.sh",
     "typecheck": "pnpm -r typecheck",

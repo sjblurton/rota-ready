@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
+import { startGif } from './record-gif';
 import { addDepartment, addRole, addRoleToDepartment, addStaffMember, createVenue, logIn, signUpOwner } from './seed';
 import { resizeWindow } from './resize-window';
 
@@ -167,13 +168,6 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
     await expect(addScreen()).toBeHidden();
   });
 
-  test('saves and goes back to the list, with focus on the button', async ({ browserName }, testInfo) => {
-    await fillInAndAdd('Ana Ash', 'Chef');
-    await expect(list().getByRole('button', { name: /Ana Ash/ })).toBeVisible();
-    await expect(addButton()).toBeFocused();
-    await screenshotStep(page, { browserName, testInfo });
-  });
-
   test('stays open while it is saving, and lets them leave once the save fails', async () => {
     const staffMembersRequest = '**/staff-members';
     const held = Promise.withResolvers<undefined>();
@@ -245,6 +239,7 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
   }, testInfo) => {
     const bar = await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
     await addRoleToDepartment(owner, { venueId, departmentName: 'Bar', name: 'Bartender' });
+    await addStaffMember(owner, venueId, { name: 'Ana Ash', roleId: chefId });
     await page.reload();
     await page.getByRole('combobox', { name: 'Department' }).selectOption(bar.id);
     await addButton().click();
@@ -313,5 +308,58 @@ test.describe.serial('Adding a Staff Member on a phone', () => {
       page.getByRole('heading', { name: `This Venue's Plan allows up to ${freeStaffMemberLimit} Staff Members` }),
     ).toBeVisible();
     await screenshotStep(page, { browserName, testInfo });
+  });
+});
+
+test.describe.serial('when the Owner adds a Staff Member before ticking a Role', () => {
+  let context: BrowserContext;
+  let page: Page;
+  let owner: Awaited<ReturnType<typeof signUpOwner>>;
+  let gif: Awaited<ReturnType<typeof startGif>>;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const { id: venueId } = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    await addRole(owner, { venueId, name: 'Chef' });
+    context = await browser.newContext({ viewport: phone, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    page = await openPageIn(context);
+    await page.clock.install();
+    await logIn(page, owner, venueName);
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await page.getByRole('button', { name: 'Add a staff member' }).click();
+    await expect(page.getByRole('dialog', { name: 'Add a staff member' })).toBeVisible();
+    gif = await startGif(page.locator('body'), { name: 'add-staff-member' });
+  });
+
+  test.afterAll(async () => {
+    await gif.stop();
+    await context.close();
+    await owner.api.dispose();
+  });
+
+  test('the name can be typed', async () => {
+    await gif.type(page.getByLabel('Name'), 'Ana Ash');
+    await expect(page.getByLabel('Name')).toHaveValue('Ana Ash');
+  });
+
+  test('Add asks for a Role', async () => {
+    await gif.press(page.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }));
+    await expect(page.getByText('Tick at least one Role.')).toBeVisible();
+  });
+
+  test('a Role can be ticked', async () => {
+    await gif.press(page.getByRole('checkbox', { name: 'Chef', exact: true }));
+    await expect(page.getByRole('checkbox', { name: 'Chef', exact: true })).toBeChecked();
+  });
+
+  test('Add saves and goes back to the list', async ({ browserName }, testInfo) => {
+    await gif.press(page.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }));
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(page.getByRole('list', { name: 'Staff' }).getByRole('button', { name: /Ana Ash/ })).toBeVisible();
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test('focus returns to the button', async () => {
+    await expect(page.getByRole('button', { name: 'Add a staff member' })).toBeFocused();
   });
 });
