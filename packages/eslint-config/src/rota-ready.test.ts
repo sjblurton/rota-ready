@@ -331,7 +331,9 @@ describe('the Playwright rules rotaReady sets', () => {
   });
 });
 
-async function restrictedSyntaxIn(file: string, code: string) {
+type RestrictedSyntaxInArguments = { file: string; code: string };
+
+async function restrictedSyntaxIn({ file, code }: RestrictedSyntaxInArguments) {
   const eslint = new ESLint({
     cwd: repositoryRoot,
     overrideConfigFile: true,
@@ -353,7 +355,7 @@ describe('the syntax rotaReady refuses in an end-to-end file', () => {
     let failures: unknown[];
 
     beforeEach(async () => {
-      failures = await restrictedSyntaxIn(file, code);
+      failures = await restrictedSyntaxIn({ file, code });
     });
 
     it('fails it once', () => {
@@ -365,7 +367,7 @@ describe('the syntax rotaReady refuses in an end-to-end file', () => {
     let failures: unknown[];
 
     beforeEach(async () => {
-      failures = await restrictedSyntaxIn(file, "page.locator('xpath=ancestor::div[1]');\n");
+      failures = await restrictedSyntaxIn({ file, code: "page.locator('xpath=ancestor::div[1]');\n" });
     });
 
     it('passes it', () => {
