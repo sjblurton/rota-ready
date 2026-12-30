@@ -158,9 +158,14 @@ test.describe.serial("when the Owner gives Sam's Wednesday Shift to Alex, who al
     await expect(dialog.getByText('This Staff Member already has a Shift at that time.')).toBeVisible();
   });
 
-  test('saving on Thursday instead closes the dialog', async () => {
+  test('choosing Thursday again takes the warning away', async () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Day').selectOption({ label: formatLocalDate(thursday) });
+    await expect(dialog.getByText('Already working 09:00 to 17:00')).toHaveCount(0);
+  });
+
+  test('Save changes closes the dialog', async () => {
+    const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
   });
@@ -209,11 +214,13 @@ test.describe.serial("when the Owner deletes Alex's Tuesday Shift", () => {
       .click();
   });
 
-  test('Delete Shift asks first', async () => {
+  test('Delete Shift asks about that Shift', async () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Delete Shift' }).click();
-    await expect(page.getByRole('alertdialog')).toContainText(
-      `Alex Smith, ${formatLocalDate(tuesday)}, 09:00–17:00. This can't be undone.`,
-    );
+    await expect(page.getByRole('alertdialog')).toContainText(`Alex Smith, ${formatLocalDate(tuesday)}, 09:00–17:00.`);
+  });
+
+  test("the question says it can't be undone", async () => {
+    await expect(page.getByRole('alertdialog')).toContainText("This can't be undone.");
   });
 
   test('a refused Delete shows the failure inside the question', async () => {
@@ -258,30 +265,35 @@ test.describe.serial("when the Owner deletes Alex's Tuesday Shift", () => {
   });
 });
 
-test.describe.serial('when the Owner adds a Shift with a Role and notes, then changes them', () => {
+test.describe.serial('when the Owner adds a Shift with a Role and notes', () => {
   let thursday: string;
 
   test.beforeAll(async () => {
     const week = addDays(thisWeek, 56);
     thursday = addDays(week, 3);
     await openWeek(week);
-  });
-
-  test("the + offers Sam's Roles with the usual one first", async () => {
     await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(thursday)}` }).click();
-    const role = page.getByRole('dialog', { name: 'Add a Shift' }).getByLabel('Role', { exact: true });
-    await expect(role.getByRole('option')).toHaveText(['Floor (usual)', 'Bar', 'Kitchen', 'New Role…']);
-  });
-
-  test('Add Shift shows the Role and notes on the grid', async () => {
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
     await pickTime(dialog, 'Start', '18:00');
     await pickTime(dialog, 'End', '23:00');
     await dialog.getByLabel('Role', { exact: true }).selectOption({ label: 'Bar' });
     await dialog.getByLabel('Notes (optional)').fill('Cash up at close');
-    await dialog.getByRole('button', { name: 'Add Shift' }).click();
+  });
+
+  test("the Role list offers Sam's Roles with the usual one first", async () => {
+    const role = page.getByRole('dialog', { name: 'Add a Shift' }).getByLabel('Role', { exact: true });
+    await expect(role.getByRole('option')).toHaveText(['Floor (usual)', 'Bar', 'Kitchen', 'New Role…']);
+  });
+
+  test('Add Shift shows the Role on the grid', async () => {
+    await page.getByRole('dialog', { name: 'Add a Shift' }).getByRole('button', { name: 'Add Shift' }).click();
     const sam = page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' });
-    await expect(sam.getByRole('cell').nth(4)).toHaveText('18:00–23:00BarCash up at close');
+    await expect(sam.getByRole('cell').nth(4)).toHaveText(/^18:00–23:00Bar/);
+  });
+
+  test('the grid shows the notes', async () => {
+    const sam = page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' });
+    await expect(sam.getByRole('cell').nth(4)).toHaveText(/BarCash up at close$/);
   });
 
   test("Sam's hours for the Week read 5h", async () => {
@@ -297,14 +309,35 @@ test.describe.serial('when the Owner adds a Shift with a Role and notes, then ch
     await expect(dialog.getByLabel('Role', { exact: true }).locator('option:checked')).toHaveText('Bar');
     await screenshotCloseUp(dialog, { name: 'edit-shift', browserName, testInfo });
   });
+});
 
-  test('Save changes shows the new Role and notes on the grid', async () => {
-    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
-    await dialog.getByLabel('Role', { exact: true }).selectOption({ label: 'Kitchen' });
-    await dialog.getByLabel('Notes (optional)').fill('Open up at 17:45');
-    await dialog.getByRole('button', { name: 'Save changes' }).click();
+test.describe.serial('when the Owner changes the Role and notes of a Shift just added', () => {
+  test.beforeAll(async () => {
+    const week = addDays(thisWeek, 84);
+    const thursday = addDays(week, 3);
+    await openWeek(week);
+    await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(thursday)}` }).click();
+    const add = page.getByRole('dialog', { name: 'Add a Shift' });
+    await pickTime(add, 'Start', '18:00');
+    await pickTime(add, 'End', '23:00');
+    await add.getByRole('button', { name: 'Add Shift' }).click();
+    await page
+      .getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(thursday)}, 18:00–23:00` })
+      .click();
+    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await edit.getByLabel('Role', { exact: true }).selectOption({ label: 'Kitchen' });
+    await edit.getByLabel('Notes (optional)').fill('Open up at 17:45');
+  });
+
+  test('Save changes shows the new Role on the grid', async () => {
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Save changes' }).click();
     const sam = page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' });
-    await expect(sam.getByRole('cell').nth(4)).toHaveText('18:00–23:00KitchenOpen up at 17:45');
+    await expect(sam.getByRole('cell').nth(4)).toHaveText(/^18:00–23:00Kitchen/);
+  });
+
+  test('the grid shows the new notes', async () => {
+    const sam = page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' });
+    await expect(sam.getByRole('cell').nth(4)).toHaveText(/KitchenOpen up at 17:45$/);
   });
 });
 
@@ -347,37 +380,51 @@ test.describe.serial("when the Owner adds another Shift from Alex's Edit Shift",
     await expect(dialog.getByRole('button', { name: formatLocalDate(monday) })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('Escape returns focus to the Shift', async () => {
+  test('Escape closes the add dialog', async () => {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toBeHidden();
+  });
+
+  test('focus returns to the Shift', async () => {
     await expect(
       page.getByRole('button', { name: `Edit Alex Smith's Shift on ${formatLocalDate(monday)}, 09:00–17:00` }),
     ).toBeFocused();
   });
 
-  test('the Shift opens again', async () => {
+  test('the Shift opens again with its End still 17:00', async () => {
     await page
       .getByRole('button', { name: `Edit Alex Smith's Shift on ${formatLocalDate(monday)}, 09:00–17:00` })
       .click();
     await expectTime(page.getByRole('dialog', { name: 'Edit Shift' }), 'End', '17:00');
   });
 
-  test('Add another Shift after a new End opens the add dialog', async () => {
+  test('an End of 13:00 makes the length 4h', async () => {
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });
     await pickTime(edit, 'End', '13:00');
-    await edit.getByRole('button', { name: 'Add another Shift' }).click();
+    await expect(edit.getByText('Shift length: 4h')).toBeVisible();
+  });
+
+  test('Add another Shift after the change opens the add dialog', async () => {
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Add another Shift' }).click();
     await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toBeVisible();
   });
 
-  test('Add Shift shows both Shifts on Monday', async () => {
+  test('18:00 to 22:00 makes the new length 4h', async () => {
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
     await pickTime(dialog, 'Start', '18:00');
     await pickTime(dialog, 'End', '22:00');
-    await dialog.getByRole('button', { name: 'Add Shift' }).click();
-    await expect(dialog).toBeHidden();
+    await expect(dialog.getByText('Shift length: 4h')).toBeVisible();
+  });
+
+  test('Add Shift shows the new Shift on Monday', async () => {
+    await page.getByRole('dialog', { name: 'Add a Shift' }).getByRole('button', { name: 'Add Shift' }).click();
+    const alex = page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Alex Smith' });
+    await expect(alex.getByRole('cell').nth(1)).toContainText('18:00–22:00');
+  });
+
+  test('the first Shift shows its new End', async () => {
     const alex = page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Alex Smith' });
     await expect(alex.getByRole('cell').nth(1)).toContainText('09:00–13:00');
-    await expect(alex.getByRole('cell').nth(1)).toContainText('18:00–22:00');
   });
 
   test('focus returns to the changed Shift', async () => {
