@@ -544,6 +544,7 @@ enum RotaHistoryKind {
   published
   updates_sent
   changes_discarded
+  shifts_cleared
 
   @@map("rota_history_kind")
 }

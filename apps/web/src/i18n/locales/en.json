@@ -1108,6 +1108,19 @@
       "draftsLeft_one": "1 of {{total}} drafts left this month",
       "draftsLeft_other": "{{count}} of {{total}} drafts left this month",
       "draftedBadge": "Drafted by AI",
+      "clear": {
+        "button": "Clear Shifts drafted by AI",
+        "title_one": "Remove 1 Shift drafted by AI?",
+        "title_other": "Remove {{count}} Shifts drafted by AI?",
+        "consequence_zero": "This Rota has no other Shifts.",
+        "consequence_one": "Your other Shift stays.",
+        "consequence_other": "Your other {{count}} Shifts stay.",
+        "confirm_one": "Remove Shift",
+        "confirm_other": "Remove Shifts",
+        "removed_zero": "No Shifts removed: they had already changed.",
+        "removed_one": "Removed 1 Shift drafted by AI",
+        "removed_other": "Removed {{count}} Shifts drafted by AI"
+      },
       "skipped_one": "1 skipped",
       "skipped_other": "{{count}} skipped",
       "skipClose": "close",
@@ -1770,6 +1783,7 @@
         "staff": "Set each Staff Member's Target Hours, Maximum Hours, Note and Unavailable days on the Staff tab. The AI reads them, and never goes over Maximum Hours or puts someone on a day they're Unavailable.",
         "instructions": "Use the Instructions box for what's different this Week, such as \"Friday will be about a third busier\".",
         "stop": "Click **Stop** to keep the Shifts already added, then **Retry** to carry on. The panel shows how many drafts are left this month.",
+        "clear": "Would you rather build the Week yourself? Click **Clear Shifts drafted by AI**. Shifts you have edited stay.",
         "badge": "The AI can be wrong, so check every Shift before you Publish. Staff never see **Drafted by AI**."
       }
     },
