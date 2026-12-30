@@ -40,7 +40,7 @@ interface PlannedStaffMember {
 }
 
 const KITCHEN_ROLES = ['Head Chef', 'Chef', 'Kitchen Porter'];
-const BAR_ROLES = ['Bar Manager', 'Bartender', 'Glass Collector'];
+const BAR_ROLES = ['Bar Manager', 'Bar Staff', 'Glass Collector'];
 
 const STAFF: PlannedStaffMember[] = [
   {
@@ -109,7 +109,7 @@ const STAFF: PlannedStaffMember[] = [
     name: 'Jo Bloggs',
     email: 'jo@example.com',
     phone: '07700 900107',
-    usualRole: 'Bartender',
+    usualRole: 'Bar Staff',
     hours: { targetHours: 20, maximumHours: 30 },
     shifts: [
       [WEDNESDAY, '17:00', UNTIL_CLOSE],
@@ -122,7 +122,7 @@ const STAFF: PlannedStaffMember[] = [
     name: 'Aisha Khan',
     email: 'aisha@example.com',
     phone: '07700 900108',
-    usualRole: 'Bartender',
+    usualRole: 'Bar Staff',
     hours: { targetHours: 16, maximumHours: 24 },
     shifts: [
       [MONDAY, '12:00', '18:00'],
@@ -134,7 +134,7 @@ const STAFF: PlannedStaffMember[] = [
     name: 'Liam Byrne',
     email: 'liam@example.com',
     phone: null,
-    usualRole: 'Bartender',
+    usualRole: 'Bar Staff',
     hours: { targetHours: 24, maximumHours: 32 },
     shifts: [
       [THURSDAY, '17:00', UNTIL_CLOSE],
@@ -147,7 +147,7 @@ const STAFF: PlannedStaffMember[] = [
     name: 'Grace Lee',
     email: 'grace@example.com',
     phone: '07700 900110',
-    usualRole: 'Bartender',
+    usualRole: 'Bar Staff',
     hours: { targetHours: 16, maximumHours: 24 },
     shifts: [
       [MONDAY, '17:00', UNTIL_CLOSE],
@@ -172,7 +172,7 @@ const STAFF: PlannedStaffMember[] = [
 
 const ARCHIVED = { name: 'Ben Carter', email: 'ben@example.com', phone: null };
 const ROLE_MOVED_AWAY = { name: 'Nia Evans', email: 'nia@example.com', phone: null, role: 'Food Runner' };
-const ARCHIVED_ROLE = 'Bartender';
+const ARCHIVED_ROLE = 'Bar Staff';
 const UNAVAILABLE_DATES = [
   { name: 'Aisha Khan', weeksAhead: 0, firstDay: WEDNESDAY, lastDay: THURSDAY, note: 'Holiday' },
   { name: 'Grace Lee', weeksAhead: 1, firstDay: THURSDAY, lastDay: FRIDAY, note: 'Wedding' },
@@ -219,7 +219,7 @@ const BAR_SHIFT_NEEDS: PlannedShiftNeed[] = [
     endTime: '20:00',
     headcount: 1,
   },
-  { role: 'Bartender', days: [FRIDAY, SATURDAY], startTime: '18:00', endTime: '01:00', headcount: 2 },
+  { role: 'Bar Staff', days: [FRIDAY, SATURDAY], startTime: '18:00', endTime: '01:00', headcount: 2 },
   { role: 'Glass Collector', days: [FRIDAY, SATURDAY], startTime: '19:00', endTime: '00:00', headcount: 1 },
 ];
 
@@ -276,7 +276,7 @@ const CHRISTMAS_COVER: Record<string, [startTime: string, endTime: string]> = {
   Chef: ['14:00', UNTIL_CLOSE],
   'Kitchen Porter': ['17:00', UNTIL_CLOSE],
   'Bar Manager': ['12:00', '20:00'],
-  Bartender: ['18:00', UNTIL_CLOSE],
+  'Bar Staff': ['18:00', UNTIL_CLOSE],
   'Glass Collector': ['19:00', UNTIL_CLOSE],
 };
 
