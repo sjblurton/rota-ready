@@ -96,8 +96,14 @@ function wording({ message = 'Your link: {{url}}', person = 'Hi', title = 'Rota'
   });
 }
 
-function labelledAlready(...names) {
-  const details = { base: { sha: 'base' }, head: { sha: 'head' }, labels: names.map((name) => ({ name })) };
+function pullRequestIs({ labels = [], body = '', author = 'owner' } = {}) {
+  const details = {
+    base: { sha: 'base', repo: { owner: { login: 'owner' } } },
+    head: { sha: 'head' },
+    user: { login: author },
+    body,
+    labels: labels.map((name) => ({ name })),
+  };
   writeFileSync(path.join(root, 'details.json'), JSON.stringify(details));
 }
 
@@ -136,7 +142,7 @@ beforeEach(() => {
     ].join('\n'),
   );
   chmodSync(gh, 0o755);
-  labelledAlready();
+  pullRequestIs();
 });
 
 afterEach(() => {
@@ -149,7 +155,6 @@ describe.each([
   ["a Manager's access", 'apps/api/src/routes/managers/set-manager-access/set-manager-access-service.ts', access],
   ["the web app's sign-in form", 'apps/web/src/features/users/components/auth-form/auth-form.tsx', access],
   ['the email sender', 'apps/api/src/lib/email-sender.ts', messages],
-  ["an email's template", 'supabase/templates/recovery.html', messages],
   ['the deploy workflow', '.github/workflows/ci.yml', deploys],
   ["the API's settings", 'apps/api/src/start-server.ts', deploys],
   [
@@ -201,6 +206,8 @@ describe.each([
     'apps/web/src/features/rota/components/rota-page/notify-result-list/message-group-button/message-group-button.tsx',
     messages,
   ],
+  ['how pictures are pushed', '.github/scripts/push-screens.sh', deploys],
+  ['what guards the screens token', '.github/scripts/allow-accepting.sh', deploys],
   ['what gates the deploy', '.github/scripts/ci-gate.sh', deploys],
 ])('when a PR changes %s', (_what, file, kind) => {
   let result;
@@ -344,7 +351,7 @@ describe('when the lock file cannot be read', () => {
 describe('when the PR already has the label', () => {
   beforeEach(() => {
     files('apps/api/src/lib/auth.ts');
-    labelledAlready('merge with care');
+    pullRequestIs({ labels: ['merge with care'] });
     run('--label');
   });
 
@@ -415,10 +422,25 @@ describe('when a PR changes other wording', () => {
   });
 });
 
+const actualWorkflow = (name) => readFileSync(path.join(path.dirname(workflow), name), 'utf8');
+const job = (...lines) => ['jobs:', '  run:', '    runs-on: ubuntu-latest', ...lines, ''].join('\n');
+const stepWithValue = ({ command, value }) =>
+  job('    steps:', `      - run: ${command}`, '        env:', `          VALUE: \${{ ${value} }}`);
+const jobThatMay = (permission) => job('    permissions:', `      ${permission}`);
+
 describe.each([
-  ['can write', 'permissions:\n  pull-requests: write\n'],
-  ['uses a secret', 'env:\n  TOKEN: ${{ secrets.TOKEN }}\n'],
-])('when a PR changes a workflow that %s', (_what, text) => {
+  ['deploys', stepWithValue({ command: './deploy.sh', value: 'secrets.RENDER_API_DEPLOY_HOOK' })],
+  ['migrates the production database', stepWithValue({ command: 'pnpm db:migrate', value: 'secrets.DATABASE_URL' })],
+  ['pushes with the screens token', stepWithValue({ command: 'git push', value: 'secrets.SCREENS_PUSH_TOKEN' })],
+  ['reads a secret with brackets', stepWithValue({ command: './send.sh', value: "secrets['RESEND_API_KEY']" })],
+  ['reads every secret at once', stepWithValue({ command: './send.sh', value: 'toJSON(secrets)' })],
+  ['passes every secret on', job('    uses: ./.github/workflows/other.yml', '    secrets: inherit')],
+  ['runs in the production environment', job('    environment: production')],
+  ['can push code', jobThatMay('contents: write')],
+  ['can start other workflows', jobThatMay('actions: write')],
+  ['can sign in to a cloud', jobThatMay('id-token: write')],
+  ['can write everything', job('    permissions: write-all')],
+])('when a PR adds a workflow that %s', (_what, text) => {
   let result;
 
   beforeEach(() => {
@@ -432,17 +454,159 @@ describe.each([
   });
 });
 
-describe('when a PR changes a workflow that only reads', () => {
+describe.each([
+  ['can write to PRs', jobThatMay('pull-requests: write')],
+  ['can write to issues', jobThatMay('issues: write')],
+  ["uses GitHub's own token", stepWithValue({ command: 'gh pr list', value: 'secrets.GITHUB_TOKEN' })],
+])('when a PR adds a workflow that only %s', (_what, text) => {
   let result;
 
   beforeEach(() => {
-    files('.github/workflows/audit.yml');
-    contents({ before: '', after: 'permissions:\n  contents: read\n' });
+    files('.github/workflows/nightly.yml');
+    contents({ before: '', after: text });
     result = run();
   });
 
   it('finds no reason', () => {
     expect(result.stdout).toBe('No reason found to merge with care.\n');
+  });
+});
+
+describe.each(['merge-with-care.yml', 'audit.yml'])('when a PR changes %s', (name) => {
+  let result;
+
+  beforeEach(() => {
+    files(`.github/workflows/${name}`);
+    contents({ before: '', after: actualWorkflow(name) });
+    result = run();
+  });
+
+  it('finds no reason', () => {
+    expect(result.stdout).toBe('No reason found to merge with care.\n');
+  });
+});
+
+describe('when a PR changes the workflow that accepts pictures', () => {
+  let result;
+
+  beforeEach(() => {
+    files('.github/workflows/accept-screens.yml');
+    contents({ before: '', after: actualWorkflow('accept-screens.yml') });
+    result = run();
+  });
+
+  it('gives the reason', () => {
+    expect(kindsIn(result.stdout)).toEqual([deploys]);
+  });
+});
+
+describe.each([
+  ["Render's Blueprint, which nothing reads", 'render.yaml'],
+  ['an email template pasted in by hand', 'supabase/templates/recovery.html'],
+  ["the developer's own error alert", 'apps/api/src/modules/error-records/new-error-alert/new-error-alert.ts'],
+])('when a PR changes %s', (_what, file) => {
+  let result;
+
+  beforeEach(() => {
+    files(file);
+    result = run();
+  });
+
+  it('finds no reason', () => {
+    expect(result.stdout).toBe('No reason found to merge with care.\n');
+  });
+});
+
+const waiverFor = (name) => `- Leave: no \`merge with care\` label for \`${name}\`, because only a comment moved.`;
+const leftUndone = (...lines) => `## Left undone or unchecked\n\n${lines.join('\n')}\n`;
+const migration = 'apps/api/prisma/migrations/1_add/migration.sql';
+const secondMigration = 'apps/api/prisma/migrations/2_drop/migration.sql';
+
+describe("when the description of the Owner's PR says why a file needs no care", () => {
+  let result;
+
+  beforeEach(() => {
+    files(migration);
+    pullRequestIs({ body: leftUndone(waiverFor(migration)) });
+    result = run('--label');
+  });
+
+  it('leaves the label off', () => {
+    expect(addedLabel()).toBe('');
+  });
+
+  it('still lists the reason', () => {
+    expect(kindsIn(result.stdout)).toEqual([database]);
+  });
+});
+
+describe('when the description copies the quotes the script prints round a file', () => {
+  beforeEach(() => {
+    files(migration);
+    pullRequestIs({ body: leftUndone(waiverFor(`"${migration}"`)) });
+    run('--label');
+  });
+
+  it('leaves the label off', () => {
+    expect(addedLabel()).toBe('');
+  });
+});
+
+describe('when the description names each of two files', () => {
+  beforeEach(() => {
+    files(migration, secondMigration);
+    pullRequestIs({ body: leftUndone(waiverFor(migration), waiverFor(secondMigration)) });
+    run('--label');
+  });
+
+  it('leaves the label off', () => {
+    expect(addedLabel()).toBe('');
+  });
+});
+
+describe.each([
+  ['a second migration', secondMigration],
+  ['a risky file of another kind', 'apps/api/src/lib/auth.ts'],
+])('when %s turns up beside a waived file', (_what, file) => {
+  beforeEach(() => {
+    files(migration, file);
+    pullRequestIs({ body: leftUndone(waiverFor(migration)) });
+    run('--label');
+  });
+
+  it('adds the label', () => {
+    expect(addedLabel()).toContain('labels[]=merge with care');
+  });
+});
+
+describe.each([
+  ['somebody else wrote it', { body: leftUndone(waiverFor(migration)), author: 'dependabot[bot]' }],
+  ['the line is outside Left undone or unchecked', { body: `## What this does\n\n${waiverFor(migration)}\n` }],
+  ['the reason is a placeholder', { body: leftUndone(waiverFor(migration).replace(/because .*/, 'because <why>.')) }],
+  ['nothing follows "because"', { body: leftUndone(waiverFor(migration).replace(/because .*/, 'because ')) }],
+  ['the line is under a later heading', { body: `${leftUndone('None')}\n## Notes\n\n${waiverFor(migration)}\n` }],
+  ['the line names no file', { body: leftUndone('- Leave: no `merge with care` label, because it is fine.') }],
+])('when a description waives a file but %s', (_what, pullRequest) => {
+  beforeEach(() => {
+    files(migration);
+    pullRequestIs(pullRequest);
+    run('--label');
+  });
+
+  it('adds the label', () => {
+    expect(addedLabel()).toContain('labels[]=merge with care');
+  });
+});
+
+describe('when a description names a file of a PR with too many files to list', () => {
+  beforeEach(() => {
+    files(...Array.from({ length: 3000 }, (_, index) => `docs/${index}.md`));
+    pullRequestIs({ body: leftUndone(waiverFor('docs/1.md')) });
+    run('--label');
+  });
+
+  it('adds the label', () => {
+    expect(addedLabel()).toContain('labels[]=merge with care');
   });
 });
 

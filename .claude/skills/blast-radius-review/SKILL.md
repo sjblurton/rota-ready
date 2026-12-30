@@ -89,7 +89,7 @@ Keep it short.
 - **The one fact it is safe because of**, the step it got to, the script and what it printed.
 - **Risks:** for each, how it breaks, `file:line`, how likely, how bad and how to check. Say which are serious: it loses data, breaks something that works today, or shows somebody what they shouldn't see.
 - **Cleared:** what you checked and why it is fine.
-- **The three lines** for the PR body, in plain words: **What could go wrong:** (and who would notice), **How to undo it:** (or that it can't be undone), **What to check after merging:**.
+- **The box** for the top of the PR body: read **Merge with care** in `.claude/skills/rota-pr/SKILL.md`, and fill in its template. When the script's reason isn't a real one here, say that, and why.
 
 The last line, which the `gh pr ready` hook looks for, is exactly:
 

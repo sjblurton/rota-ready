@@ -6,7 +6,13 @@
 // A reviewer with no `skill` isn't built yet. To build one, add its `skill` and the `report` its last line starts with.
 import path from 'node:path';
 import process from 'node:process';
-import { careLabel, careReasons, mostFilesListed, readPullRequest } from '../../.github/scripts/merge-with-care.mjs';
+import {
+  careLabel,
+  careReasons,
+  mostFilesListed,
+  readPullRequest,
+  unwaivedReasons,
+} from '../../.github/scripts/merge-with-care.mjs';
 
 const testFile = /(?:^|\/)(?:__test__|e2e)\/|\.(?:test|spec)\.(?:[mc]?js|tsx?)$/;
 // Markdown anywhere, anything but a script under `docs/`, and pictures under `.claude/`, whose settings aren't documentation.
@@ -118,7 +124,7 @@ export async function reviewersOfPullRequest({ pullRequest, directory }) {
   const details = await readPullRequest({ pullRequest, directory });
   const needed = reviewersForFiles(details.files);
   const reasons = await careReasons(details, directory);
-  const isCareNeeded = details.labels.includes(careLabel) || reasons.length > 0;
+  const isCareNeeded = details.labels.includes(careLabel) || unwaivedReasons(details, reasons).length > 0;
   if (isCareNeeded) {
     return [...needed, blastRadius];
   }

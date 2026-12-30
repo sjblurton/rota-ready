@@ -26,7 +26,7 @@ File issues only into the user's own repo. Never file into `mattpocock/skills` (
 GitHub user project 2, "Rota Ready: future work" (sjblurton), a table grouped by Theme.
 
 - **Status:** Backlog (low priority, may move up) → Todo → In Progress → In Review (PR open) → Done (merged). Check a PR is still open before moving its ticket to In Review: the user often merges quickly.
-- **Theme:** every item gets one: Product, Engineering, Agent workflow, Paid version, matching the `future: product` / `future: engineering` / `future: agent workflow` / `future: paid` labels.
+- **Theme:** every item gets one: Product, Engineering, Agent workflow, Paid version, Restaurant trial. All but Restaurant trial have a label to match: `future: product` / `future: engineering` / `future: agent workflow` / `future: paid`.
 - **Backlog rule:** a low-priority ticket goes to Backlog with its `future: …` label, not `needs-triage`.
 - **Read:** `pnpm board <issue>` for one ticket, `pnpm board Todo` (or another Status) for that column, `pnpm board` for everything. Each line is the issue, Status, Theme and title, in board order. Use these in place of `gh project item-list`, which costs about 790 of the account's 5,000 GraphQL points an hour on this board.
 - **Set a field:** `pnpm board set <issue> Status "In Review"` (likewise `Theme Product`). `gh project item-edit` costs about 100 points a call.

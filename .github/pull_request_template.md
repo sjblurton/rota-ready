@@ -1,3 +1,5 @@
+<!-- A PR that needs care ("merge with care") starts with a box above this line: rota-pr, Merge with care. -->
+
 Closes #
 
 <!-- The sections and the 400-word limit are explained in .claude/skills/rota-pr/SKILL.md. -->
@@ -5,8 +7,6 @@ Closes #
 ## What this does
 
 <!-- What we are achieving, in two or three sentences. -->
-
-<!-- Only for a PR that needs care (labelled "merge with care", or its files earn it), add three lines here: **What could go wrong:**, **How to undo it:** and **What to check after merging:**. -->
 
 ## Test it yourself
 

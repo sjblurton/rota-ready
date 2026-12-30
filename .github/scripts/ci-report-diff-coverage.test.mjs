@@ -102,7 +102,7 @@ describe('isMeasuredFile', () => {
     ['apps/web/e2e/journey.ts', false],
     ['apps/api/prisma/migrations/1/migration.sql', false],
     ['apps/web/src/i18n/en.json', false],
-    ['docs/testing-and-ci.md', false],
+    ['docs/developing/ci-report.md', false],
     ['eslint.config.js', false],
   ])('%s is measured: %s', (file, isMeasured) => {
     expect(isMeasuredFile(file)).toBe(isMeasured);
