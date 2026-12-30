@@ -153,6 +153,16 @@ describe('pr-shot', () => {
     });
   });
 
+  describe('when a picture has its ending in capitals', () => {
+    beforeEach(() => {
+      prShot(clones[0], ['12', png(root, 'RING.PNG', 'r')]);
+    });
+
+    it('posts it under its own name', () => {
+      expect(filesOnScreenshotsBranch()).toContain('12/RING.PNG');
+    });
+  });
+
   describe('when a file is not a png or a gif', () => {
     let result;
 

@@ -10,7 +10,8 @@
     "vite.config.ts",
     "playwright.config.ts",
     "playwright.screenshots.config.ts",
-    "playwright.screens.config.ts"
+    "playwright.screens.config.ts",
+    "playwright.browser-review.config.ts"
   ],
   "exclude": ["src/shadcn"],
   "references": [{ "path": "./tsconfig.ui.json" }]
