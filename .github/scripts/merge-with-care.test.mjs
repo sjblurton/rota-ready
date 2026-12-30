@@ -89,9 +89,9 @@ function contents({ before, after }) {
   writeFileSync(path.join(root, 'after'), after);
 }
 
-function wording({ message = 'Your link: {{url}}', title = 'Rota' } = {}) {
+function wording({ message = 'Your link: {{url}}', person = 'Hi', title = 'Rota' } = {}) {
   return JSON.stringify({
-    rota: { title, notify: { whatsApp: { person: 'Hi' } } },
+    rota: { title, notify: { whatsApp: { person } } },
     staffLink: { whatsAppMessage: message },
   });
 }
@@ -321,7 +321,8 @@ describe('when a file name holds a line break', () => {
     result = run();
   });
 
-  it('prints it on one line', () => {
+  it('prints it escaped, on one line', () => {
+    expect(result.stdout).toContain(String.raw`migrations/a\n::error::not ours"`);
     expect(result.stdout).not.toMatch(/^::/m);
   });
 });
@@ -343,12 +344,15 @@ describe.each([
   });
 });
 
-describe('when a PR changes the WhatsApp message', () => {
+describe.each([
+  ['the Staff Link message', { message: 'Shifts: {{url}}' }],
+  ['the message about a Rota', { person: 'Hello' }],
+])('when a PR changes %s for WhatsApp', (_what, change) => {
   let result;
 
   beforeEach(() => {
     files('apps/web/src/i18n/locales/en.json');
-    contents({ before: wording(), after: wording({ message: 'Shifts: {{url}}' }) });
+    contents({ before: wording(), after: wording(change) });
     result = run();
   });
 
@@ -415,7 +419,13 @@ describe("when the workflow's token can write", () => {
     expect(steps).toEqual(['uses: actions/checkout@v7', 'run: node .github/scripts/merge-with-care.mjs "$PR" --label']);
   });
 
-  it("checks out the default branch and never the PR's code", () => {
-    expect(text.match(/ref: .*/g)).toEqual(['ref: ${{ github.event.repository.default_branch }}']);
+  it("checks out this repo's default branch and never the PR's code", () => {
+    const [, block] = /^ +with:\n((?: {10}.*\n)+)/m.exec(text);
+    expect(block.trim().split(/\n\s*/)).toEqual([
+      'ref: ${{ github.event.repository.default_branch }}',
+      'sparse-checkout: .github/scripts',
+      'persist-credentials: false',
+    ]);
+    expect(text.match(/\bwith:/g)).toHaveLength(1);
   });
 });

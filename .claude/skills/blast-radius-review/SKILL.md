@@ -16,7 +16,7 @@ metadata:
 
 The argument is `$ARGUMENTS`. `<n>` below is the PR number in it, digits only: `12` for `12`, `#12` or a PR URL.
 
-This PR could cause big problems or be hard to undo. Find what it breaks somewhere else. You didn't build it, so don't take its description's word for anything. Listing callers is not the job: find the breakage a search won't show.
+This PR could cause big problems or be hard to undo. Find what it breaks somewhere else, the breakage a search won't show. You didn't build it, so don't take its description's word for anything.
 
 `code-review` hunts bugs in the changed lines, so those are its.
 
@@ -37,6 +37,8 @@ git archive <headRefOid> | tar -x -C <scratch>
 pnpm --dir <scratch> install --frozen-lockfile --ignore-scripts
 ```
 
+Run independent things at the same time: the old and new copies' installs, and each package's diff.
+
 The copy has no `.env` file and must not get one. Don't use the local database, start a server, deploy, send an email or a text, or call Claude. Run the code only when the PR's author is the repo's Owner or Dependabot. For anyone else, read it and report the fact as unproven.
 
 ## 1. Say why it needs care
@@ -55,7 +57,7 @@ Most changes that look risky are safe because of a single fact, such as "this ca
 
 ## 3. Look where a search stops
 
-- **A package:** the second command above names every package that moved, the parts of a bundle such as `radix-ui` included. Account for each one the app reaches, not only those the release notes talk about. Read what changed in it between the two versions, in `node_modules` in your scratch folder and in its release notes. Then find every place the app relies on what changed, through our own wrappers too: a screen can use it three files away.
+- **A package:** the second command above names every package that moved, the parts of a bundle such as `radix-ui` included. Account for each one the app reaches, not only those the release notes talk about, and stop on one whose change can't reach the app. Read the difference in `node_modules` between the two versions, then find every place the app relies on what changed, through our own wrappers too: a screen can use it three files away.
 - **Data:** the shape of saved rows, what a migration does to rows already there, and the running API reading them while the deploy is half done.
 - **Shared shapes:** the JSON the API returns, which an older web app may still be reading; links and tokens already sent to people.
 - **Timing:** what runs on mount and teardown, in what order, and twice.
@@ -70,10 +72,19 @@ Get it as far down this list as is cheap, and say where it stopped. A sentence t
 4. You ran it: a script or test in your scratch folder that calls the real code and fails loudly if you are wrong.
 5. You saw it in the running app.
 
-Aim for 4: import the same library the app ships, or render the real component, and check the exact thing you are worried about. Run the same script against the old version too when the question is what changed. A command that printed nothing proves nothing. When you can't get to 4, write **unproven**.
+Aim for 4. Run the same script against the old version too when the question is what changed. A command that printed nothing proves nothing. When you can't get to 4, write **unproven**.
+
+When old and new behave differently and the app has a place that relies on what changed:
+
+- Render that real component in both versions, with the props and classes the app gives it, and do what a person does with it: open it, close it, open it again. A stand-in built for the test doesn't count.
+- Until that has run, the risk is serious and unproven. "The app doesn't reach it" needs the same proof.
+- Start with the places that differ from the others, such as the one that lacks a class the rest pass.
 
 ## 5. Report
 
+Keep it short.
+
+- **Unproven serious risks**, first, or `None`.
 - **What it does**, including what isn't obvious.
 - **The one fact it is safe because of**, the step it got to, the script and what it printed.
 - **Risks:** for each, how it breaks, `file:line`, how likely, how bad and how to check. Say which are serious: it loses data, breaks something that works today, or shows somebody what they shouldn't see.
