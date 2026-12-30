@@ -236,15 +236,15 @@ export async function readPullRequest({ pullRequest, directory }) {
   return { files, labels: labels.map(({ name }) => name), baseSha: base?.sha, headSha: head?.sha };
 }
 
-function contentAt(directory, file, commit) {
+function contentAt({ directory, file, commit }) {
   const accept = 'Accept: application/vnd.github.raw+json';
   return api(directory, '-H', accept, `${repository}contents/${file}?ref=${commit}`);
 }
 
-async function beforeAndAfter({ baseSha, headSha }, directory, file) {
+async function beforeAndAfter({ baseSha, headSha, directory, file }) {
   const compared = await api(directory, `${repository}compare/${baseSha}...${headSha}`);
   const commits = [JSON.parse(compared).merge_base_commit.sha, headSha];
-  return Promise.all(commits.map((commit) => contentAt(directory, file, commit)));
+  return Promise.all(commits.map((commit) => contentAt({ directory, file, commit })));
 }
 
 const changesFile = ({ files }, name) => files.some((file) => file.path === name);
@@ -253,7 +253,7 @@ async function reasonsInPackages(details, directory) {
   if (!changesFile(details, lockFile)) {
     return [];
   }
-  const [before, after] = await beforeAndAfter(details, directory, lockFile);
+  const [before, after] = await beforeAndAfter({ ...details, directory, file: lockFile });
   const moved = changedPackages(liveAndBuildPackagesIn(before), liveAndBuildPackagesIn(after));
   if (moved.length === 0) {
     return [];
@@ -270,7 +270,7 @@ async function reasonsInWording(details, directory) {
   if (!changesFile(details, wordingFile)) {
     return [];
   }
-  const [before, after] = await beforeAndAfter(details, directory, wordingFile);
+  const [before, after] = await beforeAndAfter({ ...details, directory, file: wordingFile });
   if (whatsAppWording(before) === whatsAppWording(after)) {
     return [];
   }
@@ -282,7 +282,7 @@ async function canWriteOrUseSecrets(file, { baseSha, headSha }, directory) {
     return true;
   }
   const commit = file.status === 'removed' ? baseSha : headSha;
-  return writeOrSecret.test(await contentAt(directory, file.path, commit));
+  return writeOrSecret.test(await contentAt({ directory, file: file.path, commit }));
 }
 
 async function reasonsInWorkflows(details, directory) {

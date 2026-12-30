@@ -1,7 +1,6 @@
 name: Merge with care
 
 on:
-  # This event's token can write, even on Dependabot's PRs: never check out or run the PR's own code here.
   pull_request_target:
     types: [opened, synchronize, reopened]
 
