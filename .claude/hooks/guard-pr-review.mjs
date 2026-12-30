@@ -1,5 +1,5 @@
 // Stops Claude opening a PR that isn't a draft, or marking one ready before the reviewers that pr-reviewers.mjs names,
-// its list of gaps and, on a PR that needs care, its three lines are done,
+// its list of gaps and, on a PR that needs care, its box saying why are done,
 // or when app code changed after its code review, a test after its tests review, or a page after its docs review.
 // Claude Code runs it before each shell command (.claude/settings.json), so you don't run it yourself.
 // It reads the command as JSON on stdin. Exit code 2 blocks the command and says why.
@@ -28,7 +28,16 @@ const oldListTitles = ['Differences left', 'Product gaps left'];
 const attributionLine =
   /^(?:🤖 Generated with \[Claude Code\]\(https:\/\/claude\.com\/claude-code\)|https:\/\/claude\.ai\/code\/session_\w+)$/;
 const settledBullet = /^- (?:#\d+|Leave): \S/;
-const careLines = ['What could go wrong', 'How to undo it', 'What to check after merging'];
+// The alert the description starts with, after any HTML comments, and the parts inside it.
+const leadingComments = /^(?:\s*<!--[\s\S]*?-->)*\s*/;
+const careBox = /^> \[!CAUTION\](?:\n>.*)*/;
+const carePoint = (title) => ({ title, pattern: new RegExp(String.raw`^> - \*\*${title}:\*\*[ \t]+(?!<)\S`, 'm') });
+const careParts = [
+  { title: 'Merge with care', pattern: /^> \*\*Merge with care: (?!<).*\S\*\*[ \t]*$/m },
+  carePoint('What could go wrong'),
+  carePoint('How to undo it'),
+  carePoint('Check after merging'),
+];
 const pullRequestEdit = /\bgh\s+(?:-\S+\s+(?:\S+\s+)?)*?pr\s+(?:-\S+\s+(?:\S+\s+)?)*?edit\b/;
 const gitPush = /\bgit\s+(?:-\S+\s+(?:\S+\s+)?)*?push\b/;
 const commandStart = /(?:^|[|;&(`\n])[ \t]*(?:(?:if|then|else|do|!|xargs)[ \t]+)*/.source;
@@ -169,8 +178,10 @@ function emptyListHeadings(body) {
     .map(([heading]) => heading);
 }
 
-function missingCareLines(body) {
-  return careLines.filter((title) => !new RegExp(String.raw`^\*\*${title}:\*\*[ \t]+(?!<)\S`, 'm').test(body));
+function missingCareParts(body) {
+  const text = body.replaceAll('\r\n', '\n').replace(leadingComments, '');
+  const [box = ''] = careBox.exec(text) ?? [];
+  return careParts.filter(({ pattern }) => !pattern.test(box)).map(({ title }) => title);
 }
 
 function viewPullRequest(pullRequest, directory, fields) {
@@ -261,24 +272,23 @@ function reasonsInCommits({ pullRequest, directory, reviews }) {
   return reasons;
 }
 
-function needsCareLines(pullRequest, missing) {
+function needsCareBox(pullRequest, missing) {
   return [
-    `Blocked: #${pullRequest} needs care, and its body is missing:`,
+    `Blocked: #${pullRequest} needs care, and the box its description must start with is missing:`,
     ...missing.map((title) => `  **${title}:**`),
-    'Write all three lines under `## What this does`.',
     'The format is in the `rota-pr` skill, **Merge with care**. Edit the PR body, then run the command again.',
   ];
 }
 
-function reasonInCareLines({ pullRequest, body, isCareNeeded }) {
+function reasonInCareBox({ pullRequest, body, isCareNeeded }) {
   if (!isCareNeeded) {
     return null;
   }
-  const missing = missingCareLines(body);
+  const missing = missingCareParts(body);
   if (missing.length === 0) {
     return null;
   }
-  return needsCareLines(pullRequest, missing);
+  return needsCareBox(pullRequest, missing);
 }
 
 function reasonInBody({ pullRequest, directory, isCareNeeded }) {
@@ -300,7 +310,7 @@ function reasonInBody({ pullRequest, directory, isCareNeeded }) {
     ...unsettledLines(stdout),
   ];
   if (unsettled.length === 0) {
-    return reasonInCareLines({ pullRequest, body: stdout, isCareNeeded });
+    return reasonInCareBox({ pullRequest, body: stdout, isCareNeeded });
   }
   return [
     `Blocked: #${pullRequest} has unsettled gaps or differences:`,

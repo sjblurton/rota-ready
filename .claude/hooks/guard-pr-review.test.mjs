@@ -719,21 +719,28 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
   function readyLabelledWithLines(lines) {
     pullRequestIsLabelled('merge with care');
-    pullRequestBodyIs(`${lines.join('\n\n')}\n\n## Left undone or unchecked\n\nNone\n`);
+    pullRequestBodyIs(`${lines.join('\n')}\n\nCloses #1\n\n## Left undone or unchecked\n\nNone\n`);
     return runHook('gh pr ready 12', [...reviewed, ...blastRadiusReviewed]);
   }
 
+  const why = '> **Merge with care: it changes who can sign in.**';
   const threeLines = [
-    '**What could go wrong:** nobody can sign in.',
-    '**How to undo it:** revert the PR.',
-    '**What to check after merging:** sign in.',
+    '> - **What could go wrong:** nobody can sign in.',
+    '> - **How to undo it:** revert the PR.',
+    '> - **Check after merging:** sign in.',
   ];
+  const careBlock = ['> [!CAUTION]', why, '>', ...threeLines];
+  const allParts = ['Merge with care', 'What could go wrong', 'How to undo it', 'Check after merging'];
 
-  describe('when a labelled PR has its check and the three lines', () => {
+  describe.each([
+    ['opens with the whole care box', careBlock],
+    ['has a care box saved with Windows line endings', [careBlock.join('\r\n')]],
+    ["has only the template's comment above the care box", ['<!-- How to fill this in. -->', '', ...careBlock]],
+  ])('when a labelled PR with its check %s', (_what, lines) => {
     let result;
 
     beforeEach(() => {
-      result = readyLabelledWithLines(threeLines);
+      result = readyLabelledWithLines(lines);
     });
 
     it('lets the PR out of draft', () => {
@@ -742,26 +749,20 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     });
   });
 
-  describe('when a labelled PR has the three lines and still has the old Merge Danger line', () => {
-    let result;
-
-    beforeEach(() => {
-      result = readyLabelledWithLines(['**Merge Danger:** easy to revert.', ...threeLines]);
-    });
-
-    it('lets the PR out of draft', () => {
-      expect(result.status).toBe(0);
-    });
-  });
-
   describe.each([
+    ['nothing about care', [], allParts],
+    ['the box under the ticket line', ['Closes #1', '', ...careBlock], allParts],
+    ['the box inside a collapsed block', ['<details>', '', ...careBlock, '', '</details>'], allParts],
+    ['a plain quote without the alert', careBlock.slice(1), allParts],
+    ['no sentence saying why', ['> [!CAUTION]', ...threeLines], ['Merge with care']],
+    ['a placeholder for why', ['> [!CAUTION]', '> **Merge with care: <why>.**', ...threeLines], ['Merge with care']],
+    ['two of the three lines', careBlock.slice(0, -1), ['Check after merging']],
+    ['a line outside the box', [...careBlock.slice(0, -1), '', threeLines[2]], ['Check after merging']],
     [
-      'only the old Merge Danger line',
-      ['**Merge Danger:** easy to revert.'],
-      ['What could go wrong', 'How to undo it', 'What to check after merging'],
+      'an unfilled placeholder',
+      [...careBlock.slice(0, -2), '> - **How to undo it:** <the steps>', threeLines[2]],
+      ['How to undo it'],
     ],
-    ['two of the three lines', threeLines.slice(0, 2), ['What to check after merging']],
-    ['an unfilled placeholder', [threeLines[0], '**How to undo it:** <how>', threeLines[2]], ['How to undo it']],
   ])('when a labelled PR with its check has %s', (_what, lines, missing) => {
     let result;
 
@@ -773,9 +774,28 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       expect(result.status).toBe(2);
     });
 
-    it('names only the missing lines', () => {
+    it('names only the missing parts', () => {
       const named = [...result.stderr.matchAll(/^ {2}\*\*(.+):\*\*$/gm)].map(([, title]) => title);
       expect(named).toEqual(missing);
+    });
+  });
+
+  describe("when a risky PR's description says why it needs no care", () => {
+    const body = `## Left undone or unchecked\n\n- Leave: no \`merge with care\` label for \`apps/api/prisma/migrations/1_a/migration.sql\`, because it only renames.\n`;
+    let result;
+
+    beforeEach(() => {
+      pullRequestChanges(['apps/api/prisma/migrations/1_a/migration.sql']);
+      const owner = { login: 'owner' };
+      const details = { base: { repo: { owner } }, user: owner, body, labels: [] };
+      writeFileSync(path.join(root, 'details.json'), JSON.stringify(details));
+      pullRequestBodyIs(body);
+      result = runHook('gh pr ready 12', [...reviewed, ...standardsReviewed]);
+    });
+
+    it('lets the PR out of draft without the check or the box', () => {
+      expect(result.stderr).toBe('');
+      expect(result.status).toBe(0);
     });
   });
 
@@ -953,7 +973,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       openReviewedBranch();
       pullRequestIsLabelled('merge with care');
       pullRequestBodyIs(
-        '**What could go wrong:** a.\n**How to undo it:** b.\n**What to check after merging:** c.\n\n## Left undone or unchecked\n\nNone\n',
+        '> [!CAUTION]\n> **Merge with care: a.**\n>\n> - **What could go wrong:** b.\n> - **How to undo it:** c.\n> - **Check after merging:** d.\n\n## Left undone or unchecked\n\nNone\n',
       );
       commit({ message: 'fix: later change', file: 'apps/api/src/rota.ts' });
       push();
