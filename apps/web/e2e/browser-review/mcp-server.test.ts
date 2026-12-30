@@ -1,0 +1,53 @@
+import { PassThrough } from 'node:stream';
+import { text as readAll } from 'node:stream/consumers';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { serve, text, type Tool } from './mcp-server.ts';
+
+const tools: Tool[] = [{ name: 'look', description: 'See.', call: () => Promise.resolve([text('a screen')]) }];
+
+async function replyTo(message: object) {
+  const input = new PassThrough();
+  const output = new PassThrough();
+  input.end(`${JSON.stringify({ jsonrpc: '2.0', id: 1, ...message })}\n`);
+  await serve({ tools, input, output });
+  output.end();
+  return JSON.parse(await readAll(output)) as { result?: unknown; error?: unknown };
+}
+
+describe('when the tools are listed', () => {
+  let reply: Awaited<ReturnType<typeof replyTo>>;
+
+  beforeEach(async () => {
+    reply = await replyTo({ method: 'tools/list' });
+  });
+
+  it('names each with what it takes', () => {
+    expect(reply.result).toEqual({
+      tools: [{ name: 'look', description: 'See.', inputSchema: { type: 'object', properties: {}, required: [] } }],
+    });
+  });
+});
+
+describe('when a tool is called', () => {
+  let reply: Awaited<ReturnType<typeof replyTo>>;
+
+  beforeEach(async () => {
+    reply = await replyTo({ method: 'tools/call', params: { name: 'look' } });
+  });
+
+  it('answers with what the tool saw', () => {
+    expect(reply.result).toEqual({ content: [{ type: 'text', text: 'a screen' }] });
+  });
+});
+
+describe('when a tool it does not have is called', () => {
+  let reply: Awaited<ReturnType<typeof replyTo>>;
+
+  beforeEach(async () => {
+    reply = await replyTo({ method: 'tools/call', params: { name: 'read_file' } });
+  });
+
+  it('refuses', () => {
+    expect(reply.result).toMatchObject({ isError: true });
+  });
+});

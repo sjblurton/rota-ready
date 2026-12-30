@@ -1,0 +1,99 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { briefMessage, codeIn, readBrief } from './brief.ts';
+
+describe.each([
+  ['a file name', 'the dialog in archive-person.tsx'],
+  ['a folder of code', 'the screen under src/features'],
+  ['a component name', 'the PersonSheet screen'],
+  ['a function name', 'press archivePerson'],
+  ['a markup tag', 'the <Button> at the top'],
+])('when a sentence holds %s', (_what, sentence) => {
+  it('is read as code', () => {
+    expect(codeIn(sentence)).not.toBeNull();
+  });
+});
+
+describe.each([
+  'Sign in as dev@seeded.com on an iPhone, then send it with WhatsApp.',
+  'Click **Publish**, once the Week looks right.',
+  "A person's own page, e.g. from the Staff list, 09:00–17:00 (£12.50).",
+])('when a sentence is what a person would say: %s', (sentence) => {
+  it('is not read as code', () => {
+    expect(codeIn(sentence)).toBeNull();
+  });
+});
+
+describe('a brief', () => {
+  let folder: string;
+
+  function briefOf(contents: object) {
+    const file = path.join(folder, 'brief.json');
+    writeFileSync(file, JSON.stringify(contents));
+    return file;
+  }
+
+  beforeEach(() => {
+    const systemTemporaryDirectory = tmpdir();
+    folder = mkdtempSync(path.join(systemTemporaryDirectory, 'brief-'));
+  });
+
+  afterEach(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  describe('when it names a file in what the person wants', () => {
+    let file: string;
+
+    beforeEach(() => {
+      file = briefOf({ screens: [{ screen: 'Staff', wants: 'try staff-list.tsx' }] });
+    });
+
+    it('is refused', () => {
+      expect(() => readBrief(file)).toThrow('is a file name or code');
+    });
+  });
+
+  describe('when it has a field for the diff', () => {
+    let file: string;
+
+    beforeEach(() => {
+      file = briefOf({ screens: [], diff: 'Archive moved' });
+    });
+
+    it('is refused', () => {
+      expect(() => readBrief(file)).toThrow('diff');
+    });
+  });
+
+  describe('when it lists a screen and a picture', () => {
+    let message: string;
+
+    beforeEach(() => {
+      const file = briefOf({
+        screens: [{ screen: 'The Staff list', wants: 'add somebody' }],
+        pictures: [{ file: 'step.png', step: 'Click Publish.' }],
+      });
+      message = briefMessage(readBrief(file));
+    });
+
+    it('tells the reviewer the sign-in, the screen and how many pictures', () => {
+      expect(message).toBe(
+        [
+          'Sign in with the email dev@seeded.com and the password seeded.',
+          '',
+          'Screens to look at:',
+          '1. The Staff list. You want to: add somebody',
+          '',
+          'Pictures to check: 1.',
+        ].join('\n'),
+      );
+    });
+
+    it('keeps the file of the picture from the reviewer', () => {
+      expect(message).not.toContain('step.png');
+    });
+  });
+});
