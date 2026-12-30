@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import query from '@tanstack/eslint-plugin-query';
-import { ESLint } from 'eslint';
+import { ESLint, type Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { rotaReady } from './rota-ready.ts';
@@ -740,10 +740,15 @@ const emailPage = 'apps/web/src/features/users/components/confirm-email-page/con
 type RestrictedSyntaxMessagesInArguments = { file: string; code: string };
 
 async function restrictedSyntaxMessagesIn({ file, code }: RestrictedSyntaxMessagesInArguments) {
+  const { 'no-restricted-syntax': restrictedSyntax } = await rulesFor(file);
   const eslint = new ESLint({
     cwd: repositoryRoot,
     overrideConfigFile: true,
-    baseConfig: rotaReady({ root: repositoryRoot }),
+    baseConfig: {
+      files: ['**/*.{ts,tsx}'],
+      languageOptions: { parser: tseslint.parser },
+      rules: { 'no-restricted-syntax': (restrictedSyntax ?? 'off') as Linter.RuleEntry },
+    },
   });
   const results = await eslint.lintText(code, { filePath: path.join(repositoryRoot, file) });
   const messages = results.flatMap((result) => result.messages);
@@ -751,7 +756,7 @@ async function restrictedSyntaxMessagesIn({ file, code }: RestrictedSyntaxMessag
   if (unparsed) {
     throw new Error(`ESLint could not parse the code as ${file}: ${unparsed.message}`);
   }
-  return messages.filter(({ ruleId }) => ruleId === 'no-restricted-syntax').map(({ message }) => message);
+  return messages.map(({ message }) => message);
 }
 
 const nestedIf =
