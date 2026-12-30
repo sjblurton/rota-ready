@@ -62,14 +62,14 @@ The journey runs on real time. It plans Shifts two Weeks ahead, so none starts d
 
 ## What lint checks
 
-`code-style/no-when-in-when` reports a `test.describe` whose title starts with "when" inside another one. Review checks the rest of *Scenarios*.
+Lint reports a nested `when` here, through `no-restricted-syntax` (`packages/eslint-config/src/configs/tests.ts`). Review checks the rest of *Scenarios*.
 
 ## `eslint-suppressions.json`
 
-It counts the nested `when`s each old file still has. CI fails when the total rises.
+For test files, Vitest's too, its `no-restricted-syntax` counts are the nested `when`s each old file still has. CI fails when the total rises. The same rule refuses a read of the real clock and a neighbour lookup: fix those, never suppress them.
 
 - One new nested `when` in a listed file reports all of them: move yours out.
 - After changing a listed file, run `pnpm lint:prune <file>` to save its lower count. Until you do, the commit hook, `pnpm lint:changed` and CI's check of changed files fail. A count left too high in a file you didn't change (two PRs tidied it) passes, and the next PR to change that file prunes it.
-- After splitting a file: `pnpm exec eslint <new files> --suppress-rule code-style/no-when-in-when && pnpm lint:prune <original> <new files>`. After renaming one, leave out `<original>`.
+- After splitting a file: `pnpm exec eslint <new files> --suppress-rule no-restricted-syntax && pnpm lint:prune <original> <new files>`. After renaming one, leave out `<original>`.
 - On a merge conflict: `git checkout origin/main -- eslint-suppressions.json`, then `pnpm lint:prune <the files you tidied>`.
 - A PR that adds or widens a lint rule, so that a count rises, needs the `lint-rule-change` label, added before its last push.
