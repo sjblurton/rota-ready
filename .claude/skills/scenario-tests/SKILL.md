@@ -27,13 +27,13 @@ Required reading beside this file. Where it differs from a rule here, it wins.
 
 - API, service, race or dev-seed test: read [`api.md`](api.md).
 - Web Vitest test (component, hook or plain function), or deciding whether to add one: read [`react.md`](react.md).
-- Playwright test or key screen, or a `code-style/no-when-in-when` or `eslint-suppressions.json` failure: read [`playwright.md`](playwright.md).
+- Playwright test or key screen, or a nested `when` or `eslint-suppressions.json` failure: read [`playwright.md`](playwright.md).
 - Restructuring an existing test file: read [`refactoring.md`](refactoring.md).
 
 ## Rules for every test
 
 - `describe` names a situation, usually `when` or `if`. Its `beforeEach` does all the setup, interactions included.
-- A situation that builds on another nests inside it, one `when` in a `when` at most: a third is a sibling and repeats the setup. An outer `describe` naming the route or component isn't a `when`. Playwright stays flat, as its tests share a page and run in order. Old deeper files change when a PR reworks them.
+- A situation that builds on another may nest inside it once, to share its setup; any deeper and a test's setup is too spread out to follow. Playwright stays flat, as its tests share a page and run in order.
 - `it` or `test` asserts only the outcome it names: one assertion, or a handful for one inseparable outcome. Each test is independent, with a fresh scenario and cleanup where needed.
 - Assert what users see (text, role, label, accessible name), never class names.
 - Each test file is self-contained (WET is fine): no shared `testUtils`, except the shared files `api.md` and `playwright.md` list. Small local helpers are OK if the scenario stays clear in `beforeEach`.
