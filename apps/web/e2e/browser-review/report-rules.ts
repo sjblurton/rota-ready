@@ -48,15 +48,21 @@ export function checkTicketRead({ brief, findings }: CheckTicketReadArguments) {
   }
 }
 
+function checkPointExists({ criteria }: Brief, criterion: number) {
+  if (criterion > criteria.length) {
+    throw new Error(`There is no point ${criterion}.`);
+  }
+}
+
 function checkIsRead({ isTicketRead }: Findings) {
   if (!isTicketRead) {
     throw new Error('Not saved: read what was asked for with read_ticket first.');
   }
 }
 
-type CheckProblemArguments = { findings: Findings; why: string; criterion?: number | undefined };
+type CheckProblemArguments = { brief: Brief; findings: Findings; why: string; criterion?: number | undefined };
 
-export function checkProblem({ findings, why, criterion }: CheckProblemArguments) {
+export function checkProblem({ brief, findings, why, criterion }: CheckProblemArguments) {
   if (why !== WHY.missedTicket) {
     if (criterion !== undefined) {
       throw new Error('Not saved: criterion is only for missed_ticket. Leave it out.');
@@ -67,6 +73,7 @@ export function checkProblem({ findings, why, criterion }: CheckProblemArguments
   if (criterion === undefined) {
     throw new Error('Not saved: say in criterion which point of the ticket is missing.');
   }
+  checkPointExists(brief, criterion);
 }
 
 type CheckCriterionReportArguments = {
@@ -80,9 +87,7 @@ type CheckCriterionReportArguments = {
 export function checkCriterionReport(report: CheckCriterionReportArguments) {
   const { brief, findings, criterion, result, isWithdrawing } = report;
   checkIsRead(findings);
-  if (criterion > brief.criteria.length) {
-    throw new Error(`There is no point ${criterion}.`);
-  }
+  checkPointExists(brief, criterion);
   const isCalledMissing = findings.problems.some((problem) => problem.criterion === criterion);
   if (!isCalledMissing && result === RESULT.notMet) {
     throw new Error('Not saved: say what is missing with report_problem first, giving this point in criterion.');

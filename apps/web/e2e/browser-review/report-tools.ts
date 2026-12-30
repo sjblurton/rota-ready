@@ -35,7 +35,7 @@ export function reportTools({ brief, findings, onSaved }: ReportToolsArguments):
         if (kept.screen !== screen || kept.size !== problem.size) {
           throw new Error(`Not saved: picture ${picture} is of screen ${kept.screen} on a ${kept.size}.`);
         }
-        checkProblem({ findings, why, criterion: problem.criterion });
+        checkProblem({ brief, findings, why, criterion: problem.criterion });
         findings.problems.push({ ...problem, screen, file: kept.file });
         const { criterion } = problem;
         const answer = criterion === undefined ? undefined : findings.criteria.get(criterion);

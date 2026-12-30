@@ -175,6 +175,19 @@ describe('when the ticket has been read', () => {
     });
   });
 
+  describe('when a problem names a point the ticket does not have', () => {
+    let reported: Promise<unknown>;
+
+    beforeEach(() => {
+      reported = callTool('report_problem', { ...missed, criterion: 3 });
+      reported.catch(() => undefined);
+    });
+
+    it('refuses', async () => {
+      await expect(reported).rejects.toThrow('There is no point 3');
+    });
+  });
+
   describe('when a problem that is not about the ticket names a point', () => {
     let reported: Promise<unknown>;
 
