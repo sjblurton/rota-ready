@@ -21,6 +21,28 @@ async function textLeftInPlainEnglish(root: Locator): Promise<string[]> {
   });
 }
 
+test.describe.serial('when a logged-out visitor is on the help page', () => {
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await openJourneyPage(browser);
+    await page.goto('/help');
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('the app name goes to the landing page', async () => {
+    await page.getByRole('link', { name: 'Rota Ready home' }).click();
+    await expect(page.getByRole('heading', { name: 'Weekly staff rotas for UK pubs and restaurants' })).toBeVisible();
+  });
+});
+
 test.describe.serial('Sessions and the pseudo-locale', () => {
   let page: Page;
   let owner: Owner;
@@ -176,12 +198,6 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
   test('keeps a logged-out visitor out of the app', async () => {
     await page.goto('/onboarding');
     await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
-  });
-
-  test('goes to the landing page from the app name when logged out', async () => {
-    await page.goto('/help');
-    await page.getByRole('link', { name: 'Rota Ready home' }).click();
-    await expect(page.getByRole('heading', { name: 'Weekly staff rotas for UK bars and restaurants' })).toBeVisible();
   });
 
   test('rejects a wrong password with a translated message', async () => {

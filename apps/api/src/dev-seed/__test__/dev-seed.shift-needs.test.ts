@@ -70,7 +70,7 @@ describe('seeding the busy Venue for the dev User: Shift Needs', () => {
         .map(({ name, usualRole }) => ({ name, usualRole: usualRole.name }));
     }
 
-    it('shows The Red Lion on Preview, a Head Chef from opening to 19:00 Tuesday to Saturday, a Chef Until Close every day the Kitchen opens, two Bartenders on Friday and Saturday evenings, and Tom Okafor, a Chef, able to cover Head Chef', () => {
+    it('shows The Red Lion on Preview, a Head Chef from opening to 19:00 Tuesday to Saturday, a Chef Until Close every day the Kitchen opens, two Bar Staff on Friday and Saturday evenings, and Tom Okafor, a Chef, able to cover Head Chef', () => {
       expect({
         venuePlan,
         headChefs: whoCanWorkHeadChef(),
@@ -79,7 +79,7 @@ describe('seeding the busy Venue for the dev User: Shift Needs', () => {
         headChef: needsOf({ department: 'Kitchen', role: 'Head Chef' }),
         chefDays: needsOf({ department: 'Kitchen', role: 'Chef' }).map(({ weekday }) => weekday),
         chefUntilClose: needsOf({ department: 'Kitchen', role: 'Chef' }).every(({ endTime }) => endTime === null),
-        bartenders: needsOf({ department: 'Bar', role: 'Bartender' }),
+        barStaff: needsOf({ department: 'Bar', role: 'Bar Staff' }),
       }).toEqual({
         venuePlan: 'preview',
         headChefs: [
@@ -91,7 +91,7 @@ describe('seeding the busy Venue for the dev User: Shift Needs', () => {
         headChef: [2, 3, 4, 5, 6].map((weekday) => ({ weekday, startTime: null, endTime: '19:00', headcount: 1 })),
         chefDays: [2, 3, 4, 5, 6, 7],
         chefUntilClose: true,
-        bartenders: [
+        barStaff: [
           { weekday: 5, startTime: '18:00', endTime: '01:00', headcount: 2 },
           { weekday: 6, startTime: '18:00', endTime: '01:00', headcount: 2 },
         ],

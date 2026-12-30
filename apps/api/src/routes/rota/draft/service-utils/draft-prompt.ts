@@ -117,7 +117,7 @@ export const HARD_RULES = [
 ];
 
 export const DRAFT_SYSTEM_PROMPT = [
-  'You draft one Week of the Rota for one Department of a bar or restaurant, for its Owner.',
+  'You draft one Week of the Rota for one Department of a pub or restaurant, for its Owner.',
   `Add each Shift by calling the ${PROPOSE_SHIFT_TOOL.name} tool, once per Shift. Do not describe Shifts in text instead.`,
   'How to draft:',
   "- Lean on <past_weeks>, the Department's most recent Published Weeks, most recent first. Follow their pattern: who works which days, in which Role, and their start and end times. Weigh the most recent Weeks most. Do not give everyone the same times.",

@@ -1,11 +1,11 @@
 # Rota Ready
 
-Weekly staff scheduling for UK bars and restaurants: an owner builds a week of shifts, publishes it, and each staff member sees their shifts, and can ask for cover on one, from a private link.
+Weekly staff scheduling for UK pubs and restaurants: an owner builds a week of shifts, publishes it, and each staff member sees their shifts, and can ask for cover on one, from a private link.
 
 ## People and places
 
 **Venue**:
-A single bar or restaurant, with its own timezone, staff and rotas. The boundary nothing crosses: every other thing belongs to exactly one Venue.
+A single pub or restaurant, with its own timezone, staff and rotas. The boundary nothing crosses: every other thing belongs to exactly one Venue.
 _Avoid_: Business, site, location, tenant (in UI copy)
 
 **App name** and **App letters**:
