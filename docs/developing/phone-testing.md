@@ -42,7 +42,7 @@ If you see an earlier PR's screens, open the link in a private tab. An iPhone ma
 
 ## What the copy can and can't do
 
-The command makes a second checkout of the PR's branch and a database of its own, so your own app and data aren't touched.
+The command makes a second copy of the code, from the PR's branch, and a database of its own, so your own app and data aren't touched.
 
 It never uses the live database or sign-in service, and stops if your settings point there. Draft with AI is off, so nothing costs money. Emails go to the local test inbox on your computer, which your phone can't open.
 
@@ -56,6 +56,6 @@ The link runs the branch as it was when you started. After a new commit, stop it
 pnpm phone-test:stop <pr>
 ```
 
-This stops the servers it started, removes the copy and drops its database, along with anything you entered.
+This stops the servers it started, removes the copy of the code and deletes its database. An account you signed up on the link stays in your local sign-in service.
 
-If it says a process id now belongs to something else, it keeps everything. Check that the old process has gone, then run the command again with `--forget`.
+Your computer gives each running program a number. If the command says one of those numbers now belongs to another program, it keeps everything. Check that the old server has stopped, then run the command again with `--forget`.
