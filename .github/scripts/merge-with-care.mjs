@@ -246,12 +246,8 @@ export async function careReasons(details, directory) {
   return [...reasonsInFiles(details.files), ...(await reasonsInPackages(details, directory))];
 }
 
-const mostNamedPerKind = 5;
-
 function lineFor({ kind, because }) {
-  const named = because.slice(0, mostNamedPerKind).map((each) => JSON.stringify(each));
-  const unnamed = because.length - named.length;
-  return `${kind}: ${[...named, ...(unnamed > 0 ? [`and ${unnamed} more`] : [])].join(', ')}`;
+  return `${kind}: ${because.map((each) => JSON.stringify(each)).join(', ')}`;
 }
 
 async function main(pullRequest, shouldLabel) {

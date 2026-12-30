@@ -55,7 +55,7 @@ Most changes that look risky are safe because of a single fact, such as "this ca
 
 ## 3. Look where a search stops
 
-- **A package:** read what changed in it between the two versions, in `node_modules` in your scratch folder and in its release notes. Then find every place the app relies on what changed, through our own wrappers too: a screen can use it three files away.
+- **A package:** the second command above names every package that moved, the parts of a bundle such as `radix-ui` included. Account for each one the app reaches, not only those the release notes talk about. Read what changed in it between the two versions, in `node_modules` in your scratch folder and in its release notes. Then find every place the app relies on what changed, through our own wrappers too: a screen can use it three files away.
 - **Data:** the shape of saved rows, what a migration does to rows already there, and the running API reading them while the deploy is half done.
 - **Shared shapes:** the JSON the API returns, which an older web app may still be reading; links and tokens already sent to people.
 - **Timing:** what runs on mount and teardown, in what order, and twice.
