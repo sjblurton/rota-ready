@@ -67,7 +67,7 @@ Also before writing code, settle where the tests go: follow the ticket's **Tests
 - **The dev database:** never apply a branch's migrations to it, by hand or through `pnpm dev:seed` or `pnpm db:seed`. If you changed it, or anything else outside the worktree, say so in the report.
 - **Long runs** (the API suite, the journey, `pnpm screens`): start them with `run_in_background`. The shell tool moves a command over about 3 minutes there whatever its timeout, and the wait for a turn counts.
 - **Formatting:** run `pnpm format` from the repo root. Inside a package, Prettier misses the root `.prettierignore` and rewrites `src/shadcn/`.
-- **Docs only:** when every changed file is documentation (once committed, `.github/scripts/docs-only.sh origin/main` prints `docs_only=true`), CI skips the tests and build. The checks are `pnpm format:check` and opening every link you added or changed.
+- **Docs only:** when every changed file is documentation (once committed, `.github/scripts/docs-only.sh origin/main` prints `docs_only=true`), CI skips the tests and build. The checks are `pnpm format:check`, `pnpm check:docs` and opening every link you added or changed.
 
 Done when every acceptance criterion is met, and `pnpm format`, `pnpm lint:changed`, typecheck, `pnpm knip` (unused exports and files, seconds from the repo root), build and every test file you added or changed pass, as do the checks in `screens.md` if it applied. For a docs-only change, the two checks above replace the commands.
 

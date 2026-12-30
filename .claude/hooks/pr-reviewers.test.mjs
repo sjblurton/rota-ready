@@ -10,7 +10,7 @@ const script = path.join(import.meta.dirname, 'pr-reviewers.mjs');
 const bugs = 'Bugs and spec: run the `code-review` skill with 12';
 const standards = 'Code standards: run the `standards-review` skill with 12';
 const tests = 'Tests: run the `tests-review` skill with 12';
-const documentation = 'Docs: not built yet, so there is nothing to run';
+const documentation = 'Docs: run the `docs-review` skill with 12';
 const standingIn = 'Bugs and spec, standing in while the others are not built: run the `code-review` skill with 12';
 const quickLook = 'Browser, quick look: not built yet, so there is nothing to run';
 const fullTest = 'Browser, full test: not built yet, so there is nothing to run';
@@ -57,8 +57,16 @@ describe('when an agent asks which reviewers a PR needs', () => {
   describe.each([
     ['API code', ['apps/api/src/app.ts'], [bugs, standards]],
     ['an API test', ['apps/api/src/__test__/rota.test.ts'], [bugs, tests]],
-    ['a page of docs', ['docs/hosting.md', '.claude/skills/go/SKILL.md'], [standingIn, documentation]],
-    ['the agent instructions', ['AGENTS.md'], [standingIn, documentation]],
+    ['a page of docs', ['docs/hosting.md', 'README.md'], [documentation]],
+    ['a skill', ['.claude/skills/go/SKILL.md'], [bugs, documentation]],
+    ["the agents' rules", ['docs/agents/domain.md'], [bugs, documentation]],
+    ['the coding standards', ['CODING_STANDARDS.md'], [bugs, documentation]],
+    ['an HTML mock-up', ['docs/mockups/rota/phone.html'], [bugs]],
+    ['a page and an HTML mock-up', ['README.md', 'docs/mockups/rota/phone.html'], [bugs, documentation]],
+    ['a page and a script under docs', ['README.md', 'docs/shots.ts'], [bugs, standards, documentation]],
+    ['a page and the Claude settings', ['README.md', '.claude/settings.json'], [bugs, standards, documentation]],
+    ['a page and a picture under docs', ['README.md', 'docs/images/rota.webp'], [documentation]],
+    ['the agent instructions', ['AGENTS.md'], [bugs, documentation]],
     ['a picture in the docs', ['docs/images/rota.webp'], [standingIn]],
     ['a picture the site serves', ['apps/web/public/icon.svg'], [standingIn, quickLook]],
     ['a help picture', ['apps/web/e2e/__screens__/help/build-a-week/step-1.png'], [standingIn, quickLook]],
