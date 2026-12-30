@@ -11,6 +11,7 @@ const bugs = 'Bugs and spec: run the `code-review` skill with 12';
 const standards = 'Code standards: run the `standards-review` skill with 12';
 const tests = 'Tests: run the `tests-review` skill with 12';
 const documentation = 'Docs: not built yet, so there is nothing to run';
+const standingIn = 'Bugs and spec, standing in while the others are not built: run the `code-review` skill with 12';
 const quickLook = 'Browser, quick look: not built yet, so there is nothing to run';
 const fullTest = 'Browser, full test: not built yet, so there is nothing to run';
 
@@ -41,49 +42,77 @@ describe('when an agent asks which reviewers a PR needs', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  it('asks GitHub for every page of that PR', () => {
-    answerFor(['README.md']);
-    expect(readFileSync(path.join(root, 'asked'), 'utf8')).toContain(
-      '--paginate --slurp repos/{owner}/{repo}/pulls/12',
-    );
+  describe('when the PR is looked up', () => {
+    beforeEach(() => {
+      answerFor(['README.md']);
+    });
+
+    it('asks GitHub for every page of that PR', () => {
+      expect(readFileSync(path.join(root, 'asked'), 'utf8')).toContain(
+        '--paginate --slurp repos/{owner}/{repo}/pulls/12',
+      );
+    });
   });
 
-  it.each([
+  describe.each([
     ['API code', ['apps/api/src/app.ts'], [bugs, standards]],
     ['an API test', ['apps/api/src/__test__/rota.test.ts'], [bugs, tests]],
-    ['a page of docs', ['docs/hosting.md', '.claude/skills/go/SKILL.md'], [documentation]],
-    ['a picture in the docs', ['docs/images/rota.webp'], ['No reviewer goes on this PR.']],
+    ['a page of docs', ['docs/hosting.md', '.claude/skills/go/SKILL.md'], [standingIn, documentation]],
+    ['the agent instructions', ['AGENTS.md'], [standingIn, documentation]],
+    ['a picture in the docs', ['docs/images/rota.webp'], [standingIn]],
+    ['a picture the site serves', ['apps/web/public/icon.svg'], [standingIn, quickLook]],
+    ['a help picture', ['apps/web/e2e/__screens__/help/build-a-week/step-1.png'], [standingIn, quickLook]],
     ['a web component', [{ filename: component, patch: '+  <h1>Rota</h1>', changes: 1 }], [bugs, standards, quickLook]],
     ['the wording', ['apps/web/src/i18n/locales/en.json'], [bugs, standards, quickLook]],
     ['the styles', ['apps/web/src/index.css'], [bugs, standards, quickLook]],
-    ['a help picture', ['apps/web/e2e/__screens__/help/build-a-week/step-1.png'], [quickLook]],
     ['a web hook', ['apps/web/src/features/rota/hooks/use-week.ts'], [bugs, standards, fullTest]],
     ["the web app's packages", ['apps/web/package.json', 'pnpm-lock.yaml'], [bugs, standards, fullTest]],
     ['the shared package', ['packages/shared/src/time/week.ts'], [bugs, standards, fullTest]],
     ['only the lock file', ['pnpm-lock.yaml'], [bugs, standards, fullTest]],
     ["the API's packages", ['apps/api/package.json', 'pnpm-lock.yaml'], [bugs, standards]],
     ['only a web test', ['apps/web/src/lib/dates.test.ts'], [bugs, tests]],
-  ])('answers for %s', (_what, files, lines) => {
-    expect(answerFor(files)).toEqual(lines);
+  ])('when the PR changes %s', (_what, files, lines) => {
+    let answer;
+
+    beforeEach(() => {
+      answer = answerFor(files);
+    });
+
+    it('names its reviewers', () => {
+      expect(answer).toEqual(lines);
+    });
   });
 
-  it.each([
-    ['a click handler', '+  <Button onClick={() => remove(id)}>'],
-    ['a hook call', '-  const [open, setOpen] = useState(false);'],
-    ['a query', '+  const { data } = useSuspenseQuery(rotaQuery(week));'],
-  ])('asks for a full test when a component changes %s', (_what, patch) => {
-    expect(answerFor([{ filename: component, patch, changes: 1 }])).toContain(fullTest);
+  describe.each([
+    ['gains a click handler', { patch: '+  <Button onClick={() => remove(id)}>', changes: 1 }],
+    ['changes a hook call', { patch: '-  const [open, setOpen] = useState(false);', changes: 1 }],
+    ['changes a query', { patch: '+  const { data } = useSuspenseQuery(rotaQuery(week));', changes: 1 }],
+    ['is too big for GitHub to give its patch', { changes: 900 }],
+  ])('when a component %s', (_what, change) => {
+    let answer;
+
+    beforeEach(() => {
+      answer = answerFor([{ filename: component, ...change }]);
+    });
+
+    it('asks for a full test', () => {
+      expect(answer).toContain(fullTest);
+    });
   });
 
-  it.each([
+  describe.each([
     ['its wording call', "+  const { t } = useTranslation();\n+  <p>{t('rota.title')}</p>"],
     ['its classes', '-  <div className="gap-2">\n+  <div className="gap-4">'],
     ['lines beside a handler it leaves alone', '   <Button onClick={remove}>\n+    <Trash />'],
-  ])('asks for a quick look when a component changes %s', (_what, patch) => {
-    expect(answerFor([{ filename: component, patch, changes: 1 }])).toContain(quickLook);
-  });
+  ])('when a component changes %s', (_what, patch) => {
+    let answer;
 
-  it('asks for a full test when GitHub gives no patch for a changed component', () => {
-    expect(answerFor([{ filename: component, changes: 900 }])).toContain(fullTest);
+    beforeEach(() => {
+      answer = answerFor([{ filename: component, patch, changes: 1 }]);
+    });
+
+    it('asks for a quick look', () => {
+      expect(answer).toContain(quickLook);
+    });
   });
 });

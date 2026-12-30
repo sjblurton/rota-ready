@@ -1,8 +1,7 @@
-// Lists the commits that changed app code after a PR's code review began, for guard-pr-review.mjs.
+// Lists the commits that changed, after a PR's review began, files that review reads, for guard-pr-review.mjs.
 // The hook calls it before `gh pr ready`, so you don't run it yourself.
 // GitHub's list of pushes says which commit the review saw, and git says what changed since.
 import { spawnSync } from 'node:child_process';
-import { documentationFile, testFile } from './pr-reviewers.mjs';
 
 const pushesOfBranch = 'repos/{owner}/{repo}/activity?per_page=100&ref=refs/heads/';
 
@@ -32,7 +31,7 @@ function isStillOnBranch({ commit, head, directory }) {
   return spawnSync('git', ['merge-base', '--is-ancestor', commit, head], { cwd: directory }).status === 0;
 }
 
-export function appCommitsSinceReview({ pullRequest, reviewStartedAt, directory }) {
+export function commitsSinceReview({ pullRequest, reviewStartedAt, directory, rereads }) {
   const git = (...programArguments) => read({ program: 'git', programArguments, directory });
   const viewArguments = ['pr', 'view', pullRequest, '--json', 'headRefName,headRefOid'];
   const { headRefName, headRefOid } = JSON.parse(read({ program: 'gh', programArguments: viewArguments, directory }));
@@ -58,7 +57,7 @@ export function appCommitsSinceReview({ pullRequest, reviewStartedAt, directory 
   const commits = log
     .split('\0')
     .map((entry) => entry.split('\n').filter(Boolean))
-    .filter(([, ...paths]) => paths.some((path) => !testFile.test(path) && !documentationFile.test(path)))
+    .filter(([, ...paths]) => paths.some((file) => rereads(file)))
     .map(([commit]) => commit);
   return { commits };
 }

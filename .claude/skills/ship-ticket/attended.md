@@ -26,7 +26,7 @@ In place of *When to stop*: ask them about a genuine product decision, a destruc
 1. **Wait for CI** with `pnpm ci:wait <n>`, here and after every later push. When CI fails, fix the cause and push again.
 2. **Review:** run `node .claude/hooks/pr-reviewers.mjs <n>`, then run every skill it names with the PR number, all at once and whatever the diff size. Fix every documented-standard breach and every spec gap. Fix the smells that are cheap and clear. Leave the rest, with a one-line reason each. Re-run the checks from step 3, push and wait for CI.
 3. **Record it:** each finding you leave goes in the body under *Left undone or unchecked*, as `Leave:` with its reason. The report lists the fixed ones.
-4. **Mark it ready** with `gh pr ready <n>`. A hook refuses until each skill the script names has finished on that PR in this session. It also refuses when app code changed after the last `code-review` began, so run that one again after such a fix.
+4. **Mark it ready** with `gh pr ready <n>`. A hook refuses until each skill the script names has finished on that PR in this session. It also refuses when app code changed after the last `code-review` began, or a test after the last `tests-review`, so run that one again after such a fix.
 
 Then clean up as step 5 says. The report gives the PR link, what was built, what the review found (fixed and left), and anything not run and why.
 

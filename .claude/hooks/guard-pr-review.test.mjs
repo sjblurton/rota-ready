@@ -60,20 +60,24 @@ const standardsReviewed = [
   standardsReviewNotified('No findings.\n\nStandards review of #12: finished'),
 ];
 
-const testsReviewed = [
-  {
-    timestamp: reviewBegan,
-    message: {
-      content: [{ type: 'tool_use', id: 'tests-1', name: 'Skill', input: { skill: 'tests-review', args: '12' } }],
+function testsReviewedAt(startedAt) {
+  return [
+    {
+      timestamp: startedAt,
+      message: {
+        content: [{ type: 'tool_use', id: 'tests-1', name: 'Skill', input: { skill: 'tests-review', args: '12' } }],
+      },
     },
-  },
-  {
-    message: {
-      content:
-        '<tool-use-id>tests-1</tool-use-id>\n<status>completed</status>\n<result>Tests review of #12: finished</result>',
+    {
+      message: {
+        content:
+          '<tool-use-id>tests-1</tool-use-id>\n<status>completed</status>\n<result>Tests review of #12: finished</result>',
+      },
     },
-  },
-];
+  ];
+}
+
+const testsReviewed = testsReviewedAt(reviewBegan);
 
 const reviewed = [reviewStarted('12'), reviewFinished, ...standardsReviewed];
 
@@ -684,44 +688,61 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     });
   });
 
-  describe('when a changed test has its tests review', () => {
+  describe.each([
+    ['when a changed test has its tests review', ['apps/api/src/app.ts', 'apps/api/src/app.test.ts'], reviewed],
+    ['when the PR changes only tests', ['apps/api/src/app.test.ts'], [reviewStarted('12'), reviewFinished]],
+  ])('%s', (_when, files, otherReviews) => {
+    let result;
+
     beforeEach(() => {
-      pullRequestChanges(['apps/api/src/app.ts', 'apps/api/src/app.test.ts']);
+      pullRequestChanges(files);
+      result = runHook('gh pr ready 12', [...otherReviews, ...testsReviewed]);
     });
 
     it('lets the PR out of draft', () => {
-      expect(runHook('gh pr ready 12', [...reviewed, ...testsReviewed]).status).toBe(0);
+      expect(result.status).toBe(0);
     });
   });
 
-  describe('when the PR changes only tests', () => {
+  describe.each([
+    ['documentation', ['README.md', 'docs/images/rota.webp', '.claude/skills/go/SKILL.md']],
+    ['a picture the site serves', ['apps/web/public/icon.svg']],
+  ])('when every file the PR changes is %s', (_what, files) => {
+    let result;
+
     beforeEach(() => {
-      pullRequestChanges(['apps/api/src/app.test.ts']);
+      pullRequestChanges(files);
+      result = runHook('gh pr ready 12');
     });
 
-    it('lets the PR out of draft without a standards review', () => {
-      const transcript = [reviewStarted('12'), reviewFinished, ...testsReviewed];
-      expect(runHook('gh pr ready 12', transcript).status).toBe(0);
+    it('asks for the code review, as no reviewer of its own is built', () => {
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain('Bugs and spec: the `code-review` skill');
     });
   });
 
-  describe('when every file the PR changes is documentation', () => {
+  describe('when a documentation PR has its code review', () => {
+    let result;
+
     beforeEach(() => {
-      pullRequestChanges(['README.md', 'docs/images/rota.webp', '.claude/skills/go/SKILL.md']);
+      pullRequestChanges(['README.md']);
+      result = runHook('gh pr ready 12', [reviewStarted('12'), reviewFinished]);
     });
 
-    it('lets the PR out of draft with no review, as the docs reviewer is not built yet', () => {
-      expect(runHook('gh pr ready 12').status).toBe(0);
+    it('lets the PR out of draft', () => {
+      expect(result.status).toBe(0);
     });
   });
 
   describe('when a script was renamed into documentation', () => {
+    let result;
+
     beforeEach(() => {
       pullRequestChanges(['docs/old-script.txt'], { previousPath: 'scripts/old.mjs' });
+      result = runHook('gh pr ready 12', [reviewStarted('12'), reviewFinished]);
     });
 
     it('asks for a standards review', () => {
-      const result = runHook('gh pr ready 12', [reviewStarted('12'), reviewFinished]);
       expect(result.stderr).toContain('`standards-review` skill');
     });
   });
@@ -743,33 +764,33 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     });
   });
 
-  describe('when the session log is a real one, for a PR whose code and journey it reviewed', () => {
+  describe('when a real session log holds the reviews of a PR that changes app code', () => {
     let result;
 
-    describe('when the PR changes app code', () => {
-      beforeEach(() => {
-        pullRequestBodyIs('**Merge Danger:** easy to revert.\n\n## Left undone or unchecked\n\nNone\n');
-        pullRequestChanges(['apps/api/src/app.ts']);
-        branchWasPushed(['reviewed-commit', '2026-12-29T17:00:00Z']);
-        result = runHook('gh pr ready 1300', realLog);
-      });
-
-      it('lets the PR out of draft', () => {
-        expect(result.stderr).toBe('');
-        expect(result.status).toBe(0);
-      });
+    beforeEach(() => {
+      pullRequestBodyIs('**Merge Danger:** easy to revert.\n\n## Left undone or unchecked\n\nNone\n');
+      pullRequestChanges(['apps/api/src/app.ts']);
+      branchWasPushed(['reviewed-commit', '2026-12-29T17:00:00Z']);
+      result = runHook('gh pr ready 1300', realLog);
     });
 
-    describe('when the PR changes a journey', () => {
-      beforeEach(() => {
-        pullRequestChanges(['apps/web/e2e/staff-app-return.e2e.ts']);
-        result = runHook('gh pr ready 1300', realLog);
-      });
+    it('lets the PR out of draft', () => {
+      expect(result.stderr).toBe('');
+      expect(result.status).toBe(0);
+    });
+  });
 
-      it('asks only for the tests review, which the old way never ran', () => {
-        const named = [...result.stderr.matchAll(/^ {2}(.+): the `/gm)].map(([, name]) => name);
-        expect(named).toEqual(['Tests']);
-      });
+  describe('when a real session log holds the old reviews of a PR that changes a journey', () => {
+    let result;
+
+    beforeEach(() => {
+      pullRequestChanges(['apps/web/e2e/staff-app-return.e2e.ts']);
+      result = runHook('gh pr ready 1300', realLog);
+    });
+
+    it('asks only for the tests review', () => {
+      const named = [...result.stderr.matchAll(/^ {2}(.+): the `/gm)].map(([, name]) => name);
+      expect(named).toEqual(['Tests']);
     });
   });
 
@@ -1002,6 +1023,96 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
     it('says no push is that old', () => {
       expect(result.stderr).toContain('no push to feature');
+    });
+  });
+
+  function openBranchWithReviewedTest() {
+    openReviewedBranch();
+    pullRequestChanges(['apps/api/src/rota.ts', 'apps/api/src/rota.test.ts']);
+  }
+
+  describe('when a test was committed after the tests review began', () => {
+    let result;
+
+    beforeEach(() => {
+      openBranchWithReviewedTest();
+      commit({ message: 'test: later change', file: 'apps/api/src/rota.test.ts' });
+      push();
+      result = ready([...reviewed, ...testsReviewed]);
+    });
+
+    it('refuses', () => {
+      expect(result.status).toBe(2);
+    });
+
+    it('asks for the tests review again', () => {
+      expect(result.stderr).toContain('tests in #12 changed after its last tests-review began');
+    });
+
+    it('names the commit', () => {
+      expect(result.stderr).toContain('test: later change');
+    });
+  });
+
+  describe('when the tests review has run again after a later test commit', () => {
+    let result;
+
+    beforeEach(() => {
+      openBranchWithReviewedTest();
+      commit({ message: 'test: later change', file: 'apps/api/src/rota.test.ts' });
+      push();
+      result = ready([...reviewed, ...testsReviewedAt('2026-01-01T14:00:00Z')]);
+    });
+
+    it('allows', () => {
+      expect(result.status).toBe(0);
+    });
+  });
+
+  describe("when a later commit only adds CI's screenshot to a PR with reviewed tests", () => {
+    let result;
+
+    beforeEach(() => {
+      openBranchWithReviewedTest();
+      commit({ message: 'chore: screens', file: 'apps/web/e2e/__screens__/rota.png' });
+      push();
+      result = ready([...reviewed, ...testsReviewed]);
+    });
+
+    it('allows', () => {
+      expect(result.status).toBe(0);
+    });
+  });
+
+  describe('when a clean merge of main brought a test after the tests review', () => {
+    let result;
+
+    beforeEach(() => {
+      openBranchWithReviewedTest();
+      commitOnMain('apps/api/src/staff.test.ts');
+      git(remote, 'merge', '-q', '--no-edit', 'main');
+      push();
+      result = ready([...reviewed, ...testsReviewed]);
+    });
+
+    it('allows', () => {
+      expect(result.status).toBe(0);
+    });
+  });
+
+  describe('when a force push dropped a commit the tests review saw', () => {
+    let result;
+
+    beforeEach(() => {
+      openBranchWithReviewedTest();
+      git(work, 'fetch', '-q', 'origin', 'refs/pull/12/head');
+      git(remote, 'reset', '-q', '--hard', 'HEAD~1');
+      push();
+      result = ready([...reviewed, ...testsReviewed]);
+    });
+
+    it('asks for the tests review again', () => {
+      expect(result.stderr).toContain('was rewritten after its last tests-review began');
     });
   });
 });

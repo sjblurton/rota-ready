@@ -1,5 +1,7 @@
 // Says which reviewers a PR needs, from the files it changes. guard-pr-review.mjs imports it for `gh pr ready`,
 // and `/go` and `ship-ticket` run it: node .claude/hooks/pr-reviewers.mjs <PR number>
+// `rereads` picks the files that, committed after a review began, ask for that reviewer again.
+// While none of a PR's reviewers is built, `code-review` stands in, so that no PR goes unreviewed.
 // A reviewer with no `skill` isn't built yet. To build one, add its `skill` and the `report` its last line starts with.
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
@@ -27,6 +29,7 @@ const isDocumentation = (file) => documentationFile.test(file);
 const isPicture = (file) => pictureFile.test(file);
 const isCode = (file) => !isDocumentation(file) && !isPicture(file);
 const isTest = (file) => isCode(file) && testFile.test(file);
+const isAppCode = (file) => !testFile.test(file) && !isDocumentation(file);
 
 function isBrowserFile(file, allFiles) {
   if (isDocumentation(file) || isTest(file)) {
@@ -39,15 +42,17 @@ function isBrowserFile(file, allFiles) {
   return file === lockFile && allFiles.every((other) => !packageManifest.test(other));
 }
 
+const bugsAndSpec = { name: 'Bugs and spec', skill: 'code-review', goesOn: isCode, rereads: isAppCode };
+
 const reviewers = [
-  { name: 'Bugs and spec', skill: 'code-review', goesOn: isCode },
+  bugsAndSpec,
   {
     name: 'Code standards',
     skill: 'standards-review',
     report: 'Standards review',
     goesOn: (file) => isCode(file) && !isTest(file),
   },
-  { name: 'Tests', skill: 'tests-review', report: 'Tests review', goesOn: isTest },
+  { name: 'Tests', skill: 'tests-review', report: 'Tests review', goesOn: isTest, rereads: isTest },
   { name: 'Docs', goesOn: (file) => isDocumentation(file) && !isPicture(file) },
   { name: 'Browser', goesOn: isBrowserFile },
 ];
@@ -65,16 +70,20 @@ function isQuickLook({ path: file, patch, changes }) {
   return !behaviourLine.test(patch);
 }
 
-export function reviewersFor(changedFiles) {
+function reviewersFor(changedFiles) {
   const paths = changedFiles.flatMap((file) => [file.path, file.previousPath].filter(Boolean));
   const isListIncomplete = changedFiles.length === 0 || changedFiles.length >= mostFilesListed;
   const browserFiles = changedFiles.filter((file) =>
     [file.path, file.previousPath].filter(Boolean).some((name) => isBrowserFile(name, paths)),
   );
   const look = !isListIncomplete && browserFiles.every(isQuickLook) ? 'quick look' : 'full test';
-  return reviewers
+  const needed = reviewers
     .filter(({ goesOn }) => isListIncomplete || paths.some((file) => goesOn(file, paths)))
-    .map(({ name, skill, report }) => ({ name, skill, report, ...(name === 'Browser' && { look }) }));
+    .map((reviewer) => ({ ...reviewer, ...(reviewer.name === 'Browser' && { look }) }));
+  if (needed.some(({ skill }) => skill)) {
+    return needed;
+  }
+  return [{ ...bugsAndSpec, isStandingIn: true }, ...needed];
 }
 
 export function reviewersOfPullRequest({ pullRequest, directory }) {
@@ -99,8 +108,9 @@ export function reviewersOfPullRequest({ pullRequest, directory }) {
   return reviewersFor(files);
 }
 
-function lineFor({ name, skill, look }, pullRequest) {
-  const title = look ? `${name}, ${look}` : name;
+function lineFor({ name, skill, look, isStandingIn }, pullRequest) {
+  const note = isStandingIn ? 'standing in while the others are not built' : look;
+  const title = note ? `${name}, ${note}` : name;
   if (!skill) {
     return `${title}: not built yet, so there is nothing to run`;
   }
@@ -109,9 +119,6 @@ function lineFor({ name, skill, look }, pullRequest) {
 
 function answer(pullRequest) {
   const needed = reviewersOfPullRequest({ pullRequest, directory: process.cwd() });
-  if (needed.length === 0) {
-    return ['No reviewer goes on this PR.'];
-  }
   return needed.map((reviewer) => lineFor(reviewer, pullRequest));
 }
 
