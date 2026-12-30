@@ -1,14 +1,20 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const hook = path.join(import.meta.dirname, 'guard-pr-review.mjs');
+const environmentWithoutGit = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')),
+);
 
-function reviewStarted(skillArguments) {
+const reviewBegan = '2026-01-01T12:00:00Z';
+
+function reviewStarted(skillArguments, timestamp = reviewBegan) {
   return {
+    timestamp,
     message: {
       content: [
         { type: 'tool_use', id: 'review-1', name: 'Skill', input: { skill: 'code-review', args: skillArguments } },
@@ -55,6 +61,18 @@ const standardsReviewed = [
 
 const reviewed = [reviewStarted('12'), reviewFinished, ...standardsReviewed];
 
+function git(directory, ...gitArguments) {
+  const { status, stdout, stderr } = spawnSync(
+    'git',
+    ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...gitArguments],
+    { cwd: directory, encoding: 'utf8', env: environmentWithoutGit },
+  );
+  if (status !== 0) {
+    throw new Error(stderr);
+  }
+  return stdout.trim();
+}
+
 describe('when an agent opens a PR or takes one out of draft', () => {
   let root;
 
@@ -69,9 +87,22 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     fakeGh(
       [
         'here="$(dirname "$0")"',
-        'echo "$@" > "$here/asked"',
-        'case "$*" in *changedFiles*) cat "$here/files.json" ;; *) cat "$here/body.md" ;; esac',
+        'case "$*" in',
+        '  *activity*) cat "$here/pushes.json" ;;',
+        '  *headRefOid*) cat "$here/head.json" ;;',
+        '  *changedFiles*) cat "$here/files.json" ;;',
+        '  *) echo "$@" > "$here/asked"; cat "$here/body.md" ;;',
+        'esac',
       ].join('\n'),
+    );
+  }
+
+  function branchWasPushed(...pushes) {
+    const newestFirst = pushes.map(([after, timestamp]) => ({ after, timestamp })).toReversed();
+    writeFileSync(path.join(root, 'pushes.json'), JSON.stringify(newestFirst));
+    writeFileSync(
+      path.join(root, 'head.json'),
+      JSON.stringify({ headRefName: 'feature', headRefOid: newestFirst[0].after }),
     );
   }
 
@@ -80,13 +111,13 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     writeFileSync(path.join(root, 'files.json'), JSON.stringify(answer));
   }
 
-  function runHook(command, transcript = []) {
+  function runHook(command, transcript = [], cwd = root) {
     const transcriptPath = path.join(root, 'transcript.jsonl');
     writeFileSync(transcriptPath, transcript.map((entry) => JSON.stringify(entry)).join('\n'));
     return spawnSync('node', [hook], {
-      input: JSON.stringify({ tool_input: { command }, transcript_path: transcriptPath }),
+      input: JSON.stringify({ tool_input: { command }, transcript_path: transcriptPath, cwd }),
       encoding: 'utf8',
-      env: { ...process.env, PATH: `${root}${path.delimiter}${process.env.PATH}` },
+      env: { ...environmentWithoutGit, PATH: `${root}${path.delimiter}${process.env.PATH}` },
     });
   }
 
@@ -106,6 +137,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       '**Merge Danger:** easy to revert. Affects the API.\n\n## Differences left\n\nNone\n\n## Product gaps left\n\nNone\n',
     );
     pullRequestChanges(['apps/api/src/app.ts']);
+    branchWasPushed(['reviewed-commit', '2026-01-01T11:00:00Z']);
   });
 
   afterEach(() => {
@@ -585,6 +617,141 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
     it('asks for a standards review', () => {
       expect(runHook('gh pr ready 12', [reviewStarted('12'), reviewFinished]).status).toBe(2);
+    });
+  });
+
+  describe('when the branch has moved on since the code review began', () => {
+    let remote;
+    let work;
+
+    function commit(message, file, content = message) {
+      const target = path.join(remote, file);
+      mkdirSync(path.dirname(target), { recursive: true });
+      writeFileSync(target, content);
+      git(remote, 'add', '.');
+      git(remote, 'commit', '-qm', message);
+    }
+
+    function commitOnMain(file) {
+      git(remote, 'checkout', '-q', 'main');
+      commit('feat: from main', file);
+      git(remote, 'checkout', '-q', 'feature');
+    }
+
+    function push(timestamp = '2026-01-01T13:00:00Z') {
+      const head = git(remote, 'rev-parse', 'feature');
+      git(remote, 'update-ref', 'refs/pull/12/head', head);
+      branchWasPushed([reviewedHead, '2026-01-01T11:00:00Z'], [head, timestamp]);
+    }
+
+    function ready(transcript = reviewed) {
+      return runHook('gh pr ready 12', transcript, work);
+    }
+
+    let reviewedHead;
+
+    beforeEach(() => {
+      remote = path.join(root, 'remote');
+      work = path.join(root, 'work');
+      mkdirSync(remote);
+      git(remote, 'init', '-q', '-b', 'main');
+      commit('chore: start', 'apps/api/src/app.ts');
+      git(root, 'clone', '-q', remote, work);
+      git(remote, 'checkout', '-qb', 'feature');
+      commit('feat: reviewed work', 'apps/api/src/rota.ts');
+      reviewedHead = git(remote, 'rev-parse', 'feature');
+      push('2026-01-01T11:00:00Z');
+    });
+
+    describe('when app code was committed', () => {
+      let result;
+
+      beforeEach(() => {
+        commit('fix: later change', 'apps/api/src/rota.ts');
+        push();
+        result = ready();
+      });
+
+      it('refuses', () => {
+        expect(result.status).toBe(2);
+      });
+
+      it('names the commit', () => {
+        expect(result.stderr).toContain(`${git(remote, 'log', '-1', '--format=%h', 'feature')} fix: later change`);
+      });
+
+      it('allows once the code review has run again', () => {
+        const again = [reviewStarted('12', '2026-01-01T14:00:00Z'), reviewFinished, ...standardsReviewed];
+        expect(ready(again).status).toBe(0);
+      });
+    });
+
+    it.each([
+      ['an API test', 'apps/api/src/__test__/rota.test.ts'],
+      ['a test beside its file', 'packages/shared/src/rota/rota.test.ts'],
+      ['a journey', 'apps/web/e2e/rota.e2e.ts'],
+      ["CI's screenshot", 'apps/web/e2e/__screens__/rota.png'],
+      ['a doc', 'docs/hosting.md'],
+    ])('allows a later commit that only changes %s', (_kind, file) => {
+      commit('chore: later change', file);
+      push();
+      expect(ready().status).toBe(0);
+    });
+
+    it.each([
+      ['a hook', '.claude/hooks/guard.mjs'],
+      ['a workflow', '.github/workflows/ci.yml'],
+    ])('refuses a later commit that changes %s', (_kind, file) => {
+      commit('chore: later change', file);
+      push();
+      expect(ready().status).toBe(2);
+    });
+
+    it('allows a clean merge of main', () => {
+      commitOnMain('apps/api/src/staff.ts');
+      git(remote, 'merge', '-q', '--no-edit', 'main');
+      push();
+      expect(ready().status).toBe(0);
+    });
+
+    it('refuses a merge of main that edited app code to settle a conflict', () => {
+      commitOnMain('apps/api/src/rota.ts');
+      spawnSync('git', ['merge', '-q', 'main'], { cwd: remote, env: environmentWithoutGit });
+      commit('merge: settle the conflict', 'apps/api/src/rota.ts', 'both');
+      push();
+      const result = ready();
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain('merge: settle the conflict');
+    });
+
+    describe('when GitHub cannot list the pushes', () => {
+      let result;
+
+      beforeEach(() => {
+        fakeGh(
+          [
+            'here="$(dirname "$0")"',
+            'case "$*" in',
+            '  *activity*) echo "HTTP 401: Bad credentials" >&2; exit 1 ;;',
+            '  *headRefOid*) cat "$here/head.json" ;;',
+            '  *) cat "$here/body.md" ;;',
+            'esac',
+          ].join('\n'),
+        );
+        result = ready();
+      });
+
+      it('refuses with the reason', () => {
+        expect(result.status).toBe(2);
+        expect(result.stderr).toContain('HTTP 401: Bad credentials');
+      });
+    });
+
+    it('refuses when no push is as old as the review', () => {
+      const early = [reviewStarted('12', '2026-01-01T09:00:00Z'), reviewFinished, ...standardsReviewed];
+      const result = ready(early);
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain('no push to feature');
     });
   });
 });

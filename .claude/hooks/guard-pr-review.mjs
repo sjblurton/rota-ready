@@ -1,9 +1,11 @@
-// Stops Claude opening a PR that isn't a draft, or marking one ready before its reviews, list of gaps and Merge Danger line are done.
+// Stops Claude opening a PR that isn't a draft, or marking one ready before its reviews, list of gaps and Merge Danger line are done,
+// or when app code changed after its code review.
 // Claude Code runs it before each shell command (.claude/settings.json), so you don't run it yourself.
 // It reads the command as JSON on stdin. Exit code 2 blocks the command and says why.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import process from 'node:process';
+import { appCommitsSinceReview } from './changed-since-review.mjs';
 
 // These patterns spot commands that open or ready a PR, read its description's gaps and Merge Danger,
 // look for a finished review in the session's log, and pick out documentation files.
@@ -93,19 +95,20 @@ function targetsOf(reviewArguments) {
     .filter(Boolean);
 }
 
-function hasFinishedReview(transcriptPath, pullRequest, { skill, isForegroundReport, isBackgroundReport }) {
+function lastFinishedReview(transcriptPath, pullRequest, { skill, isForegroundReport, isBackgroundReport }) {
   const lines = readTranscript(transcriptPath);
-  const reviewIds = lines
+  const startsThisReview = ({ type, name, input }) =>
+    type === 'tool_use' &&
+    name === 'Skill' &&
+    input?.skill === skill &&
+    targetsOf(input.args ?? '').includes(pullRequest);
+  const reviews = lines
     .filter((line) => line.includes(`"${skill}"`))
-    .flatMap(contentOf)
-    .filter(
-      ({ type, name, input }) =>
-        type === 'tool_use' &&
-        name === 'Skill' &&
-        input?.skill === skill &&
-        targetsOf(input.args ?? '').includes(pullRequest),
-    )
-    .map(({ id }) => id);
+    .flatMap((line) =>
+      contentOf(line)
+        .filter(startsThisReview)
+        .map(({ id }) => ({ id, startedAt: JSON.parse(line).timestamp })),
+    );
   const finishedInTheForeground = (id) =>
     lines
       .filter((line) => line.includes(id))
@@ -122,7 +125,7 @@ function hasFinishedReview(transcriptPath, pullRequest, { skill, isForegroundRep
         !reviewedAnotherBranch.test(line) &&
         isBackgroundReport(line),
     );
-  return reviewIds.some((id) => finishedInTheForeground(id) || finishedInBackground(id));
+  return reviews.findLast(({ id }) => finishedInTheForeground(id) || finishedInBackground(id));
 }
 
 function unsettledLines(body) {
@@ -172,8 +175,12 @@ function viewPullRequest(pullRequest, directory, fields) {
   return spawnSync('gh', ['pr', 'view', pullRequest, ...fields], { cwd: directory, encoding: 'utf8', timeout: 30_000 });
 }
 
+function isDocumentationPath(path) {
+  return !scriptFile.test(path) && documentationPath.test(path);
+}
+
 function isDocumentation({ path, changeType }) {
-  return changesThatKeepThePath.has(changeType) && !scriptFile.test(path) && documentationPath.test(path);
+  return changesThatKeepThePath.has(changeType) && isDocumentationPath(path);
 }
 
 function isDocumentationOnly(pullRequest, directory) {
@@ -190,6 +197,28 @@ function needsStandardsReview(pullRequest) {
     `Blocked: this session has no finished standards-review run on #${pullRequest}.`,
     `Run the \`standards-review\` skill with ${pullRequest} as its argument, wait for its report, deal with its findings,`,
     `then run \`gh pr ready ${pullRequest}\` again. Only a PR whose every file is documentation skips it.`,
+  ];
+}
+
+function reasonInCommits(pullRequest, reviewStartedAt, directory) {
+  let commits;
+  try {
+    commits = appCommitsSinceReview({ pullRequest, reviewStartedAt, directory, isDocumentationPath });
+  } catch (error) {
+    return [
+      `Blocked: could not check what changed in #${pullRequest} after its code review.`,
+      error.message,
+      `Make that work, then run \`gh pr ready ${pullRequest}\` again.`,
+    ];
+  }
+  if (commits.length === 0) {
+    return null;
+  }
+  return [
+    `Blocked: app code in #${pullRequest} changed after its last code-review began, in:`,
+    ...commits.map((commit) => `  ${commit}`),
+    `Run the \`code-review\` skill with ${pullRequest} as its target again, wait for its findings,`,
+    `then run \`gh pr ready ${pullRequest}\`.`,
   ];
 }
 
@@ -270,10 +299,11 @@ function messageToBlock(shellCommand, transcriptPath, directory) {
     if (!pullRequest) {
       return needsReview('name the PR by its number');
     }
-    if (!hasFinishedReview(transcriptPath, pullRequest, codeReview)) {
+    const reviewed = lastFinishedReview(transcriptPath, pullRequest, codeReview);
+    if (!reviewed) {
       return needsReview(`this session has no finished code-review run on #${pullRequest}`);
     }
-    const hasStandardsReview = hasFinishedReview(transcriptPath, pullRequest, standardsReviewOf(pullRequest));
+    const hasStandardsReview = lastFinishedReview(transcriptPath, pullRequest, standardsReviewOf(pullRequest));
     if (!hasStandardsReview && !isDocumentationOnly(pullRequest, directory)) {
       return needsStandardsReview(pullRequest);
     }
@@ -283,9 +313,9 @@ function messageToBlock(shellCommand, transcriptPath, directory) {
         'The PR body is checked before the command runs, so an edit in the same command goes unchecked.',
       ];
     }
-    const bodyMessage = reasonInBody(pullRequest, directory);
-    if (bodyMessage) {
-      return bodyMessage;
+    const message = reasonInBody(pullRequest, directory) ?? reasonInCommits(pullRequest, reviewed.startedAt, directory);
+    if (message) {
+      return message;
     }
   }
   return null;

@@ -1,0 +1,58 @@
+// Lists the commits that changed app code after a PR's code review began, for guard-pr-review.mjs.
+// The hook calls it before `gh pr ready`, so you don't run it yourself.
+// GitHub's list of pushes says which commit the review saw, and git says what changed since.
+import { spawnSync } from 'node:child_process';
+
+const testFile = /(?:^|\/)(?:__test__|e2e)\/|\.(?:test|spec)\.(?:[mc]?js|tsx?)$/;
+const pushesOfBranch = 'repos/{owner}/{repo}/activity?per_page=100&ref=refs/heads/';
+
+function read(program, programArguments, directory) {
+  const { status, stdout, stderr, error } = spawnSync(program, programArguments, {
+    cwd: directory,
+    encoding: 'utf8',
+    timeout: 30_000,
+  });
+  if (status !== 0) {
+    throw new Error(`\`${program} ${programArguments.join(' ')}\` failed: ${(error?.message ?? stderr).trim()}`);
+  }
+  return stdout;
+}
+
+function reviewedCommit(branch, reviewStartedAt, directory) {
+  const pushes = JSON.parse(read('gh', ['api', `${pushesOfBranch}${branch}`], directory));
+  const seen = pushes.find(({ timestamp }) => Date.parse(timestamp) <= Date.parse(reviewStartedAt));
+  if (!seen) {
+    throw new Error(`GitHub lists no push to ${branch} from before the review began.`);
+  }
+  return seen.after;
+}
+
+export function appCommitsSinceReview({ pullRequest, reviewStartedAt, directory, isDocumentationPath }) {
+  const view = read('gh', ['pr', 'view', pullRequest, '--json', 'headRefName,headRefOid'], directory);
+  const { headRefName, headRefOid } = JSON.parse(view);
+  const reviewed = reviewedCommit(headRefName, reviewStartedAt, directory);
+  if (reviewed === headRefOid) {
+    return [];
+  }
+  read('git', ['fetch', '-q', 'origin', 'main', `refs/pull/${pullRequest}/head`], directory);
+  // `--remerge-diff` lists only what a merge commit changed by hand, so a clean merge of `main` lists no files.
+  const log = read(
+    'git',
+    [
+      'log',
+      '--format=%x00%h %s',
+      '--name-only',
+      '--no-renames',
+      '--remerge-diff',
+      headRefOid,
+      `^${reviewed}`,
+      '^origin/main',
+    ],
+    directory,
+  );
+  return log
+    .split('\0')
+    .map((entry) => entry.split('\n').filter(Boolean))
+    .filter(([, ...paths]) => paths.some((path) => !testFile.test(path) && !isDocumentationPath(path)))
+    .map(([commit]) => commit);
+}
