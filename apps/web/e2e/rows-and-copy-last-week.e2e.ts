@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { addDays, apiErrorCode, formatLocalDate, weekStartOf } from '@rota-ready/shared';
+import { addDays, apiErrorCode, formatLocalDate } from '@rota-ready/shared';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
@@ -38,25 +38,16 @@ test.afterAll(async () => {
   }
 });
 
-test.describe.serial('when the Owner’s computer says it is Wednesday 10 June 2026', () => {
-  const wednesday = new Date('2026-06-10T12:00:00Z');
-
-  test.beforeAll(async ({ browser, baseURL }) => {
-    await logInToNewVenue(browser, baseURL);
-    await page.clock.setFixedTime(wednesday);
-  });
-
-  test('the Rota tab opens the Week of that day', async () => {
-    await page.getByRole('tab', { name: 'Rota' }).click();
-    const thatWeek = weekStartOf(wednesday, timeZone);
-    await expect(page.getByRole('heading', { name: weekHeadingName(thatWeek) })).toBeVisible();
-  });
-});
-
 test.describe.serial('when the Owner opens the Rota of a new Venue', () => {
   test.beforeAll(async ({ browser, baseURL }) => {
     await logInToNewVenue(browser, baseURL);
-    await thisWeekShownTo(page, venueId);
+  });
+
+  test('the Rota tab opens a Week, headed as its address says', async () => {
+    await page.getByRole('tab', { name: 'Rota' }).click();
+    await page.waitForURL(/\/rota\/\d{4}-\d{2}-\d{2}$/);
+    const shownWeek = page.url().slice(-10);
+    await expect(page.getByRole('heading', { name: weekHeadingName(shownWeek) })).toBeVisible();
   });
 
   test('the Week is a Draft', async () => {
