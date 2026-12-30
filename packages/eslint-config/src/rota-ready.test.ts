@@ -1,9 +1,12 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import query from '@tanstack/eslint-plugin-query';
 import { ESLint, type Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { nestedWhenPlugin } from './configs/tests.ts';
 import { rotaReady } from './rota-ready.ts';
 
 const repositoryRoot = fileURLToPath(new URL('../../..', import.meta.url));
@@ -331,17 +334,26 @@ describe('the Playwright rules rotaReady sets', () => {
   });
 });
 
-type RestrictedSyntaxMessagesInArguments = { file: string; code: string };
+type RestrictedSyntaxMessagesInArguments = { file: string; code: string; suppressionsLocation?: string };
 
-async function restrictedSyntaxMessagesIn({ file, code }: RestrictedSyntaxMessagesInArguments) {
-  const { 'no-restricted-syntax': restrictedSyntax } = await rulesFor(file);
+async function restrictedSyntaxMessagesIn({ file, code, suppressionsLocation }: RestrictedSyntaxMessagesInArguments) {
+  const calculated = await rulesFor(file);
+  const rules = Object.fromEntries(
+    ['no-restricted-syntax', 'nested-when/no-restricted-syntax'].map((rule) => [
+      rule,
+      (calculated[rule] ?? 'off') as Linter.RuleEntry,
+    ]),
+  );
   const eslint = new ESLint({
     cwd: repositoryRoot,
     overrideConfigFile: true,
+    applySuppressions: suppressionsLocation !== undefined,
+    suppressionsLocation,
     baseConfig: {
       files: ['**/*.{ts,tsx,mjs}'],
       languageOptions: { parser: tseslint.parser },
-      rules: { 'no-restricted-syntax': (restrictedSyntax ?? 'off') as Linter.RuleEntry },
+      plugins: { 'nested-when': nestedWhenPlugin },
+      rules,
     },
   });
   const results = await eslint.lintText(code, { filePath: path.join(repositoryRoot, file) });
@@ -909,8 +921,8 @@ describe('the syntax rotaReady still refuses beside the nesting', () => {
   });
 });
 
-type Block = { call?: string; title?: string; body?: string };
-const block = ({ call = 'describe', title = "'when it saves'", body = '' }: Block = {}) =>
+type BlockArguments = { call?: string; title?: string; body?: string };
+const block = ({ call = 'describe', title = "'when it saves'", body = '' }: BlockArguments = {}) =>
   `${call}(${title}, () => {\n${body}});\n`;
 const around = (body: string) => block({ body: block({ body }) });
 
@@ -973,23 +985,24 @@ describe('the whens rotaReady refuses in a Vitest file', () => {
   });
 });
 
-const playwrightWhen = (body = '', call = 'test.describe') => block({ call, body });
+type PlaywrightWhenArguments = { body?: string; call?: string };
+const playwrightWhen = ({ body = '', call = 'test.describe' }: PlaywrightWhenArguments = {}) => block({ call, body });
 const pageWhen = playwrightWhen();
-const serialOnly = playwrightWhen('', 'test.describe.serial.only');
+const serialOnly = playwrightWhen({ call: 'test.describe.serial.only' });
 
 describe('the whens rotaReady refuses in a Playwright file', () => {
   const file = 'apps/web/e2e/seed.ts';
   let failures: string[];
 
   describe.each([
-    { kind: 'a when in a when', code: playwrightWhen(pageWhen) },
+    { kind: 'a when in a when', code: playwrightWhen({ body: pageWhen }) },
     {
       kind: 'serial blocks',
-      code: playwrightWhen(serialOnly, 'test.describe.serial'),
+      code: playwrightWhen({ body: serialOnly, call: 'test.describe.serial' }),
     },
     {
       kind: 'a describe in between',
-      code: playwrightWhen(block({ call: 'test.describe', title: "'on a phone'", body: pageWhen })),
+      code: playwrightWhen({ body: block({ call: 'test.describe', title: "'on a phone'", body: pageWhen }) }),
     },
   ])('when it lints $kind', ({ code }) => {
     beforeEach(async () => {
@@ -1007,7 +1020,7 @@ describe('the whens rotaReady refuses in a Playwright file', () => {
       kind: 'a when inside a screen name',
       code: block({ call: 'test.describe', title: "'Rota'", body: pageWhen }),
     },
-    { kind: 'settings for a when', code: playwrightWhen("test.describe.configure({ mode: 'serial' });\n") },
+    { kind: 'settings for a when', code: playwrightWhen({ body: "test.describe.configure({ mode: 'serial' });\n" }) },
   ])('when it lints $kind', ({ code }) => {
     beforeEach(async () => {
       failures = await restrictedSyntaxMessagesIn({ file, code });
@@ -1016,5 +1029,42 @@ describe('the whens rotaReady refuses in a Playwright file', () => {
     it('passes it', () => {
       expect(failures).toEqual([]);
     });
+  });
+});
+
+const listedFile = 'apps/api/src/routes/roles/add-role/__test__/add-role.test.ts';
+const beforeTheSwap = around(block());
+const afterTheSwap = `${block({ body: block() })}export const now = new Date();\n`;
+
+async function suppressionsOf({ file, code }: { file: string; code: string }) {
+  const eslint = new ESLint({
+    cwd: repositoryRoot,
+    overrideConfigFile: true,
+    baseConfig: rotaReady({ root: repositoryRoot }),
+    overrideConfig: tseslint.configs.disableTypeChecked,
+  });
+  const results = await eslint.lintText(code, { filePath: path.join(repositoryRoot, file) });
+  const rules = results.flatMap(({ messages }) => messages.map(({ ruleId }) => String(ruleId)));
+  const counts = [...new Set(rules)].map((rule) => [rule, { count: rules.filter((each) => each === rule).length }]);
+  return JSON.stringify({ [file]: Object.fromEntries(counts) });
+}
+
+describe('a listed file that swaps a nested when for a read of the real clock', () => {
+  let folder: string;
+  let failures: string[];
+
+  beforeEach(async () => {
+    folder = await mkdtemp(path.join(tmpdir(), 'suppressions-'));
+    const suppressionsLocation = path.join(folder, 'eslint-suppressions.json');
+    await writeFile(suppressionsLocation, await suppressionsOf({ file: listedFile, code: beforeTheSwap }));
+    failures = await restrictedSyntaxMessagesIn({ file: listedFile, code: afterTheSwap, suppressionsLocation });
+  });
+
+  afterEach(async () => {
+    await rm(folder, { recursive: true });
+  });
+
+  it('fails the read of the real clock', () => {
+    expect(failures).toEqual([expect.stringMatching(/real clock/)]);
   });
 });

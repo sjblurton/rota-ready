@@ -1,4 +1,5 @@
 import { defineConfig } from 'eslint/config';
+import { builtinRules } from 'eslint/use-at-your-own-risk';
 
 const newDateOfNow = "NewExpression[callee.name='Date'][arguments.length=0]";
 const dateNow = "CallExpression[callee.object.name='Date'][callee.property.name='now']";
@@ -51,6 +52,13 @@ const noWhenInPlaywrightWhen = {
 };
 const testRunnerSetupOnRealTime = ['apps/api/__test__/global-setup.ts'];
 
+const coreRestrictedSyntax = builtinRules.get('no-restricted-syntax');
+if (!coreRestrictedSyntax) {
+  throw new Error('ESLint no longer exports no-restricted-syntax');
+}
+export const nestedWhenPlugin = { rules: { 'no-restricted-syntax': coreRestrictedSyntax } };
+const nestedWhenPlugins = { 'nested-when': nestedWhenPlugin };
+
 export const tests = defineConfig([
   {
     files: ['**/*.test.{ts,tsx}', 'apps/*/__test__/**/*.ts', 'apps/*/e2e/**/*.ts'],
@@ -58,21 +66,23 @@ export const tests = defineConfig([
     rules: { 'no-restricted-syntax': ['error', ...noRealClockInTests] },
   },
   {
-    files: ['**/*.test.{ts,tsx}'],
-    ignores: testRunnerSetupOnRealTime,
-    rules: { 'no-restricted-syntax': ['error', ...noRealClockInTests, noThirdWhen] },
+    files: ['apps/web/e2e/**/*.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...noRealClockInTests, ...noNeighbourLookup] },
   },
   {
-    files: ['**/*.test.mjs'],
-    rules: { 'no-restricted-syntax': ['error', noThirdWhen] },
+    files: ['**/*.test.{ts,tsx,mjs}'],
+    plugins: nestedWhenPlugins,
+    rules: { 'nested-when/no-restricted-syntax': ['error', noThirdWhen] },
   },
   {
     files: ['apps/web/e2e/**/*.ts'],
-    rules: { 'no-restricted-syntax': ['error', ...noRealClockInTests, ...noNeighbourLookup, noWhenInPlaywrightWhen] },
+    plugins: nestedWhenPlugins,
+    rules: { 'nested-when/no-restricted-syntax': ['error', noWhenInPlaywrightWhen] },
   },
   {
     files: ['apps/web/e2e/**/*.test.ts'],
-    rules: { 'no-restricted-syntax': ['error', ...noRealClockInTests, ...noNeighbourLookup, noThirdWhen] },
+    plugins: nestedWhenPlugins,
+    rules: { 'nested-when/no-restricted-syntax': ['error', noThirdWhen] },
   },
   {
     files: ['**/*.test.{ts,tsx}'],
