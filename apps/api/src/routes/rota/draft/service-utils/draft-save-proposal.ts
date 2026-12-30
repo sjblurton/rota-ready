@@ -3,6 +3,7 @@ import {
   brokenShiftRules,
   roleNameKey,
   shiftEndsAt,
+  shiftNeedsOn,
   shiftProposalSchema,
   shiftSkipCode,
   shiftTimesIssue,
@@ -10,6 +11,8 @@ import {
   UNTIL_CLOSE_END,
   weekStartOf,
   zonedTimeToUtc,
+  type ShiftNeed,
+  type ShiftNeedOnDate,
   type ShiftProposal,
   type ShiftSkip,
   type SkippedShift,
@@ -45,23 +48,37 @@ export type SavedProposal =
 const REST_LOOKAROUND_DAYS = 2;
 const DAYS_IN_WEEK = 7;
 
+type IsFixedShiftNeedEndArguments = { needs: ShiftNeedOnDate[]; endsAt: Date };
+
+function isFixedShiftNeedEnd({ needs, endsAt }: IsFixedShiftNeedEndArguments) {
+  const atThatEnd = needs.filter((need) => need.endsAt?.getTime() === endsAt.getTime());
+  return atThatEnd.length > 0 && atThatEnd.every(({ shiftNeed }) => shiftNeed.endTime !== null);
+}
+
 type EndOfArguments = {
   proposal: ShiftProposal;
   startsAt: Date;
   venue: Venue;
   closes: Parameters<typeof untilCloseEnd>[1];
+  needsOfRole: ShiftNeedOnDate[];
 };
 
-function endOf({ proposal, startsAt, venue, closes }: EndOfArguments) {
+function endOf({ proposal, startsAt, venue, closes, needsOfRole }: EndOfArguments) {
+  const closeEndsAt = untilCloseEnd(startsAt, closes);
   if (proposal.end === UNTIL_CLOSE_END) {
-    return untilCloseEnd(startsAt, closes);
+    if (!closeEndsAt) {
+      return null;
+    }
+    return { endsAt: closeEndsAt, untilClose: true };
   }
-  return shiftEndsAt({
+  const endsAt = shiftEndsAt({
     localDate: proposal.date,
     startTime: proposal.start,
     endTime: proposal.end,
     timeZone: venue.timeZone,
   });
+  const isAtClose = endsAt.getTime() === closeEndsAt?.getTime();
+  return { endsAt, untilClose: isAtClose && !isFixedShiftNeedEnd({ needs: needsOfRole, endsAt }) };
 }
 
 interface ProposalContext {
@@ -71,6 +88,7 @@ interface ProposalContext {
   weekStart: string;
   staffIdOf: Map<string, string>;
   staffNameOf: Map<string, string>;
+  shiftNeeds: ShiftNeed[];
   draftRunId: string;
 }
 
@@ -167,10 +185,15 @@ export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {
       return refuse({ code: shiftSkipCode.role_not_in_department });
     }
     await shareVenueUntilCommit(tx, venue.id);
-    const endsAt = endOf({ proposal, startsAt, venue, closes: await closesOf(tx, venue, department.id) });
-    if (!endsAt) {
+    const closes = await closesOf(tx, venue, department.id);
+    const needsOfRole = shiftNeedsOn(proposal.date, context.shiftNeeds, closes).filter(
+      ({ shiftNeed }) => shiftNeed.roleId === role.id,
+    );
+    const end = endOf({ proposal, startsAt, venue, closes, needsOfRole });
+    if (!end) {
       return refuse({ code: shiftSkipCode.no_close });
     }
+    const { endsAt, untilClose } = end;
     if (shiftTimesIssue(startsAt, endsAt)) {
       return refuse({ code: shiftSkipCode.bad_times });
     }
@@ -187,7 +210,7 @@ export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {
     const addedRow = await addRotaRows(tx, rota.id, [staffMemberId]);
     const shift = await createDraftedShift(tx, {
       ...times,
-      untilClose: proposal.end === UNTIL_CLOSE_END,
+      untilClose,
       roleId: role.id,
       venueId: venue.id,
       rotaId: rota.id,
@@ -217,7 +240,11 @@ export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {
         after: shiftSnapshotOf(shift),
       },
     );
-    const reply = addedReply({ staffMember: context.staffNameOf.get(proposal.staff_member) ?? '', ...week });
+    const reply = addedReply({
+      staffMember: context.staffNameOf.get(proposal.staff_member) ?? '',
+      turnedUntilClose: untilClose && proposal.end !== UNTIL_CLOSE_END,
+      ...week,
+    });
     return { ok: true as const, shift, rotaStatus: rota.status, reply };
   }
 

@@ -122,7 +122,7 @@ export function createDraftService({
     if (!(await hasDraftCover(db, department, weekStart))) {
       return refuse(apiErrorCode.draft_needs_cover);
     }
-    const { staffIdOf, staffNameOf, ...prompt } = await promptForWeek(db, {
+    const { staffIdOf, staffNameOf, shiftNeeds, ...prompt } = await promptForWeek(db, {
       venue,
       department,
       weekStart,
@@ -140,7 +140,16 @@ export function createDraftService({
       return started;
     }
     const { run } = started;
-    const proposalContext = { venue, userId, department, weekStart, staffIdOf, staffNameOf, draftRunId: run.id };
+    const proposalContext = {
+      venue,
+      userId,
+      department,
+      weekStart,
+      staffIdOf,
+      staffNameOf,
+      shiftNeeds,
+      draftRunId: run.id,
+    };
 
     const streamDraft: EventRun<DraftEvent> = async (send, signal) => {
       const proposals = createDraftProposals({

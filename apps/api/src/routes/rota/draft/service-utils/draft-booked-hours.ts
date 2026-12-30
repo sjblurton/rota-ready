@@ -19,9 +19,15 @@ export function timeBooked(shifts: BookedShift[]) {
   return duration(minutesWorked(shifts));
 }
 
-type AddedReplyArguments = { staffMember: string; shifts: BookedShift[]; maximumMinutes: number | null };
+type AddedReplyArguments = {
+  staffMember: string;
+  turnedUntilClose: boolean;
+  shifts: BookedShift[];
+  maximumMinutes: number | null;
+};
 
-export function addedReply({ staffMember, shifts, maximumMinutes }: AddedReplyArguments) {
+export function addedReply({ staffMember, turnedUntilClose, shifts, maximumMinutes }: AddedReplyArguments) {
+  const added = turnedUntilClose ? 'Added, as Until close' : 'Added';
   const ofMaximum = maximumMinutes === null ? '' : ` of ${duration(maximumMinutes)}`;
-  return `Added. ${staffMember}: ${timeBooked(shifts)}${ofMaximum}`;
+  return `${added}. ${staffMember}: ${timeBooked(shifts)}${ofMaximum}`;
 }
