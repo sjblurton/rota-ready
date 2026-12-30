@@ -59,7 +59,7 @@ The journey runs on real time. It plans Shifts two Weeks ahead, so none starts d
 
 ## Key screens
 
-`e2e/key-screens.screens.ts` isn't a journey. It holds one `toHaveScreenshot` step per curated screen, named after the screen, and grows only when a screen a reviewer should see is added (`docs/testing-and-ci.md`, **Key screens**). The browser, API and dev seed all run at one fixed instant, so a PNG changes only when its screen does.
+`e2e/key-screens.screens.ts` isn't a journey. It holds one `toHaveScreenshot` step per curated screen, named after the screen, and grows only when a screen a reviewer should see is added (`docs/developing/key-screens.md`). The browser, API and dev seed all run at one fixed instant, so a PNG changes only when its screen does.
 
 ## What lint checks
 

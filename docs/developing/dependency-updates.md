@@ -18,10 +18,14 @@ Nothing merges itself.
 
 ## When the pictures change
 
-CI compares pictures of the app with saved ones. On a Dependabot PR a difference fails the **Key screens** check, and the CI report comment links a `changed-screens` download. Look at the new pictures.
+CI compares pictures of the app with saved ones: the [key screens](key-screens.md), help screenshots and component pictures. On a Dependabot PR a difference fails the **Key screens** check, and nothing is committed. The CI report comment names the pictures and links a `changed-screens` download, which holds the new ones. The old ones are in `apps/web/e2e/__screens__/` on `main`.
 
 - **Something looks broken:** don't merge. Fix it on the PR's branch, or close the PR.
-- **They look right:** add the `accept-screens` label. CI commits them and runs again. If it says *Nothing to accept*, re-run the failed **Key screens** job. [How the label works](../testing-and-ci.md#dependency-updates) has the detail.
+- **They look right:** add the `accept-screens` label. A [workflow](../../.github/workflows/accept-screens.yml) takes the pictures again, commits them, removes the label and CI runs again.
+
+If it says *Nothing to accept*, the difference was probably a one-off, so re-run the failed **Key screens** job. Re-running can't accept a picture. CI gives Dependabot's runs no secrets, and a re-run gets no more, but a label you add starts a new run that has them.
+
+CI's commit says `[dependabot skip]`, so Dependabot may still rebase the branch over it. That drops the pictures, and you check the new ones again.
 
 The label is refused on a PR that changes anything under `.github/`. Commit the pictures yourself, from a checkout of the PR's branch:
 

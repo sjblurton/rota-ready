@@ -30,8 +30,8 @@ const summaries = readPackageSummaries(repositoryRoot);
 const journey = readJourneyCoverage(repositoryRoot);
 
 const documentationUrl = REPO_URL
-  ? `${REPO_URL}/blob/main/docs/testing-and-ci.md#the-ci-report`
-  : 'docs/testing-and-ci.md';
+  ? `${REPO_URL}/blob/main/docs/developing/ci-report.md`
+  : 'docs/developing/ci-report.md';
 
 function footerLine() {
   const commit = HEAD_SHA && `commit ${HEAD_SHA.slice(0, 7)}`;

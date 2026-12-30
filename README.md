@@ -209,7 +209,7 @@ The journey serves whatever `dist` holds, so build again after every change.
 
 ### Check the key screens
 
-The key screens are about 20 committed PNGs in `apps/web/e2e/__screens__/` ([Key screens](docs/testing-and-ci.md#key-screens) describes them). CI takes them on its own runner, so use local runs only to compare.
+The key screens are about 20 committed PNGs in `apps/web/e2e/__screens__/` ([Key screens](docs/developing/key-screens.md) describes them). CI takes them on its own runner, so use local runs only to compare.
 
 - To compare locally, run `pnpm --filter @rota-ready/web screens`. Any difference shows in `apps/web/test-results/`.
 - To rewrite a PNG on purpose, add `--update-snapshots=changed`. CI rewrites it again on the PR if your machine draws it differently.
@@ -282,7 +282,7 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | `pnpm lint:migrations` | Checks that each new migration runs in a transaction, and lints it with squawk. |
 | `pnpm test:migrations` | Runs `main`'s API tests against this branch's migrations. |
 | `pnpm test` | Unit and integration tests (Vitest) in every package. Needs `.env` and the local Supabase stack running. |
-| `pnpm test:coverage` | The same tests with V8 coverage, written to each package's `coverage/`, except the web app, which has no Vitest coverage: the journey measures it (see `docs/testing-and-ci.md`, **Journey coverage**). The figures count every source file, including ones no test loads. |
+| `pnpm test:coverage` | The same tests with V8 coverage, written to each package's `coverage/`, except the web app, which has no Vitest coverage: the journey measures it (see [How coverage is measured](docs/developing/coverage.md)). The figures count every source file, including ones no test loads. |
 | `pnpm --filter @rota-ready/web e2e` | The Playwright journey against the real stack, on its own servers and its own database. `e2e:isolated` is the same. With `E2E_BUILDS=true`, it starts the production builds instead, as CI does. Needs the local Supabase stack. |
 | `pnpm --filter @rota-ready/web e2e:dev-servers` | The journey on the dev servers and the dev database. Use it on purpose only. |
 | `pnpm --filter @rota-ready/web screens` | Takes the key screens on their own servers and database, as `e2e` does, and compares each with its committed PNG in `apps/web/e2e/__screens__/`. Never rewrites a PNG unless you add `--update-snapshots=changed`. |
@@ -363,7 +363,6 @@ docs/
   building-ui.md       How components are composed from shadcn/ui
   developing/          Pages for developers
   help-pages.md        Rules for the in-app help pages
-  testing-and-ci.md    Test databases, CI jobs and key screens
 GLOSSARY.md            The domain language (Venue, Rota, Shift, Staff Link, …)
 CODING_STANDARDS.md    The judgement calls a reviewer checks in every diff
 ```
@@ -411,7 +410,9 @@ Coverage is information, never a gate. Every PR's CI report comment shows it per
 
 ### Testing, CI and production
 
-- [Testing and CI](docs/testing-and-ci.md): the test databases, the ports each run uses, the CI jobs and how the key screens are taken and committed.
+- [Test databases and ports](docs/developing/test-databases.md): how test runs stay out of each other's way.
+- [What CI does](docs/developing/ci.md): each job on a PR, and [how to read the CI report](docs/developing/ci-report.md).
+- [Key screens](docs/developing/key-screens.md): how CI takes pictures of the app and commits the changed ones.
 - [Dependency updates](docs/developing/dependency-updates.md): the weekly Dependabot PRs, the weekly audit and overrides.
 - [Local Supabase and production](docs/developing/production.md): local and hosted Supabase, how `main` deploys, the [secrets and variables, and the production auth and email settings](docs/developing/production-settings.md).
 
@@ -444,7 +445,7 @@ This repo is set up so that tests catch that bug:
 - **Nothing fakes the API.** The web app has no MSW and no mocked API client. The only test doubles sit at outside boundaries: the email outbox, the clock and the JWT signing key.
 - **Cross-venue 404 tests.** For every venue-scoped route, a member of venue A asks for venue B's data and must get a 404.
 - **A Playwright journey that grew with each slice.** The whole owner-and-staff journey runs in CI against the real stack.
-- **Screenshots of every journey step.** CI attaches them to each PR as a `journey-screenshots` download, linked from the [CI report](docs/testing-and-ci.md#the-ci-report).
+- **Screenshots of every journey step.** CI attaches them to each PR as a `journey-screenshots` download, linked from the [CI report](docs/developing/ci-report.md).
 
 ### What the tests are for
 
