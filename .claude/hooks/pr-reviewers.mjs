@@ -35,6 +35,8 @@ const isTest = (file) => isCode(file) && testFile.test(file);
 const isAppCode = (file) => !testFile.test(file) && !isDocumentation(file);
 const isPage = (file) => isDocumentation(file) && !isPicture(file) && !mockUpFile.test(file);
 const isAgentPage = (file) => isPage(file) && agentPageFile.test(file);
+// The docs review leaves mock-ups out, so the bug review reads them.
+const isMockUp = (file) => mockUpFile.test(file);
 
 function isBrowserFile(file, allFiles) {
   if (isDocumentation(file) || isTest(file)) {
@@ -50,7 +52,7 @@ function isBrowserFile(file, allFiles) {
 const bugsAndSpec = {
   name: 'Bugs and spec',
   skill: 'code-review',
-  goesOn: (file) => isCode(file) || isAgentPage(file),
+  goesOn: (file) => isCode(file) || isAgentPage(file) || isMockUp(file),
   rereads: isAppCode,
 };
 

@@ -673,6 +673,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     ['only pages for people', ['docs/hosting.md'], ['Docs']],
     ['only a skill', ['.claude/skills/go/SKILL.md'], ['Bugs and spec', 'Docs']],
     ['only an HTML mock-up', ['docs/mockups/rota/phone.html'], ['Bugs and spec']],
+    ['a page and an HTML mock-up', ['README.md', 'docs/mockups/rota/phone.html'], ['Bugs and spec', 'Docs']],
     [
       'as many files as GitHub lists',
       Array.from({ length: 3000 }, () => 'README.md'),
