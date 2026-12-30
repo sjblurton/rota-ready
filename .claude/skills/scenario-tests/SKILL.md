@@ -33,7 +33,7 @@ Required reading beside this file. Where it differs from a rule here, it wins.
 ## Rules for every test
 
 - `describe` names a situation, usually `when` or `if`. Its `beforeEach` does all the setup, interactions included.
-- A situation that builds on another nests inside it, so no setup is written twice.
+- A situation that builds on another nests inside it, one `when` in a `when` at most: a third is a sibling and repeats the setup. An outer `describe` naming the route or component isn't a `when`. Playwright stays flat, as its tests share a page and run in order. Old deeper files change when a PR reworks them.
 - `it` or `test` asserts only the outcome it names: one assertion, or a handful for one inseparable outcome. Each test is independent, with a fresh scenario and cleanup where needed.
 - Assert what users see (text, role, label, accessible name), never class names.
 - Each test file is self-contained (WET is fine): no shared `testUtils`, except the shared files `api.md` and `playwright.md` list. Small local helpers are OK if the scenario stays clear in `beforeEach`.
