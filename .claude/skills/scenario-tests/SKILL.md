@@ -63,3 +63,5 @@ From the spec (#1) and ADRs; these override anything generic above.
 ## Test file budget
 
 Split a file only when CI fails on it, or your PR is already reworking it: a warning is not a to-do, because splitting lowers the median and flags the next files. The limits are in `docs/testing-and-ci.md`, **The CI report**. `api.md`, `react.md` and `playwright.md` say how to split.
+
+About 60 s in CI is the soft limit for a journey file. CI never fails one for time, but past that, look at splitting it by topic.

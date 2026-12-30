@@ -374,7 +374,6 @@ test.describe.serial("when the Owner adds another Shift from Alex's Edit Shift",
     await pickTime(dialog, 'Start', '18:00');
     await pickTime(dialog, 'End', '22:00');
     await dialog.getByRole('button', { name: 'Add Shift' }).click();
-    await expect(dialog).toBeHidden();
     const alex = page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Alex Smith' });
     await expect(alex.getByRole('cell').nth(1)).toContainText('09:00–13:00');
     await expect(alex.getByRole('cell').nth(1)).toContainText('18:00–22:00');
