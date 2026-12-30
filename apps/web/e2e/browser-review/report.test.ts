@@ -1,6 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Brief } from './brief.ts';
-import { noFindings, reportMarkdown, SCREEN_SIZE, SEVERITY, unreportedIn, VERDICT } from './report.ts';
+import {
+  noFindings,
+  reportMarkdown,
+  RESULT,
+  SCREEN_SIZE,
+  SEVERITY,
+  unreportedIn,
+  VERDICT,
+  type Findings,
+} from './report.ts';
 
 const brief: Brief = {
   title: 'Staff pages',
@@ -9,6 +18,7 @@ const brief: Brief = {
     { screen: 'One person', wants: 'remove them' },
   ],
   pictures: [],
+  criteria: [],
 };
 
 const seen = { purpose: 'Who works here.', nextStep: 'Add one.', notes: 'Nothing' };
@@ -236,5 +246,92 @@ describe('when a picture shows its step', () => {
 
   it('folds away what the picture shows', () => {
     expect(tried).toContain('- Step: Open a Draft Week.\n- Shows: The ring is on the Draft badge.');
+  });
+});
+
+const asked = { ...brief, criteria: ['An Owner can archive somebody.', 'The list says who left.'] };
+
+function answered(results: Findings['criteria']) {
+  return reportMarkdown(asked, { ...bothClear(), criteria: results });
+}
+
+type Answered = NonNullable<ReturnType<Findings['criteria']['get']>>;
+
+const met: Answered = { result: RESULT.met, saw: 'It was archived.' };
+
+describe('when everything asked for is there', () => {
+  let report: string;
+
+  beforeEach(() => {
+    report = answered(
+      new Map([
+        [1, met],
+        [2, met],
+      ]),
+    );
+  });
+
+  it('says so under the screens', () => {
+    expect(report).toContain('✅ **One person:** clear\n✅ **What was asked:** 2 of 2 points are there\n');
+  });
+
+  it.each(asked.criteria)('folds away what it saw for "%s"', (criterion) => {
+    const folded = /<summary>Everything it tried<\/summary>([\s\S]*)<\/details>/.exec(report)?.[1];
+
+    expect(folded).toContain(`- ✅ ${criterion} Saw: It was archived.\n`);
+  });
+});
+
+describe('when a point asked for is missing', () => {
+  let report: string;
+
+  beforeEach(() => {
+    report = answered(
+      new Map([
+        [1, met],
+        [2, { result: RESULT.notMet, saw: 'No name.' }],
+      ]),
+    );
+  });
+
+  it('counts it in the first line', () => {
+    expect(report.split('\n', 1)[0]).toBe('**Staff pages: 2 of 2 screens are clear, 1 point asked for is missing**');
+  });
+
+  it('says so under the screens', () => {
+    expect(report).toContain('⚠️ **What was asked:** 1 of 2 points is missing');
+  });
+});
+
+describe('when a point could not be checked', () => {
+  let report: string;
+
+  beforeEach(() => {
+    report = answered(
+      new Map([
+        [1, met],
+        [2, { result: RESULT.notChecked, saw: 'It needs an email.' }],
+      ]),
+    );
+  });
+
+  it('counts it in the first line', () => {
+    expect(report.split('\n', 1)[0]).toBe('**Staff pages: 2 of 2 screens are clear, 1 not checked**');
+  });
+
+  it('gives the reason on its own line', () => {
+    expect(report).toContain('❔ **What was asked, point 2:** not checked. It needs an email.');
+  });
+});
+
+describe('when the reviewer never reports on a point', () => {
+  let unreported: string[];
+
+  beforeEach(() => {
+    unreported = unreportedIn(answered(new Map([[1, met]])));
+  });
+
+  it('counts it as never reported', () => {
+    expect(unreported).toHaveLength(1);
   });
 });

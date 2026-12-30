@@ -68,6 +68,50 @@ describe('when a brief is read', () => {
     });
   });
 
+  describe('when a criterion names a file', () => {
+    let file: string;
+
+    beforeEach(() => {
+      file = briefOf({ screens: [{ screen: 'Staff', wants: 'leave' }], criteria: ['See staff-list.tsx'] });
+    });
+
+    it('is refused', () => {
+      expect(() => readBrief(file)).toThrow('is a file name or code');
+    });
+  });
+
+  describe('when it has criteria but no screen to try first', () => {
+    let file: string;
+
+    beforeEach(() => {
+      file = briefOf({ criteria: ['An Owner can archive somebody.'] });
+    });
+
+    it('is refused', () => {
+      expect(() => readBrief(file)).toThrow('screen to try blind');
+    });
+  });
+
+  describe('when it has criteria', () => {
+    let message: string;
+
+    beforeEach(() => {
+      const file = briefOf({
+        screens: [{ screen: 'The Staff list', wants: 'remove somebody' }],
+        criteria: ['An Owner can archive somebody.'],
+      });
+      message = briefMessage(readBrief(file));
+    });
+
+    it('keeps them from the first message', () => {
+      expect(message).not.toContain('archive');
+    });
+
+    it('says it is a full test', () => {
+      expect(message).toContain('This is a full test');
+    });
+  });
+
   describe('when a picture is of a kind that cannot be shown', () => {
     let file: string;
 

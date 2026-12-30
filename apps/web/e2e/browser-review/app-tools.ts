@@ -6,9 +6,12 @@ import { setTimeout } from 'node:timers/promises';
 import { chromium, type BrowserContext, type Page } from '@playwright/test';
 import { addressesToReopen, isAppPage, keepToApp } from './app-address.ts';
 import { pictureType, readBrief } from './brief.ts';
+import { camera } from './camera.ts';
 import { image, serve, text, tool, type Tool } from './mcp-server.ts';
-import { checkPictureReport, checkScreenReport } from './report-rules.ts';
-import { noFindings, reportMarkdown, SCREEN_SIZE, SEVERITY, VERDICT, VIEWPORTS, type ScreenSize } from './report.ts';
+import { listed } from './listed.ts';
+import { checkExpectation, checkPictureReport } from './report-rules.ts';
+import { reportTools } from './report-tools.ts';
+import { noFindings, reportMarkdown, SCREEN_SIZE, VIEWPORTS, type ScreenSize } from './report.ts';
 import {
   chooseInput,
   clickInput,
@@ -16,8 +19,6 @@ import {
   pictureInput,
   pressInput,
   reportPictureInput,
-  reportProblemInput,
-  reportScreenInput,
   screenInput,
   screenSizeInput,
   scrollInput,
@@ -32,7 +33,6 @@ const brief = readBrief(required(process.env.BROWSER_REVIEW_BRIEF, 'BROWSER_REVI
 const findings = noFindings();
 
 const SETTLE_MS = 500;
-const MOST_SETTLE_ROUNDS = 8;
 const LEFT_THE_APP =
   'That link goes outside the app, such as to WhatsApp, and this review blocks it. It is not broken in the app.';
 
@@ -72,21 +72,10 @@ function screenshot() {
   return newestTab().screenshot({ style: 'vite-error-overlay { display: none !important }' });
 }
 
-async function view() {
-  let shown = await screenshot();
-  for (let round = 0; round < MOST_SETTLE_ROUNDS; round += 1) {
-    await setTimeout(SETTLE_MS);
-    const next = await screenshot();
-    if (next.equals(shown)) {
-      return next;
-    }
-    shown = next;
-  }
-  return shown;
-}
+const shots = camera({ take: screenshot, pause: () => setTimeout(SETTLE_MS) });
 
 async function shownNow() {
-  const shown = image(await view());
+  const shown = image(await shots.look(size));
   const isNewTab = context.pages().length > 1;
   const notes = [
     ...(hasBlockedLink ? [text(LEFT_THE_APP)] : []),
@@ -94,10 +83,6 @@ async function shownNow() {
   ];
   hasBlockedLink = false;
   return [...notes, shown];
-}
-
-function listed<Item>(list: Item[], number: number, what: string) {
-  return required(list[number - 1], `There is no ${what} ${number}.`);
 }
 
 type Point = { x: number; y: number };
@@ -132,9 +117,10 @@ const tools: Tool<ToolName>[] = [
   tool({
     name: 'click',
     description:
-      'Click or tap a point, in pixels from the top left of what you see. On a drop-down you are told its choices: pick one with choose.',
+      'Click or tap a point, in pixels from the top left of what you see. On a drop-down you are told its choices: pick one with choose. In the blind try of a full test, say in expecting where you expect the control to be and what you expect to happen.',
     input: clickInput,
-    call: async (at) => {
+    call: async ({ expecting, ...at }) => {
+      checkExpectation({ brief, findings, expecting });
       const choices = await openDropDownAt(newestTab(), at);
       if (choices) {
         const words = choices.map(({ label, isChosen }) => (isChosen ? `${label} (chosen now)` : label));
@@ -242,44 +228,20 @@ const tools: Tool<ToolName>[] = [
   tool({
     name: 'keep_picture',
     description:
-      'Keep what you see now as a picture for the report, under a screen number from your list. You are told its picture number.',
+      'Keep the screen as you were last shown it as a picture for the report, under a screen number from your list. You are told its picture number.',
     input: screenInput,
-    call: async ({ screen }) => {
+    call: ({ screen }) => {
       listed(brief.screens, screen, 'screen');
       const taken = findings.kept.filter((picture) => picture.screen === screen).length;
-      const file = `screen-${screen}-${size}-${taken + 1}.png`;
-      writeFileSync(path.join(outFolder, file), await view());
-      findings.kept.push({ screen, size, file });
+      const seen = shots.lastSeen();
+      const file = `screen-${screen}-${seen.size}-${taken + 1}.png`;
+      writeFileSync(path.join(outFolder, file), seen.picture);
+      findings.kept.push({ screen, size: seen.size, file });
       writeReport();
-      return [text(`Kept as picture ${findings.kept.length}, at ${size} width.`)];
+      return Promise.resolve([text(`Kept as picture ${findings.kept.length}, at ${seen.size} width.`)]);
     },
   }),
-  tool({
-    name: 'report_screen',
-    description: `Report one screen. verdict is "${VERDICT.clear}", "${VERDICT.hardToUse}" or "${VERDICT.notChecked}". For a screen you could not reach, use "${VERDICT.notChecked}", say in notes how far you got, and leave purpose and next_step out.`,
-    input: reportScreenInput,
-    call: ({ screen, ...finding }) => {
-      listed(brief.screens, screen, 'screen');
-      checkScreenReport({ findings, screen, verdict: finding.verdict });
-      findings.screens.set(screen, finding);
-      writeReport();
-      return Promise.resolve([text('Saved.')]);
-    },
-  }),
-  tool({
-    name: 'report_problem',
-    description: `Report one problem, one call each. sentence: one plain sentence. severity: "${SEVERITY.worthFixing}" when somebody would get stuck, do the wrong thing or think it was broken, otherwise "${SEVERITY.small}". picture: the number keep_picture gave for a picture of this screen and size that shows it. steps: how somebody signed in to a freshly set up app sees it for themselves.`,
-    input: reportProblemInput,
-    call: ({ picture, screen, ...problem }) => {
-      const kept = listed(findings.kept, picture, 'kept picture');
-      if (kept.screen !== screen || kept.size !== problem.size) {
-        throw new Error(`Not saved: picture ${picture} is of screen ${kept.screen} on a ${kept.size}.`);
-      }
-      findings.problems.push({ ...problem, screen, file: kept.file });
-      writeReport();
-      return Promise.resolve([text('Saved.')]);
-    },
-  }),
+  ...reportTools({ brief, findings, onSaved: writeReport }),
   tool({
     name: 'given_picture',
     description: 'See one of the pictures you were asked to check, with the step it goes with.',
