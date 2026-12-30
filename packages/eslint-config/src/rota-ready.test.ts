@@ -331,6 +331,49 @@ describe('the Playwright rules rotaReady sets', () => {
   });
 });
 
+async function restrictedSyntaxIn(file: string, code: string) {
+  const eslint = new ESLint({
+    cwd: repositoryRoot,
+    overrideConfigFile: true,
+    baseConfig: rotaReady({ root: repositoryRoot }),
+  });
+  const results = await eslint.lintText(code, { filePath: path.join(repositoryRoot, file) });
+  return results.flatMap(({ messages }) => messages.filter(({ ruleId }) => ruleId === 'no-restricted-syntax'));
+}
+
+describe('the syntax rotaReady refuses in an end-to-end file', () => {
+  const file = 'apps/web/e2e/seed.ts';
+
+  describe.each([
+    { problem: 'an element found by the one before it', code: "page.locator('xpath=preceding-sibling::*[1]');\n" },
+    { problem: 'an element found by the one after it', code: "page.locator('xpath=following-sibling::span');\n" },
+    { problem: 'a neighbour in a template', code: 'page.locator(`xpath=following-sibling::*[${position}]`);\n' },
+    { problem: 'a read of the real clock', code: 'export const now = new Date();\n' },
+  ])('when it lints $problem', ({ code }) => {
+    let failures: unknown[];
+
+    beforeEach(async () => {
+      failures = await restrictedSyntaxIn(file, code);
+    });
+
+    it('fails it once', () => {
+      expect(failures).toHaveLength(1);
+    });
+  });
+
+  describe('when it lints an element found by the card around it', () => {
+    let failures: unknown[];
+
+    beforeEach(async () => {
+      failures = await restrictedSyntaxIn(file, "page.locator('xpath=ancestor::div[1]');\n");
+    });
+
+    it('passes it', () => {
+      expect(failures).toEqual([]);
+    });
+  });
+});
+
 const unicornRules = [
   'unicorn/filename-case',
   'unicorn/no-barrel-files',
