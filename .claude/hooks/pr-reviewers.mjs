@@ -7,9 +7,9 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import process from 'node:process';
 
-export const testFile = /(?:^|\/)(?:__test__|e2e)\/|\.(?:test|spec)\.(?:[mc]?js|tsx?)$/;
+const testFile = /(?:^|\/)(?:__test__|e2e)\/|\.(?:test|spec)\.(?:[mc]?js|tsx?)$/;
 // Markdown anywhere, anything but a script under `docs/`, and pictures under `.claude/`, whose settings aren't documentation.
-export const documentationFile = /\.md$|^docs\/(?!.*\.(?:[mc]?js|tsx?)$)|^\.claude\/.*\.(?:png|jpe?g|gif|webp|svg)$/;
+const documentationFile = /\.md$|^docs\/(?!.*\.(?:[mc]?js|tsx?)$)|^\.claude\/.*\.(?:png|jpe?g|gif|webp|svg)$/;
 
 const pictureFile = /\.(?:png|jpe?g|gif|webp|svg)$/i;
 const webAppFile = /^apps\/web\//;
@@ -44,6 +44,8 @@ function isBrowserFile(file, allFiles) {
 
 const bugsAndSpec = { name: 'Bugs and spec', skill: 'code-review', goesOn: isCode, rereads: isAppCode };
 
+const browser = { name: 'Browser', goesOn: isBrowserFile };
+
 const reviewers = [
   bugsAndSpec,
   {
@@ -54,7 +56,7 @@ const reviewers = [
   },
   { name: 'Tests', skill: 'tests-review', report: 'Tests review', goesOn: isTest, rereads: isTest },
   { name: 'Docs', goesOn: (file) => isDocumentation(file) && !isPicture(file) },
-  { name: 'Browser', goesOn: isBrowserFile },
+  browser,
 ];
 
 function isQuickLook({ path: file, patch, changes }) {
@@ -79,7 +81,7 @@ function reviewersFor(changedFiles) {
   const look = !isListIncomplete && browserFiles.every(isQuickLook) ? 'quick look' : 'full test';
   const needed = reviewers
     .filter(({ goesOn }) => isListIncomplete || paths.some((file) => goesOn(file, paths)))
-    .map((reviewer) => ({ ...reviewer, ...(reviewer.name === 'Browser' && { look }) }));
+    .map((reviewer) => ({ ...reviewer, ...(reviewer === browser && { look }) }));
   if (needed.some(({ skill }) => skill)) {
     return needed;
   }

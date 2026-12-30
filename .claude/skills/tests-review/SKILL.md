@@ -35,17 +35,13 @@ Read each file whose row matches a changed test, and no other rule file.
 
 | A changed file | Rule file |
 | --- | --- |
-| Any test or test helper | `.claude/skills/scenario-tests/SKILL.md`, and the sections of `CODING_STANDARDS.md` below |
+| Any test or test helper | `.claude/skills/scenario-tests/SKILL.md`, `CODING_STANDARDS.md` |
 | … in `apps/api` | `.claude/skills/scenario-tests/api.md` |
 | … in `apps/web/e2e` | `.claude/skills/scenario-tests/playwright.md` |
 | … a Vitest test in `apps/web` | `.claude/skills/scenario-tests/react.md` |
 | … an existing test file, restructured | `.claude/skills/scenario-tests/refactoring.md` |
 
-Read a skill file whole: `git show origin/main:<file>`. Of the coding standards, read only these sections:
-
-```bash
-git show origin/main:CODING_STANDARDS.md | awk '/^## /{wanted = /^## (Function arguments|Comments|A changed journey test|Where code lives)/} wanted'
-```
+Read each file whole: `git show origin/main:<file>`.
 
 When no test changed, there is nothing to find.
 

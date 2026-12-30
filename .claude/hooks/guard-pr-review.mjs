@@ -251,7 +251,10 @@ function reasonsInCommits({ pullRequest, directory, reviews }) {
   const reasons = reviews
     .filter(({ rereads }) => rereads)
     .flatMap((review) => reasonInCommits({ pullRequest, directory, ...review }));
-  return reasons.length > 0 ? reasons : null;
+  if (reasons.length === 0) {
+    return null;
+  }
+  return reasons;
 }
 
 function needsMergeDanger(pullRequest) {
