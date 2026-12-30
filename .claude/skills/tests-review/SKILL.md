@@ -53,15 +53,27 @@ Hold the added and changed lines against every rule, from the diff. A line the P
 
 A finding needs both quotes, copied exactly: the rule's sentence from its file, and the line that breaks it. Where you can't quote a sentence that the line plainly breaks, there is no finding, and a finding you would hedge ("arguably", "a weaker case") is left out. Where a rule allows an exception, check the code for it first.
 
-## 4. Ask whether each test would fail
+## 4. Judge each test: one thing or two
+
+Step 3 reads rule by rule and lets doubles through, so go again test by test. The report opens with this list: a line for every added or changed `it`, `test` and `describe`, in file order, written from its whole body at the head.
+
+`<file>:<line>` does: <each press, pick, fill or request> | checks: <each fact> | **one** or **two**
+
+A fact is something the app could get wrong while getting the rest right: something closing, where focus goes, each thing shown. One assertion on a text can hold several, such as two sentences or two values. Two facts are two, whatever the name says, unless they only mean something together, as two buttons sharing one row do. Filling a form and sending it is one action; a change followed by any other button is two. Resizing or waiting is no action.
+
+Judge by `playwright.md`, *Scenarios*, for a journey test, `SKILL.md`, *Rules for every test*, for any other, and the rule on a second task for a `describe`. Every **two** is a finding, however small: its line ends with the names of both new tests.
+
+## 5. Ask whether each test would fail
 
 The rule: "Each test fails when the behaviour it names breaks."
 
 For each added or changed test, read its setup and assertions, then the code it covers at the head: `git show <headRefOid>:<path>`. A test's `describe` and `it` names are its promise. Find a change to the code that breaks that promise and leaves the test green, such as a removed condition, a wrong value or a dropped call.
 
-A finding names that change exactly, by file, line and what it becomes, and says why every assertion still passes. Trace it through the code before you report it: a change that another line of the test would catch, or that leaves the named behaviour working, is no finding.
+A finding names that change exactly, by file, line and what it becomes, and says why every assertion still passes. A change that another line of the test would catch, or that leaves the named behaviour working, is no finding.
 
-## 5. Report
+## 6. Report
+
+Start with `Judged <number> tests for one thing or two.`, counting the `it` and `test` lines, then the whole list from step 4.
 
 One entry per rule broken, listing every place. Line numbers are the file's at the head (`git show <headRefOid>:<path> | grep -nF '<the line>'`), not the diff's.
 
