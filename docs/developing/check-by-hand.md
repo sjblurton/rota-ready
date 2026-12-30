@@ -46,4 +46,4 @@ To see what being offline looks like, switch your browser to offline in its deve
 
 ## Find untranslated text
 
-Open http://localhost:5173/?lng=pseudo. The app's own wording shows in a made-up form, so any of it that still reads as English has been left out of the translation files. Names of Venues, Departments, Roles and Staff Members stay as they were typed.
+Open http://localhost:5173/?lng=pseudo. The app's own wording shows in a made-up form, so any of it that still reads as English has been left out of the translation files. Dates and day names stay in English, because they are always formatted as British English. Names of Venues, Departments, Roles and Staff Members stay as they were typed.

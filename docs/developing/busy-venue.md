@@ -2,7 +2,7 @@
 
 This page is for developers trying out Rota Ready with made-up data. Look up here who you can sign in as and what you'll find in The Red Lion, the made-up pub.
 
-A Venue is one pub or restaurant. To build this one, [run the app](run-it-yourself.md). To put it back as it was, [reseed it](reseed-the-venue.md).
+A Venue is one pub or restaurant. To build this one, [run the app](run-it-yourself.md). That seeds the database, which means filling it with made-up data. To put it back as it was, [reseed it](reseed-the-venue.md).
 
 ## Who you can sign in as
 
@@ -35,8 +35,8 @@ The dates follow the day you seed.
 | Before last Week | Eight more Published Weeks, with quiet Mondays and Tuesdays, busy Fridays and Saturdays, days off and swaps |
 | Last Christmas | Published, closed on Christmas Day, with extra cover on Christmas Eve and Boxing Day |
 
-A Special Day closes the pub every Christmas Day. One Staff Member is on holiday for the first Christmas Week after the Draft.
+A Special Day closes the pub for the Christmas Day Bank Holiday every year. That holiday isn't always on 25 December. One Staff Member is on holiday for the first Christmas Week after the Draft.
 
 The Venue also has made-up usage and error records, for the Operator page.
 
-The data is built by [red-lion.ts](../../apps/api/src/ready-made-venue/red-lion.ts).
+[red-lion.ts](../../apps/api/src/ready-made-venue/red-lion.ts) builds the Venue. The [dev seed](../../apps/api/src/dev-seed) adds the Manager's sign-in and the usage and error records.
