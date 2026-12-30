@@ -1,5 +1,5 @@
 export const BREAK = { fail: 'fail', hang: 'hang' } as const;
-export const REQUESTS = { loading: 'loading', saving: 'saving' } as const;
+export const REQUESTS = { all: 'all', loading: 'loading', saving: 'saving' } as const;
 
 export type Breakage = {
   how: (typeof BREAK)[keyof typeof BREAK];
@@ -28,7 +28,7 @@ export function outage() {
 
   return {
     handle: async (route: DataRequest) => {
-      if (broken?.which !== requestsOf(route.request())) {
+      if (!broken || (broken.which !== REQUESTS.all && broken.which !== requestsOf(route.request()))) {
         return route.fallback();
       }
       if (broken.how === BREAK.hang) {

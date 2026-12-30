@@ -121,3 +121,16 @@ describe('when loading requests fail and the app loads who is signed in by writi
     expect(happened).toEqual(['dropped']);
   });
 });
+
+describe.each(['GET', 'POST'])('when all requests fail and a %s is made', (method) => {
+  beforeEach(async () => {
+    happened = [];
+    const broken = outage();
+    broken.breakRequests({ how: BREAK.fail, which: REQUESTS.all });
+    await broken.handle(request(method));
+  });
+
+  it('drops it', () => {
+    expect(happened).toEqual(['dropped']);
+  });
+});
