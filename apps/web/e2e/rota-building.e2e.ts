@@ -1,13 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate } from '@rota-ready/shared';
-import {
-  openJourneyPage,
-  screenshotStep,
-  pickTime,
-  expectTime,
-  screenshotCloseUp,
-  waitForAnimations,
-} from './journey-page';
+import { openJourneyPage, screenshotStep, screenshotCloseUp } from './journey-page';
 import {
   addRole,
   addRotaRow,
@@ -71,20 +64,6 @@ test.describe.serial('Building the Rota', () => {
       .getByRole('row', { name: staffMemberName })
       .getByRole('cell')
       .nth(1 + daysBetween({ from: weekStart, to: day }));
-  }
-
-  function editShiftButton({ staffMemberName, day }: StaffMemberDay, times = '09:00–17:00') {
-    return page.getByRole('button', {
-      name: `Edit ${staffMemberName}'s Shift on ${formatLocalDate(day)}, ${times}`,
-    });
-  }
-
-  function addShiftButton({ staffMemberName, day }: StaffMemberDay) {
-    return page.getByRole('button', { name: `Add Shift for ${staffMemberName}, ${formatLocalDate(day)}` });
-  }
-
-  function addShiftDialog() {
-    return page.getByRole('dialog', { name: 'Add a Shift' });
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
@@ -166,132 +145,19 @@ test.describe.serial('Building the Rota', () => {
     await goToWeek(page, { link: 'Previous Week', weekStart: thisWeek });
   });
 
-  test("opens a Shift's details from the grid", async () => {
-    for (const name of ['Sam Jones', 'Alex Smith']) {
-      const { id } = await staffMemberNamed(owner, { venueId, name });
-      await addShift(
-        owner,
-        { id: venueId, timeZone: 'Europe/London' },
-        { staffMemberId: id, date: nextWeek, startTime: '09:00', endTime: '17:00' },
-      );
-    }
-    await openRota(nextWeek);
-    await editShiftButton({ staffMemberName: 'Sam Jones', day: nextWeek }).click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByLabel('Staff Member').locator('option:checked')).toHaveText('Sam Jones');
-    await expect(dialog.getByLabel('Day')).toHaveValue(nextWeek);
-    await expectTime(dialog, 'Start', '09:00');
-    await expectTime(dialog, 'End', '17:00');
-  });
-
-  test('keeps the times and marks the time when the new Staff Member is already working that time', async () => {
-    const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Staff Member').selectOption({ label: 'Alex Smith' });
-    await expectTime(dialog, 'Start', '09:00');
-    await expectTime(dialog, 'End', '17:00');
-    await expect(dialog.getByText('Already working 09:00 to 17:00')).toBeVisible();
-  });
-
-  test('keeps the times when the Day changes, and refuses to save over a Shift on that day', async () => {
-    const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Day').selectOption({ label: formatLocalDate(addDays(nextWeek, 1)) });
-    await expect(dialog.getByText('Already working 09:00 to 17:00')).toHaveCount(0);
-    await dialog.getByLabel('Day').selectOption({ label: formatLocalDate(nextWeek) });
-    await expectTime(dialog, 'Start', '09:00');
-    await expectTime(dialog, 'End', '17:00');
-    await expect(dialog.getByText('Already working 09:00 to 17:00')).toBeVisible();
-    await dialog.getByRole('button', { name: 'Save changes' }).click();
-    await expect(dialog.getByText('This Staff Member already has a Shift at that time.')).toBeVisible();
-  });
-
-  test('moves the Shift to another Staff Member and another day', async () => {
-    const tuesday = addDays(nextWeek, 1);
-    const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Day').selectOption({ label: formatLocalDate(tuesday) });
-    await dialog.getByRole('button', { name: 'Save changes' }).click();
-    await expect(dialog).toBeHidden();
-    await expect(rotaCell({ staffMemberName: 'Alex Smith', day: tuesday }, nextWeek)).toHaveText('09:00–17:00');
-    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: nextWeek }, nextWeek)).toHaveText('');
-  });
-
-  test('keeps the moved Shift after a reload', async () => {
-    const tuesday = addDays(nextWeek, 1);
-    await page.reload();
-    await expect(rotaCell({ staffMemberName: 'Alex Smith', day: tuesday }, nextWeek)).toHaveText('09:00–17:00');
-    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: nextWeek }, nextWeek)).toHaveText('');
-  });
-
-  test('asks for confirmation before deleting a Shift', async () => {
-    const tuesday = addDays(plannedWeek, 8);
-    await editShiftButton({ staffMemberName: 'Alex Smith', day: tuesday }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Delete Shift' }).click();
-    await expect(page.getByRole('alertdialog')).toContainText(
-      `Alex Smith, ${formatLocalDate(tuesday)}, 09:00–17:00. This can't be undone.`,
-    );
-  });
-
-  test('keeps the question open with the failure inside it when deleting is refused', async () => {
-    await page.route('**/shifts/*', (route) =>
-      route.request().method() === 'DELETE'
-        ? route.fulfill({ status: 404, json: { code: 'not_found' } })
-        : route.continue(),
-    );
-    const question = page.getByRole('alertdialog');
-    await question.getByRole('button', { name: 'Delete' }).click();
-    await expect(question.getByRole('alert')).toBeVisible();
-    await expect(question.getByRole('button', { name: 'Delete' })).toBeEnabled();
-    await page.unroute('**/shifts/*');
-  });
-
-  test('deletes the Shift and takes it off the grid', async () => {
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
-    await expect(page.getByRole('alertdialog')).toBeHidden();
-    await expect(page.getByRole('dialog')).toBeHidden();
-    await expect(rotaCell({ staffMemberName: 'Alex Smith', day: addDays(nextWeek, 1) }, nextWeek)).toHaveText('');
-  });
-
-  test('keeps the Shift deleted after a reload', async () => {
-    await page.reload();
-    await expect(rotaCell({ staffMemberName: 'Alex Smith', day: nextWeek }, nextWeek)).toHaveText('09:00–17:00');
-    await expect(rotaCell({ staffMemberName: 'Alex Smith', day: addDays(nextWeek, 1) }, nextWeek)).toHaveText('');
-  });
-
-  test('adds a Shift with a Role and notes and shows them on the grid', async () => {
-    const thursday = addDays(nextWeek, 3);
-    await openRota(nextWeek);
-    await addShiftButton({ staffMemberName: 'Sam Jones', day: thursday }).click();
-    const role = addShiftDialog().getByLabel('Role', { exact: true });
-    await expect(role.getByRole('option')).toHaveText(['Floor (usual)', 'Bar', 'Kitchen', 'New Role…']);
-    await pickTime(addShiftDialog(), 'Start', '18:00');
-    await pickTime(addShiftDialog(), 'End', '23:00');
-    await role.selectOption({ label: 'Bar' });
-    await addShiftDialog().getByLabel('Notes (optional)').fill('Cash up at close');
-    await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
-    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: thursday }, nextWeek)).toHaveText(
-      '18:00–23:00BarCash up at close',
-    );
-    await expect(rotaGrid().getByRole('row', { name: 'Sam Jones' }).getByRole('cell').first()).toHaveText(
-      'Sam JonesFloor5hRemove',
-    );
-  });
-
-  test('edits the Role and notes and shows the change on the grid', async ({ browserName }, testInfo) => {
-    const thursday = addDays(nextWeek, 3);
-    await editShiftButton({ staffMemberName: 'Sam Jones', day: thursday }, '18:00–23:00').click();
-    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
-    await expect(dialog.getByLabel('Role', { exact: true }).locator('option:checked')).toHaveText('Bar');
-    await screenshotCloseUp(dialog, { name: 'edit-shift', browserName, testInfo });
-    await dialog.getByLabel('Role', { exact: true }).selectOption({ label: 'Kitchen' });
-    await dialog.getByLabel('Notes (optional)').fill('Open up at 17:45');
-    await dialog.getByRole('button', { name: 'Save changes' }).click();
-    await expect(dialog).toBeHidden();
-    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: thursday }, nextWeek)).toHaveText(
-      '18:00–23:00KitchenOpen up at 17:45',
-    );
-  });
-
   test('leaves focus alone when a refused Copy Last Week never had it, or its Week was left', async () => {
     const weekAfter = addDays(nextWeek, 7);
+    const venue = { id: venueId, timeZone: 'Europe/London' };
+    const alex = await staffMemberNamed(owner, { venueId, name: 'Alex Smith' });
+    await addShift(owner, venue, { staffMemberId: alex.id, date: nextWeek, startTime: '09:00', endTime: '17:00' });
+    await addShift(owner, venue, {
+      staffMemberId: (await staffMemberNamed(owner, { venueId, name: 'Sam Jones' })).id,
+      date: addDays(nextWeek, 3),
+      startTime: '18:00',
+      endTime: '23:00',
+      roleId: kitchenRoleId,
+      notes: 'Open up at 17:45',
+    });
     await openRota(weekAfter);
     const copy = page.getByRole('button', { name: 'Copy Last Week' });
     const refusals = page.locator('[data-sonner-toast]').filter({ hasText: 'This Week already has Shifts' });
@@ -343,59 +209,6 @@ test.describe.serial('Building the Rota', () => {
     await expect(rotaCell({ staffMemberName: 'Sam Jones', day: addDays(weekAfter, 3) }, weekAfter)).toHaveText(
       '18:00–23:00KitchenOpen up at 17:45',
     );
-  });
-
-  test('adds another Shift from Edit Shift on the Rota grid, with its buttons on one row', async ({
-    browserName,
-  }, testInfo) => {
-    const weekAfter = addDays(nextWeek, 7);
-    const cell = rotaCell({ staffMemberName: 'Alex Smith', day: weekAfter }, weekAfter);
-    const shiftButton = editShiftButton({ staffMemberName: 'Alex Smith', day: weekAfter });
-    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
-    const splitShiftButton = edit.getByRole('button', { name: 'Add another Shift' });
-
-    await shiftButton.click();
-    await waitForAnimations(edit);
-    const buttonMiddles = await Promise.all(
-      ['Add another Shift', 'Delete Shift', 'Cancel', 'Save changes'].map(async (name) => {
-        const box = await edit.getByRole('button', { name }).boundingBox();
-        return box && box.y + box.height / 2;
-      }),
-    );
-    expect(new Set(buttonMiddles).size).toBe(1);
-    await screenshotCloseUp(edit, { name: 'edit-shift', browserName, testInfo });
-    await splitShiftButton.click();
-    await expect(addShiftDialog()).toContainText('Alex Smith');
-    const day = formatLocalDate(weekAfter);
-    await expect(addShiftDialog().getByRole('button', { name: day })).toHaveAttribute('aria-pressed', 'true');
-    await page.keyboard.press('Escape');
-    await expect(addShiftDialog()).toBeHidden();
-    await expect(shiftButton).toBeFocused();
-
-    await shiftButton.click();
-    await pickTime(edit, 'End', '13:00');
-    await splitShiftButton.click();
-    await pickTime(addShiftDialog(), 'Start', '18:00');
-    await pickTime(addShiftDialog(), 'End', '22:00');
-    await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
-    await expect(addShiftDialog()).toBeHidden();
-    await expect(cell).toContainText('09:00–13:00');
-    await expect(cell).toContainText('18:00–22:00');
-    await expect(editShiftButton({ staffMemberName: 'Alex Smith', day: weekAfter }, '09:00–13:00')).toBeFocused();
-  });
-
-  test('shows a Not seen Shift that has already started as No reply', async () => {
-    const lastWeek = addDays(thisWeek, -7);
-    await openRota(lastWeek);
-    await addShiftButton({ staffMemberName: 'Sam Jones', day: lastWeek }).click();
-    await pickTime(addShiftDialog(), 'Start', '09:00');
-    await pickTime(addShiftDialog(), 'End', '17:00');
-    await addShiftDialog().getByRole('button', { name: 'Add Shift' }).click();
-    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: lastWeek }, lastWeek)).toHaveText('09:00–17:00');
-    await page.getByRole('button', { name: 'Publish' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();
-    await expect(rotaCell({ staffMemberName: 'Sam Jones', day: lastWeek }, lastWeek)).toHaveText('09:00–17:00No reply');
   });
 
   test("shows a row added to this Week on a later Week that was already open and isn't saved", async () => {

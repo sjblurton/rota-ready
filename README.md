@@ -361,7 +361,7 @@ docs/
   adr/                 Architecture decision records
   agents/              Configuration for the agent skills
   building-ui.md       How components are composed from shadcn/ui
-  dependency-updates.md Dependabot, the weekly audit and what the Owner does with them
+  developing/          Pages for developers
   help-pages.md        Rules for the in-app help pages
   production.md        Hosting, deploys, secrets and production settings
   testing-and-ci.md    Test databases, CI jobs and key screens
@@ -413,7 +413,7 @@ Coverage is information, never a gate. Every PR's CI report comment shows it per
 ### Testing, CI and production
 
 - [Testing and CI](docs/testing-and-ci.md): the test databases, the ports each run uses, the CI jobs and how the key screens are taken and committed.
-- [Dependency updates](docs/dependency-updates.md): the weekly Dependabot PRs, the weekly audit, overrides and the settings the Owner turns on.
+- [Dependency updates](docs/developing/dependency-updates.md): the weekly Dependabot PRs, the weekly audit and overrides.
 - [Local Supabase and production](docs/production.md): local and hosted Supabase, how `main` deploys, the secrets and variables, and the production auth and email settings.
 
 ## How it's built
@@ -458,7 +458,7 @@ The tests exist to do these things:
 - stay fast and deterministic, with CI under 5 minutes
 - make the right place for a new test obvious
 
-[The November 2026 audit](docs/testing-audit-2026-11.md) measured the approach against those goals. [Test seams](#test-seams) lists where each kind of test lives.
+[Test seams](#test-seams) lists where each kind of test lives.
 
 ### Skills used
 

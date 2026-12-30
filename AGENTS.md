@@ -76,7 +76,7 @@ Code carries its own meaning. When something needs explaining, rename it, split 
 
 ## Phone testing
 
-When the Owner asks for a link to test a PR on their phone, read `docs/phone-testing.md`: run `pnpm phone-test <pr>`, then send the link, the sign-in and numbered test steps. Never open the link unprotected, and stop it with `pnpm phone-test:stop <pr>` when the Owner is done.
+When the Owner asks for a link to test a PR on their phone, read `docs/agents/phone-testing.md`: run `pnpm phone-test <pr>`, then send the link, the sign-in and numbered test steps. Never open the link unprotected, and stop it with `pnpm phone-test:stop <pr>` when the Owner is done.
 
 ## Coding standards
 
