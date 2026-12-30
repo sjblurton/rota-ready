@@ -4,6 +4,8 @@ This page is for developers whose pull request (PR) changes how the app looks, o
 
 A key screen is one that a reviewer should see change. [`key-screens.screens.ts`](../../apps/web/e2e/key-screens.screens.ts) takes a picture of each, on a computer or phone size. The pictures are PNG files in `apps/web/e2e/__screens__/`.
 
+To add or remove a screen, or to compare them on your computer, [take pictures of the screens](take-screen-pictures.md#check-the-key-screens).
+
 ## The same every day
 
 The pictures don't depend on the day they are taken:
