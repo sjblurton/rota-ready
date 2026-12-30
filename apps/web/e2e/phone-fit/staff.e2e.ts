@@ -89,9 +89,17 @@ describeOnPhones(
       },
     },
     {
+      name: 'More',
+      open: async (page, seeded) => {
+        await openFromPerson(page, seeded, 'More');
+        await expect(page.getByRole('dialog', { name: 'More' })).toBeVisible();
+      },
+    },
+    {
       name: 'Archive a Staff Member',
       open: async (page, seeded) => {
-        await openFromPerson(page, seeded, 'Archive');
+        await openFromPerson(page, seeded, 'More');
+        await page.getByRole('button', { name: `Archive ${firstName}` }).click();
         await expect(page.getByRole('alertdialog')).toBeVisible();
       },
     },
