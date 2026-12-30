@@ -61,11 +61,14 @@ describe('when a tool it does not have is called', () => {
   let reply: Awaited<ReturnType<typeof replyTo>>;
 
   beforeEach(async () => {
-    reply = await replyTo({ method: 'tools/call', params: { name: 'read_file' } });
+    reply = await replyTo({ method: 'tools/call', params: { name: 'read_file', arguments: { size: 'phone' } } });
   });
 
   it('refuses', () => {
-    expect(reply.result).toMatchObject({ isError: true });
+    expect(reply.result).toEqual({
+      content: [{ type: 'text', text: 'There is no tool called read_file.' }],
+      isError: true,
+    });
   });
 });
 

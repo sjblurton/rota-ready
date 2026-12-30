@@ -56,6 +56,7 @@ const pictureFile = z.string().refine((file) => pictureType(file) !== null, {
 const pictureSchema = z.strictObject({ file: pictureFile, step: plainText });
 
 const briefSchema = z.strictObject({
+  title: plainText.default('Browser review'),
   seed: ticketNumber.optional(),
   screens: z.array(screenSchema).default([]),
   pictures: z.array(pictureSchema).default([]),

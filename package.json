@@ -43,6 +43,7 @@
     "test:scripts": "vitest run --dir .github/scripts",
     "in-turn": ".github/scripts/in-turn.sh",
     "browser-review": ".github/scripts/browser-review.sh",
+    "browser-review:comment": "node .github/scripts/browser-review-comment.mjs",
     "prove-red": ".github/scripts/prove-red.sh",
     "pr:shot": ".github/scripts/pr-shot.sh",
     "pr:gif": ".github/scripts/pr-gif.sh",

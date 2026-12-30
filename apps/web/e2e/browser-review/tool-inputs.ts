@@ -1,9 +1,14 @@
 import { z } from 'zod';
 import { plainText } from './brief.ts';
-import { SCREEN_SIZE, VERDICT } from './report.ts';
+import { SCREEN_SIZE, SEVERITY, VERDICT } from './report.ts';
 
 const listNumber = z.int().min(1);
 const sentence = plainText.transform((text) => text.replaceAll(/\s+/g, ' '));
+const LONGEST_PROBLEM = 200;
+
+const problemSentence = sentence.pipe(z.string().max(LONGEST_PROBLEM, 'Say it in one short sentence.'));
+const steps = z.array(sentence).min(2, 'Give the steps: where to start, what to press and what is seen.');
+const size = z.enum(SCREEN_SIZE);
 const point = { x: z.number(), y: z.number() };
 
 export const noInput = z.object({});
@@ -12,7 +17,7 @@ export const scrollInput = z.object({ ...point, distance: z.number() });
 export const typeInput = z.object({ text: z.string() });
 export const pressInput = z.object({ key: z.string().min(1) });
 export const chooseInput = z.object({ option: z.string().min(1) });
-export const screenSizeInput = z.object({ size: z.enum(SCREEN_SIZE) });
+export const screenSizeInput = z.object({ size });
 export const screenInput = z.object({ screen: listNumber });
 export const pictureInput = z.object({ picture: listNumber });
 
@@ -48,4 +53,18 @@ export const reportScreenInput = z
     };
   });
 
-export const reportPictureInput = z.object({ picture: listNumber, matches: z.boolean(), shows: sentence });
+export const reportProblemInput = z.object({
+  screen: listNumber,
+  size,
+  severity: z.enum(SEVERITY),
+  sentence: problemSentence,
+  picture: listNumber,
+  steps,
+});
+
+const pictureReport = { picture: listNumber, shows: sentence };
+
+export const reportPictureInput = z.discriminatedUnion('matches', [
+  z.object({ ...pictureReport, matches: z.literal(true) }),
+  z.object({ ...pictureReport, matches: z.literal(false), sentence: problemSentence, size, steps }),
+]);

@@ -1,14 +1,13 @@
-import { writeFileSync } from 'node:fs';
+import { copyFileSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { setTimeout } from 'node:timers/promises';
-import { chromium, type BrowserContext } from '@playwright/test';
+import { chromium, type BrowserContext, type Page } from '@playwright/test';
 import { addressesToReopen, isAppPage, keepToApp } from './app-address.ts';
 import { pictureType, readBrief } from './brief.ts';
-import { chooseFromDropDown, openDropDownAt } from './drop-down.ts';
 import { image, serve, text, tool, type Tool } from './mcp-server.ts';
-import { noFindings, reportMarkdown, SCREEN_SIZE, VERDICT, VIEWPORTS, type ScreenSize } from './report.ts';
+import { noFindings, reportMarkdown, SCREEN_SIZE, SEVERITY, VERDICT, VIEWPORTS, type ScreenSize } from './report.ts';
 import {
   chooseInput,
   clickInput,
@@ -16,6 +15,7 @@ import {
   pictureInput,
   pressInput,
   reportPictureInput,
+  reportProblemInput,
   reportScreenInput,
   screenInput,
   screenSizeInput,
@@ -84,6 +84,33 @@ async function shownNow() {
 
 function listed<Item>(list: Item[], number: number, what: string) {
   return required(list[number - 1], `There is no ${what} ${number}.`);
+}
+
+type Point = { x: number; y: number };
+
+async function openDropDownAt(tab: Page, point: Point) {
+  return tab.evaluate(({ x, y }) => {
+    const select = document.elementFromPoint(x, y)?.closest('select');
+    if (!select || select.disabled) {
+      return null;
+    }
+    select.focus();
+    return [...select.options]
+      .filter((option) => !option.disabled)
+      .map((option) => ({ label: option.label, isChosen: option.selected }));
+  }, point);
+}
+
+async function chooseFromDropDown(tab: Page, label: string) {
+  const dropDown = tab.locator('select:focus');
+  if ((await dropDown.count()) === 0) {
+    throw new Error('No drop-down is open. Click one first.');
+  }
+  const labels = await dropDown.locator('option:enabled').allTextContents();
+  if (!labels.includes(label)) {
+    throw new Error(`The drop-down has no choice "${label}". It has: ${labels.join(', ')}.`);
+  }
+  await dropDown.selectOption({ label });
 }
 
 const tools: Tool[] = [
@@ -200,7 +227,8 @@ const tools: Tool[] = [
   }),
   tool({
     name: 'keep_picture',
-    description: 'Keep what you see now as a picture for the report, under a screen number from your list.',
+    description:
+      'Keep what you see now as a picture for the report, under a screen number from your list. You are told its picture number.',
     input: screenInput,
     call: async ({ screen }) => {
       listed(brief.screens, screen, 'screen');
@@ -209,7 +237,7 @@ const tools: Tool[] = [
       writeFileSync(path.join(outFolder, file), await view());
       findings.kept.push({ screen, size, file });
       writeReport();
-      return [text(`Kept, at ${size} width.`)];
+      return [text(`Kept as picture ${findings.kept.length}, at ${size} width.`)];
     },
   }),
   tool({
@@ -228,6 +256,20 @@ const tools: Tool[] = [
     },
   }),
   tool({
+    name: 'report_problem',
+    description: `Report one problem, one call each. sentence: one plain sentence. severity: "${SEVERITY.worthFixing}" when somebody would get stuck, do the wrong thing or think it was broken, otherwise "${SEVERITY.small}". picture: the number keep_picture gave for a picture of this screen and size that shows it. steps: how somebody signed in to a freshly set up app sees it for themselves.`,
+    input: reportProblemInput,
+    call: ({ picture, screen, ...problem }) => {
+      const kept = listed(findings.kept, picture, 'kept picture');
+      if (kept.screen !== screen || kept.size !== problem.size) {
+        throw new Error(`Not saved: picture ${picture} is of screen ${kept.screen} on a ${kept.size}.`);
+      }
+      findings.problems.push({ ...problem, file: kept.file });
+      writeReport();
+      return Promise.resolve([text('Saved.')]);
+    },
+  }),
+  tool({
     name: 'given_picture',
     description: 'See one of the pictures you were asked to check, with the step it goes with.',
     input: pictureInput,
@@ -241,11 +283,18 @@ const tools: Tool[] = [
   tool({
     name: 'report_picture',
     description:
-      'Report one checked picture: whether it shows what its step says, and what it shows. A ring or mark in it must be on the thing the step names.',
+      'Report one checked picture: whether it shows what its step says, and what it shows. A ring or mark in it must be on the thing the step names. When it does not, also give sentence (the problem, in one plain sentence), size ("phone" or "computer", as the picture shows) and steps (how somebody signed in to a freshly set up app finds the picture and sees what is wrong).',
     input: reportPictureInput,
-    call: ({ picture, matches, shows }) => {
-      listed(brief.pictures, picture, 'picture');
-      findings.pictures.set(picture, { matches, shows });
+    call: (report) => {
+      const wanted = listed(brief.pictures, report.picture, 'picture');
+      if (report.matches) {
+        findings.pictures.set(report.picture, { shows: report.shows });
+      } else {
+        const { shows, sentence, size: shownOn, steps } = report;
+        const file = `help-picture-${report.picture}${path.extname(wanted.file)}`;
+        copyFileSync(wanted.file, path.join(outFolder, file));
+        findings.pictures.set(report.picture, { shows, problem: { sentence, size: shownOn, steps, file } });
+      }
       writeReport();
       return Promise.resolve([text('Saved.')]);
     },

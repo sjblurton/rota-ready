@@ -60,6 +60,6 @@ describe.each([
 
 describe('when a later line of the run is read', () => {
   it('has nothing to refuse', () => {
-    expect(refusedTools(JSON.stringify({ type: 'assistant' }))).toBeNull();
+    expect(refusedTools(JSON.stringify({ type: 'system', subtype: 'thinking_tokens' }))).toBeNull();
   });
 });

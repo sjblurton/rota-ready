@@ -4,10 +4,13 @@ export const VERDICT = { clear: 'clear', hardToUse: 'hard_to_use', notChecked: '
 
 type Verdict = (typeof VERDICT)[keyof typeof VERDICT];
 
-const VERDICT_TITLES: Record<Verdict, string> = {
-  [VERDICT.clear]: 'Clear',
-  [VERDICT.hardToUse]: 'Hard to use',
-  [VERDICT.notChecked]: 'Not checked',
+export const SEVERITY = { worthFixing: 'worth_fixing', small: 'small' } as const;
+
+type Severity = (typeof SEVERITY)[keyof typeof SEVERITY];
+
+const SEVERITY_HEADINGS: Record<Severity, string> = {
+  [SEVERITY.worthFixing]: '**Worth fixing**',
+  [SEVERITY.small]: '**Small things**',
 };
 
 export const SCREEN_SIZE = { phone: 'phone', computer: 'computer' } as const;
@@ -19,58 +22,192 @@ export const VIEWPORTS: Record<ScreenSize, { width: number; height: number }> = 
   [SCREEN_SIZE.computer]: { width: 1280, height: 800 },
 };
 
-const NEVER_REPORTED = 'The reviewer never reported on it.';
-
-type ScreenFinding = {
-  verdict: Verdict;
-  purpose?: string;
-  nextStep?: string;
-  notes: string;
+const PICTURE_WIDTHS: Record<ScreenSize, number> = {
+  [SCREEN_SIZE.phone]: 240,
+  [SCREEN_SIZE.computer]: 600,
 };
 
-type PictureFinding = { matches: boolean; shows: string };
+const SIZE_STEPS: Record<ScreenSize, string> = {
+  [SCREEN_SIZE.phone]: "Use a phone, or narrow the browser window to a phone's width and reload.",
+  [SCREEN_SIZE.computer]: 'Use a computer.',
+};
+
+const NEVER_REPORTED = 'The reviewer never reported on it.';
+
+type ScreenFinding = { verdict: Verdict; purpose?: string; nextStep?: string; notes: string };
+
+type Picture = { file: string; size: ScreenSize };
+
+type Problem = Picture & { severity: Severity; sentence: string; steps: string[] };
+
+type PictureFinding = { shows: string; problem?: Omit<Problem, 'severity'> };
 
 type Findings = {
   screens: Map<number, ScreenFinding>;
   pictures: Map<number, PictureFinding>;
-  kept: { screen: number; size: ScreenSize; file: string }[];
+  problems: Problem[];
+  kept: (Picture & { screen: number })[];
 };
 
 export function noFindings(): Findings {
-  return { screens: new Map(), pictures: new Map(), kept: [] };
+  return { screens: new Map(), pictures: new Map(), problems: [], kept: [] };
 }
 
-function screenSection({ screen }: Brief['screens'][number], number: number, { screens, kept }: Findings) {
-  const finding = screens.get(number) ?? { verdict: VERDICT.notChecked, notes: NEVER_REPORTED };
-  const images = kept
-    .filter((picture) => picture.screen === number)
-    .map(({ size, file }) => `![screen ${number}, ${size}](${file})`);
-  return [
-    `### ${number}. ${screen}: ${VERDICT_TITLES[finding.verdict]}`,
+type Checked = { name: string; isChecked: boolean; isFine: boolean; reason: string };
+
+function statusLine({ name, isChecked, isFine, reason }: Checked, verdicts: { fine: string; wrong: string }) {
+  if (!isChecked) {
+    return `❔ **${name}:** not checked. ${reason}`;
+  }
+  return isFine ? `✅ **${name}:** ${verdicts.fine}` : `⚠️ **${name}:** ${verdicts.wrong}`;
+}
+
+function checkedScreens({ screens }: Brief, findings: Findings): Checked[] {
+  return screens.map(({ screen }, index) => {
+    const { verdict, notes } = findings.screens.get(index + 1) ?? {
+      verdict: VERDICT.notChecked,
+      notes: NEVER_REPORTED,
+    };
+    const isChecked = verdict !== VERDICT.notChecked;
+    return { name: screen, isChecked, isFine: verdict === VERDICT.clear, reason: notes };
+  });
+}
+
+function checkedPictures({ pictures }: Brief, findings: Findings): Checked[] {
+  return pictures.map((_picture, index) => {
+    const finding = findings.pictures.get(index + 1);
+    return {
+      name: `Picture ${index + 1}`,
+      isChecked: finding !== undefined,
+      isFine: finding?.problem === undefined,
+      reason: NEVER_REPORTED,
+    };
+  });
+}
+
+type Count = { checked: Checked[]; noun: string; good: boolean; one: string; many: string };
+
+function countOf({ checked, noun, good, one, many }: Count) {
+  const counted = checked.filter(({ isChecked, isFine }) => isChecked && isFine === good).length;
+  const total = `${counted} of ${checked.length} ${noun}${checked.length === 1 ? '' : 's'}`;
+  return `${total} ${counted === 1 ? one : many}`;
+}
+
+function headline({ title }: Brief, screens: Checked[], pictures: Checked[]) {
+  const isHard = screens.some(({ isChecked, isFine }) => isChecked && !isFine);
+  const verdict = isHard
+    ? { good: false, one: 'is hard to use', many: 'are hard to use' }
+    : { good: true, one: 'is clear', many: 'are clear' };
+  const screenCount = countOf({ checked: screens, noun: 'screen', ...verdict });
+  const pictureCount = countOf({
+    checked: pictures,
+    noun: 'picture',
+    good: false,
+    one: 'is wrong',
+    many: 'are wrong',
+  });
+  const missed = [...screens, ...pictures].filter(({ isChecked }) => !isChecked).length;
+  const parts = [
+    ...(screens.length > 0 ? [screenCount] : []),
+    ...(pictures.length > 0 ? [pictureCount] : []),
+    ...(missed > 0 ? [`${missed} not checked`] : []),
+  ];
+  return `**${title}: ${parts.join(', ')}**`;
+}
+
+function pictureTag({ file, size }: Picture) {
+  return `<img src="${file}" alt="On a ${size}" width="${PICTURE_WIDTHS[size]}">`;
+}
+
+function folded(summary: string, content: string) {
+  return `<details><summary>${summary}</summary>\n\n${content}\n\n</details>`;
+}
+
+function signInStep({ seed }: Brief) {
+  const command = `pnpm dev:seed${seed ? ` ${seed}` : ''}`;
+  const email = seed ? `${seed}@seeded.com` : 'dev@seeded.com';
+  return `Run \`${command}\` and sign in as \`${email}\` / \`seeded\`.`;
+}
+
+function problemItem(brief: Brief, { sentence, size, file, steps }: Problem, marker: string) {
+  const all = [signInStep(brief), SIZE_STEPS[size], ...steps];
+  const numbered = all.map((step, index) => `${index + 1}. ${step}`).join('\n');
+  const body = [pictureTag({ file, size }), folded('Try it yourself', numbered)].join('\n\n');
+  const indent = ' '.repeat(marker.length + 1);
+  const indented = body
+    .split('\n')
+    .map((line) => (line ? `${indent}${line}` : line))
+    .join('\n');
+  return `${marker} ${sentence}\n\n${indented}`;
+}
+
+function problemsOf(findings: Findings): Problem[] {
+  const wrongPictures = [...findings.pictures.values()].flatMap(({ problem }) =>
+    problem ? [{ ...problem, severity: SEVERITY.worthFixing }] : [],
+  );
+  return [...findings.problems, ...wrongPictures];
+}
+
+function markerFor(severity: Severity, index: number) {
+  return severity === SEVERITY.worthFixing ? `${index + 1}.` : '-';
+}
+
+function problemSections(brief: Brief, findings: Findings) {
+  const problems = problemsOf(findings);
+  return Object.values(SEVERITY).flatMap((severity) => {
+    const items = problems
+      .filter((problem) => problem.severity === severity)
+      .map((problem, index) => problemItem(brief, problem, markerFor(severity, index)));
+    return items.length > 0 ? [SEVERITY_HEADINGS[severity], ...items] : [];
+  });
+}
+
+function screenNotes({ screen }: Brief['screens'][number], number: number, { screens }: Findings) {
+  const finding = screens.get(number);
+  if (!finding) {
+    return [];
+  }
+  const lines = [
     ...(finding.purpose ? [`- What it is for: ${finding.purpose}`] : []),
     ...(finding.nextStep ? [`- What to do next: ${finding.nextStep}`] : []),
     `- Noticed: ${finding.notes}`,
-    ...images,
-  ].join('\n');
+  ];
+  return [`**${screen}**\n\n${lines.join('\n')}`];
 }
 
-function pictureLine({ step }: Brief['pictures'][number], number: number, { pictures }: Findings) {
+function pictureNotes({ step }: Brief['pictures'][number], number: number, { pictures }: Findings) {
   const finding = pictures.get(number);
-  if (!finding) {
-    return `${number}. **${VERDICT_TITLES[VERDICT.notChecked]}.** Step: ${step} ${NEVER_REPORTED}`;
-  }
-  const verdict = finding.matches ? 'Shows its step' : 'Does not show its step';
-  return `${number}. **${verdict}.** Step: ${step} ${finding.shows}`;
+  return finding ? [`**Picture ${number}**\n\n- Step: ${step}\n- Shows: ${finding.shows}`] : [];
+}
+
+function everythingTried(brief: Brief, findings: Findings) {
+  const used = new Set(problemsOf(findings).map(({ file }) => file));
+  const unused = findings.kept.filter(({ file }) => !used.has(file)).map((picture) => pictureTag(picture));
+  const content = [
+    ...brief.screens.flatMap((screen, index) => screenNotes(screen, index + 1, findings)),
+    ...brief.pictures.flatMap((picture, index) => pictureNotes(picture, index + 1, findings)),
+    ...unused,
+  ];
+  return content.length > 0 ? [folded('Everything it tried', content.join('\n\n'))] : [];
 }
 
 export function reportMarkdown(brief: Brief, findings: Findings) {
-  const screens = brief.screens.map((screen, index) => screenSection(screen, index + 1, findings));
-  const pictures = brief.pictures.map((picture, index) => pictureLine(picture, index + 1, findings));
+  const screens = checkedScreens(brief, findings);
+  const pictures = checkedPictures(brief, findings);
+  const statuses = [
+    ...screens.map((screen) => statusLine(screen, { fine: 'clear', wrong: 'hard to use' })),
+    ...pictures.map((picture) => statusLine(picture, { fine: 'shows its step', wrong: 'does not show its step' })),
+  ];
+  const problems = problemSections(brief, findings);
+  const isAnyChecked = [...screens, ...pictures].some(({ isChecked }) => isChecked);
+  const nothingFound = isAnyChecked && problems.length === 0 ? ['No problems found.'] : [];
   return (
     [
-      '## Browser review, quick look',
-      ...screens,
-      ...(pictures.length > 0 ? ['### Committed pictures', pictures.join('\n')] : []),
+      headline(brief, screens, pictures),
+      statuses.join('\n'),
+      ...problems,
+      ...nothingFound,
+      ...everythingTried(brief, findings),
     ].join('\n\n') + '\n'
   );
 }

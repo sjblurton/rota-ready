@@ -18,13 +18,15 @@ In a worktree at the PR's head, or at its merge commit once merged (`pnpm wt <di
 
 ```json
 {
-  "screens": [{ "screen": "A person's own page, opened from the Staff list", "wants": "remove somebody who has left" }],
+  "title": "Staff pages",
+  "screens": [{ "screen": "One person's page", "wants": "from the Staff list, remove somebody who has left" }],
   "pictures": [{ "file": "<absolute path to a .png>", "step": "Click **Publish**, once the Week looks right." }],
   "seed": "123"
 }
 ```
 
-- **screens**: each screen the PR changes, named as somebody using the app would name it, with what they came there to do. Say how to reach it only as far as a person would already know.
+- **title**: what the screens have in common. It opens the report.
+- **screens**: each screen the PR changes, named in a few words as somebody using the app would name it, with what they came there to do. Say how to reach it only as far as a person would already know.
 - **pictures**: each committed picture the PR changes, with the step it belongs to.
 - **seed**: the ticket seed's number, only when the state needs one.
 
@@ -40,8 +42,14 @@ The `out` folder must be new or empty. Run it in the background: it waits for ot
 
 ## 4. Post the report
 
-Look at every picture in `<folder>/out` yourself. Then upload them (`pnpm pr:shot <pr> <folder>/out/*.png`), swap each file name in `report.md` for the address it printed, and post it as one comment starting with a line holding only `> *Written by Claude Code.*`, then a blank line.
+Look at every picture in `<folder>/out`, then upload them and build the comment:
 
-Keep the reviewer's words. Add your own judgement below them, marked as yours, when a note is wrong or already known.
+```bash
+pnpm browser-review:comment <pr> <folder>/out
+```
 
-Done when the comment is on the PR, with every screen and picture in the brief listed, `Not checked` ones included.
+`<folder>/out/comment.md` is the comment. Keep the reviewer's words and layout.
+
+Before posting, check each problem in the app and among the open tickets (`gh issue list --search "<words>"`). What you learn goes in a last part, `**Notes from <who you are>, not the reviewer**`: one line for each problem that is wrong, already known or ticketed.
+
+Post it with `gh pr comment <pr> --body-file <folder>/out/comment.md`. Done when the comment is on the PR, with every screen and picture in the brief listed, not checked ones included.

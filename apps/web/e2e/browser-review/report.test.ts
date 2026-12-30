@@ -1,11 +1,141 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Brief } from './brief.ts';
-import { noFindings, reportMarkdown, SCREEN_SIZE, unreportedIn, VERDICT } from './report.ts';
+import { noFindings, reportMarkdown, SCREEN_SIZE, SEVERITY, unreportedIn, VERDICT } from './report.ts';
 
 const brief: Brief = {
-  screens: [{ screen: 'The Staff list', wants: 'add somebody' }],
-  pictures: [{ file: '/pictures/step.png', step: 'Click Publish.' }],
+  title: 'Staff pages',
+  screens: [
+    { screen: 'Staff list', wants: 'find somebody' },
+    { screen: 'One person', wants: 'remove them' },
+  ],
+  pictures: [],
 };
+
+const seen = { purpose: 'Who works here.', nextStep: 'Add one.', notes: 'Nothing' };
+
+function bothClear() {
+  const findings = noFindings();
+  findings.screens.set(1, { ...seen, verdict: VERDICT.clear });
+  findings.screens.set(2, { ...seen, verdict: VERDICT.clear });
+  findings.kept.push({ screen: 1, size: SCREEN_SIZE.phone, file: 'screen-1-phone-1.png' });
+  return findings;
+}
+
+describe.each([
+  { severity: SEVERITY.worthFixing, heading: '**Worth fixing**', marker: '1.', indent: ' '.repeat(3) },
+  { severity: SEVERITY.small, heading: '**Small things**', marker: '-', indent: '  ' },
+])('when there is a problem marked $severity', ({ severity, heading, marker, indent }) => {
+  let report: string;
+
+  beforeEach(() => {
+    const findings = bothClear();
+    findings.screens.set(2, { ...seen, verdict: VERDICT.hardToUse });
+    findings.problems.push({
+      severity,
+      sentence: 'On a computer, there is no Archive button.',
+      size: SCREEN_SIZE.computer,
+      file: 'screen-2-computer-2.png',
+      steps: ['Press Staff.', 'You see no Archive.'],
+    });
+    report = reportMarkdown(brief, findings);
+  });
+
+  it('counts the hard screens in the first line', () => {
+    expect(report.split('\n', 1)[0]).toBe('**Staff pages: 1 of 2 screens is hard to use**');
+  });
+
+  it('marks each screen', () => {
+    expect(report).toContain('✅ **Staff list:** clear\n⚠️ **One person:** hard to use');
+  });
+
+  it('puts the picture and the steps under the sentence', () => {
+    const lines = [
+      heading,
+      '',
+      `${marker} On a computer, there is no Archive button.`,
+      '',
+      `${indent}<img src="screen-2-computer-2.png" alt="On a computer" width="600">`,
+      '',
+      `${indent}<details><summary>Try it yourself</summary>`,
+      '',
+      `${indent}1. Run \`pnpm dev:seed\` and sign in as \`dev@seeded.com\` / \`seeded\`.`,
+      `${indent}2. Use a computer.`,
+      `${indent}3. Press Staff.`,
+      `${indent}4. You see no Archive.`,
+    ];
+
+    expect(report).toContain(lines.join('\n'));
+  });
+});
+
+describe('when there are no problems', () => {
+  let report: string;
+
+  beforeEach(() => {
+    report = reportMarkdown(brief, bothClear());
+  });
+
+  it('says so in one line', () => {
+    expect(report).toContain('\n\nNo problems found.\n\n');
+  });
+
+  it('counts the clear screens in the first line', () => {
+    expect(report.split('\n', 1)[0]).toBe('**Staff pages: 2 of 2 screens are clear**');
+  });
+
+  it('folds away what it tried, with the pictures no problem uses', () => {
+    expect(report).toMatch(/<details><summary>Everything it tried<\/summary>[\s\S]*width="240">\n\n<\/details>\n$/);
+  });
+});
+
+describe('when a screen could not be checked', () => {
+  let report: string;
+
+  beforeEach(() => {
+    const findings = bothClear();
+    findings.screens.set(2, { verdict: VERDICT.notChecked, notes: 'I could not sign in.' });
+    report = reportMarkdown(brief, findings);
+  });
+
+  it('counts it in the first line', () => {
+    expect(report.split('\n', 1)[0]).toBe('**Staff pages: 1 of 2 screens is clear, 1 not checked**');
+  });
+
+  it('gives the reason on its line', () => {
+    expect(report).toContain('❔ **One person:** not checked. I could not sign in.');
+  });
+
+  it('does not count it as never reported', () => {
+    expect(unreportedIn(report)).toEqual([]);
+  });
+});
+
+describe('when a help picture rings the wrong thing', () => {
+  let report: string;
+
+  beforeEach(() => {
+    const findings = noFindings();
+    findings.pictures.set(1, {
+      shows: 'The ring is on Compare.',
+      problem: {
+        sentence: 'The ring is on Compare, not on the Draft badge.',
+        size: SCREEN_SIZE.computer,
+        file: 'help-picture-1.png',
+        steps: ['Press Help.', 'The ring is on Compare.'],
+      },
+    });
+    const pictured = { ...brief, screens: [], pictures: [{ file: '/step.png', step: 'Open a Draft Week.' }] };
+    report = reportMarkdown(pictured, findings);
+  });
+
+  it('counts it in the first line', () => {
+    expect(report.split('\n', 1)[0]).toBe('**Staff pages: 1 of 1 picture is wrong**');
+  });
+
+  it('lists it as worth fixing', () => {
+    expect(report).toContain('**Worth fixing**\n\n1. The ring is on Compare, not on the Draft badge.');
+  });
+});
 
 describe('when the reviewer never reports on what it was asked to look at', () => {
   let report: string;
@@ -14,63 +144,11 @@ describe('when the reviewer never reports on what it was asked to look at', () =
     report = reportMarkdown(brief, noFindings());
   });
 
-  it('says the screen is not checked', () => {
-    expect(report).toContain('### 1. The Staff list: Not checked');
-  });
-
-  it('says the picture is not checked', () => {
-    expect(report).toContain('1. **Not checked.** Step: Click Publish.');
-  });
-
-  it('counts both as never reported', () => {
+  it('counts each screen as never reported', () => {
     expect(unreportedIn(report)).toHaveLength(2);
   });
-});
 
-describe('when the reviewer reports a screen and a picture', () => {
-  let report: string;
-
-  beforeEach(() => {
-    const findings = noFindings();
-    findings.screens.set(1, {
-      verdict: VERDICT.clear,
-      purpose: 'Who works here.',
-      nextStep: 'Add one.',
-      notes: 'Nothing',
-    });
-    findings.kept.push({ screen: 1, size: SCREEN_SIZE.phone, file: 'screen-1-phone-1.png' });
-    findings.pictures.set(1, { matches: false, shows: 'The ring is on Compare.' });
-    report = reportMarkdown(brief, findings);
-  });
-
-  it('gives the screen its verdict, answers and picture', () => {
-    expect(report).toContain(
-      [
-        '### 1. The Staff list: Clear',
-        '- What it is for: Who works here.',
-        '- What to do next: Add one.',
-        '- Noticed: Nothing',
-        '![screen 1, phone](screen-1-phone-1.png)',
-      ].join('\n'),
-    );
-  });
-
-  it('says the picture does not show its step', () => {
-    expect(report).toContain('**Does not show its step.** Step: Click Publish. The ring is on Compare.');
-  });
-});
-
-describe('when the reviewer reports that it could not check them', () => {
-  let report: string;
-
-  beforeEach(() => {
-    const findings = noFindings();
-    findings.screens.set(1, { verdict: VERDICT.notChecked, notes: 'I could not sign in.' });
-    findings.pictures.set(1, { matches: false, shows: 'A blank box.' });
-    report = reportMarkdown(brief, findings);
-  });
-
-  it('counts nothing as never reported', () => {
-    expect(unreportedIn(report)).toEqual([]);
+  it('does not say there are no problems', () => {
+    expect(report).not.toContain('No problems found.');
   });
 });
