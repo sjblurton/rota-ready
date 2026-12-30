@@ -24,7 +24,7 @@ Done when the top of Todo matches the goal.
 
 ## 2. Catch up
 
-1. `git fetch`, then `pnpm ci:wait --main`, and check that the live site and its API answer. Broken main comes before everything else.
+1. `git fetch`, then `pnpm ci:wait --main` in the background, because it can wait out a whole deploy. Check that the live site and its API (`/api/health`) answer. Broken main comes before everything else.
 2. Read what merged, and every comment, inline comment and review on the open PRs that has no reply, unsent ones too (`pnpm pr:activity --unsent`).
 3. Finish half-done work: draft PRs, review findings, failed CI.
 4. Clean up after each PR that has merged (step 6): its worktree, phone link and branches. Remove worktrees and phone links with `pnpm wt:done` and `pnpm phone-test:stop`. Run `git status --porcelain` in each worktree first, because `wt:done` deletes untracked files without a word. Keep any with untracked, uncommitted or unpushed work, and report it.
@@ -87,7 +87,7 @@ Swap only when the Owner merges that PR, asks for a change on it, or comments "l
 
 Run `pnpm pr:activity <since>` in the background. It ends at the next merge, close, comment or review by the Owner, or comment they saved in a review they haven't sent, and its last line, `NEXT <time>`, is the `<since>` for the next run. Start that run at once, then handle what it printed. The first `<since>` of a session is the time step 2 began reading. Comments come before new tickets.
 
-- **Merged**: watch `pnpm ci:wait --main`, move the ticket to Done only if the PR closes it, clean up (below), and pick the next one unless a "then stop" goal is finished (step 7). A `Part of #<n>` PR leaves the ticket open; one whose mock-up has just merged goes back to the top of Todo. Merge `origin/main` into another open PR only when it conflicts. A re-run of main's failed jobs deploys, so ask before starting one.
+- **Merged**: watch `pnpm ci:wait --main`, move the ticket to Done only if the PR closes it, clean up (below), and pick the next one unless you have stopped (step 7). A `Part of #<n>` PR leaves the ticket open; one whose mock-up has just merged goes back to the top of Todo. Merge `origin/main` into another open PR only when it conflicts. A re-run of main's failed jobs deploys, so ask before starting one.
 - **A comment asking for a change**: reply with what will change, put the PR back to draft, and send it to an agent. When it is ready again, notify.
 - **A question**: answer it on the PR.
 - **A `PENDING` line**: a line comment in a review the Owner hasn't sent. To them it is just a comment, often a question, so act on it now without waiting for the review. A pending comment can't be replied to in its thread, so answer with a normal comment on the PR that quotes it. Never submit, edit or delete their review.
@@ -109,7 +109,7 @@ Notify the phone only for a PR that is ready, a decision you need, or a broken m
 ## 7. Wait, pause, report
 
 - **Out of work**, meaning step 3 found no ticket to start: send the report and keep the watcher running. The next merge or comment starts work again.
-- **A "then stop" goal is finished**, meaning all its tickets have merged: send the report and look after the open PRs, but start nothing new.
+- **Stopped**, meaning the Owner said to stop or all the tickets of a "then stop" goal have merged: send the report, then only finish the open PRs. It lasts until the Owner types `/go` or asks for a ticket to start. A yes to a plan or a recommendation puts its tickets in Todo, and they wait there.
 - **"Pause"**: running agents finish and push, nothing new starts, and you still answer comments. Pause yourself when main is broken and you can't fix it, or when three tickets in a row fail for the same reason, and notify.
 
 The report covers PRs to test, PRs to read, what is blocked and on what, tickets that need the Owner, product gaps you checked, and anything that went wrong and is worth changing.
