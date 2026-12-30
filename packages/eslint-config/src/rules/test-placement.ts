@@ -36,17 +36,18 @@ export function testPlacement(root: string): Rule.RuleModule {
           const name = testSubject(file);
           const isInTestFolder = path.basename(folder) === TEST_FOLDER;
           const isAreaRoot = (candidate: string) => path.dirname(candidate) === apiRoutes;
+          const testedFolder = path.dirname(folder);
+          const misplacedSubject =
+            isInTestFolder && !isAreaRoot(testedFolder) ? findCodeFile({ codeFolder: testedFolder, name }) : null;
+          if (misplacedSubject) {
+            const destination = inSource(path.join(path.dirname(misplacedSubject), path.basename(file)));
+            context.report({
+              node,
+              messageId: 'notInTestFolder',
+              data: { codeFile: path.basename(misplacedSubject), destination },
+            });
+          }
           if (isInTestFolder) {
-            const testedFolder = path.dirname(folder);
-            const codeFile = isAreaRoot(testedFolder) ? null : findCodeFile({ codeFolder: testedFolder, name });
-            if (codeFile) {
-              const destination = inSource(path.join(path.dirname(codeFile), path.basename(file)));
-              context.report({
-                node,
-                messageId: 'notInTestFolder',
-                data: { codeFile: path.basename(codeFile), destination },
-              });
-            }
             return;
           }
           if (!isAreaRoot(folder) && fs.existsSync(path.join(folder, `${name}.ts`))) {

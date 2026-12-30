@@ -14,10 +14,10 @@ type UnavailableDayNoticeProps = {
 export function UnavailableDayNotice({ venueId, name, unavailable, clashShown }: UnavailableDayNoticeProps) {
   const { t } = useTranslation();
   const unavailableLabel = useUnavailableDayLabel();
+  if (clashShown && !unavailable.allDay) {
+    return null;
+  }
   if (!unavailable.allDay) {
-    if (clashShown) {
-      return null;
-    }
     return (
       <p className="rounded-md bg-unavailable px-3 py-2 text-sm font-semibold text-unavailable-foreground">
         {unavailableLabel(unavailable)}

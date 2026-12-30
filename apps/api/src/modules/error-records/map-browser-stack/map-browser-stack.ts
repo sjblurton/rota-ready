@@ -103,11 +103,9 @@ export function createBrowserStackMapper({
       return map;
     });
     maps.set(key, pending);
-    if (maps.size > MAPS_KEPT) {
-      const oldest = maps.keys().next();
-      if (!oldest.done) {
-        maps.delete(oldest.value);
-      }
+    const oldest = maps.keys().next();
+    if (maps.size > MAPS_KEPT && !oldest.done) {
+      maps.delete(oldest.value);
     }
     return pending;
   }

@@ -24,10 +24,10 @@ function partsOf(node: TSESTree.Node): (TSESTree.Node | null)[] {
   if (node.type === AST_NODE_TYPES.LogicalExpression) {
     return [node.right];
   }
+  if (node.type === AST_NODE_TYPES.CallExpression && isCn(node)) {
+    return node.arguments;
+  }
   if (node.type === AST_NODE_TYPES.CallExpression) {
-    if (isCn(node)) {
-      return node.arguments;
-    }
     return node.callee.type === AST_NODE_TYPES.MemberExpression ? [node.callee.object] : [];
   }
   if (node.type === AST_NODE_TYPES.ObjectExpression) {

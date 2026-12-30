@@ -30,10 +30,10 @@ export function useRestWarningLines(rotaRef: RotaRef): WarningLine[] {
       : t('rota.restWarning.lineShiftInDepartment', { ...values, department: shift.department });
   };
   const lines = restWarnings.flatMap((warning) => {
+    if (warning.rule === restRule.weekly_rest && !onGrid.has(warning.staffMemberId)) {
+      return [];
+    }
     if (warning.rule === restRule.weekly_rest) {
-      if (!onGrid.has(warning.staffMemberId)) {
-        return [];
-      }
       return [
         {
           key: `${warning.rule}-${warning.staffMemberId}`,

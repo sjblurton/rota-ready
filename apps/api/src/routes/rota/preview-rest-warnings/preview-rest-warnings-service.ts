@@ -54,13 +54,13 @@ export function createPreviewRestWarningsService({ db }: CreatePreviewRestWarnin
         return { ok: true as const, departmentId: existing.departmentId, shortRest: savedRest };
       }
       const checked = await checkShift(tx, { venue, weekStart, request, ...(existing && { existing }) });
+      if (
+        !checked.ok &&
+        (checked.code === apiErrorCode.shift_overlaps || checked.code === apiErrorCode.shift_overlaps_other_department)
+      ) {
+        return { ok: true as const, departmentId: department.id, shortRest: [] };
+      }
       if (!checked.ok) {
-        if (
-          checked.code === apiErrorCode.shift_overlaps ||
-          checked.code === apiErrorCode.shift_overlaps_other_department
-        ) {
-          return { ok: true as const, departmentId: department.id, shortRest: [] };
-        }
         return refuse(checked.code);
       }
       const departmentId = existing?.departmentId ?? checked.role.departmentId;

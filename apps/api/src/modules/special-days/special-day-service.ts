@@ -153,6 +153,14 @@ async function laterFreeDate(
 
 type FreeDateOrRefuseArguments = { venue: SpecialDayVenue; toSave: SpecialDayToSave; exceptId?: string | undefined };
 
+async function clashesWithRepeatingDay(
+  tx: Prisma.TransactionClient,
+  { venue, toSave, exceptId }: FreeDateOrRefuseArguments,
+) {
+  const repeating = await findRepeatingSpecialDaysFrom(tx, venue, toSave.date);
+  return repeating.some((other) => other.id !== exceptId && repeatsOnSameDay(ruleOf(toSave), other));
+}
+
 export async function freeDateOrRefuse(
   tx: Prisma.TransactionClient,
   { venue, toSave, exceptId }: FreeDateOrRefuseArguments,
@@ -162,12 +170,8 @@ export async function freeDateOrRefuse(
   if (onDate && !doesOneOffWinThatYear) {
     return refuse(apiErrorCode.special_day_taken);
   }
-  if (toSave.repeatsEveryYear) {
-    const repeating = await findRepeatingSpecialDaysFrom(tx, venue, toSave.date);
-    const doesClash = repeating.some((other) => other.id !== exceptId && repeatsOnSameDay(ruleOf(toSave), other));
-    if (doesClash) {
-      return refuse(apiErrorCode.special_day_taken);
-    }
+  if (toSave.repeatsEveryYear && (await clashesWithRepeatingDay(tx, { venue, toSave, exceptId }))) {
+    return refuse(apiErrorCode.special_day_taken);
   }
   if (!onDate) {
     return null;

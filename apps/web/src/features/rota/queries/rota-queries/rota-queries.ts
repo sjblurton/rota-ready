@@ -228,14 +228,18 @@ export function addRowToRota(queryClient: QueryClient, rotaRef: RotaRef, staffMe
   setRota(queryClient, rotaRef, (rota) => withRow(rota, staffMemberId));
 }
 
+function refreshOrForgetRota(queryClient: QueryClient, rotaRef: RotaRef) {
+  const { queryKey } = rotaQuery(rotaRef);
+  const cache = queryClient.getQueryCache();
+  const rota = cache.find({ queryKey, exact: true });
+  if (rota) {
+    refreshOrForgetQuery(cache, rota);
+  }
+}
+
 export function addShiftToRota(queryClient: QueryClient, rotaRef: RotaRef, shift: Shift) {
   if (shift.departmentId !== rotaRef.departmentId) {
-    const { queryKey } = rotaQuery({ ...rotaRef, departmentId: shift.departmentId });
-    const cache = queryClient.getQueryCache();
-    const otherRota = cache.find({ queryKey, exact: true });
-    if (otherRota) {
-      refreshOrForgetQuery(cache, otherRota);
-    }
+    refreshOrForgetRota(queryClient, { ...rotaRef, departmentId: shift.departmentId });
     refreshShiftHistory(queryClient, rotaRef.venueId);
     return;
   }

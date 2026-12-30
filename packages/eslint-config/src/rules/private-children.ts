@@ -88,15 +88,16 @@ export function privateChildren(root: string): Rule.RuleModule {
         if (!target) {
           return;
         }
-        if (target.startsWith(layout.webSrc + path.sep)) {
-          const closedItem = closedItemFolder(layout, target);
-          if (closedItem && !context.filename.startsWith(closedItem + path.sep)) {
-            context.report({
-              node: sourceNode,
-              messageId: 'privateToItem',
-              data: { source, owner: path.basename(closedItem) },
-            });
-          }
+        const isWebTarget = target.startsWith(layout.webSrc + path.sep);
+        const closedItem = isWebTarget ? closedItemFolder(layout, target) : null;
+        if (closedItem && !context.filename.startsWith(closedItem + path.sep)) {
+          context.report({
+            node: sourceNode,
+            messageId: 'privateToItem',
+            data: { source, owner: path.basename(closedItem) },
+          });
+        }
+        if (isWebTarget) {
           return;
         }
         const endpointFolder = endpointFolderHolding(layout, target);

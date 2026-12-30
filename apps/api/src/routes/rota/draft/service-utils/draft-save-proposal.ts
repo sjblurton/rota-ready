@@ -63,13 +63,14 @@ type EndOfArguments = {
   needsOfRole: ShiftNeedOnDate[];
 };
 
+function untilCloseEndOf(closeEndsAt: Date | null) {
+  return closeEndsAt && { endsAt: closeEndsAt, untilClose: true };
+}
+
 function endOf({ proposal, startsAt, venue, closes, needsOfRole }: EndOfArguments) {
   const closeEndsAt = untilCloseEnd(startsAt, closes);
   if (proposal.end === UNTIL_CLOSE_END) {
-    if (!closeEndsAt) {
-      return null;
-    }
-    return { endsAt: closeEndsAt, untilClose: true };
+    return untilCloseEndOf(closeEndsAt);
   }
   const endsAt = shiftEndsAt({
     localDate: proposal.date,
