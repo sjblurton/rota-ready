@@ -44,6 +44,7 @@ async function openContext(size: ScreenSize, saved?: Awaited<ReturnType<BrowserC
     return isShowable ? route.continue() : route.abort();
   });
   opened.on('dialog', (dialog) => void dialog.accept());
+  await opened.grantPermissions(['clipboard-read', 'clipboard-write']);
   return opened;
 }
 
