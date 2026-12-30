@@ -42,7 +42,7 @@ COMMIT;
 
 ## AI features
 
-When a change touches an AI feature's prompt, tools or replies, test it live through `pnpm dev:claude-log` (README, *Draft with AI*), and read every call with `pnpm dev:claude-log read` before and after each prompt change: what Claude was sent, what it proposed, and its final reply. Live calls cost money, so ask the user before making them, and ask them to uncomment `ANTHROPIC_BASE_URL` in `.env`. Tests use the scripted model.
+When a change touches an AI feature's prompt, tools or replies, test it live through `pnpm dev:claude-log` (`docs/developing/draft-with-ai.md`), and read every call with `pnpm dev:claude-log read` before and after each prompt change: what Claude was sent, what it proposed, and its final reply. Live calls cost money, so ask the user before making them, and ask them to uncomment `ANTHROPIC_BASE_URL` in `.env`. Tests use the scripted model.
 
 To see how fairly a draft shares the work, `pnpm dev:draft-fairness` drafts two Weeks for the seeded restaurant with an unfair history and prints the figures: `--runs <n>` for more than one draft of each, `--week ordinary` or `--week bank-holiday` for one Week, `--save <folder>` to keep the result, and `--scripted` for a free run that doesn't call Claude. It makes its own database and drops it afterwards. Put `ANTHROPIC_BASE_URL=http://127.0.0.1:8787` before the command to log the calls with `pnpm dev:claude-log`. The figures before any fairness work are in `docs/draft-fairness/before/`.
 

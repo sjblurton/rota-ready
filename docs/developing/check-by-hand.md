@@ -1,0 +1,49 @@
+# Check the app by hand
+
+This page is for developers who want to see what Rota Ready does at its edges: its emails, a lost connection and untranslated text. Start with the app [running and signed in](run-it-yourself.md).
+
+## Read the emails
+
+Every email sent on your computer lands in a test inbox at http://127.0.0.1:54324. That covers sign-up and password emails, and the app's own emails to Staff Members.
+
+To see a Staff Link email, the one that gives a Staff Member their own page of Shifts:
+
+1. Sign in as `dev@seeded.com`.
+2. Choose **Next Week** twice, to reach the Draft.
+3. Choose **Publish**, then **Publish** again.
+4. Open the inbox.
+
+## Put a Venue on Pro
+
+The Red Lion is on the Preview Plan, so it already sends those emails. A Venue you signed up yourself is on Free, which sends Staff Members nothing. Nobody can choose a Plan in the app yet, so change it in the database:
+
+1. Copy the Venue's id from the app's address, after `/venues/`.
+2. Open http://127.0.0.1:54323, a tool for looking at your local database, and choose **SQL Editor**.
+3. Run this with your id:
+
+   ```sql
+   UPDATE venues SET plan = 'pro' WHERE id = '<venue-id>';
+   ```
+
+To go back, run it again with `'free'`.
+
+## Stop the API
+
+The API is the server behind the app. To stop it on its own, start the two parts in separate terminals instead of `pnpm dev`:
+
+```sh
+pnpm --filter @rota-ready/api dev
+```
+
+```sh
+pnpm --filter @rota-ready/web dev
+```
+
+1. Stop the first one, then use the app. A banner says **Can't reach Rota Ready. Trying again…**
+2. Start it again. The page reloads its data and says **Back online**.
+
+To see what being offline looks like, switch your browser to offline in its developer tools. The banner says **You're offline**.
+
+## Find untranslated text
+
+Open http://localhost:5173/?lng=pseudo. All translated text shows in a made-up form, so anything that still reads as English has been left out of the translation files.
