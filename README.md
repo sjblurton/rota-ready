@@ -472,6 +472,7 @@ Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_
 | `pnpm knip` | Fails on a file, export or package nothing uses (`knip.json`). Run `pnpm install` first, so it sees the generated Prisma client. |
 | `pnpm format` | Formats the repo with Prettier (`.prettierrc.json`). |
 | `pnpm format:check` | Checks the formatting without changing files, as CI's `Formatting` job does on every run. |
+| `pnpm check:docs` | Fails on a Markdown link to a missing file or heading, and on a page over its word limit (`docs/developing/writing-pages.md`). CI's `Formatting` job runs it on every PR. |
 | `pnpm typecheck` | TypeScript in every package. |
 | `pnpm build` | Production builds of the web app and the API. |
 | `pnpm --filter @rota-ready/api start` | Runs the built API, after `pnpm build`. |

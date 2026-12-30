@@ -57,6 +57,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
 
+      - name: Keep the Markdown pages' links working and each page inside its word limit
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: pnpm check:docs
+
       - name: Keep the PR description inside its word limit
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         run: |

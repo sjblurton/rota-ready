@@ -16,6 +16,8 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 Write prose other people read through the `unslop` skill.
 
+Before writing or changing a page people read, such as the README or a page in `docs/developing/`, read `docs/developing/writing-pages.md`. `pnpm check:docs` checks links and word limits.
+
 ## React
 
 - The React Compiler is on (ADR-0004). Don't add `useMemo`, `useCallback` or `React.memo` by default. Only add one when the compiler isn't enough, and say why in the PR description.
