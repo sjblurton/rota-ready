@@ -3,7 +3,7 @@ import { weekToOpen } from './week-to-open';
 
 const venueId = '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a';
 
-describe("when the Venue's Monday has begun and UTC's has not", () => {
+describe("when Monday has begun in the Venue's timezone before it has in UTC", () => {
   let opened: ReturnType<typeof weekToOpen>;
 
   beforeEach(() => {

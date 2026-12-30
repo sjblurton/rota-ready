@@ -43,7 +43,7 @@ test.describe.serial('when the Owner opens the Rota of a new Venue', () => {
     await logInToNewVenue(browser, baseURL);
   });
 
-  test('the Rota tab opens a Week, headed as its address says', async () => {
+  test('the Rota tab opens the Week its address names', async () => {
     await page.getByRole('tab', { name: 'Rota' }).click();
     await page.waitForURL(/\/rota\/\d{4}-\d{2}-\d{2}$/);
     const shownWeek = page.url().slice(-10);
@@ -147,7 +147,7 @@ test.describe.serial('when a Copy Last Week that never had focus is refused', ()
   });
 });
 
-test.describe.serial('when the Owner leaves the Week while Copy Last Week saves, and it is refused', () => {
+test.describe.serial('when a Copy Last Week is refused after the Owner left its Week', () => {
   let lastWeek: string;
   let refuse: () => void;
 
@@ -218,11 +218,15 @@ test.describe.serial('when the Owner fills an empty Week with Copy Last Week', (
     );
   });
 
-  test('the empty Week has Publish off, saying why', async () => {
+  test('the empty Week has Publish off', async () => {
     await openWeek(week);
-    const publish = page.getByRole('button', { name: 'Publish' });
-    await expect(publish).toBeDisabled();
-    await expect(publish).toHaveAccessibleDescription('Add a Shift before you Publish.');
+    await expect(page.getByRole('button', { name: 'Publish' })).toBeDisabled();
+  });
+
+  test('Publish says to add a Shift first', async () => {
+    await expect(page.getByRole('button', { name: 'Publish' })).toHaveAccessibleDescription(
+      'Add a Shift before you Publish.',
+    );
   });
 
   test("Copy Last Week brings Alex's Monday Shift", async () => {
@@ -235,9 +239,19 @@ test.describe.serial('when the Owner fills an empty Week with Copy Last Week', (
     await expect(page.getByRole('heading', { level: 2, name: /^Week of/ })).toBeFocused();
   });
 
-  test("Sam's Thursday Shift keeps its times, Role and notes", async () => {
+  test("Sam's Thursday Shift keeps its times", async () => {
     const sam = page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' });
-    await expect(sam.getByRole('cell').nth(4)).toHaveText('18:00–23:00KitchenOpen up at 17:45');
+    await expect(sam.getByRole('cell').nth(4)).toContainText('18:00–23:00');
+  });
+
+  test("Sam's Thursday Shift keeps its Role", async () => {
+    const sam = page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' });
+    await expect(sam.getByRole('cell').nth(4)).toContainText('Kitchen');
+  });
+
+  test("Sam's Thursday Shift keeps its notes", async () => {
+    const sam = page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' });
+    await expect(sam.getByRole('cell').nth(4)).toContainText('Open up at 17:45');
   });
 
   test('Publish turns on', async () => {
@@ -264,7 +278,7 @@ test.describe.serial('when the Owner fills an empty Week with Copy Last Week', (
   });
 });
 
-test.describe.serial("when Kim joins after this Week was saved and next Week isn't", () => {
+test.describe.serial('when Kim joins after only this Week was saved', () => {
   let thisWeek: string;
 
   test.beforeAll(async ({ browser, baseURL }) => {
@@ -300,13 +314,13 @@ test.describe.serial("when Kim joins after this Week was saved and next Week isn
     await expect(page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Kim Lee' })).toBeVisible();
   });
 
-  test('Next Week, already opened, lists Kim too', async () => {
+  test('the already opened next Week now lists Kim', async () => {
     await goToWeek(page, { link: 'Next Week', weekStart: addDays(thisWeek, 7) });
     await expect(page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Kim Lee' })).toBeVisible();
   });
 });
 
-test.describe.serial('when the Owner removes Sam from a Week, then Copies it into the next', () => {
+test.describe.serial('when the Owner removes Sam from the Week before a Copy Last Week', () => {
   let removedFrom: string;
 
   test.beforeAll(async ({ browser, baseURL }) => {
