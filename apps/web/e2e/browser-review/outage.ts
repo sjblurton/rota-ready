@@ -14,7 +14,6 @@ type DataRequest = {
 
 const LOADING_METHODS = new Set(['GET', 'HEAD']);
 
-// The app asks who is signed in with a PUT, so breaking it with the saves would take the whole page away.
 const LOADING_BY_WRITING = new Set(['/api/me']);
 
 function requestsOf(request: ReturnType<DataRequest['request']>) {

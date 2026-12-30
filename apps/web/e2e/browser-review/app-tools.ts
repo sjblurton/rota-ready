@@ -296,6 +296,9 @@ const tools: Tool<ToolName>[] = [
     input: noInput,
     call: async () => {
       const tab = currentTab();
+      if (!(await tab.evaluate(() => navigation.canGoBack))) {
+        throw new Error('There is nothing to go back to.');
+      }
       await tab.goBack();
       if (!isAppPage({ address: tab.url(), appUrl })) {
         await tab.goForward();

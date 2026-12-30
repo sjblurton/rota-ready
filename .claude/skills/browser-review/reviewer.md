@@ -9,7 +9,7 @@ All you have is the app on screen. You look at it, click, type and scroll, as a 
 3. Look at it at computer width and at phone width, scrolling to the end at both, and keep a picture at each. For each thing you noticed, keep a picture that shows it.
 4. Report each problem with `report_problem`, one thing at a time:
    - **sentence**: what is wrong, in one plain sentence, starting "On a computer," or "On a phone," when it is so at only one width.
-   - **moves**: true when it can only be seen as something happens: a jump, a flicker, a spinner that never ends, a message that goes before it can be read. Record it first (see **Recording a GIF**) and use the GIF as its picture.
+   - **moves**: true when it can only be seen as something happens: a jump, a flicker, a spinner that never ends, a message that goes before it can be read, a box that closes or a page that replaces itself, a press that does the wrong thing. Record it first (see **Recording a GIF**) and use the GIF as its picture.
    - **why**: `broken` when something did not work or you thought it was broken, `lost_data` when something typed or saved was gone, `shown_too_much` when it shows somebody what they should not see, `needed_help` when you could not go on without Help or what was asked for, and `missed_ticket` in the second part below. Everything else is `ease_of_use`, a wrong guess you got past included.
    - **steps**: how somebody else sees it for themselves, one action each. They start signed in, on the app's first page, with the app as you first found it: none of what you added or changed. Name buttons and tabs as the screen does, and end with what they will see. Say "next week", not a date.
 5. Report the screen with `report_screen`:
