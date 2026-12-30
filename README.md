@@ -21,11 +21,11 @@ I used to be a head chef. The rota was a pain: keeping it fair and covered, with
 
 ## What it does
 
-- Build the week on a phone or computer, then publish it.
+- Build and publish the week on phone or computer.
 - Staff see their shifts on a private link.
 - Swapping is easier: they ask for cover, and you give the shift to someone else.
 - See which weekends and bank holidays each person has worked.
-- Claude can draft a week, and says why it skipped a shift.
+- Claude can draft a week and explain skipped shifts.
 
 ## Hard problems
 
@@ -39,7 +39,7 @@ Code now checks each shift for overlaps, days off, maximum hours, rest, closing 
 
 My first attempt aimed for 100% test coverage, but mocking the back end covered up errors. In the worst one, any signed-in user could read any pub's data.
 
-Now tests run against a real back end. [Zod](https://zod.dev) schemas sit between the web app and the API (the server), so both talk the same language, and each endpoint's [contract](docs/adr/0020-endpoint-contracts-drive-mounting-parsing-and-docs.md) checks input and writes the API docs.
+Now the API and browser tests run against a real back end. [Zod](https://zod.dev) schemas sit between the web app and the API (the server), so both talk the same language, and each endpoint's [contract](docs/adr/0020-endpoint-contracts-drive-mounting-parsing-and-docs.md) checks input and writes the API docs.
 
 ### Folders that had to be rethought
 
@@ -51,7 +51,7 @@ Claude writes the code. I direct it, as reviewer and manager.
 
 I usually run a retro once a day, looking back at what went wrong. What slipped through becomes a lint rule, a hook or a reviewer.
 
-Planning is the main thing. Claude questions me until we know what done is. That becomes a spec and tickets, and AI reviewers check the code against the spec. Screen changes get prototypes first. The planning leans on [Matt Pocock's skills](https://github.com/mattpocock/skills).
+Planning is the main thing. Claude questions me until we know what done is. That becomes a spec and tickets, and AI reviewers check the code against the spec. Bigger screen changes get prototypes first. The planning leans on [Matt Pocock's skills](https://github.com/mattpocock/skills).
 
 An overnight run once built about six tickets on a new kind of code. I wasn't happy with the syntax: it all had to be rewritten. Now a new kind of code is built alone until I approve it.
 
@@ -73,4 +73,6 @@ It's a fun problem that I think I can solve, to give people time back.
 
 **Simon Blurton** · [LinkedIn](https://www.linkedin.com/in/simon-blurton)
 
-Nothing's for sale; no pull requests. © Simon Blurton, all rights reserved.
+This project takes no outside pull requests.
+
+© Simon Blurton. [All rights reserved](LICENSE.md).

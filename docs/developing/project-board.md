@@ -13,7 +13,7 @@ Each large piece of work starts as a spec, also called a PRD (product requiremen
 
 - [The first version](https://github.com/sjblurton/rota-ready/issues/1)
 - [Draft with AI](https://github.com/sjblurton/rota-ready/issues/188)
-- [Pro, the paid Plan](https://github.com/sjblurton/rota-ready/issues/152), from a [map of its decisions](https://github.com/sjblurton/rota-ready/issues/140). Nothing is for sale yet.
+- [Pro, the paid Plan](https://github.com/sjblurton/rota-ready/issues/152), from a [map of its decisions](https://github.com/sjblurton/rota-ready/issues/140).
 
 One idea has no ticket yet: open Shifts, which nobody is assigned to.
 
