@@ -181,7 +181,7 @@ test.describe.serial('Sessions and the pseudo-locale', () => {
   test('goes to the landing page from the app name when logged out', async () => {
     await page.goto('/help');
     await page.getByRole('link', { name: 'Rota Ready home' }).click();
-    await expect(page.getByRole('heading', { name: 'Weekly staff rotas for UK bars and restaurants' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Weekly staff rotas for UK pubs and restaurants' })).toBeVisible();
   });
 
   test('rejects a wrong password with a translated message', async () => {

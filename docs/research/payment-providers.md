@@ -6,7 +6,7 @@ Research for #142, part of the map #140 (a PRD for Rota Ready Pro). All pricing 
 
 ## Question
 
-Which provider should take a monthly Pro subscription, possibly with extra texts on top of an included allowance, from UK bars and restaurants? Compare Stripe Billing with merchant-of-record (MoR) options (Paddle, Lemon Squeezy) on fees, UK VAT and invoices, customer portal, usage add-ons, trials, webhooks and setup effort for a solo developer.
+Which provider should take a monthly Pro subscription, possibly with extra texts on top of an included allowance, from UK pubs and restaurants? Compare Stripe Billing with merchant-of-record (MoR) options (Paddle, Lemon Squeezy) on fees, UK VAT and invoices, customer portal, usage add-ons, trials, webhooks and setup effort for a solo developer.
 
 ## Recommendation
 

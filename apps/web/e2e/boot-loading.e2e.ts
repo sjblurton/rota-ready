@@ -36,7 +36,7 @@ test.describe.serial("When the app's code is still downloading", () => {
   test('replaces the spinner with the app once the code has loaded', async () => {
     releaseScripts();
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Weekly staff rotas for UK bars and restaurants' }),
+      page.getByRole('heading', { level: 1, name: 'Weekly staff rotas for UK pubs and restaurants' }),
     ).toBeVisible();
     await expect(bootSpinner()).toHaveCount(0);
   });
