@@ -9,7 +9,7 @@ metadata:
 
 # Prisma ORM 7 CLI reference
 
-These commands and examples apply to **Prisma ORM 7** only. For setup, connection repair, or a Prisma 8 application, load [prisma-orm-setup](../prisma-orm-setup/SKILL.md).
+These commands and examples apply to **Prisma ORM 7** only. For setup, connection repair, or a Prisma 8 application, load the `prisma-orm-setup` skill.
 
 Use the project's version-matched CLI. Do not install a floating `prisma@latest` to run these commands.
 
