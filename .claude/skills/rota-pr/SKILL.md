@@ -82,12 +82,18 @@ Up to the next `## `, the `gh pr ready` hook refuses every other line, tables an
 
 ### Merge Danger
 
-Every PR has the line, under **What this does**, saying in plain words whether it is easy to revert and what it affects: `**Merge Danger:** easy to revert. Affects the Special Day forms.` The `gh pr ready` hook refuses a body without it.
+Under **What this does**, every PR says what merging it risks. The `gh pr ready` hook refuses a body without it.
 
-When the PR is hard to revert, because a revert wouldn't undo what merging did, or touches a migration, sign-in or permissions, the line says so and a fuller section, last in the body, explains it:
+A PR without the `merge with care` label has one line, saying in plain words whether it is easy to revert and what it affects: `**Merge Danger:** easy to revert. Affects the Special Day forms.`
+
+A PR with the label, or one `pr-reviewers.mjs` names the blast radius review for, has three lines in its place. Start from the ones that review wrote:
 
 ```markdown
-## Merge Danger
+**What could go wrong:** <what breaks, and who would notice>
 
-<what could go wrong on merge, and how to back out>
+**How to undo it:** <the steps, or that it can't be undone>
+
+**What to check after merging:** <where to look, and what you should see>
 ```
+
+[`.github/scripts/merge-with-care.mjs`](../../../.github/scripts/merge-with-care.mjs) says which files earn the label. When the change needs care and the script misses it, add the label yourself: `gh pr edit <n> --add-label 'merge with care'`.

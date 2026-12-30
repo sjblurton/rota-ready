@@ -15,14 +15,17 @@ const standingIn = 'Bugs and spec, standing in while the others are not built: r
 const quickLook = 'Browser, quick look: not built yet, so there is nothing to run';
 const fullTest = 'Browser, full test: not built yet, so there is nothing to run';
 
+const blastRadius = 'Blast radius: run the `blast-radius-review` skill with 12';
+
 const component = 'apps/web/src/features/rota/components/rota-page/rota-page.tsx';
 
 describe('when an agent asks which reviewers a PR needs', () => {
   let root;
 
-  function answerFor(files) {
+  function answerFor(files, { labels = [] } = {}) {
     const listed = files.map((file) => (typeof file === 'string' ? { filename: file, changes: 1 } : file));
     writeFileSync(path.join(root, 'files.json'), JSON.stringify([listed]));
+    writeFileSync(path.join(root, 'details.json'), JSON.stringify({ labels: labels.map((name) => ({ name })) }));
     const { stdout } = spawnSync('node', [script, '12'], {
       cwd: root,
       encoding: 'utf8',
@@ -34,8 +37,26 @@ describe('when an agent asks which reviewers a PR needs', () => {
   beforeEach(() => {
     root = mkdtempSync(path.join(tmpdir(), 'reviewers-'));
     const gh = path.join(root, 'gh');
-    writeFileSync(gh, '#!/bin/sh\necho "$@" > "$(dirname "$0")/asked"\ncat "$(dirname "$0")/files.json"\n');
+    writeFileSync(
+      gh,
+      [
+        '#!/bin/sh',
+        'here="$(dirname "$0")"',
+        'echo "$@" >> "$here/asked"',
+        'case "$*" in',
+        '  */files*) cat "$here/files.json" ;;',
+        `  */compare/*) echo '{"merge_base_commit":{"sha":"fork-point"}}' ;;`,
+        '  */contents/*) cat "$here/lock.yaml" ;;',
+        '  *) cat "$here/details.json" ;;',
+        'esac',
+        '',
+      ].join('\n'),
+    );
     chmodSync(gh, 0o755);
+    writeFileSync(
+      path.join(root, 'lock.yaml'),
+      'importers:\n  apps/api:\n    dependencies:\n      express:\n        version: 5.3.0\n',
+    );
   });
 
   afterEach(() => {
@@ -55,7 +76,8 @@ describe('when an agent asks which reviewers a PR needs', () => {
   });
 
   describe.each([
-    ['API code', ['apps/api/src/app.ts'], [bugs, standards]],
+    ['API code', ['apps/api/src/lib/clock.ts'], [bugs, standards]],
+    ['the database', ['apps/api/prisma/schema.prisma'], [bugs, standards, blastRadius]],
     ['an API test', ['apps/api/src/__test__/rota.test.ts'], [bugs, tests]],
     ['a page of docs', ['docs/hosting.md', 'README.md'], [documentation]],
     ['a skill', ['.claude/skills/go/SKILL.md'], [bugs, documentation]],
@@ -88,6 +110,18 @@ describe('when an agent asks which reviewers a PR needs', () => {
 
     it('names its reviewers', () => {
       expect(answer).toEqual(lines);
+    });
+  });
+
+  describe('when the PR carries the `merge with care` label', () => {
+    let answer;
+
+    beforeEach(() => {
+      answer = answerFor(['docs/hosting.md'], { labels: ['merge with care'] });
+    });
+
+    it('asks for the blast radius check too', () => {
+      expect(answer).toEqual([documentation, blastRadius]);
     });
   });
 

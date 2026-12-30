@@ -79,6 +79,21 @@ function testsReviewedAt(startedAt) {
 
 const testsReviewed = testsReviewedAt(reviewBegan);
 
+const blastRadiusReviewed = [
+  {
+    timestamp: reviewBegan,
+    message: {
+      content: [{ type: 'tool_use', id: 'care-1', name: 'Skill', input: { skill: 'blast-radius-review', args: '12' } }],
+    },
+  },
+  {
+    message: {
+      content:
+        '<tool-use-id>care-1</tool-use-id>\n<status>completed</status>\n<result>Blast radius review of #12: finished</result>',
+    },
+  },
+];
+
 const reviewed = [reviewStarted('12'), reviewFinished, ...standardsReviewed];
 
 function documentationReviewedAt(startedAt) {
@@ -136,6 +151,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
         'case "$*" in',
         '  *activity*) cat "$here/pushes.json" ;;',
         '  */files*) cat "$here/files.json" ;;',
+        '  *pulls/12|*pulls/1300) cat "$here/details.json" ;;',
         '  *headRefOid*) cat "$here/head.json" ;;',
         '  *) echo "$@" > "$here/asked"; cat "$here/body.md" ;;',
         'esac',
@@ -155,6 +171,10 @@ describe('when an agent opens a PR or takes one out of draft', () => {
   function pullRequestChanges(files, { previousPath } = {}) {
     const answer = files.map((file) => ({ filename: file, previous_filename: previousPath, changes: 1 }));
     writeFileSync(path.join(root, 'files.json'), JSON.stringify([answer]));
+  }
+
+  function pullRequestIsLabelled(...names) {
+    writeFileSync(path.join(root, 'details.json'), JSON.stringify({ labels: names.map((name) => ({ name })) }));
   }
 
   function runHook(command, transcript = []) {
@@ -183,7 +203,8 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     pullRequestBodyIs(
       '**Merge Danger:** easy to revert. Affects the API.\n\n## Differences left\n\nNone\n\n## Product gaps left\n\nNone\n',
     );
-    pullRequestChanges(['apps/api/src/app.ts']);
+    pullRequestChanges(['apps/api/src/lib/clock.ts']);
+    pullRequestIsLabelled();
     branchWasPushed(['reviewed-commit', '2026-01-01T11:00:00Z']);
   });
 
@@ -528,6 +549,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
           [
             'case "$*" in',
             '  */files*) cat "$(dirname "$0")/files.json" ;;',
+            '  *pulls/12) cat "$(dirname "$0")/details.json" ;;',
             '  *) echo "HTTP 401: Bad credentials" >&2; exit 1 ;;',
             'esac',
           ].join('\n'),
@@ -654,12 +676,12 @@ describe('when an agent opens a PR or takes one out of draft', () => {
   });
 
   describe.each([
-    ['app code', ['apps/api/src/app.ts'], ['Bugs and spec', 'Code standards']],
+    ['app code', ['apps/api/src/lib/clock.ts'], ['Bugs and spec', 'Code standards']],
     ['only a test', ['apps/api/src/__test__/rota.test.ts'], ['Bugs and spec', 'Tests']],
     ['only a journey', ['apps/web/e2e/rota.e2e.ts'], ['Bugs and spec', 'Tests']],
     [
       'code and its test',
-      ['apps/api/src/app.ts', 'apps/api/src/app.test.ts'],
+      ['apps/api/src/lib/clock.ts', 'apps/api/src/app.test.ts'],
       ['Bugs and spec', 'Code standards', 'Tests'],
     ],
     [
@@ -677,7 +699,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     [
       'as many files as GitHub lists',
       Array.from({ length: 3000 }, () => 'README.md'),
-      ['Bugs and spec', 'Code standards', 'Tests', 'Docs'],
+      ['Bugs and spec', 'Code standards', 'Tests', 'Docs', 'Blast radius'],
     ],
   ])('when the PR changes %s', (_what, files, names) => {
     let result;
@@ -697,11 +719,77 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     });
   });
 
+  describe.each([
+    ['carries the `merge with care` label', ['apps/api/src/lib/clock.ts'], ['merge with care']],
+    ['changes a migration and has no label yet', ['apps/api/prisma/migrations/1_a/migration.sql'], []],
+  ])('when a PR that %s has no blast radius check', (_what, files, labels) => {
+    let result;
+
+    beforeEach(() => {
+      pullRequestChanges(files);
+      pullRequestIsLabelled(...labels);
+      result = runHook('gh pr ready 12', reviewed);
+    });
+
+    it('refuses', () => {
+      expect(result.status).toBe(2);
+    });
+
+    it('names the check', () => {
+      expect(result.stderr).toContain('Blast radius: the `blast-radius-review` skill');
+    });
+  });
+
+  function readyLabelledWithLines(lines) {
+    pullRequestIsLabelled('merge with care');
+    pullRequestBodyIs(`${lines.join('\n\n')}\n\n## Left undone or unchecked\n\nNone\n`);
+    return runHook('gh pr ready 12', [...reviewed, ...blastRadiusReviewed]);
+  }
+
+  const threeLines = [
+    '**What could go wrong:** nobody can sign in.',
+    '**How to undo it:** revert the PR.',
+    '**What to check after merging:** sign in.',
+  ];
+
+  describe('when a labelled PR has its check and the three lines', () => {
+    let result;
+
+    beforeEach(() => {
+      result = readyLabelledWithLines(threeLines);
+    });
+
+    it('lets the PR out of draft', () => {
+      expect(result.stderr).toBe('');
+      expect(result.status).toBe(0);
+    });
+  });
+
+  describe.each([
+    ['only a Merge Danger line', ['**Merge Danger:** easy to revert.'], 'What could go wrong'],
+    ['two of the three lines', threeLines.slice(0, 2), 'What to check after merging'],
+    ['an unfilled placeholder', [threeLines[0], '**How to undo it:** <how>', threeLines[2]], 'How to undo it'],
+  ])('when a labelled PR with its check has %s', (_what, lines, missing) => {
+    let result;
+
+    beforeEach(() => {
+      result = readyLabelledWithLines(lines);
+    });
+
+    it('refuses', () => {
+      expect(result.status).toBe(2);
+    });
+
+    it('names the missing line', () => {
+      expect(result.stderr).toContain(`  **${missing}:**`);
+    });
+  });
+
   describe('when a changed test has no finished tests review', () => {
     let result;
 
     beforeEach(() => {
-      pullRequestChanges(['apps/api/src/app.ts', 'apps/api/src/app.test.ts']);
+      pullRequestChanges(['apps/api/src/lib/clock.ts', 'apps/api/src/app.test.ts']);
       result = runHook('gh pr ready 12', reviewed);
     });
 
@@ -716,7 +804,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
   });
 
   describe.each([
-    ['when a changed test has its tests review', ['apps/api/src/app.ts', 'apps/api/src/app.test.ts'], reviewed],
+    ['when a changed test has its tests review', ['apps/api/src/lib/clock.ts', 'apps/api/src/app.test.ts'], reviewed],
     ['when the PR changes only tests', ['apps/api/src/app.test.ts'], [reviewStarted('12'), reviewFinished]],
   ])('%s', (_when, files, otherReviews) => {
     let result;
@@ -797,7 +885,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
     beforeEach(() => {
       pullRequestBodyIs('**Merge Danger:** easy to revert.\n\n## Left undone or unchecked\n\nNone\n');
-      pullRequestChanges(['apps/api/src/app.ts']);
+      pullRequestChanges(['apps/api/src/lib/clock.ts']);
       branchWasPushed(['reviewed-commit', '2026-12-29T17:00:00Z']);
       result = runHook('gh pr ready 1300', realLog);
     });
@@ -856,13 +944,39 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     hookDirectory = work;
     mkdirSync(remote);
     git(remote, 'init', '-q', '-b', 'main');
-    commit({ message: 'chore: start', file: 'apps/api/src/app.ts' });
+    commit({ message: 'chore: start', file: 'apps/api/src/lib/clock.ts' });
     git(root, 'clone', '-q', remote, work);
     git(remote, 'checkout', '-qb', 'feature');
     commit({ message: 'feat: reviewed work', file: 'apps/api/src/rota.ts' });
     reviewedHead = git(remote, 'rev-parse', 'feature');
     push('2026-01-01T11:00:00Z');
   }
+
+  describe('when app code was committed after the blast radius check began', () => {
+    let result;
+
+    beforeEach(() => {
+      openReviewedBranch();
+      pullRequestIsLabelled('merge with care');
+      pullRequestBodyIs(
+        '**What could go wrong:** a.\n**How to undo it:** b.\n**What to check after merging:** c.\n\n## Left undone or unchecked\n\nNone\n',
+      );
+      commit({ message: 'fix: later change', file: 'apps/api/src/rota.ts' });
+      push();
+      const startedAt = '2026-01-01T14:00:00Z';
+      result = ready([
+        reviewStarted('12', { startedAt }),
+        reviewFinished,
+        ...standardsReviewed,
+        ...blastRadiusReviewed,
+      ]);
+    });
+
+    it('asks for the check again', () => {
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain('app code in #12 changed after its last blast-radius-review began');
+    });
+  });
 
   describe('when app code was committed after the review began', () => {
     let result;
@@ -1022,6 +1136,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
           'case "$*" in',
           '  *activity*) echo "HTTP 401: Bad credentials" >&2; exit 1 ;;',
           '  */files*) cat "$here/files.json" ;;',
+          '  */pulls/12) cat "$here/details.json" ;;',
           '  *headRefOid*) cat "$here/head.json" ;;',
           '  *) cat "$here/body.md" ;;',
           'esac',

@@ -76,6 +76,8 @@ Then one entry per test that would miss a break:
 > Missed: `<code file>:<line>` could become `<the change>` and this stays green, because <why>.
 > Fix: <one line>
 
+When the PR could cause big problems or be hard to undo (saved data, who can see what, a package the live app runs on, messages to real people, or deploys) and `gh pr view <n> --json labels` shows no `merge with care`, add a line `Needs merge with care: <why>`.
+
 With nothing to report, write `No findings.` Name the rule files you read in one line. The last line, which the `gh pr ready` hook looks for, is exactly:
 
 `Tests review of #<n>: finished`

@@ -6,7 +6,7 @@ Closes #
 
 <!-- What we are achieving, in two or three sentences. -->
 
-<!-- On the next line: easy or hard to revert, and what this affects. Hard to revert, a migration, sign-in or permissions also needs a "## Merge Danger" section at the end. -->
+<!-- On the next line: easy or hard to revert, and what this affects. A PR labelled "merge with care" has three lines instead: **What could go wrong:**, **How to undo it:** and **What to check after merging:**. -->
 
 **Merge Danger:**
 
