@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Rota Ready mock-up: Draft with AI shares the work out</title>
+<meta name="claude:search" content="A tappable mock-up of an AI rota draft on a phone and a computer. A tick on the shift form for extra hours, a list of who gets more or less time before drafting, and a first-time guide with examples to tap. White with dark green. All staff and shifts are made up.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
+<style>
+:root{color-scheme:light;--bg:oklch(1 0 0);--ink:oklch(.145 0 0);--soft:oklch(.556 0 0);--line:oklch(.922 0 0);--fill:oklch(.97 0 0);--green:oklch(.4 .085 172);--on:oklch(.985 0 0);--red:oklch(.505 .213 27.518);
+--info:oklch(.951 .026 236.824);--infoink:oklch(.391 .09 240.876);--infoline:oklch(.588 .158 241.966);--warn:oklch(.962 .059 95.617);--warnink:oklch(.414 .112 45.904)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif}
+button,select,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 14px;font-weight:500}
+button.primary{background:var(--green);border-color:var(--green);color:var(--on)}
+button.danger{color:var(--red)}
+button.link{border:0;background:none;padding:0;min-height:32px;color:var(--green);text-decoration:underline;text-underline-offset:3px}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--green);outline-offset:1px}
+[hidden]{display:none!important}
+p,h2,h3,h4,ul,ol{margin:0;padding:0}
+ul{list-style:none}
+h2{font-size:20px;line-height:1.25}h3{font-size:18px}h4{font-size:14px;font-weight:600}
+.soft{color:var(--soft);font-size:14px}
+#picker{position:sticky;top:0;z-index:3;display:flex;gap:8px;align-items:center;justify-content:center;background:var(--fill);border-bottom:1px dashed var(--soft);padding:6px 8px;font-size:14px}
+#picker select{max-width:260px;min-height:32px}
+
+.screen{display:flex;flex-direction:column;height:100dvh}
+.head{display:flex;gap:4px;align-items:flex-start;padding:12px 16px 12px 6px;border-bottom:1px solid var(--line)}
+.back{border:0;font-size:22px;width:44px;padding:0}
+.head .soft{margin-top:2px}
+.body{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:16px}
+.foot{border-top:1px solid var(--line);padding:16px;display:flex;flex-wrap:wrap;gap:10px}
+.foot button{flex:1;min-height:50px;font-weight:600}
+.foot .whole{flex-basis:100%}
+
+label{font-size:14px;font-weight:600;display:block;margin-bottom:6px}
+select,textarea,.time{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:48px;padding:0 12px}
+textarea{padding:10px 12px;min-height:92px;line-height:1.45;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.time{width:144px;display:flex;align-items:center;justify-content:center;gap:16px;font-size:20px;font-weight:600}
+.check{display:flex;gap:12px;align-items:flex-start;font-size:16px;font-weight:400;margin:0;min-height:44px;padding:8px 0;cursor:pointer}
+.check input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--green)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.days button{padding:4px 0;font-size:12px;line-height:1.3;min-height:56px}
+.days b{display:block;font-size:16px}
+.days [aria-pressed=true]{background:var(--green);color:var(--on);border-color:var(--green)}
+
+.over{background:var(--info);color:var(--infoink);border:1px solid var(--infoline);border-radius:10px;padding:12px}
+.over .what{font-weight:600}
+.over p{font-size:14px}
+.over .check{color:var(--ink);background:var(--bg);border-radius:8px;padding:10px;margin-top:10px}
+.over .check b{display:block}
+.over .check span span{display:block;font-size:14px;color:var(--soft)}
+
+.owed h4{font-size:16px}
+.owed ul{margin-top:8px;border-top:1px solid var(--line)}
+.owed li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.owed li b{display:block;font-weight:600}
+.owed li span{display:block;font-size:14px}
+.owed li span.why{color:var(--soft)}
+.owed li button{flex:none;font-size:14px}
+.owed li.left b,.owed li.left span{color:var(--soft)}
+.owed .more{margin-top:4px}
+
+.guide{border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:16px;background:var(--fill)}
+.guide ol{list-style:none;padding:0;display:grid;gap:16px}
+.guide li p,.guide li ul{font-size:14px}
+.guide li h4{margin-bottom:4px;font-size:16px}
+.guide li ul{list-style:disc;padding-left:18px}
+.guide .end{display:flex;gap:16px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chips button{font-size:14px;font-weight:400;text-align:start;border-radius:99px;min-height:36px;padding:6px 12px}
+.how{align-self:start;display:flex;align-items:center;gap:6px;border:0;padding:0;min-height:32px;font-size:14px;color:var(--soft)}
+.how i{font-style:normal;border:1.5px solid currentColor;border-radius:99px;width:16px;height:16px;font-size:12px;line-height:13px;text-align:center}
+.reply{border-left:3px solid var(--line);padding-left:12px;font-size:14px}
+.theirs{border:1px dashed var(--soft);border-radius:10px;padding:10px 12px}
+.tag{font-size:12px;color:var(--soft);display:block;margin-bottom:4px}
+
+.page{display:none}
+@media (min-width:768px){
+  .page{display:block;padding:0 40px 40px}
+  .bar{display:flex;justify-content:space-between;align-items:center;height:52px;border-bottom:1px solid var(--line);margin:0 -40px 32px;padding:0 40px}
+  .page h1{font-size:24px;margin:0 0 16px}
+  .tools{display:flex;gap:8px;margin:0 0 16px}
+  .tools button,.foot button,.owed li button{min-height:36px}
+  .card{border:1px solid var(--line);border-radius:14px;padding:20px}
+  .grid{margin-top:16px}
+  .grid div{display:grid;grid-template-columns:2fr repeat(7,1fr);gap:8px;border-top:1px solid var(--line);padding:12px 8px;font-size:14px}
+  .screen{height:auto}
+  .screen.panel .head{border:0;padding:0 0 12px}
+  .screen.panel .back{display:none}
+  .screen.panel .body{overflow:visible;padding:0;max-width:760px}
+  .screen.panel .foot{border:0;padding:16px 0 0}
+  .screen.panel .foot button{flex:none}
+  .screen.panel .foot .primary{order:-1}
+  .guide ol{grid-template-columns:1fr 1fr}
+  .screen.dialog{position:fixed;z-index:2;left:50%;top:calc(50% + var(--picker,45px) / 2);transform:translate(-50%,-50%);width:576px;max-height:calc(100dvh - 40px - var(--picker,45px));background:var(--bg);border-radius:14px;overflow:hidden;box-shadow:0 10px 40px #0003}
+  .screen.dialog .head{border:0;padding:16px 16px 4px;flex-direction:row-reverse;justify-content:space-between}
+  .screen.dialog .head h2{font-size:16px}
+  .screen.dialog .back{font-size:16px;width:28px;min-height:28px}
+  .screen.dialog .foot{background:var(--fill);justify-content:flex-end}
+  .screen.dialog .foot button{flex:none;font-weight:500}
+  .screen.dialog .foot .whole{flex-basis:auto;margin-right:auto}
+  .dim{position:fixed;inset:0;background:#0001;backdrop-filter:blur(2px);z-index:1}
+}
+</style></head><body>
+<div id="picker"><label for="state" style="margin:0">Mock-up only</label><select id="state"></select></div>
+<div id="app"></div>
+<script>
+const STATES = {
+  'edit-over': ['Edit Shift: a day over', {form:'edit', over:'day'}],
+  'edit-ticked': ['Edit Shift: ticked', {form:'edit', over:'day', ticked:true}],
+  'edit-half': ['Edit Shift: half a day over', {form:'edit', over:'half'}],
+  'edit-little': ['Edit Shift: 2h over, nothing shows', {form:'edit', over:'little'}],
+  'edit-little-says': ['Edit Shift: 2h over, the other option', {form:'edit', over:'littleSays'}],
+  'edit-sixth': ['Edit Shift: sixth day', {form:'edit', over:'sixth'}],
+  'edit-sixth-over': ['Edit Shift: sixth day and over', {form:'edit', over:'sixthOver'}],
+  'add-several': ['Add a Shift: several days', {form:'add'}],
+  'guide': ['Draft: first time, things missing', {guide:'open'}],
+  'guide-ready': ['Draft: first time, nothing missing', {guide:'open', ready:true}],
+  'draft': ['Draft: who gets more or less', {}],
+  'draft-left': ['Draft: one left as is', {left:['Dan']}],
+  'draft-many': ['Draft: a long list', {many:true}],
+  'draft-nobody': ['Draft: nobody to list', {nobody:true}],
+  'example': ['Draft: an example tapped', {text:'Friday will be about a third busier'}],
+  'done': ['Draft: finished (room for #532 and #208)', {done:true}],
+  'staff-note': ['Staff Member: the note box', {note:true}],
+};
+
+const PEOPLE = [
+  {name:'Dan', says:'A day off, if it fits', why:'About 8h over target lately'},
+  {name:'Ellie', says:'Half a day off, if it fits', why:'About 5h over target lately'},
+  {name:'Tom', says:'A day off, if it fits', why:'Worked 6 days last Week'},
+  {name:'Marek', says:'More hours, if there’s room', why:'About 7h under target lately', under:true},
+];
+const MORE = [
+  {name:'Priya', says:'A day off, if it fits', why:'About 9h over target lately'},
+  {name:'Ivy', says:'More hours, if there’s room', why:'About 5h under target lately', under:true},
+  {name:'Kit', says:'Half a day off, if it fits', why:'About 4h over target lately'},
+];
+const EXAMPLES = ['Friday will be about a third busier', 'Private party Saturday night, one more Chef', 'Put Ellie on with Tom on Saturday, for training', 'Quiet week, keep hours low'];
+
+let view, left, ticked, guideOpen, text, more, beforeNote;
+const app = document.getElementById('app');
+const picker = document.getElementById('state');
+const wideScreen = matchMedia('(min-width:768px)');
+
+const head = (title, sub) => `<header class="head"><button class="back" aria-label="Back" data-act="back">${wideScreen.matches ? '✕' : '←'}</button><div><h2>${title}</h2><p class="soft">${sub}</p></div></header>`;
+
+function pageBehind() {
+  const rows = ['Dan Price', 'Ellie Ward', 'Marek Nowak', 'Tom Okafor'].map((name) => `<div><b>${name}</b><span>11–19</span><span></span><span>11–19</span><span>12–close</span><span></span><span>11–19</span><span></span></div>`).join('');
+  return `<div class="bar"><b>Rota Ready</b><span class="soft">The Red Lion</span></div><h1>Week of Mon 11 Jan 2027</h1><div class="tools"><button>Compare</button><button class="primary">Publish</button><button aria-expanded="true">Draft with AI</button></div><div id="slot"></div><div class="card grid"><div class="soft"><span>Staff Member</span><span>Mon 11</span><span>Tue 12</span><span>Wed 13</span><span>Thu 14</span><span>Fri 15</span><span>Sat 16</span><span>Sun 17</span></div>${rows}</div>`;
+}
+
+function overBox() {
+  const over = view.form === 'add' ? 'add' : view.over;
+  if (over === 'little') return '';
+  const fiveNext = 'Next Week, Draft with AI will give them at least two days off.';
+  if (over === 'sixth') return `<section class="over" aria-live="polite"><p class="what">This is Tom’s sixth day this Week.</p><p>${fiveNext}</p></section>`;
+  if (over === 'littleSays') return `<section class="over" aria-live="polite"><p class="what">This takes Dan 2h over their target.</p><p>Too little for Draft with AI to change anything yet.</p></section>`;
+  const [what, will, wont] = {
+    day: ['This takes Dan 8h over their target.', 'Draft with AI will try to give them a day off for it in the next few Weeks.', 'a day off for it'],
+    half: ['This takes Dan 5h over their target.', 'Draft with AI will try to give them half a day off for it in the next few Weeks.', 'half a day off for it'],
+    sixthOver: ['This is Tom’s sixth day this Week, and takes them 6h over their target.', 'It will also try to give them time off for the extra hours.', 'time off for the extra hours'],
+    add: ['These 3 Shifts take Ivy 9h over their target.', 'Draft with AI will try to give them a day off for it in the next few Weeks.', 'a day off for it'],
+  }[over];
+  return `<section class="over" aria-live="polite"><p class="what">${what}</p>${over === 'sixthOver' ? `<p>${fiveNext}</p>` : ''}<p>${ticked ? `Draft with AI won’t try to give them ${wont}.` : will}</p>
+  <label class="check"><input type="checkbox" data-act="tick" ${ticked ? 'checked' : ''}><span><b>No time off for this</b><span>They wanted the extra hours</span></span></label></section>`;
+}
+
+function shiftForm() {
+  const add = view.form === 'add';
+  const sixth = view.over === 'sixth' || view.over === 'sixthOver';
+  const little = view.over === 'little' || view.over === 'littleSays';
+  const half = view.over === 'half';
+  const name = add ? 'Ivy Cole' : sixth ? 'Tom Okafor' : 'Dan Price';
+  const [end, length] = little ? ['13', '2h'] : half ? ['16', '5h'] : sixth ? ['17', '6h'] : add ? ['14', '3h'] : ['19', '8h'];
+  const days = ['Mon 11', 'Tue 12', 'Wed 13', 'Thu 14', 'Fri 15', 'Sat 16', 'Sun 17'].map((day, i) => { const [d, n] = day.split(' '); return `<button aria-pressed="${[1, 3, 4].includes(i)}">${d}<b>${n}</b></button>`; }).join('');
+  return `<div class="dim"></div><section class="screen dialog" role="dialog" aria-label="${add ? 'Add a Shift' : 'Edit Shift'}">
+  ${head(add ? 'Add a Shift' : 'Edit Shift', add ? name : `${name}, Fri 15 Jan, 11:00–${end}:00`)}
+  <div class="body">
+    ${add ? '' : `<div class="two"><div><label>Staff Member</label><select><option>${name}</option></select></div><div><label>Day</label><select><option>Fri 15 Jan</option></select></div></div>`}
+    <div><label>Role</label><select><option>${sixth || add ? 'Chef (usual)' : 'Kitchen Porter (usual)'}</option></select></div>
+    <div class="two"><div><label>Start</label><div class="time">11 <span>:</span> 00</div></div><div><label>End</label><div class="time">${end} <span>:</span> 00</div><p class="soft">Shift length: ${length}</p></div></div>
+    <label class="check"><input type="checkbox">Until close</label>
+    ${add ? `<div><label>Days</label><div class="days">${days}</div></div>` : ''}
+    ${overBox()}
+    <div><label>Notes (optional)</label><textarea></textarea></div>
+  </div>
+  <footer class="foot">${add ? '<button data-act="back" class="cancel">Cancel</button><button class="primary">Add 3 Shifts</button>' : '<button class="whole">Add another Shift</button><button class="danger">Delete Shift</button><button class="primary">Save changes</button>'}</footer></section>`;
+}
+
+function guide() {
+  const missing = view.ready ? '<p>Nothing missing. Your team has Target Hours and the Kitchen has Shift Needs.</p>' : `<ul><li>Kit, Priya and Ivy have no Target Hours, so their hours can’t be evened out. <button class="link">Add their hours</button></li><li>The Kitchen has no Shift Needs, so it goes by your recent Weeks. <button class="link">Add Shift Needs</button></li></ul>`;
+  return `<section class="guide" aria-label="How it works"><h3>Before your first draft</h3><ol>
+  <li><h4>What it does</h4><ul><li>Fills the Shifts you need first</li><li>Shares out weekends and Late Shifts</li><li>Evens hours out over a few Weeks</li><li>Never drafts six days two Weeks running</li><li>Never Publishes. Check every Shift</li></ul></li>
+  <li><h4>What’s missing</h4>${missing}</li>
+  <li><h4>What only you know</h4><p>Who’s training, who can’t open, who wants more hours. Write it once on their note and every draft reads it. <button class="link" data-act="note">Open Dan’s note</button></p></li>
+  <li><h4>This Week’s instructions</h4><p>One-offs go in the box below. Tap an example under it, then change it.</p></li>
+  </ol><div class="end"><button data-act="gotit">Got it</button><button class="link">Full help page</button></div></section>`;
+}
+
+function owedList() {
+  if (view.nobody) return '';
+  const all = view.many ? [...PEOPLE, ...MORE] : PEOPLE;
+  const shown = view.many && !more ? all.slice(0, 4) : all;
+  const rows = shown.map((p) => {
+    const isLeft = left.has(p.name);
+    const note = p.under ? 'The missing hours won’t be made up.' : 'This time won’t be given back.';
+    return `<li class="${isLeft ? 'left' : ''}"><div><b>${p.name}</b><span>${isLeft ? 'Left as is' : p.says}</span><span class="why">${isLeft ? note : p.why}</span></div><button data-act="leave" data-name="${p.name}" aria-label="${isLeft ? 'Undo for' : 'Leave as is:'} ${p.name}">${isLeft ? 'Undo' : 'Leave as is'}</button></li>`;
+  }).join('');
+  return `<section class="owed"><h4>Hours to even out</h4><p class="soft">Happy with someone’s hours? Leave them as they are.</p><ul>${rows}</ul>${view.many && !more ? `<button class="link more" data-act="more">Show ${all.length - 4} more</button>` : ''}</section>`;
+}
+
+function draftPanel() {
+  const examples = `<div class="chips" aria-label="Examples">${EXAMPLES.map((e) => `<button data-act="example">${e}</button>`).join('')}</div>`;
+  const results = view.done ? `<p>Finished: 19 Shifts added, 1 Shift Need not met</p>
+    <div class="theirs"><span class="tag">Mock-up only: the AI’s reply goes here (#532)</span><p class="reply">Saturday evening is one Chef short: Ellie is Unavailable and Tom is at their maximum. Dan has Friday off. Priya works a sixth day so Sunday is covered.</p></div>
+    <div class="theirs"><span class="tag">Mock-up only: the summary and Retry go here (#208)</span><p class="soft">▸ 1 skipped</p></div>` : '';
+  return `<section class="screen panel" aria-label="Draft with AI">
+  ${head('Draft with AI', guideOpen ? 'Week of Mon 11 Jan, Kitchen' : 'The AI adds Shifts to this Week’s Draft. It never Publishes, so check every Shift it adds.')}
+  <div class="body">
+    ${guideOpen ? guide() : '<button class="how" data-act="how"><i>?</i>How it works</button>'}
+    ${view.done ? '' : owedList()}
+    <div><label for="instructions">Instructions for this Week (optional)</label><textarea id="instructions">${text}</textarea>
+    ${view.done ? '' : `<p class="soft">Tap an example, then change it. It never goes below your Shift Needs.</p>${examples}`}</div>
+    <p class="soft">${view.done ? 19 : 20} of 20 drafts left this month</p>
+    ${results}
+  </div>
+  <footer class="foot"><button class="primary" data-act="draft">Draft</button></footer></section>`;
+}
+
+function noteScreen() {
+  return `<div class="dim"></div><section class="screen dialog" role="dialog" aria-label="Note">${head('Note', 'Dan Price')}
+  <div class="body"><div><label for="note">Note for the AI (optional)</label><textarea id="note" placeholder="Wants Saturdays. Training on Grill, so put them on with Tom."></textarea>
+  <p class="soft">Sent to the AI when it drafts a Rota. They never see it. Keep health and personal details out. A note beats the evening out of hours, weekends and Late Shifts.</p></div></div>
+  <footer class="foot"><button class="primary" data-act="back">Save note</button></footer></section>`;
+}
+
+function render() {
+  const overlay = view.form ? shiftForm() : view.note ? noteScreen() : draftPanel();
+  const wide = wideScreen.matches;
+  app.innerHTML = `<div class="page">${pageBehind()}</div><div id="phone"></div>`;
+  if (!view.form && !view.note && wide) {
+    document.querySelector('#slot').innerHTML = `<div class="card" style="margin-bottom:16px">${overlay}</div>`;
+  } else {
+    document.getElementById('phone').innerHTML = overlay;
+  }
+  if (!wide) document.querySelector('.screen').style.height = 'calc(100dvh - var(--picker, 45px))';
+}
+
+function renderKeepingFields() {
+  const fields = () => [...app.querySelectorAll('textarea, select, input')];
+  const prop = (field) => (field.type === 'checkbox' ? 'checked' : 'value');
+  const values = fields().map((field) => field[prop(field)]);
+  render();
+  fields().forEach((field, i) => { field[prop(field)] = values[i]; });
+}
+
+function open(id, kept = {}) {
+  const key = STATES[id] ? id : 'edit-over';
+  view = STATES[key][1];
+  left = new Set(view.left);
+  ticked = !!view.ticked;
+  guideOpen = view.guide === 'open';
+  text = view.text ?? '';
+  more = false;
+  ({ left = left, guideOpen = guideOpen, text = text, more = more } = kept);
+  picker.value = key;
+  history.replaceState(null, '', `#${key}`);
+  render();
+}
+
+app.addEventListener('click', (event) => {
+  const target = event.target.closest('[data-act]');
+  if (!target) return;
+  const act = target.dataset.act;
+  const box = document.getElementById('instructions');
+  if (box) text = box.value;
+  if (act === 'back') return view.note ? open(beforeNote?.id ?? 'guide', beforeNote) : open('draft');
+  if (act === 'note') {
+    beforeNote = { id: picker.value, left, guideOpen, text, more };
+    return open('staff-note');
+  }
+  if (act === 'draft') {
+    open('done', { text });
+    return document.getElementById('instructions').focus();
+  }
+  if (act === 'tick') {
+    ticked = target.checked;
+    document.querySelector('.over').outerHTML = overBox();
+    return document.querySelector('[data-act=tick]').focus();
+  }
+  if (act === 'gotit') guideOpen = false;
+  if (act === 'how') guideOpen = true;
+  if (act === 'more') more = true;
+  if (act === 'leave') left.has(target.dataset.name) ? left.delete(target.dataset.name) : left.add(target.dataset.name);
+  if (act === 'example') text = text ? `${text}\n${target.textContent}` : target.textContent;
+  const scrolled = document.querySelector('.body')?.scrollTop ?? 0;
+  render();
+  const body = document.querySelector('.body');
+  if (body) body.scrollTop = scrolled;
+  if (act === 'example') document.getElementById('instructions').focus();
+  if (act === 'leave') document.querySelector(`[data-name="${target.dataset.name}"]`).focus();
+});
+
+Object.entries(STATES).forEach(([id, [name]]) => picker.add(new Option(name, id)));
+picker.addEventListener('change', () => { beforeNote = undefined; open(picker.value); });
+wideScreen.addEventListener('change', renderKeepingFields);
+open(location.hash.slice(1));
+</script>
+</body></html>
