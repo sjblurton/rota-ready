@@ -147,179 +147,23 @@ Nothing is for sale yet. The only paid service is the Claude API behind Draft wi
 These have pages of their own:
 
 - [Run it yourself](docs/developing/run-it-yourself.md)
-- [What the busy Venue holds](docs/developing/busy-venue.md) and [how to reseed it](docs/developing/reseed-the-venue.md)
+- [Reseed the busy Venue](docs/developing/reseed-the-venue.md)
 - [Check the app by hand](docs/developing/check-by-hand.md): emails, Plans, a stopped API and untranslated text
 - [Try Draft with AI](docs/developing/draft-with-ai.md)
 - [Run the tests](docs/developing/run-the-tests.md) and [the journey](docs/developing/run-the-journey.md)
 - [Take pictures of the screens](docs/developing/take-screen-pictures.md): the key screens and the README screenshots
 - [Where a test goes](docs/developing/test-seams.md)
-
-### Change the database schema
-
-Read [ADR-0006](docs/adr/0006-hosting-on-render-with-migrations-from-github-actions.md) and the **Database migrations** section of [AGENTS.md](AGENTS.md) first.
-
-1. Change `apps/api/prisma/schema.prisma`.
-2. Create the migration:
-
-   ```sh
-   pnpm --filter @rota-ready/api db:migration --name <name>
-   ```
-
-3. Check that the migrations produce exactly `schema.prisma`:
-
-   ```sh
-   pnpm db:check-migrations
-   ```
-
-If a migration that you already applied has changed, run `pnpm db:reset`. It wipes the local database, including Users and logins, and applies the migrations again.
-
-### Test a PR on your phone
-
-[Test a pull request on your phone](docs/developing/phone-testing.md) says how to set it up, make the link and stop it.
-
-### Skip the Prettier reformat in `git blame`
-
-The one-off Prettier reformat is listed in `.git-blame-ignore-revs`, which GitHub's blame view already skips. To make local `git blame` skip it too, run this once in your clone:
-
-```sh
-git config blame.ignoreRevsFile .git-blame-ignore-revs
-```
-
-### Renew the screens push token
-
-Run `bash .github/scripts/screens-token-wizard.sh`. It makes or renews `SCREENS_PUSH_TOKEN` and stores the expiry date in `SCREENS_PUSH_TOKEN_EXPIRES`. CI warns on every PR from 14 days before the token expires.
+- [Change the database](docs/developing/change-the-database.md)
+- [Format your code](docs/developing/format-your-code.md), and keep `git blame` useful
+- [Test a pull request on your phone](docs/developing/phone-testing.md)
 
 ## Reference
 
-### Commands
-
-`pnpm install` also sets up a commit hook. It lints the files you stage, and refuses the commit if it finds a problem.
-
-| Command | What it does |
-| --- | --- |
-| `pnpm dev` | Starts the web app on http://localhost:5173 and the API on http://localhost:3000. Never changes data. |
-| `pnpm dev:seed [<issue>]` | Runs `pnpm db:seed [<issue>]`, then `pnpm dev`. |
-| `pnpm db:start` | Starts the local Supabase stack (Postgres, Auth, the Mailpit inbox and Studio) in Docker. Studio, at http://127.0.0.1:54323, shows the database's tables. `pnpm dev` warns when `supabase/config.toml` or an email template has changed since. |
-| `pnpm db:stop` | Stops the local Supabase stack. |
-| `pnpm db:migrate` | Applies the Prisma migrations to the local database. |
-| `pnpm db:seed [<issue>]` | Rebuilds the busy Venue for `dev@seeded.com`, and a ticket seed's Venue for `<issue>@seeded.com`, password `seeded`, without starting the app. Local databases only. |
-| `pnpm db:reset` | Wipes the local database, including Users and logins, and applies the Prisma migrations again. |
-| `pnpm --filter @rota-ready/api db:migration --name <name>` | Creates a new migration from changes to `apps/api/prisma/schema.prisma`. |
-| `pnpm db:check-migrations` | Applies the migrations to a throwaway database and fails if they don't produce exactly `apps/api/prisma/schema.prisma`. Needs local Supabase running. Never touches the dev database's data. |
-| `pnpm lint:migrations` | Checks that each new migration runs in a transaction, and lints it with squawk. |
-| `pnpm test:migrations` | Runs `main`'s API tests against this branch's migrations. |
-| `pnpm test` | Unit and integration tests (Vitest) in every package. Needs `.env` and the local Supabase stack running. |
-| `pnpm test:coverage` | The same tests with V8 coverage, written to each package's `coverage/`, except the web app, which has no Vitest coverage: the journey measures it (see `docs/testing-and-ci.md`, **Journey coverage**). The figures count every source file, including ones no test loads. |
-| `pnpm --filter @rota-ready/web e2e` | The Playwright journey against the real stack, on its own servers and its own database. `e2e:isolated` is the same. With `E2E_BUILDS=true`, it starts the production builds instead, as CI does. Needs the local Supabase stack. |
-| `pnpm --filter @rota-ready/web e2e:dev-servers` | The journey on the dev servers and the dev database. Use it on purpose only. |
-| `pnpm --filter @rota-ready/web screens` | Takes the key screens on their own servers and database, as `e2e` does, and compares each with its committed PNG in `apps/web/e2e/__screens__/`. Never rewrites a PNG unless you add `--update-snapshots=changed`. |
-| `pnpm screenshots` | Seeds the busy Venue into a database of its own on its own servers, as `e2e` does, then saves the README's and landing page's screenshots to `docs/images/` as WebP, and the Draft with AI GIF. Fails if any image is 200 KB or more. |
-| `pnpm lint` | ESLint, type-aware, including the React Compiler rules and the repo's own `code-style` rules, with warnings treated as errors. A suppression count left too high passes here and fails `pnpm lint:changed`. Then `pnpm check:structure`. |
-| `pnpm lint:changed` | The same ESLint rules on only the files changed since `origin/main`, uncommitted and new ones included. |
-| `pnpm lint:prune <files>` | Saves the lower count in `eslint-suppressions.json` after you fix an old lint error there. |
-| `pnpm lint:suppressions <base>` | Fails when `eslint-suppressions.json` allows more errors than `<base>` does. CI runs it on every PR. |
-| `pnpm check:structure` | The web app's file-structure tests (`apps/web/__test__/`): item placement, route file names, shadcn picture samples, theme contrast. They only read files. |
-| `pnpm knip` | Fails on a file, export or package nothing uses (`knip.json`). Run `pnpm install` first, so it sees the generated Prisma client. |
-| `pnpm format` | Formats the repo with Prettier (`.prettierrc.json`). |
-| `pnpm format:check` | Checks the formatting without changing files, as CI's `Formatting` job does on every run. |
-| `pnpm check:docs` | Fails on a Markdown link to a missing file or heading, and on a page over its word limit (`docs/developing/writing-pages.md`). CI's `Formatting` job runs it on every PR. |
-| `pnpm typecheck` | TypeScript in every package. |
-| `pnpm build` | Production builds of the web app and the API. |
-| `pnpm --filter @rota-ready/api start` | Runs the built API, after `pnpm build`. |
-| `pnpm in-turn <command>` | Runs a heavy test command, such as the journey, once no other checkout on this computer is running one, and leaves two processor threads free. It refuses a whole e2e run unless `--full` comes before the command. |
-| `pnpm wt <dir> [<branch>]` | Adds a worktree at `<dir>`, detached on `origin/<branch>` (default `main`), copies `.env` into it and installs. |
-| `pnpm wt:done <dir>` | Removes the worktree once everything in it is committed and pushed. |
-| `pnpm phone-test <pr> [--wifi]` | Opens a PR's dev app on a link for your phone, through a Cloudflare Tunnel behind Cloudflare Access, or on the home Wi-Fi with `--wifi`. See [Test a PR on your phone](#test-a-pr-on-your-phone). |
-| `pnpm phone-test:stop <pr> [--forget]` | Stops what `pnpm phone-test` started for the PR, removes its copy and drops its database. |
-| `pnpm phone-test:setup` | Walks you through the one-off Cloudflare setup for the tunnel. |
-| `pnpm ci:wait <pr>` | Waits for CI on a PR's head commit (or `--main` for `main`), then prints every check and fails if any failed. With `--main` it reads only the runs of `ci.yml`, which includes the deploys, so Dependabot's update runs don't count. |
-| `pnpm pr:shot <pr> <png\|gif>...` | Commits screenshots and GIFs to the permanent `pr-screenshots` branch and prints an image line for each, for a PR body. |
-| `pnpm pr:gif <dir> <journey file>` | Runs a journey and writes a GIF of each `startGif` recording in it to `<dir>`. |
-| `pnpm board [<issue>]` | Reads and edits the project board over REST: one ticket, one Status (`pnpm board Todo`) or everything; `set`, `add` and `move` change it. |
-| `pnpm pr:wait [<pr>]` | Waits until a PR is merged, or any open PR when none is named, then lists the PRs still open. |
-| `pnpm pr:activity <since>` | Waits until a PR is merged or closed, or you comment on or review one, then prints it. That includes a line comment saved in a review you haven't sent, printed once. `--unsent` lists the unsent ones and exits. Skips Claude's own comments. `<since>` is a UTC time such as `2026-12-21T16:56:00Z`. |
-| `pnpm prove-red <file> <old> <new> -- <command>` | Breaks one line, runs the command to show a test goes red, then puts the file back. |
-| `pnpm test:scripts`, `pnpm test:hooks` | Tests for the CI scripts in `.github/scripts/` and the agent hooks in `.claude/hooks/`. |
-| `pnpm test:file-times` | Fails when a test file you changed runs far over its run's median, as CI does. Pass the base ref (`origin/main`) to say what you changed; without one every file only warns. |
-| `pnpm dev:claude-log`, `pnpm dev:claude-log read [--last <n>]` | Logs the Claude API calls the API makes to `.claude-log/`, and prints the logged drafts readably. See [Try Draft with AI](docs/developing/draft-with-ai.md#read-what-claude-was-sent). |
-| `pnpm --filter @rota-ready/api draft:cost` | Lists what each Draft with AI run cost, from the tokens it used. |
-| `pnpm dev:draft-fairness [--runs <n>]` | Drafts for a made-up unfair history and prints how fairly Draft with AI shared the work. It calls the real Claude API unless you pass `--scripted` (`AGENTS.md`, *AI features*). |
-
-### Formatting
-
-Prettier formats the repo, with its config in `.prettierrc.json`. `.prettierignore` leaves out Markdown, the lockfile, `apps/web/src/shadcn/`, generated files, migrations, `supabase/`, the key screens and `docs/images/`. The repo's `.vscode/settings.json` formats on save with the Prettier extension.
-
-### Stack
-
-| Layer | Choice |
-| --- | --- |
-| Web | Vite, React 19 with React Compiler, TanStack Router and Query, Tailwind, shadcn/ui |
-| API | Express 5, Zod (shared with the web app) |
-| Data | Prisma 7 on Supabase Postgres (local stack through the Supabase CLI) |
-| Auth | Supabase Auth (email and password), with JWTs checked by the API against Supabase's signing keys |
-| Email | nodemailer over SMTP: the local Supabase inbox (Mailpit) in dev and Playwright, Resend in production |
-| Tests | Vitest, Playwright |
-| Tooling | pnpm workspaces, TypeScript strict, ESLint with type-aware rules, Prettier, mise (Node 26), GitHub Actions |
-
-### Repository layout
-
-```
-apps/
-  api/                 Express API, built by createApp()
-    src/routes/        One folder per glossary area, with one router per feature and a private folder per endpoint for its controller, service and data layers, with `__test__/` for whole-endpoint tests and layer helper folders inside (ADR-0024)
-    src/modules/       Domain code two or more routes share, one folder per domain idea (until-close, shifts, rotas)
-    src/contracts/     endpoint(), access guards and the OpenAPI document built from every contract
-    src/lib/           Infrastructure: database client, clock, HTTP errors, auth
-    src/dev-seed/      The dev seed's busy Venue and ticket seeds
-    prisma/            schema.prisma and the migrations
-    __test__/          Test app, seed factories and test databases the API tests share
-  web/                 Vite + React single-page app
-    src/features/      One folder per glossary area, with kind folders such as components/ and queries/, one folder per item
-    src/shadcn/        shadcn/ui components, written by the shadcn CLI only
-    e2e/               The Playwright journey, the key screens and the README screenshots
-    __test__/          Checks that read the whole app, such as item placement and theme contrast
-    public/            The logo, as favicon.svg, favicon.ico and apple-touch-icon.png
-packages/
-  eslint-config/       The lint config, split by concern, and the code-style rules with their tests
-  shared/              Zod schemas and pure domain logic used by both apps, in subject folders under src/ (ADR-0025)
-  tsconfig/            TypeScript presets: base, node and react
-  vitest-config/       The Vitest preset: test report and coverage summary
-docs/
-  adr/                 Architecture decision records
-  agents/              Configuration for the agent skills
-  building-ui.md       How components are composed from shadcn/ui
-  developing/          Pages for developers
-  help-pages.md        Rules for the in-app help pages
-  testing-and-ci.md    Test databases, CI jobs and key screens
-GLOSSARY.md            The domain language (Venue, Rota, Shift, Staff Link, …)
-CODING_STANDARDS.md    The judgement calls a reviewer checks in every diff
-```
-
-### Key decisions
-
-- [ADR-0001](docs/adr/0001-venue-membership-and-404-scoping.md): access goes through a Venue Member table, and anything outside your Venues is a 404.
-- [ADR-0002](docs/adr/0002-staff-link-tokens-hashed-and-encrypted.md): Staff Link tokens are stored as a SHA-256 hash for lookup plus an AES-256-GCM encrypted copy.
-- [ADR-0003](docs/adr/0003-shift-times-utc-week-by-start-in-venue-timezone.md): Shifts store UTC instants. The day and Week come from the start time in the Venue's timezone.
-- [ADR-0004](docs/adr/0004-stack.md): stack choices, including the Vite single-page app, React Compiler and email over SMTP.
-- [ADR-0005](docs/adr/0005-i18n-english-only-with-typed-keys.md): all UI text goes through typed i18next keys, dates go through shared `Intl` helpers, and API errors carry a code instead of a message.
-- [ADR-0006](docs/adr/0006-hosting-on-render-with-migrations-from-github-actions.md): the web app and API run on Render from one origin, and GitHub Actions runs migrations before each deploy.
-- [ADR-0007](docs/adr/0007-forms-with-react-hook-form-and-shared-zod-schemas.md): forms use React Hook Form, validated by the same shared Zod schemas as the API, with translated messages.
-- [ADR-0008](docs/adr/0008-feature-folders-for-apps-web.md): `apps/web` groups code into feature folders named after glossary terms.
-- [ADR-0009](docs/adr/0009-where-errors-show.md): errors show where the user can fix them, and never reveal which accounts exist.
-- [ADR-0010](docs/adr/0010-api-feature-folders-with-layers.md): `apps/api` code is split into router, controller, service and data layers, with lint enforcing the imports between them.
-- [ADR-0027](docs/adr/0027-comments-are-a-last-resort-that-review-challenges.md): comments are a last resort. Names, structure and tests carry the meaning, and review challenges each comment.
-- [ADR-0012](docs/adr/0012-ask-about-this-week-streams-over-sse-from-an-injected-model.md): Ask about this week, now removed, streamed its answer as server-sent events over a POST, from a model passed into `createApp`. Draft with AI keeps those parts.
-- [ADR-0013](docs/adr/0013-departments-split-a-venue-into-rotas.md): a Venue is split into Departments, each with its own Rota, and every Venue has at least one.
-- [ADR-0014](docs/adr/0014-colour-palette-a-with-aa-contrast-checked-by-machines.md): six state colours from palette A, never used alone, with every pair checked for WCAG AA contrast.
-- [ADR-0015](docs/adr/0015-draft-with-ai-saves-each-shift-from-a-tool-call.md): Draft with AI proposes each Shift through a tool call. Rota Ready checks it against the database when it arrives, then saves it or skips it with reasons.
-- [ADR-0016](docs/adr/0016-special-days-set-hours-per-department.md): a Special Day can set each Department's hours on its own.
-- [ADR-0018](docs/adr/0018-web-kind-folders-with-one-folder-per-item.md): `apps/web` puts each item in its own folder, inside a kind folder.
-- [ADR-0019](docs/adr/0019-api-one-private-folder-per-endpoint.md): in `apps/api`, each endpoint gets a private folder holding its layers and tests.
-- [ADR-0020](docs/adr/0020-endpoint-contracts-drive-mounting-parsing-and-docs.md): each endpoint declares a contract that mounts the route, parses its input and builds the OpenAPI document Scalar shows at `/api/docs`.
-- [ADR-0021](docs/adr/0021-api-routes-and-modules.md): `apps/api` splits into `routes/` for what the API serves and `modules/` for the domain code routes share.
-- [ADR-0022](docs/adr/0022-usage-and-errors-recorded-in-our-own-postgres.md): usage and errors are recorded in our own Postgres, and only the Operator reads them.
-- [ADR-0024](docs/adr/0024-api-endpoint-folders-hold-four-files-and-helper-folders.md): an endpoint folder holds its four layer files, `__test__/` for tests of the whole endpoint, and a helper folder per layer, with a unit test beside the file it tests.
-- [ADR-0025](docs/adr/0025-shared-source-grouped-by-subject.md): `packages/shared/src` is grouped by subject, with each unit test beside its file.
+- [What the busy Venue holds](docs/developing/busy-venue.md)
+- [Commands](docs/developing/commands.md)
+- [Where the code lives](docs/developing/code-layout.md): the stack and the folders
+- [Decisions](docs/developing/decisions.md): what each ADR decided
+- [The project board](docs/developing/project-board.md)
 
 ### Testing, CI and production
 
@@ -393,14 +237,7 @@ The MVP in [the PRD](https://github.com/sjblurton/rota-ready/issues/1) is done. 
 
 ### Future work
 
-The [future-work board](https://github.com/users/sjblurton/projects/2) groups what's next by theme:
-
-- **Paid version.** [The Pro PRD](https://github.com/sjblurton/rota-ready/issues/152), and what needs a paid service, such as Stripe or texts. Managers, who run the Departments an Owner gives them, are ticketed in [#638](https://github.com/sjblurton/rota-ready/issues/638) to [#648](https://github.com/sjblurton/rota-ready/issues/648).
-- **Product.** One history of what each Staff Member was notified about, the Staff Link page at phone width in the journey, and more.
-- **Engineering.** Faster CI, lint rules, and list rows built on shadcn's Item.
-- **Agent workflow.** Guardrails and skills for the agents that build the app.
-
-Other ideas, not yet ticketed: open (unassigned) Shifts and shift swaps.
+The [project board](docs/developing/project-board.md) holds what's next. Other ideas, not yet ticketed: open (unassigned) Shifts and shift swaps.
 
 ## Author
 
