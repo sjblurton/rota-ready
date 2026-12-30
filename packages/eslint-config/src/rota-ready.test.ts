@@ -331,6 +331,56 @@ describe('the Playwright rules rotaReady sets', () => {
   });
 });
 
+type RestrictedSyntaxInArguments = { file: string; code: string };
+
+async function restrictedSyntaxIn({ file, code }: RestrictedSyntaxInArguments) {
+  const { 'no-restricted-syntax': restrictedSyntax } = await rulesFor(file);
+  const eslint = new ESLint({
+    cwd: repositoryRoot,
+    overrideConfigFile: true,
+    baseConfig: {
+      files: ['**/*.ts'],
+      languageOptions: { parser: tseslint.parser },
+      rules: { 'no-restricted-syntax': restrictedSyntax as Linter.RuleEntry },
+    },
+  });
+  const [result] = await eslint.lintText(code, { filePath: path.join(repositoryRoot, file) });
+  return result?.messages.map(({ ruleId }) => ruleId);
+}
+
+describe('the syntax rotaReady refuses in an end-to-end file', () => {
+  const file = 'apps/web/e2e/seed.ts';
+
+  describe.each([
+    { problem: 'an element found by the one before it', code: "page.locator('xpath=preceding-sibling::*[1]');\n" },
+    { problem: 'an element found by the one after it', code: "page.locator('xpath=following-sibling::span');\n" },
+    { problem: 'a neighbour in a template', code: 'page.locator(`xpath=following-sibling::*[${position}]`);\n' },
+    { problem: 'a read of the real clock', code: 'export const now = new Date();\n' },
+  ])('when it lints $problem', ({ code }) => {
+    let failures: unknown[] | undefined;
+
+    beforeEach(async () => {
+      failures = await restrictedSyntaxIn({ file, code });
+    });
+
+    it('fails it once', () => {
+      expect(failures).toEqual(['no-restricted-syntax']);
+    });
+  });
+
+  describe('when it lints an element found by the card around it', () => {
+    let failures: unknown[] | undefined;
+
+    beforeEach(async () => {
+      failures = await restrictedSyntaxIn({ file, code: "page.locator('xpath=ancestor::div[1]');\n" });
+    });
+
+    it('passes it', () => {
+      expect(failures).toEqual([]);
+    });
+  });
+});
+
 const unicornRules = [
   'unicorn/filename-case',
   'unicorn/no-barrel-files',
