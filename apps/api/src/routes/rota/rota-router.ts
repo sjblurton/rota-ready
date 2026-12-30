@@ -14,6 +14,9 @@ import { createAddShiftService } from '#src/routes/rota/add-shift/add-shift-serv
 import { addShiftDaysContract } from '#src/routes/rota/add-shift-days/add-shift-days-contract.js';
 import { addShiftDaysController } from '#src/routes/rota/add-shift-days/add-shift-days-controller.js';
 import { createAddShiftDaysService } from '#src/routes/rota/add-shift-days/add-shift-days-service.js';
+import { clearDraftedShiftsContract } from '#src/routes/rota/clear-drafted-shifts/clear-drafted-shifts-contract.js';
+import { clearDraftedShiftsController } from '#src/routes/rota/clear-drafted-shifts/clear-drafted-shifts-controller.js';
+import { createClearDraftedShiftsService } from '#src/routes/rota/clear-drafted-shifts/clear-drafted-shifts-service.js';
 import type { DraftAvailability } from '#src/modules/draft/draft-availability.js';
 import type { DraftSettings } from '#src/modules/draft/draft-settings.js';
 import { draftAllowanceContract } from '#src/routes/rota/draft-allowance/draft-allowance-contract.js';
@@ -133,6 +136,7 @@ export function rotaEndpoints(dependencies: RotaEndpointsDependencies): Endpoint
   const draft = draftController(
     createDraftService({ db, clock, logger, answerModel, isAvailableFor: isDraftAvailableFor, draftSettings }),
   );
+  const clearDrafted = clearDraftedShiftsController(createClearDraftedShiftsService({ db, clock }));
   const draftAllowance = draftAllowanceController(
     createDraftAllowanceService({ db, clock, isAvailableFor: isDraftAvailableFor, draftSettings }),
   );
@@ -153,6 +157,7 @@ export function rotaEndpoints(dependencies: RotaEndpointsDependencies): Endpoint
       endpoint(copyLastWeekContract, copyLastWeek.inDepartment),
       endpoint(draftContract, draft.inDepartment),
       endpoint(draftAllowanceContract, draftAllowance.inDepartment),
+      endpoint(clearDraftedShiftsContract, clearDrafted.inDepartment),
     ],
   };
 }

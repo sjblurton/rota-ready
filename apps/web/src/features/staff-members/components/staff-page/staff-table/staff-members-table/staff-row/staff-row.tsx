@@ -11,7 +11,7 @@ import {
   type StaffMemberSection,
 } from '@/features/staff-members/components/staff-page/staff-member-section/staff-member-section';
 import { useStaffMemberHoursText } from '@/features/staff-members/components/staff-page/use-staff-member-hours-text/use-staff-member-hours-text';
-import { ArchiveStaffMemberDialog } from '@/features/staff-members/components/staff-page/archive-staff-member-dialog/archive-staff-member-dialog';
+import { ArchiveStaffMemberDialog } from '@/features/staff-members/components/staff-page/staff-table/staff-members-table/staff-row/archive-staff-member-dialog/archive-staff-member-dialog';
 import { useStaffMemberRolesText } from './use-staff-member-roles-text/use-staff-member-roles-text';
 
 interface StaffRowProps {

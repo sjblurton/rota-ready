@@ -1,79 +1,121 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { addDays } from '@rota-ready/shared';
 import { openJourneyPage, openPageIn, screenshotStep, phoneOptions } from './journey-page';
-import { required } from './required';
-import { addRole, addShift, createVenue, goToWeek, logIn, signUpOwner, thisWeekShownTo, type Owner } from './seed';
+import {
+  addRole,
+  addShift,
+  addStaffMember,
+  createVenue,
+  logIn,
+  signUpOwner,
+  thisWeekShownTo,
+  type Owner,
+} from './seed';
 
 const venueName = 'The Rose & Crown';
-const rotaWeekUrl = /\/rota\/\d{4}-\d{2}-\d{2}$/;
+const timeZone = 'Europe/London';
 
-test.describe.serial('A Staff Member without an email address', () => {
-  let page: Page;
-  let owner: Owner;
-  let venue: { id: string; timeZone: string };
-  let shiftWeek: string;
-  let staffLink: string;
+let page: Page;
+let owner: Owner;
+let venueId: string;
+let floorRoleId: string;
+let shiftWeek: string;
 
-  function addForm() {
-    return page.locator('form').filter({ has: page.getByRole('button', { name: 'Add staff member' }) });
-  }
+test.beforeAll(async ({ browser, baseURL }) => {
+  owner = await signUpOwner(baseURL);
+  venueId = (await createVenue(owner, { name: venueName, timeZone })).id;
+  floorRoleId = (await addRole(owner, { venueId, name: 'Floor' })).id;
+  page = await openJourneyPage(browser);
+  await logIn(page, owner, venueName);
+  shiftWeek = addDays(await thisWeekShownTo(page, venueId), 14);
+});
 
-  test.beforeAll(async ({ browser, baseURL }) => {
-    owner = await signUpOwner(baseURL);
-    venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
-    page = await openJourneyPage(browser);
-    await logIn(page, owner, venueName);
-    shiftWeek = addDays(await thisWeekShownTo(page, venue.id), 14);
-    await addRole(owner, { venueId: venue.id, name: 'Floor' });
-    await page.goto(`/venues/${venue.id}`);
+test.afterEach(async ({ browserName }, testInfo) => {
+  await screenshotStep(page, { browserName, testInfo });
+});
+
+test.afterAll(async () => {
+  await page.close();
+  await owner.api.dispose();
+});
+
+test.describe.serial('when the Owner adds a Staff Member who has no email address', () => {
+  test.beforeAll(async () => {
+    await page.goto(`/venues/${venueId}`);
   });
 
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
+  test('the Staff tab offers to add one', async () => {
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await expect(page.getByRole('button', { name: 'Add staff member' })).toBeVisible();
+  });
+
+  test('adding someone with no email address puts them on the list', async () => {
+    const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Add staff member' }) });
+    await form.getByLabel('Name').fill('Kit Quiet');
+    await form.getByRole('combobox', { name: 'Role', exact: true }).click();
+    await page.getByRole('option', { name: 'Floor', exact: true }).click();
+    await form.getByRole('button', { name: 'Add staff member' }).click();
+    await expect(page.getByRole('table', { name: 'Staff' }).getByRole('row', { name: /Kit Quiet/ })).toBeVisible();
+  });
+
+  test('the list shows them by name', async () => {
+    await expect(
+      page.getByRole('table', { name: 'Staff' }).getByRole('button', { name: "Kit Quiet, edit Kit Quiet's details" }),
+    ).toHaveText('Kit Quiet');
+  });
+});
+
+test.describe.serial('when the Owner Publishes a Week with a Shift for a Staff Member without an email address', () => {
+  let staffLink: string;
+  let phone: BrowserContext;
+  let staffPage: Page;
+
+  test.beforeAll(async () => {
+    const pat = await addStaffMember(owner, venueId, { name: 'Pat Silent', roleId: floorRoleId });
+    await addShift(
+      owner,
+      { id: venueId, timeZone },
+      { staffMemberId: pat.id, date: shiftWeek, startTime: '09:00', endTime: '17:00' },
+    );
+    await page.goto(`/venues/${venueId}/rota/${shiftWeek}`);
   });
 
   test.afterAll(async () => {
-    await page.close();
-    await owner.api.dispose();
+    await phone.close();
   });
 
-  test('adds a Staff Member with only a name and a Role', async () => {
-    await page.getByRole('tab', { name: 'Staff' }).click();
-    await addForm().getByLabel('Name').fill('Kit Quiet');
-    await addForm().getByRole('combobox', { name: 'Role', exact: true }).click();
-    await page.getByRole('option', { name: 'Floor', exact: true }).click();
-    await addForm().getByRole('button', { name: 'Add staff member' }).click();
-    const row = page.getByRole('table', { name: 'Staff' }).getByRole('row', { name: /Kit Quiet/ });
-    await expect(row).toBeVisible();
-    await expect(row.getByRole('button', { name: "Kit Quiet, edit Kit Quiet's details" })).toHaveText('Kit Quiet');
-  });
-
-  test('gives them a Shift and Publishes the Week', async () => {
-    const staffMember = await owner.api.get(`/api/venues/${venue.id}/staff-members`);
-    const [maybeKit] = (await staffMember.json()) as { id: string }[];
-    const kit = required(maybeKit, 'Kit Quiet was not added');
-    await addShift(owner, venue, { staffMemberId: kit.id, date: shiftWeek, startTime: '09:00', endTime: '17:00' });
-    await page.getByRole('tab', { name: 'Rota' }).click();
-    await page.waitForURL(rotaWeekUrl);
-    await goToWeek(page, { link: 'Next Week', weekStart: addDays(shiftWeek, -7) });
-    await goToWeek(page, { link: 'Next Week', weekStart: shiftWeek });
+  test('Publish asks the Owner to confirm', async () => {
     await page.getByRole('button', { name: 'Publish' }).click();
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+  });
+
+  test('confirming asks the Owner to send them their Staff Link themselves', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
     await expect(page.getByRole('alertdialog').getByRole('list', { name: 'Send these yourself' })).toContainText(
-      'Kit Quiet',
+      'Pat Silent',
     );
   });
 
-  test('copies their link, which opens their Shifts', async ({ browser }) => {
-    await page.getByRole('alertdialog').getByRole('button', { name: "Copy Kit Quiet's Staff Link" }).click();
+  test('copying their Staff Link puts it on the clipboard', async () => {
+    await page.getByRole('alertdialog').getByRole('button', { name: "Copy Pat Silent's Staff Link" }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('/s/');
     staffLink = await page.evaluate(() => navigator.clipboard.readText());
-    const linkWindow = await browser.newContext(phoneOptions(browser));
-    const linkPage = await openPageIn(linkWindow);
-    await linkPage.goto(staffLink);
-    await expect(linkPage.getByRole('heading', { level: 1 })).toHaveText('Hi Kit');
-    await expect(linkPage.getByRole('region', { name: 'Your upcoming Shifts' }).getByRole('listitem')).toContainText([
+  });
+
+  test('the copied link opens on a phone', async ({ browser }) => {
+    phone = await browser.newContext(phoneOptions(browser));
+    staffPage = await openPageIn(phone);
+    await staffPage.goto(staffLink);
+    await expect(staffPage.getByRole('heading', { level: 1 })).toBeVisible();
+  });
+
+  test('their page greets them by their first name', async () => {
+    await expect(staffPage.getByRole('heading', { level: 1 })).toHaveText('Hi Pat');
+  });
+
+  test('their page shows their Shift', async () => {
+    await expect(staffPage.getByRole('region', { name: 'Your upcoming Shifts' }).getByRole('listitem')).toContainText([
       '09:00–17:00',
     ]);
-    await linkWindow.close();
   });
 });

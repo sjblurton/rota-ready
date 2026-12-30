@@ -3,6 +3,9 @@ import { apiErrorCodeMessage } from '@/i18n/api-error-message';
 import { draftStatus, type DraftState } from '@/features/rota/components/rota-page/use-draft-with-ai/use-draft-with-ai';
 
 export function draftProgress(t: TFunction, state: DraftState): string {
+  if (state.areShiftsCleared) {
+    return '';
+  }
   switch (state.status) {
     case draftStatus.idle: {
       return '';

@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { canCopyLastWeek } from '@/features/rota/components/rota-page/can-copy-last-week/can-copy-last-week';
-import { BigButton } from '@/features/rota/components/rota-page/phone-rota/big-button/big-button';
+import { BigButton } from '@/components/big-button/big-button';
 import { useCopyLastWeek } from '@/features/rota/components/rota-page/copy-last-week-mutation/copy-last-week-mutation';
 import { PublishBlockNote } from '@/features/rota/components/rota-page/publish-block-note/publish-block-note';
 import { useCanDraftWithAi } from '@/features/rota/components/rota-page/use-can-draft-with-ai/use-can-draft-with-ai';

@@ -2,7 +2,6 @@ import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import {
   expectEdgeToEdgeRows,
-  expectRedOnWhite,
   openPageIn,
   pickDate,
   pickTime,
@@ -148,36 +147,6 @@ test.describe.serial('The phone Staff page', () => {
     await expect(page.getByRole('table')).toHaveCount(0);
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
     await screenshotStep(page, { browserName, testInfo });
-  });
-
-  test('fills the screen with a person, a line for each thing, Archive and Staff Link', async ({
-    browserName,
-  }, testInfo) => {
-    await page.evaluate(() => window.scrollTo(0, 80));
-    const scrolled = await page.evaluate(() => window.scrollY);
-    await list()
-      .getByRole('button', { name: /Bo Birch/ })
-      .click();
-    await expect(person()).toBeVisible();
-    for (const line of ['Details', 'Roles', 'Hours', 'Note', 'Unavailable']) {
-      await expect(person().getByRole('button', { name: new RegExp(`^${line}`) })).toBeVisible();
-    }
-    await expect(person().getByRole('button', { name: 'Archive' })).toBeVisible();
-    await expect(person().getByRole('button', { name: 'Staff Link' })).toBeVisible();
-    await expectOneRowAtTheBottom(person(), { first: 'Archive', last: 'Staff Link' });
-    await expectRedOnWhite(person().getByRole('button', { name: 'Archive' }));
-    await expect(person().getByRole('button', { name: 'Staff Link' })).toHaveAttribute('data-variant', 'default');
-    await expectEdgeToEdgeRows(person().getByRole('listitem'), { count: 5, width: phone360.width });
-    await expect(person().getByRole('button', { name: /^Details/ })).toContainText('staff1@example.com, 07700 900123');
-    await expect(person().getByRole('button', { name: /^Roles/ })).toContainText('Chef');
-    await expect(person().getByRole('button', { name: /^Roles/ })).not.toContainText('(usual)');
-    await expect(person().getByRole('button', { name: /^Hours/ })).toContainText('20 target, 30 max hours');
-    await screenshotCloseUp(person(), { name: 'person', browserName, testInfo });
-    expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
-    await screenshotStep(page, { browserName, testInfo });
-    await page.goBack();
-    await expect(person()).toBeHidden();
-    expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
   });
 
   test('goes Back from a form to the person, then to the list', async () => {
@@ -374,24 +343,6 @@ test.describe.serial('The phone Staff page', () => {
     await expect(page.getByRole('dialog')).toBeHidden();
   });
 
-  test('archives a person from their screen and takes them off the list', async () => {
-    await list()
-      .getByRole('button', { name: /Bo Birchall/ })
-      .click();
-    await page.getByRole('dialog', { name: 'Bo Birchall' }).getByRole('button', { name: 'Archive' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Archive' }).click();
-    await expect(page.getByRole('dialog')).toBeHidden();
-    await expect(list().getByRole('button', { name: /Bo Birchall/ })).toHaveCount(0);
-    await expect(list()).toBeFocused();
-    expect(await page.evaluate(() => getComputedStyle(document.body).pointerEvents)).not.toBe('none');
-    await list()
-      .getByRole('button', { name: /Cy Cole/ })
-      .click();
-    await expect(page.getByRole('dialog', { name: 'Cy Cole' })).toBeVisible();
-    await page.goBack();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-  });
-
   for (const screen of screens) {
     test(`fills ${screen.name} (${screen.width} x ${screen.height}) with the person, each form and Staff Link`, async ({
       browserName,
@@ -486,5 +437,106 @@ test.describe.serial('The phone Staff page', () => {
     await ask.getByRole('button', { name: 'Make a new link' }).click();
     await expect(ask).toBeHidden();
     await expect(staffLink.getByText(staffLinkAddress)).not.toHaveText(oldAddress);
+  });
+});
+
+test.describe.serial('when a person is tapped part way down the list', () => {
+  let context: BrowserContext;
+  let page: Page;
+  let scrolled: number;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    const owner = await signUpOwner(baseURL);
+    const venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
+    const chef = await addRole(owner, { venueId, name: 'Chef' });
+    for (const [index, name] of names.entries()) {
+      const staffMember = await addStaffMember(owner, venueId, {
+        name,
+        roleId: chef.id,
+        email: `staff${index}@example.com`,
+        phone: '07700 900123',
+      });
+      if (name !== 'Bo Birch') {
+        continue;
+      }
+      await setStaffMemberHours(owner, {
+        venueId,
+        staffMemberId: staffMember.id,
+        hours: { targetHours: 20, maximumHours: 30 },
+      });
+    }
+    context = await browser.newContext({ viewport: phone360, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    page = await openPageIn(context);
+    await logIn(page, owner, venueName);
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await expect(page).toHaveURL(/\/staff$/);
+    await expect(page.getByRole('list', { name: 'Staff' }).getByRole('button')).toHaveCount(names.length);
+    await page.evaluate(() => window.scrollTo(0, 80));
+    scrolled = await page.evaluate(() => window.scrollY);
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+  });
+
+  test('tapping Bo Birch part way down the list opens their screen', async () => {
+    await page
+      .getByRole('list', { name: 'Staff' })
+      .getByRole('button', { name: /Bo Birch/ })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Bo Birch' })).toBeVisible();
+  });
+
+  test('there is a line each for Details, Roles, Hours, Note and Unavailable', async () => {
+    const person = page.getByRole('dialog', { name: 'Bo Birch' });
+    for (const line of ['Details', 'Roles', 'Hours', 'Note', 'Unavailable']) {
+      await expect(person.getByRole('button', { name: new RegExp(`^${line}`) })).toBeVisible();
+    }
+  });
+
+  test('the lines go edge to edge', async () => {
+    const lines = page.getByRole('dialog', { name: 'Bo Birch' }).getByRole('listitem');
+    await expectEdgeToEdgeRows(lines, { count: 5, width: phone360.width });
+  });
+
+  test('nothing is wider than the phone', async ({ browserName }, testInfo) => {
+    const person = page.getByRole('dialog', { name: 'Bo Birch' });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    await screenshotCloseUp(person, { name: 'person', browserName, testInfo });
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test('More and Staff Link share one row at the bottom', async () => {
+    const person = page.getByRole('dialog', { name: 'Bo Birch' });
+    await expect(person.getByRole('button', { name: 'More' })).toBeVisible();
+    await expect(person.getByRole('button', { name: 'Staff Link' })).toBeVisible();
+    await expectOneRowAtTheBottom(person, { first: 'More', last: 'Staff Link' });
+  });
+
+  test('Staff Link is the main button', async () => {
+    const person = page.getByRole('dialog', { name: 'Bo Birch' });
+    await expect(person.getByRole('button', { name: 'Staff Link' })).toHaveAttribute('data-variant', 'default');
+  });
+
+  test('Details shows their email and phone number', async () => {
+    const details = page.getByRole('dialog', { name: 'Bo Birch' }).getByRole('button', { name: /^Details/ });
+    await expect(details).toContainText('staff1@example.com, 07700 900123');
+  });
+
+  test('Roles shows their Role', async () => {
+    const person = page.getByRole('dialog', { name: 'Bo Birch' });
+    await expect(person.getByRole('button', { name: /^Roles/ })).toContainText('Chef');
+    await expect(person.getByRole('button', { name: /^Roles/ })).not.toContainText('(usual)');
+  });
+
+  test('Hours shows their hours', async () => {
+    const person = page.getByRole('dialog', { name: 'Bo Birch' });
+    await expect(person.getByRole('button', { name: /^Hours/ })).toContainText('20 target, 30 max hours');
+  });
+
+  test('Back returns to the list where it was', async () => {
+    await page.goBack();
+    await expect(page.getByRole('dialog', { name: 'Bo Birch' })).toBeHidden();
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
   });
 });
