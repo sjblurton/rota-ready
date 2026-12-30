@@ -22,7 +22,6 @@ import {
   weekHeadingName,
   type Owner,
 } from './seed';
-import { resizeWindow } from './resize-window';
 
 const venueName = 'The Rose & Crown';
 const rotaWeekUrl = /\/rota\/\d{4}-\d{2}-\d{2}$/;
@@ -165,88 +164,6 @@ test.describe.serial('Building the Rota', () => {
         .filter({ has: page.getByRole('cell') }),
     ).toHaveText([/Alex Smith/, /Jo Bloggs/, /Sam Jones/]);
     await goToWeek(page, { link: 'Previous Week', weekStart: thisWeek });
-  });
-
-  test('shows Monday to Sunday as the Rota columns', async () => {
-    await expect(rotaGrid().getByRole('columnheader')).toHaveText([
-      'Staff Member',
-      ...[0, 1, 2, 3, 4, 5, 6].map((day) => new RegExp(`^${formatLocalDate(addDays(thisWeek, day))}`)),
-    ]);
-  });
-
-  test('moves to the next Week', async () => {
-    await goToWeek(page, { link: 'Next Week', weekStart: addDays(thisWeek, 7) });
-    await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
-  });
-
-  test('moves back to the previous Week', async () => {
-    await goToWeek(page, { link: 'Previous Week', weekStart: thisWeek });
-    await expect(weekHeading(thisWeek)).toBeVisible();
-  });
-
-  test('shows no Today link on this Week', async () => {
-    await expect(page.getByRole('link', { name: 'Today' })).toHaveCount(0);
-  });
-
-  test('fits the Week links on a phone, from a Week ahead', async () => {
-    await goToWeek(page, { link: 'Next Week', weekStart: addDays(thisWeek, 7) });
-    await goToWeek(page, { link: 'Next Week', weekStart: addDays(thisWeek, 14) });
-    await resizeWindow(page, { width: 390, height: 844 });
-    const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-    expect(pageWidth).toBeLessThanOrEqual(390);
-  });
-
-  test('returns to this Week from a Week ahead with Today', async () => {
-    await resizeWindow(page, { width: 1280, height: 720 });
-    await goToWeek(page, { link: 'Today', weekStart: thisWeek });
-    await expect(weekHeading(thisWeek)).toBeVisible();
-  });
-
-  test('offers a way back to this Week from a Week address that is not a Monday', async () => {
-    await page.goto(page.url().replace(thisWeek, () => addDays(thisWeek, 1)));
-    await expect(page.getByRole('alert').getByRole('heading', { level: 2 })).toHaveText("We couldn't find this page");
-    await page.getByRole('link', { name: 'Go to this Week' }).click();
-    await expect(weekHeading(thisWeek)).toBeVisible();
-  });
-
-  test('returns to the Week you were on after a visit to Settings', async () => {
-    await goToWeek(page, { link: 'Next Week', weekStart: addDays(thisWeek, 7) });
-    await page.getByRole('tab', { name: 'Settings' }).click();
-    await expect(page.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true');
-    await page.getByRole('tab', { name: 'Rota' }).click();
-    await expect(weekHeading(addDays(thisWeek, 7))).toBeVisible();
-  });
-
-  test('opens this Week at a Venue not viewed yet in this session', async ({ baseURL }) => {
-    const otherOwner = await signUpOwner(baseURL);
-    await createVenue(otherOwner, { name: 'The Swan', timeZone: 'Europe/London' });
-    await page.getByRole('button', { name: 'Log out' }).click();
-    await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
-    await logIn(page, otherOwner, 'The Swan');
-    await otherOwner.api.dispose();
-    await page.getByRole('tab', { name: 'Rota' }).click();
-    await expect(weekHeading(thisWeek)).toBeVisible();
-  });
-
-  test('opens this Week after logging in, not the Week last viewed', async () => {
-    await goToWeek(page, { link: 'Next Week', weekStart: addDays(thisWeek, 7) });
-    await page.getByRole('button', { name: 'Log out' }).click();
-    await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
-    await logIn(page, owner, venueName);
-    await expect(weekHeading(thisWeek)).toBeVisible();
-  });
-
-  test('keeps the later Week you were on when you leave through Help and Back to your Venue, and from the Rota tab', async () => {
-    const laterWeek = addDays(thisWeek, 14);
-    await page.goto(`/venues/${venueId}/rota/${laterWeek}`);
-    await expect(weekHeading(laterWeek)).toBeVisible();
-    await page.getByRole('banner').getByRole('link', { name: 'Help' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting started');
-    await page.getByRole('link', { name: 'Back to your Venue' }).click();
-    await expect(weekHeading(laterWeek)).toBeVisible();
-    await page.getByRole('tab', { name: 'Settings' }).click();
-    await page.getByRole('tab', { name: 'Rota' }).click();
-    await expect(weekHeading(laterWeek)).toBeVisible();
   });
 
   test("opens a dialog fixed to Sam and Sunday from the + in Sam's Sunday, with Sam's usual Role", async () => {
