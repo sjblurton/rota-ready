@@ -109,7 +109,7 @@ Notify the phone only for a PR that is ready, a decision you need, or a broken m
 ## 7. Wait, pause, report
 
 - **Out of work**, meaning step 3 found no ticket to start: send the report and keep the watcher running. The next merge or comment starts work again.
-- **Stopped**, meaning the Owner said to stop or all the tickets of a "then stop" goal have merged: send the report, then only finish the open PRs. It lasts until the Owner types `/go` or asks for a ticket to start. A yes to a plan or a recommendation puts its tickets in Todo, and they wait there.
+- **Stopped**, meaning the Owner said to stop or all the tickets of a "then stop" goal have merged: send the report, then only finish the open PRs. An agent on a ticket with no PR yet pushes its work to a branch and stops; note on the ticket what is done and what is left, and move it back to Todo. Stopped lasts until the Owner types `/go` or asks for a ticket to start. A yes to a plan or a recommendation puts its tickets in Todo, and they wait there.
 - **"Pause"**: running agents finish and push, nothing new starts, and you still answer comments. Pause yourself when main is broken and you can't fix it, or when three tickets in a row fail for the same reason, and notify.
 
 The report covers PRs to test, PRs to read, what is blocked and on what, tickets that need the Owner, product gaps you checked, and anything that went wrong and is worth changing.
