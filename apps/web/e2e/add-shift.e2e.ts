@@ -6,6 +6,7 @@ import {
   addShift,
   addStaffMember,
   createVenue,
+  goToWeek,
   logIn,
   setStaffMemberRoles,
   signUpOwner,
@@ -183,6 +184,40 @@ test.describe.serial("when the Owner adds a split shift under Sam's Sunday Overn
     const sam = page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' });
     await expect(sam.getByRole('cell').nth(7)).toHaveText(
       `11:00–15:0020:00–02:00 (+1)Only 5h rest since ${formatLocalDate(sunday)}, 11:00–15:00Rest`,
+    );
+  });
+});
+
+test.describe.serial("when Sam works next Monday and the Owner adds Sam's Sunday Overnight Shift", () => {
+  let sunday: string;
+  let nextMonday: string;
+
+  test.beforeAll(async () => {
+    const week = addDays(thisWeek, 112);
+    sunday = addDays(week, 6);
+    nextMonday = addDays(week, 7);
+    await addShift(
+      owner,
+      { id: venueId, timeZone },
+      { staffMemberId: samId, date: nextMonday, startTime: '09:00', endTime: '17:00' },
+    );
+    await openWeek(week);
+    await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(sunday)}` }).click();
+    await pickTime(page.getByRole('dialog', { name: 'Add a Shift' }), 'Start', '20:00');
+    await pickTime(page.getByRole('dialog', { name: 'Add a Shift' }), 'End', '02:00');
+  });
+
+  test('Add Shift closes the dialog', async () => {
+    const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
+    await dialog.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(dialog).toBeHidden();
+  });
+
+  test('Next Week warns of only 7h rest on Monday', async () => {
+    await goToWeek(page, { link: 'Next Week', weekStart: nextMonday });
+    const sam = page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' });
+    await expect(sam.getByRole('cell').nth(1)).toHaveText(
+      `09:00–17:00Only 7h rest since ${formatLocalDate(sunday)}, 20:00–02:00 (+1)Rest`,
     );
   });
 });
