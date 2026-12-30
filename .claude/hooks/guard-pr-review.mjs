@@ -1,6 +1,6 @@
 // Stops Claude opening a PR that isn't a draft, or marking one ready before the reviewers that pr-reviewers.mjs names,
 // its list of gaps and its Merge Danger line are done,
-// or when app code changed after its code review, or a test after its tests review.
+// or when app code changed after its code review, a test after its tests review, or a page after its docs review.
 // Claude Code runs it before each shell command (.claude/settings.json), so you don't run it yourself.
 // It reads the command as JSON on stdin. Exit code 2 blocks the command and says why.
 import { spawnSync } from 'node:child_process';
@@ -214,6 +214,8 @@ function reviewsOf({ pullRequest, transcriptPath, directory }) {
   return { reviews };
 }
 
+const rereadThings = { 'code-review': 'app code', 'tests-review': 'tests', 'docs-review': 'pages' };
+
 function reasonInCommits({ pullRequest, directory, skill, rereads, finished }) {
   let changes;
   try {
@@ -239,9 +241,8 @@ function reasonInCommits({ pullRequest, directory, skill, rereads, finished }) {
   if (commits.length === 0) {
     return [];
   }
-  const changed = skill === codeReview.skill ? 'app code' : 'tests';
   return [
-    `Blocked: ${changed} in #${pullRequest} changed after its last ${skill} began, in:`,
+    `Blocked: ${rereadThings[skill]} in #${pullRequest} changed after its last ${skill} began, in:`,
     ...commits.map((commit) => `  ${commit}`),
     ...reviewAgain,
   ];
