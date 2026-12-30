@@ -17,7 +17,7 @@ A Manager is somebody the Owner lets into some of the rotas. One with **Can edit
 
 ## The Venue
 
-- It is on the Preview Plan, which has everything Pro has, including emails and Managers, plus Draft with AI and Shift Needs.
+- It is on the Preview Plan, which has everything Pro has, including emails and Managers, plus Draft with AI and Shift Needs, the Shifts a Department wants filled each week.
 - It has two Departments, a Kitchen and a Bar, each with its own Opening Hours, Close-down Time, Roles and Shift Needs. The Kitchen is closed on Mondays.
 - It has 13 Staff Members: 11 working, one Archived, and one whose only Role has moved from the Bar to the Kitchen.
 - Some are Unavailable on certain dates, or at the same times every week.
@@ -37,6 +37,6 @@ The dates follow the day you seed.
 
 A Special Day closes the pub for the Christmas Day Bank Holiday every year. That holiday isn't always on 25 December. One Staff Member is on holiday for the first Christmas Week after the Draft.
 
-The Venue also has made-up usage and error records, for the Operator page.
+The Venue also has made-up usage and error records, for the Operator page, where whoever runs Rota Ready sees how it is used and what goes wrong.
 
 [red-lion.ts](../../apps/api/src/ready-made-venue/red-lion.ts) builds the Venue. The [dev seed](../../apps/api/src/dev-seed) adds the Manager's sign-in and the usage and error records.

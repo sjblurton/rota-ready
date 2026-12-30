@@ -69,7 +69,7 @@ A Venue is one pub or restaurant. The seed makes one called The Red Lion, and an
 2. Choose **Log in**.
 3. Log in as `dev@seeded.com` with the password `seeded`. You land on The Red Lion's rota.
 
-[What the busy Venue holds](busy-venue.md) lists what you'll find there. To sign in as one, see [Who you can sign in as](busy-venue.md#who-you-can-sign-in-as).
+[What the busy Venue holds](busy-venue.md) lists what you'll find there. To sign in as a Manager, see [Who you can sign in as](busy-venue.md#who-you-can-sign-in-as).
 
 ## Sign up as a new Owner
 
