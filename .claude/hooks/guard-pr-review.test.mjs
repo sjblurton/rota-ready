@@ -758,6 +758,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     ['a journey', 'apps/web/e2e/rota.e2e.ts'],
     ["CI's screenshot", 'apps/web/e2e/__screens__/rota.png'],
     ['a doc', 'docs/hosting.md'],
+    ['an HTML mock-up', 'docs/mockups/rota/phone.html'],
   ])('when a later commit only changes %s', (_kind, file) => {
     let result;
 

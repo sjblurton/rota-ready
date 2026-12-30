@@ -4,7 +4,8 @@
 import { spawnSync } from 'node:child_process';
 
 const testFile = /(?:^|\/)(?:__test__|e2e)\/|\.(?:test|spec)\.(?:[mc]?js|tsx?)$/;
-const documentationFile = /\.md$|^(?:docs|\.claude)\/.*\.(?:png|jpe?g|gif|webp|svg)$/;
+// Markdown anywhere, anything but a script under `docs/`, and pictures under `.claude/`, whose settings aren't documentation.
+const documentationFile = /\.md$|^docs\/(?!.*\.(?:[mc]?js|tsx?)$)|^\.claude\/.*\.(?:png|jpe?g|gif|webp|svg)$/;
 const pushesOfBranch = 'repos/{owner}/{repo}/activity?per_page=100&ref=refs/heads/';
 
 function read({ program, programArguments, directory }) {
