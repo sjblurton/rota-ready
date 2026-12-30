@@ -30,6 +30,7 @@ const mergeDangerLine = /^\*\*Merge Danger:\*\*[ \t]+(?!<)\S/m;
 const oldMergeDangerHeading = /^## Merge Danger\b/m;
 const oldMergeDangerDoor = /^\*\*Door:\*\* (?!<)\S/m;
 const pullRequestEdit = /\bgh\s+(?:-\S+\s+(?:\S+\s+)?)*?pr\s+(?:-\S+\s+(?:\S+\s+)?)*?edit\b/;
+const gitPush = /\bgit\s+(?:-\S+\s+(?:\S+\s+)?)*?push\b/;
 const commandStart = /(?:^|[|;&(`\n])[ \t]*(?:(?:if|then|else|do|!|xargs)[ \t]+)*/.source;
 const searchOptions = new RegExp(String.raw`(${commandStart}(?:[ef]?grep|rg))(?:[ \t]+-[\w=-]+)+`, 'g');
 const fileTest = new RegExp(String.raw`(${commandStart}(?:test|\[\[?)(?:[ \t]+!)?)[ \t]+-[a-z](?=[ \t])`, 'g');
@@ -176,12 +177,8 @@ function viewPullRequest(pullRequest, directory, fields) {
   return spawnSync('gh', ['pr', 'view', pullRequest, ...fields], { cwd: directory, encoding: 'utf8', timeout: 30_000 });
 }
 
-function isDocumentationPath(path) {
-  return !scriptFile.test(path) && documentationPath.test(path);
-}
-
 function isDocumentation({ path, changeType }) {
-  return changesThatKeepThePath.has(changeType) && isDocumentationPath(path);
+  return changesThatKeepThePath.has(changeType) && !scriptFile.test(path) && documentationPath.test(path);
 }
 
 function isDocumentationOnly(pullRequest, directory) {
@@ -204,7 +201,7 @@ function needsStandardsReview(pullRequest) {
 function reasonInCommits({ pullRequest, reviewStartedAt, directory }) {
   let changes;
   try {
-    changes = appCommitsSinceReview({ pullRequest, reviewStartedAt, directory, isDocumentationPath });
+    changes = appCommitsSinceReview({ pullRequest, reviewStartedAt, directory });
   } catch (error) {
     return [
       `Blocked: could not check what changed in #${pullRequest} after its code review.`,
@@ -317,6 +314,12 @@ function messageToBlock(shellCommand, transcriptPath, directory) {
     const hasStandardsReview = lastFinishedReview({ transcriptPath, pullRequest }, standardsReviewOf(pullRequest));
     if (!hasStandardsReview && !isDocumentationOnly(pullRequest, directory)) {
       return needsStandardsReview(pullRequest);
+    }
+    if (gitPush.test(command)) {
+      return [
+        'Blocked: run `git push` and `gh pr ready` as separate commands.',
+        'The pushed commits are checked before the command runs, so a push in the same command goes unchecked.',
+      ];
     }
     if (pullRequestEdit.test(command)) {
       return [

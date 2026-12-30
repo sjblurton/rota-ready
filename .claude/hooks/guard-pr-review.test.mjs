@@ -478,6 +478,24 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       });
     });
 
+    describe.each([
+      ['before', 'git push origin HEAD && gh pr ready 12'],
+      ['with a folder option', 'git -C /tmp/wt push; gh pr ready 12'],
+      ['after', 'gh pr ready 12 && git push'],
+    ])('when the same command pushes %s', (_when, command) => {
+      beforeEach(() => {
+        result = runHook(command, reviewed);
+      });
+
+      it('refuses', () => {
+        expect(result.status).toBe(2);
+      });
+
+      it('says to run them separately', () => {
+        expect(result.stderr).toContain('`git push` and `gh pr ready` as separate commands');
+      });
+    });
+
     describe('when GitHub cannot be read', () => {
       beforeEach(() => {
         fakeGh('echo "HTTP 401: Bad credentials" >&2\nexit 1');
@@ -758,6 +776,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
   describe.each([
     ['a hook', '.claude/hooks/guard.mjs'],
     ['a workflow', '.github/workflows/ci.yml'],
+    ['the Claude settings', '.claude/settings.json'],
   ])('when a later commit changes %s', (_kind, file) => {
     let result;
 

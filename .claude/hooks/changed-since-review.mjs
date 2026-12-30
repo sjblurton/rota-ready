@@ -4,6 +4,7 @@
 import { spawnSync } from 'node:child_process';
 
 const testFile = /(?:^|\/)(?:__test__|e2e)\/|\.(?:test|spec)\.(?:[mc]?js|tsx?)$/;
+const documentationFile = /\.md$|^(?:docs|\.claude)\/.*\.(?:png|jpe?g|gif|webp|svg)$/;
 const pushesOfBranch = 'repos/{owner}/{repo}/activity?per_page=100&ref=refs/heads/';
 
 function read({ program, programArguments, directory }) {
@@ -32,7 +33,7 @@ function isStillOnBranch({ commit, head, directory }) {
   return spawnSync('git', ['merge-base', '--is-ancestor', commit, head], { cwd: directory }).status === 0;
 }
 
-export function appCommitsSinceReview({ pullRequest, reviewStartedAt, directory, isDocumentationPath }) {
+export function appCommitsSinceReview({ pullRequest, reviewStartedAt, directory }) {
   const git = (...programArguments) => read({ program: 'git', programArguments, directory });
   const viewArguments = ['pr', 'view', pullRequest, '--json', 'headRefName,headRefOid'];
   const { headRefName, headRefOid } = JSON.parse(read({ program: 'gh', programArguments: viewArguments, directory }));
@@ -58,7 +59,7 @@ export function appCommitsSinceReview({ pullRequest, reviewStartedAt, directory,
   const commits = log
     .split('\0')
     .map((entry) => entry.split('\n').filter(Boolean))
-    .filter(([, ...paths]) => paths.some((path) => !testFile.test(path) && !isDocumentationPath(path)))
+    .filter(([, ...paths]) => paths.some((path) => !testFile.test(path) && !documentationFile.test(path)))
     .map(([commit]) => commit);
   return { commits };
 }
