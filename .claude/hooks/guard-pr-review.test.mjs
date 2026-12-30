@@ -597,8 +597,14 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       ['nothing about merging', noGaps],
       ['the old Merge Danger line', `**Merge Danger:** easy to revert.\n\n${noGaps}`],
     ])('when the body has %s', (_kind, body) => {
+      let result;
+
+      beforeEach(() => {
+        result = readyWithBody(body);
+      });
+
       it('allows', () => {
-        expect(readyWithBody(body).status).toBe(0);
+        expect(result.status).toBe(0);
       });
     });
   });

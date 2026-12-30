@@ -420,8 +420,9 @@ describe("when the workflow's token can write", () => {
   });
 
   it("checks out this repo's default branch and never the PR's code", () => {
-    const [, block] = /^ +with:\n((?: {10}.*\n)+)/m.exec(text);
-    expect(block.trim().split(/\n\s*/)).toEqual([
+    const [, block] = /^ +with:\n((?:(?: {10}.*| *(?:#.*)?)\n)+)/m.exec(text);
+    const inputs = block.split('\n').map((line) => line.trim());
+    expect(inputs.filter((line) => line && !line.startsWith('#'))).toEqual([
       'ref: ${{ github.event.repository.default_branch }}',
       'sparse-checkout: .github/scripts',
       'persist-credentials: false',
