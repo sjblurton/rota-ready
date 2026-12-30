@@ -17,4 +17,4 @@ A page owns four things, so two page PRs never conflict:
 - its screens suite, `apps/web/e2e/help/<task>.screens.ts`, an `expectHelpOverview` for the whole screen, then one `expectHelpScreenshot` per step
 - its screenshot folder, `apps/web/e2e/__screens__/help/<task>/<task>-step-<n>.png` and `<task>-overview.png`
 
-CI takes the screenshots and commits the ones that changed to the PR, like the key screens (`docs/testing-and-ci.md`, **Help screens**), so a PR that moves a button updates its help picture. The step text doesn't update itself: when a change alters a screen a help page shows, or adds something a new Owner needs, update that page's steps and screens suite in the same PR, and `apps/web/e2e/getting-started.e2e.ts`.
+CI takes the screenshots and commits the ones that changed to the PR, like the key screens (`docs/developing/help-screenshots.md`), so a PR that moves a button updates its help picture. The step text doesn't update itself: when a change alters a screen a help page shows, or adds something a new Owner needs, update that page's steps and screens suite in the same PR, and `apps/web/e2e/getting-started.e2e.ts`.

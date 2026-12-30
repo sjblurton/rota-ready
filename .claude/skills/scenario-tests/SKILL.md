@@ -62,4 +62,4 @@ From the spec (#1) and ADRs; these override anything generic above.
 
 ## Test file budget
 
-Split a file only when CI fails on it, or your PR is already reworking it: a warning is not a to-do, because splitting lowers the median and flags the next files. The limits are in `docs/testing-and-ci.md`, **The CI report**. `api.md`, `react.md` and `playwright.md` say how to split.
+Split a file only when CI fails on it, or your PR is already reworking it: a warning is not a to-do, because splitting lowers the median and flags the next files. The limits are in `docs/developing/ci-report.md`, **Slowest tests**. `api.md`, `react.md` and `playwright.md` say how to split.

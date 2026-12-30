@@ -11,15 +11,15 @@ CI, continuous integration, is the set of checks GitHub runs for you. This page 
 | Look for a docs-only change | Decides which jobs to skip |
 | Formatting | Checks formatting. On a PR, also links and the length of pages and the description |
 | Lint, typecheck, build | Lints, type-checks and builds the code, and tests the repo's scripts and hooks. On a PR, also checks that new migrations, the files that change the database's tables, are safe |
-| Unit and API tests | Runs them, and checks the migrations match `schema.prisma`. On a PR, [fails a slow test file](../testing-and-ci.md#the-ci-report) you changed |
+| Unit and API tests | Runs them, and checks the migrations match `schema.prisma`. On a PR, [fails a slow test file](ci-report.md#slowest-tests) you changed |
 | Base branch's API tests against new migrations | On a PR with new migrations, checks the API on `main` still works with them |
 | Base branch's web app against this PR's shared types | Checks the web app on `main` still type-checks against your `packages/shared` |
 | Playwright journey | Uses the app in a browser, in two parts called shards |
 | Repeat the journey files this PR adds or changes | [Catches unreliable tests](#repeated-journey-files) |
-| Key screens | [Takes pictures of the app](../testing-and-ci.md#key-screens) and commits the changed ones |
+| Key screens | [Takes pictures of the app](key-screens.md) and commits the changed ones |
 | Lint, typecheck, test, build, e2e | Passes only if the jobs above did |
 | Merge the journey shards' reports | Joins the shards' results |
-| Post the CI report | Puts [the CI report](../testing-and-ci.md#the-ci-report) on the PR |
+| Post the CI report | Puts [the CI report](ci-report.md) on the PR |
 | Migrate and deploy to production, Production deploy ran | On `main` only. See [what a merge does](production.md#what-a-merge-does) |
 
 If you edit the deploy job, keep its check of `needs.checks.result`. GitHub's usual `success()` is false when any earlier job was skipped, as some are on `main`.

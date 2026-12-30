@@ -15,7 +15,7 @@ In the `production` environment, used by the [deploy job](production.md#what-a-m
 | `RENDER_API_KEY` | Secret. Lets the job wait for each deploy to go live |
 | `RENDER_API_SERVICE_ID`, `RENDER_WEB_SERVICE_ID` | Variables. The `srv-…` ID of each service |
 
-On the whole repository, for CI's [key screens](../testing-and-ci.md#key-screens):
+On the whole repository, for CI's [key screens](key-screens.md#the-token):
 
 | Name | What it is |
 | --- | --- |

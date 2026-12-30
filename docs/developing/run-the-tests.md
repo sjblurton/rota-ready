@@ -40,6 +40,6 @@ To see coverage too, which is how much of the code the tests ran:
 pnpm in-turn pnpm test:coverage
 ```
 
-The web app's figure there counts only its unit tests. CI's overall figure for the web app comes from the journey instead.
+The web app's figure there counts only its unit tests, unlike [CI's](coverage.md).
 
 The tests make their own databases, so your dev data is left alone. [Test databases and ports](test-databases.md) says how.
