@@ -1,55 +1,6 @@
-# Testing and CI
+# The CI report and screen pictures
 
-How the test databases, the journey's ports, CI and the key screens work. The [README](../README.md) has the commands and the [test seams](../README.md#test-seams).
-
-## Test databases
-
-**API integration tests** run their files in parallel. Each run does the following:
-
-- It waits for a server-wide advisory lock, then migrates a template database once. The lock is there because the security baseline migration changes roles that every database on the server shares. The journey's run database and the migration tests take the same lock, through `apps/api/__test__/fresh-database.ts`.
-- It clones one database per Vitest worker from the template. The databases are named after the run, so two checkouts can test at the same time.
-- It truncates every table before each test.
-- It drops the databases when the run ends.
-
-The tests check tokens against a key pair generated in the test, through the same verifier production uses.
-
-**The journey** creates a database named after the run when it starts its own API, which is the default for `e2e`, `e2e:isolated`, `screens` and `screenshots`, and what CI does. Only `e2e:dev-servers` skips it and runs against the dev servers and the dev database. The name is `rota_ready_e2e_run_<start seconds>_<random hex>`. The journey applies this checkout's migrations to it and drops it when the run ends, so the journey's Venues, Staff Members and Roles never land in the dev database. A run that is killed leaves its database behind. The next run drops any run database that is older than an hour and has no connections. Supabase Auth still keeps its users in the stack's own database. The API never reads that database. It only checks tokens against Auth's public keys.
-
-The run database has `synchronous_commit = off`, so a commit doesn't wait for the disk. On a CI runner, writes once took 8 to 9 seconds while reads stayed fast. The API's 10 connections filled with waiting writes, and a read gave up after 2 seconds with a 500. The database is thrown away after the run, so nothing is lost by not waiting.
-
-## Ports
-
-| What | `pnpm dev` | `e2e:dev-servers` | `e2e`, `e2e:isolated`, `screens`, `screenshots` |
-| --- | --- | --- | --- |
-| Web app | `5173` | `5173` | A free port from the OS |
-| API | `3000` | `3000` | A free port from the OS |
-| Anthropic stub | Not started | `3001` | A free port from the OS |
-| gov.uk Bank Holidays stub | Not started | `3002` | A free port from the OS |
-| Mailpit inbox | `54324` | `54324` | `54324` |
-
-**CI moves Supabase's ports.** A runner picks the local port of each outgoing connection from 32768 to 60999, and GitHub's own runner processes keep some of those connections open. Twice they held 54324 and once 54322 before the job could reserve it, so `supabase start` couldn't bind it. `.github/actions/install-and-start-supabase` therefore moves the published ports below that range: the API to `24321`, Postgres to `24322`, the Mailpit inbox to `24324` and its SMTP port to `24325`. It sets the CLI's `SUPABASE_*_PORT` variables for the whole job, so `supabase/config.toml` and every port on your machine stay as they are. A new published port needs the same override.
-
-## CI
-
-**Journey shards.** CI splits the journey into shards (`--shard=<i>/<n>`, with the count in `ci.yml`'s `e2e` matrix). Each shard is a job with its own Supabase stack, and each writes a Playwright blob report. On a PR, the `e2e-report` job merges the reports into one `journey-report.json` for the CI report's slow journey files and one `journey-screenshots` artifact. When a shard fails, the job uploads one merged HTML report. The required check fails if any shard fails.
-
-**Repeated journey files.** A flaky journey test passes on a retry, so the shards alone let it through. On a PR, the `e2e-repeat` job runs every `*.e2e.ts` file the PR adds or changes several times with `--retries=0`, so one failure in any repeat fails the PR and names the test. The list comes from `.github/scripts/repeated-journey-files.mjs`, which reads the PR's changed files through `changedFilesSince`.
-
-- **Repeats and the cap.** The job works from a budget of 40 file runs: each file repeats `min(10, 40 ÷ files)` times. So 4 files repeat 10 times, 8 files 5 times, 20 files 2 times. With more than 20 files, 2 repeats each would pass the budget, so nothing is repeated and the job prints a warning saying so. The job also stops at `timeout-minutes: 40`. Measured on a quiet 8-thread machine: `sign-up-and-venue`, `staff-link-confirm-all` and `phone-dialogs/back-button` together, 10 repeats at 4 workers, took about 10 minutes; `operator` alone, 10 repeats, took 2.5 minutes.
-- **Files that share global state** (`FILES_RUN_ON_THEIR_OWN` in the script, now `operator.e2e.ts`: its Operator account and the Errors list are global) run in a second Playwright run with `--workers=1`, so their repeats never overlap. A new file must go on that list when it reads or writes something every Venue can see, or uses a fixed email or name. Use `randomUUID()` for emails and names otherwise.
-- **No journey file changed.** The job finds an empty list and skips the install, the build and the tests. It runs beside the shards, so it adds no time to any PR.
-- **Helpers.** A change to a helper such as `journey-page.ts` or `seed.ts` repeats nothing: run the files that use it with `--repeat-each` yourself.
-- **Locally:** `pnpm in-turn pnpm --filter @rota-ready/web e2e <file> --repeat-each=10 --retries=0`.
-
-**Production builds.** Each shard runs the journey against the production builds, not the dev servers. It runs `pnpm build` with the shard's local Supabase settings, then sets `E2E_BUILDS=true`. Playwright then starts the API from `apps/api/dist/server.mjs` (`pnpm --filter @rota-ready/api start`) and serves `apps/web/dist` with `vite preview`, which proxies `/api` as the dev server does. The CI build sets `VITE_PSEUDO_LOCALE=true` so that the pseudo-locale steps still run. Production builds leave it unset, so the pseudo-locale stays out of the production bundle.
-
-**API errors.** The journey's API runs with `LOG_LEVEL=error` and its output goes to the job log, on lines that start `[WebServer] {"level":50`. An unexpected 500 is there with its error and stack, so search for those when a page showed "Something went wrong". Some tests make the API fail on purpose, so a few such lines are normal.
-
-**CI report.** CI posts a "CI report" comment on each PR. It is kept short, and **The CI report** below says what each part shows and how to read it.
-
-**Docs-only changes.** A change is docs only when each changed file passes one of two tests. Either the file is a `*.md`, or the file is under `docs/` or `.claude/` and ESLint doesn't lint it. A docs-only change still runs the `Formatting` job, because `.claude/settings.json` and other non-Markdown files there are formatted. On a pull request, that job also runs `pnpm check:docs`, which checks Markdown links and word limits. It skips lint, typecheck, build, the tests, the journey and the deploy. The required `Lint, typecheck, test, build, e2e` check still runs and passes in seconds, because `.github/scripts/ci-gate.sh` counts a skipped job as passing only when `.github/scripts/docs-only.sh` found the change was docs only. On `main`, the docs-only check compares with the commit that production last deployed, so a docs-only push after a failed or skipped deploy still deploys the code changes that production doesn't have yet.
-
-**Deploy gate.** On `main`, the `Production deploy ran` job fails the run when code changed but the deploy didn't succeed (`.github/scripts/deploy-gate.sh`). So a run never passes when code changed and the deploy was skipped. The deploy job checks `needs.checks.result` itself, because GitHub's default `success()` is false whenever any job further up its chain was skipped, such as the PR-only `Key screens` job.
+How to read CI's comment on a pull request, and how CI takes pictures of the app. [Test databases and ports](developing/test-databases.md) and [what each CI job does](developing/ci.md) have pages of their own.
 
 ## The CI report
 
