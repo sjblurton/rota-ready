@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openJourneyPage, openSection } from './journey-page';
+import { openJourneyPage, openSection, phoneOptions } from './journey-page';
 import { addRole, addStaffMember, createVenue, logIn, putVenueOnPlan, signUpOwner, type Owner } from './seed';
 
 const venueName = 'The Preview Arms';
@@ -43,6 +43,31 @@ test.describe.serial('The Staff page and Add your staff help on a Venue whose Pl
     await page.goto('/help/add-your-staff');
     await expect(page.getByRole('main').locator('ol > li').nth(3)).toHaveText(
       'Open their Note to tell the AI anything it should know.',
+    );
+  });
+});
+
+test.describe.serial('The Add your staff help on a phone, on a Venue whose Plan includes Draft with AI', () => {
+  let page: Page;
+  let owner: Owner;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    await putVenueOnPlan(venue.id, 'preview');
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await logIn(page, owner, venueName);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test('shows the phone AI step', async () => {
+    await page.goto('/help/add-your-staff');
+    await expect(page.getByRole('main').locator('ol > li').nth(3)).toHaveText(
+      'Tap Note to tell the AI anything it should know.',
     );
   });
 });
