@@ -13,7 +13,7 @@ To give a page a phone version:
 - Pass `HelpTaskSteps` a `phone` prop with its own `steps` and `tips`. Put the phone lines under `help.<task>.phone` in `en.json`, and use the computer's key for a line that reads the same on both.
 - Write what a phone shows: **Tap** rather than **Click**, and the phone's own controls, such as an arrow or the Department list. Name an icon-only control by its label, with the icon after it.
 - Keep the same tasks in the same order as the computer's, with more or fewer steps only when the phone needs them.
-- In the page's screens suite, add a second `describe` that opens the Venue with `phoneOptions(browser)` and passes `layout: 'phone'`. The files are `<task>-phone-overview.png` and `<task>-phone-step-<n>.png`. The overview is one phone screen (`fullPage: false`).
+- In the page's screens suite, add a second `describe` that opens the Venue with `phoneOptions(browser)` and passes `layout: 'phone'`. The overview is one phone screen (`fullPage: false`).
 - Add the page to [`help-layouts.e2e.ts`](../apps/web/e2e/help-layouts.e2e.ts).
 
 A change to a screen a help page shows can change either layout: check both sets of steps.

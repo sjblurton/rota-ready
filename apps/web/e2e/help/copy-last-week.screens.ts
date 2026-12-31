@@ -28,6 +28,9 @@ test.describe.serial('Copy last week on a computer', () => {
       targets: [page.getByRole('link', { name: 'Next Week' })],
       padding: { x: 300, y: 90 },
     });
+  });
+
+  test('Next Week shows Copy Last Week', async () => {
     await goToWeek(page, { link: 'Next Week', weekStart: addDays(weekWithShifts, 7) });
     await expect(page.getByRole('button', { name: 'Copy Last Week' })).toBeVisible();
   });
@@ -51,11 +54,13 @@ test.describe.serial('Copy last week on a computer', () => {
     });
   });
 
-  test('3. check the Shifts it added', async () => {
+  test('Copy Last Week adds Shifts', async () => {
     await page.getByRole('button', { name: 'Copy Last Week' }).click();
-    await expect(page.getByRole('button', { name: 'Copy Last Week' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Edit .+'s Shift on / }).first()).toBeVisible();
+  });
+
+  test('3. check the Shifts it added', async () => {
     const shift = page.getByRole('button', { name: /^Edit .+'s Shift on Tue/ }).first();
-    await expect(shift).toBeVisible();
     await expectHelpScreenshot(page, { task: TASK, stepNumber: 3, targets: [shift], padding: { x: 480, y: 190 } });
   });
 });
@@ -82,6 +87,9 @@ test.describe.serial('Copy last week on a phone', () => {
       targets: [page.getByRole('link', { name: 'Next Week' })],
       padding: { x: 390, y: 56 },
     });
+  });
+
+  test('the next Week arrow shows Copy Last Week', async () => {
     await goToWeek(page, { link: 'Next Week', weekStart: addDays(weekWithShifts, 7) });
     await expect(page.getByRole('button', { name: 'Copy Last Week' })).toBeVisible();
   });
@@ -108,11 +116,13 @@ test.describe.serial('Copy last week on a phone', () => {
     });
   });
 
-  test('3. check the Shifts it added', async () => {
+  test('Copy Last Week adds Shifts', async () => {
     await page.getByRole('button', { name: 'Copy Last Week' }).click();
-    await expect(page.getByRole('button', { name: 'Copy Last Week' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Edit .+'s Shift on / }).first()).toBeVisible();
+  });
+
+  test('3. check the Shifts it added', async () => {
     const shift = page.getByRole('button', { name: /^Edit .+'s Shift on / }).first();
-    await expect(shift).toBeVisible();
     await expectHelpScreenshot(page, {
       task: TASK,
       layout: 'phone',

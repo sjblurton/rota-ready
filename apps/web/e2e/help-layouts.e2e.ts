@@ -11,6 +11,14 @@ const computerSteps = [
   "Click Copy Last Week to fill it with last Week's Shifts, moved forward seven days.",
   'Check the Shifts it added, and click one to change it.',
 ];
+const buildAWeekSteps = [
+  "Click the + on the day, in the Staff Member's row.",
+  'Pick the Role for the Shift.',
+  'Tap a recent time, or pick the Start and End times.',
+  'Click Add Shift.',
+  'The Shift shows on the Rota. Click it to change or delete it.',
+  "Tap a day's heading to see who works that day and who could.",
+];
 
 test.describe.serial('Copy last week on a phone', () => {
   let page: Page;
@@ -82,7 +90,7 @@ test.describe.serial('a help page with one set of steps, on a phone', () => {
   });
 
   test('shows its computer steps', async () => {
-    await expect(page.getByRole('main').locator('ol > li').first()).toContainText('Click');
+    await expect(page.getByRole('main').locator('ol > li')).toHaveText(buildAWeekSteps);
   });
 });
 
