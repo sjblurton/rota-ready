@@ -32,6 +32,6 @@ It fills a database of its own with [the busy Venue](busy-venue.md) and saves to
 
 - `draft-with-ai.gif`, the README's recording of a Week filling up on a phone. A stand-in answers instead of Claude, so it costs nothing.
 - `rota-grid.webp`, shown on the landing page.
-- `social-preview.png`, the picture for links to the repo. GitHub keeps its own copy: upload a new one under **Settings**, **General**, **Social preview**.
+- `social-preview.png`, the picture for links to the repo: a Week on a computer with the same Week on a phone in front. GitHub keeps its own copy: upload a new one under **Settings**, **General**, **Social preview**.
 
 The run fails if the GIF or the WebP is 200 KB or more, or the PNG is 1 MB or more.

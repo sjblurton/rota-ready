@@ -16,10 +16,3 @@ export function useUnavailableOnRota(rotaRef: RotaRef) {
   return ({ staffMemberId, localDate }: StaffMemberDate): UnavailableDay | null =>
     unavailableOn(localDate, unavailableOfStaffMember(staffMemberId, unavailable));
 }
-
-export function unavailableDayCellClassName(unavailable: UnavailableDay | null) {
-  if (!unavailable) {
-    return null;
-  }
-  return unavailable.allDay ? 'day-unavailable' : 'day-unavailable-part';
-}
