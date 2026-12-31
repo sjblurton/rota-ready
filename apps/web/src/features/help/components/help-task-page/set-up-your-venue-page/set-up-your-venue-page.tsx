@@ -15,6 +15,16 @@ export function SetUpYourVenuePage() {
         t('help.setUpYourVenue.steps.bankHolidays'),
       ]}
       tips={[]}
+      phone={{
+        steps: [
+          t('help.setUpYourVenue.phone.steps.roles'),
+          t('help.setUpYourVenue.phone.steps.departments'),
+          t('help.setUpYourVenue.phone.steps.openingHours'),
+          t('help.setUpYourVenue.phone.steps.specialDays'),
+          t('help.setUpYourVenue.phone.steps.bankHolidays'),
+        ],
+        tips: [],
+      }}
     />
   );
 }
