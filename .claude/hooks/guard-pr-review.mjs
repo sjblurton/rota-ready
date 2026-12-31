@@ -64,7 +64,7 @@ function recogniserOf({ skill, report, isReportedByCommand }, pullRequest) {
     return codeReview;
   }
   if (isReportedByCommand) {
-    return { skill, commandLine: new RegExp(`^${report} of #${pullRequest}: finished$`, 'm') };
+    return { skill, commandLine: new RegExp(`^${report} of #${pullRequest} at ([0-9a-f]{40}): finished$`, 'gm') };
   }
   const lastLine = new RegExp(String.raw`${report} of (?:#|https:\S*?/pull/)+${pullRequest}: finished`);
   const isReport = (result) => lastLine.test(result);
@@ -118,12 +118,23 @@ function textOf(content) {
   return Array.isArray(content) ? content.map(({ text }) => text).join('\n') : String(content);
 }
 
-function isPrintedAfter({ lines, id, commandLine }) {
+function commitsPrintedAfter({ lines, id, commandLine }) {
   return lines
     .slice(lines.findIndex((line) => line.includes(id)) + 1)
     .flatMap(contentOf)
     .filter(({ type, is_error }) => type === 'tool_result' && !is_error)
-    .some(({ content }) => commandLine.test(textOf(content)));
+    .flatMap(({ content }) => [...textOf(content).matchAll(commandLine)].map(([, commit]) => commit));
+}
+
+function reviewThatSaw({ lines, reviews, commandLine }) {
+  if (reviews.length === 0) {
+    return;
+  }
+  const seenCommits = commitsPrintedAfter({ lines, id: reviews[0].id, commandLine });
+  if (seenCommits.length === 0) {
+    return;
+  }
+  return { ...reviews.at(-1), seenCommits };
 }
 
 function lastFinishedReview({ transcriptPath, pullRequest }, recogniser) {
@@ -143,7 +154,7 @@ function lastFinishedReview({ transcriptPath, pullRequest }, recogniser) {
     )
     .filter(({ startedAt }) => startedAt);
   if (commandLine) {
-    return reviews.findLast(({ id }) => isPrintedAfter({ lines, id, commandLine }));
+    return reviewThatSaw({ lines, reviews, commandLine });
   }
   const finishedInTheForeground = (id) =>
     lines
@@ -256,10 +267,21 @@ const rereadThings = {
   'browser-review': 'web app code',
 };
 
+function isUpToDate({ droppedCommit, foreignCommit, commits }) {
+  return !droppedCommit && !foreignCommit && commits.length === 0;
+}
+
+function changesSinceRuns({ seenCommits, ...review }) {
+  const perRun = seenCommits.map((seenCommit) => commitsSinceReview({ ...review, seenCommit }));
+  // A slow run can post after a newer one, so any run that saw everything counts.
+  return perRun.find(isUpToDate) ?? perRun.at(-1);
+}
+
 function reasonInCommits({ pullRequest, directory, skill, rereads, finished }) {
+  const { startedAt: reviewStartedAt, seenCommits = [undefined] } = finished;
   let changes;
   try {
-    changes = commitsSinceReview({ pullRequest, reviewStartedAt: finished.startedAt, directory, rereads });
+    changes = changesSinceRuns({ seenCommits, pullRequest, reviewStartedAt, directory, rereads });
   } catch (error) {
     return [
       `Blocked: could not check what changed in #${pullRequest} after its ${skill}.`,
@@ -267,11 +289,17 @@ function reasonInCommits({ pullRequest, directory, skill, rereads, finished }) {
       `Make that work, then run \`gh pr ready ${pullRequest}\` again.`,
     ];
   }
-  const { droppedCommit, commits } = changes;
+  const { droppedCommit, foreignCommit, commits } = changes;
   const reviewAgain = [
     `Run the \`${skill}\` skill with ${pullRequest} as its target again, wait for its findings,`,
     `then run \`gh pr ready ${pullRequest}\`.`,
   ];
+  if (foreignCommit) {
+    return [
+      `Blocked: the last ${skill} of #${pullRequest} saw ${foreignCommit}, which is not one of its commits.`,
+      ...reviewAgain,
+    ];
+  }
   if (droppedCommit) {
     return [
       `Blocked: #${pullRequest} was rewritten after its last ${skill} began: ${droppedCommit} is no longer on it.`,

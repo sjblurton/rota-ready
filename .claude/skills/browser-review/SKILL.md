@@ -10,7 +10,7 @@ You start the reviewer and post what it says. It is a separate Claude that sits 
 
 ## 1. Check out the PR
 
-In a worktree at the PR's head, or at its merge commit once merged (`pnpm wt <dir>`, then `git -C <dir> checkout --detach <commit>`). A worktree from before this skill has no reviewer: run it from `main` and say in the comment which version it saw.
+In a worktree at the PR's head, or at its merge commit once merged (`pnpm wt <dir>`, then `git -C <dir> checkout --detach <commit>`). An open PR from before this skill needs `main` merged into its branch first, or the run won't count. A merged one that old is run from `main`: say in the comment which version it saw.
 
 ## 2. Write the brief
 
@@ -32,7 +32,7 @@ In a worktree at the PR's head, or at its merge commit once merged (`pnpm wt <di
 - **seed**: the ticket seed's number, only when the builder added one and the state needs it. The builder deletes it before the PR is ready: bring it back as [Add a Venue for one ticket](../../../docs/developing/reseed-the-venue.md#add-a-venue-for-one-ticket) says, and delete it again after the review.
 - **criteria**: for a full test, the ticket's acceptance criteria that somebody using the app can check. Put each in plain words without changing what it asks. Leave it out for a quick look. `node .claude/hooks/pr-reviewers.mjs <pr>` says which the PR needs.
 
-With `criteria`, the reviewer first tries each screen blind. The program shows it the criteria only once every screen is reported, and then a screen's report can't change. When every point is reported too, the program unlocks the tools for breaking things: awkward input, a second tab, and requests that fail or hang. It tries six things on each screen, the four **Before the commit** questions among them, so name only the screens the PR changes, except for a package update.
+With `criteria`, the reviewer first tries each screen blind. The program shows it the criteria only once every screen is reported, and then a screen's report can't change. When every point is reported too, the program unlocks the tools for breaking things: awkward input, a second tab, and requests that fail or hang. It tries six things on each screen, old data, failure, focus and neighbours among them, so name only the screens the PR changes, except for a package update.
 
 For a package update, the screens are the ones that depend on the package: find them with `git grep "from '<package>"` and give those in the brief, with criteria saying what a person does there.
 
@@ -46,7 +46,7 @@ The script refuses file names and code. In `title`, `screens` and `pictures`, le
 pnpm browser-review <folder>/brief.json <folder>/out
 ```
 
-The `out` folder must be new or empty. It counts as one of the two heavy agents, and only one runs at a time. Run it in the background: it waits for other heavy tests, takes up to 45 minutes for the reviewer, after its wait and setup, and stops everything it started. It needs local Supabase: start it as the `pnpm db:start` line in `.claude/skills/ship-ticket/SKILL.md` says. A failed run is a failed review: report it, with the error.
+The `out` folder must be new or empty. It counts as one of the two heavy agents, and only one runs at a time. Run it in the background: it waits for other heavy tests, takes up to 45 minutes for the reviewer, after its wait and setup, and stops everything it started. It needs local Supabase: start it as the `pnpm db:start` line in `.claude/skills/ship-ticket/SKILL.md` says. A failed run is a failed review: post the error on the PR with `gh pr comment`, then run it again.
 
 ## 4. Post the report
 
@@ -65,11 +65,13 @@ A report with no problems needs no `tickets.md`. Then upload the pictures and bu
 pnpm browser-review:comment <pr> <folder>/out
 ```
 
-`<folder>/out/comment.md` is the comment. Keep the reviewer's words and layout. Post it with this command, in the foreground: the `gh pr ready` hook looks for the line it prints.
+`<folder>/out/comment.md` is the comment. Keep the reviewer's words and layout. Post it with this command, in the foreground: the `gh pr ready` hook looks for the line it prints, which names the commit the reviewer saw.
 
 ```bash
-gh pr comment <pr> --body-file <folder>/out/comment.md && echo "Browser review of #<pr>: finished"
+gh pr comment <pr> --body-file <folder>/out/comment.md && cat <folder>/out/finished.txt
 ```
+
+Only a completed run has a `finished.txt`. Never type its line yourself.
 
 Then, on a PR that isn't merged, write **What the browser reviewer tried** into its body (`rota-pr`).
 

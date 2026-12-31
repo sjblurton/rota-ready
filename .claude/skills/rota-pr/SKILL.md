@@ -30,15 +30,15 @@ Closes #<n>
 1. <Run `pnpm dev:seed`, sign in as `dev@seeded.com` / `seeded`>
 2. <where to go and what to do, and what the Owner should see>
 
-## Left undone or unchecked
-
-<`None`, or one bullet each>
-
 <details><summary>For review</summary>
 
 <technical notes>
 
 </details>
+
+## Left undone or unchecked
+
+<`None`, or one bullet each>
 ```
 
 A PR that needs care puts a box above all of this (**Merge with care**, below). Write one `Closes #<n>` line for each ticket, or `Part of #<n>` when the ticket stays open. A choice the Owner must make goes above `## What this does`. Use the domain language from `GLOSSARY.md`, and skip preambles.

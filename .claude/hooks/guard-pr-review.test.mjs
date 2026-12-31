@@ -111,14 +111,16 @@ function commandPrinted(output) {
   return reviewResult(output, 'post-1');
 }
 
-const browserReportPosted = commandPrinted(
-  'https://github.com/a/b/pull/12#issuecomment-1\nBrowser review of #12: finished',
-);
+const seenCommit = 'a'.repeat(40);
+
+function reportPosted(commit = seenCommit) {
+  return commandPrinted(`https://github.com/a/b/pull/12#issuecomment-1\nBrowser review of #12 at ${commit}: finished`);
+}
 
 const browserReviewed = [
   browserReviewStarted('12'),
   reviewResult('Launching skill: browser-review', 'browser-1'),
-  browserReportPosted,
+  reportPosted(),
 ];
 
 function documentationReviewedAt(startedAt) {
@@ -905,8 +907,11 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       result = runHook('gh pr ready 12', reviewed);
     });
 
-    it('refuses, naming only the browser reviewer and how far it looks', () => {
+    it('refuses', () => {
       expect(result.status).toBe(2);
+    });
+
+    it('names only the browser reviewer and how far it looks', () => {
       const named = [...result.stderr.matchAll(/^ {2}(.+): the `/gm)].map(([, title]) => title);
       expect(named).toEqual([name]);
     });
@@ -915,21 +920,31 @@ describe('when an agent opens a PR or takes one out of draft', () => {
   describe.each([
     ['has posted its report', browserReviewed, 0],
     ['only started', browserReviewed.slice(0, 2), 2],
-    ['posted on another PR', [browserReviewStarted('12'), commandPrinted('Browser review of #123: finished')], 2],
-    ['was of another PR', [browserReviewStarted('123'), browserReportPosted], 2],
-    ['was never started', [browserReportPosted], 2],
-    ['printed its line before it started', [browserReportPosted, browserReviewStarted('12')], 2],
     [
-      'only quotes the line',
-      [browserReviewStarted('12'), commandPrinted("12: echo 'Browser review of #12: finished'")],
+      'posted on another PR',
+      [browserReviewStarted('12'), commandPrinted(`Browser review of #123 at ${seenCommit}: finished`)],
       2,
     ],
+    [
+      'printed a line with no commit',
+      [browserReviewStarted('12'), commandPrinted('Browser review of #12: finished')],
+      2,
+    ],
+    [
+      'printed the line after a prefix',
+      [browserReviewStarted('12'), commandPrinted(`12:Browser review of #12 at ${seenCommit}: finished`)],
+      2,
+    ],
+    ['was of another PR', [browserReviewStarted('123'), reportPosted()], 2],
+    ['was never started', [reportPosted()], 2],
+    ['printed its line before it started', [reportPosted(), browserReviewStarted('12')], 2],
   ])('when the browser review %s', (_how, browser, status) => {
     let result;
 
     beforeEach(() => {
       pullRequestChanges([weekHook]);
       pullRequestBodyIs(triedBody);
+      branchWasPushed([seenCommit, '2026-01-01T11:00:00Z']);
       result = runHook('gh pr ready 12', [...reviewed, ...browser]);
     });
 
@@ -941,6 +956,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
   function readyAfterBrowserReview(body) {
     pullRequestChanges([weekHook]);
     pullRequestBodyIs(body);
+    branchWasPushed([seenCommit, '2026-01-01T11:00:00Z']);
     return runHook('gh pr ready 12', [...reviewed, ...browserReviewed]);
   }
 
@@ -951,6 +967,10 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       'only a comment under its heading',
       '## What the browser reviewer tried\n\n<!-- After the review. -->\n\n## Left undone or unchecked\n\nNone\n',
     ],
+    [
+      'only the attribution lines under it, as the last section',
+      '## Left undone or unchecked\n\nNone\n\n## What the browser reviewer tried\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_1\n',
+    ],
   ])('when a browser-reviewed PR has %s', (_what, body) => {
     let result;
 
@@ -958,8 +978,11 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       result = readyAfterBrowserReview(body);
     });
 
-    it('refuses, naming the section', () => {
+    it('refuses', () => {
       expect(result.status).toBe(2);
+    });
+
+    it('names the section', () => {
       expect(result.stderr).toContain('`## What the browser reviewer tried` is missing or empty');
     });
   });
@@ -1105,34 +1128,118 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     });
   });
 
+  const webBody = '## What the browser reviewer tried\n\nIt held.\n\n## Left undone or unchecked\n\nNone\n';
+  const afterReview = '2026-01-01T14:00:00Z';
+
+  function openWebBranch() {
+    openReviewedBranch();
+    pullRequestChanges(['apps/web/src/rota.ts']);
+    pullRequestBodyIs(webBody);
+  }
+
+  function readyAfterBrowserRuns(...commits) {
+    return ready([
+      reviewStarted('12', { startedAt: afterReview }),
+      reviewFinished,
+      ...standardsReviewed,
+      browserReviewStarted('12'),
+      ...commits.map((commit) => reportPosted(commit)),
+    ]);
+  }
+
+  const askedAgain = 'web app code in #12 changed after its last browser-review began';
+
   describe.each([
-    ['web app code', 'apps/web/src/rota.ts', 2],
-    ['only API code', 'apps/api/src/rota.ts', 0],
-    ["only CI's screenshot", 'apps/web/e2e/__screens__/rota.png', 0],
-  ])('when %s was committed after the browser review began', (_what, file, status) => {
+    ['web app code', ['apps/web/src/rota.ts']],
+    ['only the lock file', ['pnpm-lock.yaml']],
+  ])('when %s was committed after the browser review', (_what, files) => {
     let result;
 
     beforeEach(() => {
-      openReviewedBranch();
-      pullRequestChanges(['apps/web/src/rota.ts']);
-      pullRequestBodyIs('## What the browser reviewer tried\n\nIt held.\n\n## Left undone or unchecked\n\nNone\n');
-      commit({ message: 'fix: later change', file });
+      openWebBranch();
+      for (const file of files) {
+        commit({ message: 'fix: later change', file });
+      }
       push();
-      const startedAt = '2026-01-01T14:00:00Z';
-      result = ready([
-        reviewStarted('12', { startedAt }),
-        reviewFinished,
-        ...standardsReviewed,
-        browserReviewStarted('12'),
-        browserReportPosted,
-      ]);
+      result = readyAfterBrowserRuns(reviewedHead);
     });
 
-    it('asks for the browser review again only for the web app', () => {
-      expect(result.status).toBe(status);
-      expect(result.stderr.includes('web app code in #12 changed after its last browser-review began')).toBe(
-        status === 2,
-      );
+    it('refuses', () => {
+      expect(result.status).toBe(2);
+    });
+
+    it('asks for the browser review again', () => {
+      expect(result.stderr).toContain(askedAgain);
+    });
+  });
+
+  describe.each([
+    ['only API code', ['apps/api/src/rota.ts']],
+    ["only CI's screenshot", ['apps/web/e2e/__screens__/rota.png']],
+    ["only the API's packages", ['apps/api/package.json', 'pnpm-lock.yaml']],
+  ])('when %s was committed after the browser review', (_what, files) => {
+    let result;
+
+    beforeEach(() => {
+      openWebBranch();
+      for (const file of files) {
+        commit({ message: 'fix: later change', file });
+      }
+      push();
+      result = readyAfterBrowserRuns(reviewedHead);
+    });
+
+    it('lets the PR out of draft', () => {
+      expect(result.stderr).toBe('');
+      expect(result.status).toBe(0);
+    });
+  });
+
+  describe('when a slow browser run posts after a fix that was pushed before the newer run began', () => {
+    let result;
+
+    beforeEach(() => {
+      openWebBranch();
+      commit({ message: 'fix: later change', file: 'apps/web/src/rota.ts' });
+      push('2026-01-01T11:30:00Z');
+      result = readyAfterBrowserRuns(reviewedHead);
+    });
+
+    it('asks for the browser review again', () => {
+      expect(result.stderr).toContain(askedAgain);
+    });
+  });
+
+  describe('when an older browser run posts after the one that saw the fix', () => {
+    let result;
+
+    beforeEach(() => {
+      openWebBranch();
+      commit({ message: 'fix: later change', file: 'apps/web/src/rota.ts' });
+      push();
+      result = readyAfterBrowserRuns(git(remote, 'rev-parse', 'feature'), reviewedHead);
+    });
+
+    it('lets the PR out of draft', () => {
+      expect(result.stderr).toBe('');
+      expect(result.status).toBe(0);
+    });
+  });
+
+  describe('when the browser review saw a commit that is not one of the PR', () => {
+    let result;
+
+    beforeEach(() => {
+      openWebBranch();
+      result = readyAfterBrowserRuns(git(remote, 'rev-parse', 'main'));
+    });
+
+    it('refuses', () => {
+      expect(result.status).toBe(2);
+    });
+
+    it('says whose commit it is not', () => {
+      expect(result.stderr).toContain('which is not one of its commits');
     });
   });
 

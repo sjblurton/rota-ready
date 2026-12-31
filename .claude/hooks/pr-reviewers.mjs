@@ -69,7 +69,7 @@ const browser = {
   report: 'Browser review',
   isReportedByCommand: true,
   goesOn: isBrowserFile,
-  rereads: (file) => isAppCode(file) && isBrowserFile(file, [file]),
+  rereads: (file, allFiles) => isAppCode(file) && isBrowserFile(file, allFiles),
 };
 
 export const blastRadius = {

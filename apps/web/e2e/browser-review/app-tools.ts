@@ -1,5 +1,4 @@
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { setTimeout } from 'node:timers/promises';
@@ -10,7 +9,7 @@ import { aimPointer } from './aim.ts';
 import { addressesToReopen, keepToApp } from './app-address.ts';
 import { goBackInApp } from './back.ts';
 import { breakTools, type BreakControls } from './break-tools.ts';
-import { pictureType, readBrief } from './brief.ts';
+import { readBrief } from './brief.ts';
 import { sayTheTabCameBack } from './came-back.ts';
 import { camera } from './camera.ts';
 import { image, serve, text, tool, type Tool } from './mcp-server.ts';
@@ -19,6 +18,7 @@ import { isBreakable, outage } from './outage.ts';
 import { gifWithin, recording } from './recording.ts';
 import { checkExpectation, checkPictureReport } from './report-rules.ts';
 import { reportTools } from './report-tools.ts';
+import { shownPicture } from './shown-picture.ts';
 import {
   noFindings,
   PICTURE_TYPE,
@@ -70,6 +70,14 @@ const requests = outage({ setOffline: (isOffline) => context.setOffline(isOfflin
 
 function noteBlockedLink() {
   hasBlockedLink = true;
+}
+
+async function pngOfSvg(svg: Buffer) {
+  const page = await browser.newPage();
+  await page.setContent(`<img src="data:image/svg+xml;base64,${svg.toString('base64')}" style="width: 600px">`);
+  const png = await page.locator('img').screenshot();
+  await page.close();
+  return png;
 }
 
 async function openContext(size: ScreenSize, saved?: Awaited<ReturnType<BrowserContext['storageState']>>) {
@@ -464,8 +472,7 @@ const tools: Tool<ToolName>[] = [
     input: pictureInput,
     call: async ({ picture }) => {
       const wanted = listed(brief.pictures, picture, 'picture');
-      const type = required(pictureType(wanted.file), `Picture ${picture} is not a kind that can be shown.`);
-      const contents = await readFile(wanted.file);
+      const { contents, type } = await shownPicture({ file: wanted.file, pngOfSvg });
       findings.lookedAt.add(picture);
       return [text(`The step says: ${wanted.step}`), image(contents, type)];
     },
@@ -475,18 +482,19 @@ const tools: Tool<ToolName>[] = [
     description:
       'Report one checked picture: whether it shows what its step says, and what it shows. A ring or mark in it must be on the thing the step names. When it does not, also give sentence (the problem, in one plain sentence), size ("phone" or "computer", as the picture shows) and steps (how somebody signed in to a freshly set up app finds the picture and sees what is wrong).',
     input: reportPictureInput,
-    call: ({ picture, shows, problem }) => {
+    call: async ({ picture, shows, problem }) => {
       const wanted = listed(brief.pictures, picture, 'picture');
       checkPictureReport({ findings, picture });
       if (problem) {
-        const file = `help-picture-${picture}${path.extname(wanted.file)}`;
-        copyFileSync(wanted.file, path.join(outFolder, file));
+        const { contents, extension } = await shownPicture({ file: wanted.file, pngOfSvg });
+        const file = `help-picture-${picture}${extension}`;
+        writeFileSync(path.join(outFolder, file), contents);
         findings.pictures.set(picture, { shows, problem: { ...problem, file } });
       } else {
         findings.pictures.set(picture, { shows });
       }
       writeReport();
-      return Promise.resolve([text('Saved.')]);
+      return [text('Saved.')];
     },
   }),
 ];

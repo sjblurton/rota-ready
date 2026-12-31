@@ -22,6 +22,7 @@ export const PICTURE_TYPES = {
   '.jpeg': 'image/jpeg',
   '.gif': 'image/gif',
   '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
 } as const;
 
 export type PictureType = (typeof PICTURE_TYPES)[keyof typeof PICTURE_TYPES];
