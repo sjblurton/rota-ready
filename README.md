@@ -6,6 +6,7 @@
 
 [![CI](https://github.com/sjblurton/rota-ready/actions/workflows/ci.yml/badge.svg)](https://github.com/sjblurton/rota-ready/actions/workflows/ci.yml)
 [![Live app](https://img.shields.io/badge/live_app-rotaready.dev-brightgreen)](https://rotaready.dev)
+[![API docs](https://img.shields.io/badge/API_docs-Scalar-orange)](https://rotaready.dev/api/docs)
 
 **Staff rotas for UK pubs and restaurants, with AI that drafts the week one shift at a time.**
 
