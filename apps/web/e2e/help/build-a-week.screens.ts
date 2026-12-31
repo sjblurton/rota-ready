@@ -9,34 +9,12 @@ const STAFF_MEMBER = 'Dan Price';
 const draftWeek = addDays(thisWeek, 14);
 const day = addDays(draftWeek, 1);
 const nextDay = addDays(draftWeek, 2);
+const dayName = formatLocalDate(day);
+const plusName = `Add Shift for ${STAFF_MEMBER}, ${dayName}`;
+const newShiftName = `Edit ${STAFF_MEMBER}'s Shift on ${dayName}, 17:00–22:00`;
 const computerScreen = { width: 1280, height: 720 };
 const tallComputerScreen = { width: 1280, height: 1200 };
 const phoneScreen = { width: 390, height: 844 };
-
-function plusFor(page: Page, date: string) {
-  return page.getByRole('button', { name: new RegExp(`^Add Shift for ${STAFF_MEMBER}, ${formatLocalDate(date)}`) });
-}
-
-function newShift(page: Page) {
-  return page.getByRole('button', {
-    name: new RegExp(`^Edit ${STAFF_MEMBER}'s Shift on ${formatLocalDate(day)}, 17:00–22:00`),
-  });
-}
-
-function addShiftDialog(page: Page) {
-  return page.getByRole('dialog', { name: 'Add a Shift' });
-}
-
-function roleField(page: Page) {
-  return [
-    addShiftDialog(page).getByText('Role', { exact: true }),
-    addShiftDialog(page).getByLabel('Role', { exact: true }),
-  ];
-}
-
-async function scrollToMiddle(target: Locator) {
-  await target.evaluate((element) => element.scrollIntoView({ block: 'center' }));
-}
 
 test.describe.serial('Build a week on a computer', () => {
   let page: Page;
@@ -52,98 +30,91 @@ test.describe.serial('Build a week on a computer', () => {
     await page.close();
   });
 
-  function dayHead() {
-    return page
-      .getByRole('columnheader')
-      .filter({ hasText: formatLocalDate(day) })
-      .getByRole('button');
-  }
-
-  function staffHead() {
-    return page.getByRole('columnheader', { name: 'Staff Member' });
-  }
-
-  function title() {
-    return addShiftDialog(page).getByRole('heading', { name: 'Add a Shift' });
-  }
-
   test('1. click the + on the day', async () => {
-    await scrollToMiddle(plusFor(page, day));
+    const plus = page.getByRole('button', { name: plusName });
+    await scrollToMiddle(plus);
     await expectHelpScreenshot(page, {
       task: TASK,
       stepNumber: 1,
-      targets: [plusFor(page, day)],
-      alsoShow: [staffHead()],
+      targets: [plus],
+      alsoShow: [page.getByRole('columnheader', { name: 'Staff Member' })],
       padding: { x: 60, y: 30 },
     });
   });
 
   test('clicking the + opens the Shift form', async () => {
     await resizeWindow(page, tallComputerScreen);
-    await plusFor(page, day).click();
-    await expect(addShiftDialog(page)).toBeVisible();
+    await page.getByRole('button', { name: plusName }).click();
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toBeVisible();
   });
 
   test('2. pick the Role', async () => {
+    const form = page.getByRole('dialog', { name: 'Add a Shift' });
     await expectHelpScreenshot(page, {
       task: TASK,
       stepNumber: 2,
-      targets: roleField(page),
-      alsoShow: [title()],
+      targets: [form.getByText('Role', { exact: true }), form.getByLabel('Role', { exact: true })],
+      alsoShow: [form.getByRole('heading', { name: 'Add a Shift' })],
       padding: { x: 16, y: 16 },
     });
   });
 
   test('3. click a recent time, or pick the Start and End times', async () => {
-    await pickTime(addShiftDialog(page), 'Start', '17:00');
-    await pickTime(addShiftDialog(page), 'End', '22:00');
+    const form = page.getByRole('dialog', { name: 'Add a Shift' });
+    await pickTime(form, 'Start', '17:00');
+    await pickTime(form, 'End', '22:00');
     await expectHelpScreenshot(page, {
       task: TASK,
       stepNumber: 3,
       targets: [
-        addShiftDialog(page).getByRole('group', { name: /recent times$/ }),
-        addShiftDialog(page).getByRole('group', { name: 'Start' }),
-        addShiftDialog(page).getByRole('group', { name: 'End' }),
+        form.getByRole('group', { name: /recent times$/ }),
+        form.getByRole('group', { name: 'Start' }),
+        form.getByRole('group', { name: 'End' }),
       ],
-      alsoShow: [title()],
+      alsoShow: [form.getByRole('heading', { name: 'Add a Shift' })],
       padding: { x: 16, y: 40 },
     });
   });
 
   test('4. click Add Shift', async () => {
+    const form = page.getByRole('dialog', { name: 'Add a Shift' });
     await expectHelpScreenshot(page, {
       task: TASK,
       stepNumber: 4,
-      targets: [addShiftDialog(page).getByRole('button', { name: 'Add Shift' })],
-      alsoShow: [title()],
+      targets: [form.getByRole('button', { name: 'Add Shift' })],
+      alsoShow: [form.getByRole('heading', { name: 'Add a Shift' })],
       padding: { x: 16, y: 16 },
     });
   });
 
   test('Add Shift adds it to the Rota', async () => {
-    await addShiftDialog(page).getByRole('button', { name: 'Add Shift' }).click();
-    await expect(addShiftDialog(page)).toHaveCount(0);
+    const form = page.getByRole('dialog', { name: 'Add a Shift' });
+    await form.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(form).toHaveCount(0);
+    await expect(page.getByRole('button', { name: newShiftName })).toBeVisible();
     await resizeWindow(page, computerScreen);
   });
 
   test('5. the Shift shows on the Rota', async () => {
-    await scrollToMiddle(newShift(page));
+    const shift = page.getByRole('button', { name: newShiftName });
+    await scrollToMiddle(shift);
     await expectHelpScreenshot(page, {
       task: TASK,
       stepNumber: 5,
-      targets: [newShift(page)],
-      alsoShow: [staffHead()],
+      targets: [shift],
+      alsoShow: [page.getByRole('columnheader', { name: 'Staff Member' })],
       padding: { x: 60, y: 60 },
     });
   });
 
   test('6. click a day heading', async () => {
-    await scrollToMiddle(dayHead());
+    const dayHead = page.getByRole('button', { name: dayName, exact: true });
+    await scrollToMiddle(dayHead);
     await expectHelpScreenshot(page, {
       task: TASK,
       stepNumber: 6,
-      targets: [dayHead()],
-      alsoShow: [staffHead()],
+      targets: [dayHead],
+      alsoShow: [page.getByRole('columnheader', { name: 'Staff Member' })],
       padding: { x: 120, y: 30 },
     });
   });
@@ -152,9 +123,9 @@ test.describe.serial('Build a week on a computer', () => {
     await expectHelpOverview(page, {
       task: TASK,
       steps: [
-        { stepNumber: 1, target: plusFor(page, day) },
-        { stepNumber: 6, target: dayHead() },
-        { stepNumber: 5, target: newShift(page) },
+        { stepNumber: 1, target: page.getByRole('button', { name: plusName }) },
+        { stepNumber: 6, target: page.getByRole('button', { name: dayName, exact: true }) },
+        { stepNumber: 5, target: page.getByRole('button', { name: newShiftName }) },
       ],
     });
   });
@@ -174,58 +145,60 @@ test.describe.serial('Build a week on a phone', () => {
     await page.close();
   });
 
-  function dayHead() {
-    return page.getByRole('button', { name: formatLocalDate(day), exact: true });
-  }
-
   test('1. tap the + on the day', async () => {
     await expectHelpScreenshot(page, {
       task: TASK,
       layout: 'phone',
       stepNumber: 1,
-      targets: [plusFor(page, day)],
-      padding: { x: 390, y: 90 },
+      targets: [page.getByRole('button', { name: plusName })],
+      alsoShow: [page.getByRole('button', { name: dayName, exact: true })],
+      padding: { x: 390, y: 24 },
     });
   });
 
   test('tapping the + opens the Shift form', async () => {
-    await plusFor(page, day).click();
-    await expect(addShiftDialog(page)).toBeVisible();
+    await page.getByRole('button', { name: plusName }).click();
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toBeVisible();
   });
 
   test('2. pick the Role', async () => {
+    const form = page.getByRole('dialog', { name: 'Add a Shift' });
     await expectPhoneStep(page, {
       stepNumber: 2,
-      targets: roleField(page),
+      targets: [form.getByText('Role', { exact: true }), form.getByLabel('Role', { exact: true })],
       screenHeight: 440,
     });
   });
 
   test('3. tap a recent time, or pick the Start and End times', async () => {
-    await pickTime(addShiftDialog(page), 'Start', '17:00');
-    await pickTime(addShiftDialog(page), 'End', '22:00');
+    const form = page.getByRole('dialog', { name: 'Add a Shift' });
+    await pickTime(form, 'Start', '17:00');
+    await pickTime(form, 'End', '22:00');
     await expectPhoneStep(page, {
       stepNumber: 3,
       targets: [
-        addShiftDialog(page).getByRole('group', { name: /recent times$/ }),
-        addShiftDialog(page).getByRole('group', { name: 'Start' }),
-        addShiftDialog(page).getByRole('group', { name: 'End' }),
+        form.getByRole('group', { name: /recent times$/ }),
+        form.getByRole('group', { name: 'Start' }),
+        form.getByRole('group', { name: 'End' }),
       ],
       screenHeight: 520,
     });
   });
 
   test('4. tap Add Shift', async () => {
+    const form = page.getByRole('dialog', { name: 'Add a Shift' });
     await expectPhoneStep(page, {
       stepNumber: 4,
-      targets: [addShiftDialog(page).getByRole('button', { name: 'Add Shift' })],
+      targets: [form.getByRole('button', { name: 'Add Shift' })],
       screenHeight: 470,
     });
   });
 
   test('Add Shift adds it to the Rota', async () => {
-    await addShiftDialog(page).getByRole('button', { name: 'Add Shift' }).click();
-    await expect(addShiftDialog(page)).toHaveCount(0);
+    const form = page.getByRole('dialog', { name: 'Add a Shift' });
+    await form.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(form).toHaveCount(0);
+    await expect(page.getByRole('button', { name: newShiftName })).toBeVisible();
     await resizeWindow(page, phoneScreen);
   });
 
@@ -234,8 +207,9 @@ test.describe.serial('Build a week on a phone', () => {
       task: TASK,
       layout: 'phone',
       stepNumber: 5,
-      targets: [newShift(page)],
-      padding: { x: 390, y: 90 },
+      targets: [page.getByRole('button', { name: newShiftName })],
+      alsoShow: [page.getByRole('button', { name: dayName, exact: true })],
+      padding: { x: 390, y: 24 },
     });
   });
 
@@ -244,7 +218,7 @@ test.describe.serial('Build a week on a phone', () => {
       task: TASK,
       layout: 'phone',
       stepNumber: 6,
-      targets: [dayHead()],
+      targets: [page.getByRole('button', { name: dayName, exact: true })],
       padding: { x: 390, y: 50 },
     });
   });
@@ -255,13 +229,20 @@ test.describe.serial('Build a week on a phone', () => {
       layout: 'phone',
       fullPage: false,
       steps: [
-        { stepNumber: 1, target: plusFor(page, nextDay) },
-        { stepNumber: 6, target: dayHead() },
-        { stepNumber: 5, target: newShift(page) },
+        {
+          stepNumber: 1,
+          target: page.getByRole('button', { name: `Add Shift for ${STAFF_MEMBER}, ${formatLocalDate(nextDay)}` }),
+        },
+        { stepNumber: 6, target: page.getByRole('button', { name: dayName, exact: true }) },
+        { stepNumber: 5, target: page.getByRole('button', { name: newShiftName }) },
       ],
     });
   });
 });
+
+async function scrollToMiddle(target: Locator) {
+  await target.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+}
 
 type ExpectPhoneStepArguments = { stepNumber: number; targets: Locator[]; screenHeight: number };
 

@@ -1749,7 +1749,7 @@
         "tips": {
           "otherDays": "To give someone the same Shift on other days, tap those days under **Days** before you tap **Add Shift**.",
           "untilClose": "Tick **Until close**, or tap a time to close, to end the Shift when the Department closes. It moves with your Opening Hours.",
-          "rest": "Check any Shift with an orange outline. It has a warning, such as less than {{dailyRestHours}} hours off between working days, or no {{weeklyRestHours}}-hour break in the Week. You can still save and Publish.",
+          "rest": "Check each Shift with an orange outline. It has a warning, such as less than {{dailyRestHours}} hours off between working days. A **Rest** badge by a name means no {{weeklyRestHours}}-hour break that Week. You can still save and Publish.",
           "hours": "Tap the warnings line above the days to read them all. A person's hours turn orange once they're over their Maximum Hours."
         }
       }

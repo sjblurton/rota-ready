@@ -11,24 +11,6 @@ const FIRST_TO_SEND = 'Dan Price';
 const WITH_A_MOBILE = 'Kit Morgan';
 const draftWeek = addDays(thisWeek, 14);
 
-function publishButton(page: Page) {
-  return page.getByRole('button', { name: 'Publish' });
-}
-
-function question(page: Page) {
-  return page.getByRole('alertdialog');
-}
-
-function copyLink(page: Page) {
-  return question(page).getByRole('button', { name: `Copy ${FIRST_TO_SEND}'s Staff Link` });
-}
-
-async function openDraftWeek(page: Page, venueId: string) {
-  await putVenueOnPlan(venueId, 'free');
-  await page.goto(`/venues/${venueId}/rota/${draftWeek}`);
-  await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
-}
-
 test.describe.serial('Publish and send Staff Links on a computer', () => {
   let page: Page;
 
@@ -42,51 +24,52 @@ test.describe.serial('Publish and send Staff Links on a computer', () => {
     await page.close();
   });
 
-  function title() {
-    return question(page).getByRole('heading').first();
-  }
-
   test('1. click Publish', async () => {
     await expectHelpScreenshot(page, {
       task: TASK,
       stepNumber: 1,
-      targets: [publishButton(page)],
+      targets: [page.getByRole('button', { name: 'Publish' })],
       alsoShow: [page.getByRole('heading', { name: /^Week of/ })],
       padding: { x: 150, y: 16 },
     });
   });
 
   test('the Rota with Publish ringed', async () => {
-    await expectHelpOverview(page, { task: TASK, steps: [{ stepNumber: 1, target: publishButton(page) }] });
+    await expectHelpOverview(page, {
+      task: TASK,
+      steps: [{ stepNumber: 1, target: page.getByRole('button', { name: 'Publish' }) }],
+    });
   });
 
   test('clicking Publish asks first', async () => {
     await resizeWindow(page, { width: 1280, height: 1200 });
-    await publishButton(page).click();
-    await expect(question(page)).toBeVisible();
+    await page.getByRole('button', { name: 'Publish' }).click();
+    await expect(page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' })).toBeVisible();
   });
 
   test('2. click Publish to confirm', async () => {
     await expectHelpScreenshot(page, {
       task: TASK,
       stepNumber: 2,
-      targets: [question(page).getByRole('button', { name: 'Publish' })],
-      alsoShow: [title()],
+      targets: [page.getByRole('alertdialog').getByRole('button', { name: 'Publish' })],
+      alsoShow: [page.getByRole('alertdialog').getByRole('heading').first()],
       padding: { x: 16, y: 16 },
     });
   });
 
   test('confirming publishes the Week', async () => {
-    await question(page).getByRole('button', { name: 'Publish' }).click();
-    await expect(copyLink(page)).toBeVisible();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
+    await expect(
+      page.getByRole('alertdialog').getByRole('button', { name: `Copy ${FIRST_TO_SEND}'s Staff Link` }),
+    ).toBeVisible();
   });
 
   test('3. click Message the group', async () => {
     await expectHelpScreenshot(page, {
       task: TASK,
       stepNumber: 3,
-      targets: [question(page).getByRole('link', { name: 'Message the group' })],
-      alsoShow: [title()],
+      targets: [page.getByRole('alertdialog').getByRole('link', { name: 'Message the group' })],
+      alsoShow: [page.getByRole('alertdialog').getByRole('heading').first()],
       padding: { x: 16, y: 40 },
     });
   });
@@ -95,15 +78,18 @@ test.describe.serial('Publish and send Staff Links on a computer', () => {
     await expectHelpScreenshot(page, {
       task: TASK,
       stepNumber: 4,
-      targets: [copyLink(page)],
-      alsoShow: [title(), question(page).getByRole('link', { name: `WhatsApp ${WITH_A_MOBILE} their Staff Link` })],
+      targets: [page.getByRole('alertdialog').getByRole('button', { name: `Copy ${FIRST_TO_SEND}'s Staff Link` })],
+      alsoShow: [
+        page.getByRole('alertdialog').getByRole('heading').first(),
+        page.getByRole('alertdialog').getByRole('link', { name: `WhatsApp ${WITH_A_MOBILE} their Staff Link` }),
+      ],
       padding: { x: 24, y: 16 },
     });
   });
 
   test('Done closes the list', async () => {
-    await question(page).getByRole('button', { name: 'Done' }).click();
-    await expect(question(page)).toHaveCount(0);
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
     await resizeWindow(page, { width: 1280, height: 720 });
   });
 
@@ -112,11 +98,11 @@ test.describe.serial('Publish and send Staff Links on a computer', () => {
       .getByRole('table', { name: 'Rota' })
       .getByRole('button', { name: new RegExp(`^${STAFF_MEMBER}`) })
       .click();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: STAFF_MEMBER })).toBeVisible();
   });
 
   test('5. click Staff Link', async () => {
-    const panel = page.getByRole('dialog');
+    const panel = page.getByRole('dialog', { name: STAFF_MEMBER });
     await expectHelpScreenshot(page, {
       task: TASK,
       stepNumber: 5,
@@ -145,47 +131,57 @@ test.describe.serial('Publish and send Staff Links on a phone', () => {
       task: TASK,
       layout: 'phone',
       fullPage: false,
-      steps: [{ stepNumber: 1, target: publishButton(page) }],
+      steps: [{ stepNumber: 1, target: page.getByRole('button', { name: 'Publish' }) }],
     });
   });
 
   test('1. tap Publish', async () => {
-    await expectPhoneStep(page, { stepNumber: 1, target: publishButton(page), screenHeight: 470 });
+    await expectPhoneStep(page, {
+      stepNumber: 1,
+      target: page.getByRole('button', { name: 'Publish' }),
+      screenHeight: 470,
+    });
   });
 
   test('tapping Publish asks first', async () => {
-    await publishButton(page).click();
-    await expect(question(page)).toBeVisible();
+    await page.getByRole('button', { name: 'Publish' }).click();
+    await expect(page.getByRole('alertdialog', { name: 'Publish this Rota?' })).toBeVisible();
   });
 
   test('2. tap Publish to confirm', async () => {
     await expectPhoneStep(page, {
       stepNumber: 2,
-      target: question(page).getByRole('button', { name: 'Publish' }),
+      target: page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }),
       screenHeight: 560,
     });
   });
 
   test('confirming publishes the Week', async () => {
-    await question(page).getByRole('button', { name: 'Publish' }).click();
-    await expect(copyLink(page)).toBeVisible();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
+    await expect(
+      page.getByRole('alertdialog').getByRole('button', { name: `Copy ${FIRST_TO_SEND}'s Staff Link` }),
+    ).toBeVisible();
   });
 
   test('3. tap Message the group', async () => {
     await expectPhoneStep(page, {
       stepNumber: 3,
-      target: question(page).getByRole('link', { name: 'Message the group' }),
+      target: page.getByRole('alertdialog').getByRole('link', { name: 'Message the group' }),
       screenHeight: 470,
     });
   });
 
   test('4. send a Staff Link with WhatsApp or Copy link', async () => {
-    await expectPhoneStep(page, { stepNumber: 4, target: copyLink(page), screenHeight: 640 });
+    await expectPhoneStep(page, {
+      stepNumber: 4,
+      target: page.getByRole('alertdialog').getByRole('button', { name: `Copy ${FIRST_TO_SEND}'s Staff Link` }),
+      screenHeight: 640,
+    });
   });
 
   test('Done closes the list', async () => {
-    await question(page).getByRole('button', { name: 'Done' }).click();
-    await expect(question(page)).toHaveCount(0);
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Done' }).click();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
   });
 
   test('tapping a name on the Rota opens that Staff Member', async () => {
@@ -204,6 +200,12 @@ test.describe.serial('Publish and send Staff Links on a phone', () => {
     });
   });
 });
+
+async function openDraftWeek(page: Page, venueId: string) {
+  await putVenueOnPlan(venueId, 'free');
+  await page.goto(`/venues/${venueId}/rota/${draftWeek}`);
+  await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
+}
 
 type ExpectPhoneStepArguments = { stepNumber: number; target: Locator; screenHeight: number };
 
