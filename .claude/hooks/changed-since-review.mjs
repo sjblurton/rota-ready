@@ -1,6 +1,6 @@
 // Lists the commits that changed, after a PR's review began, files that review reads, for guard-pr-review.mjs.
 // The hook calls it before `gh pr ready`, so you don't run it yourself.
-// GitHub's list of pushes says which commit the review saw, and git says what changed since.
+// The review names the commit it saw, or GitHub's list of pushes says it, and git says what changed since.
 import { spawnSync } from 'node:child_process';
 
 const pushesOfBranch = 'repos/{owner}/{repo}/activity?per_page=100&ref=refs/heads/';
@@ -31,15 +31,18 @@ function isStillOnBranch({ commit, head, directory }) {
   return spawnSync('git', ['merge-base', '--is-ancestor', commit, head], { cwd: directory }).status === 0;
 }
 
-export function commitsSinceReview({ pullRequest, reviewStartedAt, directory, rereads }) {
+export function commitsSinceReview({ pullRequest, reviewStartedAt, seenCommit, directory, rereads }) {
   const git = (...programArguments) => read({ program: 'git', programArguments, directory });
   const viewArguments = ['pr', 'view', pullRequest, '--json', 'headRefName,headRefOid'];
   const { headRefName, headRefOid } = JSON.parse(read({ program: 'gh', programArguments: viewArguments, directory }));
-  const reviewed = reviewedCommit({ branch: headRefName, reviewStartedAt, directory });
+  const reviewed = seenCommit ?? reviewedCommit({ branch: headRefName, reviewStartedAt, directory });
   if (reviewed === headRefOid) {
     return { commits: [] };
   }
   git('fetch', '-q', 'origin', 'main', `refs/pull/${pullRequest}/head`);
+  if (seenCommit && !git('rev-list', headRefOid, '^origin/main').split('\n').includes(seenCommit)) {
+    return { foreignCommit: seenCommit, commits: [] };
+  }
   if (!isStillOnBranch({ commit: reviewed, head: headRefOid, directory })) {
     return { droppedCommit: reviewed, commits: [] };
   }
@@ -54,10 +57,10 @@ export function commitsSinceReview({ pullRequest, reviewStartedAt, directory, re
     `^${reviewed}`,
     '^origin/main',
   );
-  const commits = log
-    .split('\0')
-    .map((entry) => entry.split('\n').filter(Boolean))
-    .filter(([, ...paths]) => paths.some((file) => rereads(file)))
+  const entries = log.split('\0').map((entry) => entry.split('\n').filter(Boolean));
+  const allPaths = entries.flatMap(([, ...paths]) => paths);
+  const commits = entries
+    .filter(([, ...paths]) => paths.some((file) => rereads(file, allPaths)))
     .map(([commit]) => commit);
   return { commits };
 }

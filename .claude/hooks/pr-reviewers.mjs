@@ -2,8 +2,7 @@
 // guard-pr-review.mjs imports it for `gh pr ready`,
 // and `/go` and `ship-ticket` run it: node .claude/hooks/pr-reviewers.mjs <PR number>
 // `rereads` picks the files that, committed after a review began, ask for that reviewer again.
-// While none of a PR's reviewers is built, `code-review` stands in, so that no PR goes unreviewed.
-// A reviewer with no `skill` isn't built yet. To build one, add its `skill` and the `report` its last line starts with.
+// `report` starts the line that says a review finished. `code-review` has none, so the hook reads its own result.
 import path from 'node:path';
 import process from 'node:process';
 import {
@@ -63,7 +62,15 @@ const bugsAndSpec = {
   rereads: isAppCode,
 };
 
-const browser = { name: 'Browser', goesOn: isBrowserFile };
+// It runs in the main session, so no result of its own says it finished: the skill prints the line after posting.
+const browser = {
+  name: 'Browser',
+  skill: 'browser-review',
+  report: 'Browser review',
+  isReportedByCommand: true,
+  goesOn: isBrowserFile,
+  rereads: (file, allFiles) => isAppCode(file) && isBrowserFile(file, allFiles),
+};
 
 export const blastRadius = {
   name: 'Blast radius',
@@ -111,13 +118,9 @@ function reviewersForFiles(changedFiles) {
     [file.path, file.previousPath].filter(Boolean).some((name) => isBrowserFile(name, paths)),
   );
   const look = !isListIncomplete && browserFiles.every(isQuickLook) ? 'quick look' : 'full test';
-  const needed = reviewers
+  return reviewers
     .filter(({ goesOn }) => isListIncomplete || paths.some((file) => goesOn(file, paths)))
     .map((reviewer) => ({ ...reviewer, ...(reviewer === browser && { look }) }));
-  if (needed.some(({ skill }) => skill)) {
-    return needed;
-  }
-  return [{ ...bugsAndSpec, isStandingIn: true }, ...needed];
 }
 
 export async function reviewersOfPullRequest({ pullRequest, directory }) {
@@ -131,13 +134,12 @@ export async function reviewersOfPullRequest({ pullRequest, directory }) {
   return needed;
 }
 
-function lineFor({ name, skill, look, isStandingIn }, pullRequest) {
-  const note = isStandingIn ? 'standing in while the others are not built' : look;
-  const title = note ? `${name}, ${note}` : name;
-  if (!skill) {
-    return `${title}: not built yet, so there is nothing to run`;
-  }
-  return `${title}: run the \`${skill}\` skill with ${pullRequest}`;
+export function titleOf({ name, look }) {
+  return look ? `${name}, ${look}` : name;
+}
+
+function lineFor(reviewer, pullRequest) {
+  return `${titleOf(reviewer)}: run the \`${reviewer.skill}\` skill with ${pullRequest}`;
 }
 
 async function answer(pullRequest) {

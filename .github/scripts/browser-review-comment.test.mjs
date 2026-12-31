@@ -80,6 +80,10 @@ describe('when every problem number has a ticket line', () => {
   it('says the lines are not from the reviewer', () => {
     expect(comment()).toContain('added afterwards, not by the reviewer.');
   });
+
+  it('says that merging accepts the recommended tickets', () => {
+    expect(comment()).toContain('Merging this PR is a yes to each new ticket those lines recommend');
+  });
 });
 
 describe.each([
@@ -113,5 +117,19 @@ describe('when the report shows a GIF', () => {
 
   it('links the uploaded GIF', () => {
     expect(comment()).toMatch(/<img src="https:\/\/raw\.githubusercontent\.com\/\S+\/12\/screen-1\.gif" width="240">/);
+  });
+});
+
+describe.each([
+  ['the run completed', { 'reviewed-commit.txt': 'abc123\n' }, 'Browser review of #12 at abc123: finished\n'],
+  ['the run failed', {}, null],
+])('when %s', (_what, record, line) => {
+  beforeEach(() => {
+    makeComment({ 'report.md': 'No problems found.\n', ...record });
+  });
+
+  it('leaves the finished line only for a completed run', () => {
+    const file = path.join(root, 'out', 'finished.txt');
+    expect(existsSync(file) ? readFileSync(file, 'utf8') : null).toBe(line);
   });
 });

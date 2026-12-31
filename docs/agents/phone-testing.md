@@ -14,7 +14,7 @@ Send all three, in this order:
 
 1. The link, as the command printed it.
 2. The sign-in, as the command printed it.
-3. Numbered test steps for a phone. Start from the PR's *Test it yourself* section and name the screen, the button to tap and what to see. Begin at the sign-in, end with the step that proves the change, and say which seeded values set off any rule.
+3. Numbered test steps for a phone. Start from the PR's pictures and its *Try it yourself* section and name the screen, the button to tap and what to see. Begin at the sign-in, end with the step that proves the change, and say which seeded values set off any rule.
 
 For a Manager, give `manager@seeded.com`, password `seeded`. A ticket seed's sign-in (`<issue>@seeded.com`) isn't in the copy.
 

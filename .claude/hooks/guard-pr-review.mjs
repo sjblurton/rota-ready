@@ -1,13 +1,14 @@
 // Stops Claude opening a PR that isn't a draft, or marking one ready before the reviewers that pr-reviewers.mjs names,
-// its list of gaps and, on a PR that needs care, its box saying why are done,
-// or when app code changed after its code review, a test after its tests review, or a page after its docs review.
+// its list of gaps, what the browser reviewer tried and, on a PR that needs care, its box saying why are done,
+// or when app code changed after its code review, a test after its tests review, a page after its docs review,
+// or the web app after its browser review.
 // Claude Code runs it before each shell command (.claude/settings.json), so you don't run it yourself.
 // It reads the command as JSON on stdin. Exit code 2 blocks the command and says why.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import process from 'node:process';
 import { commitsSinceReview } from './changed-since-review.mjs';
-import { blastRadius, reviewersOfPullRequest } from './pr-reviewers.mjs';
+import { blastRadius, reviewersOfPullRequest, titleOf } from './pr-reviewers.mjs';
 
 // These patterns spot commands that open or ready a PR, read its description's gaps,
 // and look for a finished review in the session's log.
@@ -28,6 +29,11 @@ const oldListTitles = ['Differences left', 'Product gaps left'];
 const attributionLine =
   /^(?:🤖 Generated with \[Claude Code\]\(https:\/\/claude\.com\/claude-code\)|https:\/\/claude\.ai\/code\/session_\w+)$/;
 const settledBullet = /^- (?:#\d+|Leave): \S/;
+const triedTitle = 'What the browser reviewer tried';
+const triedHeading = new RegExp(String.raw`^## ${triedTitle}\s*$`, 'i');
+// A description headed this way was written before the browser reviewer was asked for.
+const olderDescription = /^## test it yourself\b/im;
+const htmlComment = /<!--[\s\S]*?-->/g;
 // The alert the description starts with, after any HTML comments, and the parts inside it.
 const leadingComments = /^(?:\s*<!--[\s\S]*?-->)*\s*/;
 const careBox = /^> \[!CAUTION\](?:\n>.*)*/;
@@ -53,9 +59,12 @@ const codeReview = {
   isBackgroundReport: () => true,
 };
 
-function recogniserOf({ skill, report }, pullRequest) {
+function recogniserOf({ skill, report, isReportedByCommand }, pullRequest) {
   if (!report) {
     return codeReview;
+  }
+  if (isReportedByCommand) {
+    return { skill, commandLine: new RegExp(`^${report} of #${pullRequest} at ([0-9a-f]{40}): finished$`, 'gm') };
   }
   const lastLine = new RegExp(String.raw`${report} of (?:#|https:\S*?/pull/)+${pullRequest}: finished`);
   const isReport = (result) => lastLine.test(result);
@@ -105,7 +114,31 @@ function targetsOf(reviewArguments) {
     .filter(Boolean);
 }
 
-function lastFinishedReview({ transcriptPath, pullRequest }, { skill, isForegroundReport, isBackgroundReport }) {
+function textOf(content) {
+  return Array.isArray(content) ? content.map(({ text }) => text).join('\n') : String(content);
+}
+
+function commitsPrintedAfter({ lines, id, commandLine }) {
+  return lines
+    .slice(lines.findIndex((line) => line.includes(id)) + 1)
+    .flatMap(contentOf)
+    .filter(({ type, is_error }) => type === 'tool_result' && !is_error)
+    .flatMap(({ content }) => [...textOf(content).matchAll(commandLine)].map(([, commit]) => commit));
+}
+
+function reviewThatSaw({ lines, reviews, commandLine }) {
+  if (reviews.length === 0) {
+    return;
+  }
+  const seenCommits = commitsPrintedAfter({ lines, id: reviews[0].id, commandLine });
+  if (seenCommits.length === 0) {
+    return;
+  }
+  return { ...reviews.at(-1), seenCommits };
+}
+
+function lastFinishedReview({ transcriptPath, pullRequest }, recogniser) {
+  const { skill, isForegroundReport, isBackgroundReport, commandLine } = recogniser;
   const lines = readTranscript(transcriptPath);
   const startsThisReview = ({ type, name, input }) =>
     type === 'tool_use' &&
@@ -120,6 +153,9 @@ function lastFinishedReview({ transcriptPath, pullRequest }, { skill, isForegrou
         .map(({ id }) => ({ id, startedAt: JSON.parse(line).timestamp })),
     )
     .filter(({ startedAt }) => startedAt);
+  if (commandLine) {
+    return reviewThatSaw({ lines, reviews, commandLine });
+  }
   const finishedInTheForeground = (id) =>
     lines
       .filter((line) => line.includes(id))
@@ -191,7 +227,7 @@ function viewPullRequest(pullRequest, directory, fields) {
 function needsReviewers(pullRequest, missing) {
   return [
     `Blocked: this session has no finished run of these reviewers on #${pullRequest}:`,
-    ...missing.map(({ name, skill }) => `  ${name}: the \`${skill}\` skill`),
+    ...missing.map((reviewer) => `  ${titleOf(reviewer)}: the \`${reviewer.skill}\` skill`),
     `Run each with ${pullRequest} as its argument, wait for its report, deal with its findings,`,
     `then run \`gh pr ready ${pullRequest}\` again.`,
   ];
@@ -228,12 +264,24 @@ const rereadThings = {
   'tests-review': 'tests',
   'docs-review': 'pages',
   'blast-radius-review': 'app code',
+  'browser-review': 'web app code',
 };
 
+function isUpToDate({ droppedCommit, foreignCommit, commits }) {
+  return !droppedCommit && !foreignCommit && commits.length === 0;
+}
+
+function changesSinceRuns({ seenCommits, ...review }) {
+  const perRun = seenCommits.map((seenCommit) => commitsSinceReview({ ...review, seenCommit }));
+  // A slow run can post after a newer one, so any run that saw everything counts.
+  return perRun.find(isUpToDate) ?? perRun.at(-1);
+}
+
 function reasonInCommits({ pullRequest, directory, skill, rereads, finished }) {
+  const { startedAt: reviewStartedAt, seenCommits = [undefined] } = finished;
   let changes;
   try {
-    changes = commitsSinceReview({ pullRequest, reviewStartedAt: finished.startedAt, directory, rereads });
+    changes = changesSinceRuns({ seenCommits, pullRequest, reviewStartedAt, directory, rereads });
   } catch (error) {
     return [
       `Blocked: could not check what changed in #${pullRequest} after its ${skill}.`,
@@ -241,11 +289,17 @@ function reasonInCommits({ pullRequest, directory, skill, rereads, finished }) {
       `Make that work, then run \`gh pr ready ${pullRequest}\` again.`,
     ];
   }
-  const { droppedCommit, commits } = changes;
+  const { droppedCommit, foreignCommit, commits } = changes;
   const reviewAgain = [
     `Run the \`${skill}\` skill with ${pullRequest} as its target again, wait for its findings,`,
     `then run \`gh pr ready ${pullRequest}\`.`,
   ];
+  if (foreignCommit) {
+    return [
+      `Blocked: the last ${skill} of #${pullRequest} saw ${foreignCommit}, which is not one of its commits.`,
+      ...reviewAgain,
+    ];
+  }
   if (droppedCommit) {
     return [
       `Blocked: #${pullRequest} was rewritten after its last ${skill} began: ${droppedCommit} is no longer on it.`,
@@ -291,7 +345,23 @@ function reasonInCareBox({ pullRequest, body, isCareNeeded }) {
   return needsCareBox(pullRequest, missing);
 }
 
-function reasonInBody({ pullRequest, directory, isCareNeeded }) {
+function reasonInTriedSection({ pullRequest, body, isBrowserNeeded }) {
+  if (!isBrowserNeeded || olderDescription.test(body)) {
+    return null;
+  }
+  const sections = body.replaceAll(htmlComment, '').split(/^(?=## )/m);
+  const [, ...lines] =
+    sections.map((section) => section.split('\n')).find(([heading]) => triedHeading.test(heading)) ?? [];
+  if (lines.some((line) => line.trim() && !attributionLine.test(line.trim()))) {
+    return null;
+  }
+  return [
+    `Blocked: #${pullRequest} had a browser review, and \`## ${triedTitle}\` is missing or empty.`,
+    'The format is in the `rota-pr` skill, **What the browser reviewer tried**. Edit the PR body, then run the command again.',
+  ];
+}
+
+function reasonInBody({ pullRequest, directory, isCareNeeded, isBrowserNeeded }) {
   const { status, stdout, stderr, error } = viewPullRequest(pullRequest, directory, ['--json', 'body', '-q', '.body']);
   if (status !== 0) {
     return [
@@ -310,7 +380,10 @@ function reasonInBody({ pullRequest, directory, isCareNeeded }) {
     ...unsettledLines(stdout),
   ];
   if (unsettled.length === 0) {
-    return reasonInCareBox({ pullRequest, body: stdout, isCareNeeded });
+    return (
+      reasonInTriedSection({ pullRequest, body: stdout, isBrowserNeeded }) ??
+      reasonInCareBox({ pullRequest, body: stdout, isCareNeeded })
+    );
   }
   return [
     `Blocked: #${pullRequest} has unsettled gaps or differences:`,
@@ -376,8 +449,10 @@ async function messageToBlock({ shellCommand, transcriptPath, directory }) {
       ];
     }
     const isCareNeeded = reviews.some(({ skill }) => skill === blastRadius.skill);
+    const isBrowserNeeded = reviews.some(({ isReportedByCommand }) => isReportedByCommand);
     const message =
-      reasonInBody({ pullRequest, directory, isCareNeeded }) ?? reasonsInCommits({ pullRequest, directory, reviews });
+      reasonInBody({ pullRequest, directory, isCareNeeded, isBrowserNeeded }) ??
+      reasonsInCommits({ pullRequest, directory, reviews });
     if (message) {
       return message;
     }

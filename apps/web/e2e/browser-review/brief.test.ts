@@ -116,7 +116,7 @@ describe('when a brief is read', () => {
     let file: string;
 
     beforeEach(() => {
-      file = briefOf({ pictures: [{ file: 'logo.svg', step: 'Click Publish.' }] });
+      file = briefOf({ pictures: [{ file: 'logo.bmp', step: 'Click Publish.' }] });
     });
 
     it('is refused', () => {
@@ -200,7 +200,8 @@ describe.each([
   ['rota.webp', 'image/webp'],
   ['draft.gif', 'image/gif'],
   ['photo.jpeg', 'image/jpeg'],
-  ['logo.svg', null],
+  ['logo.svg', 'image/svg+xml'],
+  ['logo.bmp', null],
 ])('when a picture is called %s', (file, type) => {
   let sentAs: string | null;
 

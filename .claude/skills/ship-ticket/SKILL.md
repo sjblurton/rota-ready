@@ -71,23 +71,12 @@ Also before writing code, settle where the tests go: follow the ticket's **Tests
 
 Done when every acceptance criterion is met, and `pnpm format`, `pnpm lint:changed`, typecheck, `pnpm knip` (unused exports and files, seconds from the repo root), build and every test file you added or changed pass, as do the checks in `screens.md` if it applied. For a docs-only change, the two checks above replace the commands.
 
-## Before the commit
-
-When the PR changes a screen, answer four questions. A change only to the API or docs skips them. Answer each by doing it in the running app (a throwaway journey step will do), and say what you did and what you saw. Reading the code is not checking: for anything you didn't do, "Not checked" is an allowed answer. Fix what you find, then run step 3's checks again. The answers go in your report. Each question left "Not checked" also goes in the PR body's list of gaps as a `- Leave:` bullet (`rota-pr`), so the Owner knows to try it.
-
-1. **Old data.** Open the screen, change something its answer depends on, and look again without reloading. Does it still show the old answer?
-2. **Failure.** Make each request behind your change fail, then hang (`page.route` does both). What does the screen say each time?
-3. **Focus.** With the keyboard only, open, submit and close what you changed, and let it load. After each, what is `document.activeElement`?
-4. **Neighbours.** Click each control inside the part you changed, those you didn't edit included, and find each other place the screen shows the same thing. Does every click still work, and do those places agree?
-
-Done when each question has what you saw, or "Not checked".
-
 ## 4. Commit, push, draft PR
 
 - **Commit** with a conventional message ending `(#<issue>)` and the attribution trailer. When the commit hook refuses, fix what it reports; never pass `--no-verify`.
 - **Pick up `main` just before a push, not mid-task.** Before the first push: `git fetch`, then `git rebase origin/main`. Once pushed: `git fetch`, then `git merge --no-edit origin/<branch>` (CI may have committed screenshots to it), the same for `origin/main`, and push normally. A conflict on a PNG in `e2e/__screens__/` takes `main`'s copy, and CI takes the screen again. `git diff --stat origin/main...HEAD` must list only your files, because a commit on a stale base silently reverts other PRs.
 - **Push** with `git push origin HEAD:refs/heads/<type>/<issue>-<slug>`, and open the PR with `gh pr create --draft --head <type>/<issue>-<slug>`.
-- **Write the body** with the `rota-pr` skill. Start it with `Closes #<issue>` (`Part of #<issue>` when the ticket stays open), and cover every browser check the ticket asks for under *Test it yourself*. CI's report comment links the journey screenshots, so leave that link out.
+- **Write the body** with the `rota-pr` skill. Start it with `Closes #<issue>` (`Part of #<issue>` when the ticket stays open), and put each browser check the ticket asks for that a picture can't show under *Try it yourself*. CI's report comment links the journey screenshots, so leave that link out.
 - **Check every claim in the body against the code or a command's output** before publishing it, and edit the body if one turns out wrong.
 - **Name any conflict with other open PRs** that touch the same files (`gh pr list`, then `gh pr diff <n> --name-only`), and which PR needs the follow-up edit.
 
@@ -104,7 +93,6 @@ Report in under 250 words, plus the last two lines:
 - the tests: which kind you chose, how each was proved to fail without the change, and the screens you checked in screenshots
 - anything not run, and why
 - anything you changed outside the worktree
-- for a screen change, the four answers, which don't count towards the word limit
 - **Friction:** anything in the repo setup or this skill that slowed you down, or "none"
 - **Product gaps left:** anything a user would notice that the PR leaves undone or behaves oddly, each marked with how it was seen (screenshot, test, or "unverified, from reading code"), or "none"
 
