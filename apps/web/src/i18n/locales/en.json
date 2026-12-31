@@ -1852,8 +1852,13 @@
       "account": "Your account: your email address and password. Supabase handles log-in and keeps only a hash of your password, never the password itself.",
       "venues": "Your Venues: their names, time zones, Departments, Roles, opening hours and special days.",
       "staff": "Your Staff Members: their names, and any email address, phone number, hours, note and unavailable dates you add.",
-      "rota": "Your Rotas: each Shift, and whether a Staff Member has seen it or asked for cover from their Staff Link.",
-      "colleagues": "From their own Staff Link, people who work in the same Department can see a Staff Member's name, Role and Shift times on the whole Rota."
+      "rota": "Your Rotas: each Shift, and whether a Staff Member has seen it or asked for cover from their Staff Link."
+    },
+    "seenBy": {
+      "title": "Who can see your name and Shifts",
+      "venue": "If you work at a Venue, its Owner can see your name and Shifts. So can a Manager, for each Department the Owner gives them access to. A Manager who can edit a Department may also see when its Staff Members are working in another one.",
+      "colleagues": "People who work in the same Department as you can see your name, Role and Shift times on the whole Rota, from their own Staff Link.",
+      "staffLink": "Anyone who has a Staff Link sees what its Staff Member sees, so keep yours to yourself."
     },
     "history": {
       "title": "Changes to your Rotas",
