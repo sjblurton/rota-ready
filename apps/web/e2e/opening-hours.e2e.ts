@@ -1,7 +1,9 @@
+import { setTimeout } from 'node:timers/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openJourneyPage, screenshotCloseUp, screenshotStep, pickTime, expectTime } from './journey-page';
+import { openJourneyPage, screenshotCloseUp, screenshotStep, pickTime, expectTime, takePicture } from './journey-page';
 import { createVenue, logIn, signUpOwner, type Owner } from './seed';
 import { openSettings } from './open-settings';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Rose & Crown';
 
@@ -193,13 +195,22 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
     await expect(edit).toBeFocused();
   });
 
-  test('ticks a day to copy to with Space', async () => {
-    await page.keyboard.press('Enter');
-    const saturday = dialog().getByRole('checkbox', { name: 'Saturday' });
-    await saturday.focus();
-    await page.keyboard.press('Space');
-    await expect(saturday).toBeChecked();
-    await page.keyboard.press('Escape');
+  test.describe.serial("when Sunday's Opening Hours are open from the keyboard", () => {
+    test.beforeAll(async () => {
+      await page.getByRole('button', { name: "Edit Sunday's Opening Hours" }).focus();
+      await page.keyboard.press('Enter');
+    });
+
+    test.afterAll(async () => {
+      await page.keyboard.press('Escape');
+    });
+
+    test('ticks a day to copy to with Space', async () => {
+      await expect(page.getByRole('dialog').getByRole('checkbox', { name: 'Saturday' })).not.toBeChecked();
+      await page.getByRole('dialog').getByRole('checkbox', { name: 'Saturday' }).focus();
+      await page.keyboard.press('Space');
+      await expect(page.getByRole('dialog').getByRole('checkbox', { name: 'Saturday' })).toBeChecked();
+    });
   });
 
   test("shows a day's Opening Hours dialog as pseudo-text with ?lng=pseudo, apart from the times", async () => {
@@ -215,5 +226,39 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
     const leftInEnglish = await textLeftInPlainEnglish(dialog());
     expect(leftInEnglish.filter((text) => !/^(\d{2}|:)$/.test(text))).toEqual([]);
     await page.keyboard.press('Escape');
+  });
+});
+
+test.describe('a picture of the usual week', () => {
+  let page: Page;
+  let owner: Owner;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+    await openSettings(page);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test.describe.serial('when the window still reads as narrow after it is taken', () => {
+    test.beforeAll(async () => {
+      await page.getByRole('button', { name: "Edit Sunday's Opening Hours" }).focus();
+    });
+
+    test('keeps focus on Edit', async () => {
+      let widening: Promise<void> | undefined;
+      await takePicture(page, async () => {
+        await resizeWindow(page, { width: 390, height: 720 });
+        widening = setTimeout(500).then(() => resizeWindow(page, { width: 1280, height: 720 }));
+      });
+      await widening;
+      await expect(page.getByRole('button', { name: "Edit Sunday's Opening Hours" })).toBeFocused();
+    });
   });
 });

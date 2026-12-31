@@ -1,3 +1,4 @@
+import type { StaffLinkPage } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
@@ -34,7 +35,11 @@ describe('GET /api/staff-links/:token', () => {
   beforeEach(async () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    venue = await createVenueFor(app.db, OWNER.id, {
+      name: 'The Crown',
+      timeZone: 'Europe/London',
+      firstDepartment: 'Kitchen',
+    });
     const added = await app.request('POST', `/api/venues/${venue.id}/staff-members`, {
       as: OWNER,
       body: {
@@ -53,6 +58,7 @@ describe('GET /api/staff-links/:token', () => {
 
   describe('when a Staff Member opens their Staff Link without logging in', () => {
     beforeEach(async () => {
+      app.setClock('2026-01-07T12:00:00.000Z');
       response = await app.request('GET', `/api/staff-links/${token}`);
     });
 
@@ -60,22 +66,70 @@ describe('GET /api/staff-links/:token', () => {
       expect(response.status).toBe(200);
     });
 
-    it('returns their first name, the Venue name and its timezone, and no Shifts yet', async () => {
+    it('returns their first name', async () => {
+      expect(await response.json()).toMatchObject({ firstName: 'Sam' });
+    });
+
+    it('returns the Venue name', async () => {
+      expect(await response.json()).toMatchObject({ venueName: 'The Crown' });
+    });
+
+    it('returns the timezone of the Venue', async () => {
+      expect(await response.json()).toMatchObject({ timeZone: 'Europe/London' });
+    });
+
+    it('says the Venue has no Departments to show', async () => {
+      expect(await response.json()).toMatchObject({ showsDepartments: false });
+    });
+
+    it('returns the date today at the Venue', async () => {
+      expect(await response.json()).toMatchObject({ today: '2026-01-07' });
+    });
+
+    it('returns what the installed app is called', async () => {
+      const { app: installed } = (await response.json()) as StaffLinkPage;
+      expect(installed).toEqual({ id: sam.id, name: 'Crown', letters: 'C' });
+    });
+
+    it('sends only the fields of the Staff Link page', async () => {
       expect(await response.json()).toEqual({
-        firstName: 'Sam',
-        venueName: 'The Crown',
-        timeZone: 'Europe/London',
-        showsDepartments: false,
-        today: '2026-01-05',
-        wholeRota: {
-          departmentId: (await firstDepartmentOf(app.db, venue.id)).id,
-          departmentName: 'Main',
-          weekStart: '2026-01-05',
-        },
-        app: { id: sam.id, name: 'Crown', letters: 'C' },
-        shifts: [],
-        removedShifts: [],
+        firstName: expect.anything() as unknown,
+        venueName: expect.anything() as unknown,
+        timeZone: expect.anything() as unknown,
+        showsDepartments: expect.anything() as unknown,
+        today: expect.anything() as unknown,
+        wholeRota: expect.anything() as unknown,
+        app: expect.anything() as unknown,
+        shifts: expect.anything() as unknown,
+        removedShifts: expect.anything() as unknown,
       });
+    });
+
+    it('returns no Shifts when none are planned', async () => {
+      const { shifts } = (await response.json()) as StaffLinkPage;
+      expect(shifts).toEqual([]);
+    });
+
+    it('returns no removed Shifts when none are planned', async () => {
+      const { removedShifts } = (await response.json()) as StaffLinkPage;
+      expect(removedShifts).toEqual([]);
+    });
+
+    it("offers this Week's whole Rota of their Department", async () => {
+      const { id: departmentId } = await firstDepartmentOf(app.db, venue.id);
+      const { wholeRota } = (await response.json()) as StaffLinkPage;
+      expect(wholeRota).toEqual({
+        departmentId,
+        departmentName: 'Kitchen',
+        departments: expect.anything() as unknown,
+        weekStart: '2026-01-05',
+      });
+    });
+
+    it('lists the Departments they work in', async () => {
+      const { id } = await firstDepartmentOf(app.db, venue.id);
+      const { wholeRota } = (await response.json()) as StaffLinkPage;
+      expect(wholeRota?.departments).toEqual([{ id, name: 'Kitchen' }]);
     });
 
     it('never writes the token to the logs', () => {

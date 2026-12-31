@@ -20,7 +20,12 @@ const WEDNESDAY_9_TO_5 = { startsAt: '2026-11-25T09:00:00.000Z', endsAt: '2026-1
 
 interface StaffLinkPageBody {
   showsDepartments: boolean;
-  wholeRota: { departmentId: string; departmentName: string; weekStart: string };
+  wholeRota: {
+    departmentId: string;
+    departmentName: string;
+    departments: { id: string; name: string }[];
+    weekStart: string;
+  };
   shifts: { startsAt: string; department: string; role: string }[];
 }
 
@@ -89,6 +94,16 @@ describe('GET /api/staff-links/:token across Departments', () => {
     });
   });
 
+  describe("when they work in one of the Venue's Departments", () => {
+    beforeEach(async () => {
+      page = await openStaffLink();
+    });
+
+    it('offers the whole Rota of that one only', () => {
+      expect(page.wholeRota.departments.map(({ name }) => name)).toEqual(['Kitchen']);
+    });
+  });
+
   describe('when their usual Role is in Bar and they also work in Kitchen', () => {
     beforeEach(async () => {
       const bartender = await app.db.role.findFirstOrThrow({ where: { departmentId: bar.id } });
@@ -101,6 +116,10 @@ describe('GET /api/staff-links/:token across Departments', () => {
 
     it("opens the whole Rota on Bar, at this Week's Monday", () => {
       expect(page.wholeRota).toMatchObject({ departmentId: bar.id, departmentName: 'Bar', weekStart: '2026-11-16' });
+    });
+
+    it('offers the whole Rota of both', () => {
+      expect(page.wholeRota.departments.map(({ name }) => name)).toEqual(['Kitchen', 'Bar']);
     });
   });
 });
