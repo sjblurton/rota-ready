@@ -29,7 +29,7 @@ It's a fun problem too, and solving it gives people time back.
 
 - Build and publish the week on phone or computer.
 - Staff see their shifts on a private link.
-- Swapping is easier: they ask for cover, and you give the shift to someone else.
+- Swapping is easier: they ask for cover, and you give someone else the shift.
 - See which weekends and bank holidays each person has worked.
 - Claude can draft a week, and the app says why it skipped a shift.
 
@@ -45,11 +45,11 @@ Code now checks each shift for overlaps, days off, maximum hours, rest, closing 
 
 My first attempt aimed for 100% coverage, but mocking the back end covered up errors. In the worst one, any signed-in user could read any pub's data.
 
-Now the API and browser tests run against a real back end. [Zod](https://zod.dev) schemas sit between the web app and the API, so both talk the same language, and each endpoint's [contract](docs/adr/0020-endpoint-contracts-drive-mounting-parsing-and-docs.md) checks input and writes the API docs.
+Now API and browser tests run against a real back end. [Zod](https://zod.dev) schemas sit between the web app and the API, so both talk the same language, and each endpoint's [contract](docs/adr/0020-endpoint-contracts-drive-mounting-parsing-and-docs.md) checks input and writes the API docs.
 
 ### Folders, rethought
 
-As the app grew, flat folders got out of hand. Now the front end has feature folders, the back end has modules, and lint rules keep their files private.
+As the app grew, flat folders got out of hand. Now the front end has feature folders and the back end modules, and lint rules keep each component's and endpoint's files private.
 
 ## How I work with AI agents
 
@@ -57,7 +57,7 @@ Claude writes the code. I direct it, as reviewer and manager.
 
 I usually run a daily retro. What slipped through becomes a lint rule, a hook or a reviewer.
 
-Before any code, Claude questions me until we know what done is. That becomes a spec and tickets, and AI reviewers check code against the spec. It leans on [Matt Pocock's skills](https://github.com/mattpocock/skills).
+First, Claude questions me until we know what done is. That becomes a spec and tickets, and AI reviewers check code against the spec. The planning leans on [Matt Pocock's skills](https://github.com/mattpocock/skills).
 
 An overnight run built about six tickets on a new kind of code. I wasn't happy with the syntax, so it was all rewritten. Now anything new is built alone until I approve it.
 
