@@ -26,19 +26,21 @@ export function recording({ take, pause, now, tidy }: RecordingArguments) {
 
   async function shoot(into: Shot[], at: () => number) {
     if (isCut) {
-      return;
+      return 0;
     }
     const png = await take().catch(() => null);
     const last = into.at(-1);
     if (!png || last?.png.equals(png)) {
-      return;
+      return 0;
     }
-    const shownAt = Math.min(at(), (last?.at ?? 0) + LONGEST_STILL_MS);
+    const happenedAt = at();
+    const shownAt = Math.min(happenedAt, (last?.at ?? 0) + LONGEST_STILL_MS);
     if (shownAt > LONGEST_GIF_MS) {
       isCut = true;
-      return;
+      return 0;
     }
     into.push({ png, at: shownAt });
+    return happenedAt - shownAt;
   }
 
   async function during<Answer>(act: () => Promise<Answer>) {
@@ -48,11 +50,16 @@ export function recording({ take, pause, now, tidy }: RecordingArguments) {
     }
     const from = resumeAt;
     const began = now();
-    const at = () => from + now() - began;
+    let shortened = 0;
+    const at = () => from + now() - began - shortened;
+    const film = async () => {
+      const removed = await shoot(into, at);
+      shortened += removed;
+    };
     const acted = new AbortController();
     const filming = (async () => {
       while (!acted.signal.aborted) {
-        await shoot(into, at);
+        await film();
         await pause();
       }
     })();
@@ -61,7 +68,7 @@ export function recording({ take, pause, now, tidy }: RecordingArguments) {
     } finally {
       acted.abort();
       await filming;
-      await shoot(into, at);
+      await film();
       resumeAt = (into.at(-1)?.at ?? 0) + READING_MS;
     }
   }

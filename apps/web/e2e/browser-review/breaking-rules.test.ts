@@ -59,7 +59,10 @@ function refusedLater(name: string, input: object = {}) {
   return asked;
 }
 
-const check = ({ name, result = CHECK_RESULT.held }: { name: string; result?: string }) => ({
+type Checked = { name: string; result?: string; names?: number };
+
+const check = ({ name, result = CHECK_RESULT.held, names }: Checked) => ({
+  ...(names && { problem: names }),
   screen: 1,
   check: name,
   result,
@@ -154,17 +157,76 @@ describe.each([
   });
 });
 
-describe('when an attempt is called broken with no problem reported', () => {
+const broke = { name: CHECK.neighbours, result: CHECK_RESULT.broke };
+
+describe('when an attempt is called broken without naming a problem', () => {
   let asked: Promise<unknown>;
 
   beforeEach(async () => {
     readyToBreak();
     await callTool('start_breaking');
-    asked = refusedLater('report_check', check({ name: CHECK.neighbours, result: CHECK_RESULT.broke }));
+    await callTool('report_problem', problem);
+    asked = refusedLater('report_check', check(broke));
   });
 
   it('refuses', async () => {
     await expect(asked).rejects.toThrow('report_problem');
+  });
+});
+
+describe('when an attempt names a problem from the blind try', () => {
+  let asked: Promise<unknown>;
+
+  beforeEach(async () => {
+    readyToBreak();
+    await callTool('report_problem', problem);
+    await callTool('start_breaking');
+    asked = refusedLater('report_check', check({ ...broke, names: 1 }));
+  });
+
+  it('refuses', async () => {
+    await expect(asked).rejects.toThrow('since start_breaking');
+  });
+});
+
+describe('when a problem is reported', () => {
+  let answer: unknown;
+
+  beforeEach(async () => {
+    readyToBreak();
+    answer = await callTool('report_problem', problem);
+  });
+
+  it('is given its number', () => {
+    expect(answer).toEqual([{ type: 'text', text: 'Saved as problem 1.' }]);
+  });
+});
+
+describe('when two attempts name one problem found while breaking', () => {
+  beforeEach(async () => {
+    readyToBreak();
+    await callTool('start_breaking');
+    await callTool('report_problem', problem);
+    await callTool('report_check', check({ ...broke, names: 1 }));
+    await callTool('report_check', check({ ...broke, name: CHECK.badInput, names: 1 }));
+  });
+
+  it('takes both', () => {
+    expect([...findings.checks.keys()]).toEqual([`1:${CHECK.neighbours}`, `1:${CHECK.badInput}`]);
+  });
+});
+
+describe('when the problem an attempt named is withdrawn', () => {
+  beforeEach(async () => {
+    readyToBreak();
+    await callTool('start_breaking');
+    await callTool('report_problem', { ...problem, why: WHY.missedTicket, criterion: 1 });
+    await callTool('report_check', check({ ...broke, names: 1 }));
+    await callTool('report_criterion', { criterion: 1, result: RESULT.met, saw: 'Found.', withdraw_problem: true });
+  });
+
+  it('forgets the attempt, so it is reported again', () => {
+    expect([...findings.checks.keys()]).toEqual([]);
   });
 });
 

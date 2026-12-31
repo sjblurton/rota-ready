@@ -5,11 +5,13 @@ import process from 'node:process';
 import { setTimeout } from 'node:timers/promises';
 import { chromium, type BrowserContext, type Page } from '@playwright/test';
 import { gifOf } from '../gif-of-shots.ts';
-import { POINTER, showPointer } from '../gif-pointer.ts';
+import { POINTER, showPointer, slidePointer } from '../gif-pointer.ts';
+import { aimPointer } from './aim.ts';
 import { addressesToReopen, keepToApp } from './app-address.ts';
 import { goBackInApp } from './back.ts';
 import { breakTools, type BreakControls } from './break-tools.ts';
 import { pictureType, readBrief } from './brief.ts';
+import { sayTheTabCameBack } from './came-back.ts';
 import { camera } from './camera.ts';
 import { image, serve, text, tool, type Tool } from './mcp-server.ts';
 import { listed } from './listed.ts';
@@ -144,7 +146,11 @@ async function pointTo({ x, y }: Point) {
     return;
   }
   await currentTab().evaluate(showPointer, POINTER);
-  await currentTab().mouse.move(x, y);
+  await aimPointer({
+    size,
+    moveMouse: () => currentTab().mouse.move(x, y),
+    slideDrawing: () => currentTab().evaluate(slidePointer, { id: POINTER.id, x, y }),
+  });
   await setTimeout(POINTER.travelMs);
 }
 
@@ -182,10 +188,6 @@ function focusedNow() {
   });
 }
 
-function tellPageSomebodyCameBack(tab: Page) {
-  return tab.evaluate(() => dispatchEvent(new Event('visibilitychange')));
-}
-
 const controls: BreakControls = {
   paste: async (value) => {
     await currentTab().keyboard.insertText(value);
@@ -197,9 +199,13 @@ const controls: BreakControls = {
     return shownNow();
   },
   openTab: async () => {
-    const address = currentTab().url();
+    const opener = currentTab();
     const tab = await context.newPage();
-    await tab.goto(address);
+    await tab.goto(opener.url()).catch(async (error: unknown) => {
+      await tab.close();
+      current = opener;
+      throw error;
+    });
     return shownNow();
   },
   switchTab: async () => {
@@ -207,7 +213,7 @@ const controls: BreakControls = {
     current = open[(open.indexOf(currentTab()) + 1) % open.length];
     const tab = currentTab();
     await tab.bringToFront();
-    await tellPageSomebodyCameBack(tab);
+    await tab.evaluate(sayTheTabCameBack);
     return shownNow();
   },
   breakRequests: async (breakage) => {
@@ -444,7 +450,7 @@ const tools: Tool<ToolName>[] = [
       return shownNow();
     },
   }),
-  ...breakTools({ screens: brief.screens, findings, controls }),
+  ...breakTools({ screens: brief.screens, findings, isOffline: requests.isOffline, controls }),
   ...reportTools({
     brief,
     findings,

@@ -1,9 +1,17 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Shot } from '../gif-of-shots.ts';
 import { gifWithin, recording } from './recording.ts';
 
 let frame: string;
 let time: number;
+let onPause: (() => void) | undefined;
+
+const nextPause = () => new Promise<void>((resolve) => (onPause = resolve));
+
+async function filmed() {
+  await nextPause();
+  await nextPause();
+}
 
 function recorded(tidy: () => Promise<unknown> = () => Promise.resolve()) {
   frame = 'the form';
@@ -11,7 +19,7 @@ function recorded(tidy: () => Promise<unknown> = () => Promise.resolve()) {
   return recording({
     tidy,
     take: () => Promise.resolve(Buffer.from(frame)),
-    pause: () => Promise.resolve(),
+    pause: () => Promise.resolve(onPause?.()),
     now: () => time,
   });
 }
@@ -45,7 +53,7 @@ describe('when two things change the screen while recording', () => {
   });
 
   it('holds the last one', () => {
-    expect(framesIn(shots.slice(-1))).toEqual(['saved']);
+    expect(framesIn(shots.slice(-2))).toEqual(['saved', 'saved']);
   });
 
   it('leaves out the time between them', () => {
@@ -65,6 +73,27 @@ describe('when the screen stays still for a long time', () => {
 
   it('shortens the wait', () => {
     expect(delaysIn(shots)).toEqual([1500, 2000]);
+  });
+});
+
+describe('when the screen changes twice after a long still, in one step', () => {
+  let shots: Shot[];
+
+  beforeEach(async () => {
+    const film = recorded();
+    await film.start();
+    await film.during(async () => {
+      time += 30_000;
+      frame = 'saving';
+      await filmed();
+      time += 300;
+      frame = 'saved';
+    });
+    ({ shots } = await film.stop());
+  });
+
+  it('plays the second change as quickly as it happened', () => {
+    expect(delaysIn(shots)).toEqual([1500, 300, 2000]);
   });
 });
 
@@ -107,7 +136,7 @@ describe('when a recording is refused', () => {
   });
 });
 
-const framesOf = (count: number) => Array.from({ length: count }, (_, at) => ({ png: Buffer.from('frame'), at }));
+const framesOf = (count: number) => Array.from({ length: count }, (_, at) => ({ png: Buffer.from(`frame ${at}`), at }));
 
 type Sized = { shots: Shot[]; widest: number };
 
@@ -131,9 +160,16 @@ describe('when a GIF is too big at its widest', () => {
 
 describe('when a GIF is too big at every width', () => {
   let made: Awaited<ReturnType<typeof gifWithin>>;
+  let encoded: Shot[];
 
   beforeEach(async () => {
-    made = await gifWithin({ shots: framesOf(16), widths: [1200], encode: sized });
+    const encode = vi.fn(sized);
+    made = await gifWithin({ shots: framesOf(16), widths: [1200], encode });
+    encoded = encode.mock.lastCall?.[0].shots ?? [];
+  });
+
+  it('keeps the frames from the start', () => {
+    expect(framesIn(encoded.slice(0, -1))).toEqual(framesIn(framesOf(6)));
   });
 
   it('loses its end until it fits', () => {
@@ -176,5 +212,26 @@ describe('when a recording shows just over half a minute of changes', () => {
 
   it('is called cut', () => {
     expect(stopped.isCut).toBe(true);
+  });
+});
+
+describe('when the screen changes quickly after the cut', () => {
+  let shots: Shot[];
+
+  beforeEach(async () => {
+    const film = recorded();
+    await film.start();
+    await film.during(change('first', 300));
+    for (let step = 1; step <= 18; step += 1) {
+      await film.during(change(`step ${step}`, 800));
+    }
+    await film.during(change('last kept', 300));
+    await film.during(change('too late', 800));
+    await film.during(change('quick', 100));
+    ({ shots } = await film.stop());
+  });
+
+  it('keeps nothing from after the cut', () => {
+    expect(framesIn(shots.slice(-2))).toEqual(['last kept', 'last kept']);
   });
 });

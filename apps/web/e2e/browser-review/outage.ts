@@ -41,6 +41,12 @@ export function outage({ setOffline }: Network) {
   let held: DataRequest[] = [];
   const isOffline = () => broken !== undefined && isLostConnection(broken);
 
+  async function dropHeld() {
+    const hung = held;
+    held = [];
+    await Promise.all(hung.map((route) => route.abort('failed').catch(() => undefined)));
+  }
+
   return {
     handle: async (route: DataRequest) => {
       if (!broken || (!EVERY_REQUEST.has(broken.which) && broken.which !== requestsOf(route.request()))) {
@@ -54,13 +60,12 @@ export function outage({ setOffline }: Network) {
     },
     breakRequests: async (breakage: Breakage) => {
       broken = breakage;
+      await dropHeld();
       await setOffline(isOffline());
     },
     mend: async () => {
       broken = undefined;
-      const hung = held;
-      held = [];
-      await Promise.all(hung.map((route) => route.abort('failed').catch(() => undefined)));
+      await dropHeld();
       await setOffline(false);
     },
     isBroken: () => broken !== undefined,

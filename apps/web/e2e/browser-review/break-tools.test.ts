@@ -13,19 +13,21 @@ const does = (what: string) => () => {
   return Promise.resolve([text(what)]);
 };
 
-function started() {
+function started({ isOffline = false, failing = false } = {}) {
   findings = noFindings();
   done = [];
+  const opens = failing ? () => Promise.reject(new Error('The page did not open.')) : does('open tab');
   tools = breakTools({
     screens: [
       { screen: 'Staff list', wants: 'find somebody' },
       { screen: 'Staff page', wants: 'change a name' },
     ],
     findings,
+    isOffline: () => isOffline,
     controls: {
       paste: does('paste'),
       doubleClick: does('double click'),
-      openTab: does('open tab'),
+      openTab: opens,
       switchTab: does('switch tab'),
       breakRequests: does('break requests'),
       focused: does('focused'),
@@ -80,9 +82,11 @@ describe.each(CALLS)('when $name is refused', ({ name, input }) => {
 describe.each([
   { name: 'break_requests', input: breakage, tried: `1:${TRIED.hang}` },
   { name: 'break_requests', input: { ...breakage, how: BREAK.fail }, tried: `1:${TRIED.fail}` },
+  { name: 'break_requests', input: { ...breakage, screen: 2 }, tried: `2:${TRIED.hang}` },
   { name: 'open_tab', input: { screen: 1 }, tried: `1:${TRIED.secondTab}` },
   { name: 'open_tab', input: { screen: 2 }, tried: `2:${TRIED.secondTab}` },
   { name: 'focused', input: { screen: 1 }, tried: `1:${TRIED.focused}` },
+  { name: 'focused', input: { screen: 2 }, tried: `2:${TRIED.focused}` },
 ])('when $name is used while breaking', ({ name, input, tried }) => {
   beforeEach(async () => {
     started();
@@ -92,5 +96,36 @@ describe.each([
 
   it('is written down as tried on that screen', () => {
     expect([...findings.tried]).toEqual([tried]);
+  });
+});
+
+describe('when a second tab is asked for while offline', () => {
+  let asked: Promise<unknown>;
+
+  beforeEach(() => {
+    started({ isOffline: true });
+    findings.isBreaking = true;
+    asked = callTool('open_tab', { screen: 1 });
+    asked.catch(() => undefined);
+  });
+
+  it('refuses', async () => {
+    await expect(asked).rejects.toThrow('mend_requests');
+  });
+
+  it('opens nothing', () => {
+    expect(done).toEqual([]);
+  });
+});
+
+describe('when a tool does not work', () => {
+  beforeEach(async () => {
+    started({ failing: true });
+    findings.isBreaking = true;
+    await callTool('open_tab', { screen: 1 }).catch(() => undefined);
+  });
+
+  it('is not written down as tried', () => {
+    expect([...findings.tried]).toEqual([]);
   });
 });

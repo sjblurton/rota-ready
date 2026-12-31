@@ -189,7 +189,7 @@ describe('when the app loads one of its own files', () => {
   let canBreak: boolean;
 
   beforeEach(() => {
-    canBreak = isBreakable(new URL('http://localhost:4000/src/main.tsx'));
+    canBreak = isBreakable(new URL('http://localhost:4000/src/lib/api/api.ts'));
   });
 
   it('leaves it alone', () => {
@@ -242,6 +242,20 @@ describe.each(['GET', 'POST'])('when the server cannot be reached and a %s is ma
   });
 
   it('drops it', () => {
+    expect(happened).toEqual(['dropped']);
+  });
+});
+
+describe.each([REQUESTS.saving, REQUESTS.server])('when a hung save is followed by failing %s requests', (which) => {
+  beforeEach(async () => {
+    happened = [];
+    const broken = started();
+    await broken.breakRequests({ how: BREAK.hang, which: REQUESTS.saving });
+    await broken.handle(request({ method: 'POST' }));
+    await broken.breakRequests({ how: BREAK.fail, which });
+  });
+
+  it('drops the hung one, so it is not blamed on the new breakage', () => {
     expect(happened).toEqual(['dropped']);
   });
 });

@@ -19,12 +19,23 @@ export type BreakControls = {
   focused: () => Shown;
 };
 
-type BreakToolsArguments = { screens: Brief['screens']; findings: Findings; controls: BreakControls };
+type BreakToolsArguments = {
+  screens: Brief['screens'];
+  findings: Findings;
+  isOffline: () => boolean;
+  controls: BreakControls;
+};
 
-export function breakTools({ screens, findings, controls }: BreakToolsArguments): Tool<ToolName>[] {
-  function tried(screen: number, what: string) {
+export function breakTools(given: BreakToolsArguments): Tool<ToolName>[] {
+  const { screens, findings, isOffline, controls } = given;
+
+  type TryingArguments = { screen: number; what: string; act: () => Shown };
+
+  async function trying({ screen, what, act }: TryingArguments) {
     listed(screens, screen, 'screen');
+    const shown = await act();
     findings.tried.add(`${screen}:${what}`);
+    return shown;
   }
 
   const locked: Tool<ToolName>[] = [
@@ -46,8 +57,10 @@ export function breakTools({ screens, findings, controls }: BreakToolsArguments)
         'Open the page you are on in a second tab, signed in as you are, and move to it. screen: the screen from your list you are testing.',
       input: screenInput,
       call: ({ screen }) => {
-        tried(screen, TRIED.secondTab);
-        return controls.openTab();
+        if (isOffline()) {
+          throw new Error('Not opened: the browser is offline. Call mend_requests first.');
+        }
+        return trying({ screen, what: TRIED.secondTab, act: controls.openTab });
       },
     }),
     tool({
@@ -61,19 +74,14 @@ export function breakTools({ screens, findings, controls }: BreakToolsArguments)
       description:
         'From now until mend_requests, make what the app sends to its server fail or hang. how: "fail" drops the connection, "hang" never answers. which: "all" for a lost or stuck connection (with "fail" the browser goes offline), "server" for everything failing while the browser is still online, as when the app\'s server is down, "saving" for only what it sends to change something, "loading" for only what it fetches to show.',
       input: breakInput,
-      call: ({ screen, ...breakage }) => {
-        tried(screen, breakage.how);
-        return controls.breakRequests(breakage);
-      },
+      call: ({ screen, ...breakage }) =>
+        trying({ screen, what: breakage.how, act: () => controls.breakRequests(breakage) }),
     }),
     tool({
       name: 'focused',
       description: 'Be told what has the keyboard focus now. screen: the screen from your list you are testing.',
       input: screenInput,
-      call: ({ screen }) => {
-        tried(screen, TRIED.focused);
-        return controls.focused();
-      },
+      call: ({ screen }) => trying({ screen, what: TRIED.focused, act: controls.focused }),
     }),
   ];
 

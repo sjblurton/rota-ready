@@ -30,6 +30,7 @@ export const reportCheckInput = z.object({
   check: z.enum(CHECK),
   result: z.enum(CHECK_RESULT),
   saw: plainText,
+  problem: listNumber.optional(),
 });
 
 const isChecked = ({ verdict }: { verdict: string }) => verdict !== VERDICT.notChecked;

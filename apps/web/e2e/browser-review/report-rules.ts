@@ -133,8 +133,18 @@ type CheckAttemptReportArguments = {
   screen: number;
   check: Check;
   result: string;
+  problem?: number | undefined;
   isBroken: boolean;
 };
+
+function checkNamesItsProblem({ findings, screen, problem }: CheckAttemptReportArguments) {
+  const named = findings.problems.find((one) => one.number === problem);
+  if (problem === undefined || !named?.isFromBreaking || named.screen !== screen) {
+    throw new Error(
+      'Not saved: give in problem the number of a problem of this screen that you reported with report_problem since start_breaking.',
+    );
+  }
+}
 
 function checkWasTried({ findings, screen, check }: CheckAttemptReportArguments) {
   const needed = NEEDED_TRIES[check];
@@ -144,7 +154,7 @@ function checkWasTried({ findings, screen, check }: CheckAttemptReportArguments)
 }
 
 export function checkAttemptReport(report: CheckAttemptReportArguments) {
-  const { findings, screen, check, result, isBroken } = report;
+  const { findings, check, result, isBroken } = report;
   checkIsBreaking(findings);
   if (isBroken && check !== CHECK.failure) {
     throw new Error('Not saved: requests are still failing or hanging. Call mend_requests first.');
@@ -153,7 +163,7 @@ export function checkAttemptReport(report: CheckAttemptReportArguments) {
     return;
   }
   checkWasTried(report);
-  if (result === CHECK_RESULT.broke && findings.problems.every((problem) => problem.screen !== screen)) {
-    throw new Error('Not saved: say what broke with report_problem first.');
+  if (result === CHECK_RESULT.broke) {
+    checkNamesItsProblem(report);
   }
 }

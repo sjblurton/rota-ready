@@ -35,6 +35,15 @@ export function reportTools(given: ReportToolsArguments): Tool<ToolName>[] {
     return Promise.resolve([text('Saved.')]);
   }
 
+  function forgetAttemptsWithoutProblem() {
+    const numbers = new Set(findings.problems.map((problem) => problem.number));
+    for (const [key, { problem }] of findings.checks) {
+      if (problem !== undefined && !numbers.has(problem)) {
+        findings.checks.delete(key);
+      }
+    }
+  }
+
   return [
     tool({
       name: 'report_screen',
@@ -60,15 +69,20 @@ export function reportTools(given: ReportToolsArguments): Tool<ToolName>[] {
           throw new Error('Not saved: it moves, so record it with start_recording and stop_recording, and use that.');
         }
         checkProblem({ brief, findings, why, criterion: problem.criterion });
-        findings.problems.push({ ...problem, screen, file: kept.file, ...(kept.isCut && { isCut: true }) });
+        const number = Math.max(0, ...findings.problems.map((one) => one.number ?? 0)) + 1;
+        const isFromBreaking = findings.isBreaking;
+        const cut = kept.isCut && { isCut: true };
+        findings.problems.push({ ...problem, screen, file: kept.file, number, isFromBreaking, ...cut });
+        const numbered = `Saved as problem ${number}.`;
         const { criterion } = problem;
         const answer = criterion === undefined ? undefined : findings.criteria.get(criterion);
         if (criterion === undefined || answer === undefined || answer.result === RESULT.notMet) {
-          return saved();
+          onSaved();
+          return Promise.resolve([text(numbered)]);
         }
         findings.criteria.delete(criterion);
         onSaved();
-        return Promise.resolve([text(`Saved. Now report point ${criterion} again with report_criterion.`)]);
+        return Promise.resolve([text(`${numbered} Now report point ${criterion} again with report_criterion.`)]);
       },
     }),
     tool({
@@ -91,6 +105,7 @@ export function reportTools(given: ReportToolsArguments): Tool<ToolName>[] {
         checkCriterionReport({ brief, findings, criterion, result: answer.result, isWithdrawing });
         if (answer.result !== RESULT.notMet) {
           findings.problems = findings.problems.filter((problem) => problem.criterion !== criterion);
+          forgetAttemptsWithoutProblem();
         }
         findings.criteria.set(criterion, answer);
         return saved();
@@ -109,11 +124,12 @@ export function reportTools(given: ReportToolsArguments): Tool<ToolName>[] {
     }),
     tool({
       name: 'report_check',
-      description: `Report one of the six attempts on one screen, after start_breaking: check is "${Object.values(CHECK).join('", "')}". result is "${CHECK_RESULT.held}", "${CHECK_RESULT.broke}" (report the problem first) or "${CHECK_RESULT.notChecked}". saw: in one or two sentences, what you did and saw.`,
+      description: `Report one of the six attempts on one screen, after start_breaking: check is "${Object.values(CHECK).join('", "')}". result is "${CHECK_RESULT.held}", "${CHECK_RESULT.broke}" (report the problem first) or "${CHECK_RESULT.notChecked}". saw: in one or two sentences, what you did and saw. problem: for "${CHECK_RESULT.broke}", the number report_problem gave, of a problem reported since start_breaking. One problem can serve several attempts.`,
       input: reportCheckInput,
       call: ({ screen, check, ...attempt }) => {
         listed(brief.screens, screen, 'screen');
-        checkAttemptReport({ findings, screen, check, result: attempt.result, isBroken: isBroken() });
+        const { result, problem } = attempt;
+        checkAttemptReport({ findings, screen, check, result, problem, isBroken: isBroken() });
         findings.checks.set(`${screen}:${check}`, attempt);
         return saved();
       },

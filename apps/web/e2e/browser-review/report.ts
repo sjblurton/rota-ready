@@ -103,14 +103,14 @@ type PictureFinding = { shows: string; problem?: Omit<Problem, 'severity'> };
 export type Findings = {
   screens: Map<number, ScreenFinding>;
   pictures: Map<number, PictureFinding>;
-  problems: (Problem & { screen: number })[];
+  problems: (Problem & { screen: number; number?: number; isFromBreaking?: boolean })[];
   lookedAt: Set<number>;
   kept: (Picture & { screen: number })[];
   isTicketRead: boolean;
   criteria: Map<number, { result: Result; saw: string }>;
   isBreaking: boolean;
   tried: Set<string>;
-  checks: Map<string, { result: CheckResult; saw: string }>;
+  checks: Map<string, { result: CheckResult; saw: string; problem?: number | undefined }>;
 };
 
 export function noFindings(): Findings {

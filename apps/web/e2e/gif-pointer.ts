@@ -25,3 +25,12 @@ export function showPointer({ id, travelMs, tapShownMs }: ShowPointerArguments) 
     { capture: true },
   );
 }
+
+type SlidePointerArguments = { id: string; x: number; y: number };
+
+export function slidePointer({ id, x, y }: SlidePointerArguments) {
+  const pointer = document.querySelector<HTMLElement>(`#${id}`);
+  if (pointer) {
+    pointer.style.transform = `translate(${x}px,${y}px)`;
+  }
+}
