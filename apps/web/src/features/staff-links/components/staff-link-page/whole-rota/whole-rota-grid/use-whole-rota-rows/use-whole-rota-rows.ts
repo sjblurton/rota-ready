@@ -21,9 +21,9 @@ function shiftsOf({ shifts, staffMemberId, timeZone }: ShiftsOfArguments): Dated
     .map((shift) => ({ ...shift, date: localDateOf(new Date(shift.startsAt), timeZone) }));
 }
 
-type OtherRolesNoteArguments = { person: StaffLinkRotaPerson; shifts: DatedShift[]; t: TFunction };
+type OtherRolesNoteOfArguments = { person: StaffLinkRotaPerson; shifts: DatedShift[]; t: TFunction };
 
-function otherRolesNoteOf({ person, shifts, t }: OtherRolesNoteArguments) {
+function otherRolesNoteOf({ person, shifts, t }: OtherRolesNoteOfArguments) {
   return shifts
     .flatMap(({ date, role }) => {
       if (!role || role === person.role) {

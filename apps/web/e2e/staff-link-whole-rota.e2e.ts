@@ -93,6 +93,12 @@ test.describe.serial('when a Staff Member opens the whole Rota on a phone', () =
     ).toContainText('You');
   });
 
+  test("a person's Role is in their row", async () => {
+    await expect(
+      page.getByRole('table', { name: 'Rota' }).getByRole('rowgroup').filter({ hasText: 'Sam Reed' }),
+    ).toContainText('Chef');
+  });
+
   test("a Shift in another Role is named under that person's row", async () => {
     const day = formatShortWeekday(addDays(weekStart, 5));
     await expect(
@@ -124,9 +130,12 @@ test.describe.serial('when a Staff Member opens the whole Rota on a phone', () =
     await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
   });
 
-  test("the phone's Back goes to My Shifts from the whole Rota", async () => {
+  test('the whole Rota opens again', async () => {
     await page.getByRole('link', { name: 'See the whole Rota' }).click();
     await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
+  });
+
+  test("the phone's Back goes to My Shifts from the whole Rota", async () => {
     await page.goBack();
     await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
   });

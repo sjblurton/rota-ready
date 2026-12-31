@@ -138,7 +138,7 @@ test.describe.serial('Staff Link responses', () => {
     await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
   });
 
-  test('names the days of every Week above its Shifts', async () => {
+  test('names the days of every Week, in order', async () => {
     const token = new URL(samsNewLink).pathname.slice('/s/'.length);
     const reply = await owner.api.get(`/api/staff-links/${token}`);
     const { today } = staffLinkPageSchema.parse(await reply.json());
@@ -147,6 +147,18 @@ test.describe.serial('Staff Link responses', () => {
     await expect(
       staffLinkPage.getByRole('region', { name: 'Your upcoming Shifts' }).getByRole('heading', { level: 3 }),
     ).toHaveText([`${planned.first} to ${planned.last}`, `${next.first} to ${next.last}`]);
+  });
+
+  test('each Week heading is above its Shifts', async () => {
+    const headings = staffLinkPage
+      .getByRole('region', { name: 'Your upcoming Shifts' })
+      .getByRole('heading', { level: 3 });
+    const planned = await headings.first().boundingBox();
+    const next = await headings.last().boundingBox();
+    const plannedShift = await staffLinkShift(addDays(plannedWeek, 6)).boundingBox();
+    const nextShift = await staffLinkShift(addDays(plannedWeek, 9)).boundingBox();
+    expect(planned?.y).toBeLessThan(plannedShift?.y ?? 0);
+    expect(next?.y).toBeLessThan(nextShift?.y ?? 0);
   });
 
   test("asks for cover on next Wednesday's Shift with a reason", async ({ browserName }, testInfo) => {
