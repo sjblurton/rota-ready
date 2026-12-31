@@ -9,6 +9,8 @@ const TASK = 'publish-and-send-staff-links';
 const STAFF_MEMBER = 'Priya Shah';
 const FIRST_TO_SEND = 'Dan Price';
 const WITH_A_MOBILE = 'Kit Morgan';
+const SPACE_ABOVE_LIST_HEADING = 68;
+const LIST_HEADING_TOP = 154;
 const draftWeek = addDays(thisWeek, 14);
 
 test.describe.serial('Publish and send Staff Links on a computer', () => {
@@ -172,6 +174,13 @@ test.describe.serial('Publish and send Staff Links on a phone', () => {
   });
 
   test('4. send a Staff Link with WhatsApp or Copy link', async () => {
+    await resizeWindow(page, { width: 390, height: 640 });
+    const heading = page.getByRole('alertdialog').getByRole('heading', { name: 'Send these yourself' });
+    await heading.evaluate((element, space) => {
+      element.style.scrollMarginTop = `${space}px`;
+      element.scrollIntoView({ block: 'start' });
+    }, SPACE_ABOVE_LIST_HEADING);
+    await expect.poll(async () => Math.round((await heading.boundingBox())?.y ?? 0)).toBe(LIST_HEADING_TOP);
     await expectPhoneStep(page, {
       stepNumber: 4,
       target: page.getByRole('alertdialog').getByRole('button', { name: `Copy ${FIRST_TO_SEND}'s Staff Link` }),
