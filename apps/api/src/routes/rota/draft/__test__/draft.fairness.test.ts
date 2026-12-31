@@ -305,6 +305,37 @@ describe('what Draft with AI is told about fairness', () => {
     });
   });
 
+  describe.each([
+    {
+      who: 'works six 8-hour days on a target of 40',
+      targetHours: 40,
+      days: [0, 1, 2, 3, 4, 5],
+      hours: 8,
+      expected: 'aim for about 40 h this Week, 5 days rather than the usual 6.',
+    },
+    {
+      who: 'works five 9-hour days on a target of 38',
+      targetHours: 38,
+      days: MONDAY_TO_FRIDAY,
+      hours: 9,
+      expected: 'aim for about 36 h this Week, 4 days rather than the usual 5.',
+    },
+  ])('when John $who', ({ targetHours, days, hours, expected }) => {
+    let fairness: string | undefined;
+
+    beforeEach(async () => {
+      await app.db.staffMember.update({ where: { id: john.id }, data: { targetMinutes: targetHours * 60 } });
+      for (const weekStart of [THREE_WEEKS_AGO, WEEK_BEFORE_LAST, LAST_WEEK]) {
+        await johnWorks({ weekStart, days, hours });
+      }
+      fairness = await fairnessBlock();
+    });
+
+    it('gives hours that match the days', () => {
+      expect(fairness).toContain(expected);
+    });
+  });
+
   describe('when the Kitchen has no Rota for any recent Week', () => {
     let fairness: string | undefined;
 
