@@ -213,19 +213,21 @@ type ExpectHelpScreenshotArguments = {
   layout?: 'phone';
   stepNumber: number;
   targets: Locator[];
+  alsoShow?: Locator[];
   padding: Padding;
 };
 
 export async function expectHelpScreenshot(
   page: Page,
-  { task, layout, stepNumber, targets, padding }: ExpectHelpScreenshotArguments,
+  { task, layout, stepNumber, targets, alsoShow = [], padding }: ExpectHelpScreenshotArguments,
 ) {
   await page.mouse.move(0, 0);
   await page.evaluate(() => document.fonts.ready);
   const box = await boxAround(targets);
+  const shown = await boxAround([...targets, ...alsoShow]);
   await drawRing(page, { box, stepNumber, keepOnScreen: layout === 'phone' });
   await expect(page).toHaveScreenshot(pictureName(`step-${stepNumber}`, { task, layout }), {
-    clip: clipAround(page, box, padding),
+    clip: clipAround(page, shown, padding),
     scale: 'device',
   });
   await removeRings(page);
