@@ -113,25 +113,32 @@ function regularWeekdaysOf(weeks: WorkedDay[][]) {
 
 interface UsualWeek {
   days: number;
-  weekdays: Set<number>;
+  regularWeekdays: Set<number>;
+  latelyWeekdays: Set<number>;
 }
 
 type AwayMinutesArguments = { member: StaffMemberTime; targetMinutes: number; weekStart: string; usual: UsualWeek };
 
 function awayMinutes({ member: { days, unavailable }, targetMinutes, weekStart, usual }: AwayMinutesArguments) {
   const freeWeekdays = weekdaysFreeEveryWeek(weekStart, unavailable);
-  const regular = freeWeekdays.filter((date) => usual.weekdays.size === 0 || usual.weekdays.has(weekdayOf(date)));
   const worked = new Set(days.map(({ date }) => date));
-  const away = regular.filter(
-    (date) => !worked.has(date) && unavailableOn(date, { dates: unavailable.dates, everyWeek: [] }),
-  );
-  if (away.length === 0) {
+  const isAway = (date: string) =>
+    !worked.has(date) && Boolean(unavailableOn(date, { dates: unavailable.dates, everyWeek: [] }));
+  const datesAway = freeWeekdays.filter((date) => isAway(date)).length;
+  if (datesAway === 0) {
     return 0;
   }
   const usualDays = usual.days || Math.min(MOST_USUAL_DAYS, freeWeekdays.length);
+  const weekdaysNotAway = freeWeekdays.filter((date) => !isAway(date)).map((date) => weekdayOf(date));
+  const regularDays = weekdaysNotAway.filter((weekday) => usual.regularWeekdays.has(weekday)).length;
+  const otherDays = weekdaysNotAway.filter(
+    (weekday) =>
+      !usual.regularWeekdays.has(weekday) && (usual.latelyWeekdays.size === 0 || usual.latelyWeekdays.has(weekday)),
+  ).length;
+  const movingDays = Math.max(0, usualDays - usual.regularWeekdays.size);
+  const daysTheyCannotFit = usualDays - regularDays - Math.min(movingDays, otherDays);
   const daysWorked = weekDays(weekStart).filter((date) => worked.has(date)).length;
-  const daysTheyCannotFit = usualDays - (regular.length - away.length);
-  const daysCredited = Math.max(0, Math.min(daysTheyCannotFit, away.length, usualDays - daysWorked));
+  const daysCredited = Math.max(0, Math.min(daysTheyCannotFit, datesAway, usualDays - daysWorked));
   return Math.round((targetMinutes * daysCredited) / usualDays);
 }
 
@@ -246,7 +253,11 @@ export function timeBalanceOf({ member, team, weekStart }: TimeBalanceOfArgument
   const dayMinutes = toQuarterHour(dayMinutesOf({ ownDays: dayLengthsOf(own), roleDays }));
   const usualWeeks = usualWeeksOf({ days: own, member });
   const usualDays = usualDaysOf(usualWeeks);
-  const usual = { days: usualDays, weekdays: regularWeekdaysOf(usualWeeks) };
+  const usual = {
+    days: usualDays,
+    regularWeekdays: regularWeekdaysOf(usualWeeks),
+    latelyWeekdays: new Set(own.map(({ date }) => weekdayOf(date))),
+  };
   const balanceMinutes = balanceMinutesOf({ member, targetMinutes, weekStart, usual });
   const away = awayMinutes({ member, targetMinutes, weekStart, usual });
   const weekTargetMinutes = targetMinutes - away;

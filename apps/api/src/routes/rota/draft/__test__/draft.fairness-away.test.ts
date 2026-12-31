@@ -32,14 +32,11 @@ describe('what Draft with AI is told about days away', () => {
     weekStart: string;
     days: number[];
     hours: number;
-    departmentId?: string;
-    role?: string;
-    status?: RotaStatus;
   };
 
-  async function johnWorks({ weekStart, days, hours, departmentId, role, status }: JohnWorksArguments) {
-    const rota = await createRotaFor(app.db, { venueId: venue.id, weekStart, departmentId });
-    await app.db.rota.update({ where: { id: rota.id }, data: { status: status ?? RotaStatus.published } });
+  async function johnWorks({ weekStart, days, hours }: JohnWorksArguments) {
+    const rota = await createRotaFor(app.db, { venueId: venue.id, weekStart });
+    await app.db.rota.update({ where: { id: rota.id }, data: { status: RotaStatus.published } });
     for (const day of days) {
       const date = addDays(weekStart, day);
       await createShift(app.db, {
@@ -47,7 +44,6 @@ describe('what Draft with AI is told about days away', () => {
         staffMemberId: john.id,
         startsAt: `${date}T08:00:00.000Z`,
         endsAt: `${date}T${String(8 + hours).padStart(2, '0')}:00:00.000Z`,
-        ...(role && { role }),
       });
     }
   }

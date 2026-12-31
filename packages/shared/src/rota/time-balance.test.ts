@@ -32,6 +32,23 @@ const MONDAY_TO_FRIDAY_THEN_WEDNESDAY_TO_SUNDAY = [
   weekOf({ weeksAgo: 1, hours: [8, 8, 8, 8, 8], from: 2 }),
 ];
 
+type EightHourDaysArguments = { weeksAgo: number; weekdays: number[] };
+
+const eightHourDays = ({ weeksAgo, weekdays }: EightHourDaysArguments) =>
+  weekdays.map((weekday) => ({ date: addDays(weekBefore(weeksAgo), weekday), minutes: 8 * 60 }));
+
+const FRIDAY_SWAPPED_FOR_SATURDAY = eightHourDays({ weeksAgo: 2, weekdays: [0, 1, 2, 3, SATURDAY] });
+
+const A_FIFTH_DAY_THAT_MOVES = [4, SATURDAY, SUNDAY].map((fifth, index) =>
+  eightHourDays({ weeksAgo: 3 - index, weekdays: [0, 1, 2, 3, fifth] }),
+);
+
+const FOUR_DAYS_SPREAD_OVER_SIX = [
+  eightHourDays({ weeksAgo: 3, weekdays: [0, 1, 2, 3] }),
+  eightHourDays({ weeksAgo: 2, weekdays: [0, 1, 4, SATURDAY] }),
+  eightHourDays({ weeksAgo: 1, weekdays: [2, 3, 4, SATURDAY] }),
+];
+
 const fiveDays = (hoursEach: number) => MONDAY_TO_FRIDAY.map(() => hoursEach);
 
 const TEN_HOUR_DAYS = fiveDays(10);
@@ -482,19 +499,46 @@ describe('timeBalanceOf', () => {
     });
   });
 
-  describe('when somebody who once covered a Saturday is away Monday to Friday this Week', () => {
+  describe.each([
+    {
+      works: 'Monday to Friday and once covered a Saturday, away Monday to Friday',
+      weeks: [usualWeeks([3]).flat(), FRIDAY_SWAPPED_FOR_SATURDAY, usualWeeks([1]).flat()],
+      away: { firstDate: THIS_WEEK, lastDate: FRIDAY_THIS_WEEK },
+      credit: 5,
+    },
+    {
+      works: 'Monday to Thursday and a fifth day that moves, away Friday to Sunday',
+      weeks: A_FIFTH_DAY_THAT_MOVES,
+      away: { firstDate: FRIDAY_THIS_WEEK, lastDate: SUNDAY_THIS_WEEK },
+      credit: 1,
+    },
+    {
+      works: 'Monday to Thursday and a fifth day that moves, away on Friday',
+      weeks: A_FIFTH_DAY_THAT_MOVES,
+      away: { firstDate: FRIDAY_THIS_WEEK, lastDate: FRIDAY_THIS_WEEK },
+      credit: 0,
+    },
+    {
+      works: 'Monday to Friday, away on Wednesday',
+      weeks: usualWeeks([3, 2, 1]),
+      away: { firstDate: WEDNESDAY_THIS_WEEK, lastDate: WEDNESDAY_THIS_WEEK },
+      credit: 1,
+    },
+    {
+      works: 'four days a Week spread over six, away for two of them',
+      weeks: FOUR_DAYS_SPREAD_OVER_SIX,
+      away: { firstDate: THIS_WEEK, lastDate: TUESDAY_THIS_WEEK },
+      credit: 0,
+    },
+  ])('when somebody works $works', ({ weeks, away, credit }) => {
     beforeEach(() => {
-      const fridaySwappedForSaturday = [
-        ...weekOf({ weeksAgo: 2, hours: [8, 8, 8, 8] }),
-        ...weekOf({ weeksAgo: 2, hours: [8], from: SATURDAY }),
-      ];
-      const weeks = [usualWeeks([3]).flat(), fridaySwappedForSaturday, usualWeeks([1]).flat()];
-      const person = member({ target: 40, weeks, away: [THIS_WEEK, FRIDAY_THIS_WEEK] });
+      const usualDays = weeks.at(-1)?.length ?? 0;
+      const person = member({ target: usualDays * 8, weeks, away: [away.firstDate, away.lastDate] });
       balance = timeBalanceOf({ member: person, team: [person], weekStart: THIS_WEEK });
     });
 
-    it('asks for no weekend Shift', () => {
-      expect(balance?.aimMinutes).toBe(0);
+    it('takes a day off what to aim for, for each day they cannot fit', () => {
+      expect(balance?.aimMinutes).toBe(((weeks.at(-1)?.length ?? 0) - credit) * 8 * 60);
     });
   });
 
