@@ -29,36 +29,16 @@ test.describe.serial('Set up your Venue on a computer', () => {
     await page.close();
   });
 
-  function manageRoles() {
-    return page.getByRole('button', { name: 'Manage Roles' });
-  }
-
-  function editTuesday() {
-    return page.getByRole('button', { name: "Edit Tuesday's Opening Hours" });
-  }
-
-  function addSpecialDay() {
-    return page.getByRole('button', { name: 'Add Special Day' });
-  }
-
-  function makeItASpecialDay() {
-    return page.getByRole('button', { name: /^Make it a Special Day: / }).first();
-  }
-
-  function addDepartment() {
-    return page.getByRole('button', { name: 'Add a Department' });
-  }
-
   test('the whole Settings tab with every step ringed', async () => {
-    await expect(makeItASpecialDay()).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Make it a Special Day: / }).first()).toBeVisible();
     await expectHelpOverview(page, {
       task: TASK,
       steps: [
-        { stepNumber: 1, target: manageRoles() },
-        { stepNumber: 2, target: addDepartment() },
-        { stepNumber: 3, target: editTuesday() },
-        { stepNumber: 4, target: addSpecialDay() },
-        { stepNumber: 5, target: makeItASpecialDay() },
+        { stepNumber: 1, target: page.getByRole('button', { name: 'Manage Roles' }) },
+        { stepNumber: 2, target: page.getByRole('button', { name: 'Add a Department' }) },
+        { stepNumber: 3, target: page.getByRole('button', { name: "Edit Tuesday's Opening Hours" }) },
+        { stepNumber: 4, target: page.getByRole('button', { name: 'Add Special Day' }) },
+        { stepNumber: 5, target: page.getByRole('button', { name: /^Make it a Special Day: / }).first() },
       ],
     });
   });
@@ -67,7 +47,7 @@ test.describe.serial('Set up your Venue on a computer', () => {
     await expectHelpScreenshot(page, {
       task: TASK,
       stepNumber: 1,
-      targets: [manageRoles()],
+      targets: [page.getByRole('button', { name: 'Manage Roles' })],
       padding: { x: 560, y: 110 },
     });
   });
@@ -76,7 +56,7 @@ test.describe.serial('Set up your Venue on a computer', () => {
     await expectHelpScreenshot(page, {
       task: TASK,
       stepNumber: 2,
-      targets: [addDepartment()],
+      targets: [page.getByRole('button', { name: 'Add a Department' })],
       padding: { x: 330, y: 100 },
     });
   });
@@ -85,7 +65,7 @@ test.describe.serial('Set up your Venue on a computer', () => {
     await expectHelpScreenshot(page, {
       task: TASK,
       stepNumber: 3,
-      targets: [editTuesday()],
+      targets: [page.getByRole('button', { name: "Edit Tuesday's Opening Hours" })],
       padding: { x: 230, y: 90 },
     });
   });
@@ -94,7 +74,7 @@ test.describe.serial('Set up your Venue on a computer', () => {
     await expectHelpScreenshot(page, {
       task: TASK,
       stepNumber: 4,
-      targets: [addSpecialDay()],
+      targets: [page.getByRole('button', { name: 'Add Special Day' })],
       padding: { x: 330, y: 100 },
     });
   });
@@ -103,7 +83,7 @@ test.describe.serial('Set up your Venue on a computer', () => {
     await expectHelpScreenshot(page, {
       task: TASK,
       stepNumber: 5,
-      targets: [makeItASpecialDay()],
+      targets: [page.getByRole('button', { name: /^Make it a Special Day: / }).first()],
       padding: { x: 330, y: 100 },
     });
   });
@@ -116,125 +96,158 @@ test.describe.serial('Set up your Venue on a phone', () => {
     await answerGovUkWith(bankHolidays);
     ({ page } = await openSeededVenue(browser, phoneOptions(browser)));
     await page.getByRole('tab', { name: 'Settings' }).click();
-    await expect(line('Bank Holidays')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Bank Holidays/ })).toBeVisible();
   });
 
   test.afterAll(async () => {
     await page.close();
   });
 
-  function line(name: string) {
-    return page.getByRole('button', { name: new RegExp(`^${name}`) });
-  }
-
-  function opened(name: string) {
-    return page.getByRole('dialog', { name, exact: true });
-  }
-
-  async function expectPhoneStep(stepNumber: number, target: Locator, screenHeight: number) {
-    await resizeWindow(page, { width: 390, height: screenHeight });
-    await expectHelpScreenshot(page, {
-      task: TASK,
-      layout: 'phone',
-      stepNumber,
-      targets: [target],
-      padding: { x: 390, y: screenHeight },
-    });
-  }
-
   test('the Settings tab with every step ringed', async () => {
     await expectHelpOverview(page, {
       task: TASK,
       layout: 'phone',
       fullPage: false,
-      steps: ['Roles', 'Departments', 'Opening Hours', 'Special Days', 'Bank Holidays'].map((name, index) => ({
-        stepNumber: index + 1,
-        target: line(name),
-      })),
+      steps: [
+        { stepNumber: 1, target: page.getByRole('button', { name: /^Roles/ }) },
+        { stepNumber: 2, target: page.getByRole('button', { name: /^Departments/ }) },
+        { stepNumber: 3, target: page.getByRole('button', { name: /^Opening Hours/ }) },
+        { stepNumber: 4, target: page.getByRole('button', { name: /^Special Days/ }) },
+        { stepNumber: 5, target: page.getByRole('button', { name: /^Bank Holidays/ }) },
+      ],
     });
   });
 
   test('tapping Roles opens them', async () => {
-    await line('Roles').click();
-    await expect(opened('Roles')).toBeVisible();
+    await page.getByRole('button', { name: /^Roles/ }).click();
+    await expect(page.getByRole('dialog', { name: 'Roles', exact: true })).toBeVisible();
   });
 
   test('1. tap Add a Role', async () => {
-    await expectPhoneStep(1, opened('Roles').getByRole('button', { name: 'Add a Role' }), 470);
+    await expectPhoneStep(page, {
+      stepNumber: 1,
+      target: page.getByRole('dialog', { name: 'Roles', exact: true }).getByRole('button', { name: 'Add a Role' }),
+      screenHeight: 470,
+    });
   });
 
   test('the back arrow leaves Roles', async () => {
-    await opened('Roles').getByRole('button', { name: 'Back' }).click();
-    await expect(opened('Roles')).toBeHidden();
+    await page.getByRole('dialog', { name: 'Roles', exact: true }).getByRole('button', { name: 'Back' }).click();
+    await expect(page.getByRole('dialog', { name: 'Roles', exact: true })).toBeHidden();
   });
 
   test('tapping Departments opens them', async () => {
-    await line('Departments').click();
-    await expect(opened('Departments')).toBeVisible();
+    await page.getByRole('button', { name: /^Departments/ }).click();
+    await expect(page.getByRole('dialog', { name: 'Departments', exact: true })).toBeVisible();
   });
 
   test('2. tap Add a Department', async () => {
-    await expectPhoneStep(2, opened('Departments').getByRole('button', { name: 'Add a Department' }), 470);
+    await expectPhoneStep(page, {
+      stepNumber: 2,
+      target: page
+        .getByRole('dialog', { name: 'Departments', exact: true })
+        .getByRole('button', { name: 'Add a Department' }),
+      screenHeight: 470,
+    });
   });
 
   test('the back arrow leaves Departments', async () => {
-    await opened('Departments').getByRole('button', { name: 'Back' }).click();
-    await expect(opened('Departments')).toBeHidden();
+    await page.getByRole('dialog', { name: 'Departments', exact: true }).getByRole('button', { name: 'Back' }).click();
+    await expect(page.getByRole('dialog', { name: 'Departments', exact: true })).toBeHidden();
   });
 
   test('tapping Opening Hours opens them', async () => {
-    await line('Opening Hours').click();
-    await expect(opened('Opening Hours')).toBeVisible();
+    await page.getByRole('button', { name: /^Opening Hours/ }).click();
+    await expect(page.getByRole('dialog', { name: 'Opening Hours', exact: true })).toBeVisible();
   });
 
   test('3. tap a day', async () => {
-    await expectPhoneStep(3, opened('Opening Hours').getByRole('button', { name: /^Tuesday/ }), 441);
+    await expectPhoneStep(page, {
+      stepNumber: 3,
+      target: page
+        .getByRole('dialog', { name: 'Opening Hours', exact: true })
+        .getByRole('button', { name: /^Tuesday/ }),
+      screenHeight: 441,
+    });
   });
 
   test('tapping Tuesday opens its hours', async () => {
-    await opened('Opening Hours')
+    await page
+      .getByRole('dialog', { name: 'Opening Hours', exact: true })
       .getByRole('button', { name: /^Tuesday/ })
       .click();
-    await expect(opened('Tuesday, Kitchen')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Tuesday, Kitchen', exact: true })).toBeVisible();
   });
 
   test("the back arrow leaves Tuesday's hours", async () => {
-    await opened('Tuesday, Kitchen').getByRole('button', { name: 'Back' }).click();
-    await expect(opened('Tuesday, Kitchen')).toBeHidden();
+    await page
+      .getByRole('dialog', { name: 'Tuesday, Kitchen', exact: true })
+      .getByRole('button', { name: 'Back' })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Tuesday, Kitchen', exact: true })).toBeHidden();
   });
 
   test('the back arrow leaves Opening Hours', async () => {
-    await opened('Opening Hours').getByRole('button', { name: 'Back' }).click();
-    await expect(opened('Opening Hours')).toBeHidden();
+    await page
+      .getByRole('dialog', { name: 'Opening Hours', exact: true })
+      .getByRole('button', { name: 'Back' })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Opening Hours', exact: true })).toBeHidden();
   });
 
   test('tapping Special Days opens them', async () => {
-    await line('Special Days').click();
-    await expect(opened('Special Days')).toBeVisible();
+    await page.getByRole('button', { name: /^Special Days/ }).click();
+    await expect(page.getByRole('dialog', { name: 'Special Days', exact: true })).toBeVisible();
   });
 
   test('4. tap Add a Special Day', async () => {
-    await expectPhoneStep(4, opened('Special Days').getByRole('button', { name: 'Add a Special Day' }), 470);
+    await expectPhoneStep(page, {
+      stepNumber: 4,
+      target: page
+        .getByRole('dialog', { name: 'Special Days', exact: true })
+        .getByRole('button', { name: 'Add a Special Day' }),
+      screenHeight: 470,
+    });
   });
 
   test('the back arrow leaves Special Days', async () => {
-    await opened('Special Days').getByRole('button', { name: 'Back' }).click();
-    await expect(opened('Special Days')).toBeHidden();
+    await page.getByRole('dialog', { name: 'Special Days', exact: true }).getByRole('button', { name: 'Back' }).click();
+    await expect(page.getByRole('dialog', { name: 'Special Days', exact: true })).toBeHidden();
   });
 
   test('tapping Bank Holidays opens them', async () => {
-    await line('Bank Holidays').click();
-    await expect(opened('Bank Holidays')).toBeVisible();
+    await page.getByRole('button', { name: /^Bank Holidays/ }).click();
+    await expect(page.getByRole('dialog', { name: 'Bank Holidays', exact: true })).toBeVisible();
   });
 
   test('5. tap a Bank Holiday', async () => {
-    await expectPhoneStep(5, opened('Bank Holidays').getByRole('button', { name: /Good Friday$/ }), 625);
+    await expectPhoneStep(page, {
+      stepNumber: 5,
+      target: page
+        .getByRole('dialog', { name: 'Bank Holidays', exact: true })
+        .getByRole('button', { name: /Good Friday$/ }),
+      screenHeight: 625,
+    });
   });
 
   test('tapping a Bank Holiday offers it as a yearly Special Day', async () => {
-    await opened('Bank Holidays')
+    await page
+      .getByRole('dialog', { name: 'Bank Holidays', exact: true })
       .getByRole('button', { name: /Good Friday$/ })
       .click();
     await expect(page.getByRole('checkbox', { name: /^Repeat every year on Good Friday/ })).toBeChecked();
   });
 });
+
+type ExpectPhoneStepArguments = { stepNumber: number; target: Locator; screenHeight: number };
+
+async function expectPhoneStep(page: Page, { stepNumber, target, screenHeight }: ExpectPhoneStepArguments) {
+  await resizeWindow(page, { width: 390, height: screenHeight });
+  await expectHelpScreenshot(page, {
+    task: TASK,
+    layout: 'phone',
+    stepNumber,
+    targets: [target],
+    padding: { x: 390, y: screenHeight },
+  });
+}

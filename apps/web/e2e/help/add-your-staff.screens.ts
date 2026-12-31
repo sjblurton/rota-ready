@@ -18,10 +18,6 @@ test.describe.serial('Add your staff on a computer', () => {
     await page.close();
   });
 
-  function section() {
-    return page.getByRole('region', { name: STAFF_MEMBER });
-  }
-
   test('1. fill in the add form and click Add staff member', async () => {
     const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Add staff member' }) });
     await expectHelpScreenshot(page, {
@@ -60,16 +56,17 @@ test.describe.serial('Add your staff on a computer', () => {
 
   test('clicking their Hours opens them', async () => {
     await page.getByRole('button', { name: new RegExp(`edit ${STAFF_MEMBER}'s hours$`) }).click();
-    await expect(section()).toBeVisible();
+    const section = page.getByRole('region', { name: STAFF_MEMBER });
+    await expect(section.getByRole('button', { name: /^Hours/, expanded: true })).toBeVisible();
   });
 
   test('4. open their Note', async () => {
-    const note = section().getByRole('button', { name: /^Note/ });
+    const note = page.getByRole('region', { name: STAFF_MEMBER }).getByRole('button', { name: /^Note/ });
     await expectHelpScreenshot(page, { task: TASK, stepNumber: 4, targets: [note], padding: { x: 300, y: 90 } });
   });
 
   test('5. open their Unavailable section', async () => {
-    const unavailable = section().getByRole('button', { name: /^Unavailable/ });
+    const unavailable = page.getByRole('region', { name: STAFF_MEMBER }).getByRole('button', { name: /^Unavailable/ });
     await expectHelpScreenshot(page, { task: TASK, stepNumber: 5, targets: [unavailable], padding: { x: 300, y: 90 } });
   });
 });
@@ -80,37 +77,19 @@ test.describe.serial('Add your staff on a phone', () => {
   test.beforeAll(async ({ browser }) => {
     ({ page } = await openSeededVenue(browser, phoneOptions(browser)));
     await page.getByRole('tab', { name: 'Staff' }).click();
-    await expect(staffMember()).toBeVisible();
+    await expect(page.getByRole('button', { name: new RegExp(`^${STAFF_MEMBER}`) })).toBeVisible();
   });
 
   test.afterAll(async () => {
     await page.close();
   });
 
-  function addStaffMember() {
-    return page.getByRole('button', { name: 'Add a staff member' });
-  }
-
-  function staffMember() {
-    return page.getByRole('button', { name: new RegExp(`^${STAFF_MEMBER}`) });
-  }
-
-  function line(name: string) {
-    return page.getByRole('dialog', { name: STAFF_MEMBER }).getByRole('button', { name: new RegExp(`^${name}`) });
-  }
-
-  async function expectPhoneStep(stepNumber: number, target: Locator, y = 138) {
-    await expectHelpScreenshot(page, {
-      task: TASK,
-      layout: 'phone',
-      stepNumber,
-      targets: [target],
-      padding: { x: 390, y },
-    });
-  }
-
   test('1. tap Add a staff member', async () => {
-    await expectPhoneStep(1, addStaffMember(), 159);
+    await expectPhoneStep(page, {
+      stepNumber: 1,
+      target: page.getByRole('button', { name: 'Add a staff member' }),
+      y: 159,
+    });
   });
 
   test('the Staff tab with every step ringed that shows before a Staff Member is opened', async () => {
@@ -119,30 +98,56 @@ test.describe.serial('Add your staff on a phone', () => {
       layout: 'phone',
       fullPage: false,
       steps: [
-        { stepNumber: 1, target: addStaffMember() },
-        { stepNumber: 2, target: staffMember() },
+        { stepNumber: 1, target: page.getByRole('button', { name: 'Add a staff member' }) },
+        { stepNumber: 2, target: page.getByRole('button', { name: new RegExp(`^${STAFF_MEMBER}`) }) },
       ],
     });
   });
 
   test('tapping a Staff Member opens their page', async () => {
-    await staffMember().click();
-    await expect(line('Roles')).toBeVisible();
+    await page.getByRole('button', { name: new RegExp(`^${STAFF_MEMBER}`) }).click();
+    await expect(
+      page.getByRole('dialog', { name: STAFF_MEMBER }).getByRole('button', { name: /^Roles/ }),
+    ).toBeVisible();
   });
 
   test('2. tap Roles', async () => {
-    await expectPhoneStep(2, line('Roles'));
+    await expectPhoneStep(page, {
+      stepNumber: 2,
+      target: page.getByRole('dialog', { name: STAFF_MEMBER }).getByRole('button', { name: /^Roles/ }),
+    });
   });
 
   test('3. tap Hours', async () => {
-    await expectPhoneStep(3, line('Hours'));
+    await expectPhoneStep(page, {
+      stepNumber: 3,
+      target: page.getByRole('dialog', { name: STAFF_MEMBER }).getByRole('button', { name: /^Hours/ }),
+    });
   });
 
   test('4. tap Note', async () => {
-    await expectPhoneStep(4, line('Note'));
+    await expectPhoneStep(page, {
+      stepNumber: 4,
+      target: page.getByRole('dialog', { name: STAFF_MEMBER }).getByRole('button', { name: /^Note/ }),
+    });
   });
 
   test('5. tap Unavailable', async () => {
-    await expectPhoneStep(5, line('Unavailable'));
+    await expectPhoneStep(page, {
+      stepNumber: 5,
+      target: page.getByRole('dialog', { name: STAFF_MEMBER }).getByRole('button', { name: /^Unavailable/ }),
+    });
   });
 });
+
+type ExpectPhoneStepArguments = { stepNumber: number; target: Locator; y?: number };
+
+async function expectPhoneStep(page: Page, { stepNumber, target, y = 138 }: ExpectPhoneStepArguments) {
+  await expectHelpScreenshot(page, {
+    task: TASK,
+    layout: 'phone',
+    stepNumber,
+    targets: [target],
+    padding: { x: 390, y },
+  });
+}
