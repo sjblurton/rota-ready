@@ -195,7 +195,7 @@ const PAIRS={'week':'next-week','next-week':'not-published'};
 
 let current='own';
 function show(name){current=STATES[name]?name:'own';$('app').innerHTML=STATES[current][1]();scrollTo(0,0)}
-function go(name,push){history[push?'pushState':'replaceState']({opened:push||history.state?.opened},'','#'+name);show(name)}
+function go(name,push){try{history[push?'pushState':'replaceState']({opened:push||history.state?.opened},'','#'+name)}catch{}show(name)}
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.state)go(b.dataset.state,false);
