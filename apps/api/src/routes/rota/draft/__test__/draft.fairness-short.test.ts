@@ -16,6 +16,7 @@ import { RotaStatus } from '#src/generated/prisma/client.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
+const THREE_WEEKS_AGO = '2025-12-22';
 const WEEK_BEFORE_LAST = '2025-12-29';
 const LAST_WEEK = '2026-01-05';
 const NEXT_WEEK = '2026-01-12';
@@ -83,6 +84,7 @@ describe('what Draft with AI is told about being short of hours', () => {
     let fairness: string | undefined;
 
     beforeEach(async () => {
+      await johnWorks({ weekStart: WEEK_BEFORE_LAST, days: [0, 1, 2, 3], hours: 10 });
       await johnWorks({ weekStart: LAST_WEEK, days: [0, 1, 2, 3], hours: 8 });
       fairness = await fairnessBlock();
     });
@@ -104,6 +106,7 @@ describe('what Draft with AI is told about being short of hours', () => {
     let fairness: string | undefined;
 
     beforeEach(async () => {
+      await johnWorks({ weekStart: WEEK_BEFORE_LAST, days: MONDAY_TO_FRIDAY, hours: 8 });
       await johnWorks({ weekStart: LAST_WEEK, days: [0], hours: 8, status: RotaStatus.draft });
       fairness = await fairnessBlock();
     });
@@ -120,6 +123,7 @@ describe('what Draft with AI is told about being short of hours', () => {
       const bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
       const bartender = await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
       await app.db.staffMemberRole.create({ data: { staffMemberId: john.id, roleId: bartender.id } });
+      await johnWorks({ weekStart: WEEK_BEFORE_LAST, days: MONDAY_TO_FRIDAY, hours: 8 });
       await createRotaFor(app.db, { venueId: venue.id, weekStart: LAST_WEEK, departmentId: bar.id });
       await johnWorks({ weekStart: LAST_WEEK, days: [0, 1, 2, 3], hours: 8 });
       fairness = await fairnessBlock();
@@ -149,6 +153,7 @@ describe('what Draft with AI is told about being short of hours', () => {
         endsAt: '2026-01-06T17:00:00.000Z',
       });
       await app.db.rota.update({ where: { id: rota.id }, data: { status: RotaStatus.published } });
+      await app.db.rotaRow.create({ data: { rotaId: rota.id, staffMemberId: john.id } });
       await app.db.staffMember.update({ where: { id: sue.id }, data: { archivedAt: new Date(DEPARTED_AT) } });
       fairness = await fairnessBlock();
     });
@@ -197,6 +202,48 @@ describe('what Draft with AI is told about being short of hours', () => {
 
     it('counts the Bar as usual only if that was lately', () => {
       expect(fairness).toContain(expected);
+    });
+  });
+
+  describe('when John started on a Thursday last Week', () => {
+    let fairness: string | undefined;
+
+    beforeEach(async () => {
+      await johnWorks({ weekStart: LAST_WEEK, days: [3, 4], hours: 8 });
+      fairness = await fairnessBlock();
+    });
+
+    it('does not count John as short', () => {
+      expect(fairness).toBe('(none)');
+    });
+  });
+
+  describe('when John was off the Rota for the last three Weeks', () => {
+    let fairness: string | undefined;
+
+    beforeEach(async () => {
+      await johnWorks({ weekStart: '2025-12-15', days: MONDAY_TO_FRIDAY, hours: 8 });
+      const sue = await createActiveStaffMember(app.db, venue.id, {
+        name: 'Sue Ray',
+        role: 'Chef',
+        email: null,
+        phone: null,
+      });
+      for (const weekStart of [THREE_WEEKS_AGO, WEEK_BEFORE_LAST, LAST_WEEK]) {
+        const rota = await createRotaFor(app.db, { venueId: venue.id, weekStart });
+        await app.db.rota.update({ where: { id: rota.id }, data: { status: RotaStatus.published } });
+        await createShift(app.db, {
+          rota,
+          staffMemberId: sue.id,
+          startsAt: `${weekStart}T09:00:00.000Z`,
+          endsAt: `${weekStart}T17:00:00.000Z`,
+        });
+      }
+      fairness = await fairnessBlock();
+    });
+
+    it('does not count John as short for them', () => {
+      expect(fairness).not.toContain('- s1:');
     });
   });
 

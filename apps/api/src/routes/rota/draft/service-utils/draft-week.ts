@@ -16,6 +16,7 @@ import { findActiveDepartments } from '#src/modules/departments/department-data.
 import {
   findComparedStaff,
   findFirstWeeksOnRota,
+  findRowsOfStaffInWeeks,
   findShiftsOfStaffInWeeks,
 } from '#src/modules/comparisons/comparison-data.js';
 import { isCoverStillAsked } from '#src/modules/shifts/cover-request.js';
@@ -59,8 +60,9 @@ async function findTeamTimeBalances(
 ): Promise<Map<string, DraftTimeBalance | null>> {
   const weeks = { from: addDays(weekStart, -7 * BALANCE_HISTORY_WEEKS), to: addDays(weekStart, -7) };
   const staffMemberIds = team.map(({ id }) => id);
-  const [rows, rotas, departmentsOf, firstWeeksOnRota, staff] = await Promise.all([
+  const [rows, rotaRows, rotas, departmentsOf, firstWeeksOnRota, staff] = await Promise.all([
     findShiftsOfStaffInWeeks(db, { venueId: venue.id, staffMemberIds, weeks }),
+    findRowsOfStaffInWeeks(db, { venueId: venue.id, staffMemberIds, weeks }),
     findRotasOfVenueBetween(db, { venueId: venue.id, ...weeks }),
     findDepartmentsOfStaff(db, { venueId: venue.id, staffMemberIds }),
     findFirstWeeksOnRota(db, { venueId: venue.id, staffMemberIds }),
@@ -95,13 +97,17 @@ async function findTeamTimeBalances(
     const weeksNotBuiltElsewhere = builtWeeks.filter((week) =>
       [...usualElsewhere].some((id) => rotas.every((rota) => rota.departmentId !== id || rota.weekStart !== week)),
     );
+    const weeksOnRota = new Set(
+      [...rotaRows.filter(({ staffMemberId }) => staffMemberId === member.id), ...own].map((each) => each.weekStart),
+    );
     return {
       ...member,
       days: own,
-      countedWeeks: builtWeeks.filter((week) => firstWeek !== undefined && week >= firstWeek),
+      countedWeeks: builtWeeks.filter((week) => weeksOnRota.has(week)),
       draftWeeks: [
         ...theirRotas.filter(({ status }) => status === RotaStatus.draft).map((rota) => rota.weekStart),
         ...weeksNotBuiltElsewhere,
+        ...(firstWeek ? [firstWeek] : []),
       ],
       unavailable: unavailableOfId.get(member.id) ?? { dates: [], everyWeek: [] },
     };

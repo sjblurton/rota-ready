@@ -33,3 +33,4 @@ This page is for anyone asking why something is built the way it is. Each line s
 | [0027](../adr/0027-comments-are-a-last-resort-that-review-challenges.md) | Comments are a last resort, and review challenges each one |
 | [0028](../adr/0028-dialog-and-sheet-parts-get-their-look-from-bricks.md) | Dialog and side panel parts get their look from our building blocks, not from edits to shadcn's files |
 | [0029](../adr/0029-the-public-demo-uses-anonymous-sign-ins-and-copies-a-template-venue.md) | Proposed: a public demo with no sign-up. The app would still make each visitor a User, and give them a copy of one Venue |
+| [0030](../adr/0030-fairness-the-server-does-the-sums.md) | Draft with AI is fair in a fixed order, and the server does the sums, not the AI |

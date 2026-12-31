@@ -27,6 +27,8 @@ The sums are a function that only does arithmetic on what it is given, in `packa
 
 - A Week counts when the drafted Department has a Shift in it, from the first Week the Staff Member was on a Rota. Their Shifts in every Department count, Drafts included, except one they've asked for cover on.
 - A Week is part-built for somebody when any Department they work in has a Draft Rota that Week, or another Department they have had Shifts in during the last eight Weeks has no Rota for it. Such a Week can make them over, never short. A Staff Member with no Shifts in it is left out. One with fewer hours than their target pays off time owed with the difference, and no more.
+- Somebody's first Week on a Rota is part-built too, so joining midweek never makes them short.
+- A Week with no row and no Shifts for them anywhere is left out, because they weren't on the Rota.
 - A past Week with any Unavailable date, or no free day, can make them over, never short, in the same way.
 - Somebody's usual days are the middle number of days they worked a Week, over the Weeks they worked in the last eight. Part-built Weeks, Weeks the drafted Department wasn't built in and Weeks with Unavailable dates are left out, unless there is nothing else.
 - Their regular weekdays are those they work in at least half their usual Weeks. Usual days beyond that many move about.
