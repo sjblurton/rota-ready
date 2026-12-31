@@ -78,15 +78,28 @@ describe('GET /api/staff-links/:token', () => {
       expect(await response.json()).toMatchObject({ timeZone: 'Europe/London' });
     });
 
+    it('says the Venue has no Departments to show', async () => {
+      expect(await response.json()).toMatchObject({ showsDepartments: false });
+    });
+
+    it('returns the date today at the Venue', async () => {
+      expect(await response.json()).toMatchObject({ today: '2026-01-07' });
+    });
+
+    it('returns what the installed app is called', async () => {
+      const { app: installed } = (await response.json()) as StaffLinkPage;
+      expect(installed).toEqual({ id: sam.id, name: 'Crown', letters: 'C' });
+    });
+
     it('sends only the fields of the Staff Link page', async () => {
       expect(await response.json()).toEqual({
         firstName: expect.anything() as unknown,
         venueName: expect.anything() as unknown,
         timeZone: expect.anything() as unknown,
-        showsDepartments: false,
-        today: '2026-01-07',
+        showsDepartments: expect.anything() as unknown,
+        today: expect.anything() as unknown,
         wholeRota: expect.anything() as unknown,
-        app: { id: sam.id, name: 'Crown', letters: 'C' },
+        app: expect.anything() as unknown,
         shifts: expect.anything() as unknown,
         removedShifts: expect.anything() as unknown,
       });
@@ -108,9 +121,15 @@ describe('GET /api/staff-links/:token', () => {
       expect(wholeRota).toEqual({
         departmentId,
         departmentName: 'Kitchen',
-        departments: [{ id: departmentId, name: 'Kitchen' }],
+        departments: expect.anything() as unknown,
         weekStart: '2026-01-05',
       });
+    });
+
+    it('lists the Departments they work in', async () => {
+      const { id } = await firstDepartmentOf(app.db, venue.id);
+      const { wholeRota } = (await response.json()) as StaffLinkPage;
+      expect(wholeRota?.departments).toEqual([{ id, name: 'Kitchen' }]);
     });
 
     it('never writes the token to the logs', () => {

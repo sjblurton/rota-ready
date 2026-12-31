@@ -433,6 +433,9 @@ test.describe.serial("when Rota Ready can't be reached for the next Week", () =>
   test('the Rota loads by itself once Rota Ready is back', async () => {
     await comeBack();
     await expect(page.getByRole('table', { name: 'Rota' })).toContainText('11:00–17:00', { timeout: 25_000 });
+  });
+
+  test('the Week is kept when the Rota loads', async () => {
     await expect(page.getByRole('heading', { level: 2 })).toHaveText(
       rangeOf({ weekStart: addDays(weekStart, 7), today: weekStart }),
     );
@@ -469,7 +472,9 @@ test.describe.serial('when a Department is taken off them while the whole Rota i
 
   test('choosing the Department taken off them shows the one they still have', async () => {
     await kit.takeBarOff();
+    const refused = page.waitForResponse((response) => ROTA_REQUEST.test(response.url()) && response.status() === 404);
     await page.getByRole('combobox', { name: 'Department' }).selectOption({ label: 'Bar' });
+    await refused;
     await expect(page.getByRole('table', { name: 'Rota' })).toContainText('09:00–15:00');
   });
 

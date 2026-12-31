@@ -278,8 +278,12 @@ describe('GET /api/staff-links/:token/departments/:departmentId/rotas/:weekStart
       expect(await response.json()).toMatchObject({ status: 'draft' });
     });
 
-    it('sends an empty Week', async () => {
-      expect(await response.json()).toMatchObject({ staff: [], shifts: [] });
+    it('sends no people', async () => {
+      expect(await response.json()).toMatchObject({ staff: [] });
+    });
+
+    it('sends no Shifts', async () => {
+      expect(await response.json()).toMatchObject({ shifts: [] });
     });
   });
 
