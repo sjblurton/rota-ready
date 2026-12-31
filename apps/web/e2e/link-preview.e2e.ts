@@ -10,10 +10,6 @@ test.describe.serial('when an app that makes link previews reads the page withou
   let picture: APIResponse;
   let pictureBytes: Buffer;
 
-  function tag(name: string) {
-    return page.locator(`meta[property="${name}"], meta[name="${name}"]`);
-  }
-
   test.beforeAll(async ({ browser }) => {
     page = await browser.newPage({ javaScriptEnabled: false });
     await page.goto('/');
@@ -66,6 +62,10 @@ test.describe.serial('when an app that makes link previews reads the page withou
     await expect(tag('og:url')).toHaveCount(0);
   });
 
+  test('finds no canonical address either, so a Staff Link is not taken for the home page', async () => {
+    await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+  });
+
   test('is served the picture as an image', () => {
     expect(picture.headers()['content-type']).toBe('image/png');
   });
@@ -77,4 +77,8 @@ test.describe.serial('when an app that makes link previews reads the page withou
   test('is served a picture small enough for WhatsApp', () => {
     expect(pictureBytes.byteLength).toBeLessThan(300_000);
   });
+
+  function tag(name: string) {
+    return page.locator(`meta[property="${name}"], meta[name="${name}"]`);
+  }
 });
