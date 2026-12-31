@@ -1,5 +1,6 @@
 import { AlertDialog as AlertDialogPrimitive } from 'radix-ui';
 import type { ComponentProps } from 'react';
+import { computerBox } from '@/lib/computer-box/computer-box';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { AlertDialogContent, AlertDialogOverlay, AlertDialogPortal } from '@/shadcn/components/ui/alert-dialog';
 
@@ -16,7 +17,7 @@ export function QuestionContent(props: Omit<ComponentProps<typeof AlertDialogPri
   const isPhone = usePhoneLayout();
 
   if (!isPhone) {
-    return <AlertDialogContent {...props} />;
+    return <AlertDialogContent className={computerBox} {...props} />;
   }
   return (
     <AlertDialogPortal>
