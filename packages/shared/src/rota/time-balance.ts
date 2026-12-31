@@ -105,6 +105,12 @@ function usualWeeksOf({ days, member: { draftWeeks, unavailable } }: UsualWeeksO
 
 const usualDaysOf = (weeks: WorkedDay[][]) => Math.round(medianOf(weeks.map((week) => minutesByDate(week).size)));
 
+function regularWeekdaysOf(weeks: WorkedDay[][]) {
+  const weekdays = weeks.flatMap((week) => [...new Set(week.map(({ date }) => weekdayOf(date)))]);
+  const timesWorked = [...Map.groupBy(weekdays, (weekday) => weekday)];
+  return new Set(timesWorked.filter(([, times]) => times.length * 2 >= weeks.length).map(([weekday]) => weekday));
+}
+
 interface UsualWeek {
   days: number;
   weekdays: Set<number>;
@@ -114,9 +120,9 @@ type AwayMinutesArguments = { member: StaffMemberTime; targetMinutes: number; we
 
 function awayMinutes({ member: { days, unavailable }, targetMinutes, weekStart, usual }: AwayMinutesArguments) {
   const freeWeekdays = weekdaysFreeEveryWeek(weekStart, unavailable);
-  const lately = freeWeekdays.filter((date) => usual.weekdays.size === 0 || usual.weekdays.has(weekdayOf(date)));
+  const regular = freeWeekdays.filter((date) => usual.weekdays.size === 0 || usual.weekdays.has(weekdayOf(date)));
   const worked = new Set(days.map(({ date }) => date));
-  const away = lately.filter(
+  const away = regular.filter(
     (date) => !worked.has(date) && unavailableOn(date, { dates: unavailable.dates, everyWeek: [] }),
   );
   if (away.length === 0) {
@@ -124,7 +130,7 @@ function awayMinutes({ member: { days, unavailable }, targetMinutes, weekStart, 
   }
   const usualDays = usual.days || Math.min(MOST_USUAL_DAYS, freeWeekdays.length);
   const daysWorked = weekDays(weekStart).filter((date) => worked.has(date)).length;
-  const daysTheyCannotFit = usualDays - (lately.length - away.length);
+  const daysTheyCannotFit = usualDays - (regular.length - away.length);
   const daysCredited = Math.max(0, Math.min(daysTheyCannotFit, away.length, usualDays - daysWorked));
   return Math.round((targetMinutes * daysCredited) / usualDays);
 }
@@ -240,7 +246,7 @@ export function timeBalanceOf({ member, team, weekStart }: TimeBalanceOfArgument
   const dayMinutes = toQuarterHour(dayMinutesOf({ ownDays: dayLengthsOf(own), roleDays }));
   const usualWeeks = usualWeeksOf({ days: own, member });
   const usualDays = usualDaysOf(usualWeeks);
-  const usual = { days: usualDays, weekdays: new Set(own.map(({ date }) => weekdayOf(date))) };
+  const usual = { days: usualDays, weekdays: regularWeekdaysOf(usualWeeks) };
   const balanceMinutes = balanceMinutesOf({ member, targetMinutes, weekStart, usual });
   const away = awayMinutes({ member, targetMinutes, weekStart, usual });
   const weekTargetMinutes = targetMinutes - away;

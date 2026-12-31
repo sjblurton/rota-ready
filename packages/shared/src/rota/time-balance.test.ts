@@ -15,6 +15,7 @@ const SUNDAY_THIS_WEEK = addDays(THIS_WEEK, SUNDAY);
 const SATURDAY_THIS_WEEK = addDays(THIS_WEEK, SATURDAY);
 const WEDNESDAY_THIS_WEEK = addDays(THIS_WEEK, 2);
 const FRIDAY_LAST_WEEK = addDays(weekBefore(1), 4);
+const FRIDAY_THIS_WEEK = addDays(THIS_WEEK, 4);
 const THURSDAY_LAST_WEEK = addDays(weekBefore(1), 3);
 const TUESDAY_THIS_WEEK = addDays(THIS_WEEK, 1);
 const FRIDAY_THREE_WEEKS_AGO = addDays(weekBefore(3), 4);
@@ -478,6 +479,22 @@ describe('timeBalanceOf', () => {
 
     it('brings the hours down to those days', () => {
       expect(balance?.aimMinutes).toBe(24 * 60);
+    });
+  });
+
+  describe('when somebody who once covered a Saturday is away Monday to Friday this Week', () => {
+    beforeEach(() => {
+      const fridaySwappedForSaturday = [
+        ...weekOf({ weeksAgo: 2, hours: [8, 8, 8, 8] }),
+        ...weekOf({ weeksAgo: 2, hours: [8], from: SATURDAY }),
+      ];
+      const weeks = [usualWeeks([3]).flat(), fridaySwappedForSaturday, usualWeeks([1]).flat()];
+      const person = member({ target: 40, weeks, away: [THIS_WEEK, FRIDAY_THIS_WEEK] });
+      balance = timeBalanceOf({ member: person, team: [person], weekStart: THIS_WEEK });
+    });
+
+    it('asks for no weekend Shift', () => {
+      expect(balance?.aimMinutes).toBe(0);
     });
   });
 

@@ -33,7 +33,10 @@ function timeText(balance: TimeBalance) {
   if (change) {
     return changeTexts[change.kind](balance, Math.abs(change.minutes));
   }
-  return isAwayThisWeek ? `Unavailable on dates this Week: aim for ${about(aimMinutes)}.` : null;
+  if (!isAwayThisWeek) {
+    return null;
+  }
+  return `Unavailable on dates this Week: aim for ${about(aimMinutes)}.`;
 }
 
 export function fairnessNotesOf(balance: DraftTimeBalance | null): string[] {
