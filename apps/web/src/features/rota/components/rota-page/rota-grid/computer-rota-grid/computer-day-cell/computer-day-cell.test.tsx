@@ -20,9 +20,11 @@ const MORNINGS = {
 const FROM_NINE = { startsAt: '2026-11-16T09:00:00.000Z', endsAt: '2026-11-16T17:00:00.000Z' };
 const FROM_NOON = { startsAt: '2026-11-16T12:00:00.000Z', endsAt: '2026-11-16T17:00:00.000Z' };
 
-type CellOfArguments = { isClosed?: boolean; shifts: (typeof FROM_NINE)[] };
+const SUNDAY_NIGHT = { startsAt: '2026-11-15T22:00:00.000Z', endsAt: '2026-11-16T03:00:00.000Z' };
 
-function cellOf({ isClosed = false, shifts }: CellOfArguments) {
+type CellOfArguments = { isClosed?: boolean; shifts: (typeof FROM_NINE)[]; reaching?: (typeof FROM_NINE)[] };
+
+function cellOf({ isClosed = false, shifts, reaching = [] }: CellOfArguments) {
   const html = renderToStaticMarkup(
     <table>
       <tbody>
@@ -31,7 +33,8 @@ function cellOf({ isClosed = false, shifts }: CellOfArguments) {
             venueId="venue"
             day={{ ...DAY, isClosed }}
             unavailable={MORNINGS}
-            shifts={shifts}
+            hasShift={shifts.length > 0}
+            staffMemberShifts={[...shifts, ...reaching]}
             timeZone="Europe/London"
           >
             {null}
@@ -54,7 +57,7 @@ describe('when a day Unavailable for part of it has no Shift', () => {
   });
 
   it('is split corner to corner, half red', () => {
-    expect(cell.classes).toEqual(expect.arrayContaining(['bg-linear-to-br', 'from-unavailable', 'to-transparent']));
+    expect(cell.classes).toEqual(expect.arrayContaining(['day-unavailable-split']));
   });
 
   it('says when in words', () => {
@@ -83,6 +86,21 @@ describe('when a Shift on the day overlaps the Unavailable time', () => {
 
   beforeAll(() => {
     cell = cellOf({ shifts: [FROM_NINE] });
+  });
+
+  it('is filled red as a problem', () => {
+    expect(cell.classes).toContain('day-unavailable-part');
+  });
+});
+
+describe.each([
+  { own: 'no Shift of its own', shifts: [] },
+  { own: 'a Shift of its own that is clear', shifts: [FROM_NOON] },
+])('when a Shift from the night before runs into the Unavailable time of a day with $own', ({ shifts }) => {
+  let cell: ReturnType<typeof cellOf>;
+
+  beforeAll(() => {
+    cell = cellOf({ shifts, reaching: [SUNDAY_NIGHT] });
   });
 
   it('is filled red as a problem', () => {

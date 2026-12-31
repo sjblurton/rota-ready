@@ -8,11 +8,7 @@ import { UnavailableDayCue } from './unavailable-day-cue/unavailable-day-cue';
 
 const looks = {
   allDay: { tint: 'day-unavailable', split: null, tone: 'marked' },
-  partWithNoShift: {
-    tint: null,
-    split: 'bg-linear-to-br from-unavailable from-50% to-transparent to-50%',
-    tone: 'marked',
-  },
+  partWithNoShift: { tint: null, split: 'day-unavailable-split', tone: 'marked' },
   partWithClash: { tint: 'day-unavailable-part', split: null, tone: 'marked' },
   partUnmarked: { tint: null, split: null, tone: 'quiet' },
 } as const;
@@ -22,36 +18,46 @@ type ShiftTimes = Pick<Shift, 'startsAt' | 'endsAt'>;
 type LookOfArguments = {
   day: RotaDay;
   unavailable: UnavailableDay;
-  shifts: ShiftTimes[];
+  hasShift: boolean;
+  staffMemberShifts: ShiftTimes[];
   timeZone: string;
 };
 
-function lookOf({ day, unavailable, shifts, timeZone }: LookOfArguments): keyof typeof looks {
+function lookOf({ day, unavailable, hasShift, staffMemberShifts, timeZone }: LookOfArguments): keyof typeof looks {
   if (unavailable.allDay) {
     return 'allDay';
   }
-  if (shifts.length === 0) {
-    return day.isClosed ? 'partUnmarked' : 'partWithNoShift';
-  }
-  const hasClash = shifts.some(({ startsAt, endsAt }) =>
+  const hasClash = staffMemberShifts.some(({ startsAt, endsAt }) =>
     unavailableClashesOf({ startsAt: new Date(startsAt), endsAt: new Date(endsAt) }, unavailable, timeZone).some(
       ({ date }) => date === day.date,
     ),
   );
-  return hasClash ? 'partWithClash' : 'partUnmarked';
+  if (hasClash) {
+    return 'partWithClash';
+  }
+  return hasShift || day.isClosed ? 'partUnmarked' : 'partWithNoShift';
 }
 
 type ComputerDayCellProps = {
   venueId: string;
   day: RotaDay;
   unavailable: UnavailableDay | null;
-  shifts: ShiftTimes[];
+  hasShift: boolean;
+  staffMemberShifts: ShiftTimes[];
   timeZone: string;
   children: ReactNode;
 };
 
-export function ComputerDayCell({ venueId, day, unavailable, shifts, timeZone, children }: ComputerDayCellProps) {
-  const look = unavailable ? looks[lookOf({ day, unavailable, shifts, timeZone })] : null;
+export function ComputerDayCell({
+  venueId,
+  day,
+  unavailable,
+  hasShift,
+  staffMemberShifts,
+  timeZone,
+  children,
+}: ComputerDayCellProps) {
+  const look = unavailable ? looks[lookOf({ day, unavailable, hasShift, staffMemberShifts, timeZone })] : null;
   return (
     <TableCell
       className={cn(

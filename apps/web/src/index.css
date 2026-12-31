@@ -211,6 +211,11 @@
   --secondary: var(--background);
 }
 
+@utility day-unavailable-split {
+  background-image: linear-gradient(to bottom right, var(--unavailable) 50%, transparent 50%);
+  --muted-foreground: var(--unavailable-foreground);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

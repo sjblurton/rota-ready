@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { openJourneyPage, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addRole,
+  addShift,
   addStaffMember,
   addUnavailableEveryWeek,
   createVenue,
@@ -102,5 +103,51 @@ test.describe.serial('when a Staff Member is Unavailable for part of a day', () 
     await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Delete Shift' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
     await expect(mondayCell()).toHaveCSS('background-image', /^linear-gradient\(to right bottom/);
+  });
+});
+
+test.describe.serial('when a Shift from the night before runs into the Unavailable time', () => {
+  let page: Page;
+  let owner: Owner;
+
+  function tuesdayCell() {
+    return page.getByRole('table').getByRole('row').filter({ hasText: 'Tom Okafor' }).getByRole('cell').nth(2);
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone });
+    const bar = await addRole(owner, { venueId: venue.id, name: 'Bar' });
+    const tom = await addStaffMember(owner, venue.id, { name: 'Tom Okafor', roleId: bar.id, email: 'tom@example.com' });
+    await addUnavailableEveryWeek(owner, {
+      venueId: venue.id,
+      staffMemberId: tom.id,
+      entry: { days: 'tuesday', time: 'before', endsAt: '12:00' },
+    });
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+    const monday = addDays(await thisWeekShownTo(page, venue.id), 14);
+    await addShift(owner, venue, {
+      staffMemberId: tom.id,
+      date: monday,
+      startTime: '22:00',
+      endTime: '03:00',
+      roleId: bar.id,
+    });
+    await page.goto(`/venues/${venue.id}/rota/${monday}`);
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test('fills the empty Tuesday as a problem', async ({ browserName }, testInfo) => {
+    await expect(tuesdayCell()).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await screenshotCloseUp(page.getByRole('table'), { name: 'part-day-overnight', browserName, testInfo });
   });
 });

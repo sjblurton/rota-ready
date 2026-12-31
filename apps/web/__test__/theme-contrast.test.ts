@@ -139,6 +139,13 @@ function controlBorderChecks({ css, selector }: ThemeBlock): ContrastCheck[] {
   );
 }
 
+function splitDayChecks({ css, selector }: ThemeBlock): ContrastCheck[] {
+  const check = checkerFor({ css, selector });
+  return ['unavailable', 'background', 'past'].map((background) =>
+    check({ foreground: 'unavailable-foreground', background }, 'text'),
+  );
+}
+
 function failing(checks: ContrastCheck[], kind: ContrastKind) {
   return checks
     .filter((check) => check.kind === kind && check.ratio < minimumRatio[kind])
@@ -264,6 +271,18 @@ describe.each(tokenSets)('when the %s warning outline on a phone Shift box is ch
 
   it('gives it at least 3:1 on every fill, or on the gap inside it on Needs cover', () => {
     expect(failing(checks, 'nonText')).toEqual([]);
+  });
+});
+
+describe.each(tokenSets)('when the %s text on a half-red day of the computer Rota is checked', (selector) => {
+  let checks: ContrastCheck[];
+
+  beforeEach(() => {
+    checks = splitDayChecks({ css: themeCss, selector });
+  });
+
+  it('gives it at least 4.5:1 on the red half and on what shows through the other', () => {
+    expect(failing(checks, 'text')).toEqual([]);
   });
 });
 

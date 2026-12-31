@@ -107,6 +107,12 @@ async function phoneRotaOf(browser: Browser, { owner, path }: PhoneRotaOfArgumen
   await phone.goto(path);
   const table = phone.getByRole('table', { name: 'Rota' });
   await expect(table.getByRole('button', { name: /^Edit .+'s Shift on/ })).toHaveCount(DRAFTED_SHIFTS);
+  for (const name of QUIET_ROWS) {
+    await table
+      .locator('tbody')
+      .filter({ hasText: name })
+      .evaluate((row) => row.remove());
+  }
   await table.evaluate((grid) => grid.scrollIntoView());
   const png = await phone.screenshot();
   await phone.close();
