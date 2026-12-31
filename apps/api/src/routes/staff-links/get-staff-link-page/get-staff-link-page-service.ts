@@ -40,7 +40,12 @@ export function createGetStaffLinkPageService({ db, clock }: CreateGetStaffLinkP
       return null;
     }
     const weekStart = weekStartOf(now, staffMember.venue.timeZone);
-    return { departmentId: department.id, departmentName: department.name, weekStart };
+    return {
+      departmentId: department.id,
+      departmentName: department.name,
+      departments: departments.map(({ id, name }) => ({ id, name })),
+      weekStart,
+    };
   }
 
   return async function getStaffLinkPage(staffMember: LinkedStaffMember) {

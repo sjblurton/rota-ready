@@ -18,6 +18,8 @@ const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@exampl
 const OTHER_OWNER = { id: '7c9e6679-7425-40de-944b-e07fc1f90ae7', email: 'other@example.com' };
 const NOW = '2026-12-23T10:00:00.000Z';
 const WEEK_START = '2026-12-21';
+const NEXT_WEEK_START = '2026-12-28';
+const NEXT_MONDAY = { startsAt: '2026-12-28T09:00:00.000Z', endsAt: '2026-12-28T17:00:00.000Z' };
 const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: '07700900001' };
 const ALEX = { name: 'Alex Smith', role: 'Chef', email: 'alex@example.com', phone: '07700900002' };
 const BEA = { name: 'Bea Cole', role: 'Kitchen Porter', email: 'bea@example.com', phone: '07700900003' };
@@ -243,6 +245,62 @@ describe('GET /api/staff-links/:token/departments/:departmentId/rotas/:weekStart
     });
   });
 
+  describe('when a later Week is Published', () => {
+    let shift: { id: string };
+
+    beforeEach(async () => {
+      const rota = await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: NEXT_WEEK_START });
+      const data = { rota, staffMemberId: sam.id, role: 'Chef', untilClose: false, ...NEXT_MONDAY };
+      shift = await createShift(app.db, data);
+      response = await app.request(
+        'GET',
+        `/api/staff-links/${token}/departments/${kitchen.id}/rotas/${NEXT_WEEK_START}`,
+      );
+    });
+
+    it('shows its Shifts', async () => {
+      const { shifts } = (await response.json()) as StaffLinkRota;
+      expect(shifts).toEqual([
+        { id: shift.id, staffMemberId: sam.id, ...NEXT_MONDAY, untilClose: false, role: 'Chef' },
+      ]);
+    });
+  });
+
+  describe('when a later Week has no Rota yet', () => {
+    beforeEach(async () => {
+      response = await app.request(
+        'GET',
+        `/api/staff-links/${token}/departments/${kitchen.id}/rotas/${NEXT_WEEK_START}`,
+      );
+    });
+
+    it('answers with a Draft', async () => {
+      expect(await response.json()).toMatchObject({ status: 'draft' });
+    });
+
+    it('sends no people', async () => {
+      expect(await response.json()).toMatchObject({ staff: [] });
+    });
+
+    it('sends no Shifts', async () => {
+      expect(await response.json()).toMatchObject({ shifts: [] });
+    });
+  });
+
+  describe('when they also work in a second Department', () => {
+    beforeEach(async () => {
+      const bartender = await app.db.role.findFirstOrThrow({ where: { departmentId: bar.id } });
+      await app.db.staffMember.update({ where: { id: sam.id }, data: { roles: { create: { roleId: bartender.id } } } });
+      await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: NEXT_WEEK_START, departmentId: bar.id });
+      response = await app.request('GET', `/api/staff-links/${token}/departments/${bar.id}/rotas/${NEXT_WEEK_START}`);
+    });
+
+    it("shows that Department's people", async () => {
+      const { staff } = (await response.json()) as StaffLinkRota;
+      expect(staff.map(({ name }) => name)).toEqual(['Sam Jones', 'Jo Bloggs']);
+    });
+  });
+
   describe("when they ask for a Department they don't work in", () => {
     beforeEach(async () => {
       await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START, departmentId: bar.id });
@@ -286,8 +344,8 @@ describe('GET /api/staff-links/:token/departments/:departmentId/rotas/:weekStart
       response = await app.request('GET', `/api/staff-links/${token}/departments/${kitchen.id}/rotas/2026-12-14`);
     });
 
-    it('answers that it is not found', () => {
-      expect(response.status).toBe(404);
+    it('answers that it is not found', async () => {
+      expect([response.status, await response.json()]).toEqual([404, { code: 'not_found' }]);
     });
   });
 

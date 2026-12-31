@@ -13,11 +13,14 @@ import {
   staffMemberPath,
   type StaffMemberRef,
 } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
+import type { WholeRotaSearch } from '@/features/staff-links/schemas/whole-rota-search-schema/whole-rota-search-schema';
+import { shownRotaOf } from '@/features/staff-links/utils/shown-rota/shown-rota';
 import { staffAppToken } from '@/features/staff-links/utils/staff-app-token/staff-app-token';
 import { apiGet, hasErrorCode, isApiDown } from '@/lib/api/api';
 
 const MAX_RETRIES = 3;
 const REFRESH_AFTER_SAVING_LIMIT_MS = 10_000;
+const ROTA_FRESH_FOR_MS = 10_000;
 
 export function staffLinkPath({ venueId, staffMemberId }: StaffMemberRef) {
   return `${staffMemberPath({ venueId, staffMemberId })}/staff-link`;
@@ -59,20 +62,34 @@ export function staffLinkPageQuery(token: string) {
   });
 }
 
+async function refreshPageWhenRotaNotFound(queryClient: QueryClient, token: string, error: unknown): Promise<never> {
+  if (hasErrorCode(error, apiErrorCode.not_found)) {
+    await refetchStaffLinkPage(queryClient, token).catch(() => undefined);
+  }
+  throw error;
+}
+
 export function staffLinkRotaQuery(token: string, { departmentId, weekStart }: StaffLinkRotaRef) {
   return queryOptions({
     queryKey: ['staff-link-rotas', token, departmentId, weekStart],
-    queryFn: () =>
-      apiGet(`${staffLinkPagePath(token)}/departments/${departmentId}/rotas/${weekStart}`, staffLinkRotaSchema),
+    queryFn: ({ client }) =>
+      apiGet(`${staffLinkPagePath(token)}/departments/${departmentId}/rotas/${weekStart}`, staffLinkRotaSchema).catch(
+        (error: unknown) => refreshPageWhenRotaNotFound(client, token, error),
+      ),
+    staleTime: ROTA_FRESH_FOR_MS,
     refetchOnWindowFocus: 'always',
     retry: retryStaffLink,
+    retryOnMount: false,
   });
 }
 
-export async function loadWholeRota(queryClient: QueryClient, token: string) {
+type LoadWholeRotaArguments = { token: string; search: WholeRotaSearch };
+
+export async function loadWholeRota(queryClient: QueryClient, { token, search }: LoadWholeRotaArguments) {
   const page = await queryClient.query({ ...staffLinkPageQuery(token), staleTime: 0 });
   if (page.wholeRota) {
-    await queryClient.query(staffLinkRotaQuery(token, page.wholeRota));
+    const rota = staffLinkRotaQuery(token, shownRotaOf(page.wholeRota, search));
+    await queryClient.query(rota).catch(() => undefined);
   }
   return page;
 }
