@@ -12,6 +12,7 @@ interface ConfirmContent {
   lines?: string[];
   confirmLabel: string;
   focusIfOpenerGone?: () => HTMLElement | null;
+  focusInsteadOfOpener?: () => HTMLElement | null;
 }
 
 interface ActionRequest extends ConfirmContent {
@@ -44,8 +45,7 @@ interface ConfirmState {
 }
 
 function focusedElement() {
-  const { activeElement, body } = document;
-  return activeElement !== body && activeElement instanceof HTMLElement ? activeElement : null;
+  return document.activeElement instanceof HTMLElement ? document.activeElement : null;
 }
 
 function sayNotDone(request: ActionRequest, error: unknown) {

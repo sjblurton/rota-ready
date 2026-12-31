@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { askToConfirm } from '@/components/confirm-dialog/confirm-dialog';
 import { useShiftChangeLines } from '@/features/rota/components/rota-page/use-shift-change-lines/use-shift-change-lines';
 import { forgetOtherRotas, rotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { rotaChangeKind, rotaChanges, type RotaChange } from './rota-changes/rota-changes';
 
 export interface SeenRota {
@@ -13,7 +14,9 @@ export interface SeenRota {
   focusAfter: () => HTMLElement | null;
 }
 
-function hasMoved({ seen, now }: { seen: Shift; now: Shift }) {
+type HasMovedArguments = { seen: Shift; now: Shift };
+
+function hasMoved({ seen, now }: HasMovedArguments) {
   return seen.startsAt !== now.startsAt || seen.endsAt !== now.endsAt || seen.untilClose !== now.untilClose;
 }
 
@@ -49,9 +52,11 @@ export function useTellRotaChanged(rotaRef: RotaRef) {
   const changeLine = useRotaChangeLine(rotaRef);
 
   return ({ shifts: seen, see, focusAfter }: SeenRota) =>
-    queryClient
-      .query({ ...rotaQuery(rotaRef), staleTime: 0 })
-      .then(({ shifts: now }) => {
+    Promise.all([
+      queryClient.query({ ...rotaQuery(rotaRef), staleTime: 0 }),
+      queryClient.query({ ...staffMembersQuery(rotaRef.venueId), staleTime: 0 }),
+    ])
+      .then(([{ shifts: now }]) => {
         forgetOtherRotas(queryClient, rotaRef);
         see(now);
         askToConfirm({
@@ -62,7 +67,7 @@ export function useTellRotaChanged(rotaRef: RotaRef) {
           confirmLabel: t('rota.rotaChanged.ok'),
           kind: 'notice',
           onOk: () => undefined,
-          focusIfOpenerGone: focusAfter,
+          focusInsteadOfOpener: focusAfter,
         });
       })
       .catch(() => {

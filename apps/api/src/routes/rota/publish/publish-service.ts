@@ -39,11 +39,11 @@ async function readPublishableShifts(
     return refuse(apiErrorCode.rota_already_published);
   }
   const shifts = await findLiveShiftVersions(tx, rotaId);
-  if (seenShifts && haveShiftsChangedSinceSeen({ shifts, seenShifts })) {
-    return refuse(apiErrorCode.shift_out_of_date);
-  }
   if (shifts.length === 0) {
     return refuse(apiErrorCode.rota_has_no_shifts);
+  }
+  if (seenShifts && haveShiftsChangedSinceSeen({ shifts, seenShifts })) {
+    return refuse(apiErrorCode.shift_out_of_date);
   }
   return { ok: true as const, shiftIds: shifts.map(({ id }) => id) };
 }

@@ -18,6 +18,7 @@ const timeZone = 'Europe/London';
 let page: Page;
 let owner: Owner;
 let venueId: string;
+let roleId: string;
 let samId: string;
 let joId: string;
 let thisWeek: string;
@@ -25,7 +26,7 @@ let thisWeek: string;
 test.beforeAll(async ({ browser, baseURL }) => {
   owner = await signUpOwner(baseURL);
   venueId = (await createVenue(owner, { name: 'The Rose & Crown', timeZone })).id;
-  const roleId = (await addRole(owner, { venueId, name: 'Floor' })).id;
+  roleId = (await addRole(owner, { venueId, name: 'Floor' })).id;
   samId = (await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId })).id;
   joId = (await addStaffMember(owner, venueId, { name: 'Jo Patel', roleId })).id;
   page = await openJourneyPage(browser);
@@ -48,72 +49,141 @@ test.describe.serial('when someone else changes the Draft before the Owner Publi
   let weekStart: string;
   let tuesday: string;
   let wednesday: string;
+  let thursday: string;
 
   test.beforeAll(async () => {
     weekStart = addDays(thisWeek, 7);
     tuesday = addDays(weekStart, 1);
     wednesday = addDays(weekStart, 2);
+    thursday = addDays(weekStart, 3);
     const venue = { id: venueId, timeZone };
-    const sam = await addShift(owner, venue, shiftOn(samId, weekStart));
-    const jo = await addShift(owner, venue, shiftOn(joId, tuesday));
+    const sam = await addShift(owner, venue, shiftOn({ staffMemberId: samId, date: weekStart }));
+    const jo = await addShift(owner, venue, shiftOn({ staffMemberId: joId, date: tuesday }));
     await openWeek(weekStart);
     const anHourLater = new Date(Date.parse(sam.endsAt) + 60 * 60 * 1000).toISOString();
     await changeShift(owner, { venueId, shift: sam, changes: { endsAt: anHourLater } });
     await deleteShift(owner, { venueId, shift: jo });
-    await addShift(owner, venue, shiftOn(joId, wednesday));
+    await addShift(owner, venue, shiftOn({ staffMemberId: joId, date: wednesday }));
+    const alex = await addStaffMember(owner, venueId, { name: 'Alex Reed', roleId });
+    await addShift(owner, venue, shiftOn({ staffMemberId: alex.id, date: thursday }));
     await page.getByRole('button', { name: 'Publish', exact: true }).click();
   });
 
   test('Publish says the Rota has changed', async ({ browserName }, testInfo) => {
-    await publishDialog().getByRole('button', { name: 'Publish' }).click();
-    await expect(changedDialog()).toContainText('Nothing was published.');
-    await screenshotCloseUp(changedDialog(), { name: 'rota-changed', browserName, testInfo });
+    await page
+      .getByRole('alertdialog', { name: /^Publish the Week of/ })
+      .getByRole('button', { name: 'Publish' })
+      .click();
+    await expect(page.getByRole('alertdialog', { name: 'This Rota has changed' })).toContainText(
+      'Nothing was published.',
+    );
+    await screenshotCloseUp(page.getByRole('alertdialog', { name: 'This Rota has changed' }), {
+      name: 'rota-changed',
+      browserName,
+      testInfo,
+    });
   });
 
   test('it shows the Shift they changed', async () => {
     const day = formatLocalDate(weekStart);
-    await expect(changedDialog()).toContainText(
+    await expect(page.getByRole('alertdialog', { name: 'This Rota has changed' })).toContainText(
       `Changed: Sam Jones. When: ${day}, 12:00–17:00 (was ${day}, 12:00–16:00)`,
     );
   });
 
   test('it shows the Shift they deleted', async () => {
-    await expect(changedDialog()).toContainText(`Deleted: Jo Patel, ${formatLocalDate(tuesday)}, 12:00–16:00`);
+    await expect(page.getByRole('alertdialog', { name: 'This Rota has changed' })).toContainText(
+      `Deleted: Jo Patel, ${formatLocalDate(tuesday)}, 12:00–16:00`,
+    );
   });
 
   test('it shows the Shift they added', async () => {
-    await expect(changedDialog()).toContainText(`Added: Jo Patel, ${formatLocalDate(wednesday)}, 12:00–16:00`);
+    await expect(page.getByRole('alertdialog', { name: 'This Rota has changed' })).toContainText(
+      `Added: Jo Patel, ${formatLocalDate(wednesday)}, 12:00–16:00`,
+    );
   });
 
-  test('OK goes back to the Publish dialog', async () => {
-    await changedDialog().getByRole('button', { name: 'OK' }).click();
-    await expect(publishDialog()).toBeVisible();
-    await expect(changedDialog()).toBeHidden();
+  test('it names a Staff Member added since', async () => {
+    await expect(page.getByRole('alertdialog', { name: 'This Rota has changed' })).toContainText(
+      `Added: Alex Reed, ${formatLocalDate(thursday)}, 12:00–16:00`,
+    );
+  });
+
+  test('the grid behind has their row', async () => {
+    await expect(page.locator('table').getByText('Alex Reed')).toBeVisible();
+  });
+
+  test('OK closes the message', async () => {
+    await page.getByRole('alertdialog', { name: 'This Rota has changed' }).getByRole('button', { name: 'OK' }).click();
+    await expect(page.getByRole('alertdialog', { name: 'This Rota has changed' })).toBeHidden();
+  });
+
+  test('the Publish dialog is still open', async () => {
+    await expect(page.getByRole('alertdialog', { name: /^Publish the Week of/ })).toBeVisible();
   });
 
   test('focus is on its Publish button', async () => {
-    await expect(publishDialog().getByRole('button', { name: 'Publish' })).toBeFocused();
+    await expect(
+      page.getByRole('alertdialog', { name: /^Publish the Week of/ }).getByRole('button', { name: 'Publish' }),
+    ).toBeFocused();
   });
 
   test('Publish then Publishes', async () => {
-    await publishDialog().getByRole('button', { name: 'Publish' }).click();
-    await expect(page.getByRole('alertdialog')).toContainText("Rota Ready won't message anyone");
+    await page
+      .getByRole('alertdialog', { name: /^Publish the Week of/ })
+      .getByRole('button', { name: 'Publish' })
+      .click();
+    await expect(page.getByRole('alertdialog')).toContainText("Rota Ready hasn't messaged anyone");
   });
 });
 
 test.describe.serial('when someone else Publishes before the Owner does', () => {
   test.beforeAll(async () => {
     const weekStart = addDays(thisWeek, 14);
-    await addShift(owner, { id: venueId, timeZone }, shiftOn(samId, weekStart));
+    await addShift(owner, { id: venueId, timeZone }, shiftOn({ staffMemberId: samId, date: weekStart }));
     await openWeek(weekStart);
     await page.getByRole('button', { name: 'Publish', exact: true }).click();
-    await expect(publishDialog().getByRole('button', { name: 'Publish' })).toBeEnabled();
+    await expect(
+      page.getByRole('alertdialog', { name: /^Publish the Week of/ }).getByRole('button', { name: 'Publish' }),
+    ).toBeEnabled();
     await publishWeek(owner, { venueId, weekStart });
   });
 
   test('Publish says nothing was sent', async () => {
-    await publishDialog().getByRole('button', { name: 'Publish' }).click();
+    await page
+      .getByRole('alertdialog', { name: /^Publish the Week of/ })
+      .getByRole('button', { name: 'Publish' })
+      .click();
     await expect(page.getByText("This Week's Rota is already Published. Nothing was sent this time.")).toBeVisible();
+  });
+});
+
+test.describe.serial('when someone else deletes every Shift before the Owner Publishes', () => {
+  test.beforeAll(async () => {
+    const weekStart = addDays(thisWeek, 28);
+    const sam = await addShift(owner, { id: venueId, timeZone }, shiftOn({ staffMemberId: samId, date: weekStart }));
+    await openWeek(weekStart);
+    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    await expect(
+      page.getByRole('alertdialog', { name: /^Publish the Week of/ }).getByRole('button', { name: 'Publish' }),
+    ).toBeEnabled();
+    await deleteShift(owner, { venueId, shift: sam });
+  });
+
+  test('Publish says the Week has no Shifts', async () => {
+    await page
+      .getByRole('alertdialog', { name: /^Publish the Week of/ })
+      .getByRole('button', { name: 'Publish' })
+      .click();
+    await expect(page.getByText('This Week has no Shifts. Add a Shift before you Publish.').first()).toBeVisible();
+  });
+
+  test('the Publish dialog closes', async () => {
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  });
+
+  test('Publish is off in the empty Week', async () => {
+    await expect(page.getByRole('button', { name: 'Publish', exact: true })).toBeDisabled();
   });
 });
 
@@ -122,7 +192,7 @@ test.describe.serial('when the Owner is on a phone', () => {
 
   test.beforeAll(async ({ browser }) => {
     const weekStart = addDays(thisWeek, 21);
-    const sam = await addShift(owner, { id: venueId, timeZone }, shiftOn(samId, weekStart));
+    const sam = await addShift(owner, { id: venueId, timeZone }, shiftOn({ staffMemberId: samId, date: weekStart }));
     phone = await openJourneyPage(browser, phoneOptions(browser));
     await logIn(phone, owner, 'The Rose & Crown');
     await phone.goto(`/venues/${venueId}/rota/${weekStart}`);
@@ -144,19 +214,11 @@ test.describe.serial('when the Owner is on a phone', () => {
   });
 });
 
-function shiftOn(staffMemberId: string, date: string) {
+function shiftOn({ staffMemberId, date }: { staffMemberId: string; date: string }) {
   return { staffMemberId, date, startTime: '12:00', endTime: '16:00' };
 }
 
 async function openWeek(weekStart: string) {
   await page.goto(`/venues/${venueId}/rota/${weekStart}`);
   await expect(page.getByRole('button', { name: 'Publish', exact: true })).toBeEnabled();
-}
-
-function publishDialog() {
-  return page.getByRole('alertdialog', { name: /^Publish the Week of/ });
-}
-
-function changedDialog() {
-  return page.getByRole('alertdialog', { name: 'This Rota has changed' });
 }

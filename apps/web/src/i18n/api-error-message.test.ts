@@ -16,6 +16,16 @@ describe('apiErrorMessage', () => {
     });
   });
 
+  describe('when the Rota is already Published', () => {
+    beforeEach(() => {
+      message = apiErrorMessage(i18n.t, new ApiError(409, 'rota_already_published'));
+    });
+
+    it('says nothing about sending, as Copy Last Week and Draft with AI show it too', () => {
+      expect(message).toBe("This Week's Rota is already Published.");
+    });
+  });
+
   describe('when the API responded without a code we recognise', () => {
     beforeEach(() => {
       message = apiErrorMessage(i18n.t, new ApiError(418, undefined));

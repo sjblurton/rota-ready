@@ -70,8 +70,9 @@ describe('POST publish with the Shifts the person saw', () => {
     });
   }
 
-  async function rotaStatuses() {
-    return app.db.rota.findMany({ select: { status: true } });
+  async function readRotaStatus() {
+    const rota = await app.request('GET', rotaPath, { as: OWNER });
+    return ((await rota.json()) as { status: string }).status;
   }
 
   describe('when nothing has changed since', () => {
@@ -79,8 +80,12 @@ describe('POST publish with the Shifts the person saw', () => {
       response = await publishHavingSeen(monday, tuesday);
     });
 
-    it('publishes', () => {
+    it('responds with 200', () => {
       expect(response.status).toBe(200);
+    });
+
+    it('reads as Published', async () => {
+      expect(await readRotaStatus()).toBe('published');
     });
   });
 
@@ -93,8 +98,8 @@ describe('POST publish with the Shifts the person saw', () => {
       expect([response.status, await response.json()]).toEqual([409, { code: 'shift_out_of_date' }]);
     });
 
-    it('leaves the Rota as a Draft', async () => {
-      expect(await rotaStatuses()).toEqual([{ status: 'draft' }]);
+    it('still reads as a Draft', async () => {
+      expect(await readRotaStatus()).toBe('draft');
     });
 
     it('sends no email', () => {
@@ -131,8 +136,8 @@ describe('POST publish with the Shifts the person saw', () => {
       response = await publishHavingSeen(monday, tuesday);
     });
 
-    it('refuses with shift_out_of_date, so the person is told what went', async () => {
-      expect(await response.json()).toEqual({ code: 'shift_out_of_date' });
+    it('refuses with rota_has_no_shifts, as with no Shifts seen', async () => {
+      expect(await response.json()).toEqual({ code: 'rota_has_no_shifts' });
     });
   });
 

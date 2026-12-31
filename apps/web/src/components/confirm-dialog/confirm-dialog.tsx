@@ -33,7 +33,9 @@ export function ConfirmDialog() {
     if (!asked || useConfirmStore.getState().isOpen) {
       return;
     }
-    const target = asked.opener?.isConnected ? asked.opener : asked.request.focusIfOpenerGone?.();
+    const { focusInsteadOfOpener, focusIfOpenerGone } = asked.request;
+    const openerOrFallback = asked.opener?.isConnected ? asked.opener : focusIfOpenerGone?.();
+    const target = focusInsteadOfOpener?.() ?? openerOrFallback;
     target?.focus();
   }
 

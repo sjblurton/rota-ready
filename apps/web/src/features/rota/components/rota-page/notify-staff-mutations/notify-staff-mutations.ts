@@ -1,6 +1,7 @@
 import { apiErrorCode, publishResultSchema, sendUpdatesResultSchema, usageEventName } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import {
   forgetOtherRotas,
   markRotaPublished,
@@ -35,7 +36,7 @@ export function usePublishRota(rotaRef: RotaRef, { closeDialog }: UsePublishRota
     },
     onError: async (error, seenRota) => {
       if (hasErrorCode(error, apiErrorCode.rota_already_published)) {
-        toastApiError(t, error);
+        toast.error(t('rota.publish.alreadyPublished'));
         await markRotaPublished(queryClient, rotaRef);
         refetchRotaAfterShiftsChange(queryClient, rotaRef);
         closeDialog();
