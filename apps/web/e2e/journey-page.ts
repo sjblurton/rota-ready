@@ -179,21 +179,6 @@ function ignoreGoneDocument(error: unknown) {
   }
 }
 
-export async function withLayoutHeld(page: Page, takeScreenshot: () => Promise<unknown>) {
-  const holding = page.evaluate(() => {
-    document.documentElement.dataset.holdsLayout = '';
-  });
-  await holding.catch(ignoreGoneDocument);
-  try {
-    await takeScreenshot();
-  } finally {
-    const releasing = page.evaluate(() => {
-      delete document.documentElement.dataset.holdsLayout;
-    });
-    await releasing.catch(ignoreGoneDocument);
-  }
-}
-
 async function withFixedUuids(page: Page, takeScreenshot: () => Promise<unknown>) {
   const replacing = page.evaluateHandle(replaceUuids, { pattern: ANY_UUID, replacement: UUID_IN_PICTURES });
   const undo = await replacing.catch(ignoreGoneDocument);
@@ -202,6 +187,37 @@ async function withFixedUuids(page: Page, takeScreenshot: () => Promise<unknown>
   } finally {
     await undo?.evaluate((putBack) => putBack()).catch(ignoreGoneDocument);
   }
+}
+
+function ignorePageMovedOn(error: unknown) {
+  if (PAGE_MOVED_ON.every((reason) => !String(error).includes(reason))) {
+    throw error;
+  }
+}
+
+async function waitForAFrame(page: Page) {
+  const root = await page.locator('html').elementHandle();
+  await root.waitForElementState('stable', { timeout: SCREENSHOT_TIMEOUT_MS });
+}
+
+async function withLayoutHeld(page: Page, takeScreenshot: () => Promise<unknown>) {
+  const holding = page.evaluate(() => {
+    document.documentElement.dataset.holdsLayout = '';
+  });
+  await holding.catch(ignoreGoneDocument);
+  try {
+    await takeScreenshot();
+    await waitForAFrame(page).catch(ignorePageMovedOn);
+  } finally {
+    const releasing = page.evaluate(() => {
+      delete document.documentElement.dataset.holdsLayout;
+    });
+    await releasing.catch(ignoreGoneDocument);
+  }
+}
+
+export async function takePicture(page: Page, takeScreenshot: () => Promise<unknown>) {
+  await withLayoutHeld(page, () => withFixedUuids(page, takeScreenshot));
 }
 
 type ScreenshotStepArguments = { browserName: string; testInfo: TestInfo; name?: string; viewportOnly?: boolean };
@@ -216,15 +232,13 @@ export async function screenshotStep(
   }
   const suffix = name ? `-${name}` : '';
   await skipWhenStuck(testInfo, () =>
-    withLayoutHeld(page, () =>
-      withFixedUuids(page, () =>
-        page.screenshot({
-          path: `${stem}${suffix}.png`,
-          fullPage: !viewportOnly,
-          animations: 'disabled',
-          timeout: SCREENSHOT_TIMEOUT_MS,
-        }),
-      ),
+    takePicture(page, () =>
+      page.screenshot({
+        path: `${stem}${suffix}.png`,
+        fullPage: !viewportOnly,
+        animations: 'disabled',
+        timeout: SCREENSHOT_TIMEOUT_MS,
+      }),
     ),
   );
   const size = page.viewportSize();
@@ -243,14 +257,12 @@ export async function screenshotCloseUp(element: Locator, { name, browserName, t
   await element.waitFor();
   const found = await element.elementHandle();
   await skipWhenStuck(testInfo, () =>
-    withLayoutHeld(element.page(), () =>
-      withFixedUuids(element.page(), () =>
-        found.screenshot({
-          path: `${stem}-close-up-${name}.png`,
-          animations: 'disabled',
-          timeout: SCREENSHOT_TIMEOUT_MS,
-        }),
-      ),
+    takePicture(element.page(), () =>
+      found.screenshot({
+        path: `${stem}-close-up-${name}.png`,
+        animations: 'disabled',
+        timeout: SCREENSHOT_TIMEOUT_MS,
+      }),
     ),
   );
 }
