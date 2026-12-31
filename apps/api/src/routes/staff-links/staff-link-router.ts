@@ -1,5 +1,6 @@
 import { endpoint, type EndpointGroup } from '#src/contracts/endpoint.js';
 import type { Clock } from '#src/lib/clock.js';
+import type { BankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
 import type { Db } from '#src/lib/db.js';
 import type { MapBrowserStack } from '#src/modules/error-records/map-browser-stack/map-browser-stack.js';
 import type { AlertNewError } from '#src/modules/error-records/new-error-alert/create-new-error-alerter.js';
@@ -10,6 +11,9 @@ import { createConfirmShownShiftsService } from '#src/routes/staff-links/confirm
 import { getStaffLinkPageContract } from '#src/routes/staff-links/get-staff-link-page/get-staff-link-page-contract.js';
 import { getStaffLinkPageController } from '#src/routes/staff-links/get-staff-link-page/get-staff-link-page-controller.js';
 import { createGetStaffLinkPageService } from '#src/routes/staff-links/get-staff-link-page/get-staff-link-page-service.js';
+import { getStaffLinkRotaContract } from '#src/routes/staff-links/get-staff-link-rota/get-staff-link-rota-contract.js';
+import { getStaffLinkRotaController } from '#src/routes/staff-links/get-staff-link-rota/get-staff-link-rota-controller.js';
+import { createGetStaffLinkRotaService } from '#src/routes/staff-links/get-staff-link-rota/get-staff-link-rota-service.js';
 import { recordStaffLinkErrorContract } from '#src/routes/staff-links/record-staff-link-error/record-staff-link-error-contract.js';
 import { recordStaffLinkErrorController } from '#src/routes/staff-links/record-staff-link-error/record-staff-link-error-controller.js';
 import { createRecordStaffLinkErrorService } from '#src/routes/staff-links/record-staff-link-error/record-staff-link-error-service.js';
@@ -23,6 +27,7 @@ import { createSetCoverRequestService } from '#src/routes/staff-links/set-cover-
 type StaffLinkEndpointsArguments = {
   db: Db;
   clock: Clock;
+  bankHolidays: BankHolidayService;
   mapBrowserStack: MapBrowserStack;
   alertNewError: AlertNewError;
 };
@@ -30,6 +35,7 @@ type StaffLinkEndpointsArguments = {
 export function staffLinkEndpoints({
   db,
   clock,
+  bankHolidays,
   mapBrowserStack,
   alertNewError,
 }: StaffLinkEndpointsArguments): EndpointGroup {
@@ -40,6 +46,10 @@ export function staffLinkEndpoints({
       endpoint(
         getStaffLinkPageContract,
         getStaffLinkPageController(createGetStaffLinkPageService({ db, clock }), clock),
+      ),
+      endpoint(
+        getStaffLinkRotaContract,
+        getStaffLinkRotaController(createGetStaffLinkRotaService({ db, clock, bankHolidays })),
       ),
       endpoint(setCoverRequestContract, setCoverRequestController(createSetCoverRequestService({ db, clock }), clock)),
       endpoint(

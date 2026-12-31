@@ -5,6 +5,7 @@ import {
   createRotaFor,
   createShift,
   createUser,
+  firstDepartmentOf,
   createVenueFor,
   roleFor,
 } from '#test/seed.js';
@@ -65,6 +66,12 @@ describe('GET /api/staff-links/:token', () => {
         venueName: 'The Crown',
         timeZone: 'Europe/London',
         showsDepartments: false,
+        today: '2026-01-05',
+        wholeRota: {
+          departmentId: (await firstDepartmentOf(app.db, venue.id)).id,
+          departmentName: 'Main',
+          weekStart: '2026-01-05',
+        },
         app: { id: sam.id, name: 'Crown', letters: 'C' },
         shifts: [],
         removedShifts: [],

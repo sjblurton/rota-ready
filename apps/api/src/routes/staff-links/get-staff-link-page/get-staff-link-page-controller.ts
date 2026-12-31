@@ -11,12 +11,14 @@ function toStaffLinkRemovedShift({ id, ...times }: ShownShiftTimes & { id: strin
 
 export function getStaffLinkPageController(getStaffLinkPage: GetStaffLinkPageService, clock: Clock) {
   return handlerFor(getStaffLinkPageContract, async ({ staffMember }) => {
-    const { shifts, removedShifts, showsDepartments } = await getStaffLinkPage(staffMember);
+    const { shifts, removedShifts, showsDepartments, today, wholeRota } = await getStaffLinkPage(staffMember);
     return reply({
       firstName: firstNameOf(staffMember.name),
       venueName: staffMember.venue.name,
       timeZone: staffMember.venue.timeZone,
       showsDepartments,
+      today,
+      wholeRota,
       app: { id: staffMember.id, ...staffAppOf(staffMember.venue) },
       shifts: shifts.map((shift) => toStaffLinkShift(shift, clock)),
       removedShifts: removedShifts.map(toStaffLinkRemovedShift),

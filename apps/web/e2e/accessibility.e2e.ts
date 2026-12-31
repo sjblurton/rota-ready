@@ -15,6 +15,7 @@ import {
   setOpeningHours,
   signUpOwner,
   staffLinkOf,
+  staffMemberNamed,
   thisWeekShownTo,
   type Owner,
   weekHeadingName,
@@ -192,6 +193,17 @@ test.describe.serial('Accessibility of the main screens', () => {
   test('Settings has no serious or critical axe violations', async () => {
     await page.getByRole('tab', { name: 'Settings' }).click();
     await expect(page.getByRole('heading', { name: 'Roles' })).toBeVisible();
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  test('the whole Rota on a Staff Link has no serious or critical axe violations', async () => {
+    const sam = await staffMemberNamed(owner, { venueId: venue.id, name: 'Sam Jones' });
+    const saturday = { staffMemberId: sam.id, date: addDays(thisWeek, 5), startTime: '13:00', endTime: '19:00' };
+    await addShift(owner, venue, saturday);
+    await publishWeek(owner, { venueId: venue.id, weekStart: thisWeek });
+    const staffLink = await staffLinkOf(owner, { venueId: venue.id, staffMemberId: sam.id });
+    await page.goto(`${staffLink}?rota=true`);
+    await expect(page.getByRole('table', { name: 'Rota' }).getByText('13:00–19:00')).toBeAttached();
     expect(await seriousViolations(page)).toEqual([]);
   });
 

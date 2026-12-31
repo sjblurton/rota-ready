@@ -1,0 +1,169 @@
+import { expect, test, type Page } from '@playwright/test';
+import {
+  addDays,
+  formatDayOfMonth,
+  formatShortWeekday,
+  staffLinkPageSchema,
+  staffLinkSchema,
+} from '@rota-ready/shared';
+import { openJourneyPage, phoneOptions, screenshotCloseUp, screenshotStep } from './journey-page';
+import { resizeWindow } from './resize-window';
+import {
+  addClosedSpecialDay,
+  addDepartment,
+  addRole,
+  addShift,
+  addStaffMember,
+  createVenue,
+  publishWeek,
+  setStaffMemberRoles,
+  signUpOwner,
+  staffLinkOf,
+  type Owner,
+} from './seed';
+
+const venueName = 'The Red Lion';
+const timeZone = 'Europe/London';
+
+test.describe.serial('when a Staff Member opens the whole Rota on a phone', () => {
+  let page: Page;
+  let owner: Owner;
+  let weekStart: string;
+
+  function rota() {
+    return page.getByRole('table', { name: 'Rota' });
+  }
+
+  function rowOf(name: string) {
+    return rota().getByRole('rowgroup').filter({ hasText: name });
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone });
+    const chef = await addRole(owner, { venueId: venue.id, name: 'Chef' });
+    const porter = await addRole(owner, { venueId: venue.id, name: 'Kitchen Porter' });
+    await addDepartment(owner, venue.id, { name: 'Bar', currentDepartmentName: 'Kitchen' });
+    const sam = await addStaffMember(owner, venue.id, { name: 'Sam Reed', roleId: chef.id });
+    const dan = await addStaffMember(owner, venue.id, { name: 'Dan Price', roleId: porter.id });
+    const ana = await addStaffMember(owner, venue.id, {
+      name: 'Alexandra Montgomery-Fairweather',
+      roleId: chef.id,
+    });
+    await setStaffMemberRoles(owner, {
+      venueId: venue.id,
+      staffMemberId: ana.id,
+      roles: { roleIds: [chef.id, porter.id], usualRoleId: chef.id },
+    });
+    await addStaffMember(owner, venue.id, { name: 'Ivy Cole', roleId: chef.id });
+    weekStart = await thisWeekOnStaffLink(owner, { venueId: venue.id, staffMemberId: sam.id });
+    await addClosedSpecialDay(owner, { venueId: venue.id, date: addDays(weekStart, 6) });
+    const shifts = [
+      { staffMemberId: sam.id, day: 1, startTime: '11:00', endTime: '17:00' },
+      { staffMemberId: sam.id, day: 4, startTime: '17:00', endTime: '23:00' },
+      { staffMemberId: dan.id, day: 2, startTime: '12:00', endTime: '20:00' },
+      { staffMemberId: ana.id, day: 3, startTime: '11:00', endTime: '15:00' },
+      { staffMemberId: ana.id, day: 3, startTime: '18:00', endTime: '23:00' },
+      { staffMemberId: ana.id, day: 5, startTime: '09:00', endTime: '17:00', roleId: porter.id },
+    ];
+    for (const { day, ...shift } of shifts) {
+      await addShift(owner, venue, { ...shift, date: addDays(weekStart, day) });
+    }
+    await publishWeek(owner, { venueId: venue.id, weekStart, departmentName: 'Kitchen' });
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await page.goto(await staffLinkOf(owner, { venueId: venue.id, staffMemberId: sam.id }));
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test("See the whole Rota shows a colleague's Shift", async ({ browserName }, testInfo) => {
+    await page.getByRole('link', { name: 'See the whole Rota' }).click();
+    await expect(rowOf('Dan Price')).toContainText('12:00–20:00');
+    await screenshotCloseUp(rota(), { name: 'whole-rota', browserName, testInfo });
+  });
+
+  test('their own row comes first, marked You', async () => {
+    await expect(rota().getByRole('rowgroup').nth(1)).toContainText('Sam ReedYouChef');
+  });
+
+  test("a Shift in another Role is named under that person's row", async () => {
+    const day = formatShortWeekday(addDays(weekStart, 5));
+    await expect(rowOf('Alexandra')).toContainText(`${day}: Kitchen Porter`);
+  });
+
+  test('the closed day is named above the Week', async () => {
+    const sunday = addDays(weekStart, 6);
+    const day = `${formatShortWeekday(sunday)} ${formatDayOfMonth(sunday)}`;
+    await expect(page.getByRole('main')).toContainText(`${day}: closed`);
+  });
+
+  test('the whole Rota fits a 360 px phone', async () => {
+    await resizeWindow(page, { width: 360, height: 800 });
+    await expect.poll(async () => (await rota().boundingBox())?.width).toBeLessThanOrEqual(360);
+  });
+
+  test('the back arrow goes to My Shifts', async () => {
+    await page.getByRole('button', { name: 'Back to my Shifts' }).click();
+    await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
+  });
+
+  test("the phone's Back goes to My Shifts from the whole Rota", async () => {
+    await page.getByRole('link', { name: 'See the whole Rota' }).click();
+    await expect(rota()).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
+  });
+});
+
+test.describe.serial("when this Week isn't Published", () => {
+  let page: Page;
+  let owner: Owner;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone });
+    const chef = await addRole(owner, { venueId: venue.id, name: 'Chef' });
+    const sam = await addStaffMember(owner, venue.id, { name: 'Sam Reed', roleId: chef.id });
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await page.goto(`${await staffLinkOf(owner, { venueId: venue.id, staffMemberId: sam.id })}?rota=true`);
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test('the whole Rota says so', async () => {
+    await expect(page.getByRole('main')).toContainText("isn't published yet.");
+  });
+
+  test('the back arrow goes to My Shifts from a page opened on the whole Rota', async () => {
+    await page.getByRole('button', { name: 'Back to my Shifts' }).click();
+    await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
+  });
+});
+
+async function thisWeekOnStaffLink(
+  owner: Owner,
+  { venueId, staffMemberId }: { venueId: string; staffMemberId: string },
+) {
+  const link = await owner.api.get(`/api/venues/${venueId}/staff-members/${staffMemberId}/staff-link`);
+  const { token } = staffLinkSchema.parse(await link.json());
+  const page = await owner.api.get(`/api/staff-links/${token}`);
+  const { wholeRota } = staffLinkPageSchema.parse(await page.json());
+  if (!wholeRota) {
+    throw new Error('The Staff Link offers no whole Rota');
+  }
+  return wholeRota.weekStart;
+}

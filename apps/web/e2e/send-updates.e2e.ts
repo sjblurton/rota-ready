@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { addDays, daysBetween, formatLocalDate } from '@rota-ready/shared';
+import { addDays, daysBetween, formatLocalDate, formatWeekRange } from '@rota-ready/shared';
 import {
   fastForwardOnceApiIsIdle,
   openJourneyPage,
@@ -311,9 +311,10 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
       'Removed Shifts',
       'Your upcoming Shifts',
     ]);
+    const { first, last } = formatWeekRange(plannedWeek, { today: plannedWeek });
     await expect(
       staffLinkPage.getByRole('region', { name: 'Your upcoming Shifts' }).getByRole('heading', { level: 3 }).first(),
-    ).toHaveText(`Week of ${formatLocalDate(plannedWeek)}`);
+    ).toHaveText(`${first} to ${last}`);
     await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
   });
 

@@ -1,6 +1,6 @@
 import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/shadcn/components/ui/button';
+import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 
 interface AskForCoverButtonProps {
   day: string;
@@ -12,16 +12,15 @@ export function AskForCoverButton({ day, buttonRef, onAsk }: AskForCoverButtonPr
   const { t } = useTranslation();
 
   return (
-    <Button
+    <FullSizeButton
       ref={buttonRef}
       variant="outline"
       size="sm"
-      className="max-lg:min-h-11"
       aria-haspopup="dialog"
       aria-label={t('staffLink.page.askForCoverLabel', { day })}
       onClick={(event) => onAsk(event.currentTarget)}
     >
       {t('staffLink.page.askForCover')}
-    </Button>
+    </FullSizeButton>
   );
 }
