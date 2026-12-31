@@ -25,14 +25,6 @@ test.describe.serial('when the Owner presses a recent time that brings a warning
   let placeBeforeThePress: unknown;
   let gif: Awaited<ReturnType<typeof startGif>>;
 
-  function dialog() {
-    return page.getByRole('dialog', { name: 'Add a Shift' });
-  }
-
-  function recentTime() {
-    return dialog().getByRole('button', { name: '11:00 to 19:00', exact: true });
-  }
-
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
@@ -46,16 +38,22 @@ test.describe.serial('when the Owner presses a recent time that brings a warning
     page = await openJourneyPage(browser);
     await resizeWindow(page, { width: 1280, height: 800 });
     await logIn(page, owner, venueName);
-    const week = addDays(await thisWeekShownTo(page, venue.id), 7);
+    const week = addDays(await thisWeekShownTo(page, venue.id), 14);
     day = addDays(week, 3);
     await addShift(owner, venue, { staffMemberId: jo.id, date: week, startTime: '11:00', endTime: '19:00' });
     await page.goto(`/venues/${venue.id}/rota/${week}`);
     await page
       .getByRole('button', { name: new RegExp(`^Add Shift for ${staffName}, ${formatLocalDate(day)}`) })
       .click();
-    await recentTime().click({ trial: true });
-    placeBeforeThePress = await recentTime().boundingBox();
-    gif = await startGif(dialog(), { name: 'add-shift-recent-time' });
+    await page
+      .getByRole('dialog', { name: 'Add a Shift' })
+      .getByRole('button', { name: '11:00 to 19:00', exact: true })
+      .click({ trial: true });
+    placeBeforeThePress = await page
+      .getByRole('dialog', { name: 'Add a Shift' })
+      .getByRole('button', { name: '11:00 to 19:00', exact: true })
+      .boundingBox();
+    gif = await startGif(page.getByRole('dialog', { name: 'Add a Shift' }), { name: 'add-shift-recent-time' });
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
@@ -69,11 +67,18 @@ test.describe.serial('when the Owner presses a recent time that brings a warning
   });
 
   test('the warning appears', async () => {
-    await gif.press(recentTime());
-    await expect(dialog()).toContainText('You can still save this Shift');
+    await gif.press(
+      page.getByRole('dialog', { name: 'Add a Shift' }).getByRole('button', { name: '11:00 to 19:00', exact: true }),
+    );
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toContainText('You can still save this Shift');
   });
 
   test('the pressed time stays where it was', async () => {
-    expect(await recentTime().boundingBox()).toEqual(placeBeforeThePress);
+    expect(
+      await page
+        .getByRole('dialog', { name: 'Add a Shift' })
+        .getByRole('button', { name: '11:00 to 19:00', exact: true })
+        .boundingBox(),
+    ).toEqual(placeBeforeThePress);
   });
 });
