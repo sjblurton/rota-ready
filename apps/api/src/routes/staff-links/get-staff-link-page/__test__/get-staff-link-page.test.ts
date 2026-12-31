@@ -1,3 +1,4 @@
+import type { StaffLinkPage } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
@@ -61,22 +62,27 @@ describe('GET /api/staff-links/:token', () => {
     });
 
     it('returns their first name, the Venue name and its timezone, and no Shifts yet', async () => {
-      const { id: departmentId } = await firstDepartmentOf(app.db, venue.id);
       expect(await response.json()).toEqual({
         firstName: 'Sam',
         venueName: 'The Crown',
         timeZone: 'Europe/London',
         showsDepartments: false,
         today: '2026-01-05',
-        wholeRota: {
-          departmentId,
-          departmentName: 'Main',
-          departments: [{ id: departmentId, name: 'Main' }],
-          weekStart: '2026-01-05',
-        },
+        wholeRota: expect.anything() as unknown,
         app: { id: sam.id, name: 'Crown', letters: 'C' },
         shifts: [],
         removedShifts: [],
+      });
+    });
+
+    it("offers this Week's whole Rota of their Department", async () => {
+      const { id: departmentId } = await firstDepartmentOf(app.db, venue.id);
+      const { wholeRota } = (await response.json()) as StaffLinkPage;
+      expect(wholeRota).toEqual({
+        departmentId,
+        departmentName: 'Main',
+        departments: [{ id: departmentId, name: 'Main' }],
+        weekStart: '2026-01-05',
       });
     });
 

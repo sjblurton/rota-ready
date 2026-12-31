@@ -1,7 +1,8 @@
+import { rotaStatus, staffLinkPageSchema } from '@rota-ready/shared';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import '@/i18n/i18n';
 import {
   staffLinkPageQuery,
@@ -20,21 +21,22 @@ const WHOLE_ROTA = {
   weekStart: WEEK_START,
 };
 
-async function render() {
+async function render({ wholeRota }: { wholeRota: object }) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-  queryClient.setQueryData(staffLinkPageQuery(TOKEN).queryKey, {
+  const page = staffLinkPageSchema.parse({
     firstName: 'Sam',
     venueName: 'The Crown',
     timeZone: 'Europe/London',
-    showsDepartments: false,
+    showsDepartments: true,
     today: '2026-12-23',
-    wholeRota: WHOLE_ROTA,
+    wholeRota,
     app: { id: SAM_ID, name: 'Crown', letters: 'C' },
     shifts: [],
     removedShifts: [],
   });
+  queryClient.setQueryData(staffLinkPageQuery(TOKEN).queryKey, page);
   queryClient.setQueryData(staffLinkRotaQuery(TOKEN, { departmentId: KITCHEN.id, weekStart: WEEK_START }).queryKey, {
-    status: 'published',
+    status: rotaStatus.published,
     staff: [{ id: SAM_ID, name: 'Sam Jones', role: 'Chef' }],
     shifts: [
       {
@@ -50,7 +52,7 @@ async function render() {
     bankHolidays: [{ date: '2026-12-25', title: 'Christmas Day' }],
   });
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => <WholeRota token={TOKEN} wholeRota={WHOLE_ROTA} search={{}} /> }),
+    routeTree: createRootRoute({ component: () => <WholeRota token={TOKEN} search={{}} /> }),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
   await router.load();
@@ -64,11 +66,24 @@ async function render() {
 describe('when the Week of the whole Rota holds a Bank Holiday', () => {
   let html = '';
 
-  beforeAll(async () => {
-    html = await render();
+  beforeEach(async () => {
+    html = await render({ wholeRota: WHOLE_ROTA });
   });
 
   it('names it above the Rota', () => {
     expect(html).toMatch(/Fri 25: Christmas Day[\s\S]*<table/);
+  });
+});
+
+describe('when an older API sends no list of Departments', () => {
+  let html = '';
+
+  beforeEach(async () => {
+    const { departmentId, departmentName, weekStart } = WHOLE_ROTA;
+    html = await render({ wholeRota: { departmentId, departmentName, weekStart } });
+  });
+
+  it('names the Department with no choice to make', () => {
+    expect(html).toMatch(/^(?![\s\S]*<select)[\s\S]*>Kitchen<\/p>/);
   });
 });

@@ -1,5 +1,5 @@
-import { addDays, formatWeekRange, rotaStatus, type StaffLinkPage, type StaffLinkRota } from '@rota-ready/shared';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { formatWeekRange, rotaStatus, type StaffLinkRota } from '@rota-ready/shared';
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { rotaDaysOf } from '@/features/rota/components/rota-days/rota-days';
@@ -10,14 +10,20 @@ import {
 import type { WholeRotaSearch } from '@/features/staff-links/schemas/whole-rota-search-schema/whole-rota-search-schema';
 import { shownRotaOf } from '@/features/staff-links/utils/shown-rota/shown-rota';
 import { useBackToShifts } from './use-back-to-shifts/use-back-to-shifts';
+import { weekBeside } from './week-beside/week-beside';
 
 export const wholeRotaView = {
+  loading: 'loading',
   notPublished: 'notPublished',
   nobody: 'nobody',
   grid: 'grid',
 } as const;
 
-function viewOf({ status, shifts }: StaffLinkRota) {
+function viewOf(rota: StaffLinkRota | undefined) {
+  if (!rota) {
+    return wholeRotaView.loading;
+  }
+  const { status, shifts } = rota;
   if (status !== rotaStatus.published) {
     return wholeRotaView.notPublished;
   }
@@ -27,41 +33,53 @@ function viewOf({ status, shifts }: StaffLinkRota) {
   return wholeRotaView.grid;
 }
 
-function useChooseRota() {
+function useChooseRota(thisWeekStart: string) {
   const navigate = useNavigate();
 
-  return function chooseRota(choice: Pick<WholeRotaSearch, 'week' | 'department'>) {
+  function choose(change: (previous: WholeRotaSearch) => WholeRotaSearch) {
     void navigate({
       to: '.',
-      search: (previous) => ({ ...previous, ...choice }),
+      search: (previous) => ({ ...previous, ...change(previous) }),
       replace: true,
       resetScroll: false,
     });
+  }
+
+  return {
+    moveWeeks: (weeks: number) =>
+      choose(({ week }) => ({ week: weekBeside({ chosenWeek: week, thisWeekStart, weeks }) })),
+    showDepartment: (department: string) => choose(() => ({ department })),
   };
 }
 
-type UseWholeRotaArguments = {
-  token: string;
-  wholeRota: NonNullable<StaffLinkPage['wholeRota']>;
-  search: WholeRotaSearch;
-};
+function useShownRota(token: string, search: WholeRotaSearch) {
+  const { data: page } = useSuspenseQuery(staffLinkPageQuery(token));
+  const { wholeRota } = page;
+  if (!wholeRota) {
+    throw new Error('This Staff Link offers no whole Rota');
+  }
+  const shown = shownRotaOf(wholeRota, search);
+  const { data: rota } = useQuery({
+    ...staffLinkRotaQuery(token, { departmentId: shown.departmentId, weekStart: shown.weekStart }),
+    throwOnError: (_error, query) => query.state.data === undefined,
+  });
+  return { page, wholeRota, shown, rota };
+}
 
-export function useWholeRota({ token, wholeRota, search }: UseWholeRotaArguments) {
+export function useWholeRota(token: string, search: WholeRotaSearch) {
   const { t } = useTranslation();
-  const {
-    data: { today, timeZone, showsDepartments, app },
-  } = useSuspenseQuery(staffLinkPageQuery(token));
-  const { departmentId, departmentName, weekStart } = shownRotaOf(wholeRota, search);
-  const { data: rota } = useSuspenseQuery(staffLinkRotaQuery(token, { departmentId, weekStart }));
-  const chooseRota = useChooseRota();
+  const { page, wholeRota, shown, rota } = useShownRota(token, search);
+  const { today, timeZone, showsDepartments, app } = page;
+  const { departmentId, departmentName, weekStart } = shown;
+  const { moveWeeks, showDepartment } = useChooseRota(wholeRota.weekStart);
   const backToShifts = useBackToShifts();
 
   const range = t('rota.phone.weekRange', formatWeekRange(weekStart, { today }));
   const days = rotaDaysOf({
     weekStart,
     today,
-    closedDates: rota.closedDates,
-    bankHolidays: rota.bankHolidays,
+    closedDates: rota?.closedDates ?? [],
+    bankHolidays: rota?.bankHolidays ?? [],
   });
 
   const isThisWeek = weekStart === wholeRota.weekStart;
@@ -75,10 +93,11 @@ export function useWholeRota({ token, wholeRota, search }: UseWholeRotaArguments
     showsDepartments,
     ownId: app.id,
     backToShifts,
+    departments: wholeRota.departments,
     departmentId,
     departmentName,
-    showPreviousWeek: isThisWeek ? undefined : () => chooseRota({ week: addDays(weekStart, -7) }),
-    showNextWeek: () => chooseRota({ week: addDays(weekStart, 7) }),
-    showDepartment: (department: string) => chooseRota({ department }),
+    showPreviousWeek: isThisWeek ? undefined : () => moveWeeks(-1),
+    showNextWeek: () => moveWeeks(1),
+    showDepartment,
   };
 }

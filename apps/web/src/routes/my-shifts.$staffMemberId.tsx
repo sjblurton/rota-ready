@@ -10,14 +10,14 @@ import { wholeRotaSearchSchema } from '@/features/staff-links/schemas/whole-rota
 
 export const Route = createFileRoute('/my-shifts/$staffMemberId')({
   validateSearch: wholeRotaSearchSchema,
-  loaderDeps: ({ search }) => search,
-  loader: async ({ context, params, deps }) => {
+  loaderDeps: ({ search }) => ({ isWholeRota: search.rota === true }),
+  loader: async ({ context, params, deps, location }) => {
     const token = await context.queryClient.query(staffAppTokenQuery(params.staffMemberId));
     if (!token) {
       return;
     }
-    const loading = deps.rota
-      ? loadWholeRota(context.queryClient, { token, search: deps })
+    const loading = deps.isWholeRota
+      ? loadWholeRota(context.queryClient, { token, search: wholeRotaSearchSchema.parse(location.search) })
       : context.queryClient.query(staffLinkPageQuery(token));
     await loading.catch(() => undefined);
   },

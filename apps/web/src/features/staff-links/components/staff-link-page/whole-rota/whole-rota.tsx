@@ -1,6 +1,6 @@
-import type { StaffLinkPage } from '@rota-ready/shared';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { PageLoading } from '@/components/page-loading/page-loading';
 import { Button } from '@/shadcn/components/ui/button';
 import { useWholeRota, wholeRotaView } from './use-whole-rota/use-whole-rota';
 import type { WholeRotaSearch } from '@/features/staff-links/schemas/whole-rota-search-schema/whole-rota-search-schema';
@@ -11,11 +11,10 @@ import { WholeRotaWeek } from './whole-rota-week/whole-rota-week';
 
 interface WholeRotaProps {
   token: string;
-  wholeRota: NonNullable<StaffLinkPage['wholeRota']>;
   search: WholeRotaSearch;
 }
 
-export function WholeRota({ token, wholeRota, search }: WholeRotaProps) {
+export function WholeRota({ token, search }: WholeRotaProps) {
   const { t } = useTranslation();
   const {
     rota,
@@ -26,12 +25,13 @@ export function WholeRota({ token, wholeRota, search }: WholeRotaProps) {
     showsDepartments,
     ownId,
     backToShifts,
+    departments,
     departmentId,
     departmentName,
     showPreviousWeek,
     showNextWeek,
     showDepartment,
-  } = useWholeRota({ token, wholeRota, search });
+  } = useWholeRota(token, search);
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-2 px-6 pb-6 [--page-gutter:--spacing(6)]">
@@ -49,12 +49,13 @@ export function WholeRota({ token, wholeRota, search }: WholeRotaProps) {
       </div>
       <WholeRotaWeek range={range} onPrevious={showPreviousWeek} onNext={showNextWeek} />
       <WholeRotaDepartment
-        departments={wholeRota.departments}
+        departments={departments}
         departmentId={departmentId}
         departmentName={departmentName}
         showsName={showsDepartments}
         onChoose={showDepartment}
       />
+      {view === wholeRotaView.loading && <PageLoading />}
       {view === wholeRotaView.notPublished && (
         <p className="-mx-(--page-gutter) border-t px-(--page-gutter) py-12 text-center text-balance text-muted-foreground">
           {t('staffLink.wholeRota.notPublished', { range })}
@@ -65,7 +66,7 @@ export function WholeRota({ token, wholeRota, search }: WholeRotaProps) {
           {t('staffLink.wholeRota.nobody')}
         </p>
       )}
-      {view === wholeRotaView.grid && (
+      {rota && view === wholeRotaView.grid && (
         <>
           <WholeRotaDayNotes days={days} />
           <WholeRotaGrid rota={rota} days={days} timeZone={timeZone} ownId={ownId} />

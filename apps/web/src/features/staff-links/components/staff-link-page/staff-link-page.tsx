@@ -33,7 +33,7 @@ export function StaffLinkPage({ token, search }: StaffLinkPageProps) {
     return (
       <>
         <StaffAppHead app={page.app} />
-        <WholeRota token={token} wholeRota={page.wholeRota} search={search} />
+        <WholeRota token={token} search={search} />
       </>
     );
   }

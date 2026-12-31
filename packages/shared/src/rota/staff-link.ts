@@ -68,7 +68,7 @@ export const staffLinkRotaSchema = z.object({
 
 export type StaffLinkRota = z.infer<typeof staffLinkRotaSchema>;
 
-export const staffLinkDepartmentSchema = z.object({ id: z.uuid(), name: z.string() });
+const staffLinkDepartmentSchema = z.object({ id: z.uuid(), name: z.string() });
 
 export const staffLinkPageSchema = z.object({
   firstName: z.string(),
@@ -77,7 +77,7 @@ export const staffLinkPageSchema = z.object({
   showsDepartments: z.boolean(),
   today: z.string(),
   wholeRota: staffLinkRotaRefSchema
-    .extend({ departmentName: z.string(), departments: z.array(staffLinkDepartmentSchema) })
+    .extend({ departmentName: z.string(), departments: z.array(staffLinkDepartmentSchema).default([]) })
     .nullable(),
   app: staffAppSchema,
   shifts: z.array(staffLinkShiftSchema),

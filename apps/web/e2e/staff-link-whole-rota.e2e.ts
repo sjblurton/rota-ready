@@ -154,40 +154,10 @@ test.describe.serial('when somebody who works in Kitchen and Bar moves around th
   let nextArrowAt: { x: number; y: number } | null;
 
   test.beforeAll(async ({ browser, baseURL }) => {
-    owner = await signUpOwner(baseURL);
-    const venue = await createVenue(owner, { name: venueName, timeZone });
-    const chef = await addRole(owner, { venueId: venue.id, name: 'Chef' });
-    await addDepartment(owner, venue.id, { name: 'Bar', currentDepartmentName: 'Kitchen' });
-    const bartender = await addRoleToDepartment(owner, { venueId: venue.id, name: 'Bartender', departmentName: 'Bar' });
-    const kit = await addStaffMember(owner, venue.id, { name: 'Kit Morgan', roleId: chef.id });
-    await setStaffMemberRoles(owner, {
-      venueId: venue.id,
-      staffMemberId: kit.id,
-      roles: { roleIds: [chef.id, bartender.id], usualRoleId: chef.id },
-    });
-    weekStart = await thisWeekOnStaffLink(owner, { venueId: venue.id, staffMemberId: kit.id });
-    const nextWeek = addDays(weekStart, 7);
-    const shifts = [
-      { departmentName: 'Kitchen', roleId: chef.id, date: addDays(weekStart, 1), startTime: '09:00', endTime: '15:00' },
-      {
-        departmentName: 'Bar',
-        roleId: bartender.id,
-        date: addDays(weekStart, 2),
-        startTime: '12:00',
-        endTime: '16:00',
-      },
-      { departmentName: 'Kitchen', roleId: chef.id, date: addDays(nextWeek, 1), startTime: '11:00', endTime: '17:00' },
-      { departmentName: 'Bar', roleId: bartender.id, date: addDays(nextWeek, 2), startTime: '18:00', endTime: '23:00' },
-    ];
-    for (const shift of shifts) {
-      await addShift(owner, venue, { ...shift, staffMemberId: kit.id });
-    }
-    for (const departmentName of ['Kitchen', 'Bar']) {
-      await publishWeek(owner, { venueId: venue.id, weekStart, departmentName });
-      await publishWeek(owner, { venueId: venue.id, weekStart: nextWeek, departmentName });
-    }
+    const kit = await createKitInKitchenAndBar(baseURL);
+    ({ owner, weekStart } = kit);
     page = await openJourneyPage(browser, phoneOptions(browser));
-    await page.goto(await staffLinkOf(owner, { venueId: venue.id, staffMemberId: kit.id }));
+    await page.goto(kit.staffLink);
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
@@ -220,21 +190,28 @@ test.describe.serial('when somebody who works in Kitchen and Bar moves around th
   });
 
   test('the Week heading stays the same after choosing Bar', async () => {
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText(rangeOf(addDays(weekStart, 7), weekStart));
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+      rangeOf({ weekStart: addDays(weekStart, 7), today: weekStart }),
+    );
   });
 
   test('Previous Week goes back to this one', async () => {
     await page.getByRole('button', { name: 'Previous Week' }).click();
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText(rangeOf(weekStart, weekStart));
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+      rangeOf({ weekStart: weekStart, today: weekStart }),
+    );
   });
 
   test('Bar stays chosen after changing Week', async () => {
     await expect(page.getByRole('combobox', { name: 'Department' }).locator('option:checked')).toHaveText('Bar');
   });
 
-  test('a later Week that is not Published says so', async () => {
+  test('Next Week goes forward again', async () => {
     await page.getByRole('button', { name: 'Next Week' }).click();
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText(rangeOf(addDays(weekStart, 7), weekStart));
+    await expect(page.getByRole('table', { name: 'Rota' })).toContainText('18:00–23:00');
+  });
+
+  test('a later Week that is not Published says so', async () => {
     nextArrowAt = await page.getByRole('button', { name: 'Next Week' }).boundingBox();
     await page.getByRole('button', { name: 'Next Week' }).click();
     await expect(page.getByRole('main')).toContainText("isn't published yet.");
@@ -246,12 +223,108 @@ test.describe.serial('when somebody who works in Kitchen and Bar moves around th
 
   test('reloading keeps the Week', async () => {
     await page.reload();
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText(rangeOf(addDays(weekStart, 14), weekStart));
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+      rangeOf({ weekStart: addDays(weekStart, 14), today: weekStart }),
+    );
   });
 
   test("the phone's Back goes to My Shifts after changing Week and Department", async () => {
     await page.goBack();
     await expect(page.getByRole('heading', { name: 'Hi Kit' })).toBeVisible();
+  });
+});
+
+test.describe.serial('when the next Week is slow to load', () => {
+  let page: Page;
+  let owner: Owner;
+  let weekStart: string;
+  let sendReply: () => void;
+  let pageLoads = 0;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    const kit = await createKitInKitchenAndBar(baseURL);
+    ({ owner, weekStart } = kit);
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await page.goto(`${kit.staffLink}?rota=true`);
+    await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
+    sendReply = await holdBackRotaReplies(page);
+    page.on('request', (request) => {
+      pageLoads += /\/api\/staff-links\/[^/]+$/.test(request.url()) ? 1 : 0;
+    });
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test('Next Week shows loading where the Rota is', async () => {
+    await page.getByRole('button', { name: 'Next Week' }).click();
+    await expect(page.getByRole('main').getByRole('status')).toContainText('Loading');
+  });
+
+  test('the Week arrows stay on screen', async () => {
+    await expect(page.getByRole('button', { name: 'Next Week' })).toBeVisible();
+  });
+
+  test("this Week's Rota isn't shown under the next Week's heading", async () => {
+    await expect(page.getByRole('table', { name: 'Rota' })).toHaveCount(0);
+  });
+
+  test('two quick taps on Next Week move two Weeks on', async () => {
+    await page.getByRole('button', { name: 'Next Week' }).evaluate((button: HTMLElement) => {
+      button.click();
+      button.click();
+    });
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+      rangeOf({ weekStart: addDays(weekStart, 21), today: weekStart }),
+    );
+  });
+
+  test('the reply shows that Week', async () => {
+    sendReply();
+    await expect(page.getByRole('main')).toContainText("isn't published yet.");
+  });
+
+  test("changing Week doesn't load the Staff Link again", () => {
+    expect(pageLoads).toBe(0);
+  });
+});
+
+test.describe.serial("when another Department's Rota is slow to load", () => {
+  let page: Page;
+  let owner: Owner;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    const kit = await createKitInKitchenAndBar(baseURL);
+    ({ owner } = kit);
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await page.goto(`${kit.staffLink}?rota=true`);
+    await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
+    await holdBackRotaReplies(page);
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test.afterAll(async () => {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test('the Department dropdown shows the choice straight away', async () => {
+    await page.getByRole('combobox', { name: 'Department' }).selectOption({ label: 'Bar' });
+    await expect(page.getByRole('combobox', { name: 'Department' }).locator('option:checked')).toHaveText('Bar');
+  });
+
+  test("Kitchen's Rota isn't shown under Bar", async () => {
+    await expect(page.getByRole('table', { name: 'Rota' })).toHaveCount(0);
   });
 });
 
@@ -287,7 +360,53 @@ test.describe.serial("when this Week isn't Published", () => {
   });
 });
 
-function rangeOf(weekStart: string, today: string) {
+async function createKitInKitchenAndBar(baseURL: string | undefined) {
+  const owner = await signUpOwner(baseURL);
+  const venue = await createVenue(owner, { name: venueName, timeZone });
+  const chef = await addRole(owner, { venueId: venue.id, name: 'Chef' });
+  await addDepartment(owner, venue.id, { name: 'Bar', currentDepartmentName: 'Kitchen' });
+  const bartender = await addRoleToDepartment(owner, { venueId: venue.id, name: 'Bartender', departmentName: 'Bar' });
+  const kit = await addStaffMember(owner, venue.id, { name: 'Kit Morgan', roleId: chef.id });
+  await setStaffMemberRoles(owner, {
+    venueId: venue.id,
+    staffMemberId: kit.id,
+    roles: { roleIds: [chef.id, bartender.id], usualRoleId: chef.id },
+  });
+  const weekStart = await thisWeekOnStaffLink(owner, { venueId: venue.id, staffMemberId: kit.id });
+  const nextWeek = addDays(weekStart, 7);
+  const shifts = [
+    { departmentName: 'Kitchen', roleId: chef.id, date: addDays(weekStart, 1), startTime: '09:00', endTime: '15:00' },
+    {
+      departmentName: 'Bar',
+      roleId: bartender.id,
+      date: addDays(weekStart, 2),
+      startTime: '12:00',
+      endTime: '16:00',
+    },
+    { departmentName: 'Kitchen', roleId: chef.id, date: addDays(nextWeek, 1), startTime: '11:00', endTime: '17:00' },
+    { departmentName: 'Bar', roleId: bartender.id, date: addDays(nextWeek, 2), startTime: '18:00', endTime: '23:00' },
+  ];
+  for (const shift of shifts) {
+    await addShift(owner, venue, { ...shift, staffMemberId: kit.id });
+  }
+  for (const departmentName of ['Kitchen', 'Bar']) {
+    await publishWeek(owner, { venueId: venue.id, weekStart, departmentName });
+    await publishWeek(owner, { venueId: venue.id, weekStart: nextWeek, departmentName });
+  }
+  const staffLink = await staffLinkOf(owner, { venueId: venue.id, staffMemberId: kit.id });
+  return { owner, weekStart, staffLink };
+}
+
+async function holdBackRotaReplies(page: Page) {
+  const held = Promise.withResolvers<undefined>();
+  await page.route(/\/rotas\/\d{4}-\d{2}-\d{2}$/, async (route) => {
+    await held.promise;
+    await route.continue();
+  });
+  return () => held.resolve(undefined);
+}
+
+function rangeOf({ weekStart, today }: { weekStart: string; today: string }) {
   const { first, last } = formatWeekRange(weekStart, { today });
   return `${first} to ${last}`;
 }
