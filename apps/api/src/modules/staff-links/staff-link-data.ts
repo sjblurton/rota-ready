@@ -13,3 +13,13 @@ export type StaffLinkShift = Prisma.ShiftGetPayload<{ include: typeof withRoleDe
 export function findStaffMemberByTokenHash(db: DbClient, staffLinkTokenHash: string) {
   return db.staffMember.findUnique({ where: { staffLinkTokenHash }, include: { venue: true } });
 }
+
+type DepartmentsWorkedByArguments = { venueId: string; staffMemberId: string };
+
+export function departmentsWorkedBy({ venueId, staffMemberId }: DepartmentsWorkedByArguments) {
+  return {
+    venueId,
+    archivedAt: null,
+    roles: { some: { archivedAt: null, staffMembers: { some: { staffMemberId } } } },
+  } satisfies Prisma.DepartmentWhereInput;
+}

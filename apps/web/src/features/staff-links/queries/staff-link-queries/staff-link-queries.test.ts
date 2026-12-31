@@ -43,6 +43,8 @@ function pageWith(...shifts: StaffLinkShift[]): StaffLinkPage {
     venueName: 'The Red Lion',
     timeZone: 'Europe/London',
     showsDepartments: false,
+    today: '2026-11-16',
+    wholeRota: null,
     shifts,
     removedShifts: [],
   });

@@ -386,5 +386,14 @@ test.describe.serial('when the Owner of the busy Venue is signed in', () => {
         await staffLinkPage.close();
       });
     }
+
+    test('and then the whole Rota on a phone', async ({ browser }) => {
+      const staffLinkPage = await openFixedClockPage(browser, PHONE);
+      await staffLinkPage.goto(`${samsStaffLink}?rota=true`);
+      await expect(staffLinkPage.getByRole('table', { name: 'Rota' })).toBeVisible();
+      await readyForScreenshot(staffLinkPage);
+      await expect(staffLinkPage).toHaveScreenshot('staff-link-whole-rota-phone.png', { fullPage: true });
+      await staffLinkPage.close();
+    });
   });
 });

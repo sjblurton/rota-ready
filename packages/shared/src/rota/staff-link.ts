@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { bankHolidaySchema } from '../venue/bank-holiday.js';
+import { isWeekStart } from '../time/week.js';
+import { rotaStatusSchema } from './rota.js';
 import { shiftSchema, shiftTimesResponseSchema } from './shift.js';
 import { staffAppSchema } from '../staff/staff-app.js';
 import { optionalText, validationMessage } from '../system/validation.js';
@@ -36,11 +39,42 @@ export const removedShiftSchema = shiftSchema.pick({
 
 export type RemovedShift = z.infer<typeof removedShiftSchema>;
 
+export const staffLinkRotaRefSchema = z.object({
+  departmentId: z.uuid(),
+  weekStart: z.string().refine(isWeekStart),
+});
+
+export type StaffLinkRotaRef = z.infer<typeof staffLinkRotaRefSchema>;
+
+export const staffLinkRotaPathSchema = staffLinkPathSchema.extend(staffLinkRotaRefSchema.shape);
+
+export const staffLinkRotaPersonSchema = z.object({ id: z.uuid(), name: z.string(), role: z.string().nullable() });
+
+export type StaffLinkRotaPerson = z.infer<typeof staffLinkRotaPersonSchema>;
+
+export const staffLinkRotaShiftSchema = shiftSchema
+  .pick({ id: true, staffMemberId: true, startsAt: true, endsAt: true, untilClose: true })
+  .extend({ role: z.string().nullable() });
+
+export type StaffLinkRotaShift = z.infer<typeof staffLinkRotaShiftSchema>;
+
+export const staffLinkRotaSchema = z.object({
+  status: rotaStatusSchema,
+  staff: z.array(staffLinkRotaPersonSchema),
+  shifts: z.array(staffLinkRotaShiftSchema),
+  closedDates: z.array(z.string()),
+  bankHolidays: z.array(bankHolidaySchema),
+});
+
+export type StaffLinkRota = z.infer<typeof staffLinkRotaSchema>;
+
 export const staffLinkPageSchema = z.object({
   firstName: z.string(),
   venueName: z.string(),
   timeZone: z.string(),
   showsDepartments: z.boolean(),
+  today: z.string(),
+  wholeRota: staffLinkRotaRefSchema.extend({ departmentName: z.string() }).nullable(),
   app: staffAppSchema,
   shifts: z.array(staffLinkShiftSchema),
   removedShifts: z.array(removedShiftSchema),

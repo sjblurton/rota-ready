@@ -2,8 +2,10 @@ import {
   apiErrorCode,
   shiftResponse,
   staffLinkPageSchema,
+  staffLinkRotaSchema,
   staffLinkSchema,
   type StaffLink,
+  type StaffLinkRotaRef,
   type StaffLinkShift,
 } from '@rota-ready/shared';
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
@@ -43,15 +45,36 @@ function staffLinkPagePath(token: string) {
   return `/api/staff-links/${encodeURIComponent(token)}`;
 }
 
+function retryStaffLink(failureCount: number, error: Error) {
+  return !hasErrorCode(error, apiErrorCode.not_found) && !isApiDown(error) && failureCount < MAX_RETRIES;
+}
+
 export function staffLinkPageQuery(token: string) {
   return queryOptions({
     queryKey: ['staff-links', token],
     queryFn: () => apiGet(staffLinkPagePath(token), staffLinkPageSchema),
     staleTime: Infinity,
     refetchOnWindowFocus: 'always',
-    retry: (failureCount, error) =>
-      !hasErrorCode(error, apiErrorCode.not_found) && !isApiDown(error) && failureCount < MAX_RETRIES,
+    retry: retryStaffLink,
   });
+}
+
+export function staffLinkRotaQuery(token: string, { departmentId, weekStart }: StaffLinkRotaRef) {
+  return queryOptions({
+    queryKey: ['staff-link-rotas', token, departmentId, weekStart],
+    queryFn: () =>
+      apiGet(`${staffLinkPagePath(token)}/departments/${departmentId}/rotas/${weekStart}`, staffLinkRotaSchema),
+    refetchOnWindowFocus: 'always',
+    retry: retryStaffLink,
+  });
+}
+
+export async function loadWholeRota(queryClient: QueryClient, token: string) {
+  const page = await queryClient.query({ ...staffLinkPageQuery(token), staleTime: 0 });
+  if (page.wholeRota) {
+    await queryClient.query(staffLinkRotaQuery(token, page.wholeRota));
+  }
+  return page;
 }
 
 export function staffAppTokenQuery(staffMemberId: string) {

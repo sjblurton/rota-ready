@@ -34,6 +34,16 @@ export function PrivacyPage({ loggedIn }: { loggedIn: boolean }) {
             </ul>
           </div>
         </section>
+        <section aria-labelledby="privacy-seen-by" className="flex flex-col gap-3">
+          <h2 id="privacy-seen-by" className="text-xl font-semibold">
+            {t('privacy.seenBy.title')}
+          </h2>
+          <div className="flex flex-col gap-3 text-muted-foreground">
+            <p>{t('privacy.seenBy.venue')}</p>
+            <p>{t('privacy.seenBy.colleagues')}</p>
+            <p>{t('privacy.seenBy.staffLink')}</p>
+          </div>
+        </section>
         <section aria-labelledby="privacy-history" className="flex flex-col gap-3">
           <h2 id="privacy-history" className="text-xl font-semibold">
             {t('privacy.history.title')}
