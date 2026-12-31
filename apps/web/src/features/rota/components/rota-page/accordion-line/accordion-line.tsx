@@ -4,13 +4,13 @@ import { AccordionContent } from '@/components/accordion-content/accordion-conte
 import { AccordionItem } from '@/components/accordion-item/accordion-item';
 import { AccordionTrigger } from '@/components/accordion-trigger/accordion-trigger';
 
-const oneLineWhileFolded = 'min-w-0 group-aria-[expanded=false]/accordion-trigger:truncate';
+const oneLine = 'min-w-0 truncate';
 
 const tones = {
   warning: { item: 'warning-line', trigger: 'line', label: undefined },
   needsCover: { item: 'needs-cover-line', trigger: 'line', label: undefined },
-  warningBox: { item: 'warning-box', trigger: 'box', label: oneLineWhileFolded },
-  plainBox: { item: 'box', trigger: 'box', label: oneLineWhileFolded },
+  warningBox: { item: 'warning-box', trigger: 'box', label: oneLine },
+  plainBox: { item: 'box', trigger: 'box', label: oneLine },
 } as const;
 
 interface AccordionLineProps {

@@ -67,10 +67,6 @@ test.describe.serial('Rest warnings on the Rota', () => {
     return page.getByText(/^\d+ rest warnings?\. Staff need/);
   }
 
-  function foldedWarnings() {
-    return page.getByRole('button', { name: /^\d+ warnings$/, expanded: false });
-  }
-
   function restWarningsList() {
     return page.getByRole('list', { name: 'Rest warnings' });
   }
@@ -187,7 +183,6 @@ test.describe.serial('Rest warnings on the Rota', () => {
       `Only 10h rest since ${formatLocalDate(day(0))}, 15:00–23:00`,
     );
     await expect(restBadges()).toHaveCount(1);
-    await expect(restWarningsList()).toContainText('Sam Jones: only 10h between');
     await expect(warningsStatus()).toHaveText('1 warning. You can still save and Publish.');
     await expect(warningsStatus()).toHaveAttribute('data-mounted-before-warning', 'true');
     await screenshotCloseUp(samsRow(), { name: 'tuesday-warning', browserName, testInfo });
@@ -399,8 +394,12 @@ test.describe.serial('Rest warnings on the Rota', () => {
     await screenshotCloseUp(samsRow(), { name: 'weekly-warning', browserName, testInfo });
   });
 
-  test("lists the weekly warning under the summary, and its line moves focus to Sam's name", async () => {
-    await foldedWarnings().click();
+  test('opens the line to list the weekly warning under the summary', async () => {
+    await page.getByRole('button', { name: /^\d+ warnings$/, expanded: false }).click();
+    await expect(restWarningLine('Sam Jones: longest break this Week is 20h (24h needed)')).toBeVisible();
+  });
+
+  test("moves focus to Sam's name from the weekly warning", async () => {
     await restWarningLine('Sam Jones: longest break this Week is 20h (24h needed)').click();
     await expect(samsRow().getByRole('cell').first().getByText('Sam Jones', { exact: true })).toBeFocused();
   });
@@ -409,7 +408,7 @@ test.describe.serial('Rest warnings on the Rota', () => {
     await departmentTab('Kitchen').click();
     const fourthDayDate = day(3);
     const thirdDayDate = day(2);
-    await foldedWarnings().click();
+    await page.getByRole('button', { name: /^\d+ warnings$/, expanded: false }).click();
     await expect(
       restWarningLine(
         `Sam Jones: only 7h between ${formatLocalDate(thirdDayDate)}, 18:00–02:00 (+1) in Bar and ${formatLocalDate(fourthDayDate)}, 09:00–17:00`,

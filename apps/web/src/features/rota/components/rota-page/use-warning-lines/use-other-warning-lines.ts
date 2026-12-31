@@ -1,4 +1,4 @@
-import { closeRunPastIn, formatDate, formatTime, localDateOf } from '@rota-ready/shared';
+import { closeRunPastIn, formatDate, formatLocalDate, formatTime, localDateOf } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
@@ -13,7 +13,7 @@ import type { WarningLine } from './warning-line';
 type ShiftLineText = { kind: string; title: string; text: string; textWithoutName: string };
 
 export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isPhone = usePhoneLayout();
   const {
     maximumHoursWarnings,
@@ -80,7 +80,10 @@ export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
         targetId: shiftButtonId(shift.id),
         order: [rowOrder(shift.staffMemberId), new Date(shift.startsAt).getTime()],
         ...personOf(shift.staffMemberId),
-        title: t('rota.warningTitle.unavailable', shiftOn(shift)),
+        title: t('rota.warningTitle.unavailable', {
+          name: nameOf(shift.staffMemberId),
+          day: new Intl.ListFormat(i18n.language).format(warning.clashes.map(({ date }) => formatLocalDate(date))),
+        }),
         text: t('rota.unavailableWarning.shift', {
           name: nameOf(shift.staffMemberId),
           when: clashText(warning.clashes),
