@@ -164,7 +164,9 @@ async function removeRings(page: Page) {
   });
 }
 
-function pictureName(name: string, { task, layout }: { task: string; layout: 'phone' | undefined }) {
+type PictureNameArguments = { task: string; layout: 'phone' | undefined };
+
+function pictureName(name: string, { task, layout }: PictureNameArguments) {
   return ['help', task, layout ? `${task}-${layout}-${name}.png` : `${task}-${name}.png`];
 }
 

@@ -2,7 +2,7 @@
 
 `/help` is one card per task, then a small Plans card. Each task has its own page at `/help/<task>`: a title, 3 to 6 numbered one-line steps, each with a screenshot, and a Tips box. The task list is `apps/web/src/features/help/utils/help-tasks/help-tasks.ts`, and the slug-to-page map is `pages` in `apps/web/src/features/help/components/help-task-page/help-task-page.tsx`. Each screen a task page covers carries a `HelpLink` (`features/help/components/help-link/help-link.tsx`, which takes the task slug) that opens the page in a new tab, so the Owner keeps what they were doing. The link for a whole tab of the Venue is a `PageHelpLink`, which puts it in the same place on every tab. It shows on a computer only: on a phone the `?` in the header opens the page for the screen shown (`use-phone-header.ts`), so a new tab or screen adds its task there too. A new task page adds its link to its screen.
 
-A page whose readers are on their phones, such as the Staff one, takes its pictures at phone width and passes `takenOn="phone"` to `HelpTaskSteps`, which keeps them phone-sized on a computer. Its overview is one phone screen (`fullPage: false`).
+A page with one version whose readers are on their phones, such as the Staff one, takes its pictures at phone width and passes `takenOn="phone"` to `HelpTaskSteps`, which keeps them phone-sized on a computer. Its overview is one phone screen (`fullPage: false`).
 
 ## Phone and computer versions
 
@@ -13,15 +13,12 @@ To give a page a phone version:
 - Pass `HelpTaskSteps` a `phone` prop with its own `steps` and `tips`. Put the phone lines under `help.<task>.phone` in `en.json`, and use the computer's key for a line that reads the same on both.
 - Write what a phone shows: **Tap** rather than **Click**, and the phone's own controls, such as an arrow or the Department list. Name an icon-only control by its label, with the icon after it.
 - Keep the same tasks in the same order as the computer's, with more or fewer steps only when the phone needs them.
-- In the page's screens suite, add a second `describe` that opens the Venue with `phoneOptions(browser)` and passes `layout: 'phone'`. The files are `<task>-phone-overview.png` and `<task>-phone-step-<n>.png`. The overview is one phone screen (`fullPage: false`).
+- In the page's screens suite, add a second `describe` that opens the Venue with `phoneOptions(browser)` and passes `layout: 'phone'`. The overview is one phone screen (`fullPage: false`).
 - Add the page to [`help-layouts.e2e.ts`](../apps/web/e2e/help-layouts.e2e.ts).
 
 A change to a screen a help page shows can change either layout: check both sets of steps.
 
-`takenOn="phone"` is for a page with one version whose readers are all on their phones.
-
 ## Rules for every help page
-
 
 - No page has sign-up steps: not creating the account, confirming the email, or naming the Venue on the screen straight after sign-up. A page covers one task on the screens an Owner already has.
 - A Tip must give the Owner something to do. Make a step of anything that is part of the task, and drop a tip that only warns or explains.
@@ -32,6 +29,6 @@ A page owns four things, so two page PRs never conflict:
 - its component folder, `help-task-page/<task>-page/<task>-page.tsx`, which gives `HelpTaskSteps` its steps and tips
 - its `help.<task>` block of keys in `en.json` (steps in `steps`, Tips in `tips`, bold with `**`)
 - its screens suite, `apps/web/e2e/help/<task>.screens.ts`, an `expectHelpOverview` for the whole screen, then one `expectHelpScreenshot` per step
-- its screenshot folder, `apps/web/e2e/__screens__/help/<task>/<task>-step-<n>.png` and `<task>-overview.png`
+- its screenshot folder, `apps/web/e2e/__screens__/help/<task>/`: `<task>-step-<n>.png` and `<task>-overview.png`, plus `<task>-phone-step-<n>.png` and `<task>-phone-overview.png` when it has a phone version
 
 CI takes the screenshots and commits the ones that changed to the PR, like the key screens (`docs/developing/help-screenshots.md`), so a PR that moves a button updates its help picture. The step text doesn't update itself: when a change alters a screen a help page shows, or adds something a new Owner needs, update that page's steps and screens suite in the same PR, and `apps/web/e2e/getting-started.e2e.ts`.
