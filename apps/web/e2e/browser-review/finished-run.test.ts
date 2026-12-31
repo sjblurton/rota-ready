@@ -32,9 +32,15 @@ describe('when a run ends with every screen reported', () => {
 });
 
 describe('when a run ends with a screen never reported', () => {
+  const line = '❔ **Staff:** not checked. The reviewer never reported on it.';
+  let unreported: string[];
+
   beforeEach(async () => {
-    const report = '❔ **Staff:** not checked. The reviewer never reported on it.\n';
-    await recordFinishedRun({ outFolder, commit: 'abc123', review: reviewThatReports(report) });
+    unreported = await recordFinishedRun({ outFolder, commit: 'abc123', review: reviewThatReports(`${line}\n`) });
+  });
+
+  it('returns the unreported line', () => {
+    expect(unreported).toEqual([line]);
   });
 
   it('records nothing', () => {

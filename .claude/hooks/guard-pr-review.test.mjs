@@ -861,20 +861,33 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     });
   });
 
-  describe.each([
-    ['has no docs review', [reviewStarted('12'), reviewFinished], 2, 'Docs: the `docs-review` skill'],
-    ['has its docs review', documentationReviewed, 0, ''],
-  ])('when a PR of only documentation %s', (_what, transcript, status, message) => {
+  describe('when a PR of only documentation has no docs review', () => {
     let result;
 
     beforeEach(() => {
       pullRequestChanges(['README.md']);
-      result = runHook('gh pr ready 12', transcript);
+      result = runHook('gh pr ready 12', [reviewStarted('12'), reviewFinished]);
     });
 
-    it('answers by whether the docs review ran', () => {
-      expect(result.status).toBe(status);
-      expect(result.stderr).toContain(message);
+    it('refuses', () => {
+      expect(result.status).toBe(2);
+    });
+
+    it('names the docs reviewer', () => {
+      expect(result.stderr).toContain('Docs: the `docs-review` skill');
+    });
+  });
+
+  describe('when a PR of only documentation has its docs review', () => {
+    let result;
+
+    beforeEach(() => {
+      pullRequestChanges(['README.md']);
+      result = runHook('gh pr ready 12', documentationReviewed);
+    });
+
+    it('lets the PR out of draft', () => {
+      expect(result.status).toBe(0);
     });
   });
 

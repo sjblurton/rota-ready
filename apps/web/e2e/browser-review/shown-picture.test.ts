@@ -30,6 +30,10 @@ describe.each([
   });
 
   it(`is sent as ${sent.type}`, () => {
-    expect(shown).toEqual(sent);
+    expect(shown).toMatchObject({ contents: sent.contents, type: sent.type });
+  });
+
+  it(`is saved with ${sent.extension}`, () => {
+    expect(shown.extension).toBe(sent.extension);
   });
 });
