@@ -82,20 +82,41 @@ async function saveAsGif(browser: Browser, shots: Shot[], name: string) {
   writeFileSync(new URL(`${name}.gif`, IMAGES), gif);
 }
 
-type SocialPreviewOfArguments = { logo: Buffer; rota: Buffer };
+type PhoneRotaOfArguments = { owner: Owner; path: string };
 
-function socialPreviewOf({ logo, rota }: SocialPreviewOfArguments) {
+type SocialPreviewOfArguments = { logo: Buffer; computer: Buffer; phone: Buffer };
+
+function socialPreviewOf({ logo, computer, phone }: SocialPreviewOfArguments) {
   return `<!doctype html>
-<body style="margin: 0; width: 1280px; height: 640px; overflow: hidden; background: #0f3d3e; color: #fff; font-family: system-ui, sans-serif">
-  <header style="display: flex; align-items: center; gap: 24px; padding: 40px 64px">
+<body style="margin: 0; width: 1280px; height: 640px; overflow: hidden; position: relative; background: #0f3d3e; color: #fff; font-family: system-ui, sans-serif">
+  <header style="display: flex; align-items: center; gap: 24px; padding: 40px 48px">
     <img src="data:image/svg+xml;base64,${logo.toString('base64')}" width="96" height="96" alt="Rota Ready logo">
     <div>
       <div style="font-size: 56px; font-weight: 700">Rota Ready</div>
       <div style="font-size: 30px">Staff rotas for UK pubs and restaurants</div>
     </div>
   </header>
-  <img src="data:image/png;base64,${rota.toString('base64')}" style="display: block; width: 1152px; margin: 0 auto; border-radius: 16px" alt="A Week on the Rota">
+  <img src="data:image/png;base64,${computer.toString('base64')}" style="display: block; width: 1100px; margin-left: 48px; border-radius: 16px" alt="A Week on the Rota on a computer">
+  <img src="data:image/png;base64,${phone.toString('base64')}" style="position: absolute; top: 24px; right: 40px; width: 270px; border: 10px solid #111; border-radius: 40px; box-shadow: 0 16px 48px rgb(0 0 0 / 55%)" alt="The same Week on a phone">
 </body>`;
+}
+
+async function phoneRotaOf(browser: Browser, { owner, path }: PhoneRotaOfArguments) {
+  const phone = await browser.newPage({ ...PHONE, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+  await logIn(phone, owner, SEEDED_VENUE);
+  await phone.goto(path);
+  const table = phone.getByRole('table', { name: 'Rota' });
+  await expect(table.getByRole('button', { name: /^Edit .+'s Shift on/ })).toHaveCount(DRAFTED_SHIFTS);
+  for (const name of QUIET_ROWS) {
+    await table
+      .locator('tbody')
+      .filter({ hasText: name })
+      .evaluate((row) => row.remove());
+  }
+  await table.evaluate((grid) => grid.scrollIntoView());
+  const png = await phone.screenshot();
+  await phone.close();
+  return png;
 }
 
 async function scrollToVenueName(page: Page) {
@@ -184,9 +205,10 @@ test.describe.serial('README, landing page and shared link images', () => {
       await table.getByRole('row', { name }).evaluate((row) => row.remove());
     }
     await page.mouse.move(0, 0);
-    const rota = await table.screenshot();
-    await card.setContent(socialPreviewOf({ logo, rota }));
-    await expect(card.getByRole('img')).toHaveCount(2);
+    const computer = await table.screenshot();
+    const phone = await phoneRotaOf(browser, { owner, path: `/venues/${venueId}/rota/${draftWeek}` });
+    await card.setContent(socialPreviewOf({ logo, computer, phone }));
+    await expect(card.getByRole('img')).toHaveCount(3);
     await card.evaluate(() => Promise.all(Array.from(document.images, (image) => image.decode())));
     const png = await card.screenshot();
     expect(png.byteLength, 'GitHub refuses a social preview of 1 MB or more').toBeLessThan(1_000_000);

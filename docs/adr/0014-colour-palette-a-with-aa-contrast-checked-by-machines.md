@@ -16,11 +16,13 @@ The UI was monochrome shadcn, so today, past days, closed days, Unavailable, war
 
 **Two exceptions on the phone Rota.** The Owner agreed the phone mock-up in #988. A closed day greys the box in each cell, not the whole cell. A part-day Unavailable box is split diagonally between the `unavailable` tint and `muted`: it holds only a plus, so there is no text over the gradient for axe to skip, and its shape and accessible name tell it apart from an all-day "Off".
 
+**One exception on the computer Rota, with text over it.** #1414 splits some part-day Unavailable cells diagonally, between the `unavailable` tint and the cell's own background, with the times and sometimes a Shift on top. axe skips text over a gradient, so the contrast test checks the text that can sit there.
+
 **Light mode only, for now.** The Owner decided on 2026-12-05 to leave dark mode for later. There are no `.dark` values for these tokens and no dark-mode switch. The prototype holds a dark set if it is wanted.
 
 **Meaning never depends on colour alone.** Every state these colours mark must also have a label or an icon: "Today" on the day heading, a lock and "Closed" on a closed day, "Unavailable" with its icon. Nothing uses the colours yet; #258 and #202 apply them. Someone who can't tell rose from amber, or who prints the Rota in black and white, loses nothing. The colours only make the state quicker to see.
 
-**Tints are flat colours, with no pattern or gradient.** A closed day is the `closed` tint across its whole column, heading and cells, with a lock and "Closed" in the heading as the signal that isn't colour. #258 first tried a diagonal hatch on closed days. It broke at every cell border, so the lines didn't meet, and axe can't work out text contrast over a background image: it reports "needs review", not a violation, so text on the hatch went unchecked. With a flat tint, axe's `color-contrast` rule checks every cell.
+**Tints are flat colours, with no pattern or gradient, apart from the split cells above.** A closed day is the `closed` tint across its whole column, heading and cells, with a lock and "Closed" in the heading as the signal that isn't colour. #258 first tried a diagonal hatch on closed days. It broke at every cell border, so the lines didn't meet, and axe can't work out text contrast over a background image: it reports "needs review", not a violation, so text on the hatch went unchecked. With a flat tint, axe's `color-contrast` rule checks the cell.
 
 **Every pair meets WCAG AA, and machines check it.**
 
