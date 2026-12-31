@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { BOLD_MARK, BoldedText } from './bolded-text';
 import { helpOverviewUrl, helpScreenshotUrl } from './help-screenshot';
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import type { HelpTaskSlug } from '@/features/help/utils/help-tasks/help-tasks';
 import { cn } from '@/shadcn/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
@@ -12,12 +13,24 @@ type HelpTaskStepsProps = {
   steps: string[];
   tips: string[];
   takenOn?: keyof typeof pictureWidths;
+  phone?: { steps: string[]; tips: string[] };
 };
 
-export function HelpTaskSteps({ task, steps, tips, takenOn = 'computer' }: HelpTaskStepsProps) {
+export function HelpTaskSteps({
+  task,
+  steps: computerSteps,
+  tips: computerTips,
+  takenOn = 'computer',
+  phone,
+}: HelpTaskStepsProps) {
   const { t } = useTranslation();
-  const overview = helpOverviewUrl(task);
-  const pictureClassName = cn('rounded-lg border', pictureWidths[takenOn]);
+  const isPhone = usePhoneLayout();
+  const phoneVersion = isPhone ? phone : undefined;
+  const steps = phoneVersion?.steps ?? computerSteps;
+  const tips = phoneVersion?.tips ?? computerTips;
+  const layout = phoneVersion ? 'phone' : 'computer';
+  const overview = helpOverviewUrl({ task, layout });
+  const pictureClassName = cn('rounded-lg border', pictureWidths[phoneVersion ? 'phone' : takenOn]);
   const plainSteps = steps.map((step) => step.replaceAll(BOLD_MARK, ''));
 
   return (
@@ -31,7 +44,7 @@ export function HelpTaskSteps({ task, steps, tips, takenOn = 'computer' }: HelpT
       )}
       <ol className="flex list-decimal flex-col gap-10 pl-6 marker:font-semibold marker:text-foreground">
         {steps.map((step, index) => {
-          const screenshot = helpScreenshotUrl(task, index + 1);
+          const screenshot = helpScreenshotUrl(index + 1, { task, layout });
           return (
             <li key={step} className="pl-2 text-lg text-muted-foreground">
               <div className="flex flex-col gap-3">

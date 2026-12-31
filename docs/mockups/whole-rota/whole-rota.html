@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Rota Ready mock-up: whole Rota on a Staff Link</title>
+<meta name="claude:search" content="A tappable phone mock-up of a member of staff seeing their own shifts, then everyone's shifts for the week in their department. White with dark green, like a staff scheduling app. All staff and shifts are made up.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
+<style>
+:root{color-scheme:light;--bg:oklch(1 0 0);--ink:oklch(.145 0 0);--soft:oklch(.556 0 0);--line:oklch(.922 0 0);--fill:oklch(.97 0 0);--green:oklch(.4 .085 172);--on:oklch(.985 0 0);--shift:oklch(.935 .023 172);
+--today:oklch(.932 .032 255.585);--todayink:oklch(.379 .146 265.522);--todayline:oklch(.546 .245 262.881);--shut:oklch(.923 .003 48.717);--shutink:oklch(.268 .007 34.298);
+--mine:oklch(.962 .022 172);--red:oklch(.505 .213 27.518);--redfill:oklch(.941 .03 12.58);--ok:oklch(.95 .052 163);--okink:oklch(.378 .077 169)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif}
+#app,.proto{max-width:448px;margin:0 auto}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 16px}
+button:disabled{opacity:.3;cursor:default}
+:focus-visible{outline:3px solid var(--green);outline-offset:1px}
+h1,h2,h3,p{margin:0}
+.soft{color:var(--soft)}
+.small{font-size:14px}
+.page{display:flex;flex-direction:column;gap:24px;padding:24px}
+.page h1{font-size:20px}
+.stack{display:flex;flex-direction:column;gap:8px}
+.wide{width:100%;min-height:48px;font-weight:550}
+.main{background:var(--green);border-color:var(--green);color:var(--on)}
+h2{font-size:16px}
+h3{font-size:14px;color:var(--soft)}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:8px}
+.card .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card .row span:last-child{font-variant-numeric:tabular-nums;font-size:14px}
+.card b{font-weight:550;font-size:14px}
+.badge{display:inline-block;font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:99px;padding:0 8px;white-space:nowrap}
+.badge.seen{background:var(--ok);color:var(--okink);border-color:var(--okink)}
+.seenall{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px;text-align:center}
+.tabs{display:flex;background:var(--fill);border-radius:10px;padding:3px}
+.tabs button{flex:1;border:0;background:none}
+.tabs [aria-pressed=true]{background:var(--bg);font-weight:600;box-shadow:0 1px 3px #0002}
+.top{display:flex;align-items:center;gap:8px;min-height:52px;padding:4px 8px;border-bottom:1px solid var(--line)}
+.top h1{font-size:16px}
+.back{width:44px;padding:0;border:0;font-size:24px;line-height:1}
+.weekrow{display:flex;align-items:center;justify-content:space-between;padding:4px 6px}
+.weekrow h2{font-size:20px;text-align:center}
+.arrow{width:44px;padding:0;border:0;font-size:30px;line-height:1;color:var(--soft)}
+.dept{display:flex;justify-content:center;padding:0 16px 8px;font-weight:550;font-size:14px}
+.dept select{min-height:44px;min-width:140px;padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.dayinfo{padding:0 16px 8px;font-size:14px;color:var(--soft);text-align:center}
+.days,.cells{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:0 6px}
+.days{position:sticky;top:0;z-index:2;background:var(--bg);border-block:1px solid var(--line)}
+.days div{display:flex;flex-direction:column;align-items:center;font-size:12px;line-height:1.3;color:var(--soft);padding:4px 0}
+.days b{font-size:16px;color:var(--ink)}
+.days small{font-size:12px;height:16px}
+.days .now{background:var(--today);color:var(--todayink);box-shadow:inset 0 2px var(--todayline)}
+.days .now b{color:var(--todayink)}
+.days .shut{background:var(--shut);color:var(--shutink)}
+.person{border-bottom:1px solid var(--line);padding-top:8px}
+.who{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;column-gap:12px;padding:0 14px;line-height:1.35}
+.who strong{font-weight:600;overflow-wrap:anywhere}
+.who span{font-size:14px;color:var(--soft)}
+.cells{padding-top:4px;padding-bottom:4px}
+.cell{display:flex;flex-direction:column;gap:2px;padding:0 1px;min-height:44px}
+.cell.past{background:var(--fill)}
+.cell.shut{background:var(--shut)}
+.cell.now{box-shadow:inset 1px 0 var(--todayline),inset -1px 0 var(--todayline)}
+.s{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;border-radius:6px;background:var(--shift);font-size:12px;font-weight:700;line-height:1.35;font-variant-numeric:tabular-nums;padding:4px 0}
+.other{font-size:12px;color:var(--soft);padding:0 14px 6px}
+.mine{background:var(--mine);box-shadow:inset 4px 0 var(--green)}
+.mine .s{background:var(--green);color:var(--on)}
+.who .you{font-size:12px;color:var(--on)}
+.you{background:var(--green);color:var(--on);border-color:var(--green);margin-left:8px}
+.empty{padding:48px 24px;text-align:center;color:var(--soft);border-top:1px solid var(--line)}
+.day{padding:16px 16px 0}
+.day ul{list-style:none;margin:4px 0 0;padding:0}
+.day li{display:flex;justify-content:space-between;gap:12px;padding:8px;border-bottom:1px solid var(--line)}
+.day li span:first-child{overflow-wrap:anywhere;font-weight:550}
+.day li small{display:block;font-weight:400;font-size:14px;color:var(--soft)}
+.day li>span:last-child{font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.day.today h3{color:var(--todayink)}
+footer{border-top:1px solid var(--line);padding:12px 24px;font-size:14px;color:var(--soft);margin-top:32px}
+.proto{border:2px dashed var(--line);border-radius:10px;padding:12px;margin-top:32px;margin-bottom:24px}
+.proto div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.proto button{font-size:14px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<aside class="proto" aria-label="Mock-up states">
+<p class="small soft"><b>Mock-up only.</b> Today is Thu 31 Dec. Sam works in Kitchen. Jump to a case:</p>
+<div id="states"></div>
+</aside>
+<script>
+{
+const $=i=>document.getElementById(i),DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const WEEKS=[
+ {title:'28 Dec to 3 Jan',nums:[28,29,30,31,1,2,3],months:['Dec','Dec','Dec','Dec','Jan','Jan','Jan'],today:3,shut:[0],info:'Mon 28: Bank Holiday, closed · Fri 1: New Year’s Day'},
+ {title:'4 to 10 Jan',nums:[4,5,6,7,8,9,10],months:Array(7).fill('Jan'),today:-1,shut:[0],info:'Mon 4: closed'},
+ {title:'11 to 17 Jan',nums:[11,12,13,14,15,16,17],months:Array(7).fill('Jan'),today:-1,shut:[0],info:''}];
+const D='11:00-17:00',E='17:00-close',L='12:00-20:00',M='09:00-15:00';
+/* one entry a day, Mon to Sun; "+" is a split Shift; "=Role" is a Shift in a Role other than the usual one */
+const P=(name,role,...week)=>({name,role,week});
+const KITCHEN=[
+ P('Sam Reed','Chef',['',D,'',E,'',L,D],['',D,D,'',E,E,'']),
+ P('Dan Price','Kitchen Porter',['','',L,L,E,E,''],['','','',L,L,E,D]),
+ P('Ellie Ward','Chef',['',E,E,'',D+'+18:00-close',D,''],['',E,'',E,D,'',L]),
+ P('Ivy Cole','Chef',['','','','','','',''],['','','','','','','']),
+ P('Priya Shah','Head Chef',['',L,L,L,L,'',''],['',L,L,L,L,'','']),
+ P('Tom Okafor','Chef',['','',D,D,E,E+'=Kitchen Porter',E],['',D,D,D,'',E,E])];
+const BAR=[
+ P('Sam Reed','Bartender',['','','','',E,'',''],['','','','','','',D]),
+ P('Ana Costa','Bar Supervisor',['',L,L,E,E,E,''],['',L,L,'',E,E,'']),
+ P('Joe Finch','Bartender',['','',E,E,E,D,D],['',E,E,E,'',D,D]),
+ P('Mina Park','Bartender',['',E,'','',D,E,E],['','',D,D,D,'',E])];
+const FLOOR=[
+ P('Sam Reed','Waiter',['',D,'',E,'',L,D],['',D,D,'',E,E,'']),
+ P('Alexandra Montgomery-Fairweather','Front of House Supervisor',['',L,L,L,E,E,''],[]),
+ P('Bartholomew Featherstonehaugh','Waiter',['','',E,E,E,D,D],[]),
+ P('Chloe Dunn','Host',['','','',E,E,E,D],[]),
+ P('Femi Lawal','Waiter',['',M+'+17:00-close','','',L,E,''],[]),
+ P('Grace Holloway','Runner',['','',E+'=Host','',E,E,''],[]),
+ P('Harriet Vale','Waiter',['',E,E,'','',D,D],[]),
+ P('Jun Sato','Waiter',['','','',D,D,L,L],[]),
+ P('Kasia Wrona','Waiter',['',D,D,D,'','',''],[]),
+ P('Maximilian Oyelaran-Whitcombe','Assistant Floor Manager',['','',L,L,L,L,''],[]),
+ P('Nadia Haddad','Runner',['','','','',E,E,E],[]),
+ P('Owen Pryce','Waiter',['','','','','','',''],[]),
+ P('Rosa Lind','Host',['',E,'',E,'','',E],[]),
+ P('Theo Marsh','Waiter',['',L,'','',E,E,D],[])];
+const DEPTS={Kitchen:KITCHEN,Bar:BAR,Floor:FLOOR};
+
+const shifts=day=>day?day.split('+').map(x=>{const [t,role]=x.split('=');const [s,e]=t.split('-');return{s,e,role}}):[];
+const order=list=>[list[0],...list.slice(1).sort((a,b)=>a.name.localeCompare(b.name))];
+
+const OWN=[['28 Dec to 3 Jan',[['Thu 31 Dec','17:00–close'],['Sat 2 Jan','12:00–20:00'],['Sun 3 Jan','11:00–17:00']]],['4 to 10 Jan',[['Tue 5 Jan','11:00–17:00'],['Wed 6 Jan','11:00–17:00'],['Fri 8 Jan','17:00–close'],['Sat 9 Jan','17:00–close']]]];
+
+function own(tabs){
+ return `<main class="page">
+ <div class="stack"><h1>Hi Sam</h1><p class="soft">This is your Staff Link for The Red Lion. Keep it to yourself: anyone with it can see your Shifts and your Department’s Rota.</p></div>
+ ${tabs?'<div class="tabs" role="group" aria-label="Show"><button aria-pressed="true">My Shifts</button><button aria-pressed="false" data-go="tabs-week">Whole Rota</button></div>':'<button class="wide" data-open="week">See the whole Rota</button>'}
+ <section class="stack" style="gap:12px"><h2>Your upcoming Shifts</h2>
+ ${OWN.map(([w,list],i)=>`<h3>${w}</h3>${list.map(([d,t],j)=>`<div class="card"><div class="row"><b>${d}</b><span>${t}</span></div><div class="row"><span class="badge${i+j?'':' seen'}">${i+j?'Not seen':'Seen'}</span><button>Ask for cover</button></div></div>`).join('')}`).join('')}
+ </section></main>
+ <div class="seenall"><button class="wide main">Seen all</button><p class="small soft">6 new or changed</p></div>
+ <footer>Privacy</footer>`;
+}
+
+function grid(w,people){
+ const W=WEEKS[w];
+ const head=DAYS.map((d,i)=>`<div class="${i===W.today?'now':''}${W.shut.includes(i)?' shut':''}">${d}<b>${W.nums[i]}</b><small>${W.shut.includes(i)?'Closed':i===W.today?'Today':''}</small></div>`).join('');
+ const rows=people.map((p,n)=>{
+  const other=[];
+  const cells=DAYS.map((_,i)=>{const list=shifts(p.week[w]?.[i]);list.forEach(x=>x.role&&other.push(`${DAYS[i]}: ${x.role}`));
+   return `<div class="cell${i<W.today?' past':''}${W.shut.includes(i)?' shut':''}${i===W.today?' now':''}">${list.map(x=>`<span class="s" aria-label="${DAYS[i]} ${x.s} to ${x.e}"><span>${x.s}</span><span>${x.e}</span></span>`).join('')}</div>`}).join('');
+  return `<section class="person${n?'':' mine'}"><p class="who"><strong>${p.name}${n?'':'<span class="badge you">You</span>'}</strong><span>${p.role}</span></p><div class="cells">${cells}</div>${other.length?`<p class="other">${other.join(' · ')}</p>`:''}</section>`;
+ }).join('');
+ return `${W.info?`<p class="dayinfo">${W.info}</p>`:''}<div class="days">${head}</div>${rows}`;
+}
+
+function list(w,people){
+ const W=WEEKS[w];
+ return DAYS.map((d,i)=>{
+  if(i<W.today)return '';
+  const on=people.flatMap((p,n)=>shifts(p.week[w]?.[i]).map(x=>({...x,p,n}))).sort((a,b)=>!a.n?-1:!b.n?1:a.s.localeCompare(b.s));
+  return `<section class="day${i===W.today?' today':''}"><h3>${d} ${W.nums[i]} ${W.months[i]}${i===W.today?' · Today':''}</h3>${W.shut.includes(i)?'<p class="soft small">Closed</p>':`<ul>${on.map(x=>`<li class="${x.n?'':'mine'}"><span>${x.p.name}${x.n?'':'<span class="badge you">You</span>'}<small>${x.role||x.p.role}</small></span><span>${x.s}–${x.e}</span></li>`).join('')}</ul>`}</section>`;
+ }).join('')+'<p class="dayinfo" style="padding-top:12px">Days before today are left out.</p>';
+}
+
+function rota({week=0,dept='Kitchen',choice=false,said,asList=false,tabs=false,single=false}){
+ const top=tabs?`<div style="padding:12px 16px 4px"><div class="tabs" role="group" aria-label="Show"><button aria-pressed="false" data-go="own-tabs">My Shifts</button><button aria-pressed="true">Whole Rota</button></div></div>`
+  :`<div class="top"><button class="back" data-back aria-label="Back to my Shifts">←</button><h1>Whole Rota</h1></div>`;
+ const deptRow=choice?`<div class="dept"><select id="dept" aria-label="Department"><option${dept==='Kitchen'?' selected':''}>Kitchen</option><option${dept==='Bar'?' selected':''}>Bar</option></select></div>`:single?'':`<p class="dept">${dept}</p>`;
+ return `<main>${top}
+ <div class="weekrow"><button class="arrow" data-week="-1" aria-label="Previous Week"${week?'':' disabled'}>‹</button><h2>${WEEKS[week].title}</h2><button class="arrow" data-week="1" aria-label="Next Week">›</button></div>
+ ${deptRow}
+ ${said?`<p class="empty">${said}</p>`:(asList?list:grid)(week,order(DEPTS[dept]))}
+ </main><footer>Privacy</footer>`;
+}
+
+const unpublished=week=>`The Rota for ${WEEKS[week].title} isn’t published yet.`;
+const STATES={
+ 'own':['My Shifts',()=>own()],
+ 'week':['This Week',()=>rota({})],
+ 'next-week':['A later Week',()=>rota({week:1})],
+ 'not-published':['Later Week, not published',()=>rota({week:2,said:unpublished(2)})],
+ 'this-week-not-published':['This Week, not published',()=>rota({said:unpublished(0)})],
+ 'nobody':['Nobody working',()=>rota({week:1,said:'Nobody is working this Week.'})],
+ 'two-departments':['Two Departments: Kitchen',()=>rota({choice:true})],
+ 'two-departments-bar':['Two Departments: Bar',()=>rota({choice:true,dept:'Bar'})],
+ 'one-department-venue':['Venue with one Department',()=>rota({single:true})],
+ 'busy':['Busy Department, long names',()=>rota({dept:'Floor'})],
+ 'own-tabs':['Other way in: tabs',()=>own(true)],
+ 'tabs-week':['Tabs: Whole Rota',()=>rota({tabs:true})],
+ 'list':['Other layout: by day',()=>rota({asList:true})]};
+const PAIRS={'week':'next-week','next-week':'not-published'};
+
+let current='own';
+function show(name){current=STATES[name]?name:'own';$('app').innerHTML=STATES[current][1]();scrollTo(0,0)}
+function go(name,push){try{history[push?'pushState':'replaceState']({opened:push||history.state?.opened},'','#'+name)}catch{}show(name)}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.state)go(b.dataset.state,false);
+ else if(b.dataset.open)go(b.dataset.open,true);
+ else if(b.dataset.go)go(b.dataset.go,false);
+ else if('back'in b.dataset){if(history.state?.opened)history.back();else go('own',false)}
+ else if(b.dataset.week){
+  const step=+b.dataset.week;
+  const next=step>0?PAIRS[current]||(current==='this-week-not-published'?'next-week':''):current==='not-published'?'next-week':current==='next-week'||current==='nobody'?'week':'';
+  if(next)go(next,false);
+ }
+});
+document.addEventListener('change',e=>{if(e.target.id==='dept')go(e.target.value==='Bar'?'two-departments-bar':'two-departments',false)});
+addEventListener('popstate',()=>show(location.hash.slice(1)));
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+$('states').innerHTML=Object.entries(STATES).map(([k,[t]])=>`<button data-state="${k}">${t}</button>`).join('');
+show(location.hash.slice(1));
+}
+</script>
+</body>
+</html>

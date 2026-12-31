@@ -4,7 +4,24 @@
 
 A page whose readers are on their phones, such as the Staff one, takes its pictures at phone width and passes `takenOn="phone"` to `HelpTaskSteps`, which keeps them phone-sized on a computer. Its overview is one phone screen (`fullPage: false`).
 
-Rules for every help page:
+## Phone and computer versions
+
+A page shows what the reader's screen shows: phone steps and pictures on the phone layout, computer ones otherwise. It switches where the app does (`usePhoneLayout`). A page with no phone version shows its one set on both. [Copy last week](../apps/web/src/features/help/components/help-task-page/copy-last-week-page/copy-last-week-page.tsx) is the one to copy.
+
+To give a page a phone version:
+
+- Pass `HelpTaskSteps` a `phone` prop with its own `steps` and `tips`. Put the phone lines under `help.<task>.phone` in `en.json`, and use the computer's key for a line that reads the same on both.
+- Write what a phone shows: **Tap** rather than **Click**, and the phone's own controls, such as an arrow or the Department list. Name an icon-only control by its label, with the icon after it.
+- Keep the same tasks in the same order as the computer's, with more or fewer steps only when the phone needs them.
+- In the page's screens suite, add a second `describe` that opens the Venue with `phoneOptions(browser)` and passes `layout: 'phone'`. The files are `<task>-phone-overview.png` and `<task>-phone-step-<n>.png`. The overview is one phone screen (`fullPage: false`).
+- Add the page to [`help-layouts.e2e.ts`](../apps/web/e2e/help-layouts.e2e.ts).
+
+A change to a screen a help page shows can change either layout: check both sets of steps.
+
+`takenOn="phone"` is for a page with one version whose readers are all on their phones.
+
+## Rules for every help page
+
 
 - No page has sign-up steps: not creating the account, confirming the email, or naming the Venue on the screen straight after sign-up. A page covers one task on the screens an Owner already has.
 - A Tip must give the Owner something to do. Make a step of anything that is part of the task, and drop a tip that only warns or explains.
