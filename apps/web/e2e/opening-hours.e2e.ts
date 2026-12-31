@@ -1,7 +1,15 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openJourneyPage, screenshotCloseUp, screenshotStep, pickTime, expectTime } from './journey-page';
+import {
+  openJourneyPage,
+  screenshotCloseUp,
+  screenshotStep,
+  pickTime,
+  expectTime,
+  withLayoutHeld,
+} from './journey-page';
 import { createVenue, logIn, signUpOwner, type Owner } from './seed';
 import { openSettings } from './open-settings';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Rose & Crown';
 
@@ -194,12 +202,23 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
   });
 
   test('ticks a day to copy to with Space', async () => {
+    await page.getByRole('button', { name: "Edit Sunday's Opening Hours" }).focus();
     await page.keyboard.press('Enter');
     const saturday = dialog().getByRole('checkbox', { name: 'Saturday' });
     await saturday.focus();
     await page.keyboard.press('Space');
     await expect(saturday).toBeChecked();
     await page.keyboard.press('Escape');
+  });
+
+  test('keeps focus on Edit when the window reads as narrow while a picture is taken', async () => {
+    const edit = page.getByRole('button', { name: "Edit Sunday's Opening Hours" });
+    await edit.focus();
+    await withLayoutHeld(page, async () => {
+      await resizeWindow(page, { width: 390, height: 720 });
+      await resizeWindow(page, { width: 1280, height: 720 });
+    });
+    await expect(edit).toBeFocused();
   });
 
   test("shows a day's Opening Hours dialog as pseudo-text with ?lng=pseudo, apart from the times", async () => {

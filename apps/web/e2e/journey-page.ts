@@ -179,6 +179,21 @@ function ignoreGoneDocument(error: unknown) {
   }
 }
 
+export async function withLayoutHeld(page: Page, takeScreenshot: () => Promise<unknown>) {
+  const holding = page.evaluate(() => {
+    document.documentElement.dataset.holdsLayout = '';
+  });
+  await holding.catch(ignoreGoneDocument);
+  try {
+    await takeScreenshot();
+  } finally {
+    const releasing = page.evaluate(() => {
+      delete document.documentElement.dataset.holdsLayout;
+    });
+    await releasing.catch(ignoreGoneDocument);
+  }
+}
+
 async function withFixedUuids(page: Page, takeScreenshot: () => Promise<unknown>) {
   const replacing = page.evaluateHandle(replaceUuids, { pattern: ANY_UUID, replacement: UUID_IN_PICTURES });
   const undo = await replacing.catch(ignoreGoneDocument);
@@ -201,13 +216,15 @@ export async function screenshotStep(
   }
   const suffix = name ? `-${name}` : '';
   await skipWhenStuck(testInfo, () =>
-    withFixedUuids(page, () =>
-      page.screenshot({
-        path: `${stem}${suffix}.png`,
-        fullPage: !viewportOnly,
-        animations: 'disabled',
-        timeout: SCREENSHOT_TIMEOUT_MS,
-      }),
+    withLayoutHeld(page, () =>
+      withFixedUuids(page, () =>
+        page.screenshot({
+          path: `${stem}${suffix}.png`,
+          fullPage: !viewportOnly,
+          animations: 'disabled',
+          timeout: SCREENSHOT_TIMEOUT_MS,
+        }),
+      ),
     ),
   );
   const size = page.viewportSize();
@@ -226,12 +243,14 @@ export async function screenshotCloseUp(element: Locator, { name, browserName, t
   await element.waitFor();
   const found = await element.elementHandle();
   await skipWhenStuck(testInfo, () =>
-    withFixedUuids(element.page(), () =>
-      found.screenshot({
-        path: `${stem}-close-up-${name}.png`,
-        animations: 'disabled',
-        timeout: SCREENSHOT_TIMEOUT_MS,
-      }),
+    withLayoutHeld(element.page(), () =>
+      withFixedUuids(element.page(), () =>
+        found.screenshot({
+          path: `${stem}-close-up-${name}.png`,
+          animations: 'disabled',
+          timeout: SCREENSHOT_TIMEOUT_MS,
+        }),
+      ),
     ),
   );
 }
