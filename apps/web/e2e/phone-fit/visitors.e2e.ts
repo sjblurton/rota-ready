@@ -1,6 +1,8 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, type Page } from '@playwright/test';
 import {
+  addShift,
+  publishWeek,
   createVenue,
   firstDepartmentPath,
   giveManagerAccess,
@@ -29,10 +31,26 @@ async function openStaffLink(page: Page, seeded: Seeded, owner: Owner) {
   await expect(page.getByRole('button', { name: /^Ask for cover for your Shift/ })).toBeVisible();
 }
 
+const thisWeekPublished = new Map<string, Promise<void>>();
+
+async function publishThisWeek(owner: Owner, { venue, venueId, publishedWeek, staffMember }: Seeded) {
+  const weekStart = addDays(publishedWeek, -7);
+  await addShift(owner, venue, {
+    staffMemberId: staffMember.id,
+    date: weekStart,
+    startTime: '12:00',
+    endTime: '18:00',
+  });
+  await publishWeek(owner, { venueId, weekStart });
+}
+
 async function openWholeRota(page: Page, seeded: Seeded, owner: Owner) {
+  const publishing = thisWeekPublished.get(seeded.venueId) ?? publishThisWeek(owner, seeded);
+  thisWeekPublished.set(seeded.venueId, publishing);
+  await publishing;
   await openStaffLink(page, seeded, owner);
   await page.getByRole('link', { name: 'See the whole Rota' }).click();
-  await expect(page.getByRole('heading', { name: 'Whole Rota' })).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
 }
 
 async function openStaffLinkOn(userAgent: string, { page, seeded, owner }: StaffLinkVisit) {

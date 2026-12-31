@@ -65,6 +65,7 @@ describe('GET /api/openapi.json', () => {
   it('lists each Rota and Shift endpoint once, under its Department', () => {
     const rotaPaths = Object.keys(document.paths).filter((path) => path.includes('/rotas/'));
     expect(rotaPaths.toSorted()).toEqual([
+      '/api/staff-links/{token}/departments/{departmentId}/rotas/{weekStart}',
       '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}',
       '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/copy-last-week',
       '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/discard-changes',

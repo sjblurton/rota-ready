@@ -1,6 +1,8 @@
+import type { StaffLinkRota } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
+  createArchivedStaffMember,
   createDepartment,
   createPublishedRotaFor,
   createRole,
@@ -125,6 +127,72 @@ describe('GET /api/staff-links/:token/departments/:departmentId/rotas/:weekStart
         closedDates: ['2026-12-25'],
         bankHolidays: [{ date: '2026-12-25', title: 'Christmas Day' }],
       });
+    });
+  });
+
+  describe("when a sent Shift has been moved to another person and the change isn't sent", () => {
+    let shift: { id: string };
+
+    beforeEach(async () => {
+      const rota = await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START });
+      shift = await createShift(app.db, { rota, staffMemberId: alex.id, ...ALEXS_TUESDAY });
+      await app.db.shift.update({ where: { id: shift.id }, data: { staffMemberId: bea.id } });
+      response = await rotaOf(kitchen.id);
+    });
+
+    it('still shows it as it was last sent', async () => {
+      const { shifts } = (await response.json()) as StaffLinkRota;
+      expect(shifts).toEqual([
+        { id: shift.id, staffMemberId: alex.id, ...ALEXS_TUESDAY, untilClose: false, role: null },
+      ]);
+    });
+  });
+
+  describe('when an archived colleague still holds a Role in the Department', () => {
+    beforeEach(async () => {
+      await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START });
+      await createArchivedStaffMember(app.db, venue.id, { name: 'Ben Carter', role: 'Chef', phone: null });
+      response = await rotaOf(kitchen.id);
+    });
+
+    it("doesn't list them", async () => {
+      const { staff } = (await response.json()) as StaffLinkRota;
+      expect(staff.map(({ name }) => name)).toEqual(['Sam Jones', 'Alex Smith', 'Bea Cole']);
+    });
+  });
+
+  describe('when somebody on a sent Shift no longer holds a Role in the Department', () => {
+    beforeEach(async () => {
+      const rota = await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START });
+      await createShift(app.db, { rota, staffMemberId: bea.id, ...ALEXS_TUESDAY });
+      const bartender = await app.db.role.findFirstOrThrow({ where: { departmentId: bar.id } });
+      await app.db.staffMember.update({
+        where: { id: bea.id },
+        data: { usualRoleId: bartender.id, roles: { deleteMany: {}, create: { roleId: bartender.id } } },
+      });
+      response = await rotaOf(kitchen.id);
+    });
+
+    it('still names them, with no Role', async () => {
+      const { staff } = (await response.json()) as StaffLinkRota;
+      expect(staff).toContainEqual({ id: bea.id, name: 'Bea Cole', role: null });
+    });
+  });
+
+  describe('when somebody holds two Roles in the Department', () => {
+    beforeEach(async () => {
+      await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START });
+      const porter = await app.db.role.findFirstOrThrow({ where: { venueId: venue.id, name: 'Kitchen Porter' } });
+      await app.db.staffMember.update({
+        where: { id: alex.id },
+        data: { usualRoleId: porter.id, roles: { create: { roleId: porter.id } } },
+      });
+      response = await rotaOf(kitchen.id);
+    });
+
+    it('shows their usual one', async () => {
+      const { staff } = (await response.json()) as StaffLinkRota;
+      expect(staff).toContainEqual({ id: alex.id, name: 'Alex Smith', role: 'Kitchen Porter' });
     });
   });
 

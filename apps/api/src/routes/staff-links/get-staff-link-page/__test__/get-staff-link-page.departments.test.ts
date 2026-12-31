@@ -20,7 +20,7 @@ const WEDNESDAY_9_TO_5 = { startsAt: '2026-11-25T09:00:00.000Z', endsAt: '2026-1
 
 interface StaffLinkPageBody {
   showsDepartments: boolean;
-  wholeRota: { departmentName: string; weekStart: string };
+  wholeRota: { departmentId: string; departmentName: string; weekStart: string };
   shifts: { startsAt: string; department: string; role: string }[];
 }
 
@@ -100,7 +100,7 @@ describe('GET /api/staff-links/:token across Departments', () => {
     });
 
     it("opens the whole Rota on Bar, at this Week's Monday", () => {
-      expect(page.wholeRota).toMatchObject({ departmentName: 'Bar', weekStart: '2026-11-16' });
+      expect(page.wholeRota).toMatchObject({ departmentId: bar.id, departmentName: 'Bar', weekStart: '2026-11-16' });
     });
   });
 });

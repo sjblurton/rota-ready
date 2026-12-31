@@ -32,6 +32,7 @@ export function PrivacyPage({ loggedIn }: { loggedIn: boolean }) {
               <li>{t('privacy.stored.staff')}</li>
               <li>{t('privacy.stored.rota')}</li>
             </ul>
+            <p>{t('privacy.stored.colleagues')}</p>
           </div>
         </section>
         <section aria-labelledby="privacy-history" className="flex flex-col gap-3">

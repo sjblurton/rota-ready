@@ -197,11 +197,13 @@ test.describe.serial('Accessibility of the main screens', () => {
   });
 
   test('the whole Rota on a Staff Link has no serious or critical axe violations', async () => {
-    await publishWeek(owner, { venueId: venue.id, weekStart: thisWeek });
     const sam = await staffMemberNamed(owner, { venueId: venue.id, name: 'Sam Jones' });
+    const saturday = { staffMemberId: sam.id, date: addDays(thisWeek, 5), startTime: '13:00', endTime: '19:00' };
+    await addShift(owner, venue, saturday);
+    await publishWeek(owner, { venueId: venue.id, weekStart: thisWeek });
     const staffLink = await staffLinkOf(owner, { venueId: venue.id, staffMemberId: sam.id });
     await page.goto(`${staffLink}?rota=true`);
-    await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Rota' }).getByText('13:00–19:00')).toBeAttached();
     expect(await seriousViolations(page)).toEqual([]);
   });
 

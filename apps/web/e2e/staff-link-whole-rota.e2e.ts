@@ -106,7 +106,7 @@ test.describe.serial('when a Staff Member opens the whole Rota on a phone', () =
 
   test('the whole Rota fits a 360 px phone', async () => {
     await resizeWindow(page, { width: 360, height: 800 });
-    await expect(rota()).toBeInViewport();
+    await expect.poll(async () => (await rota().boundingBox())?.width).toBeLessThanOrEqual(360);
   });
 
   test('the back arrow goes to My Shifts', async () => {
