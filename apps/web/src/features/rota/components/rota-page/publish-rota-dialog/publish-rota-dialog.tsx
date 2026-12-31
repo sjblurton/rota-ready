@@ -1,5 +1,5 @@
-import { formatLocalDate, rotaStatus } from '@rota-ready/shared';
-import { useId } from 'react';
+import { formatLocalDate, rotaStatus, type Shift } from '@rota-ready/shared';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DialogCancel } from '@/components/dialog-cancel/dialog-cancel';
 import { Dialog } from '@/components/dialog/dialog';
@@ -29,9 +29,15 @@ export function PublishRotaDialog({ rotaRef, today }: PublishRotaDialogProps) {
   const { t } = useTranslation();
   const confirmNoteId = useId();
   const { isBlocked, noteKey } = usePublishBlock(rotaRef);
-  const { status, staffNotifiedBy, timeZone } = useRotaWeek(rotaRef);
+  const { status, staffNotifiedBy, timeZone, shifts } = useRotaWeek(rotaRef);
+  const [seenShifts, setSeenShifts] = useState<Shift[]>([]);
+  const confirmButton = useRef<HTMLButtonElement>(null);
   const week = useNotifiedWeek(rotaRef, rotaNews.published);
-  const { open, changeOpen, confirm, isPending, result, notified } = useNotifyDialog(usePublishRota, rotaRef);
+  const { open, changeOpen, confirm, isPending, result, notified } = useNotifyDialog(usePublishRota, rotaRef, {
+    shifts: seenShifts,
+    see: setSeenShifts,
+    focusAfter: () => confirmButton.current,
+  });
   const { refreshOnOpen, rotaIsFresh } = useRotaRefreshOnOpen(rotaRef);
   const isPublished = status === rotaStatus.published;
 
@@ -46,6 +52,9 @@ export function PublishRotaDialog({ rotaRef, today }: PublishRotaDialogProps) {
       open={open}
       onOpenChange={(nextOpen) => {
         changeOpen(nextOpen);
+        if (nextOpen) {
+          setSeenShifts(shifts);
+        }
         if (!isPending) {
           refreshOnOpen(nextOpen);
         }
@@ -94,6 +103,7 @@ export function PublishRotaDialog({ rotaRef, today }: PublishRotaDialogProps) {
                 <DialogCancel disabled={isPending}>{t('rota.publish.cancel')}</DialogCancel>
               </DialogClose>
               <Button
+                ref={confirmButton}
                 disabled={isPending || !rotaIsFresh || isBlocked}
                 aria-describedby={isBlocked ? confirmNoteId : undefined}
                 onClick={confirm}

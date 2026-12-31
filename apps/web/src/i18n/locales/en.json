@@ -44,7 +44,7 @@
     "unauthorized": "Your session has ended. Please log in again.",
     "forbidden": "You don't have access to this.",
     "venueAlreadyExists": "You already have a venue. Reload the page to open it.",
-    "rotaAlreadyPublished": "This Week's Rota is already Published.",
+    "rotaAlreadyPublished": "This Week's Rota is already Published. Nothing was sent this time.",
     "shiftChanged": "This Shift was just updated. The page now shows the new version, so please answer again.",
     "shiftOutOfDate": "Someone else changed this Shift while you had it open.",
     "shiftChangedReload": "This Shift was just updated, but the new version didn't load. Reload the page to see it.",
@@ -927,6 +927,17 @@
       "descriptionPublished_one": "Their Shift on this Rota is deleted too. Their Staff Link shows it as removed once you Send Updates.",
       "descriptionPublished_other": "Their Shifts on this Rota are deleted too. Their Staff Link shows them as removed once you Send Updates.",
       "confirm": "Remove"
+    },
+    "rotaChanged": {
+      "title": "This Rota has changed",
+      "notPublished": "Nothing was published. This is what is different from the Rota you were looking at.",
+      "shift": "{{name}}, {{when}}",
+      "added": "Added: {{shift}}",
+      "deleted": "Deleted: {{shift}}",
+      "changed": "Changed: {{shift}}. {{changes}}",
+      "savedAgain": "Saved again, nothing shown is different: {{shift}}",
+      "notLoaded": "This Rota has changed, so nothing was published. Check it and Publish again.",
+      "ok": "OK"
     },
     "shiftChanged": {
       "title": "Someone else changed this Shift",

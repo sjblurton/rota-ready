@@ -4,14 +4,15 @@ import { useState } from 'react';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { notifiedOf } from './notified-of';
 
-type NotifyMutationHook<Result> = (
+type NotifyMutationHook<Result, Variables> = (
   rotaRef: RotaRef,
   options: { closeDialog: () => void },
-) => UseMutationResult<Result, Error, void>;
+) => UseMutationResult<Result, Error, Variables>;
 
-export function useNotifyDialog<Result extends PublishResult | SendUpdatesResult>(
-  useNotifyMutation: NotifyMutationHook<Result>,
+export function useNotifyDialog<Result extends PublishResult | SendUpdatesResult, Variables>(
+  useNotifyMutation: NotifyMutationHook<Result, Variables>,
   rotaRef: RotaRef,
+  variables: Variables,
 ) {
   const [open, setOpen] = useState(false);
   const mutation = useNotifyMutation(rotaRef, { closeDialog: () => setOpen(false) });
@@ -19,7 +20,7 @@ export function useNotifyDialog<Result extends PublishResult | SendUpdatesResult
   const notified = result && notifiedOf(result);
 
   function confirm() {
-    mutation.mutate();
+    mutation.mutate(variables);
   }
 
   function changeOpen(isNextOpen: boolean) {

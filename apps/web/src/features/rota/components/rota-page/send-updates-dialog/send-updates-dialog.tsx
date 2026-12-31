@@ -21,7 +21,11 @@ interface SendUpdatesDialogProps {
 export function SendUpdatesDialog({ rotaRef, today }: SendUpdatesDialogProps) {
   const { t } = useTranslation();
   const hasUnsentChanges = useHasUnsentChanges(rotaRef);
-  const { open, changeOpen, confirm, isPending, result, notified } = useNotifyDialog(useSendUpdates, rotaRef);
+  const { open, changeOpen, confirm, isPending, result, notified } = useNotifyDialog(
+    useSendUpdates,
+    rotaRef,
+    undefined,
+  );
   const { staffNotifiedBy, timeZone } = useRotaWeek(rotaRef);
   const week = useNotifiedWeek(rotaRef, rotaNews.updated);
 
