@@ -4,7 +4,7 @@ The UI was monochrome shadcn, so today, past days, closed days, Unavailable, war
 
 **Six semantic colours, three tokens each.** `today` (blue), `past` (neutral grey), `closed` (warm stone), `unavailable` (rose), `warning` (amber) and `success` (emerald). Each has `--x` for the background tint, `--x-foreground` for text and icons on it, and `--x-border` for borders, stripes and rings, following shadcn's naming. They live in `:root` in `apps/web/src/index.css` and reach Tailwind through `@theme inline`, so classes read `bg-today text-today-foreground border-today-border`. The values are Tailwind's own palette colours (for example `blue-100`, `blue-900`, `blue-600` for today), written out as `oklch()` like the rest of the theme.
 
-**Unavailable part of a day gets its own lighter tint.** #202 added `unavailable-part` (rose-50 behind the same rose text and border) so the Rota tells a part-day Unavailable from an all-day one at a glance, with a clock icon and the times as the cue that isn't colour. The contrast test checks it like the others.
+**Unavailable part of a day gets its own lighter tint.** #202 added `unavailable-part` (rose-50 behind the same rose text and border) so the Rota tells a part-day Unavailable from an all-day one at a glance, with a clock icon and the times as the cue that isn't colour. The contrast test checks it like the others. Since #1414 the computer Rota fills a cell with it only when a Shift that starts that day overlaps the time.
 
 **A Shift on the phone has its own pale tint.** #999 added `shift` (a pale teal behind near-black bold times), because `success` made every Shift box as strong as a confirmation. The contrast test checks it like the others.
 
@@ -16,7 +16,7 @@ The UI was monochrome shadcn, so today, past days, closed days, Unavailable, war
 
 **Two exceptions on the phone Rota.** The Owner agreed the phone mock-up in #988. A closed day greys the box in each cell, not the whole cell. A part-day Unavailable box is split diagonally between the `unavailable` tint and `muted`: it holds only a plus, so there is no text over the gradient for axe to skip, and its shape and accessible name tell it apart from an all-day "Off".
 
-**One exception on the computer Rota, with text over it.** #1414 splits some part-day Unavailable cells diagonally, between the `unavailable` tint and the cell's own background, with the times and sometimes a Shift on top. axe skips text over a gradient, so the contrast test checks the text that can sit there.
+**One exception on the computer Rota, with text over it.** #1414 splits some part-day Unavailable cells diagonally, between the `unavailable` tint and the cell's own background, with the times and sometimes a Shift on top. axe skips text over a gradient, so the contrast test checks the plain text that can sit there. It doesn't check the "No close time" badge, which is 4.48:1 on the red tint and 4.28:1 on a closed day, split or not.
 
 **Light mode only, for now.** The Owner decided on 2026-12-05 to leave dark mode for later. There are no `.dark` values for these tokens and no dark-mode switch. The prototype holds a dark set if it is wanted.
 

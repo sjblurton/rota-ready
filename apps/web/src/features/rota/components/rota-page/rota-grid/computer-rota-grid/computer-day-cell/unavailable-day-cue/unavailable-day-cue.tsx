@@ -8,6 +8,7 @@ import type { UnavailableDay } from '@/features/rota/components/rota-page/rota-g
 
 const toneClassNames = {
   marked: 'font-semibold text-unavailable-foreground',
+  onFill: 'font-semibold text-unavailable-part-foreground',
   quiet: 'text-muted-foreground',
 };
 

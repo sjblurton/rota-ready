@@ -422,8 +422,8 @@ The theme has nine state colours (ADR-0014). Each has three tokens: `--x` for th
 | `today` | Today on the Rota, and today's weekday in a usual week |
 | `past` | Days before today, and Shifts that have started |
 | `closed` | A closed day: outside Opening Hours, or a closed Special Day |
-| `unavailable` | A Staff Member's Unavailable day: all day on the Rota, and their dates elsewhere |
-| `unavailable-part` | A Staff Member Unavailable for part of a day on the Rota, such as before 12:00 |
+| `unavailable` | A Staff Member's Unavailable day: all day on the Rota, their dates elsewhere, and the red half of a split part-day |
+| `unavailable-part` | A day on the computer Rota where a Shift that starts that day overlaps the Staff Member's part-day Unavailable |
 | `warning` | Something to check before Publishing, such as a Shift on an Unavailable date |
 | `success` | A good outcome, such as a confirmed Shift |
 | `shift` | A Shift box on the phone Rota, pale enough for bold black times |
@@ -434,7 +434,7 @@ An unticked checkbox or radio button has a `control-border` edge, at 3:1 or more
 Errors and destructive actions keep shadcn's `destructive` token. `add-mark` is the faint plus on an empty, past or closed box of the phone Rota, a single token at 3:1 or more. `needs-cover` is a Shift that needs cover on the phone Rota: a solid purple box, so it is never taken for Unavailable, with `needs-cover-foreground` on it and no border of its own (#1000).
 
 - **Never colour alone.** Every state also shows a label or an icon, so it reads the same to someone who can't tell the colours apart, or on a black-and-white printout. The one agreed exception is a warning on a phone Shift box (#988, decision 20): an amber outline with no triangle, with a light gap inside it on a purple Needs cover box. The words are in Edit Shift and in the box's accessible name.
-- **Tints are flat.** Use `bg-x`, never a hatch, stripes or a gradient behind cells or text. A pattern breaks at each cell border, and axe skips text contrast over a background image, so the `accessibility` journey would no longer check it. A state that marks a column, such as a closed day, tints the heading and every cell of the column, and its heading carries the label and icon. On the phone Rota the box in a cell carries a closed day instead of the cell, and a part-day Unavailable box is split diagonally, tint and `muted`, with a plus and no text (#999). The one gradient behind text is a half-red day on the computer Rota, half `unavailable` and half what is under it (#1414). axe skips it, so `theme-contrast.test.ts` checks the text that can sit on it.
+- **Tints are flat.** Use `bg-x`, never a hatch, stripes or a gradient behind cells or text. A pattern breaks at each cell border, and axe skips text contrast over a background image, so the `accessibility` journey would no longer check it. A state that marks a column, such as a closed day, tints the heading and every cell of the column, and its heading carries the label and icon. On the phone Rota the box in a cell carries a closed day instead of the cell, and a part-day Unavailable box is split diagonally (#999). The computer Rota splits some part-day cells the same way (#1414). ADR-0014 lists both exceptions and what checks their text.
 - **Text on a tint uses its own foreground**, `text-x-foreground` on `bg-x`, never `text-muted-foreground` or another state's colour.
 - **Don't use Tailwind's palette classes** (`bg-blue-100`) in product code. If no token fits, add one to `index.css` with all three parts.
 - **Changing a token.** `apps/web/__test__/theme-contrast.test.ts` fails if text drops below 4.5:1 on its tint, or a border below 3:1 on its tint or the page. The `accessibility` journey runs axe on the main screens.
