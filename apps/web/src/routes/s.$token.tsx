@@ -11,9 +11,12 @@ import { rememberStaffAppToken } from '@/features/staff-links/utils/staff-app-to
 export const Route = createFileRoute('/s/$token')({
   validateSearch: wholeRotaSearchSchema,
   loaderDeps: ({ search }) => ({ isWholeRota: search.rota === true }),
-  loader: async ({ context, params, deps }) => {
+  loader: async ({ context, params, deps, location }) => {
     const page = deps.isWholeRota
-      ? await loadWholeRota(context.queryClient, params.token)
+      ? await loadWholeRota(context.queryClient, {
+          token: params.token,
+          search: wholeRotaSearchSchema.parse(location.search),
+        })
       : await context.queryClient.query(staffLinkPageQuery(params.token));
     rememberStaffAppToken({ staffMemberId: page.app.id, token: params.token });
   },
@@ -23,6 +26,6 @@ export const Route = createFileRoute('/s/$token')({
 
 function StaffLinkRoute() {
   const { token } = Route.useParams();
-  const { rota } = Route.useSearch();
-  return <StaffLinkPage token={token} isWholeRota={rota === true} />;
+  const search = Route.useSearch();
+  return <StaffLinkPage token={token} search={search} />;
 }

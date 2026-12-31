@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import {
   errors,
   expect,
@@ -16,6 +17,7 @@ import { expectLayoutToFit } from './resize-window';
 const API_QUIET_FOR_MS = 500;
 const TOAST_SAMPLE_EVERY_MS = 250;
 const SCREENSHOT_TIMEOUT_MS = 5000;
+const WIDTH_POLL_MS = 50;
 const SECOND_MS = 1000;
 const ANY_UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const UUID_IN_PICTURES = '00000000-0000-0000-0000-000000000000';
@@ -189,6 +191,57 @@ async function withFixedUuids(page: Page, takeScreenshot: () => Promise<unknown>
   }
 }
 
+const readWidth = (page: Page) => page.evaluate(() => window.innerWidth);
+
+function ignorePageMovedOn(error: unknown) {
+  if (PAGE_MOVED_ON.every((reason) => !String(error).includes(reason))) {
+    throw error;
+  }
+}
+
+async function waitForWidth(page: Page, width: unknown) {
+  const deadline = performance.now() + SCREENSHOT_TIMEOUT_MS;
+  while (performance.now() < deadline && (await readWidth(page)) !== width) {
+    await setTimeout(WIDTH_POLL_MS);
+  }
+}
+
+async function waitForAFrame(page: Page) {
+  const root = await page.locator('html').elementHandle();
+  await root.waitForElementState('stable', { timeout: SCREENSHOT_TIMEOUT_MS });
+}
+
+async function waitForRestoredWindow(page: Page, width: unknown) {
+  if (width === undefined) {
+    return;
+  }
+  await waitForWidth(page, width);
+  await waitForAFrame(page);
+}
+
+async function withLayoutHeld(page: Page, takeScreenshot: () => Promise<unknown>) {
+  const width = await readWidth(page).catch(ignoreGoneDocument);
+  const holding = page.evaluate(() => {
+    document.documentElement.dataset.holdsLayout = '';
+  });
+  await holding.catch(ignoreGoneDocument);
+  const release = async () => {
+    const releasing = page.evaluate(() => {
+      delete document.documentElement.dataset.holdsLayout;
+    });
+    await releasing.catch(ignoreGoneDocument);
+  };
+  try {
+    await takeScreenshot();
+  } finally {
+    await waitForRestoredWindow(page, width).catch(ignorePageMovedOn).finally(release);
+  }
+}
+
+export async function takePicture(page: Page, takeScreenshot: () => Promise<unknown>) {
+  await withLayoutHeld(page, () => withFixedUuids(page, takeScreenshot));
+}
+
 type ScreenshotStepArguments = { browserName: string; testInfo: TestInfo; name?: string; viewportOnly?: boolean };
 
 export async function screenshotStep(
@@ -201,7 +254,7 @@ export async function screenshotStep(
   }
   const suffix = name ? `-${name}` : '';
   await skipWhenStuck(testInfo, () =>
-    withFixedUuids(page, () =>
+    takePicture(page, () =>
       page.screenshot({
         path: `${stem}${suffix}.png`,
         fullPage: !viewportOnly,
@@ -226,7 +279,7 @@ export async function screenshotCloseUp(element: Locator, { name, browserName, t
   await element.waitFor();
   const found = await element.elementHandle();
   await skipWhenStuck(testInfo, () =>
-    withFixedUuids(element.page(), () =>
+    takePicture(element.page(), () =>
       found.screenshot({
         path: `${stem}-close-up-${name}.png`,
         animations: 'disabled',
