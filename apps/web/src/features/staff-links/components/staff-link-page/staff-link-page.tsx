@@ -1,6 +1,8 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 import { InstallButton } from './install-button/install-button';
 import { InstallCard } from './install-card/install-card';
 import { RemovedShifts } from './removed-shifts/removed-shifts';
@@ -8,8 +10,14 @@ import { staffLinkPageQuery } from '@/features/staff-links/queries/staff-link-qu
 import { StaffAppHead } from './staff-app-head/staff-app-head';
 import { UpcomingShifts } from './upcoming-shifts/upcoming-shifts';
 import { installOffer, useInstallOffer } from './use-install-offer/use-install-offer';
+import { WholeRota } from './whole-rota/whole-rota';
 
-export function StaffLinkPage({ token }: { token: string }) {
+interface StaffLinkPageProps {
+  token: string;
+  isWholeRota: boolean;
+}
+
+export function StaffLinkPage({ token, isWholeRota }: StaffLinkPageProps) {
   const { t } = useTranslation();
   const { data: page } = useSuspenseQuery(staffLinkPageQuery(token));
   const install = useInstallOffer(page.app.id);
@@ -18,6 +26,15 @@ export function StaffLinkPage({ token }: { token: string }) {
   function notNow() {
     install.dismiss();
     headingRef.current?.focus({ preventScroll: true });
+  }
+
+  if (isWholeRota && page.wholeRota) {
+    return (
+      <>
+        <StaffAppHead app={page.app} />
+        <WholeRota token={token} rotaRef={page.wholeRota} />
+      </>
+    );
   }
 
   return (
@@ -29,6 +46,13 @@ export function StaffLinkPage({ token }: { token: string }) {
         </h1>
         <p className="text-muted-foreground">{t('staffLink.page.description', { venueName: page.venueName })}</p>
       </div>
+      {page.wholeRota && (
+        <FullSizeButton asChild variant="outline">
+          <Link to="." search={{ rota: true }}>
+            {t('staffLink.wholeRota.button')}
+          </Link>
+        </FullSizeButton>
+      )}
       {install.offer === installOffer.card && <InstallCard app={page.app} onNotNow={notNow} />}
       <RemovedShifts token={token} />
       <section aria-labelledby="upcoming-shifts" className="flex flex-col gap-3">

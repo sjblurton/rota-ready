@@ -7,7 +7,12 @@ import { StaffLinkPageError } from '../staff-link-page-error/staff-link-page-err
 import { StaffLinkPage } from '../staff-link-page/staff-link-page';
 import { staffAppTokenQuery } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 
-export function StaffAppPage({ staffMemberId }: { staffMemberId: string }) {
+interface StaffAppPageProps {
+  staffMemberId: string;
+  isWholeRota: boolean;
+}
+
+export function StaffAppPage({ staffMemberId, isWholeRota }: StaffAppPageProps) {
   const { t } = useTranslation();
   const { data: token } = useSuspenseQuery(staffAppTokenQuery(staffMemberId));
   const loadedAt = useMatch({ strict: false, select: (match) => match.updatedAt });
@@ -26,7 +31,7 @@ export function StaffAppPage({ staffMemberId }: { staffMemberId: string }) {
 
   return (
     <CatchBoundary getResetKey={() => `${loadedAt} ${token}`} errorComponent={StaffLinkPageError} onCatch={reportCrash}>
-      <StaffLinkPage token={token} />
+      <StaffLinkPage token={token} isWholeRota={isWholeRota} />
     </CatchBoundary>
   );
 }

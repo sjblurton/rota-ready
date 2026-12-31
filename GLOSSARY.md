@@ -150,7 +150,7 @@ Filling an empty Draft Rota with the same Department's previous Week's Rota Rows
 ## Staff responses
 
 **Staff Link**:
-A Staff Member's private, stable URL showing their own upcoming Shifts in Published Rotas, from every Department, in one list. One live Staff Link per Staff Member; regenerating it revokes the old one. It shows each Shift as the Staff Member was last notified of it, so a change the Owner makes to a Published Rota reaches it only at Send Updates, and a Shift added since doesn't show yet. Notes and Role aren't part of what staff are notified of, so they show as they are now.
+A Staff Member's private, stable URL showing their own upcoming Shifts in Published Rotas, from every Department, in one list. From it they can also see this Week's whole Rota of a Department they work in: names, Roles and times, with closed days and Bank Holidays. One live Staff Link per Staff Member; regenerating it revokes the old one. It shows each Shift as the Staff Member was last notified of it, so a change the Owner makes to a Published Rota reaches it only at Send Updates, and a Shift added since doesn't show yet. Notes and Role aren't part of what staff are notified of, so they show as they are now.
 _Avoid_: Magic link, invite, login link
 
 **Shift Response**:

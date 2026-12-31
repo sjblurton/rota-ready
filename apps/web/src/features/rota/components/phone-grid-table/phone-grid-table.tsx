@@ -14,6 +14,8 @@ export interface PhoneGridRow {
   staffMember: { id: string; name: string };
   opener?: (details: ReactNode) => ReactNode;
   isRemoved: boolean;
+  isOwn?: boolean;
+  footnote?: string;
   hours: ReactNode;
   badges: ReactNode;
   cell: (day: RotaDay) => PhoneGridCell;
@@ -54,8 +56,14 @@ export function PhoneGridTable({ days, rows, renderDayHead, notice }: PhoneGridT
             </tr>
           </tbody>
         )}
-        {rows.map(({ staffMember, opener, isRemoved, hours, badges, cell }) => (
-          <tbody key={staffMember.id} className="border-b">
+        {rows.map(({ staffMember, opener, isRemoved, isOwn, footnote, hours, badges, cell }) => (
+          <tbody
+            key={staffMember.id}
+            className={cn(
+              'border-b',
+              isOwn && 'border-l-4 border-l-primary bg-primary/5 [--muted-foreground:var(--foreground)]',
+            )}
+          >
             <tr>
               <PhoneRowHeading
                 columns={days.length + 2}
@@ -85,6 +93,13 @@ export function PhoneGridTable({ days, rows, renderDayHead, notice }: PhoneGridT
               })}
               <td aria-hidden="true" />
             </tr>
+            {footnote && (
+              <tr>
+                <td colSpan={days.length + 2} className="px-3.5 pb-1.5 text-xs text-muted-foreground">
+                  {footnote}
+                </td>
+              </tr>
+            )}
           </tbody>
         ))}
       </table>

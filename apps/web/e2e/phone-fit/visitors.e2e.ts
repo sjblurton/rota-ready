@@ -29,6 +29,12 @@ async function openStaffLink(page: Page, seeded: Seeded, owner: Owner) {
   await expect(page.getByRole('button', { name: /^Ask for cover for your Shift/ })).toBeVisible();
 }
 
+async function openWholeRota(page: Page, seeded: Seeded, owner: Owner) {
+  await openStaffLink(page, seeded, owner);
+  await page.getByRole('link', { name: 'See the whole Rota' }).click();
+  await expect(page.getByRole('heading', { name: 'Whole Rota' })).toBeVisible();
+}
+
 async function openStaffLinkOn(userAgent: string, { page, seeded, owner }: StaffLinkVisit) {
   await page.addInitScript(
     (name) => Object.defineProperty(navigator, 'userAgent', { configurable: true, get: () => name }),
@@ -63,6 +69,7 @@ const publicScreens: PhoneScreen[] = [
     },
   },
   { name: 'the Staff Link', open: openStaffLink },
+  { name: 'the whole Rota on a Staff Link', open: openWholeRota },
   {
     name: 'Ask for cover',
     open: async (page, seeded, owner) => {
