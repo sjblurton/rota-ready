@@ -1679,25 +1679,44 @@
       "title": "Set up your Venue",
       "steps": {
         "roles": "On the **Settings** tab, go to **Roles** and add the Roles people work, such as Bar or Floor.",
-        "openingHours": "Click **Edit** on a day to set its **Opening Hours**. On a phone, tap the day.",
-        "specialDays": "For a date you're closed or open different hours, such as Christmas Day, click **Add Special Day**. On a phone, tap the **Special Days** line, then **Add a Special Day**. Tick **Repeat every year** if it comes round every year. You can also open the day on the Rota and click **Make it a Special Day**.",
-        "bankHolidays": "Under **Bank Holidays**, choose your part of the UK, then click **Make it a Special Day** next to one to close or change your hours that day every year, even when its date moves, as Easter Monday's does. You can also open its day on the Rota and click **Make it a Special Day**. On a phone, tap the **Bank Holidays** line, then tap one.",
+        "openingHours": "Click **Edit** on a day to set its **Opening Hours**.",
+        "specialDays": "For a date you're closed or open different hours, such as Christmas Day, click **Add Special Day**. Tick **Repeat every year** if it comes round every year. You can also open the day on the Rota and click **Make it a Special Day**.",
+        "bankHolidays": "Under **Bank Holidays**, choose your part of the UK, then click **Make it a Special Day** next to one to close or change your hours that day every year, even when its date moves, as Easter Monday's does. You can also open its day on the Rota and click **Make it a Special Day**.",
         "departments": "If different people run different parts of your Venue, such as the kitchen and the bar, click **Add a Department** for each. Each Department has its own Opening Hours."
+      },
+      "phone": {
+        "steps": {
+          "roles": "On the **Settings** tab, tap **Roles**, then **Add a Role** for each job people do, such as Bar or Floor.",
+          "departments": "If different people run different parts of your Venue, such as the kitchen and the bar, tap **Departments**, then **Add a Department** for each. Each Department has its own Opening Hours.",
+          "openingHours": "Tap **Opening Hours**, then tap a day to set it.",
+          "specialDays": "For a date you're closed or open different hours, such as Christmas Day, tap **Special Days**, then **Add a Special Day**. Tick **Repeat every year** if it comes round every year. You can also open the day on the Rota and tap **Make it a Special Day**.",
+          "bankHolidays": "Tap **Bank Holidays**, choose your part of the UK, then tap one to close or change your hours that day every year, even when its date moves, as Easter Monday's does. You can also open its day on the Rota and tap **Make it a Special Day**."
+        }
       }
     },
     "addYourStaff": {
       "title": "Add your staff",
       "steps": {
-        "add": "On the **Staff** tab, fill in the **Name** and **Role**, add an **Email** if they have one, then click **Add staff member**. On a phone, tap **Add a staff member**, tick every Role they can work, the usual one first or picked under **Usual Role**, then tap **Add**.",
-        "roles": "Click a Staff Member's **Roles**, tick every Role they can work and choose their usual Role. On a phone, tap their name first. Their page has **Roles**, **Hours**, **Note** and **Unavailable**.",
+        "add": "On the **Staff** tab, fill in the **Name** and **Role**, add an **Email** if they have one, then click **Add staff member**.",
+        "roles": "Click a Staff Member's **Roles**, tick every Role they can work and choose their usual Role.",
         "hours": "Click their **Hours** to set their **Target Hours** and **Maximum Hours**.",
         "note": "Open their **Note** to tell the AI anything it should know.",
         "noteWithoutAi": "Open their **Note** to write down anything you want to remember about them.",
-        "unavailable": "Open their **Unavailable** section to add dates they can't work. On a phone, tap **On dates**, then **Add dates**."
+        "unavailable": "Open their **Unavailable** section to add dates they can't work."
       },
       "tips": {
         "unavailable": "Add a range for a holiday, or use **Every week** for times they can never work, such as Monday to Friday before 12:00. You can still save a Shift on those days, and Rota Ready warns you first.",
         "archive": "Free allows up to {{staffMemberLimit}} Staff Members. When someone leaves, archive them once none of their Shifts is still to come. That makes room for someone new."
+      },
+      "phone": {
+        "steps": {
+          "add": "On the **Staff** tab, tap **Add a staff member**, fill in the **Name**, add an **Email** if they have one, tick every Role they can work, the usual one first or picked under **Usual Role**, then tap **Add**.",
+          "roles": "Tap a Staff Member, then **Roles**. Tick every Role they can work, choose their usual Role and tap **Save**.",
+          "hours": "Tap **Hours** to set their **Target Hours** and **Maximum Hours**.",
+          "note": "Tap **Note** to tell the AI anything it should know.",
+          "noteWithoutAi": "Tap **Note** to write down anything you want to remember about them.",
+          "unavailable": "Tap **Unavailable**, then **On dates** and **Add dates** to add dates they can't work."
+        }
       }
     },
     "buildAWeek": {

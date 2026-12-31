@@ -8,6 +8,7 @@ const TIME_ZONE = 'Europe/London';
 const RING_COLOUR = '#7c3aed';
 const RING_GAP = 6;
 const BADGE_SIZE = 26;
+const CHEVRON_SPACE = 48;
 
 export type Padding = { x: number; y: number };
 
@@ -59,12 +60,12 @@ type DrawRingArguments = {
   stepNumber: number;
   position?: 'fixed' | 'absolute';
   badgeOnTop?: boolean;
-  keepBadgeOnScreen?: boolean;
+  keepOnScreen?: boolean;
 };
 
 async function drawRing(
   page: Page,
-  { box, stepNumber, position = 'fixed', badgeOnTop = false, keepBadgeOnScreen = false }: DrawRingArguments,
+  { box, stepNumber, position = 'fixed', badgeOnTop = false, keepOnScreen = false }: DrawRingArguments,
 ) {
   await page.evaluate(
     ({
@@ -75,29 +76,38 @@ async function drawRing(
       badgeSize,
       position: ringPosition,
       badgeOnTop: separateBadge,
-      keepBadgeOnScreen: onScreen,
+      keepOnScreen: onScreen,
+      chevronSpace,
     }) => {
+      const edge = ringBox.x - gap;
+      const farEdge = ringBox.x + ringBox.width + gap;
+      const left = onScreen ? Math.max(edge, 0) : edge;
+      const right = onScreen ? Math.min(farEdge, document.documentElement.clientWidth) : farEdge;
+      const isWholeRow = onScreen && edge < 0 && farEdge > document.documentElement.clientWidth;
+      const height = ringBox.height + gap * 2;
       const ring = document.createElement('div');
       ring.dataset.helpRing = 'true';
       Object.assign(ring.style, {
         position: ringPosition,
-        left: `${ringBox.x - gap + (ringPosition === 'absolute' ? window.scrollX : 0)}px`,
+        left: `${left + (ringPosition === 'absolute' ? window.scrollX : 0)}px`,
         top: `${ringBox.y - gap + (ringPosition === 'absolute' ? window.scrollY : 0)}px`,
-        width: `${ringBox.width + gap * 2}px`,
-        height: `${ringBox.height + gap * 2}px`,
+        width: `${right - left}px`,
+        height: `${height}px`,
         boxSizing: 'border-box',
         border: `3px solid ${colour}`,
         borderRadius: '10px',
         pointerEvents: 'none',
         zIndex: '2147483647',
       });
-      const badgeLeft = -badgeSize / 2 - 3;
+      const corner = -badgeSize / 2 - 3;
+      const badgeLeft = onScreen ? Math.max(corner, -left) : corner;
+      const clearOfChevron = right - left - badgeSize - chevronSpace;
       const badge = document.createElement('div');
       badge.textContent = String(number);
       Object.assign(badge.style, {
         position: 'absolute',
-        left: `${onScreen ? Math.max(badgeLeft, gap - ringBox.x) : badgeLeft}px`,
-        top: `${-badgeSize / 2 - 3}px`,
+        left: `${isWholeRow ? clearOfChevron : badgeLeft}px`,
+        top: `${isWholeRow ? (height - badgeSize) / 2 - 3 : corner}px`,
         width: `${badgeSize}px`,
         height: `${badgeSize}px`,
         borderRadius: '50%',
@@ -113,7 +123,7 @@ async function drawRing(
         document.body.append(ring);
         return;
       }
-      const ringLeft = ringBox.x - gap + window.scrollX;
+      const ringLeft = left + window.scrollX;
       const ringTop = ringBox.y - gap + window.scrollY;
       const badgeHolder = document.createElement('div');
       badgeHolder.dataset.helpRing = 'true';
@@ -134,9 +144,10 @@ async function drawRing(
       colour: RING_COLOUR,
       gap: RING_GAP,
       badgeSize: BADGE_SIZE,
+      chevronSpace: CHEVRON_SPACE,
       position,
       badgeOnTop,
-      keepBadgeOnScreen,
+      keepOnScreen,
     },
   );
 }
@@ -190,7 +201,7 @@ export async function expectHelpOverview(
       stepNumber,
       position: 'absolute',
       badgeOnTop: true,
-      keepBadgeOnScreen: layout === 'phone',
+      keepOnScreen: layout === 'phone',
     });
   }
   await expect(page).toHaveScreenshot(pictureName('overview', { task, layout }), { fullPage, scale: 'device' });
@@ -212,7 +223,7 @@ export async function expectHelpScreenshot(
   await page.mouse.move(0, 0);
   await page.evaluate(() => document.fonts.ready);
   const box = await boxAround(targets);
-  await drawRing(page, { box, stepNumber, keepBadgeOnScreen: layout === 'phone' });
+  await drawRing(page, { box, stepNumber, keepOnScreen: layout === 'phone' });
   await expect(page).toHaveScreenshot(pictureName(`step-${stepNumber}`, { task, layout }), {
     clip: clipAround(page, box, padding),
     scale: 'device',

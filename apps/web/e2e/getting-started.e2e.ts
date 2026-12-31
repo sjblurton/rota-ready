@@ -26,16 +26,16 @@ const taskCards: (string | RegExp)[] = [
 const venueSetUpSteps = [
   'On the Settings tab, go to Roles and add the Roles people work, such as Bar or Floor.',
   'If different people run different parts of your Venue, such as the kitchen and the bar, click Add a Department for each. Each Department has its own Opening Hours.',
-  'Click Edit on a day to set its Opening Hours. On a phone, tap the day.',
-  "For a date you're closed or open different hours, such as Christmas Day, click Add Special Day. On a phone, tap the Special Days line, then Add a Special Day. Tick Repeat every year if it comes round every year. You can also open the day on the Rota and click Make it a Special Day.",
-  "Under Bank Holidays, choose your part of the UK, then click Make it a Special Day next to one to close or change your hours that day every year, even when its date moves, as Easter Monday's does. You can also open its day on the Rota and click Make it a Special Day. On a phone, tap the Bank Holidays line, then tap one.",
+  'Click Edit on a day to set its Opening Hours.',
+  "For a date you're closed or open different hours, such as Christmas Day, click Add Special Day. Tick Repeat every year if it comes round every year. You can also open the day on the Rota and click Make it a Special Day.",
+  "Under Bank Holidays, choose your part of the UK, then click Make it a Special Day next to one to close or change your hours that day every year, even when its date moves, as Easter Monday's does. You can also open its day on the Rota and click Make it a Special Day.",
 ];
 const staffAddingSteps = [
-  'On the Staff tab, fill in the Name and Role, add an Email if they have one, then click Add staff member. On a phone, tap Add a staff member, tick every Role they can work, the usual one first or picked under Usual Role, then tap Add.',
-  "Click a Staff Member's Roles, tick every Role they can work and choose their usual Role. On a phone, tap their name first. Their page has Roles, Hours, Note and Unavailable.",
+  'On the Staff tab, fill in the Name and Role, add an Email if they have one, then click Add staff member.',
+  "Click a Staff Member's Roles, tick every Role they can work and choose their usual Role.",
   'Click their Hours to set their Target Hours and Maximum Hours.',
   'Open their Note to write down anything you want to remember about them.',
-  "Open their Unavailable section to add dates they can't work. On a phone, tap On dates, then Add dates.",
+  "Open their Unavailable section to add dates they can't work.",
 ];
 const copyLastWeekSteps = [
   'Click Next Week until you reach a Week with no Shifts yet.',
