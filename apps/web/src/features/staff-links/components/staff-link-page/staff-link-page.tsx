@@ -7,6 +7,7 @@ import { InstallButton } from './install-button/install-button';
 import { InstallCard } from './install-card/install-card';
 import { RemovedShifts } from './removed-shifts/removed-shifts';
 import { staffLinkPageQuery } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
+import type { WholeRotaSearch } from '@/features/staff-links/schemas/whole-rota-search-schema/whole-rota-search-schema';
 import { StaffAppHead } from './staff-app-head/staff-app-head';
 import { UpcomingShifts } from './upcoming-shifts/upcoming-shifts';
 import { installOffer, useInstallOffer } from './use-install-offer/use-install-offer';
@@ -14,10 +15,10 @@ import { WholeRota } from './whole-rota/whole-rota';
 
 interface StaffLinkPageProps {
   token: string;
-  isWholeRota: boolean;
+  search: WholeRotaSearch;
 }
 
-export function StaffLinkPage({ token, isWholeRota }: StaffLinkPageProps) {
+export function StaffLinkPage({ token, search }: StaffLinkPageProps) {
   const { t } = useTranslation();
   const { data: page } = useSuspenseQuery(staffLinkPageQuery(token));
   const install = useInstallOffer(page.app.id);
@@ -28,11 +29,11 @@ export function StaffLinkPage({ token, isWholeRota }: StaffLinkPageProps) {
     headingRef.current?.focus({ preventScroll: true });
   }
 
-  if (isWholeRota && page.wholeRota) {
+  if (search.rota && page.wholeRota) {
     return (
       <>
         <StaffAppHead app={page.app} />
-        <WholeRota token={token} rotaRef={page.wholeRota} />
+        <WholeRota token={token} wholeRota={page.wholeRota} search={search} />
       </>
     );
   }

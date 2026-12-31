@@ -61,6 +61,7 @@ describe('GET /api/staff-links/:token', () => {
     });
 
     it('returns their first name, the Venue name and its timezone, and no Shifts yet', async () => {
+      const { id: departmentId } = await firstDepartmentOf(app.db, venue.id);
       expect(await response.json()).toEqual({
         firstName: 'Sam',
         venueName: 'The Crown',
@@ -68,8 +69,9 @@ describe('GET /api/staff-links/:token', () => {
         showsDepartments: false,
         today: '2026-01-05',
         wholeRota: {
-          departmentId: (await firstDepartmentOf(app.db, venue.id)).id,
+          departmentId,
           departmentName: 'Main',
+          departments: [{ id: departmentId, name: 'Main' }],
           weekStart: '2026-01-05',
         },
         app: { id: sam.id, name: 'Crown', letters: 'C' },

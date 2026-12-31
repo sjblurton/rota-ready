@@ -3,6 +3,7 @@ import {
   addDays,
   formatDayOfMonth,
   formatShortWeekday,
+  formatWeekRange,
   staffLinkPageSchema,
   staffLinkSchema,
 } from '@rota-ready/shared';
@@ -12,6 +13,7 @@ import {
   addClosedSpecialDay,
   addDepartment,
   addRole,
+  addRoleToDepartment,
   addShift,
   addStaffMember,
   createVenue,
@@ -118,6 +120,10 @@ test.describe.serial('when a Staff Member opens the whole Rota on a phone', () =
     expect(note?.y).toBeLessThan(grid?.y ?? 0);
   });
 
+  test('somebody in one Department has no Department choice', async () => {
+    await expect(page.getByRole('combobox', { name: 'Department' })).toHaveCount(0);
+  });
+
   test('the whole Rota fits a 360 px phone', async () => {
     await resizeWindow(page, { width: 360, height: 800 });
     await expect
@@ -138,6 +144,114 @@ test.describe.serial('when a Staff Member opens the whole Rota on a phone', () =
   test("the phone's Back goes to My Shifts from the whole Rota", async () => {
     await page.goBack();
     await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
+  });
+});
+
+test.describe.serial('when somebody who works in Kitchen and Bar moves around the whole Rota', () => {
+  let page: Page;
+  let owner: Owner;
+  let weekStart: string;
+  let nextArrowAt: { x: number; y: number } | null;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone });
+    const chef = await addRole(owner, { venueId: venue.id, name: 'Chef' });
+    await addDepartment(owner, venue.id, { name: 'Bar', currentDepartmentName: 'Kitchen' });
+    const bartender = await addRoleToDepartment(owner, { venueId: venue.id, name: 'Bartender', departmentName: 'Bar' });
+    const kit = await addStaffMember(owner, venue.id, { name: 'Kit Morgan', roleId: chef.id });
+    await setStaffMemberRoles(owner, {
+      venueId: venue.id,
+      staffMemberId: kit.id,
+      roles: { roleIds: [chef.id, bartender.id], usualRoleId: chef.id },
+    });
+    weekStart = await thisWeekOnStaffLink(owner, { venueId: venue.id, staffMemberId: kit.id });
+    const nextWeek = addDays(weekStart, 7);
+    const shifts = [
+      { departmentName: 'Kitchen', roleId: chef.id, date: addDays(weekStart, 1), startTime: '09:00', endTime: '15:00' },
+      {
+        departmentName: 'Bar',
+        roleId: bartender.id,
+        date: addDays(weekStart, 2),
+        startTime: '12:00',
+        endTime: '16:00',
+      },
+      { departmentName: 'Kitchen', roleId: chef.id, date: addDays(nextWeek, 1), startTime: '11:00', endTime: '17:00' },
+      { departmentName: 'Bar', roleId: bartender.id, date: addDays(nextWeek, 2), startTime: '18:00', endTime: '23:00' },
+    ];
+    for (const shift of shifts) {
+      await addShift(owner, venue, { ...shift, staffMemberId: kit.id });
+    }
+    for (const departmentName of ['Kitchen', 'Bar']) {
+      await publishWeek(owner, { venueId: venue.id, weekStart, departmentName });
+      await publishWeek(owner, { venueId: venue.id, weekStart: nextWeek, departmentName });
+    }
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await page.goto(await staffLinkOf(owner, { venueId: venue.id, staffMemberId: kit.id }));
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test('the whole Rota opens with a Department choice', async ({ browserName }, testInfo) => {
+    await page.getByRole('link', { name: 'See the whole Rota' }).click();
+    await expect(page.getByRole('combobox', { name: 'Department' })).toHaveValue(/./);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'two-departments', browserName, testInfo });
+  });
+
+  test("this Week's Previous Week arrow is off", async () => {
+    await expect(page.getByRole('button', { name: 'Previous Week' })).toBeDisabled();
+  });
+
+  test('Next Week shows a later Published Week', async () => {
+    await page.getByRole('button', { name: 'Next Week' }).click();
+    await expect(page.getByRole('table', { name: 'Rota' })).toContainText('11:00–17:00');
+  });
+
+  test('choosing Bar shows its Shifts for the same Week', async () => {
+    await page.getByRole('combobox', { name: 'Department' }).selectOption({ label: 'Bar' });
+    await expect(page.getByRole('table', { name: 'Rota' })).toContainText('18:00–23:00');
+  });
+
+  test('the Week heading stays the same after choosing Bar', async () => {
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(rangeOf(addDays(weekStart, 7), weekStart));
+  });
+
+  test('Previous Week goes back to this one', async () => {
+    await page.getByRole('button', { name: 'Previous Week' }).click();
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(rangeOf(weekStart, weekStart));
+  });
+
+  test('Bar stays chosen after changing Week', async () => {
+    await expect(page.getByRole('combobox', { name: 'Department' }).locator('option:checked')).toHaveText('Bar');
+  });
+
+  test('a later Week that is not Published says so', async () => {
+    await page.getByRole('button', { name: 'Next Week' }).click();
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(rangeOf(addDays(weekStart, 7), weekStart));
+    nextArrowAt = await page.getByRole('button', { name: 'Next Week' }).boundingBox();
+    await page.getByRole('button', { name: 'Next Week' }).click();
+    await expect(page.getByRole('main')).toContainText("isn't published yet.");
+  });
+
+  test("the Next Week arrow doesn't move when the message appears", async () => {
+    expect(await page.getByRole('button', { name: 'Next Week' }).boundingBox()).toEqual(nextArrowAt);
+  });
+
+  test('reloading keeps the Week', async () => {
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(rangeOf(addDays(weekStart, 14), weekStart));
+  });
+
+  test("the phone's Back goes to My Shifts after changing Week and Department", async () => {
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'Hi Kit' })).toBeVisible();
   });
 });
 
@@ -172,6 +286,11 @@ test.describe.serial("when this Week isn't Published", () => {
     await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
   });
 });
+
+function rangeOf(weekStart: string, today: string) {
+  const { first, last } = formatWeekRange(weekStart, { today });
+  return `${first} to ${last}`;
+}
 
 async function thisWeekOnStaffLink(
   owner: Owner,

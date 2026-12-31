@@ -13,6 +13,8 @@ import {
   staffMemberPath,
   type StaffMemberRef,
 } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
+import type { WholeRotaSearch } from '@/features/staff-links/schemas/whole-rota-search-schema/whole-rota-search-schema';
+import { shownRotaOf } from '@/features/staff-links/utils/shown-rota/shown-rota';
 import { staffAppToken } from '@/features/staff-links/utils/staff-app-token/staff-app-token';
 import { apiGet, hasErrorCode, isApiDown } from '@/lib/api/api';
 
@@ -69,10 +71,12 @@ export function staffLinkRotaQuery(token: string, { departmentId, weekStart }: S
   });
 }
 
-export async function loadWholeRota(queryClient: QueryClient, token: string) {
+type LoadWholeRotaArguments = { token: string; search: WholeRotaSearch };
+
+export async function loadWholeRota(queryClient: QueryClient, { token, search }: LoadWholeRotaArguments) {
   const page = await queryClient.query({ ...staffLinkPageQuery(token), staleTime: 0 });
   if (page.wholeRota) {
-    await queryClient.query(staffLinkRotaQuery(token, page.wholeRota));
+    await queryClient.query(staffLinkRotaQuery(token, shownRotaOf(page.wholeRota, search)));
   }
   return page;
 }

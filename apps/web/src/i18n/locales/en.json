@@ -1330,6 +1330,7 @@
       "button": "See the whole Rota",
       "title": "Whole Rota",
       "back": "Back to my Shifts",
+      "department": "Department",
       "you": "You",
       "notPublished": "The Rota for {{range}} isn't published yet.",
       "nobody": "Nobody is working this Week.",
