@@ -70,6 +70,10 @@ _Avoid_: Time off, holiday, leave, absence, availability
 The most a Staff Member should work in a Week, set by the Owner beside their Target Hours. Their Shifts in every Department count, Drafts included, each in the Week it starts. Going over shows a warning on each of their Shifts that Week, not a refusal.
 _Avoid_: Hours cap, limit, contracted hours
 
+**Balance**:
+How far a Staff Member is over or short of their Target Hours across recent Weeks, which Draft with AI evens out: time owed comes back as a day off where it can, and somebody short gets more hours. Shifts in every Department count, and days on Unavailable dates don't count for or against them. A Staff Member with no Target Hours has no balance. Only whoever makes the Rota hears about it, never other staff.
+_Avoid_: Time in lieu, TOIL, flexitime, overtime
+
 ## Scheduling
 
 **Week**:

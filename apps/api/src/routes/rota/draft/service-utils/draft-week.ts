@@ -2,6 +2,7 @@ import { addDays, unavailableOfStaffMember, zonedTimeToUtc } from '@rota-ready/s
 import type { Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import { findActiveDepartments } from '#src/modules/departments/department-data.js';
+import { findTeamTimeBalances } from '#src/modules/fairness/team-time-balances.js';
 import { closesOf } from '#src/modules/until-close/until-close.js';
 import { findUnavailableOfVenueInWeek, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { findSpecialDaysFrom } from '#src/modules/special-days/special-day-data.js';
@@ -26,6 +27,17 @@ async function staffToDraft(db: Db, { venue, department, weekStart }: StaffToDra
     findStaffWorkingDepartment(db, { venueId: venue.id, departmentId: department.id }),
     findUnavailableOfVenueInWeek(db, { venueId: venue.id, weekStart }),
   ]);
+  const timeBalances = await findTeamTimeBalances(db, {
+    venue,
+    departmentId: department.id,
+    weekStart,
+    team: staff.map(({ id, usualRole, targetMinutes, maximumMinutes }) => ({
+      id,
+      usualRole: usualRole.name,
+      targetMinutes,
+      maximumMinutes,
+    })),
+  });
   return staff.map(({ id, name, roles, usualRole, targetMinutes, maximumMinutes, note }): StaffMemberToDraft => ({
     id,
     name,
@@ -35,6 +47,7 @@ async function staffToDraft(db: Db, { venue, department, weekStart }: StaffToDra
     maximumHours: hoursFromMinutes(maximumMinutes),
     note,
     unavailable: unavailableOfStaffMember(id, unavailable),
+    timeBalance: timeBalances.get(id) ?? null,
   }));
 }
 
