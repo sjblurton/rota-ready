@@ -93,6 +93,16 @@ export function operatorEmails(seed: Brief['seed']) {
   return [DEV_EMAIL, ...(seed ? [ticketEmail(seed)] : [])].join(',');
 }
 
+function picturesToCheck(count: number) {
+  if (count === 0) {
+    return 'There are no pictures to check.';
+  }
+  if (count === 1) {
+    return 'There is 1 picture to check, numbered 1.';
+  }
+  return `There are ${count} pictures to check, numbered 1 to ${count}. Check every one.`;
+}
+
 export function briefMessage({ seed, screens, pictures, criteria }: Brief) {
   const email = seed ? ticketEmail(seed) : DEV_EMAIL;
   return [
@@ -102,7 +112,7 @@ export function briefMessage({ seed, screens, pictures, criteria }: Brief) {
     ...screens.map(({ screen, wants }, index) => `${index + 1}. ${screen}. You want to: ${wants}`),
     ...(screens.length === 0 ? ['None.'] : []),
     '',
-    `Pictures to check: ${pictures.length}.`,
+    picturesToCheck(pictures.length),
     ...(criteria.length > 0 ? ['', FULL_TEST] : []),
   ].join('\n');
 }
