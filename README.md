@@ -21,7 +21,7 @@ I used to be a head chef. The rota was a pain: keeping it fair and covered, with
 
 ## Why a rota app
 
-On a team, somebody usually knows the domain and writes the user stories. On my own, I needed a problem I understood. I know rotas from both sides: writing them and working to them. With AI, planning seems to be the most important stage.
+On a team, somebody usually knows the domain and writes the user stories. On my own, I needed a problem I understood. I know rotas from both sides: writing them and working to them. With AI, planning seems the most important stage.
 
 It's a fun problem too, and solving it gives people time back.
 
@@ -39,13 +39,13 @@ It's a fun problem too, and solving it gives people time back.
 
 At first the AI copied previous weeks, ignored fairness and gave some people more than their maximum hours.
 
-Code now checks each shift for overlaps, days off, maximum hours, rest, closing times and roles, and skips any that break a rule. I'm still correcting fairness: the draft doesn't use the weekend counts yet.
+Code now checks each shift for overlaps, days off, maximum hours, rest, closing times and roles, and skips any that break a rule. I'm still correcting fairness: the draft doesn't use weekend counts yet.
 
-### One contract for each API endpoint
+### One contract per API endpoint
 
 My first attempt aimed for 100% coverage, but mocking the back end covered up errors. In the worst one, any signed-in user could read any pub's data.
 
-Now API and browser tests run against a real back end. [Zod](https://zod.dev) schemas sit between the web app and the API, so both talk the same language, and each endpoint's [contract](docs/adr/0020-endpoint-contracts-drive-mounting-parsing-and-docs.md) checks input and writes the API docs.
+Now API and browser tests use a real back end. [Zod](https://zod.dev) schemas sit between the web app and the API, so both talk the same language, and each endpoint's [contract](docs/adr/0020-endpoint-contracts-drive-mounting-parsing-and-docs.md) checks input and writes the API docs.
 
 ### Folders, rethought
 
@@ -55,11 +55,11 @@ As the app grew, flat folders got out of hand. Now the front end has feature fol
 
 Claude writes the code. I direct it, as reviewer and manager.
 
+I work in one-day sprints and spend heaps of time planning. Claude questions me until we know what done is, using [Matt Pocock's skills](https://github.com/mattpocock/skills). That becomes a spec and tickets.
+
+My [/go skill](.claude/skills/go/SKILL.md) runs agents while I sleep or eat: up to six big PRs, plus small fixes. If a feature isn't fully decided, they build one ticket and wait. AI reviewers check code against the spec before I do.
+
 I usually run a daily retro. What slipped through becomes a lint rule, a hook or a reviewer.
-
-First, Claude questions me until we know what done is. That becomes a spec and tickets, and AI reviewers check code against the spec. The planning leans on [Matt Pocock's skills](https://github.com/mattpocock/skills).
-
-An overnight run built about six tickets on a new kind of code. I wasn't happy with the syntax, so it was all rewritten. Now anything new is built alone until I approve it.
 
 ## Stack
 
