@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { cn } from '@/shadcn/lib/utils';
 import { Badge } from '@/shadcn/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shadcn/components/ui/table';
 import { AddAnotherShiftDialog } from '../add-another-shift-dialog/add-another-shift-dialog';
@@ -13,9 +12,7 @@ import { StaffHours } from '../staff-hours/staff-hours';
 import { WeeklyRestBadge } from '../weekly-rest-badge/weekly-rest-badge';
 import { weeklyRestWarningsOf } from '../weekly-rest-warnings-of/weekly-rest-warnings-of';
 import { RotaDayHead } from '../rota-day-head/rota-day-head';
-import { rotaDayCellClassName } from '@/features/rota/components/rota-days/rota-days';
-import { UnavailableDayCue } from '../unavailable-day-cue/unavailable-day-cue';
-import { unavailableDayCellClassName } from '../unavailable-on-rota/unavailable-on-rota';
+import { ComputerDayCell } from './computer-day-cell/computer-day-cell';
 import { useRotaGridData } from '../use-rota-grid-data/use-rota-grid-data';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 
@@ -39,6 +36,7 @@ export function ComputerRotaGrid({ rotaRef, today }: ComputerRotaGridProps) {
     shifts,
     restWarnings,
     hours,
+    timeZone,
   } = useRotaGridData({ rotaRef, today });
 
   return (
@@ -91,40 +89,38 @@ export function ComputerRotaGrid({ rotaRef, today }: ComputerRotaGridProps) {
                 </div>
               </TableCell>
               {days.map((day) => {
-                const unavailable = unavailableOn({ staffMemberId: staffMember.id, localDate: day.date });
+                const dayShifts = shiftsIn({ staffMemberId: staffMember.id, day: day.date });
                 return (
-                  <TableCell
+                  <ComputerDayCell
                     key={day.date}
-                    className={cn(
-                      'h-full px-1 align-top whitespace-normal xl:px-2',
-                      rotaDayCellClassName(day, unavailableDayCellClassName(unavailable)),
-                    )}
+                    venueId={rotaRef.venueId}
+                    day={day}
+                    unavailable={unavailableOn({ staffMemberId: staffMember.id, localDate: day.date })}
+                    shifts={dayShifts.map(({ shift }) => shift)}
+                    timeZone={timeZone}
                   >
-                    <div className="flex h-full flex-col items-start gap-1">
-                      {unavailable && <UnavailableDayCue venueId={rotaRef.venueId} unavailable={unavailable} />}
-                      {shiftsIn({ staffMemberId: staffMember.id, day: day.date }).map(({ shift, times }) => (
-                        <ComputerShift
-                          key={shift.id}
-                          rotaRef={rotaRef}
-                          shift={shift}
-                          times={times}
-                          usualRoleId={staffMember.usualRole.id}
-                          isClosed={day.isClosed}
-                          showResponses={showResponses}
-                          onAddAnother={addAnotherAfter}
-                        />
-                      ))}
-                      {removedShiftsIn({ staffMemberId: staffMember.id, day: day.date }).map(({ shift, times }) => (
-                        <div key={shift.id} className="flex flex-col items-start gap-1">
-                          <span className="text-sm text-muted-foreground line-through">{times}</span>
-                          <Badge variant="secondary">{t('rota.removed')}</Badge>
-                        </div>
-                      ))}
-                      {!removedFromRota.has(staffMember.id) && (
-                        <AddShiftDialog rotaRef={rotaRef} staffMember={staffMember} day={day.date} />
-                      )}
-                    </div>
-                  </TableCell>
+                    {dayShifts.map(({ shift, times }) => (
+                      <ComputerShift
+                        key={shift.id}
+                        rotaRef={rotaRef}
+                        shift={shift}
+                        times={times}
+                        usualRoleId={staffMember.usualRole.id}
+                        isClosed={day.isClosed}
+                        showResponses={showResponses}
+                        onAddAnother={addAnotherAfter}
+                      />
+                    ))}
+                    {removedShiftsIn({ staffMemberId: staffMember.id, day: day.date }).map(({ shift, times }) => (
+                      <div key={shift.id} className="flex flex-col items-start gap-1">
+                        <span className="text-sm text-muted-foreground line-through">{times}</span>
+                        <Badge variant="secondary">{t('rota.removed')}</Badge>
+                      </div>
+                    ))}
+                    {!removedFromRota.has(staffMember.id) && (
+                      <AddShiftDialog rotaRef={rotaRef} staffMember={staffMember} day={day.date} />
+                    )}
+                  </ComputerDayCell>
                 );
               })}
             </TableRow>

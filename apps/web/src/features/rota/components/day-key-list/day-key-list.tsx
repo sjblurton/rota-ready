@@ -32,11 +32,10 @@ export function DayKeyList() {
       </li>
       <li className="flex items-center gap-2">
         <KeySwatch
-          className={
-            isPhone
-              ? 'border-unavailable-part-border bg-linear-to-br from-unavailable from-50% to-muted to-50%'
-              : 'day-unavailable-part border-unavailable-part-border'
-          }
+          className={cn(
+            'border-unavailable-part-border bg-linear-to-br from-unavailable from-50% to-50%',
+            isPhone ? 'to-muted' : 'text-unavailable-part-foreground to-background',
+          )}
           icon={isPhone ? Plus : Clock}
         />
         {t(isPhone ? 'rota.dayKey.unavailablePartDayPhone' : 'rota.dayKey.unavailablePartDay')}
