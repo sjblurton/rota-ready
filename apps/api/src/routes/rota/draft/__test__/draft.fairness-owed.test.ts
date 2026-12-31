@@ -144,6 +144,13 @@ describe('what Draft with AI is told about time owed', () => {
       hours: 9,
       expected: 'aim for about 29 h this Week, 4 days rather than the usual 5.',
     },
+    {
+      who: 'works two 10-hour days on a target of 16',
+      targetHours: 16,
+      days: [0, 1],
+      hours: 10,
+      expected: 'aim for about 6 h this Week, 1 day rather than the usual 2.',
+    },
   ])('when John $who', ({ targetHours, days, hours, expected }) => {
     let fairness: string | undefined;
 

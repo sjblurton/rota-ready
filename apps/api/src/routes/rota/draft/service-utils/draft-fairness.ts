@@ -12,7 +12,7 @@ function daysPhrase({ isAwayThisWeek, usualDays, aimMinutes, dayMinutes }: TimeB
     return '';
   }
   const days = Math.min(usualDays - 1, Math.ceil(aimMinutes / dayMinutes));
-  return `, ${days} days rather than the usual ${usualDays}`;
+  return `, ${days} ${days === 1 ? 'day' : 'days'} rather than the usual ${usualDays}`;
 }
 
 type ChangeText = (balance: TimeBalance, changeMinutes: number) => string;

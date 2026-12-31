@@ -97,9 +97,11 @@ function daysFreeIn(weekStart: string, unavailable: StaffMemberUnavailable) {
 
 type UsualWeeksOfArguments = { days: WorkedDay[]; member: StaffMemberTime };
 
-function usualWeeksOf({ days, member: { draftWeeks, unavailable } }: UsualWeeksOfArguments) {
+function usualWeeksOf({ days, member: { countedWeeks, draftWeeks, unavailable } }: UsualWeeksOfArguments) {
   const weeks = [...Map.groupBy(days, ({ date }) => weekStartOfDate(date))];
-  const ordinary = weeks.filter(([week]) => !draftWeeks.includes(week) && !hasDateAway(week, unavailable));
+  const ordinary = weeks.filter(
+    ([week]) => countedWeeks.includes(week) && !draftWeeks.includes(week) && !hasDateAway(week, unavailable),
+  );
   return (ordinary.length > 0 ? ordinary : weeks).map(([, worked]) => worked);
 }
 

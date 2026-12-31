@@ -542,6 +542,22 @@ describe('timeBalanceOf', () => {
     });
   });
 
+  describe('when somebody worked elsewhere before this Department had a Rota', () => {
+    beforeEach(() => {
+      const elsewhereOnly = [8, 7, 6, 5, 4].map((weeksAgo) => weekOf({ weeksAgo, hours: [8, 8] }));
+      const built = [usualWeeks([3, 2]).flat(), weekOf({ weeksAgo: 1, hours: SIX_EIGHT_HOUR_DAYS })];
+      const person = {
+        ...member({ target: 40, weeks: [...elsewhereOnly, ...built] }),
+        countedWeeks: [3, 2, 1].map(weekBefore),
+      };
+      balance = timeBalanceOf({ member: person, team: [person], weekStart: THIS_WEEK });
+    });
+
+    it('takes their usual days from the Weeks this Department was built in', () => {
+      expect(balance?.usualDays).toBe(5);
+    });
+  });
+
   describe('when somebody new has nobody in their Role to compare with', () => {
     beforeEach(() => {
       const newStarter = member({ target: 12, weeks: [weekOf({ weeksAgo: 1, hours: [12] })] });
