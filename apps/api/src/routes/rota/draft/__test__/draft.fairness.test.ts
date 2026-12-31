@@ -22,9 +22,7 @@ const LAST_WEEK = '2026-01-05';
 const NEXT_WEEK = '2026-01-12';
 const JOHN = { name: 'John Smith', role: 'Chef', email: 'john@example.com', phone: null };
 const MONDAY_TO_FRIDAY = [0, 1, 2, 3, 4];
-
-const ALREADY_GIVEN = 'Shifts in another Department this Week already leave the time off: aim for about 32 h in all';
-const STILL_OWED = 'Owed a full day off (8 h)';
+const DEPARTED_AT = '2026-01-07T00:00:00Z';
 
 const fairnessIn = (prompt = '') => /<fairness>\n([\s\S]*?)\n<\/fairness>/.exec(prompt)?.[1];
 
@@ -216,42 +214,49 @@ describe('what Draft with AI is told about fairness', () => {
     });
   });
 
-  describe.each([
-    { barDraft: 'one of the two usual days', barDates: ['2026-01-15'], expected: ALREADY_GIVEN },
-    { barDraft: 'both usual days', barDates: ['2026-01-15', '2026-01-16'], expected: STILL_OWED },
-  ])('when the Bar is drafted first and gives John $barDraft', ({ barDates, expected }) => {
+  describe('when the only Shifts last Week were those of somebody who has since left', () => {
+    let fairness: string | undefined;
+
+    beforeEach(async () => {
+      await johnWorks({ weekStart: WEEK_BEFORE_LAST, days: MONDAY_TO_FRIDAY, hours: 8 });
+      const sue = await createActiveStaffMember(app.db, venue.id, {
+        name: 'Sue Ray',
+        role: 'Chef',
+        email: null,
+        phone: null,
+      });
+      const rota = await createRotaFor(app.db, { venueId: venue.id, weekStart: LAST_WEEK });
+      await createShift(app.db, {
+        rota,
+        staffMemberId: sue.id,
+        startsAt: '2026-01-06T09:00:00.000Z',
+        endsAt: '2026-01-06T17:00:00.000Z',
+      });
+      await app.db.rota.update({ where: { id: rota.id }, data: { status: RotaStatus.published } });
+      await app.db.staffMember.update({ where: { id: sue.id }, data: { archivedAt: new Date(DEPARTED_AT) } });
+      fairness = await fairnessBlock();
+    });
+
+    it('still counts that Week', () => {
+      expect(fairness).toContain('- s1: about 40 h short.');
+    });
+  });
+
+  describe('when the Bar, where John usually works too, has no Rota for last Week yet', () => {
     let fairness: string | undefined;
 
     beforeEach(async () => {
       const bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
       const bartender = await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
       await app.db.staffMemberRole.create({ data: { staffMemberId: john.id, roleId: bartender.id } });
-      const inBar = { departmentId: bar.id, role: 'Bartender', hours: 8 };
-      for (const weekStart of [THREE_WEEKS_AGO, WEEK_BEFORE_LAST]) {
-        await johnWorks({ weekStart, days: [0, 1, 2], hours: 8 });
-        await johnWorks({ weekStart, days: [3, 4], ...inBar });
-      }
-      await johnWorks({ weekStart: LAST_WEEK, days: [0, 1, 2, 5], hours: 8 });
-      await johnWorks({ weekStart: LAST_WEEK, days: [3, 4], ...inBar });
-      const shifts = barDates.map((date) => ({
-        staff_member: 's1',
-        date,
-        start: '09:00',
-        end: '17:00',
-        role: 'Bartender',
-      }));
-      app.answerModel.callToolWith([shifts]);
-      const barPath = `/api/venues/${venue.id}/departments/${bar.id}`;
-      const barResponse = await app.request('POST', `${barPath}/rotas/${NEXT_WEEK}/draft`, { as: OWNER, body: {} });
-      await barResponse.text();
-      app.answerModel.callToolWith([[]]);
-      const response = await app.request('POST', `${path}/rotas/${NEXT_WEEK}/draft`, { as: OWNER, body: {} });
-      await response.text();
-      fairness = fairnessIn(app.answerModel.toolCallRequests.at(-1)?.prompt);
+      await johnWorks({ weekStart: WEEK_BEFORE_LAST, days: [0, 1, 2], hours: 8 });
+      await johnWorks({ weekStart: WEEK_BEFORE_LAST, days: [3, 4], hours: 8, departmentId: bar.id, role: 'Bartender' });
+      await johnWorks({ weekStart: LAST_WEEK, days: [0, 1, 2], hours: 8 });
+      fairness = await fairnessBlock();
     });
 
-    it("tells the Kitchen's draft what is still owed", () => {
-      expect(fairness).toContain(expected);
+    it('does not count John as short', () => {
+      expect(fairness).toBe('(none)');
     });
   });
 

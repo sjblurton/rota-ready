@@ -22,7 +22,6 @@ type TimeChangeKind = (typeof timeChangeKind)[keyof typeof timeChangeKind];
 export interface WorkedDay {
   date: string;
   minutes: number;
-  isElsewhere?: boolean;
 }
 
 export interface StaffMemberTime {
@@ -33,7 +32,6 @@ export interface StaffMemberTime {
   days: WorkedDay[];
   countedWeeks: string[];
   draftWeeks: string[];
-  bookedElsewhereMinutes: number | null;
   unavailable: StaffMemberUnavailable;
 }
 
@@ -43,7 +41,6 @@ export interface TimeBalance {
   usualDays: number;
   isAwayThisWeek: boolean;
   aimMinutes: number;
-  isTimeOffGivenElsewhere: boolean;
   change: { kind: TimeChangeKind; minutes: number } | null;
 }
 
@@ -100,14 +97,6 @@ function usualWeeksOf({ days, member: { draftWeeks, unavailable } }: UsualDaysWe
 
 const usualDaysOf = (weeks: WorkedDay[][]) => Math.round(medianOf(weeks.map((week) => minutesByDate(week).size)));
 
-function usualMinutesElsewhereOf(weeks: WorkedDay[][]) {
-  return medianOf(
-    weeks.map((week) =>
-      week.filter(({ isElsewhere }) => isElsewhere).reduce((total, { minutes }) => total + minutes, 0),
-    ),
-  );
-}
-
 interface UsualWeek {
   days: number;
   weekdays: Set<number>;
@@ -128,7 +117,7 @@ function awayMinutes({ member: { days, unavailable }, targetMinutes, weekStart, 
   const usualDays = usual.days || Math.min(MOST_USUAL_DAYS, freeWeekdays.length);
   const daysWorked = weekDays(weekStart).filter((date) => worked.has(date)).length;
   const daysTheyCannotFit = usualDays - (lately.length - away.length);
-  const daysCredited = Math.max(0, Math.min(daysTheyCannotFit, usualDays - daysWorked));
+  const daysCredited = Math.max(0, Math.min(daysTheyCannotFit, away.length, usualDays - daysWorked));
   return Math.round((targetMinutes * daysCredited) / usualDays);
 }
 
@@ -224,19 +213,6 @@ function changeOf({
   return { kind: isAShift ? timeChangeKind.extra_shift : timeChangeKind.longer_shifts, minutes: extra };
 }
 
-type ChangeStillToMakeArguments = { change: TimeBalance['change']; givenMinutes: number; dayMinutes: number };
-
-function changeStillToMake({ change, givenMinutes, dayMinutes }: ChangeStillToMakeArguments) {
-  if (givenMinutes === 0 || !change || change.minutes > 0) {
-    return change;
-  }
-  const left = -change.minutes - givenMinutes;
-  if (left < dayMinutes / 2) {
-    return null;
-  }
-  return left < dayMinutes ? { kind: timeChangeKind.half_day, minutes: -dayMinutes / 2 } : change;
-}
-
 type TimeBalanceOfArguments = { member: StaffMemberTime; team: StaffMemberTime[]; weekStart: string };
 
 export function timeBalanceOf({ member, team, weekStart }: TimeBalanceOfArguments): TimeBalance | null {
@@ -263,17 +239,12 @@ export function timeBalanceOf({ member, team, weekStart }: TimeBalanceOfArgument
   const change =
     weekTargetMinutes > 0 ? changeOf({ balanceMinutes, dayMinutes, hasRoomForAShift, minutesBelowMaximum }) : null;
   const aimed = Math.max(0, weekTargetMinutes + (change?.minutes ?? 0));
-  const { bookedElsewhereMinutes } = member;
-  const givenMinutes =
-    bookedElsewhereMinutes === null ? 0 : Math.max(0, usualMinutesElsewhereOf(usualWeeks) - bookedElsewhereMinutes);
-  const stillToMake = changeStillToMake({ change, givenMinutes, dayMinutes });
   return {
     balanceMinutes,
     dayMinutes,
     usualDays,
     isAwayThisWeek: away > 0,
     aimMinutes: Math.min(aimed, maximumMinutes ?? aimed),
-    isTimeOffGivenElsewhere: change !== null && stillToMake === null,
-    change: stillToMake,
+    change,
   };
 }

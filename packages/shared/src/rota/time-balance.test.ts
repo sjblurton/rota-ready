@@ -51,7 +51,6 @@ function member({ target, weeks, maximum, draft = [], away }: MemberArguments): 
     days: weeks.flat(),
     countedWeeks: Array.from({ length: 16 }, (_, index) => weekBefore(16 - index)).slice(-weeks.length),
     draftWeeks: draft.map(weekBefore),
-    bookedElsewhereMinutes: null,
     unavailable: { dates: away ? [{ firstDate: away[0], lastDate: away[1] }] : [], everyWeek: [] },
   };
 }
@@ -114,6 +113,17 @@ const SATURDAYS_ONLY: StaffMemberTime = {
     everyWeek: [
       { days: unavailableDaysSchema.enum.monday_to_friday, startsAt: null, endsAt: null },
       { days: unavailableDaysSchema.enum.sunday, startsAt: null, endsAt: null },
+    ],
+  },
+};
+
+const NEWLY_AWAY_MONDAYS_AND_TUESDAYS: StaffMemberTime = {
+  ...member({ target: 40, weeks: usualWeeks([2, 1]) }),
+  unavailable: {
+    dates: [{ firstDate: WEDNESDAY_THIS_WEEK, lastDate: WEDNESDAY_THIS_WEEK }],
+    everyWeek: [
+      { days: unavailableDaysSchema.enum.monday, startsAt: null, endsAt: null },
+      { days: unavailableDaysSchema.enum.tuesday, startsAt: null, endsAt: null },
     ],
   },
 };
@@ -205,6 +215,11 @@ describe('timeBalanceOf', () => {
         away: [THIS_WEEK, TUESDAY_THIS_WEEK],
       }),
       expected: { over: 0, day: 8, aim: 40, change: null },
+    },
+    {
+      who: 'somebody newly Unavailable every Monday and Tuesday is away one date',
+      person: NEWLY_AWAY_MONDAYS_AND_TUESDAYS,
+      expected: { over: 0, day: 8, aim: 32, change: null },
     },
     {
       who: 'somebody is Unavailable on their usual day off this Week',
@@ -380,44 +395,6 @@ describe('timeBalanceOf', () => {
 
     it('takes their usual days from the Drafts', () => {
       expect(balance?.usualDays).toBe(5);
-    });
-  });
-
-  describe.each([
-    {
-      when: 'their Shifts elsewhere are a day fewer than usual',
-      bookedElsewhere: 8,
-      expected: { aim: 32, change: null, isTimeOffGivenElsewhere: true },
-    },
-    {
-      when: 'their Shifts elsewhere are half a day fewer than usual',
-      bookedElsewhere: 12,
-      expected: { aim: 32, change: { kind: 'half_day', hours: -4 }, isTimeOffGivenElsewhere: false },
-    },
-    {
-      when: 'their Shifts elsewhere are as many as usual',
-      bookedElsewhere: 16,
-      expected: { aim: 32, change: { kind: 'full_day_off', hours: -8 }, isTimeOffGivenElsewhere: false },
-    },
-  ])('when somebody is owed a day off and $when', ({ bookedElsewhere, expected }) => {
-    beforeEach(() => {
-      const twoDaysElsewhere = (weeksAgo: number) =>
-        weekOf({ weeksAgo, hours: fiveDays(8) }).map((day, index) => ({ ...day, isElsewhere: index < 2 }));
-      const weeks = [twoDaysElsewhere(3), twoDaysElsewhere(2), weekOf({ weeksAgo: 1, hours: SIX_EIGHT_HOUR_DAYS })];
-      const person = { ...member({ target: 40, weeks }), bookedElsewhereMinutes: bookedElsewhere * 60 };
-      balance = timeBalanceOf({ member: person, team: [person], weekStart: THIS_WEEK });
-    });
-
-    it('asks only for the time off still to give', () => {
-      expect(hoursOf(balance)?.change).toEqual(expected.change);
-    });
-
-    it('keeps the hours to aim for in all', () => {
-      expect(hoursOf(balance)?.aim).toBe(expected.aim);
-    });
-
-    it('says whether the time off is already given', () => {
-      expect(balance?.isTimeOffGivenElsewhere).toBe(expected.isTimeOffGivenElsewhere);
     });
   });
 

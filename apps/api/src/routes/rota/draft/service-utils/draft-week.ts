@@ -59,8 +59,8 @@ async function findTeamTimeBalances(
   const weeks = { from: addDays(weekStart, -7 * BALANCE_HISTORY_WEEKS), to: addDays(weekStart, -7) };
   const staffMemberIds = team.map(({ id }) => id);
   const [rows, rotas, departmentsOf, firstWeeksOnRota, staff] = await Promise.all([
-    findShiftsOfStaffInWeeks(db, { venueId: venue.id, staffMemberIds, weeks: { ...weeks, to: weekStart } }),
-    findRotasOfVenueBetween(db, { venueId: venue.id, from: weeks.from, to: weekStart }),
+    findShiftsOfStaffInWeeks(db, { venueId: venue.id, staffMemberIds, weeks }),
+    findRotasOfVenueBetween(db, { venueId: venue.id, ...weeks }),
     findDepartmentsOfStaff(db, { venueId: venue.id, staffMemberIds }),
     findFirstWeeksOnRota(db, { venueId: venue.id, staffMemberIds }),
     findComparedStaff(db, {
@@ -77,31 +77,31 @@ async function findTeamTimeBalances(
       weekStart: weekStartOf(shift.startsAt, venue.timeZone),
       date: localDateOf(shift.startsAt, venue.timeZone),
       minutes: minutesWorked([shift]),
-      isElsewhere: shift.departmentId !== departmentId,
     }));
-  const builtWeeks = [
-    ...new Set(
-      shifts.filter((shift) => !shift.isElsewhere && shift.weekStart < weekStart).map((shift) => shift.weekStart),
-    ),
-  ];
+  const builtWeeks = rotas
+    .filter((rota) => rota.departmentId === departmentId && rota.hasShifts)
+    .map((rota) => rota.weekStart);
   const unavailableOfId = new Map(staff.map(({ id, unavailable }) => [id, unavailable]));
   const members = team.map((member): StaffMemberTime => {
     const own = shifts.filter(({ staffMemberId }) => staffMemberId === member.id);
     const firstWeek = firstWeeksOnRota.get(member.id);
     const theirRotas = rotas.filter((rota) => departmentsOf.get(member.id)?.has(rota.departmentId));
-    const hasRotaElsewhere = theirRotas.some(
-      (rota) => rota.weekStart === weekStart && rota.departmentId !== departmentId && rota.hasShifts,
+    const usualElsewhere = new Set(
+      own
+        .map((shift) => shift.departmentId)
+        .filter((id) => id !== departmentId && departmentsOf.get(member.id)?.has(id)),
+    );
+    const weeksNotBuiltElsewhere = builtWeeks.filter((week) =>
+      [...usualElsewhere].some((id) => rotas.every((rota) => rota.departmentId !== id || rota.weekStart !== week)),
     );
     return {
       ...member,
-      days: own.filter((shift) => shift.weekStart < weekStart),
+      days: own,
       countedWeeks: builtWeeks.filter((week) => firstWeek !== undefined && week >= firstWeek),
-      draftWeeks: theirRotas.filter(({ status }) => status === RotaStatus.draft).map((rota) => rota.weekStart),
-      bookedElsewhereMinutes: hasRotaElsewhere
-        ? own
-            .filter((shift) => shift.weekStart === weekStart && shift.isElsewhere)
-            .reduce((total, { minutes }) => total + minutes, 0)
-        : null,
+      draftWeeks: [
+        ...theirRotas.filter(({ status }) => status === RotaStatus.draft).map((rota) => rota.weekStart),
+        ...weeksNotBuiltElsewhere,
+      ],
       unavailable: unavailableOfId.get(member.id) ?? { dates: [], everyWeek: [] },
     };
   });
