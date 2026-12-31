@@ -9,7 +9,7 @@ import { UnavailableDayCue } from './unavailable-day-cue/unavailable-day-cue';
 const looks = {
   allDay: { tint: 'day-unavailable', split: null, tone: 'marked' },
   partSplit: { tint: null, split: 'day-unavailable-split', tone: 'marked' },
-  partWithClash: { tint: 'day-unavailable-part', split: null, tone: 'marked' },
+  partWithClash: { tint: 'day-unavailable-part', split: null, tone: 'onFill' },
   partQuiet: { tint: null, split: null, tone: 'quiet' },
 } as const;
 

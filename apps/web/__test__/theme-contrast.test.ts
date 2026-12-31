@@ -139,15 +139,25 @@ function controlBorderChecks({ css, selector }: ThemeBlock): ContrastCheck[] {
   );
 }
 
+function mutedTokenOnSplit(css: string) {
+  const utility = /@utility day-unavailable-split\s*\{([^}]*)\}/.exec(css)?.[1];
+  if (utility === undefined) {
+    throw new Error('index.css has no day-unavailable-split utility');
+  }
+  return /--muted-foreground:\s*var\(--([\w-]+)\)/.exec(utility)?.[1] ?? 'muted-foreground';
+}
+
 function splitDayChecks({ css, selector }: ThemeBlock): ContrastCheck[] {
   const check = checkerFor({ css, selector });
-  return [
-    ...['unavailable', 'background', 'past'].map((background) =>
-      check({ foreground: 'unavailable-foreground', background }, 'text'),
-    ),
-    check({ foreground: 'foreground', background: 'unavailable' }, 'text'),
-    check({ foreground: 'past-foreground', background: 'unavailable' }, 'text'),
-  ];
+  const texts = new Set([
+    'unavailable-foreground',
+    'foreground',
+    'past-foreground',
+    'closed-foreground',
+    mutedTokenOnSplit(css),
+  ]);
+  const halves = ['unavailable', 'background', 'past', 'closed'];
+  return [...texts].flatMap((foreground) => halves.map((background) => check({ foreground, background }, 'text')));
 }
 
 function failing(checks: ContrastCheck[], kind: ContrastKind) {
