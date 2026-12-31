@@ -205,14 +205,16 @@ async function withLayoutHeld(page: Page, takeScreenshot: () => Promise<unknown>
     document.documentElement.dataset.holdsLayout = '';
   });
   await holding.catch(ignoreGoneDocument);
-  try {
-    await takeScreenshot();
-    await waitForAFrame(page).catch(ignorePageMovedOn);
-  } finally {
+  const release = async () => {
     const releasing = page.evaluate(() => {
       delete document.documentElement.dataset.holdsLayout;
     });
     await releasing.catch(ignoreGoneDocument);
+  };
+  try {
+    await takeScreenshot();
+  } finally {
+    await waitForAFrame(page).catch(ignorePageMovedOn).finally(release);
   }
 }
 

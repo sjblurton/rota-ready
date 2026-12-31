@@ -194,7 +194,7 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
     await expect(edit).toBeFocused();
   });
 
-  test.describe("when Sunday's Opening Hours are open from the keyboard", () => {
+  test.describe.serial("when Sunday's Opening Hours are open from the keyboard", () => {
     test.beforeAll(async () => {
       await page.getByRole('button', { name: "Edit Sunday's Opening Hours" }).focus();
       await page.keyboard.press('Enter');
@@ -205,6 +205,7 @@ test.describe.serial('Opening Hours and Close-down Time on the usual week', () =
     });
 
     test('ticks a day to copy to with Space', async () => {
+      await expect(page.getByRole('dialog').getByRole('checkbox', { name: 'Saturday' })).not.toBeChecked();
       await page.getByRole('dialog').getByRole('checkbox', { name: 'Saturday' }).focus();
       await page.keyboard.press('Space');
       await expect(page.getByRole('dialog').getByRole('checkbox', { name: 'Saturday' })).toBeChecked();
@@ -244,7 +245,7 @@ test.describe('a picture of the usual week', () => {
     await owner.api.dispose();
   });
 
-  test.describe('when the window reads as narrow while it is taken', () => {
+  test.describe.serial('when the window reads as narrow while it is taken', () => {
     test.beforeAll(async () => {
       await page.getByRole('button', { name: "Edit Sunday's Opening Hours" }).focus();
       await takePicture(page, async () => {
