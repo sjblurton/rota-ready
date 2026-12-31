@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiStatusMessage } from '@/components/api-status-message/api-status-message';
 import { HoldOpen } from '@/components/hold-open/hold-open';
+import { computerBox } from '@/lib/computer-box/computer-box';
 import { useHoldOpen } from '@/lib/hold-open/hold-open';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { Button } from '@/shadcn/components/ui/button';
@@ -23,7 +24,7 @@ const phoneBox = [
   '[&>*:has([data-dialog-footer])]:flex [&>*:has([data-dialog-footer])]:min-h-0 [&>*:has([data-dialog-footer])]:flex-1 [&>*:has([data-dialog-footer])]:flex-col [&>*:has([data-dialog-footer])]:gap-0',
 ].join(' ');
 
-const computerBox = 'max-h-[calc(100dvh-2rem)] overflow-y-auto has-[[data-pinned-footer]]:scroll-pb-36';
+const pinnedFooterRoom = 'has-[[data-pinned-footer]]:scroll-pb-36';
 
 function focusTheTitle(event: Event) {
   const dialog = event.currentTarget;
@@ -51,7 +52,7 @@ export function DialogContent({ size = 'normal', closeDisabled = false, children
   const isPhone = usePhoneLayout();
   const { isHeld, countHolds } = useHoldOpen();
   const isKeptOpen = closeDisabled || isHeld;
-  const box = isPhone ? phoneBox : `${computerBox} ${computerWidth[size]}`;
+  const box = isPhone ? phoneBox : `${computerBox} ${pinnedFooterRoom} ${computerWidth[size]}`;
 
   return (
     <ShadcnDialogContent
