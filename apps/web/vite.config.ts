@@ -1,14 +1,18 @@
 import { execSync } from 'node:child_process';
+import { copyFileSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { testConfig } from '@rota-ready/vitest-config';
-import { loadEnv } from 'vite';
+import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 const envDirectory = fileURLToPath(new URL('../..', import.meta.url));
+const socialPreviewName = 'social-preview.png';
+const socialPreviewFile = new URL(`../../docs/images/${socialPreviewName}`, import.meta.url);
 
 function appVersion() {
   const fromBuild = process.env.RENDER_GIT_COMMIT ?? process.env.GITHUB_SHA;
@@ -22,6 +26,21 @@ function appVersion() {
   }
 }
 
+function socialPreview(): Plugin {
+  return {
+    name: 'social-preview',
+    writeBundle({ dir: outputDirectory = 'dist' }) {
+      copyFileSync(socialPreviewFile, path.resolve(outputDirectory, socialPreviewName));
+    },
+    configureServer(server) {
+      server.middlewares.use(`/${socialPreviewName}`, (_request, response) => {
+        response.setHeader('Content-Type', 'image/png');
+        response.end(readFileSync(socialPreviewFile));
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   envDir: envDirectory,
   build: { sourcemap: true },
@@ -31,6 +50,7 @@ export default defineConfig(({ mode }) => ({
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
+    socialPreview(),
   ],
   resolve: {
     alias: { '@': fileURLToPath(new URL('src', import.meta.url)) },

@@ -211,7 +211,7 @@ test.describe.serial('README, landing page and shared link images', () => {
     await expect(card.getByRole('img')).toHaveCount(3);
     await card.evaluate(() => Promise.all(Array.from(document.images, (image) => image.decode())));
     const png = await card.screenshot();
-    expect(png.byteLength, 'GitHub refuses a social preview of 1 MB or more').toBeLessThan(1_000_000);
+    expect(png.byteLength, 'WhatsApp shows no picture for a link when it is 300 KB or more').toBeLessThan(300_000);
     writeFileSync(new URL('social-preview.png', IMAGES), png);
     await card.close();
   });

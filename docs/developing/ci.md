@@ -26,7 +26,7 @@ If you edit the deploy job, keep its check of `needs.checks.result`. GitHub's us
 
 ## A docs-only change
 
-A change is docs only when every file in it is Markdown, or is under `docs/` or `.claude/` and isn't JavaScript or TypeScript. CI then skips lint, typecheck, build and every test. It [isn't deployed](production.md#what-a-merge-does) either.
+A change is docs only when every file in it is Markdown, or is under `docs/` or `.claude/` and isn't JavaScript or TypeScript. Two pictures the web app is built with don't count: `social-preview.png` and `rota-grid.webp` in `docs/images/`. For a docs-only change, CI skips lint, typecheck, build and every test. It [isn't deployed](production.md#what-a-merge-does) either.
 
 ## When the journey fails
 
