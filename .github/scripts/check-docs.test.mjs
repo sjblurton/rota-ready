@@ -56,6 +56,7 @@ describe('when every page is within its limit and every link leads somewhere', (
 describe.each([
   ['docs/developing/long.md', 1000],
   ['docs/how-its-built/long.md', 900],
+  ['README.md', 500],
 ])('when %s is one word over its limit', (page, limit) => {
   let result;
 
@@ -74,7 +75,7 @@ describe('when a long page is outside the folders with a limit', () => {
   let result;
 
   beforeEach(() => {
-    write({ file: 'README.md', text: 'word '.repeat(2000) });
+    write({ file: 'apps/web/README.md', text: 'word '.repeat(2000) });
     write({ file: 'docs/old.md', text: 'word '.repeat(2000) });
     result = check();
   });

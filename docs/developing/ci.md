@@ -34,6 +34,8 @@ Each shard has its own Supabase and runs the app as built for production. One di
 
 A failed journey test is retried once. A pass on the retry still fails the run.
 
+A run on a pull request also keeps one `journey-screenshots` download, merged from the shards, with a picture of every journey step. Runs on `main` keep none.
+
 To find out why, download `playwright-report` from the run's summary page. If a page said **Something went wrong**, search the shard's log for `[WebServer] {"level":50`, which has the API's error. Some tests cause errors on purpose, so expect a few.
 
 ## Repeated journey files

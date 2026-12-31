@@ -1,4 +1,5 @@
 import { createServer, type ServerResponse } from 'node:http';
+import type { UNTIL_CLOSE_END } from '@rota-ready/shared';
 
 export const STUB_DRAFT_SHIFT = { days: 3, startTime: '09:00', endTime: '17:00' };
 
@@ -15,6 +16,46 @@ export const STUB_REPLY_WITH_MARKUP = 'Stub: reply with markup';
 export const STUB_REPLY = 'Drafted the Week.';
 
 export const STUB_MARKUP_REPLY = 'Sam could not take <b>Friday</b>.\n<img src=x onerror=alert(1)>';
+
+export const STUB_FILL_THE_WEEK = 'Friday will be about a third busier';
+
+const FILL_THE_WEEK_REPLY =
+  'Saturday still needs a second Kitchen Porter: that Shift would take Dan over their Maximum Hours.';
+
+const UNTIL_CLOSE: typeof UNTIL_CLOSE_END = 'close';
+const TUESDAY = 1;
+const WEDNESDAY = 2;
+const THURSDAY = 3;
+const FRIDAY = 4;
+const SATURDAY = 5;
+const SUNDAY = 6;
+
+type ScriptedShift = [day: number, name: string, start: string, end: string, role: string];
+
+const FILLED_WEEK: ScriptedShift[] = [
+  [TUESDAY, 'Priya Shah', '11:00', '19:00', 'Head Chef'],
+  [TUESDAY, 'Tom Okafor', '11:00', '19:00', 'Chef'],
+  [TUESDAY, 'Ellie Ward', '14:00', UNTIL_CLOSE, 'Chef'],
+  [TUESDAY, 'Marek Nowak', '17:00', UNTIL_CLOSE, 'Kitchen Porter'],
+  [WEDNESDAY, 'Priya Shah', '11:00', '19:00', 'Head Chef'],
+  [WEDNESDAY, 'Tom Okafor', '14:00', UNTIL_CLOSE, 'Chef'],
+  [WEDNESDAY, 'Marek Nowak', '17:00', UNTIL_CLOSE, 'Kitchen Porter'],
+  [THURSDAY, 'Priya Shah', '11:00', '19:00', 'Head Chef'],
+  [THURSDAY, 'Tom Okafor', '14:00', UNTIL_CLOSE, 'Chef'],
+  [THURSDAY, 'Dan Price', '11:00', '16:00', 'Kitchen Porter'],
+  [THURSDAY, 'Marek Nowak', '17:00', UNTIL_CLOSE, 'Kitchen Porter'],
+  [FRIDAY, 'Priya Shah', '11:00', '19:00', 'Head Chef'],
+  [FRIDAY, 'Tom Okafor', '14:00', UNTIL_CLOSE, 'Chef'],
+  [FRIDAY, 'Ellie Ward', '17:00', UNTIL_CLOSE, 'Chef'],
+  [FRIDAY, 'Marek Nowak', '17:00', UNTIL_CLOSE, 'Kitchen Porter'],
+  [FRIDAY, 'Dan Price', '17:00', UNTIL_CLOSE, 'Kitchen Porter'],
+  [SATURDAY, 'Priya Shah', '11:00', '19:00', 'Head Chef'],
+  [SATURDAY, 'Tom Okafor', '14:00', UNTIL_CLOSE, 'Chef'],
+  [SATURDAY, 'Marek Nowak', '17:00', UNTIL_CLOSE, 'Kitchen Porter'],
+  [SATURDAY, 'Dan Price', '11:00', UNTIL_CLOSE, 'Kitchen Porter'],
+  [SUNDAY, 'Ellie Ward', '11:00', '19:00', 'Chef'],
+  [SUNDAY, 'Tom Okafor', '14:00', UNTIL_CLOSE, 'Chef'],
+];
 
 export async function releaseHeldStub(token: string) {
   const port = process.env.E2E_ANTHROPIC_STUB_PORT ?? 3001;
@@ -112,6 +153,23 @@ function shiftsToPropose(prompt: string) {
   return first && prompt.includes(STUB_PROPOSE_FIRST_SHIFT_TWICE) ? [...proposals, first] : proposals;
 }
 
+function fillsTheWeek(prompt: string) {
+  return prompt.includes(STUB_FILL_THE_WEEK);
+}
+
+function filledWeek(prompt: string) {
+  const [week = ''] = /<week>[\s\S]*?<\/week>/.exec(prompt) ?? [];
+  const dates = [...week.matchAll(/\((\d{4}-\d{2}-\d{2})\)/g)].map(([, date]) => date);
+  const keys = new Map([...prompt.matchAll(/^- (s\d+): ([^;]+);/gm)].map(([, key, name]) => [name, key]));
+  return FILLED_WEEK.map(([day, name, start, end, role]) => ({
+    staff_member: keys.get(name),
+    date: dates[day],
+    start,
+    end,
+    role,
+  }));
+}
+
 function failsAfterOneShift(prompt: string) {
   const [instructions = ''] = /<instructions>[\s\S]*<\/instructions>/.exec(prompt) ?? [];
   if (!instructions.includes(STUB_FAIL_ONCE_AFTER_ONE_SHIFT) || promptsAlreadyFailed.has(instructions)) {
@@ -141,7 +199,7 @@ type StreamShiftProposalsArguments = {
 };
 
 async function streamShiftProposals({ res, model, toolName, prompt }: StreamShiftProposalsArguments) {
-  const proposals = shiftsToPropose(prompt);
+  const proposals = fillsTheWeek(prompt) ? filledWeek(prompt) : shiftsToPropose(prompt);
   const failAfterOne = failsAfterOneShift(prompt);
   const holdAfterOne = holdsAfterOneShift(prompt);
   const holdToken = tokenToHoldFor(prompt);
@@ -180,6 +238,13 @@ function isReplyToToolCalls({ messages }: StubRequest) {
   return Array.isArray(last) && last.some(({ type }) => type === 'tool_result');
 }
 
+function replyTo(prompt: string) {
+  if (fillsTheWeek(prompt)) {
+    return FILL_THE_WEEK_REPLY;
+  }
+  return prompt.includes(STUB_REPLY_WITH_MARKUP) ? STUB_MARKUP_REPLY : STUB_REPLY;
+}
+
 function respond(res: ServerResponse, body: StubRequest) {
   const model = body.model ?? 'claude-haiku-5-5';
   const tool = body.tools?.[0];
@@ -190,7 +255,7 @@ function respond(res: ServerResponse, body: StubRequest) {
   const first = body.messages[0]?.content;
   const prompt = typeof first === 'string' ? first : '';
   if (isReplyToToolCalls(body)) {
-    return streamText(res, model, [prompt.includes(STUB_REPLY_WITH_MARKUP) ? STUB_MARKUP_REPLY : STUB_REPLY]);
+    return streamText(res, model, [replyTo(prompt)]);
   }
   return streamShiftProposals({ res, model, toolName: tool.name, prompt });
 }

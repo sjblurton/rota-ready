@@ -59,6 +59,8 @@ The app has two parts: the web app you see, and the API, the server behind it. W
 
 The API's documentation is at http://localhost:5173/api/docs. There's also a description of the API that other programs can read, in a format called OpenAPI, at http://localhost:5173/api/openapi.json.
 
+[Commands](commands.md) lists what else you can run.
+
 `pnpm dev:seed` won't start if the app is already running. To start the app again without changing your data, run `pnpm dev`.
 
 ## Sign in to the busy Venue

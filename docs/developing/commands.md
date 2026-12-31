@@ -42,7 +42,7 @@ CI, the checks GitHub runs on a pull request (PR), runs [most of these](ci.md#th
 | `pnpm test`, `pnpm test:coverage` | [Unit and API tests](run-the-tests.md#run-everything) |
 | `pnpm --filter @rota-ready/web e2e`, `e2e:isolated`, `e2e:dev-servers` | [The browser tests](run-the-journey.md) |
 | `pnpm --filter @rota-ready/web screens` | [Compares the key screens](take-screen-pictures.md#check-the-key-screens) |
-| `pnpm screenshots` | [Retakes the README pictures](take-screen-pictures.md#retake-the-readme-screenshots) |
+| `pnpm screenshots` | [Retakes the README pictures](take-screen-pictures.md#retake-the-readme-landing-page-and-shared-link-pictures) |
 | `pnpm in-turn <command>` | [Runs a heavy test in its turn](run-the-tests.md#run-everything) |
 | `pnpm test:scripts`, `pnpm test:hooks` | Tests the CI scripts and the hooks that limit AI agents |
 | `pnpm test:file-times <base>` | Fails when a test file you changed is far slower than the rest. It reads the last test run's report |

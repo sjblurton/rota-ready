@@ -1,6 +1,6 @@
 # Take pictures of the screens
 
-This page is for developers who have changed how a screen looks. It shows you how to check the pictures CI compares, and how to retake the ones in the README.
+This page is for developers who have changed how a screen looks. It shows you how to check the pictures CI compares, and how to retake the ones in the README, on the landing page and on shared links.
 
 Both need local Supabase running (`pnpm db:start`) and [Chromium installed](run-the-journey.md#install-the-browsers).
 
@@ -20,14 +20,18 @@ Any difference shows in `apps/web/test-results/`. Leave `key-screens` off to che
 - To add a screen, add a step with `toHaveScreenshot('<screen>.png')` to `apps/web/e2e/key-screens.screens.ts` and push. CI commits the new picture.
 - To remove a screen, delete its step and its picture.
 
-## Retake the README screenshots
+## Retake the README, landing page and shared link pictures
 
-Do this in the same PR as any change to a screen shown in the README or on the landing page:
+Do this in the same PR as any change to the Rota grid or Draft with AI:
 
 ```sh
 pnpm in-turn pnpm screenshots
 ```
 
-It fills a database of its own with [the busy Venue](busy-venue.md), takes each screen and saves it to `docs/images/`. It also records a GIF of Draft with AI filling a week. A stand-in answers instead of Claude, so it costs nothing.
+It fills a database of its own with [the busy Venue](busy-venue.md) and saves to `docs/images/`:
 
-The run fails if any image is 200 KB or more.
+- `draft-with-ai.gif`, the README's recording of a Week filling up on a phone. A stand-in answers instead of Claude, so it costs nothing.
+- `rota-grid.webp`, shown on the landing page.
+- `social-preview.png`, the picture for links to the repo. GitHub keeps its own copy: upload a new one under **Settings**, **General**, **Social preview**.
+
+The run fails if the GIF or the WebP is 200 KB or more, or the PNG is 1 MB or more.

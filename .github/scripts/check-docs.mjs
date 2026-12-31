@@ -8,7 +8,7 @@ import process from 'node:process';
 import GithubSlugger from 'github-slugger';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 
-const wordLimits = { 'docs/developing/': 1000, 'docs/how-its-built/': 900 };
+const wordLimits = { 'README.md': 500, 'docs/developing/': 1000, 'docs/how-its-built/': 900 };
 const runningText = new Set(['paragraph', 'heading', 'emphasis', 'strong', 'link', 'linkReference']);
 // YAML between two --- lines at the very top of a file, as skills have.
 const frontMatter = /^---\n[\s\S]*?\n---\n/;
@@ -129,7 +129,9 @@ function brokenLinksIn([file, { links }]) {
 }
 
 function overLimit([file, { words }]) {
-  const folder = Object.keys(wordLimits).find((prefix) => file.startsWith(prefix));
+  const folder = Object.keys(wordLimits).find((prefix) =>
+    prefix.endsWith('/') ? file.startsWith(prefix) : file === prefix,
+  );
   if (!folder || words <= wordLimits[folder]) {
     return [];
   }
