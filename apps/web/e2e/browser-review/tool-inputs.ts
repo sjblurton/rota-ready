@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { plainText } from './brief.ts';
-import { RESULT, SCREEN_SIZE, SEVERITY, VERDICT, WHY } from './report.ts';
+import { AWKWARD } from './awkward-input.ts';
+import { BREAK, REQUESTS } from './outage.ts';
+import { CHECK, CHECK_RESULT, RESULT, SCREEN_SIZE, SEVERITY, VERDICT, WHY } from './report.ts';
 
 const listNumber = z.int().min(1);
 const LONGEST_PROBLEM = 200;
@@ -19,6 +21,17 @@ export const chooseInput = z.object({ option: z.string().min(1) });
 export const screenSizeInput = z.object({ size });
 export const screenInput = z.object({ screen: listNumber });
 export const pictureInput = z.object({ picture: listNumber });
+export const doubleClickInput = z.object(point);
+export const pasteInput = z.object({ what: z.enum(Object.keys(AWKWARD) as [keyof typeof AWKWARD]) });
+export const breakInput = z.object({ screen: listNumber, how: z.enum(BREAK), which: z.enum(REQUESTS) });
+export const waitInput = z.object({ seconds: z.int().min(1).max(120) });
+export const reportCheckInput = z.object({
+  screen: listNumber,
+  check: z.enum(CHECK),
+  result: z.enum(CHECK_RESULT),
+  saw: plainText,
+  problem: listNumber.optional(),
+});
 
 const isChecked = ({ verdict }: { verdict: string }) => verdict !== VERDICT.notChecked;
 
@@ -58,6 +71,7 @@ export const reportProblemInput = z
     size,
     why: z.enum(WHY),
     criterion: listNumber.optional(),
+    moves: z.boolean(),
     sentence: problemSentence,
     picture: listNumber,
     steps,

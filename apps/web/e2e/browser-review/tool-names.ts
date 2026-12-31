@@ -16,6 +16,18 @@ export const TOOL_NAMES = [
   'report_criterion',
   'given_picture',
   'report_picture',
+  'wait',
+  'start_recording',
+  'stop_recording',
+  'mend_requests',
+  'start_breaking',
+  'report_check',
+  'paste',
+  'double_click',
+  'open_tab',
+  'switch_tab',
+  'break_requests',
+  'focused',
 ] as const;
 
 export type ToolName = (typeof TOOL_NAMES)[number];

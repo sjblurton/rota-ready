@@ -1,5 +1,5 @@
 import type { Brief } from './brief.ts';
-import { RESULT, SCREEN_SIZE, VERDICT, WHY, type Findings } from './report.ts';
+import { CHECK, CHECK_RESULT, RESULT, SCREEN_SIZE, TRIED, VERDICT, WHY, type Check, type Findings } from './report.ts';
 
 type CheckScreenReportArguments = { findings: Findings; screen: number; verdict: string };
 
@@ -100,5 +100,70 @@ export function checkCriterionReport(report: CheckCriterionReportArguments) {
     throw new Error(
       `Not saved: a problem says point ${criterion} is missing. If you have found it since, send this again with withdraw_problem true, and that problem is taken out of the report.`,
     );
+  }
+}
+
+export function checkBreakingStarts({ brief, findings }: CheckTicketReadArguments) {
+  if (brief.criteria.length === 0) {
+    throw new Error('This is a quick look, so nothing is broken on purpose.');
+  }
+  if (!findings.isTicketRead) {
+    throw new Error('Not yet: try every screen, then read what was asked for with read_ticket.');
+  }
+  const waiting = brief.criteria.map((_text, index) => index + 1).filter((point) => !findings.criteria.has(point));
+  if (waiting.length > 0) {
+    throw new Error(`Not yet: report every point with report_criterion. Still to report: ${waiting.join(', ')}.`);
+  }
+}
+
+export function checkIsBreaking({ isBreaking }: Findings) {
+  if (!isBreaking) {
+    throw new Error('Not yet: call start_breaking first.');
+  }
+}
+
+const NEEDED_TRIES: Partial<Record<Check, { tries: string[]; how: string }>> = {
+  [CHECK.failure]: { tries: [TRIED.fail, TRIED.hang], how: 'break_requests, once to fail and once to hang' },
+  [CHECK.twoTabs]: { tries: [TRIED.secondTab], how: 'open_tab' },
+  [CHECK.focus]: { tries: [TRIED.focused], how: 'focused' },
+};
+
+type CheckAttemptReportArguments = {
+  findings: Findings;
+  screen: number;
+  check: Check;
+  result: string;
+  problem?: number | undefined;
+  isBroken: boolean;
+};
+
+function checkNamesItsProblem({ findings, screen, problem }: CheckAttemptReportArguments) {
+  const named = findings.problems.find((one) => one.number === problem);
+  if (problem === undefined || !named?.isFromBreaking || named.screen !== screen) {
+    throw new Error(
+      'Not saved: give in problem the number of a problem of this screen that you reported with report_problem since start_breaking.',
+    );
+  }
+}
+
+function checkWasTried({ findings, screen, check }: CheckAttemptReportArguments) {
+  const needed = NEEDED_TRIES[check];
+  if (needed && needed.tries.some((tried) => !findings.tried.has(`${screen}:${tried}`))) {
+    throw new Error(`Not saved: try it on this screen first, with ${needed.how}. Or report it not_checked.`);
+  }
+}
+
+export function checkAttemptReport(report: CheckAttemptReportArguments) {
+  const { findings, check, result, isBroken } = report;
+  checkIsBreaking(findings);
+  if (isBroken && check !== CHECK.failure) {
+    throw new Error('Not saved: requests are still failing or hanging. Call mend_requests first.');
+  }
+  if (result === CHECK_RESULT.notChecked) {
+    return;
+  }
+  checkWasTried(report);
+  if (result === CHECK_RESULT.broke) {
+    checkNamesItsProblem(report);
   }
 }

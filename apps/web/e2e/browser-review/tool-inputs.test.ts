@@ -10,6 +10,7 @@ const problem = {
   screen: 1,
   size: SCREEN_SIZE.computer,
   why: WHY.easeOfUse,
+  moves: false,
   sentence: 'On a computer, long dates are cut off.',
   picture: 1,
   steps: ['Press Staff.', 'The dates end in dots.'],

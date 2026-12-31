@@ -50,6 +50,7 @@ These are the only shared Playwright files:
 - `e2e/seed.ts`
 - `e2e/journey-page.ts`: the page, the per-step screenshot and close-ups
 - `e2e/record-gif.ts` and `e2e/gif-of-shots.ts`: the GIF of chosen steps for a PR
+- `e2e/gif-pointer.ts`: the pointer drawn into a GIF
 - `e2e/help-screen.ts`: the rings and close-ups of the help screens
 - `e2e/phone-fit/check.ts`: the checks that a screen fits a phone
 
