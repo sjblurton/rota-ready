@@ -1,16 +1,34 @@
-import { addDays, unavailableOfStaffMember, zonedTimeToUtc } from '@rota-ready/shared';
-import type { Venue } from '#src/generated/prisma/client.js';
+import {
+  addDays,
+  BALANCE_HISTORY_WEEKS,
+  localDateOf,
+  minutesWorked,
+  timeBalanceOf,
+  unavailableOfStaffMember,
+  weekStartOf,
+  zonedTimeToUtc,
+  type StaffMemberTime,
+  type TimeBalance,
+} from '@rota-ready/shared';
+import { RotaStatus, type Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import { findActiveDepartments } from '#src/modules/departments/department-data.js';
-import { findTeamTimeBalances } from '#src/modules/fairness/team-time-balances.js';
+import {
+  findComparedStaff,
+  findFirstWeeksOnRota,
+  findShiftsOfStaffInWeeks,
+} from '#src/modules/comparisons/comparison-data.js';
+import { isCoverStillAsked } from '#src/modules/shifts/cover-request.js';
 import { closesOf } from '#src/modules/until-close/until-close.js';
 import { findUnavailableOfVenueInWeek, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { findSpecialDaysFrom } from '#src/modules/special-days/special-day-data.js';
 import { hoursFromMinutes } from '#src/modules/staff-members/weekly-hours.js';
 import {
   findActiveRolesOfDepartment,
+  findDepartmentsOfStaff,
   findLiveShiftsAround,
   findRecentPublishedWeeksOfDepartment,
+  findRotasOfVenueBetween,
   findShiftNeedsOfDepartment,
   findStaffWorkingDepartment,
 } from '#src/routes/rota/draft/draft-data.js';
@@ -18,6 +36,76 @@ import { draftPrompt, DRAFT_PAST_WEEKS, type StaffMemberToDraft } from './draft-
 
 export interface DraftDepartment extends RotaDepartment {
   name: string;
+}
+
+interface StaffMemberToBalance {
+  id: string;
+  usualRole: string;
+  targetMinutes: number | null;
+  maximumMinutes: number | null;
+}
+
+type FindTeamTimeBalancesArguments = {
+  venue: Venue;
+  departmentId: string;
+  weekStart: string;
+  team: StaffMemberToBalance[];
+};
+
+async function findTeamTimeBalances(
+  db: Db,
+  { venue, departmentId, weekStart, team }: FindTeamTimeBalancesArguments,
+): Promise<Map<string, TimeBalance | null>> {
+  const weeks = { from: addDays(weekStart, -7 * BALANCE_HISTORY_WEEKS), to: addDays(weekStart, -7) };
+  const staffMemberIds = team.map(({ id }) => id);
+  const [rows, rotas, departmentsOf, firstWeeksOnRota, staff] = await Promise.all([
+    findShiftsOfStaffInWeeks(db, { venueId: venue.id, staffMemberIds, weeks: { ...weeks, to: weekStart } }),
+    findRotasOfVenueBetween(db, { venueId: venue.id, from: weeks.from, to: weekStart }),
+    findDepartmentsOfStaff(db, { venueId: venue.id, staffMemberIds }),
+    findFirstWeeksOnRota(db, { venueId: venue.id, staffMemberIds }),
+    findComparedStaff(db, {
+      venueId: venue.id,
+      ids: staffMemberIds,
+      dates: { from: weeks.from, to: addDays(weekStart, 6) },
+    }),
+  ]);
+  const shifts = rows
+    .filter((shift) => !isCoverStillAsked(shift, shift.rota.status))
+    .map((shift) => ({
+      staffMemberId: shift.staffMemberId,
+      departmentId: shift.departmentId,
+      weekStart: weekStartOf(shift.startsAt, venue.timeZone),
+      date: localDateOf(shift.startsAt, venue.timeZone),
+      minutes: minutesWorked([shift]),
+      isElsewhere: shift.departmentId !== departmentId,
+    }));
+  const builtWeeks = [
+    ...new Set(
+      shifts.filter((shift) => !shift.isElsewhere && shift.weekStart < weekStart).map((shift) => shift.weekStart),
+    ),
+  ];
+  const unavailableOfId = new Map(staff.map(({ id, unavailable }) => [id, unavailable]));
+  const members = team.map((member): StaffMemberTime => {
+    const own = shifts.filter(({ staffMemberId }) => staffMemberId === member.id);
+    const firstWeek = firstWeeksOnRota.get(member.id);
+    const theirRotas = rotas.filter((rota) => departmentsOf.get(member.id)?.has(rota.departmentId));
+    const hasRotaElsewhere = theirRotas.some(
+      (rota) => rota.weekStart === weekStart && rota.departmentId !== departmentId && rota.hasShifts,
+    );
+    return {
+      ...member,
+      days: own.filter((shift) => shift.weekStart < weekStart),
+      countedWeeks: builtWeeks.filter((week) => firstWeek !== undefined && week >= firstWeek),
+      draftWeeks: theirRotas.filter(({ status }) => status === RotaStatus.draft).map((rota) => rota.weekStart),
+      bookedElsewhereMinutes: hasRotaElsewhere
+        ? own
+            .filter((shift) => shift.weekStart === weekStart && shift.isElsewhere)
+            .reduce((total, { minutes }) => total + minutes, 0)
+        : null,
+      unavailable: unavailableOfId.get(member.id) ?? { dates: [], everyWeek: [] },
+    };
+  });
+  return new Map(members.map((member) => [member.id, timeBalanceOf({ member, team: members, weekStart })]));
 }
 
 type StaffToDraftArguments = { venue: Venue; department: DraftDepartment; weekStart: string };

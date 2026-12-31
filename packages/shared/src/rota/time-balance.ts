@@ -22,6 +22,7 @@ type TimeChangeKind = (typeof timeChangeKind)[keyof typeof timeChangeKind];
 export interface WorkedDay {
   date: string;
   minutes: number;
+  isElsewhere?: boolean;
 }
 
 export interface StaffMemberTime {
@@ -32,6 +33,7 @@ export interface StaffMemberTime {
   days: WorkedDay[];
   countedWeeks: string[];
   draftWeeks: string[];
+  bookedElsewhereMinutes: number | null;
   unavailable: StaffMemberUnavailable;
 }
 
@@ -40,8 +42,8 @@ export interface TimeBalance {
   dayMinutes: number;
   usualDays: number;
   isAwayThisWeek: boolean;
-  weekTargetMinutes: number;
   aimMinutes: number;
+  isTimeOffGivenElsewhere: boolean;
   change: { kind: TimeChangeKind; minutes: number } | null;
 }
 
@@ -84,11 +86,26 @@ function weekdaysFreeEveryWeek(weekStart: string, { everyWeek }: StaffMemberUnav
 
 const weekdayOf = (date: string) => daysBetween({ from: weekStartOfDate(date), to: date });
 
-function usualDaysOf(days: WorkedDay[]) {
-  const perWeek = [...Map.groupBy(days, ({ date }) => weekStartOfDate(date)).values()].map(
-    (week) => minutesByDate(week).size,
+type UsualDaysWeeksArguments = { days: WorkedDay[]; member: StaffMemberTime };
+
+function usualWeeksOf({ days, member: { draftWeeks, unavailable } }: UsualDaysWeeksArguments) {
+  const weeks = [...Map.groupBy(days, ({ date }) => weekStartOfDate(date))];
+  const ordinary = weeks.filter(
+    ([week]) =>
+      !draftWeeks.includes(week) &&
+      weekDays(week).every((date) => !unavailableOn(date, { dates: unavailable.dates, everyWeek: [] })),
   );
-  return Math.round(medianOf(perWeek));
+  return (ordinary.length > 0 ? ordinary : weeks).map(([, worked]) => worked);
+}
+
+const usualDaysOf = (weeks: WorkedDay[][]) => Math.round(medianOf(weeks.map((week) => minutesByDate(week).size)));
+
+function usualMinutesElsewhereOf(weeks: WorkedDay[][]) {
+  return medianOf(
+    weeks.map((week) =>
+      week.filter(({ isElsewhere }) => isElsewhere).reduce((total, { minutes }) => total + minutes, 0),
+    ),
+  );
 }
 
 interface UsualWeek {
@@ -100,17 +117,19 @@ type AwayMinutesArguments = { member: StaffMemberTime; targetMinutes: number; we
 
 function awayMinutes({ member: { days, unavailable }, targetMinutes, weekStart, usual }: AwayMinutesArguments) {
   const freeWeekdays = weekdaysFreeEveryWeek(weekStart, unavailable);
+  const lately = freeWeekdays.filter((date) => usual.weekdays.size === 0 || usual.weekdays.has(weekdayOf(date)));
   const worked = new Set(days.map(({ date }) => date));
-  const away = freeWeekdays.filter(
-    (date) =>
-      !worked.has(date) &&
-      (usual.weekdays.size === 0 || usual.weekdays.has(weekdayOf(date))) &&
-      unavailableOn(date, { dates: unavailable.dates, everyWeek: [] }),
+  const away = lately.filter(
+    (date) => !worked.has(date) && unavailableOn(date, { dates: unavailable.dates, everyWeek: [] }),
   );
+  if (away.length === 0) {
+    return 0;
+  }
   const usualDays = usual.days || Math.min(MOST_USUAL_DAYS, freeWeekdays.length);
   const daysWorked = weekDays(weekStart).filter((date) => worked.has(date)).length;
-  const daysCredited = Math.min(away.length, Math.max(0, usualDays - daysWorked));
-  return daysCredited === 0 ? 0 : Math.round((targetMinutes * daysCredited) / usualDays);
+  const daysTheyCannotFit = usualDays - (lately.length - away.length);
+  const daysCredited = Math.max(0, Math.min(daysTheyCannotFit, usualDays - daysWorked));
+  return Math.round((targetMinutes * daysCredited) / usualDays);
 }
 
 function settle(unpaid: Difference[], week: Difference): Difference[] {
@@ -205,6 +224,19 @@ function changeOf({
   return { kind: isAShift ? timeChangeKind.extra_shift : timeChangeKind.longer_shifts, minutes: extra };
 }
 
+type ChangeStillToMakeArguments = { change: TimeBalance['change']; givenMinutes: number; dayMinutes: number };
+
+function changeStillToMake({ change, givenMinutes, dayMinutes }: ChangeStillToMakeArguments) {
+  if (givenMinutes === 0 || !change || change.minutes > 0) {
+    return change;
+  }
+  const left = -change.minutes - givenMinutes;
+  if (left < dayMinutes / 2) {
+    return null;
+  }
+  return left < dayMinutes ? { kind: timeChangeKind.half_day, minutes: -dayMinutes / 2 } : change;
+}
+
 type TimeBalanceOfArguments = { member: StaffMemberTime; team: StaffMemberTime[]; weekStart: string };
 
 export function timeBalanceOf({ member, team, weekStart }: TimeBalanceOfArguments): TimeBalance | null {
@@ -217,7 +249,8 @@ export function timeBalanceOf({ member, team, weekStart }: TimeBalanceOfArgument
     .filter(({ id, usualRole }) => id !== member.id && usualRole === member.usualRole)
     .flatMap(({ days }) => dayLengthsOf(recentDays({ days, weekStart })));
   const dayMinutes = dayMinutesOf({ ownDays: dayLengthsOf(own), roleDays });
-  const usualDays = usualDaysOf(own);
+  const usualWeeks = usualWeeksOf({ days: own, member });
+  const usualDays = usualDaysOf(usualWeeks);
   const usual = { days: usualDays, weekdays: new Set(own.map(({ date }) => weekdayOf(date))) };
   const balanceMinutes = balanceMinutesOf({ member, targetMinutes, weekStart, usual });
   const away = awayMinutes({ member, targetMinutes, weekStart, usual });
@@ -230,13 +263,17 @@ export function timeBalanceOf({ member, team, weekStart }: TimeBalanceOfArgument
   const change =
     weekTargetMinutes > 0 ? changeOf({ balanceMinutes, dayMinutes, hasRoomForAShift, minutesBelowMaximum }) : null;
   const aimed = Math.max(0, weekTargetMinutes + (change?.minutes ?? 0));
+  const { bookedElsewhereMinutes } = member;
+  const givenMinutes =
+    bookedElsewhereMinutes === null ? 0 : Math.max(0, usualMinutesElsewhereOf(usualWeeks) - bookedElsewhereMinutes);
+  const stillToMake = changeStillToMake({ change, givenMinutes, dayMinutes });
   return {
     balanceMinutes,
     dayMinutes,
     usualDays,
     isAwayThisWeek: away > 0,
-    weekTargetMinutes,
     aimMinutes: Math.min(aimed, maximumMinutes ?? aimed),
-    change,
+    isTimeOffGivenElsewhere: change !== null && stillToMake === null,
+    change: stillToMake,
   };
 }

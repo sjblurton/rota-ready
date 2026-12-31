@@ -12,6 +12,7 @@ import {
   firstDepartmentPath,
   moveVenueToPreview,
 } from '#test/seed.js';
+import { RotaStatus } from '#src/generated/prisma/client.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -21,6 +22,11 @@ const LAST_WEEK = '2026-01-05';
 const NEXT_WEEK = '2026-01-12';
 const JOHN = { name: 'John Smith', role: 'Chef', email: 'john@example.com', phone: null };
 const MONDAY_TO_FRIDAY = [0, 1, 2, 3, 4];
+
+const ALREADY_GIVEN = 'Shifts in another Department this Week already leave the time off: aim for about 32 h in all';
+const STILL_OWED = 'Owed a full day off (8 h)';
+
+const fairnessIn = (prompt = '') => /<fairness>\n([\s\S]*?)\n<\/fairness>/.exec(prompt)?.[1];
 
 describe('what Draft with AI is told about fairness', () => {
   let app: TestApp;
@@ -34,12 +40,12 @@ describe('what Draft with AI is told about fairness', () => {
     hours: number;
     departmentId?: string;
     role?: string;
-    status?: 'draft';
+    status?: RotaStatus;
   };
 
   async function johnWorks({ weekStart, days, hours, departmentId, role, status }: JohnWorksArguments) {
     const rota = await createRotaFor(app.db, { venueId: venue.id, weekStart, departmentId });
-    await app.db.rota.update({ where: { id: rota.id }, data: { status: status ?? 'published' } });
+    await app.db.rota.update({ where: { id: rota.id }, data: { status: status ?? RotaStatus.published } });
     for (const day of days) {
       const date = addDays(weekStart, day);
       await createShift(app.db, {
@@ -56,7 +62,7 @@ describe('what Draft with AI is told about fairness', () => {
     app.answerModel.callToolWith([[]]);
     const response = await app.request('POST', `${path}/rotas/${NEXT_WEEK}/draft`, { as: OWNER, body: {} });
     await response.text();
-    return /<fairness>\n([\s\S]*?)\n<\/fairness>/.exec(app.answerModel.toolCallRequests[0]?.prompt ?? '')?.[1];
+    return fairnessIn(app.answerModel.toolCallRequests[0]?.prompt);
   }
 
   beforeEach(async () => {
@@ -87,9 +93,11 @@ describe('what Draft with AI is told about fairness', () => {
     });
 
     it('says John is owed a full day off', () => {
-      expect(fairness).toBe(
-        '- s1: about 10 h over. Owed a full day off (8 h): aim for about 32 h this Week, 4 days rather than the usual 5.',
-      );
+      expect(fairness).toContain('- s1: about 10 h over. Owed a full day off (8 h)');
+    });
+
+    it('says how many hours and days to aim for', () => {
+      expect(fairness).toContain('aim for about 32 h this Week, 4 days rather than the usual 5.');
     });
   });
 
@@ -157,7 +165,7 @@ describe('what Draft with AI is told about fairness', () => {
     });
 
     it('lowers the hours to aim for', () => {
-      expect(fairness).toBe('- s1: Unavailable on dates this Week: aim for about 16 h.');
+      expect(fairness).toBe('- s1: Unavailable on dates this Week: aim for about 32 h.');
     });
   });
 
@@ -170,7 +178,11 @@ describe('what Draft with AI is told about fairness', () => {
     });
 
     it('says there is room for one more Shift', () => {
-      expect(fairness).toBe('- s1: about 8 h short. Room for one more Shift: aim for about 48 h this Week.');
+      expect(fairness).toContain('- s1: about 8 h short. Room for one more Shift');
+    });
+
+    it('says how many hours to aim for', () => {
+      expect(fairness).toContain('aim for about 48 h this Week.');
     });
   });
 
@@ -178,12 +190,68 @@ describe('what Draft with AI is told about fairness', () => {
     let fairness: string | undefined;
 
     beforeEach(async () => {
-      await johnWorks({ weekStart: LAST_WEEK, days: [0], hours: 8, status: 'draft' });
+      await johnWorks({ weekStart: LAST_WEEK, days: [0], hours: 8, status: RotaStatus.draft });
       fairness = await fairnessBlock();
     });
 
     it('does not count John as short', () => {
       expect(fairness).toBe('(none)');
+    });
+  });
+
+  describe('when John also works in the Bar, whose Rota last Week is still a Draft', () => {
+    let fairness: string | undefined;
+
+    beforeEach(async () => {
+      const bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
+      const bartender = await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+      await app.db.staffMemberRole.create({ data: { staffMemberId: john.id, roleId: bartender.id } });
+      await createRotaFor(app.db, { venueId: venue.id, weekStart: LAST_WEEK, departmentId: bar.id });
+      await johnWorks({ weekStart: LAST_WEEK, days: [0, 1, 2, 3], hours: 8 });
+      fairness = await fairnessBlock();
+    });
+
+    it('does not count John as short', () => {
+      expect(fairness).toBe('(none)');
+    });
+  });
+
+  describe.each([
+    { barDraft: 'one of the two usual days', barDates: ['2026-01-15'], expected: ALREADY_GIVEN },
+    { barDraft: 'both usual days', barDates: ['2026-01-15', '2026-01-16'], expected: STILL_OWED },
+  ])('when the Bar is drafted first and gives John $barDraft', ({ barDates, expected }) => {
+    let fairness: string | undefined;
+
+    beforeEach(async () => {
+      const bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
+      const bartender = await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+      await app.db.staffMemberRole.create({ data: { staffMemberId: john.id, roleId: bartender.id } });
+      const inBar = { departmentId: bar.id, role: 'Bartender', hours: 8 };
+      for (const weekStart of [THREE_WEEKS_AGO, WEEK_BEFORE_LAST]) {
+        await johnWorks({ weekStart, days: [0, 1, 2], hours: 8 });
+        await johnWorks({ weekStart, days: [3, 4], ...inBar });
+      }
+      await johnWorks({ weekStart: LAST_WEEK, days: [0, 1, 2, 5], hours: 8 });
+      await johnWorks({ weekStart: LAST_WEEK, days: [3, 4], ...inBar });
+      const shifts = barDates.map((date) => ({
+        staff_member: 's1',
+        date,
+        start: '09:00',
+        end: '17:00',
+        role: 'Bartender',
+      }));
+      app.answerModel.callToolWith([shifts]);
+      const barPath = `/api/venues/${venue.id}/departments/${bar.id}`;
+      const barResponse = await app.request('POST', `${barPath}/rotas/${NEXT_WEEK}/draft`, { as: OWNER, body: {} });
+      await barResponse.text();
+      app.answerModel.callToolWith([[]]);
+      const response = await app.request('POST', `${path}/rotas/${NEXT_WEEK}/draft`, { as: OWNER, body: {} });
+      await response.text();
+      fairness = fairnessIn(app.answerModel.toolCallRequests.at(-1)?.prompt);
+    });
+
+    it("tells the Kitchen's draft what is still owed", () => {
+      expect(fairness).toContain(expected);
     });
   });
 

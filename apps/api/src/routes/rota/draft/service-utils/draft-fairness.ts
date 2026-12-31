@@ -23,9 +23,12 @@ const changeTexts: Record<NonNullable<TimeBalance['change']>['kind'], ChangeText
 };
 
 function timeText(balance: TimeBalance) {
-  const { change, isAwayThisWeek, aimMinutes } = balance;
+  const { change, isAwayThisWeek, isTimeOffGivenElsewhere, balanceMinutes, aimMinutes } = balance;
   if (change) {
     return changeTexts[change.kind](balance, Math.abs(change.minutes));
+  }
+  if (isTimeOffGivenElsewhere) {
+    return `${about(balanceMinutes)} over, and Shifts in another Department this Week already leave the time off: aim for ${about(aimMinutes)} in all this Week.`;
   }
   return isAwayThisWeek ? `Unavailable on dates this Week: aim for ${about(aimMinutes)}.` : null;
 }
