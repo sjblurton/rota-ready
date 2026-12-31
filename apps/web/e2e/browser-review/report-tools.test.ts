@@ -20,6 +20,7 @@ const missed = {
   screen: 1,
   size: SCREEN_SIZE.phone,
   why: WHY.missedTicket,
+  moves: false,
   sentence: 'The list never says who was archived.',
   picture: 1,
   steps: ['Press Staff.', 'No name is there.'],
@@ -44,7 +45,7 @@ function started(brief: Brief) {
       { screen, size: SCREEN_SIZE.computer, file: `screen-${screen}-computer-1.png` },
     );
   }
-  tools = reportTools({ brief, findings, onSaved: () => undefined });
+  tools = reportTools({ brief, findings, checklist: '', isBroken: () => false, onSaved: () => undefined });
 }
 
 async function reportBothScreens() {
@@ -281,5 +282,17 @@ describe('when the ticket has been read', () => {
     it('refuses', async () => {
       await expect(reported).rejects.toThrow('There is no point 3');
     });
+  });
+});
+
+describe('when a problem uses a GIF that was cut short', () => {
+  beforeEach(async () => {
+    started(fullTest);
+    findings.kept.push({ screen: 1, size: SCREEN_SIZE.phone, file: 'screen-1-phone-2.gif', isCut: true });
+    await callTool('report_problem', { ...missed, why: WHY.broken, picture: findings.kept.length });
+  });
+
+  it('remembers that for the report', () => {
+    expect(findings.problems.map(({ isCut }) => isCut)).toEqual([true]);
   });
 });

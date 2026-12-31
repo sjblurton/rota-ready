@@ -1,6 +1,6 @@
 ---
 name: browser-review
-description: Have a reviewer who can only use the app, never read its code, look at a PR's changed screens and committed pictures, and check the ticket after a blind try. Use when asked to browser-review a PR.
+description: Have a reviewer who can only use the app, never read its code, look at a PR's changed screens and committed pictures, check the ticket after a blind try, then try to break it. Use when asked to browser-review a PR.
 argument-hint: <PR number>
 ---
 
@@ -29,10 +29,14 @@ In a worktree at the PR's head, or at its merge commit once merged (`pnpm wt <di
 - **title**: what the screens have in common. It opens the report.
 - **screens**: each screen the PR changes, named in a few words as somebody using the app would name it, with what they came there to do. Say how to reach it only as far as a person would already know.
 - **pictures**: each committed picture the PR changes, with the step it belongs to.
-- **seed**: the ticket seed's number, only when the state needs one.
+- **seed**: the ticket seed's number, only when the builder added one and the state needs it. The builder deletes it before the PR is ready: bring it back as [Add a Venue for one ticket](../../../docs/developing/reseed-the-venue.md#add-a-venue-for-one-ticket) says, and delete it again after the review.
 - **criteria**: for a full test, the ticket's acceptance criteria that somebody using the app can check. Put each in plain words without changing what it asks. Leave it out for a quick look. `node .claude/hooks/pr-reviewers.mjs <pr>` says which the PR needs.
 
-With `criteria`, the reviewer first tries each screen blind. The program shows it the criteria only once every screen is reported, and then a screen's report can't change.
+With `criteria`, the reviewer first tries each screen blind. The program shows it the criteria only once every screen is reported, and then a screen's report can't change. When every point is reported too, the program unlocks the tools for breaking things: awkward input, a second tab, and requests that fail or hang. It tries six things on each screen, the four **Before the commit** questions among them, so name only the screens the PR changes, except for a package update.
+
+For a package update, the screens are the ones that depend on the package: find them with `git grep "from '<package>"` and give those in the brief, with criteria saying what a person does there.
+
+The reviewer reaches a state through the app, or through the seed. When a screen needs a state that is slow to set up and the builder added a ticket seed, use it.
 
 The script refuses file names and code. In `title`, `screens` and `pictures`, leave out what changed, the ticket's wording and where the controls are: those are what the reviewer is there to find out.
 
@@ -42,11 +46,11 @@ The script refuses file names and code. In `title`, `screens` and `pictures`, le
 pnpm browser-review <folder>/brief.json <folder>/out
 ```
 
-The `out` folder must be new or empty. It counts as one of the two heavy agents, and only one runs at a time. Run it in the background: it waits for other heavy tests, takes several minutes and stops everything it started. It needs local Supabase: start it as the `pnpm db:start` line in `.claude/skills/ship-ticket/SKILL.md` says. A failed run is a failed review: report it, with the error.
+The `out` folder must be new or empty. It counts as one of the two heavy agents, and only one runs at a time. Run it in the background: it waits for other heavy tests, takes up to 45 minutes for the reviewer, after its wait and setup, and stops everything it started. It needs local Supabase: start it as the `pnpm db:start` line in `.claude/skills/ship-ticket/SKILL.md` says. A failed run is a failed review: report it, with the error.
 
 ## 4. Post the report
 
-Look at every picture in `<folder>/out`. The report numbers its problems in one run. Check each one in the app and among the open tickets (`gh issue list --search "<words>"`), then write `<folder>/out/tickets.md`: one line for each number. The reviewer can't see code or tickets, so these lines are yours. Say when a problem is wrong.
+Look at every picture and GIF in `<folder>/out`. The report numbers its problems in one run. Check each one in the app and among the open tickets (`gh issue list --search "<words>"`), then write `<folder>/out/tickets.md`: one line for each number. The reviewer can't see code or tickets, so these lines are yours. Say when a problem is wrong.
 
 ```md
 1. **Ticket:** #567 covers it.

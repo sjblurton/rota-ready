@@ -3,48 +3,19 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Locator, Page, ViewportSize } from '@playwright/test';
 import { gifOf, type Crop, type Shot } from './gif-of-shots';
+import { POINTER, showPointer } from './gif-pointer';
 import { required } from './required';
 
-const POINTER_ID = 'gif-pointer';
-const POINTER_TRAVEL_MS = 400;
 const READING_MS = 700;
 const TYPING_DELAY_MS = 60;
 const LAST_FRAME_HOLD_MS = 2000;
-const TAP_SHOWN_MS = 600;
 const AROUND_THE_PART_PX = 8;
 const MAX_GIF_BYTES = 1_000_000;
-const POINTER = { id: POINTER_ID, travelMs: POINTER_TRAVEL_MS, tapShownMs: TAP_SHOWN_MS };
 
 type GifSteps = {
   press: (target: Locator) => Promise<void>;
   type: (field: Locator, text: string) => Promise<void>;
 };
-
-type ShowPointerArguments = { id: string; travelMs: number; tapShownMs: number };
-
-function showPointer({ id, travelMs, tapShownMs }: ShowPointerArguments) {
-  if (document.querySelector(`#${id}`)) {
-    return;
-  }
-  const pointer = document.createElement('div');
-  pointer.id = id;
-  pointer.setAttribute('aria-hidden', 'true');
-  pointer.style.cssText = `position:fixed;left:-14px;top:-14px;width:28px;height:28px;box-sizing:border-box;border-radius:50%;background:rgba(234,88,12,0.55);border:2px solid white;pointer-events:none;z-index:2147483647;transform:translate(${window.innerWidth / 2}px,${window.innerHeight / 2}px);transition:transform ${travelMs}ms ease-in-out !important`;
-  document.documentElement.append(pointer);
-  const follow = ({ clientX, clientY }: PointerEvent) => {
-    pointer.style.transform = `translate(${clientX}px,${clientY}px)`;
-  };
-  document.addEventListener('pointermove', follow, { capture: true });
-  document.addEventListener(
-    'pointerdown',
-    (event) => {
-      follow(event);
-      const ring = '0 0 0 10px rgba(234,88,12,0.3)';
-      pointer.animate([{ boxShadow: ring }, { boxShadow: ring }], tapShownMs);
-    },
-    { capture: true },
-  );
-}
 
 async function boxWhileShown(part: Locator) {
   if (!(await part.isVisible())) {
@@ -71,7 +42,7 @@ function pointingSteps(page: Page): GifSteps {
     await target.scrollIntoViewIfNeeded();
     const box = required(await target.boundingBox(), 'The target of a GIF step is not on screen');
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await sleep(POINTER_TRAVEL_MS);
+    await sleep(POINTER.travelMs);
     await target.click();
     await sleep(READING_MS);
   }
@@ -144,7 +115,7 @@ export async function startGif(part: Locator, { name }: StartGifArguments) {
       png: required(shots.at(-1), 'The GIF has no frames').png,
       at: performance.now() + LAST_FRAME_HOLD_MS,
     });
-    await page.evaluate((id) => document.querySelector(`#${id}`)?.remove(), POINTER_ID);
+    await page.evaluate((id) => document.querySelector(`#${id}`)?.remove(), POINTER.id);
 
     const crop = around(boxes, viewport);
     if (!(crop.width > 0 && crop.height > 0)) {
