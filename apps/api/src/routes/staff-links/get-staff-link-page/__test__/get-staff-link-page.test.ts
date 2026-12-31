@@ -35,7 +35,11 @@ describe('GET /api/staff-links/:token', () => {
   beforeEach(async () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
-    venue = await createVenueFor(app.db, OWNER.id, { name: 'The Crown', timeZone: 'Europe/London' });
+    venue = await createVenueFor(app.db, OWNER.id, {
+      name: 'The Crown',
+      timeZone: 'Europe/London',
+      firstDepartment: 'Kitchen',
+    });
     const added = await app.request('POST', `/api/venues/${venue.id}/staff-members`, {
       as: OWNER,
       body: {
@@ -54,6 +58,7 @@ describe('GET /api/staff-links/:token', () => {
 
   describe('when a Staff Member opens their Staff Link without logging in', () => {
     beforeEach(async () => {
+      app.setClock('2026-01-07T12:00:00.000Z');
       response = await app.request('GET', `/api/staff-links/${token}`);
     });
 
@@ -61,18 +66,23 @@ describe('GET /api/staff-links/:token', () => {
       expect(response.status).toBe(200);
     });
 
-    it('returns their first name, the Venue name and its timezone, and no Shifts yet', async () => {
+    it('returns their first name, the Venue name and its timezone', async () => {
       expect(await response.json()).toEqual({
         firstName: 'Sam',
         venueName: 'The Crown',
         timeZone: 'Europe/London',
         showsDepartments: false,
-        today: '2026-01-05',
+        today: '2026-01-07',
         wholeRota: expect.anything() as unknown,
         app: { id: sam.id, name: 'Crown', letters: 'C' },
-        shifts: [],
-        removedShifts: [],
+        shifts: expect.anything() as unknown,
+        removedShifts: expect.anything() as unknown,
       });
+    });
+
+    it('returns no Shifts when none are planned', async () => {
+      const { shifts, removedShifts } = (await response.json()) as StaffLinkPage;
+      expect([shifts, removedShifts]).toEqual([[], []]);
     });
 
     it("offers this Week's whole Rota of their Department", async () => {
@@ -80,8 +90,8 @@ describe('GET /api/staff-links/:token', () => {
       const { wholeRota } = (await response.json()) as StaffLinkPage;
       expect(wholeRota).toEqual({
         departmentId,
-        departmentName: 'Main',
-        departments: [{ id: departmentId, name: 'Main' }],
+        departmentName: 'Kitchen',
+        departments: [{ id: departmentId, name: 'Kitchen' }],
         weekStart: '2026-01-05',
       });
     });

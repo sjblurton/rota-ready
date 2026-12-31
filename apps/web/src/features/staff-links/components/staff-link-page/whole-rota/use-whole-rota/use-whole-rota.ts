@@ -1,4 +1,4 @@
-import { formatWeekRange, rotaStatus, type StaffLinkRota } from '@rota-ready/shared';
+import { addDays, apiErrorCode, formatWeekRange, rotaStatus, type StaffLinkRota } from '@rota-ready/shared';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -8,18 +8,22 @@ import {
   staffLinkRotaQuery,
 } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 import type { WholeRotaSearch } from '@/features/staff-links/schemas/whole-rota-search-schema/whole-rota-search-schema';
-import { shownRotaOf } from '@/features/staff-links/utils/shown-rota/shown-rota';
+import { shownRotaOf, weekNotBefore } from '@/features/staff-links/utils/shown-rota/shown-rota';
+import { hasErrorCode } from '@/lib/api/api';
 import { useBackToShifts } from './use-back-to-shifts/use-back-to-shifts';
-import { weekBeside } from './week-beside/week-beside';
 
 export const wholeRotaView = {
   loading: 'loading',
+  failed: 'failed',
   notPublished: 'notPublished',
   nobody: 'nobody',
   grid: 'grid',
 } as const;
 
-function viewOf(rota: StaffLinkRota | undefined) {
+function viewOf(rota: StaffLinkRota | undefined, error: Error | null) {
+  if (!rota && error) {
+    return wholeRotaView.failed;
+  }
   if (!rota) {
     return wholeRotaView.loading;
   }
@@ -31,6 +35,13 @@ function viewOf(rota: StaffLinkRota | undefined) {
     return wholeRotaView.nobody;
   }
   return wholeRotaView.grid;
+}
+
+type WeekBesideArguments = { chosenWeek: string | undefined; thisWeekStart: string; weeks: number };
+
+function weekBeside({ chosenWeek, thisWeekStart, weeks }: WeekBesideArguments) {
+  const from = weekNotBefore(chosenWeek, thisWeekStart);
+  return weekNotBefore(addDays(from, weeks * 7), thisWeekStart);
 }
 
 function useChooseRota(thisWeekStart: string) {
@@ -53,22 +64,27 @@ function useChooseRota(thisWeekStart: string) {
 }
 
 function useShownRota(token: string, search: WholeRotaSearch) {
-  const { data: page } = useSuspenseQuery(staffLinkPageQuery(token));
+  const { data: page, error: pageError } = useSuspenseQuery(staffLinkPageQuery(token));
   const { wholeRota } = page;
   if (!wholeRota) {
     throw new Error('This Staff Link offers no whole Rota');
   }
   const shown = shownRotaOf(wholeRota, search);
-  const { data: rota } = useQuery({
-    ...staffLinkRotaQuery(token, { departmentId: shown.departmentId, weekStart: shown.weekStart }),
-    throwOnError: (_error, query) => query.state.data === undefined,
-  });
-  return { page, wholeRota, shown, rota };
+  const {
+    data: rota,
+    error,
+    refetch,
+  } = useQuery(staffLinkRotaQuery(token, { departmentId: shown.departmentId, weekStart: shown.weekStart }));
+  const isLinkGone = [error, pageError].every((failure) => hasErrorCode(failure, apiErrorCode.not_found));
+  if (pageError && isLinkGone) {
+    throw pageError;
+  }
+  return { page, wholeRota, shown, rota, error, tryAgain: () => void refetch() };
 }
 
 export function useWholeRota(token: string, search: WholeRotaSearch) {
   const { t } = useTranslation();
-  const { page, wholeRota, shown, rota } = useShownRota(token, search);
+  const { page, wholeRota, shown, rota, error, tryAgain } = useShownRota(token, search);
   const { today, timeZone, showsDepartments, app } = page;
   const { departmentId, departmentName, weekStart } = shown;
   const { moveWeeks, showDepartment } = useChooseRota(wholeRota.weekStart);
@@ -86,7 +102,9 @@ export function useWholeRota(token: string, search: WholeRotaSearch) {
 
   return {
     rota,
-    view: viewOf(rota),
+    view: viewOf(rota, error),
+    error,
+    tryAgain,
     range,
     days,
     timeZone,

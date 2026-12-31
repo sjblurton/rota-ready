@@ -21,7 +21,16 @@ const WHOLE_ROTA = {
   weekStart: WEEK_START,
 };
 
-async function render({ wholeRota }: { wholeRota: object }) {
+const MONDAY_SHIFT = {
+  id: 'a1a1a1a1-6a3c-4d39-9a4e-0c8f3b1d2e5a',
+  staffMemberId: SAM_ID,
+  startsAt: '2026-12-21T09:00:00.000Z',
+  endsAt: '2026-12-21T17:00:00.000Z',
+  untilClose: false,
+  role: 'Chef',
+};
+
+async function render({ wholeRota, shifts = [MONDAY_SHIFT] }: { wholeRota: object; shifts?: (typeof MONDAY_SHIFT)[] }) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   const page = staffLinkPageSchema.parse({
     firstName: 'Sam',
@@ -38,16 +47,7 @@ async function render({ wholeRota }: { wholeRota: object }) {
   queryClient.setQueryData(staffLinkRotaQuery(TOKEN, { departmentId: KITCHEN.id, weekStart: WEEK_START }).queryKey, {
     status: rotaStatus.published,
     staff: [{ id: SAM_ID, name: 'Sam Jones', role: 'Chef' }],
-    shifts: [
-      {
-        id: 'a1a1a1a1-6a3c-4d39-9a4e-0c8f3b1d2e5a',
-        staffMemberId: SAM_ID,
-        startsAt: '2026-12-21T09:00:00.000Z',
-        endsAt: '2026-12-21T17:00:00.000Z',
-        untilClose: false,
-        role: 'Chef',
-      },
-    ],
+    shifts,
     closedDates: [],
     bankHolidays: [{ date: '2026-12-25', title: 'Christmas Day' }],
   });
@@ -85,5 +85,17 @@ describe('when an older API sends no list of Departments', () => {
 
   it('names the Department with no choice to make', () => {
     expect(html).toMatch(/^(?![\s\S]*<select)[\s\S]*>Kitchen<\/p>/);
+  });
+});
+
+describe('when nobody has a Shift in the Week', () => {
+  let html = '';
+
+  beforeEach(async () => {
+    html = await render({ wholeRota: WHOLE_ROTA, shifts: [] });
+  });
+
+  it('names the Week', () => {
+    expect(html).toContain('Nobody is working from 21 to 27 Dec.');
   });
 });

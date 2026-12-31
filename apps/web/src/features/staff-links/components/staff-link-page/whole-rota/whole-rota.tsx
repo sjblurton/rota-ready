@@ -7,6 +7,7 @@ import type { WholeRotaSearch } from '@/features/staff-links/schemas/whole-rota-
 import { WholeRotaDayNotes } from './whole-rota-day-notes/whole-rota-day-notes';
 import { WholeRotaDepartment } from './whole-rota-department/whole-rota-department';
 import { WholeRotaGrid } from './whole-rota-grid/whole-rota-grid';
+import { WholeRotaLoadError } from './whole-rota-load-error/whole-rota-load-error';
 import { WholeRotaWeek } from './whole-rota-week/whole-rota-week';
 
 interface WholeRotaProps {
@@ -19,6 +20,8 @@ export function WholeRota({ token, search }: WholeRotaProps) {
   const {
     rota,
     view,
+    error,
+    tryAgain,
     range,
     days,
     timeZone,
@@ -56,6 +59,7 @@ export function WholeRota({ token, search }: WholeRotaProps) {
         onChoose={showDepartment}
       />
       {view === wholeRotaView.loading && <PageLoading />}
+      {view === wholeRotaView.failed && <WholeRotaLoadError error={error} onTryAgain={tryAgain} />}
       {view === wholeRotaView.notPublished && (
         <p className="-mx-(--page-gutter) border-t px-(--page-gutter) py-12 text-center text-balance text-muted-foreground">
           {t('staffLink.wholeRota.notPublished', { range })}
@@ -63,7 +67,7 @@ export function WholeRota({ token, search }: WholeRotaProps) {
       )}
       {view === wholeRotaView.nobody && (
         <p className="-mx-(--page-gutter) border-t px-(--page-gutter) py-12 text-center text-balance text-muted-foreground">
-          {t('staffLink.wholeRota.nobody')}
+          {t('staffLink.wholeRota.nobody', { range })}
         </p>
       )}
       {rota && view === wholeRotaView.grid && (
