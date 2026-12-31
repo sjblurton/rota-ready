@@ -193,11 +193,30 @@ async function withFixedUuids(page: Page, takeScreenshot: () => Promise<unknown>
 
 const readWidth = (page: Page) => page.evaluate(() => window.innerWidth);
 
+function ignorePageMovedOn(error: unknown) {
+  if (PAGE_MOVED_ON.every((reason) => !String(error).includes(reason))) {
+    throw error;
+  }
+}
+
 async function waitForWidth(page: Page, width: unknown) {
   const deadline = performance.now() + SCREENSHOT_TIMEOUT_MS;
   while (performance.now() < deadline && (await readWidth(page)) !== width) {
     await setTimeout(WIDTH_POLL_MS);
   }
+}
+
+async function waitForAFrame(page: Page) {
+  const root = await page.locator('html').elementHandle();
+  await root.waitForElementState('stable', { timeout: SCREENSHOT_TIMEOUT_MS });
+}
+
+async function waitForRestoredWindow(page: Page, width: unknown) {
+  if (width === undefined) {
+    return;
+  }
+  await waitForWidth(page, width);
+  await waitForAFrame(page);
 }
 
 async function withLayoutHeld(page: Page, takeScreenshot: () => Promise<unknown>) {
@@ -215,7 +234,7 @@ async function withLayoutHeld(page: Page, takeScreenshot: () => Promise<unknown>
   try {
     await takeScreenshot();
   } finally {
-    await waitForWidth(page, width).catch(ignoreGoneDocument).finally(release);
+    await waitForRestoredWindow(page, width).catch(ignorePageMovedOn).finally(release);
   }
 }
 

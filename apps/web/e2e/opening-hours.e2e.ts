@@ -249,15 +249,15 @@ test.describe('a picture of the usual week', () => {
   test.describe.serial('when the window still reads as narrow after it is taken', () => {
     test.beforeAll(async () => {
       await page.getByRole('button', { name: "Edit Sunday's Opening Hours" }).focus();
+    });
+
+    test('keeps focus on Edit', async () => {
       let widening: Promise<void> | undefined;
       await takePicture(page, async () => {
         await resizeWindow(page, { width: 390, height: 720 });
         widening = setTimeout(500).then(() => resizeWindow(page, { width: 1280, height: 720 }));
       });
       await widening;
-    });
-
-    test('keeps focus on Edit', async () => {
       await expect(page.getByRole('button', { name: "Edit Sunday's Opening Hours" })).toBeFocused();
     });
   });
