@@ -112,8 +112,8 @@ const FAIRNESS_LINES = [
   'A full day off owed is on top of their usual days off: leave out one whole day past Weeks would give them, even the only day they work, and let somebody else take that Shift.',
   'Never leave a Shift Need uncovered to give time back. Where a full day off would, give a half day instead: one Shift about half as long. Where that would too, shorten Shifts.',
   'Give the hours that time off frees to the people <fairness> says are short, then to whoever has most room under their Target Hours, and never over Maximum Hours.',
-  'Somebody who is short keeps every Shift past Weeks would give them. Find their extra hours in the cover past Weeks usually had, such as a Shift somebody else would otherwise work, not by adding cover beyond it.',
-  `An aim never costs cover. A Shift that covers a Shift Need still starts and ends within ${SHIFT_NEED_MATCH_MINUTES} minutes of the Need's times, so make a Shift longer only inside that, and leave the aim unmet otherwise.`,
+  'Somebody who is short keeps every Shift past Weeks would give them. Give them an extra Shift, or a later finish, only where a Shift Need is there to fill, such as one somebody else would otherwise work. With none, they stay short this Week.',
+  `An aim never costs cover. A Shift that covers a Shift Need still starts and ends within ${SHIFT_NEED_MATCH_MINUTES} minutes of the Need's times, so finish a Shift later only inside that, and leave the aim unmet otherwise.`,
   'Change hours only by what <fairness> says: do not trim or stretch Shifts by an hour here and there to reach a figure.',
 ];
 
@@ -134,6 +134,7 @@ export const DRAFT_SYSTEM_PROMPT = [
   `Add each Shift by calling the ${PROPOSE_SHIFT_TOOL.name} tool, once per Shift. Do not describe Shifts in text instead.`,
   'How to draft:',
   "- Lean on <past_weeks>, the Department's most recent Published Weeks, most recent first. Follow their pattern: who works which days, in which Role, and their start and end times. Weigh the most recent Weeks most. Do not give everyone the same times.",
+  "- Keep each Staff Member's usual start times from <past_weeks>, unless a Shift Need or <instructions> ask for something else. Being short of hours is never a reason to start somebody earlier.",
   '- Only add Shifts on days <week> lists as open. Fit each Shift to that day\'s Opening Hours as the past Weeks do: it may start before opening to set up, and may run past closing by up to the Close-down Time, or end with "close".',
   `- <shift_needs> lists, for each day of the Week, the minimum people wanted per Role and time. ${SHIFT_NEEDS_FLOOR_LINE}`,
   `- To cover a Shift Need, give a Staff Member a Shift in that Role starting within ${SHIFT_NEED_MATCH_MINUTES} minutes of its start and ending within ${SHIFT_NEED_MATCH_MINUTES} minutes of its end, or at "${UNTIL_CLOSE_END}" where it ends at close. Shifts already in <shifts> count towards it.`,

@@ -21,7 +21,7 @@ const changeTexts: Record<NonNullable<TimeBalance['change']>['kind'], ChangeText
   [timeChangeKind.extra_shift]: (balance) =>
     `${about(-balance.balanceMinutes)} short. Room for one more Shift: aim for ${about(balance.aimMinutes)} this Week.`,
   [timeChangeKind.longer_shifts]: (balance, minutes) =>
-    `${about(-balance.balanceMinutes)} short. Longer Shifts, ${about(minutes)} more in all: aim for ${about(balance.aimMinutes)} this Week.`,
+    `${about(-balance.balanceMinutes)} short. Later finishes, ${about(minutes)} more in all: aim for ${about(balance.aimMinutes)} this Week.`,
 };
 
 function timeText(balance: TimeBalance) {
