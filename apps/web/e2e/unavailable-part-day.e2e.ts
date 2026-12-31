@@ -2,6 +2,7 @@ import { addDays, formatLocalDate, unavailableDaysSchema, unavailableTimeSchema 
 import { expect, test, type Page } from '@playwright/test';
 import { openJourneyPage, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
+  addClosedSpecialDay,
   addRole,
   addShift,
   addStaffMember,
@@ -20,6 +21,9 @@ const FILLED_RED = 'oklch(0.969 0.015 12.422)';
 const NO_FILL = 'rgba(0, 0, 0, 0)';
 const GREY_TEXT = 'oklch(0.556 0 0)';
 const NORMAL_TEXT = 'oklch(0.145 0 0)';
+const RED_TEXT = 'oklch(0.41 0.159 10.272)';
+const CLOSED_FILL = 'oklch(0.923 0.003 48.717)';
+const CLOSED_TEXT = 'oklch(0.268 0.007 34.298)';
 
 let page: Page;
 let owner: Owner;
@@ -61,56 +65,129 @@ test.describe.serial('when a Staff Member is Unavailable for part of a day', () 
   });
 
   test('splits the empty day half red', async ({ browserName }, testInfo) => {
-    await expect(mondayCell()).toHaveCSS('background-image', HALF_RED);
-    await screenshotCloseUp(priyasRow(), { name: 'part-day-empty', browserName, testInfo });
+    await expect(
+      page.getByRole('table').getByRole('row').filter({ hasText: 'Priya Shah' }).getByRole('cell').nth(1),
+    ).toHaveCSS('background-image', HALF_RED);
+    await screenshotCloseUp(page.getByRole('table').getByRole('row').filter({ hasText: 'Priya Shah' }), {
+      name: 'part-day-empty',
+      browserName,
+      testInfo,
+    });
   });
 
   test('puts the time on the empty day', async () => {
-    await expect(mark()).toHaveText('before 12:00');
+    await expect(
+      page
+        .getByRole('table')
+        .getByRole('row')
+        .filter({ hasText: 'Priya Shah' })
+        .getByRole('cell')
+        .nth(1)
+        .getByRole('button', { name: 'Unavailable before 12:00' }),
+    ).toHaveText('before 12:00');
   });
 
   test('takes the split away when a Shift clear of the morning is added', async () => {
-    await mondayCell()
+    await page
+      .getByRole('table')
+      .getByRole('row')
+      .filter({ hasText: 'Priya Shah' })
+      .getByRole('cell')
+      .nth(1)
       .getByRole('button', { name: `Add Shift for Priya Shah, ${formatLocalDate(monday)}` })
       .click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
     await pickTime(dialog, 'Start', '12:00');
     await pickTime(dialog, 'End', '17:00');
     await dialog.getByRole('button', { name: 'Add Shift', exact: true }).click();
-    await expect(mondayCell()).toHaveCSS('background-image', 'none');
+    await expect(
+      page.getByRole('table').getByRole('row').filter({ hasText: 'Priya Shah' }).getByRole('cell').nth(1),
+    ).toHaveCSS('background-image', 'none');
   });
 
   test('leaves the day with the clear Shift unfilled', async ({ browserName }, testInfo) => {
-    await expect(mondayCell()).toHaveCSS('background-color', NO_FILL);
-    await screenshotCloseUp(priyasRow(), { name: 'part-day-clear', browserName, testInfo });
+    await expect(
+      page.getByRole('table').getByRole('row').filter({ hasText: 'Priya Shah' }).getByRole('cell').nth(1),
+    ).toHaveCSS('background-color', NO_FILL);
+    await screenshotCloseUp(page.getByRole('table').getByRole('row').filter({ hasText: 'Priya Shah' }), {
+      name: 'part-day-clear',
+      browserName,
+      testInfo,
+    });
   });
 
   test('keeps the time in grey beside the clear Shift', async () => {
-    await expect(mark()).toHaveCSS('color', GREY_TEXT);
+    await expect(
+      page
+        .getByRole('table')
+        .getByRole('row')
+        .filter({ hasText: 'Priya Shah' })
+        .getByRole('cell')
+        .nth(1)
+        .getByRole('button', { name: 'Unavailable before 12:00' }),
+    ).toHaveCSS('color', GREY_TEXT);
   });
 
   test('fills the day when the Shift is moved into the morning', async ({ browserName }, testInfo) => {
-    await mondayCell()
+    await page
+      .getByRole('table')
+      .getByRole('row')
+      .filter({ hasText: 'Priya Shah' })
+      .getByRole('cell')
+      .nth(1)
       .getByRole('button', { name: /^Edit Priya Shah's Shift/ })
       .click();
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
     await pickTime(dialog, 'Start', '09:00');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
-    await expect(mondayCell()).toHaveCSS('background-color', FILLED_RED);
-    await screenshotCloseUp(priyasRow(), { name: 'part-day-clash', browserName, testInfo });
+    await expect(
+      page.getByRole('table').getByRole('row').filter({ hasText: 'Priya Shah' }).getByRole('cell').nth(1),
+    ).toHaveCSS('background-color', FILLED_RED);
+    await screenshotCloseUp(page.getByRole('table').getByRole('row').filter({ hasText: 'Priya Shah' }), {
+      name: 'part-day-clash',
+      browserName,
+      testInfo,
+    });
+  });
+
+  test('writes the time on the filled day in red', async () => {
+    await expect(
+      page
+        .getByRole('table')
+        .getByRole('row')
+        .filter({ hasText: 'Priya Shah' })
+        .getByRole('cell')
+        .nth(1)
+        .getByRole('button', { name: 'Unavailable before 12:00' }),
+    ).toHaveCSS('color', RED_TEXT);
   });
 
   test('warns on the moved Shift', async () => {
-    await expect(mondayCell().getByText('Unavailable', { exact: true })).toBeVisible();
+    await expect(
+      page
+        .getByRole('table')
+        .getByRole('row')
+        .filter({ hasText: 'Priya Shah' })
+        .getByRole('cell')
+        .nth(1)
+        .getByText('Unavailable', { exact: true }),
+    ).toBeVisible();
   });
 
   test('brings the half red back when the Shift is deleted', async () => {
-    await mondayCell()
+    await page
+      .getByRole('table')
+      .getByRole('row')
+      .filter({ hasText: 'Priya Shah' })
+      .getByRole('cell')
+      .nth(1)
       .getByRole('button', { name: /^Edit Priya Shah's Shift/ })
       .click();
     await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Delete Shift' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
-    await expect(mondayCell()).toHaveCSS('background-image', HALF_RED);
+    await expect(
+      page.getByRole('table').getByRole('row').filter({ hasText: 'Priya Shah' }).getByRole('cell').nth(1),
+    ).toHaveCSS('background-image', HALF_RED);
   });
 });
 
@@ -135,50 +212,102 @@ test.describe.serial('when a Shift from the night before runs into the Unavailab
         roleId: barRoleId,
       });
     await tomsShiftOn(0, '22:00', '03:00');
+    await tomsShiftOn(2, '09:00', '11:00');
     await tomsShiftOn(2, '22:00', '03:00');
     await tomsShiftOn(3, '14:00', '17:00');
     await tomsShiftOn(4, '14:00', '17:00');
+    await tomsShiftOn(4, '22:00', '03:00');
+    await addClosedSpecialDay(owner, { venueId: venue.id, date: addDays(monday, 5) });
+    await addClosedSpecialDay(owner, { venueId: venue.id, date: addDays(monday, 6) });
     await page.goto(`/venues/${venue.id}/rota/${monday}`);
   });
 
   test('splits the empty Tuesday half red', async ({ browserName }, testInfo) => {
-    await expect(tomsCell(2)).toHaveCSS('background-image', HALF_RED);
-    await screenshotCloseUp(tomsRow(), { name: 'part-day-overnight', browserName, testInfo });
+    await expect(
+      page.getByRole('table').getByRole('row').filter({ hasText: 'Tom Okafor' }).getByRole('cell').nth(2),
+    ).toHaveCSS('background-image', HALF_RED);
+    await screenshotCloseUp(page.getByRole('table').getByRole('row').filter({ hasText: 'Tom Okafor' }), {
+      name: 'part-day-overnight',
+      browserName,
+      testInfo,
+    });
   });
 
   test('splits the Thursday whose own Shift is clear', async () => {
-    await expect(tomsCell(4)).toHaveCSS('background-image', HALF_RED);
+    await expect(
+      page.getByRole('table').getByRole('row').filter({ hasText: 'Tom Okafor' }).getByRole('cell').nth(4),
+    ).toHaveCSS('background-image', HALF_RED);
   });
 
   test("leaves Thursday's own Shift in normal text", async () => {
-    await expect(tomsCell(4).getByRole('button', { name: /^Edit Tom Okafor's Shift/ })).toHaveCSS('color', NORMAL_TEXT);
+    await expect(
+      page
+        .getByRole('table')
+        .getByRole('row')
+        .filter({ hasText: 'Tom Okafor' })
+        .getByRole('cell')
+        .nth(4)
+        .getByRole('button', { name: /^Edit Tom Okafor's Shift/ }),
+    ).toHaveCSS('color', NORMAL_TEXT);
   });
 
   test('has no red on the Friday that nothing reaches', async () => {
-    await expect(tomsCell(5)).toHaveCSS('background-image', 'none');
+    await expect(
+      page.getByRole('table').getByRole('row').filter({ hasText: 'Tom Okafor' }).getByRole('cell').nth(5),
+    ).toHaveCSS('background-image', 'none');
+  });
+
+  test('fills the Wednesday that has one early Shift and one clear one', async () => {
+    await expect(
+      page.getByRole('table').getByRole('row').filter({ hasText: 'Tom Okafor' }).getByRole('cell').nth(3),
+    ).toHaveCSS('background-color', FILLED_RED);
+  });
+
+  test('splits the closed Saturday that a Friday night Shift runs into', async () => {
+    await expect(
+      page.getByRole('table').getByRole('row').filter({ hasText: 'Tom Okafor' }).getByRole('cell').nth(6),
+    ).toHaveCSS('background-image', HALF_RED);
+  });
+
+  test('keeps the closed colour under the split on Saturday', async () => {
+    await expect(
+      page.getByRole('table').getByRole('row').filter({ hasText: 'Tom Okafor' }).getByRole('cell').nth(6),
+    ).toHaveCSS('background-color', CLOSED_FILL);
+  });
+
+  test('shows the closed Sunday as closed', async () => {
+    await expect(
+      page.getByRole('table').getByRole('row').filter({ hasText: 'Tom Okafor' }).getByRole('cell').nth(7),
+    ).toHaveCSS('background-color', CLOSED_FILL);
+  });
+
+  test('has no red on the closed Sunday', async () => {
+    await expect(
+      page.getByRole('table').getByRole('row').filter({ hasText: 'Tom Okafor' }).getByRole('cell').nth(7),
+    ).toHaveCSS('background-image', 'none');
+  });
+
+  test('writes the time on the closed Sunday in the closed colour', async () => {
+    await expect(
+      page
+        .getByRole('table')
+        .getByRole('row')
+        .filter({ hasText: 'Tom Okafor' })
+        .getByRole('cell')
+        .nth(7)
+        .getByRole('button', { name: 'Unavailable before 12:00' }),
+    ).toHaveCSS('color', CLOSED_TEXT);
   });
 
   test("badges Monday's Shift, which runs into Tuesday morning", async () => {
-    await expect(tomsCell(1).getByText('Unavailable', { exact: true })).toBeVisible();
+    await expect(
+      page
+        .getByRole('table')
+        .getByRole('row')
+        .filter({ hasText: 'Tom Okafor' })
+        .getByRole('cell')
+        .nth(1)
+        .getByText('Unavailable', { exact: true }),
+    ).toBeVisible();
   });
 });
-
-function priyasRow() {
-  return page.getByRole('table').getByRole('row').filter({ hasText: 'Priya Shah' });
-}
-
-function mondayCell() {
-  return priyasRow().getByRole('cell').nth(1);
-}
-
-function mark() {
-  return mondayCell().getByRole('button', { name: 'Unavailable before 12:00' });
-}
-
-function tomsRow() {
-  return page.getByRole('table').getByRole('row').filter({ hasText: 'Tom Okafor' });
-}
-
-function tomsCell(column: number) {
-  return tomsRow().getByRole('cell').nth(column);
-}
