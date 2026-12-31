@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { unavailableDaysSchema } from '../staff/unavailable-every-week.js';
 import { addDays } from '../time/week.js';
 import { timeBalanceOf, type StaffMemberTime, type TimeBalance, type WorkedDay } from './time-balance.js';
 
@@ -9,6 +10,12 @@ const SUNDAY = 6;
 
 const weekBefore = (weeksAgo: number) => addDays(THIS_WEEK, -7 * weeksAgo);
 
+const SATURDAY_LAST_WEEK = addDays(weekBefore(1), SATURDAY);
+const SUNDAY_LAST_WEEK = addDays(weekBefore(1), SUNDAY);
+const SATURDAY_THIS_WEEK = addDays(THIS_WEEK, SATURDAY);
+const WEDNESDAY_THIS_WEEK = addDays(THIS_WEEK, 2);
+const FRIDAY_LAST_WEEK = addDays(weekBefore(1), 4);
+
 type WeekOfArguments = { weeksAgo: number; hours: number[]; from?: number };
 
 function weekOf({ weeksAgo, hours, from = 0 }: WeekOfArguments): WorkedDay[] {
@@ -17,9 +24,18 @@ function weekOf({ weeksAgo, hours, from = 0 }: WeekOfArguments): WorkedDay[] {
 
 const fiveDays = (hoursEach: number) => MONDAY_TO_FRIDAY.map(() => hoursEach);
 
-type MemberArguments = { target: number | null; weeks: WorkedDay[][]; maximum?: number };
+const TEN_HOUR_DAYS = fiveDays(10);
+const SIX_EIGHT_HOUR_DAYS = [...fiveDays(8), 8];
 
-function member({ target, weeks, maximum }: MemberArguments): StaffMemberTime {
+type MemberArguments = {
+  target: number | null;
+  weeks: WorkedDay[][];
+  maximum?: number;
+  draft?: number[];
+  away?: [string, string];
+};
+
+function member({ target, weeks, maximum, draft = [], away }: MemberArguments): StaffMemberTime {
   return {
     id: 'john',
     usualRole: 'Chef',
@@ -27,7 +43,8 @@ function member({ target, weeks, maximum }: MemberArguments): StaffMemberTime {
     maximumMinutes: maximum === undefined ? null : maximum * 60,
     days: weeks.flat(),
     countedWeeks: Array.from({ length: 16 }, (_, index) => weekBefore(16 - index)).slice(-weeks.length),
-    unavailable: { dates: [], everyWeek: [] },
+    draftWeeks: draft.map(weekBefore),
+    unavailable: { dates: away ? [{ firstDate: away[0], lastDate: away[1] }] : [], everyWeek: [] },
   };
 }
 
@@ -70,23 +87,25 @@ const PAID_BACK_AFTER_A_LONG_WEEK = [
   ...usualWeeks([7, 6, 5, 4, 3, 2, 1]),
 ];
 
-const AWAY_ALL_LAST_WEEK: StaffMemberTime = {
-  ...member({ target: 40, weeks: [...usualWeeks([2]), []] }),
-  unavailable: { dates: [{ firstDate: weekBefore(1), lastDate: addDays(weekBefore(1), SUNDAY) }], everyWeek: [] },
-};
+const AWAY_ALL_LAST_WEEK = member({
+  target: 40,
+  weeks: [...usualWeeks([2]), []],
+  away: [weekBefore(1), SUNDAY_LAST_WEEK],
+});
 
-const AWAY_HALF_THIS_WEEK: StaffMemberTime = {
-  ...member({ target: 35, weeks: [weekOf({ weeksAgo: 1, hours: fiveDays(7) })] }),
-  unavailable: { dates: [{ firstDate: THIS_WEEK, lastDate: addDays(THIS_WEEK, 2) }], everyWeek: [] },
-};
+const AWAY_MONDAY_TO_WEDNESDAY = member({
+  target: 35,
+  weeks: [weekOf({ weeksAgo: 1, hours: fiveDays(7) })],
+  away: [THIS_WEEK, WEDNESDAY_THIS_WEEK],
+});
 
 const SATURDAYS_ONLY: StaffMemberTime = {
   ...member({ target: 16, weeks: [2, 1].map((weeksAgo) => weekOf({ weeksAgo, hours: [8], from: SATURDAY })) }),
   unavailable: {
     dates: [],
     everyWeek: [
-      { days: 'monday_to_friday', startsAt: null, endsAt: null },
-      { days: 'sunday', startsAt: null, endsAt: null },
+      { days: unavailableDaysSchema.enum.monday_to_friday, startsAt: null, endsAt: null },
+      { days: unavailableDaysSchema.enum.sunday, startsAt: null, endsAt: null },
     ],
   },
 };
@@ -158,8 +177,86 @@ describe('timeBalanceOf', () => {
     },
     {
       who: 'somebody is Unavailable for three days of this Week',
-      person: AWAY_HALF_THIS_WEEK,
-      expected: { over: 0, day: 7, aim: 20, change: null },
+      person: AWAY_MONDAY_TO_WEDNESDAY,
+      expected: { over: 0, day: 7, aim: 14, change: null },
+    },
+    {
+      who: 'somebody was Unavailable last Week on their usual day off',
+      person: member({
+        target: 40,
+        weeks: usualWeeks([2, 1]),
+        away: [SATURDAY_LAST_WEEK, SATURDAY_LAST_WEEK],
+      }),
+      expected: { over: 0, day: 8, aim: 40, change: null },
+    },
+    {
+      who: 'somebody is Unavailable on their usual day off this Week',
+      person: member({
+        target: 40,
+        weeks: usualWeeks([2, 1]),
+        away: [SATURDAY_THIS_WEEK, SATURDAY_THIS_WEEK],
+      }),
+      expected: { over: 0, day: 8, aim: 40, change: null },
+    },
+    {
+      who: 'somebody was Unavailable Monday to Friday last Week',
+      person: member({
+        target: 40,
+        weeks: [...usualWeeks([2]), []],
+        away: [weekBefore(1), FRIDAY_LAST_WEEK],
+      }),
+      expected: { over: 0, day: 8, aim: 40, change: null },
+    },
+    {
+      who: 'somebody whose Maximum Hours are their target is short',
+      person: member({ target: 40, maximum: 40, weeks: [weekOf({ weeksAgo: 1, hours: [8, 8, 8, 8] })] }),
+      expected: { over: -8, day: 8, aim: 40, change: null },
+    },
+    {
+      who: 'somebody has less than half a day below their Maximum Hours',
+      person: member({ target: 24, maximum: 26, weeks: [weekOf({ weeksAgo: 1, hours: [8, 8] })] }),
+      expected: { over: -8, day: 8, aim: 26, change: 'longer_shifts' },
+    },
+    {
+      who: 'somebody short is away for three days of this Week and usually works four',
+      person: member({
+        target: 40,
+        weeks: [weekOf({ weeksAgo: 1, hours: [8, 8, 8, 8] })],
+        away: [THIS_WEEK, WEDNESDAY_THIS_WEEK],
+      }),
+      expected: { over: -8, day: 8, aim: 18, change: 'longer_shifts' },
+    },
+    {
+      who: 'somebody has nothing yet in a part-built Draft Week',
+      person: member({ target: 40, weeks: [...usualWeeks([2]), []], draft: [1] }),
+      expected: { over: 0, day: 8, aim: 40, change: null },
+    },
+    {
+      who: 'somebody has one Shift so far in a Draft Week',
+      person: member({ target: 40, weeks: [...usualWeeks([2]), weekOf({ weeksAgo: 1, hours: [8] })], draft: [1] }),
+      expected: { over: 0, day: 8, aim: 40, change: null },
+    },
+    {
+      who: 'somebody is over in a Draft Week',
+      person: member({
+        target: 40,
+        weeks: [...usualWeeks([2]), weekOf({ weeksAgo: 1, hours: TEN_HOUR_DAYS })],
+        draft: [1],
+      }),
+      expected: { over: 10, day: 9, aim: 31, change: 'full_day_off' },
+    },
+    {
+      who: 'a day off owed has been given back in a Draft Week',
+      person: member({
+        target: 40,
+        weeks: [
+          ...usualWeeks([3]),
+          weekOf({ weeksAgo: 2, hours: SIX_EIGHT_HOUR_DAYS }),
+          weekOf({ weeksAgo: 1, hours: [8, 8, 8, 8] }),
+        ],
+        draft: [1],
+      }),
+      expected: { over: 0, day: 8, aim: 40, change: null },
     },
     {
       who: 'somebody on five days a Week is 8 hours short',
@@ -197,12 +294,28 @@ describe('timeBalanceOf', () => {
   describe('when somebody has worked fewer than three days lately', () => {
     beforeEach(() => {
       const newStarter = member({ target: 12, weeks: [weekOf({ weeksAgo: 1, hours: [12] })] });
-      const chef = { ...member({ target: 18, weeks: [weekOf({ weeksAgo: 1, hours: [6, 6, 6] })] }), id: 'chef' };
-      balance = timeBalanceOf({ member: newStarter, team: [newStarter, chef], weekStart: THIS_WEEK });
+      const chef = { ...member({ target: 22, weeks: [weekOf({ weeksAgo: 1, hours: [6, 7, 9] })] }), id: 'chef' };
+      const porter = {
+        ...member({ target: 30, weeks: [weekOf({ weeksAgo: 1, hours: [10, 10, 10] })] }),
+        id: 'porter',
+        usualRole: 'Kitchen Porter',
+      };
+      balance = timeBalanceOf({ member: newStarter, team: [newStarter, chef, porter], weekStart: THIS_WEEK });
     });
 
     it('takes the middle day of the people who share their Role', () => {
-      expect(balance?.dayMinutes).toBe(6 * 60);
+      expect(balance?.dayMinutes).toBe(7 * 60);
+    });
+  });
+
+  describe('when somebody works six days a Week', () => {
+    beforeEach(() => {
+      const sixDays = member({ target: 48, weeks: [weekOf({ weeksAgo: 1, hours: [...fiveDays(8), 8] })] });
+      balance = timeBalanceOf({ member: sixDays, team: [sixDays], weekStart: THIS_WEEK });
+    });
+
+    it('says their usual is six days', () => {
+      expect(balance?.usualDays).toBe(6);
     });
   });
 

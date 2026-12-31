@@ -28,10 +28,18 @@ describe('what Draft with AI is told about fairness', () => {
   let path: string;
   let john: { id: string };
 
-  type WorkArguments = { weekStart: string; days: number[]; hours: number; departmentId?: string; role?: string };
+  type JohnWorksArguments = {
+    weekStart: string;
+    days: number[];
+    hours: number;
+    departmentId?: string;
+    role?: string;
+    status?: 'draft';
+  };
 
-  async function johnWorks({ weekStart, days, hours, departmentId, role }: WorkArguments) {
+  async function johnWorks({ weekStart, days, hours, departmentId, role, status }: JohnWorksArguments) {
     const rota = await createRotaFor(app.db, { venueId: venue.id, weekStart, departmentId });
+    await app.db.rota.update({ where: { id: rota.id }, data: { status: status ?? 'published' } });
     for (const day of days) {
       const date = addDays(weekStart, day);
       await createShift(app.db, {
@@ -149,7 +157,7 @@ describe('what Draft with AI is told about fairness', () => {
     });
 
     it('lowers the hours to aim for', () => {
-      expect(fairness).toBe('- s1: Unavailable on dates this Week: aim for about 23 h.');
+      expect(fairness).toBe('- s1: Unavailable on dates this Week: aim for about 16 h.');
     });
   });
 
@@ -166,10 +174,26 @@ describe('what Draft with AI is told about fairness', () => {
     });
   });
 
+  describe('when John has one Shift so far in a Draft Week', () => {
+    let fairness: string | undefined;
+
+    beforeEach(async () => {
+      await johnWorks({ weekStart: LAST_WEEK, days: [0], hours: 8, status: 'draft' });
+      fairness = await fairnessBlock();
+    });
+
+    it('does not count John as short', () => {
+      expect(fairness).toBe('(none)');
+    });
+  });
+
   describe('when the Kitchen has no Rota for any recent Week', () => {
     let fairness: string | undefined;
 
     beforeEach(async () => {
+      const bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
+      await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+      await johnWorks({ weekStart: LAST_WEEK, days: [0], hours: 8, departmentId: bar.id, role: 'Bartender' });
       fairness = await fairnessBlock();
     });
 

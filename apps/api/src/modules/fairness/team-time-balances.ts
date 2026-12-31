@@ -8,7 +8,7 @@ import {
   type StaffMemberTime,
   type TimeBalance,
 } from '@rota-ready/shared';
-import type { Venue } from '#src/generated/prisma/client.js';
+import { RotaStatus, type Venue } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 import {
   findComparedStaff,
@@ -47,13 +47,10 @@ export async function findTeamTimeBalances(
     }),
   ]);
   const shifts = rows.filter((shift) => !isCoverStillAsked(shift, shift.rota.status));
-  const builtWeeks = [
-    ...new Set(
-      shifts
-        .filter((shift) => shift.departmentId === departmentId)
-        .map(({ startsAt }) => weekStartOf(startsAt, venue.timeZone)),
-    ),
-  ];
+  const departmentShifts = shifts.filter((shift) => shift.departmentId === departmentId);
+  const weekOf = ({ startsAt }: { startsAt: Date }) => weekStartOf(startsAt, venue.timeZone);
+  const builtWeeks = [...new Set(departmentShifts.map(weekOf))];
+  const draftWeeks = departmentShifts.filter(({ rota }) => rota.status === RotaStatus.draft).map(weekOf);
   const unavailableOfId = new Map(staff.map(({ id, unavailable }) => [id, unavailable]));
   const members = team.map((member): StaffMemberTime => {
     const firstWeek = firstWeeksOnRota.get(member.id);
@@ -63,6 +60,7 @@ export async function findTeamTimeBalances(
         .filter(({ staffMemberId }) => staffMemberId === member.id)
         .map((shift) => ({ date: localDateOf(shift.startsAt, venue.timeZone), minutes: minutesWorked([shift]) })),
       countedWeeks: builtWeeks.filter((week) => firstWeek !== undefined && week >= firstWeek),
+      draftWeeks,
       unavailable: unavailableOfId.get(member.id) ?? { dates: [], everyWeek: [] },
     };
   });
