@@ -1,7 +1,9 @@
 import type { StaffLinkPage } from '@rota-ready/shared';
 import type { WholeRotaSearch } from '@/features/staff-links/schemas/whole-rota-search-schema/whole-rota-search-schema';
 
-export function weekNotBefore(week: string | undefined, thisWeekStart: string) {
+type WeekNotBeforeArguments = { week: string | undefined; thisWeekStart: string };
+
+export function weekNotBefore({ week, thisWeekStart }: WeekNotBeforeArguments) {
   return week && week > thisWeekStart ? week : thisWeekStart;
 }
 
@@ -11,6 +13,6 @@ export function shownRotaOf(wholeRota: NonNullable<StaffLinkPage['wholeRota']>, 
   return {
     departmentId: chosen.id,
     departmentName: chosen.name,
-    weekStart: weekNotBefore(week, thisWeekStart),
+    weekStart: weekNotBefore({ week, thisWeekStart }),
   };
 }

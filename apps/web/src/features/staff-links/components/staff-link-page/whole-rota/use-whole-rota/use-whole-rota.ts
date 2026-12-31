@@ -40,8 +40,8 @@ function viewOf(rota: StaffLinkRota | undefined, error: Error | null) {
 type WeekBesideArguments = { chosenWeek: string | undefined; thisWeekStart: string; weeks: number };
 
 function weekBeside({ chosenWeek, thisWeekStart, weeks }: WeekBesideArguments) {
-  const from = weekNotBefore(chosenWeek, thisWeekStart);
-  return weekNotBefore(addDays(from, weeks * 7), thisWeekStart);
+  const from = weekNotBefore({ week: chosenWeek, thisWeekStart });
+  return weekNotBefore({ week: addDays(from, weeks * 7), thisWeekStart });
 }
 
 function useChooseRota(thisWeekStart: string) {

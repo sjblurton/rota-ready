@@ -1,3 +1,5 @@
+import { PageLoadError } from '@/components/page-load-error/page-load-error';
+import { isApiDown } from '@/lib/api/api';
 import { useTranslation } from 'react-i18next';
 import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 import { PageMessage } from '@/components/page-message/page-message';
@@ -13,9 +15,13 @@ export function WholeRotaLoadError({ error, onTryAgain }: WholeRotaLoadErrorProp
 
   return (
     <div className="-mx-(--page-gutter) border-t px-(--page-gutter) py-6">
-      <PageMessage title={t('staffLink.wholeRota.loadFailed')} description={apiErrorMessage(t, error)} headingAs="h2">
-        <FullSizeButton onClick={onTryAgain}>{t('pageLoadError.tryAgain')}</FullSizeButton>
-      </PageMessage>
+      {isApiDown(error) ? (
+        <PageLoadError error={error} />
+      ) : (
+        <PageMessage title={t('staffLink.wholeRota.loadFailed')} description={apiErrorMessage(t, error)} headingAs="h2">
+          <FullSizeButton onClick={onTryAgain}>{t('pageLoadError.tryAgain')}</FullSizeButton>
+        </PageMessage>
+      )}
     </div>
   );
 }

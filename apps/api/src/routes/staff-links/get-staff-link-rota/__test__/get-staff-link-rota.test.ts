@@ -250,7 +250,8 @@ describe('GET /api/staff-links/:token/departments/:departmentId/rotas/:weekStart
 
     beforeEach(async () => {
       const rota = await createPublishedRotaFor(app.db, { venueId: venue.id, weekStart: NEXT_WEEK_START });
-      shift = await createShift(app.db, { rota, staffMemberId: sam.id, ...NEXT_MONDAY });
+      const data = { rota, staffMemberId: sam.id, role: 'Chef', untilClose: false, ...NEXT_MONDAY };
+      shift = await createShift(app.db, data);
       response = await app.request(
         'GET',
         `/api/staff-links/${token}/departments/${kitchen.id}/rotas/${NEXT_WEEK_START}`,
@@ -274,7 +275,11 @@ describe('GET /api/staff-links/:token/departments/:departmentId/rotas/:weekStart
     });
 
     it('answers with a Draft', async () => {
-      expect(await response.json()).toMatchObject({ status: 'draft', staff: [], shifts: [] });
+      expect(await response.json()).toMatchObject({ status: 'draft' });
+    });
+
+    it('sends an empty Week', async () => {
+      expect(await response.json()).toMatchObject({ staff: [], shifts: [] });
     });
   });
 

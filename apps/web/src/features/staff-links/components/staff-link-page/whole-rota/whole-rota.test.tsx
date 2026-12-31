@@ -30,7 +30,9 @@ const MONDAY_SHIFT = {
   role: 'Chef',
 };
 
-async function render({ wholeRota, shifts = [MONDAY_SHIFT] }: { wholeRota: object; shifts?: (typeof MONDAY_SHIFT)[] }) {
+type RenderArguments = { wholeRota: object; shifts?: (typeof MONDAY_SHIFT)[] };
+
+async function render({ wholeRota, shifts = [MONDAY_SHIFT] }: RenderArguments) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   const page = staffLinkPageSchema.parse({
     firstName: 'Sam',
@@ -83,8 +85,12 @@ describe('when an older API sends no list of Departments', () => {
     html = await render({ wholeRota: { departmentId, departmentName, weekStart } });
   });
 
-  it('names the Department with no choice to make', () => {
-    expect(html).toMatch(/^(?![\s\S]*<select)[\s\S]*>Kitchen<\/p>/);
+  it('names the Department', () => {
+    expect(html).toContain('>Kitchen</p>');
+  });
+
+  it('offers no Department choice', () => {
+    expect(html).not.toContain('<select');
   });
 });
 

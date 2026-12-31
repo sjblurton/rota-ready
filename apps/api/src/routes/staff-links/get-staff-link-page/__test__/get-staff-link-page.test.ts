@@ -66,11 +66,23 @@ describe('GET /api/staff-links/:token', () => {
       expect(response.status).toBe(200);
     });
 
-    it('returns their first name, the Venue name and its timezone', async () => {
+    it('returns their first name', async () => {
+      expect(await response.json()).toMatchObject({ firstName: 'Sam' });
+    });
+
+    it('returns the Venue name', async () => {
+      expect(await response.json()).toMatchObject({ venueName: 'The Crown' });
+    });
+
+    it('returns the timezone of the Venue', async () => {
+      expect(await response.json()).toMatchObject({ timeZone: 'Europe/London' });
+    });
+
+    it('sends only the fields of the Staff Link page', async () => {
       expect(await response.json()).toEqual({
-        firstName: 'Sam',
-        venueName: 'The Crown',
-        timeZone: 'Europe/London',
+        firstName: expect.anything() as unknown,
+        venueName: expect.anything() as unknown,
+        timeZone: expect.anything() as unknown,
         showsDepartments: false,
         today: '2026-01-07',
         wholeRota: expect.anything() as unknown,
@@ -81,8 +93,13 @@ describe('GET /api/staff-links/:token', () => {
     });
 
     it('returns no Shifts when none are planned', async () => {
-      const { shifts, removedShifts } = (await response.json()) as StaffLinkPage;
-      expect([shifts, removedShifts]).toEqual([[], []]);
+      const { shifts } = (await response.json()) as StaffLinkPage;
+      expect(shifts).toEqual([]);
+    });
+
+    it('returns no removed Shifts when none are planned', async () => {
+      const { removedShifts } = (await response.json()) as StaffLinkPage;
+      expect(removedShifts).toEqual([]);
     });
 
     it("offers this Week's whole Rota of their Department", async () => {

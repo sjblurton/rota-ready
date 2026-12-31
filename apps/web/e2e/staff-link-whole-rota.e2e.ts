@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   addDays,
   formatDayOfMonth,
@@ -25,8 +25,18 @@ import {
 } from './seed';
 
 const ROTA_REQUEST = /\/rotas\/\d{4}-\d{2}-\d{2}$/;
+const ROTA_OR_HEALTH_REQUEST = /\/api\/health$|\/rotas\/\d{4}-\d{2}-\d{2}$/;
 const venueName = 'The Red Lion';
 const timeZone = 'Europe/London';
+
+type Kit = Awaited<ReturnType<typeof createKitInKitchenAndBar>>;
+
+let sharedKit: Promise<Kit> | undefined;
+
+test.afterAll(async () => {
+  const kit = await sharedKit;
+  await kit?.owner.api.dispose();
+});
 
 test.describe.serial('when a Staff Member opens the whole Rota on a phone', () => {
   let page: Page;
@@ -150,13 +160,12 @@ test.describe.serial('when a Staff Member opens the whole Rota on a phone', () =
 
 test.describe.serial('when somebody who works in Kitchen and Bar moves around the whole Rota', () => {
   let page: Page;
-  let owner: Owner;
   let weekStart: string;
   let nextArrowAt: { x: number; y: number } | null;
 
   test.beforeAll(async ({ browser, baseURL }) => {
-    const kit = await createKitInKitchenAndBar(baseURL);
-    ({ owner, weekStart } = kit);
+    const kit = await kitUnchanged(baseURL);
+    ({ weekStart } = kit);
     page = await openJourneyPage(browser, phoneOptions(browser));
     await page.goto(kit.staffLink);
   });
@@ -167,7 +176,6 @@ test.describe.serial('when somebody who works in Kitchen and Bar moves around th
 
   test.afterAll(async () => {
     await page.close();
-    await owner.api.dispose();
   });
 
   test('the whole Rota opens with a Department choice', async ({ browserName }, testInfo) => {
@@ -237,14 +245,13 @@ test.describe.serial('when somebody who works in Kitchen and Bar moves around th
 
 test.describe.serial('when the next Week is slow to load', () => {
   let page: Page;
-  let owner: Owner;
   let weekStart: string;
   let sendReply: () => void;
   let pageLoads = 0;
 
   test.beforeAll(async ({ browser, baseURL }) => {
-    const kit = await createKitInKitchenAndBar(baseURL);
-    ({ owner, weekStart } = kit);
+    const kit = await kitUnchanged(baseURL);
+    ({ weekStart } = kit);
     page = await openJourneyPage(browser, phoneOptions(browser));
     await page.goto(`${kit.staffLink}?rota=true`);
     await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
@@ -260,15 +267,17 @@ test.describe.serial('when the next Week is slow to load', () => {
 
   test.afterAll(async () => {
     await page.close();
-    await owner.api.dispose();
   });
 
-  test('Next Week shows loading where the Rota is', async () => {
+  test('Next Week shows loading below the Week heading', async () => {
     await page.getByRole('button', { name: 'Next Week' }).click();
-    await expect(page.getByRole('main').getByRole('status')).toContainText('Loading');
+    const loading = page.getByRole('main').getByRole('status');
+    await expect(loading).toContainText('Loading');
+    expect(await topOf(loading)).toBeGreaterThanOrEqual(await weekHeadingBottom(page));
   });
 
-  test('the Week arrows stay on screen', async () => {
+  test('both Week arrows stay on screen', async () => {
+    await expect(page.getByRole('button', { name: 'Previous Week' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Next Week' })).toBeVisible();
   });
 
@@ -298,11 +307,9 @@ test.describe.serial('when the next Week is slow to load', () => {
 
 test.describe.serial("when another Department's Rota is slow to load", () => {
   let page: Page;
-  let owner: Owner;
 
   test.beforeAll(async ({ browser, baseURL }) => {
-    const kit = await createKitInKitchenAndBar(baseURL);
-    ({ owner } = kit);
+    const kit = await kitUnchanged(baseURL);
     page = await openJourneyPage(browser, phoneOptions(browser));
     await page.goto(`${kit.staffLink}?rota=true`);
     await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
@@ -316,7 +323,6 @@ test.describe.serial("when another Department's Rota is slow to load", () => {
   test.afterAll(async () => {
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await page.close();
-    await owner.api.dispose();
   });
 
   test('the Department dropdown shows the choice straight away', async () => {
@@ -331,13 +337,12 @@ test.describe.serial("when another Department's Rota is slow to load", () => {
 
 test.describe.serial("when the next Week's Rota fails to load", () => {
   let page: Page;
-  let owner: Owner;
   let weekStart: string;
   let stopFailing: () => Promise<void>;
 
   test.beforeAll(async ({ browser, baseURL }) => {
-    const kit = await createKitInKitchenAndBar(baseURL);
-    ({ owner, weekStart } = kit);
+    const kit = await kitUnchanged(baseURL);
+    ({ weekStart } = kit);
     page = await openJourneyPage(browser, phoneOptions(browser));
     await page.goto(`${kit.staffLink}?rota=true`);
     await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
@@ -351,15 +356,21 @@ test.describe.serial("when the next Week's Rota fails to load", () => {
 
   test.afterAll(async () => {
     await page.close();
-    await owner.api.dispose();
   });
 
-  test('Next Week says the Rota did not load, where the Rota goes', async () => {
+  test('Next Week says below the Week heading that the Rota did not load', async () => {
     await page.getByRole('button', { name: 'Next Week' }).click();
-    await expect(page.getByRole('main').getByRole('alert')).toContainText("The Rota didn't load", { timeout: 15_000 });
+    const failure = page.getByRole('main').getByRole('alert');
+    await expect(failure).toContainText("The Rota didn't load", { timeout: 15_000 });
+    expect(await topOf(failure)).toBeGreaterThanOrEqual(await weekHeadingBottom(page));
   });
 
-  test('the Week and Department controls stay on screen', async () => {
+  test('both Week arrows stay on screen', async () => {
+    await expect(page.getByRole('button', { name: 'Previous Week' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Next Week' })).toBeVisible();
+  });
+
+  test('the Department choice stays on screen', async () => {
     await expect(page.getByRole('combobox', { name: 'Department' })).toBeVisible();
   });
 
@@ -376,15 +387,61 @@ test.describe.serial("when the next Week's Rota fails to load", () => {
   test('Try again shows the Rota once it loads', async () => {
     await stopFailing();
     await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByRole('table', { name: 'Rota' })).toContainText('11:00–17:00');
+  });
+
+  test('Try again keeps the Week', async () => {
     const nextWeek = rangeOf({ weekStart: addDays(weekStart, 7), today: weekStart });
     await expect(page.getByRole('heading', { level: 2, name: nextWeek })).toBeVisible();
-    await expect(page.getByRole('table', { name: 'Rota' })).toContainText('11:00–17:00');
+  });
+});
+
+test.describe.serial("when Rota Ready can't be reached for the next Week", () => {
+  let page: Page;
+  let weekStart: string;
+  let comeBack: () => Promise<void>;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    const kit = await kitUnchanged(baseURL);
+    ({ weekStart } = kit);
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await page.goto(`${kit.staffLink}?rota=true`);
+    await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
+    await page.route(ROTA_OR_HEALTH_REQUEST, (route) => route.abort());
+    comeBack = () => page.unroute(ROTA_OR_HEALTH_REQUEST);
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('Next Week says below the Week heading that the page will load later', async () => {
+    await page.getByRole('button', { name: 'Next Week' }).click();
+    const waiting = page.getByText('This page will load when Rota Ready is back.');
+    await expect(waiting).toBeVisible({ timeout: 15_000 });
+    expect(await topOf(waiting)).toBeGreaterThanOrEqual(await weekHeadingBottom(page));
+  });
+
+  test('there is no Try again to press', async () => {
+    await expect(page.getByRole('main').getByRole('button', { name: 'Try again' })).toHaveCount(0);
+  });
+
+  test('the Rota loads by itself once Rota Ready is back', async () => {
+    await comeBack();
+    await expect(page.getByRole('table', { name: 'Rota' })).toContainText('11:00–17:00', { timeout: 25_000 });
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+      rangeOf({ weekStart: addDays(weekStart, 7), today: weekStart }),
+    );
   });
 });
 
 test.describe.serial('when a Department is taken off them while the whole Rota is open', () => {
   let page: Page;
-  let kit: Awaited<ReturnType<typeof createKitInKitchenAndBar>>;
+  let kit: Kit;
   let rotaRequests = 0;
 
   test.beforeAll(async ({ browser, baseURL }) => {
@@ -419,9 +476,30 @@ test.describe.serial('when a Department is taken off them while the whole Rota i
   test('the Department they lost is no longer offered', async () => {
     await expect(page.getByRole('combobox', { name: 'Department' })).toHaveCount(0);
   });
+});
 
-  test('Next Week says the link is invalid after the Owner makes a new one', async () => {
+test.describe.serial('when the Owner makes a new Staff Link while the whole Rota is open', () => {
+  let page: Page;
+  let kit: Kit;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    kit = await createKitInKitchenAndBar(baseURL);
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await page.goto(`${kit.staffLink}?rota=true`);
+    await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
     await kit.makeNewLink();
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await kit.owner.api.dispose();
+  });
+
+  test('Next Week says the link is invalid', async () => {
     await page.getByRole('button', { name: 'Next Week' }).click();
     await expect(page.getByRole('heading', { name: "This link isn't valid" })).toBeVisible();
   });
@@ -511,6 +589,21 @@ async function createKitInKitchenAndBar(baseURL: string | undefined) {
   return { owner, weekStart, staffLink, takeBarOff, makeNewLink };
 }
 
+function kitUnchanged(baseURL: string | undefined) {
+  sharedKit ??= createKitInKitchenAndBar(baseURL);
+  return sharedKit;
+}
+
+async function topOf(message: Locator) {
+  const box = await message.boundingBox();
+  return box?.y ?? 0;
+}
+
+async function weekHeadingBottom(page: Page) {
+  const box = await page.getByRole('heading', { level: 2 }).first().boundingBox();
+  return box ? box.y + box.height : Infinity;
+}
+
 async function holdBackRotaReplies(page: Page) {
   const held = Promise.withResolvers<undefined>();
   await page.route(ROTA_REQUEST, async (route) => {
@@ -520,7 +613,9 @@ async function holdBackRotaReplies(page: Page) {
   return () => held.resolve(undefined);
 }
 
-function rangeOf({ weekStart, today }: { weekStart: string; today: string }) {
+type RangeOfArguments = { weekStart: string; today: string };
+
+function rangeOf({ weekStart, today }: RangeOfArguments) {
   const { first, last } = formatWeekRange(weekStart, { today });
   return `${first} to ${last}`;
 }
