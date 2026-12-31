@@ -194,6 +194,7 @@ describe('when a brief is read', () => {
 describe.each([
   [0, 'There are no pictures to check.'],
   [1, 'There is 1 picture to check, numbered 1.'],
+  [2, 'There are 2 pictures to check, numbered 1 to 2. Check every one.'],
   [17, 'There are 17 pictures to check, numbered 1 to 17. Check every one.'],
 ])('when a brief has this many pictures: %d', (count, sentence) => {
   let message: string;
