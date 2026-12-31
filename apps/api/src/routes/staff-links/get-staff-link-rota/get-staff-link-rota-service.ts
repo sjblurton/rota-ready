@@ -12,14 +12,14 @@ import { findStaffMemberNames } from '#src/modules/staff-members/staff-member-da
 import { closedDatesIn, closesOf } from '#src/modules/until-close/until-close.js';
 import { findDepartmentWorkedBy, findRoleHolders, type RoleHolder } from './get-staff-link-rota-data.js';
 
-type GetStaffLinkRotaServiceDependencies = { db: Db; clock: Clock; bankHolidays: BankHolidayService };
+type CreateGetStaffLinkRotaServiceArguments = { db: Db; clock: Clock; bankHolidays: BankHolidayService };
 
 function personFrom({ id, name, usualRoleId, roles }: RoleHolder) {
   const role = roles.find(({ role }) => role.id === usualRoleId) ?? roles[0];
   return { id, name, role: role?.role.name ?? null };
 }
 
-export function createGetStaffLinkRotaService({ db, clock, bankHolidays }: GetStaffLinkRotaServiceDependencies) {
+export function createGetStaffLinkRotaService({ db, clock, bankHolidays }: CreateGetStaffLinkRotaServiceArguments) {
   async function sentShiftsOf(rotaId: string) {
     const saved = await findLiveAndNotifiedShiftsOfRota(db, rotaId);
     return saved.flatMap((shift) => lastSentVersionOf(shift) ?? []);
@@ -45,8 +45,11 @@ export function createGetStaffLinkRotaService({ db, clock, bankHolidays }: GetSt
     { departmentId, weekStart }: StaffLinkRotaRef,
   ) {
     const { id: staffMemberId, venueId, venue } = staffMember;
+    if (weekStart < weekStartOf(clock.now(), venue.timeZone)) {
+      return refuse(apiErrorCode.not_found);
+    }
     const department = await findDepartmentWorkedBy(db, { venueId, staffMemberId, departmentId });
-    if (!department || weekStart < weekStartOf(clock.now(), venue.timeZone)) {
+    if (!department) {
       return refuse(apiErrorCode.not_found);
     }
     const rota = await findRotaOfWeek(db, { departmentId, weekStart });

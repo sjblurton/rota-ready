@@ -1,14 +1,8 @@
-import { formatWeekRange, rotaStatus, type StaffLinkRotaRef } from '@rota-ready/shared';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import type { StaffLinkRotaRef } from '@rota-ready/shared';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
-import { rotaDaysOf } from '@/features/rota/components/rota-days/rota-days';
-import {
-  staffLinkPageQuery,
-  staffLinkRotaQuery,
-} from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
-import { useBackToShifts } from './use-back-to-shifts/use-back-to-shifts';
+import { useWholeRota, wholeRotaView } from './use-whole-rota/use-whole-rota';
 import { WholeRotaDayNotes } from './whole-rota-day-notes/whole-rota-day-notes';
 import { WholeRotaGrid } from './whole-rota-grid/whole-rota-grid';
 
@@ -19,20 +13,7 @@ interface WholeRotaProps {
 
 export function WholeRota({ token, rotaRef }: WholeRotaProps) {
   const { t } = useTranslation();
-  const {
-    data: { today, timeZone, showsDepartments, app },
-  } = useSuspenseQuery(staffLinkPageQuery(token));
-  const { data: rota } = useSuspenseQuery(staffLinkRotaQuery(token, rotaRef));
-  const backToShifts = useBackToShifts();
-
-  const range = t('rota.phone.weekRange', formatWeekRange(rotaRef.weekStart, { today }));
-  const days = rotaDaysOf({
-    weekStart: rotaRef.weekStart,
-    today,
-    closedDates: rota.closedDates,
-    bankHolidays: rota.bankHolidays,
-  });
-  const isPublished = rota.status === rotaStatus.published;
+  const { rota, view, range, days, timeZone, showsDepartments, ownId, backToShifts } = useWholeRota(token, rotaRef);
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-2 px-6 pb-6 [--page-gutter:--spacing(6)]">
@@ -50,20 +31,20 @@ export function WholeRota({ token, rotaRef }: WholeRotaProps) {
       </div>
       <h2 className="text-center text-xl font-bold">{range}</h2>
       {showsDepartments && <p className="text-center text-sm font-semibold">{rotaRef.departmentName}</p>}
-      {!isPublished && (
+      {view === wholeRotaView.notPublished && (
         <p className="border-t py-12 text-center text-balance text-muted-foreground">
           {t('staffLink.wholeRota.notPublished', { range })}
         </p>
       )}
-      {isPublished && rota.shifts.length === 0 && (
+      {view === wholeRotaView.nobody && (
         <p className="border-t py-12 text-center text-balance text-muted-foreground">
           {t('staffLink.wholeRota.nobody')}
         </p>
       )}
-      {isPublished && rota.shifts.length > 0 && (
+      {view === wholeRotaView.grid && (
         <>
           <WholeRotaDayNotes days={days} />
-          <WholeRotaGrid rota={rota} days={days} timeZone={timeZone} ownId={app.id} />
+          <WholeRotaGrid rota={rota} days={days} timeZone={timeZone} ownId={ownId} />
         </>
       )}
     </main>
