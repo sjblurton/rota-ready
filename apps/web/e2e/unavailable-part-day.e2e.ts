@@ -110,10 +110,6 @@ test.describe.serial('when a Shift from the night before runs into the Unavailab
   let page: Page;
   let owner: Owner;
 
-  function tuesdayCell() {
-    return page.getByRole('table').getByRole('row').filter({ hasText: 'Tom Okafor' }).getByRole('cell').nth(2);
-  }
-
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone });
@@ -122,18 +118,23 @@ test.describe.serial('when a Shift from the night before runs into the Unavailab
     await addUnavailableEveryWeek(owner, {
       venueId: venue.id,
       staffMemberId: tom.id,
-      entry: { days: 'tuesday', time: 'before', endsAt: '12:00' },
+      entry: { days: 'every_day', time: 'before', endsAt: '12:00' },
     });
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
     const monday = addDays(await thisWeekShownTo(page, venue.id), 14);
-    await addShift(owner, venue, {
-      staffMemberId: tom.id,
-      date: monday,
-      startTime: '22:00',
-      endTime: '03:00',
-      roleId: bar.id,
-    });
+    const tomsShiftOn = (offset: number, startTime: string, endTime: string) =>
+      addShift(owner, venue, {
+        staffMemberId: tom.id,
+        date: addDays(monday, offset),
+        startTime,
+        endTime,
+        roleId: bar.id,
+      });
+    await tomsShiftOn(0, '22:00', '03:00');
+    await tomsShiftOn(2, '22:00', '03:00');
+    await tomsShiftOn(3, '14:00', '17:00');
+    await tomsShiftOn(4, '14:00', '17:00');
     await page.goto(`/venues/${venue.id}/rota/${monday}`);
   });
 
@@ -146,8 +147,35 @@ test.describe.serial('when a Shift from the night before runs into the Unavailab
     await owner.api.dispose();
   });
 
-  test('fills the empty Tuesday as a problem', async ({ browserName }, testInfo) => {
-    await expect(tuesdayCell()).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    await screenshotCloseUp(page.getByRole('table'), { name: 'part-day-overnight', browserName, testInfo });
+  test('splits the empty Tuesday half red', async ({ browserName }, testInfo) => {
+    await expect(tomsCell(2)).toHaveCSS('background-image', /^linear-gradient\(to right bottom/);
+    await screenshotCloseUp(tomsRow(), { name: 'part-day-overnight', browserName, testInfo });
   });
+
+  test('splits the Thursday half red, though its own Shift is clear', async () => {
+    await expect(tomsCell(4)).toHaveCSS('background-image', /^linear-gradient\(to right bottom/);
+  });
+
+  test("leaves Thursday's own Shift in normal text", async () => {
+    await expect(tomsCell(4).getByRole('button', { name: /^Edit Tom Okafor's Shift/ })).toHaveCSS(
+      'color',
+      'oklch(0.145 0 0)',
+    );
+  });
+
+  test('has no red on the Friday that nothing reaches', async () => {
+    await expect(tomsCell(5)).toHaveCSS('background-image', 'none');
+  });
+
+  test("badges Monday's Shift, which runs into Tuesday morning", async () => {
+    await expect(tomsCell(1).getByText('Unavailable', { exact: true })).toBeVisible();
+  });
+
+  function tomsRow() {
+    return page.getByRole('table').getByRole('row').filter({ hasText: 'Tom Okafor' });
+  }
+
+  function tomsCell(column: number) {
+    return tomsRow().getByRole('cell').nth(column);
+  }
 });

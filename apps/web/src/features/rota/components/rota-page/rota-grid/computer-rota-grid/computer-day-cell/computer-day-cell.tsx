@@ -1,4 +1,4 @@
-import { unavailableClashesOf, type Shift } from '@rota-ready/shared';
+import { localDateOf, unavailableClashesOf, type Shift } from '@rota-ready/shared';
 import type { ReactNode } from 'react';
 import { cn } from '@/shadcn/lib/utils';
 import { TableCell } from '@/shadcn/components/ui/table';
@@ -8,9 +8,9 @@ import { UnavailableDayCue } from './unavailable-day-cue/unavailable-day-cue';
 
 const looks = {
   allDay: { tint: 'day-unavailable', split: null, tone: 'marked' },
-  partWithNoShift: { tint: null, split: 'day-unavailable-split', tone: 'marked' },
+  partSplit: { tint: null, split: 'day-unavailable-split', tone: 'marked' },
   partWithClash: { tint: 'day-unavailable-part', split: null, tone: 'marked' },
-  partUnmarked: { tint: null, split: null, tone: 'quiet' },
+  partQuiet: { tint: null, split: null, tone: 'quiet' },
 } as const;
 
 type ShiftTimes = Pick<Shift, 'startsAt' | 'endsAt'>;
@@ -27,15 +27,18 @@ function lookOf({ day, unavailable, hasShift, staffMemberShifts, timeZone }: Loo
   if (unavailable.allDay) {
     return 'allDay';
   }
-  const hasClash = staffMemberShifts.some(({ startsAt, endsAt }) =>
+  const reaching = staffMemberShifts.filter(({ startsAt, endsAt }) =>
     unavailableClashesOf({ startsAt: new Date(startsAt), endsAt: new Date(endsAt) }, unavailable, timeZone).some(
       ({ date }) => date === day.date,
     ),
   );
-  if (hasClash) {
+  if (reaching.some(({ startsAt }) => localDateOf(new Date(startsAt), timeZone) === day.date)) {
     return 'partWithClash';
   }
-  return hasShift || day.isClosed ? 'partUnmarked' : 'partWithNoShift';
+  if (reaching.length > 0) {
+    return 'partSplit';
+  }
+  return hasShift || day.isClosed ? 'partQuiet' : 'partSplit';
 }
 
 type ComputerDayCellProps = {

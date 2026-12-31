@@ -103,8 +103,12 @@ describe.each([
     cell = cellOf({ shifts, reaching: [SUNDAY_NIGHT] });
   });
 
-  it('is filled red as a problem', () => {
-    expect(cell.classes).toContain('day-unavailable-part');
+  it('is split half red', () => {
+    expect(cell.classes).toContain('day-unavailable-split');
+  });
+
+  it('is not filled', () => {
+    expect(cell.classes).not.toContain('day-unavailable-part');
   });
 });
 

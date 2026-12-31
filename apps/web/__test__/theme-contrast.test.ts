@@ -141,9 +141,13 @@ function controlBorderChecks({ css, selector }: ThemeBlock): ContrastCheck[] {
 
 function splitDayChecks({ css, selector }: ThemeBlock): ContrastCheck[] {
   const check = checkerFor({ css, selector });
-  return ['unavailable', 'background', 'past'].map((background) =>
-    check({ foreground: 'unavailable-foreground', background }, 'text'),
-  );
+  return [
+    ...['unavailable', 'background', 'past'].map((background) =>
+      check({ foreground: 'unavailable-foreground', background }, 'text'),
+    ),
+    check({ foreground: 'foreground', background: 'unavailable' }, 'text'),
+    check({ foreground: 'past-foreground', background: 'unavailable' }, 'text'),
+  ];
 }
 
 function failing(checks: ContrastCheck[], kind: ContrastKind) {
