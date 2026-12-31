@@ -185,13 +185,27 @@ describe('when a brief is read', () => {
       expect(message).toContain('Screens to look at:\n1. The Staff list. You want to: add somebody\n');
     });
 
-    it('says how many pictures there are', () => {
-      expect(message).toContain('Pictures to check: 2.');
-    });
-
     it('keeps the files of the pictures from the reviewer', () => {
       expect(message).not.toContain('step.png');
     });
+  });
+});
+
+describe.each([
+  [0, 'There are no pictures to check.'],
+  [1, 'There is 1 picture to check, numbered 1.'],
+  [2, 'There are 2 pictures to check, numbered 1 to 2. Check every one.'],
+  [17, 'There are 17 pictures to check, numbered 1 to 17. Check every one.'],
+])('when a brief has this many pictures: %d', (count, sentence) => {
+  let message: string;
+
+  beforeEach(() => {
+    const pictures = Array.from({ length: count }, () => ({ file: 'step.png', step: 'Click Publish.' }));
+    message = briefMessage({ title: 'Help pages', screens: [], pictures, criteria: [] });
+  });
+
+  it('says which pictures to check', () => {
+    expect(message).toContain(sentence);
   });
 });
 
