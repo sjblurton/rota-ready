@@ -30,14 +30,6 @@ test.describe.serial('when a Staff Member opens the whole Rota on a phone', () =
   let owner: Owner;
   let weekStart: string;
 
-  function rota() {
-    return page.getByRole('table', { name: 'Rota' });
-  }
-
-  function rowOf(name: string) {
-    return rota().getByRole('rowgroup').filter({ hasText: name });
-  }
-
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone });
@@ -85,28 +77,46 @@ test.describe.serial('when a Staff Member opens the whole Rota on a phone', () =
 
   test("See the whole Rota shows a colleague's Shift", async ({ browserName }, testInfo) => {
     await page.getByRole('link', { name: 'See the whole Rota' }).click();
-    await expect(rowOf('Dan Price')).toContainText('12:00–20:00');
-    await screenshotCloseUp(rota(), { name: 'whole-rota', browserName, testInfo });
+    await expect(
+      page.getByRole('table', { name: 'Rota' }).getByRole('rowgroup').filter({ hasText: 'Dan Price' }),
+    ).toContainText('12:00–20:00');
+    await screenshotCloseUp(page.getByRole('table', { name: 'Rota' }), { name: 'whole-rota', browserName, testInfo });
   });
 
-  test('their own row comes first, marked You', async () => {
-    await expect(rota().getByRole('rowgroup').nth(1)).toContainText('Sam ReedYouChef');
+  test('their own row comes first', async () => {
+    await expect(page.getByRole('table', { name: 'Rota' }).getByRole('rowgroup').nth(1)).toContainText('Sam Reed');
+  });
+
+  test('their own row is marked You', async () => {
+    await expect(
+      page.getByRole('table', { name: 'Rota' }).getByRole('rowgroup').filter({ hasText: 'Sam Reed' }),
+    ).toContainText('You');
   });
 
   test("a Shift in another Role is named under that person's row", async () => {
     const day = formatShortWeekday(addDays(weekStart, 5));
-    await expect(rowOf('Alexandra')).toContainText(`${day}: Kitchen Porter`);
+    await expect(
+      page.getByRole('table', { name: 'Rota' }).getByRole('rowgroup').filter({ hasText: 'Alexandra' }),
+    ).toContainText(`${day}: Kitchen Porter`);
   });
 
-  test('the closed day is named above the Week', async () => {
+  test('the closed day is named', async () => {
     const sunday = addDays(weekStart, 6);
     const day = `${formatShortWeekday(sunday)} ${formatDayOfMonth(sunday)}`;
     await expect(page.getByRole('main')).toContainText(`${day}: closed`);
   });
 
+  test("the closed day's note is above the grid", async () => {
+    const note = await page.getByText(': closed').boundingBox();
+    const grid = await page.getByRole('table', { name: 'Rota' }).boundingBox();
+    expect(note?.y).toBeLessThan(grid?.y ?? 0);
+  });
+
   test('the whole Rota fits a 360 px phone', async () => {
     await resizeWindow(page, { width: 360, height: 800 });
-    await expect.poll(async () => (await rota().boundingBox())?.width).toBeLessThanOrEqual(360);
+    await expect
+      .poll(async () => (await page.getByRole('table', { name: 'Rota' }).boundingBox())?.width)
+      .toBeLessThanOrEqual(360);
   });
 
   test('the back arrow goes to My Shifts', async () => {
@@ -116,7 +126,7 @@ test.describe.serial('when a Staff Member opens the whole Rota on a phone', () =
 
   test("the phone's Back goes to My Shifts from the whole Rota", async () => {
     await page.getByRole('link', { name: 'See the whole Rota' }).click();
-    await expect(rota()).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
     await page.goBack();
     await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
   });

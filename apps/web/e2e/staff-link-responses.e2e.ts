@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { addDays, daysBetween, formatLocalDate } from '@rota-ready/shared';
+import { addDays, daysBetween, formatLocalDate, formatWeekRange, staffLinkPageSchema } from '@rota-ready/shared';
 import {
   fastForwardOnceApiIsIdle,
   openJourneyPage,
@@ -136,6 +136,17 @@ test.describe.serial('Staff Link responses', () => {
     await expect(staffLinkShift(sunday)).toContainText('Seen');
     await expect(staffLinkPage.getByRole('button', { name: 'Seen all' })).toHaveCount(0);
     await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
+  });
+
+  test('names the days of every Week above its Shifts', async () => {
+    const token = new URL(samsNewLink).pathname.slice('/s/'.length);
+    const reply = await owner.api.get(`/api/staff-links/${token}`);
+    const { today } = staffLinkPageSchema.parse(await reply.json());
+    const planned = formatWeekRange(plannedWeek, { today });
+    const next = formatWeekRange(nextWeek, { today });
+    await expect(
+      staffLinkPage.getByRole('region', { name: 'Your upcoming Shifts' }).getByRole('heading', { level: 3 }),
+    ).toHaveText([`${planned.first} to ${planned.last}`, `${next.first} to ${next.last}`]);
   });
 
   test("asks for cover on next Wednesday's Shift with a reason", async ({ browserName }, testInfo) => {
