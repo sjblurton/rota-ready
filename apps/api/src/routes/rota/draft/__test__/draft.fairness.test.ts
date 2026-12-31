@@ -90,12 +90,20 @@ describe('what Draft with AI is told about fairness', () => {
       fairness = await fairnessBlock();
     });
 
-    it('says John is owed a full day off', () => {
-      expect(fairness).toContain('- s1: about 10 h over. Owed a full day off (8 h)');
+    it('says how far over John is', () => {
+      expect(fairness).toContain('- s1: about 10 h over.');
     });
 
-    it('says how many hours and days to aim for', () => {
-      expect(fairness).toContain('aim for about 32 h this Week, 4 days rather than the usual 5.');
+    it('says John is owed a full day off', () => {
+      expect(fairness).toContain('Owed a full day off (8 h)');
+    });
+
+    it('says how many hours to aim for', () => {
+      expect(fairness).toContain('aim for about 32 h this Week');
+    });
+
+    it('says how many days to aim for', () => {
+      expect(fairness).toContain('4 days rather than the usual 5.');
     });
   });
 
@@ -110,8 +118,12 @@ describe('what Draft with AI is told about fairness', () => {
       fairness = await fairnessBlock();
     });
 
-    it('counts them too', () => {
-      expect(fairness).toContain('- s1: about 8 h over. Owed a full day off');
+    it('counts them in how far over John is', () => {
+      expect(fairness).toContain('- s1: about 8 h over.');
+    });
+
+    it('owes John a day off for them', () => {
+      expect(fairness).toContain('Owed a full day off');
     });
 
     it('does not say the hours cover two Departments', () => {
@@ -137,6 +149,7 @@ describe('what Draft with AI is told about fairness', () => {
         startsAt: '2026-01-06T09:00:00.000Z',
         endsAt: '2026-01-06T17:00:00.000Z',
       });
+      await app.db.rota.update({ where: { id: rota.id }, data: { status: RotaStatus.published } });
       await app.db.unavailableDate.create({
         data: {
           staffMemberId: john.id,
@@ -179,8 +192,12 @@ describe('what Draft with AI is told about fairness', () => {
       fairness = await fairnessBlock();
     });
 
+    it('says how far short John is', () => {
+      expect(fairness).toContain('- s1: about 8 h short.');
+    });
+
     it('says there is room for one more Shift', () => {
-      expect(fairness).toContain('- s1: about 8 h short. Room for one more Shift');
+      expect(fairness).toContain('Room for one more Shift');
     });
 
     it('says how many hours to aim for', () => {

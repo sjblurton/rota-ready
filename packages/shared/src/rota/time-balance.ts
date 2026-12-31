@@ -7,6 +7,7 @@ const WEEKS_A_DIFFERENCE_COUNTS_IN_FULL = 4;
 const MOST_USUAL_DAYS = 5;
 const DAYS_WORKED_FOR_AN_OWN_DAY = 3;
 const DEFAULT_DAY_MINUTES = 8 * 60;
+const QUARTER_HOUR = 15;
 
 export const BALANCE_HISTORY_WEEKS = 2 * WEEKS_A_DIFFERENCE_LASTS;
 
@@ -61,6 +62,8 @@ type WeeksBetweenArguments = { from: string; to: string };
 
 const weeksBetween = ({ from, to }: WeeksBetweenArguments) => daysBetween({ from, to }) / DAYS_IN_WEEK;
 
+const toQuarterHour = (minutes: number) => Math.round(minutes / QUARTER_HOUR) * QUARTER_HOUR;
+
 function minutesByDate(days: WorkedDay[]) {
   return new Map(
     [...Map.groupBy(days, ({ date }) => date)].map(([date, onDate]) => [
@@ -70,7 +73,9 @@ function minutesByDate(days: WorkedDay[]) {
   );
 }
 
-export function recentDays<Day extends WorkedDay>({ days, weekStart }: { days: Day[]; weekStart: string }) {
+type RecentDaysArguments<Day> = { days: Day[]; weekStart: string };
+
+export function recentDays<Day extends WorkedDay>({ days, weekStart }: RecentDaysArguments<Day>) {
   const from = addDays(weekStart, -DAYS_IN_WEEK * WEEKS_A_DIFFERENCE_LASTS);
   return days.filter(({ date }) => date >= from && date < weekStart);
 }
@@ -90,9 +95,9 @@ function daysFreeIn(weekStart: string, unavailable: StaffMemberUnavailable) {
   ).length;
 }
 
-type UsualDaysWeeksArguments = { days: WorkedDay[]; member: StaffMemberTime };
+type UsualWeeksOfArguments = { days: WorkedDay[]; member: StaffMemberTime };
 
-function usualWeeksOf({ days, member: { draftWeeks, unavailable } }: UsualDaysWeeksArguments) {
+function usualWeeksOf({ days, member: { draftWeeks, unavailable } }: UsualWeeksOfArguments) {
   const weeks = [...Map.groupBy(days, ({ date }) => weekStartOfDate(date))];
   const ordinary = weeks.filter(([week]) => !draftWeeks.includes(week) && !hasDateAway(week, unavailable));
   return (ordinary.length > 0 ? ordinary : weeks).map(([, worked]) => worked);
@@ -202,7 +207,7 @@ function changeOf({
   hasRoomForAShift,
   minutesBelowMaximum,
 }: ChangeOfArguments): TimeBalance['change'] {
-  const halfDay = dayMinutes / 2;
+  const halfDay = toQuarterHour(dayMinutes / 2);
   if (Math.abs(balanceMinutes) < halfDay) {
     return null;
   }
@@ -232,7 +237,7 @@ export function timeBalanceOf({ member, team, weekStart }: TimeBalanceOfArgument
   const roleDays = team
     .filter(({ id, usualRole }) => id !== member.id && usualRole === member.usualRole)
     .flatMap(({ days }) => dayLengthsOf(recentDays({ days, weekStart })));
-  const dayMinutes = dayMinutesOf({ ownDays: dayLengthsOf(own), roleDays });
+  const dayMinutes = toQuarterHour(dayMinutesOf({ ownDays: dayLengthsOf(own), roleDays }));
   const usualWeeks = usualWeeksOf({ days: own, member });
   const usualDays = usualDaysOf(usualWeeks);
   const usual = { days: usualDays, weekdays: new Set(own.map(({ date }) => weekdayOf(date))) };

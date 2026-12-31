@@ -71,7 +71,7 @@ The most a Staff Member should work in a Week, set by the Owner beside their Tar
 _Avoid_: Hours cap, limit, contracted hours
 
 **Balance**:
-How far a Staff Member is over or short of their Target Hours across recent Weeks, which Draft with AI evens out: time owed comes back as a day off where it can, and somebody short gets more hours. A Staff Member with no Target Hours has no balance. Only whoever makes the Rota hears about it, never other staff. [ADR-0030](docs/adr/0030-fairness-the-server-does-the-sums.md) says what counts.
+How far a Staff Member is over or short of their Target Hours across recent Weeks, which Draft with AI evens out: time owed comes back as a day off where it can, and somebody short gets more hours where a Shift Need is there to fill, or otherwise stays short that Week. A Staff Member with no Target Hours has no balance. Only whoever makes the Rota hears about it, never other staff. [ADR-0030](docs/adr/0030-fairness-the-server-does-the-sums.md) says what counts.
 _Avoid_: Time in lieu, TOIL, flexitime, overtime
 
 ## Scheduling

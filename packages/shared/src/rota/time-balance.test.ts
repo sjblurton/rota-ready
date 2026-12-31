@@ -445,6 +445,29 @@ describe('timeBalanceOf', () => {
     });
   });
 
+  describe('when somebody is owed a half day of a day that is 8 h 15 min', () => {
+    beforeEach(() => {
+      const weeks = [usualWeeks([2]).flat(), weekOf({ weeksAgo: 1, hours: fiveDays(9.25) })];
+      const person = member({ target: 40, weeks: [weekOf({ weeksAgo: 3, hours: fiveDays(8.25) }), ...weeks] });
+      balance = timeBalanceOf({ member: person, team: [person], weekStart: THIS_WEEK });
+    });
+
+    it('rounds the half day to a quarter hour', () => {
+      expect(balance?.change?.minutes).toBe(-4.25 * 60);
+    });
+  });
+
+  describe('when the middle of their days is not on a quarter hour', () => {
+    beforeEach(() => {
+      const person = member({ target: 40, weeks: [weekOf({ weeksAgo: 1, hours: [8, 8, 8.25, 8.25] })] });
+      balance = timeBalanceOf({ member: person, team: [person], weekStart: THIS_WEEK });
+    });
+
+    it('rounds their day to a quarter hour', () => {
+      expect(balance?.dayMinutes).toBe(8.25 * 60);
+    });
+  });
+
   describe('when somebody new has nobody in their Role to compare with', () => {
     beforeEach(() => {
       const newStarter = member({ target: 12, weeks: [weekOf({ weeksAgo: 1, hours: [12] })] });
