@@ -12,32 +12,13 @@ const computerSteps = [
   'Check the Shifts it added, and click one to change it.',
 ];
 
-function steps(page: Page) {
-  return page.getByRole('main').locator('ol > li');
-}
-
-function pictures(page: Page) {
-  return page.getByRole('main').getByRole('img');
-}
-
-async function loadedPictureNames(images: Locator) {
-  const everyImage = await images.all();
-  for (const image of everyImage) {
-    await image.scrollIntoViewIfNeeded();
-  }
-  await expect
-    .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
-    .toBe(true);
-  return images.evaluateAll((all) => all.map((image) => /[^/]+(?=\.png)/.exec((image as HTMLImageElement).src)?.[0]));
-}
-
 test.describe.serial('Copy last week on a phone', () => {
   let page: Page;
 
   test.beforeAll(async ({ browser }) => {
     page = await openJourneyPage(browser, phoneOptions(browser));
     await page.goto('/help/copy-last-week');
-    await expect(steps(page)).toHaveCount(3);
+    await expect(page.getByRole('main').locator('ol > li')).toHaveCount(3);
   });
 
   test.afterAll(async () => {
@@ -45,12 +26,12 @@ test.describe.serial('Copy last week on a phone', () => {
   });
 
   test('shows the phone steps', async ({ browserName }, testInfo) => {
-    await expect(steps(page)).toHaveText(phoneSteps);
+    await expect(page.getByRole('main').locator('ol > li')).toHaveText(phoneSteps);
     await screenshotCloseUp(page.getByRole('main'), { name: 'page', browserName, testInfo });
   });
 
   test('shows the pictures taken on a phone', async () => {
-    expect(await loadedPictureNames(pictures(page))).toEqual([
+    expect(await loadedPictureNames(page.getByRole('main').getByRole('img'))).toEqual([
       expect.stringContaining('copy-last-week-phone-overview'),
       expect.stringContaining('copy-last-week-phone-step-1'),
       expect.stringContaining('copy-last-week-phone-step-2'),
@@ -65,7 +46,7 @@ test.describe.serial('Copy last week on a computer', () => {
   test.beforeAll(async ({ browser }) => {
     page = await openJourneyPage(browser);
     await page.goto('/help/copy-last-week');
-    await expect(steps(page)).toHaveCount(3);
+    await expect(page.getByRole('main').locator('ol > li')).toHaveCount(3);
   });
 
   test.afterAll(async () => {
@@ -73,16 +54,16 @@ test.describe.serial('Copy last week on a computer', () => {
   });
 
   test('shows the computer steps', async ({ browserName }, testInfo) => {
-    await expect(steps(page)).toHaveText(computerSteps);
+    await expect(page.getByRole('main').locator('ol > li')).toHaveText(computerSteps);
     await screenshotCloseUp(page.getByRole('main'), { name: 'page', browserName, testInfo });
   });
 
   test('shows the pictures taken on a computer', async () => {
-    expect(await loadedPictureNames(pictures(page))).toEqual([
-      expect.not.stringContaining('phone'),
-      expect.not.stringContaining('phone'),
-      expect.not.stringContaining('phone'),
-      expect.not.stringContaining('phone'),
+    expect(await loadedPictureNames(page.getByRole('main').getByRole('img'))).toEqual([
+      expect.stringContaining('copy-last-week-overview'),
+      expect.stringContaining('copy-last-week-step-1'),
+      expect.stringContaining('copy-last-week-step-2'),
+      expect.stringContaining('copy-last-week-step-3'),
     ]);
   });
 });
@@ -101,6 +82,17 @@ test.describe.serial('a help page with one set of steps, on a phone', () => {
   });
 
   test('shows its computer steps', async () => {
-    await expect(steps(page).first()).toContainText('Click');
+    await expect(page.getByRole('main').locator('ol > li').first()).toContainText('Click');
   });
 });
+
+async function loadedPictureNames(images: Locator) {
+  const everyImage = await images.all();
+  for (const image of everyImage) {
+    await image.scrollIntoViewIfNeeded();
+  }
+  await expect
+    .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
+    .toBe(true);
+  return images.evaluateAll((all) => all.map((image) => /[^/]+(?=\.png)/.exec((image as HTMLImageElement).src)?.[0]));
+}

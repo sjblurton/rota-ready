@@ -21,25 +21,22 @@ test.describe.serial('Copy last week on a computer', () => {
     await page.close();
   });
 
-  function nextWeek() {
-    return page.getByRole('link', { name: 'Next Week' });
-  }
-
-  function copyLastWeek() {
-    return page.getByRole('button', { name: 'Copy Last Week' });
-  }
-
   test('1. click Next Week', async () => {
-    await expectHelpScreenshot(page, { task: TASK, stepNumber: 1, targets: [nextWeek()], padding: { x: 300, y: 90 } });
+    await expectHelpScreenshot(page, {
+      task: TASK,
+      stepNumber: 1,
+      targets: [page.getByRole('link', { name: 'Next Week' })],
+      padding: { x: 300, y: 90 },
+    });
     await goToWeek(page, { link: 'Next Week', weekStart: addDays(weekWithShifts, 7) });
-    await expect(copyLastWeek()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Copy Last Week' })).toBeVisible();
   });
 
   test('2. click Copy Last Week', async () => {
     await expectHelpScreenshot(page, {
       task: TASK,
       stepNumber: 2,
-      targets: [copyLastWeek()],
+      targets: [page.getByRole('button', { name: 'Copy Last Week' })],
       padding: { x: 300, y: 90 },
     });
   });
@@ -48,18 +45,18 @@ test.describe.serial('Copy last week on a computer', () => {
     await expectHelpOverview(page, {
       task: TASK,
       steps: [
-        { stepNumber: 1, target: nextWeek() },
-        { stepNumber: 2, target: copyLastWeek() },
+        { stepNumber: 1, target: page.getByRole('link', { name: 'Next Week' }) },
+        { stepNumber: 2, target: page.getByRole('button', { name: 'Copy Last Week' }) },
       ],
     });
   });
 
   test('3. check the Shifts it added', async () => {
-    await copyLastWeek().click();
-    await expect(copyLastWeek()).toHaveCount(0);
-    const shift = page.getByRole('button', { name: /^Edit .+'s Shift on / }).first();
+    await page.getByRole('button', { name: 'Copy Last Week' }).click();
+    await expect(page.getByRole('button', { name: 'Copy Last Week' })).toHaveCount(0);
+    const shift = page.getByRole('button', { name: /^Edit .+'s Shift on Tue/ }).first();
     await expect(shift).toBeVisible();
-    await expectHelpScreenshot(page, { task: TASK, stepNumber: 3, targets: [shift], padding: { x: 420, y: 90 } });
+    await expectHelpScreenshot(page, { task: TASK, stepNumber: 3, targets: [shift], padding: { x: 480, y: 190 } });
   });
 });
 
@@ -70,31 +67,23 @@ test.describe.serial('Copy last week on a phone', () => {
     let venueId: string;
     ({ page, venueId } = await openSeededVenue(browser, phoneOptions(browser)));
     await page.goto(`/venues/${venueId}/rota/${weekWithShifts}`);
-    await expect(nextWeek()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Next Week' })).toBeVisible();
   });
 
   test.afterAll(async () => {
     await page.close();
   });
 
-  function nextWeek() {
-    return page.getByRole('link', { name: 'Next Week' });
-  }
-
-  function copyLastWeek() {
-    return page.getByRole('button', { name: 'Copy Last Week' });
-  }
-
   test('1. tap the next Week arrow', async () => {
     await expectHelpScreenshot(page, {
       task: TASK,
       layout: 'phone',
       stepNumber: 1,
-      targets: [nextWeek()],
+      targets: [page.getByRole('link', { name: 'Next Week' })],
       padding: { x: 390, y: 56 },
     });
     await goToWeek(page, { link: 'Next Week', weekStart: addDays(weekWithShifts, 7) });
-    await expect(copyLastWeek()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Copy Last Week' })).toBeVisible();
   });
 
   test('2. tap Copy Last Week', async () => {
@@ -102,7 +91,7 @@ test.describe.serial('Copy last week on a phone', () => {
       task: TASK,
       layout: 'phone',
       stepNumber: 2,
-      targets: [copyLastWeek()],
+      targets: [page.getByRole('button', { name: 'Copy Last Week' })],
       padding: { x: 390, y: 80 },
     });
   });
@@ -113,15 +102,15 @@ test.describe.serial('Copy last week on a phone', () => {
       layout: 'phone',
       fullPage: false,
       steps: [
-        { stepNumber: 1, target: nextWeek() },
-        { stepNumber: 2, target: copyLastWeek() },
+        { stepNumber: 1, target: page.getByRole('link', { name: 'Next Week' }) },
+        { stepNumber: 2, target: page.getByRole('button', { name: 'Copy Last Week' }) },
       ],
     });
   });
 
   test('3. check the Shifts it added', async () => {
-    await copyLastWeek().click();
-    await expect(copyLastWeek()).toHaveCount(0);
+    await page.getByRole('button', { name: 'Copy Last Week' }).click();
+    await expect(page.getByRole('button', { name: 'Copy Last Week' })).toHaveCount(0);
     const shift = page.getByRole('button', { name: /^Edit .+'s Shift on / }).first();
     await expect(shift).toBeVisible();
     await expectHelpScreenshot(page, {
