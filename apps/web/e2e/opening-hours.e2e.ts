@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openJourneyPage, screenshotCloseUp, screenshotStep, pickTime, expectTime, takePicture } from './journey-page';
 import { createVenue, logIn, signUpOwner, type Owner } from './seed';
@@ -245,13 +246,15 @@ test.describe('a picture of the usual week', () => {
     await owner.api.dispose();
   });
 
-  test.describe.serial('when the window reads as narrow while it is taken', () => {
+  test.describe.serial('when the window still reads as narrow after it is taken', () => {
     test.beforeAll(async () => {
       await page.getByRole('button', { name: "Edit Sunday's Opening Hours" }).focus();
+      let widening: Promise<void> | undefined;
       await takePicture(page, async () => {
         await resizeWindow(page, { width: 390, height: 720 });
-        await resizeWindow(page, { width: 1280, height: 720 });
+        widening = setTimeout(500).then(() => resizeWindow(page, { width: 1280, height: 720 }));
       });
+      await widening;
     });
 
     test('keeps focus on Edit', async () => {

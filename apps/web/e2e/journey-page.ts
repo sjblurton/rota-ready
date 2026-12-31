@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import {
   errors,
   expect,
@@ -16,6 +17,7 @@ import { expectLayoutToFit } from './resize-window';
 const API_QUIET_FOR_MS = 500;
 const TOAST_SAMPLE_EVERY_MS = 250;
 const SCREENSHOT_TIMEOUT_MS = 5000;
+const WIDTH_POLL_MS = 50;
 const SECOND_MS = 1000;
 const ANY_UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const UUID_IN_PICTURES = '00000000-0000-0000-0000-000000000000';
@@ -189,18 +191,17 @@ async function withFixedUuids(page: Page, takeScreenshot: () => Promise<unknown>
   }
 }
 
-function ignorePageMovedOn(error: unknown) {
-  if (PAGE_MOVED_ON.every((reason) => !String(error).includes(reason))) {
-    throw error;
+const readWidth = (page: Page) => page.evaluate(() => window.innerWidth);
+
+async function waitForWidth(page: Page, width: unknown) {
+  const deadline = performance.now() + SCREENSHOT_TIMEOUT_MS;
+  while (performance.now() < deadline && (await readWidth(page)) !== width) {
+    await setTimeout(WIDTH_POLL_MS);
   }
 }
 
-async function waitForAFrame(page: Page) {
-  const root = await page.locator('html').elementHandle();
-  await root.waitForElementState('stable', { timeout: SCREENSHOT_TIMEOUT_MS });
-}
-
 async function withLayoutHeld(page: Page, takeScreenshot: () => Promise<unknown>) {
+  const width = await readWidth(page).catch(ignoreGoneDocument);
   const holding = page.evaluate(() => {
     document.documentElement.dataset.holdsLayout = '';
   });
@@ -214,7 +215,7 @@ async function withLayoutHeld(page: Page, takeScreenshot: () => Promise<unknown>
   try {
     await takeScreenshot();
   } finally {
-    await waitForAFrame(page).catch(ignorePageMovedOn).finally(release);
+    await waitForWidth(page, width).catch(ignoreGoneDocument).finally(release);
   }
 }
 
