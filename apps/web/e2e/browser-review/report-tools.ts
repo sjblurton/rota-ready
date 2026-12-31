@@ -37,11 +37,12 @@ export function reportTools(given: ReportToolsArguments): Tool<ToolName>[] {
 
   function forgetAttemptsWithoutProblem() {
     const numbers = new Set(findings.problems.map((problem) => problem.number));
-    for (const [key, { problem }] of findings.checks) {
-      if (problem !== undefined && !numbers.has(problem)) {
-        findings.checks.delete(key);
-      }
-    }
+    const orphaned = [...findings.checks].filter(([, { problem }]) => problem !== undefined && !numbers.has(problem));
+    return orphaned.map(([key]) => {
+      findings.checks.delete(key);
+      const [screen = '', check = ''] = key.split(':', 2);
+      return `${check} on screen ${screen}`;
+    });
   }
 
   return [
@@ -103,12 +104,18 @@ export function reportTools(given: ReportToolsArguments): Tool<ToolName>[] {
       input: reportCriterionInput,
       call: ({ criterion, withdraw_problem: isWithdrawing, ...answer }) => {
         checkCriterionReport({ brief, findings, criterion, result: answer.result, isWithdrawing });
+        let forgotten: string[] = [];
         if (answer.result !== RESULT.notMet) {
           findings.problems = findings.problems.filter((problem) => problem.criterion !== criterion);
-          forgetAttemptsWithoutProblem();
+          forgotten = forgetAttemptsWithoutProblem();
         }
         findings.criteria.set(criterion, answer);
-        return saved();
+        if (forgotten.length === 0) {
+          return saved();
+        }
+        onSaved();
+        const again = `Now report these attempts again with report_check: ${forgotten.join(', ')}.`;
+        return Promise.resolve([text(`Saved. ${again}`)]);
       },
     }),
     tool({

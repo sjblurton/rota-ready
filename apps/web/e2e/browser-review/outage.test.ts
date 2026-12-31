@@ -9,7 +9,9 @@ function started() {
   return outage({ setOffline: (isSetOffline) => Promise.resolve(void (isOffline = isSetOffline)) });
 }
 
-function request({ method, path = '/api/shifts' }: { method: string; path?: string }) {
+type RequestArguments = { method: string; path?: string };
+
+function request({ method, path = '/api/shifts' }: RequestArguments) {
   return {
     request: () => ({ method: () => method, url: () => `http://localhost:4000${path}` }),
     fallback: () => Promise.resolve(void happened.push('went through')),

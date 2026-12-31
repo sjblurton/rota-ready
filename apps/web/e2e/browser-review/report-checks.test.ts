@@ -17,9 +17,9 @@ function allHeld() {
   return findings;
 }
 
-type CheckedAs = { check: string; result: (typeof CHECK_RESULT)[keyof typeof CHECK_RESULT] };
+type WithCheckArguments = { check: string; result: (typeof CHECK_RESULT)[keyof typeof CHECK_RESULT] };
 
-function withCheck(findings: Findings, { check, result }: CheckedAs) {
+function withCheck(findings: Findings, { check, result }: WithCheckArguments) {
   findings.checks.set(`1:${check}`, { result, saw: 'The button spun for ever.' });
   return findings;
 }

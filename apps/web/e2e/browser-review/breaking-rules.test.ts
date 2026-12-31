@@ -59,9 +59,9 @@ function refusedLater(name: string, input: object = {}) {
   return asked;
 }
 
-type Checked = { name: string; result?: string; names?: number };
+type CheckArguments = { name: string; result?: string; names?: number };
 
-const check = ({ name, result = CHECK_RESULT.held, names }: Checked) => ({
+const check = ({ name, result = CHECK_RESULT.held, names }: CheckArguments) => ({
   ...(names && { problem: names }),
   screen: 1,
   check: name,
@@ -202,6 +202,20 @@ describe('when a problem is reported', () => {
   });
 });
 
+describe('when a second problem is reported', () => {
+  let answer: unknown;
+
+  beforeEach(async () => {
+    readyToBreak();
+    await callTool('report_problem', problem);
+    answer = await callTool('report_problem', problem);
+  });
+
+  it('is given the next number', () => {
+    expect(answer).toEqual([{ type: 'text', text: 'Saved as problem 2.' }]);
+  });
+});
+
 describe('when two attempts name one problem found while breaking', () => {
   beforeEach(async () => {
     readyToBreak();
@@ -217,12 +231,20 @@ describe('when two attempts name one problem found while breaking', () => {
 });
 
 describe('when the problem an attempt named is withdrawn', () => {
+  let answer: unknown;
+
   beforeEach(async () => {
     readyToBreak();
     await callTool('start_breaking');
     await callTool('report_problem', { ...problem, why: WHY.missedTicket, criterion: 1 });
     await callTool('report_check', check({ ...broke, names: 1 }));
-    await callTool('report_criterion', { criterion: 1, result: RESULT.met, saw: 'Found.', withdraw_problem: true });
+    const found = { criterion: 1, result: RESULT.met, saw: 'Found.', withdraw_problem: true };
+    answer = await callTool('report_criterion', found);
+  });
+
+  it('names the attempt to report again', () => {
+    const named = `Saved. Now report these attempts again with report_check: ${CHECK.neighbours} on screen 1.`;
+    expect(answer).toEqual([{ type: 'text', text: named }]);
   });
 
   it('forgets the attempt, so it is reported again', () => {

@@ -138,9 +138,9 @@ describe('when a recording is refused', () => {
 
 const framesOf = (count: number) => Array.from({ length: count }, (_, at) => ({ png: Buffer.from(`frame ${at}`), at }));
 
-type Sized = { shots: Shot[]; widest: number };
+type SizedArguments = { shots: Shot[]; widest: number };
 
-const sized = ({ shots, widest }: Sized) => Promise.resolve(Buffer.alloc(shots.length * widest * 100));
+const sized = ({ shots, widest }: SizedArguments) => Promise.resolve(Buffer.alloc(shots.length * widest * 100));
 
 describe('when a GIF is too big at its widest', () => {
   let made: Awaited<ReturnType<typeof gifWithin>>;

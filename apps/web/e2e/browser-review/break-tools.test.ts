@@ -13,7 +13,9 @@ const does = (what: string) => () => {
   return Promise.resolve([text(what)]);
 };
 
-function started({ isOffline = false, failing = false } = {}) {
+type StartedArguments = { isOffline?: boolean; failing?: boolean };
+
+function started({ isOffline = false, failing = false }: StartedArguments = {}) {
   findings = noFindings();
   done = [];
   const opens = failing ? () => Promise.reject(new Error('The page did not open.')) : does('open tab');
