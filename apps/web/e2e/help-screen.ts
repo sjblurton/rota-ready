@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { expect, type Browser, type Locator, type Page } from '@playwright/test';
+import { expect, type Browser, type BrowserContextOptions, type Locator, type Page } from '@playwright/test';
 import { weekStartOf } from '@rota-ready/shared';
 
 const SEEDED_OWNER = { email: 'dev@seeded.com', password: 'seeded' };
@@ -21,9 +21,9 @@ function fixedNow() {
 
 export const thisWeek = weekStartOf(fixedNow(), TIME_ZONE);
 
-export async function openSeededVenue(browser: Browser) {
+export async function openSeededVenue(browser: Browser, options: BrowserContextOptions = {}) {
   execFileSync('pnpm', ['--filter', '@rota-ready/api', 'db:seed'], { stdio: 'inherit' });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2, ...options });
   await page.clock.setFixedTime(fixedNow());
   await page.goto('/login');
   await page.getByLabel('Email').fill(SEEDED_OWNER.email);
@@ -54,9 +54,18 @@ async function boxAround(targets: Locator[]) {
 
 type Box = { x: number; y: number; width: number; height: number };
 
-type DrawRingArguments = { box: Box; stepNumber: number; position?: 'fixed' | 'absolute'; badgeOnTop?: boolean };
+type DrawRingArguments = {
+  box: Box;
+  stepNumber: number;
+  position?: 'fixed' | 'absolute';
+  badgeOnTop?: boolean;
+  keepBadgeOnScreen?: boolean;
+};
 
-async function drawRing(page: Page, { box, stepNumber, position = 'fixed', badgeOnTop = false }: DrawRingArguments) {
+async function drawRing(
+  page: Page,
+  { box, stepNumber, position = 'fixed', badgeOnTop = false, keepBadgeOnScreen = false }: DrawRingArguments,
+) {
   await page.evaluate(
     ({
       box: ringBox,
@@ -66,6 +75,7 @@ async function drawRing(page: Page, { box, stepNumber, position = 'fixed', badge
       badgeSize,
       position: ringPosition,
       badgeOnTop: separateBadge,
+      keepBadgeOnScreen: onScreen,
     }) => {
       const ring = document.createElement('div');
       ring.dataset.helpRing = 'true';
@@ -81,11 +91,12 @@ async function drawRing(page: Page, { box, stepNumber, position = 'fixed', badge
         pointerEvents: 'none',
         zIndex: '2147483647',
       });
+      const badgeLeft = -badgeSize / 2 - 3;
       const badge = document.createElement('div');
       badge.textContent = String(number);
       Object.assign(badge.style, {
         position: 'absolute',
-        left: `${-badgeSize / 2 - 3}px`,
+        left: `${onScreen ? Math.max(badgeLeft, gap - ringBox.x) : badgeLeft}px`,
         top: `${-badgeSize / 2 - 3}px`,
         width: `${badgeSize}px`,
         height: `${badgeSize}px`,
@@ -117,7 +128,16 @@ async function drawRing(page: Page, { box, stepNumber, position = 'fixed', badge
       ring.style.zIndex = '2147483646';
       document.body.append(ring, badgeHolder);
     },
-    { box, stepNumber, colour: RING_COLOUR, gap: RING_GAP, badgeSize: BADGE_SIZE, position, badgeOnTop },
+    {
+      box,
+      stepNumber,
+      colour: RING_COLOUR,
+      gap: RING_GAP,
+      badgeSize: BADGE_SIZE,
+      position,
+      badgeOnTop,
+      keepBadgeOnScreen,
+    },
   );
 }
 
@@ -144,34 +164,54 @@ async function removeRings(page: Page) {
   });
 }
 
+function pictureName(name: string, { task, layout }: { task: string; layout: 'phone' | undefined }) {
+  return ['help', task, layout ? `${task}-${layout}-${name}.png` : `${task}-${name}.png`];
+}
+
 type ExpectHelpOverviewArguments = {
   task: string;
+  layout?: 'phone';
   steps: { stepNumber: number; target: Locator }[];
   fullPage?: boolean;
 };
 
-export async function expectHelpOverview(page: Page, { task, steps, fullPage = true }: ExpectHelpOverviewArguments) {
+export async function expectHelpOverview(
+  page: Page,
+  { task, layout, steps, fullPage = true }: ExpectHelpOverviewArguments,
+) {
   await page.mouse.move(0, 0);
   await page.evaluate(() => document.fonts.ready);
   for (const { stepNumber, target } of steps) {
     const box = await boxAround([target]);
-    await drawRing(page, { box, stepNumber, position: 'absolute', badgeOnTop: true });
+    await drawRing(page, {
+      box,
+      stepNumber,
+      position: 'absolute',
+      badgeOnTop: true,
+      keepBadgeOnScreen: layout === 'phone',
+    });
   }
-  await expect(page).toHaveScreenshot(['help', task, `${task}-overview.png`], { fullPage, scale: 'device' });
+  await expect(page).toHaveScreenshot(pictureName('overview', { task, layout }), { fullPage, scale: 'device' });
   await removeRings(page);
 }
 
-type ExpectHelpScreenshotArguments = { task: string; stepNumber: number; targets: Locator[]; padding: Padding };
+type ExpectHelpScreenshotArguments = {
+  task: string;
+  layout?: 'phone';
+  stepNumber: number;
+  targets: Locator[];
+  padding: Padding;
+};
 
 export async function expectHelpScreenshot(
   page: Page,
-  { task, stepNumber, targets, padding }: ExpectHelpScreenshotArguments,
+  { task, layout, stepNumber, targets, padding }: ExpectHelpScreenshotArguments,
 ) {
   await page.mouse.move(0, 0);
   await page.evaluate(() => document.fonts.ready);
   const box = await boxAround(targets);
-  await drawRing(page, { box, stepNumber });
-  await expect(page).toHaveScreenshot(['help', task, `${task}-step-${stepNumber}.png`], {
+  await drawRing(page, { box, stepNumber, keepBadgeOnScreen: layout === 'phone' });
+  await expect(page).toHaveScreenshot(pictureName(`step-${stepNumber}`, { task, layout }), {
     clip: clipAround(page, box, padding),
     scale: 'device',
   });
