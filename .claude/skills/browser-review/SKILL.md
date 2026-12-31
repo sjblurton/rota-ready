@@ -10,7 +10,7 @@ You start the reviewer and post what it says. It is a separate Claude that sits 
 
 ## 1. Check out the PR
 
-In a worktree at the PR's head, or at its merge commit once merged (`pnpm wt <dir>`, then `git -C <dir> checkout --detach <commit>`). An open PR from before this skill needs `main` merged into its branch first, or the run won't count. A merged one that old is run from `main`: say in the comment which version it saw.
+In a worktree at the PR's head, or at its merge commit once merged (`pnpm wt <dir>`, then `git -C <dir> checkout --detach <commit>`). An open PR whose branch has no `apps/web/e2e/browser-review/finished-run.ts` needs `main` merged into it first, or the run won't count. A merged one that old is run from `main`: say in the comment which version it saw.
 
 ## 2. Write the brief
 
