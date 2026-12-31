@@ -44,10 +44,15 @@ describe('docs-only', () => {
     ['a picture only the README shows', ['docs/images/draft-with-ai.gif']],
     ['a skill file', ['.claude/skills/go/notes.txt']],
   ])('when the branch changes %s', (_situation, files) => {
-    it('is docs only', () => {
-      commit(files);
+    let output;
 
-      expect(scriptOutput()).toBe('docs_only=true');
+    beforeEach(() => {
+      commit(files);
+      output = scriptOutput();
+    });
+
+    it('is docs only', () => {
+      expect(output).toBe('docs_only=true');
     });
   });
 
@@ -55,36 +60,55 @@ describe('docs-only', () => {
     ['the picture for shared links', ['docs/images/social-preview.png']],
     ['the picture on the landing page', ['docs/images/rota-grid.webp']],
     ['a page and the picture for shared links', ['README.md', 'docs/images/social-preview.png']],
-    ['a script under docs', ['docs/mockups/menu.js']],
+    ['a .js script under docs', ['docs/mockups/menu.js']],
+    ['a .mjs script under docs', ['docs/mockups/menu.mjs']],
+    ['a .cjs script under docs', ['docs/mockups/menu.cjs']],
+    ['a .ts script under docs', ['docs/mockups/menu.ts']],
+    ['a .tsx script under docs', ['docs/mockups/menu.tsx']],
     ['app code', ['apps/web/index.html']],
   ])('when the branch changes %s', (_situation, files) => {
-    it('is not docs only', () => {
-      commit(files);
+    let output;
 
-      expect(scriptOutput()).toBe('docs_only=false');
+    beforeEach(() => {
+      commit(files);
+      output = scriptOutput();
+    });
+
+    it('is not docs only', () => {
+      expect(output).toBe('docs_only=false');
     });
   });
 
   describe.each(['docs/images/social-preview.png', 'docs/images/rota-grid.webp'])(
     'when the branch renames %s',
     (file) => {
-      it('is not docs only', () => {
+      let output;
+
+      beforeEach(() => {
         git('switch', '-q', 'main');
         commit([file]);
         git('switch', '-q', '-C', 'work');
         git('mv', file, 'docs/images/renamed.png');
         git('commit', '-q', '-m', 'renamed');
+        output = scriptOutput();
+      });
 
-        expect(scriptOutput()).toBe('docs_only=false');
+      it('is not docs only', () => {
+        expect(output).toBe('docs_only=false');
       });
     },
   );
 
   describe('when the base is unknown', () => {
-    it('is not docs only', () => {
-      commit(['README.md']);
+    let output;
 
-      expect(scriptOutput('gone')).toBe('docs_only=false');
+    beforeEach(() => {
+      commit(['README.md']);
+      output = scriptOutput('gone');
+    });
+
+    it('is not docs only', () => {
+      expect(output).toBe('docs_only=false');
     });
   });
 });
