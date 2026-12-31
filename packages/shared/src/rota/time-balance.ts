@@ -47,7 +47,7 @@ export interface TimeBalance {
 interface Difference {
   weekStart: string;
   minutes: number;
-  isDraft: boolean;
+  isNeverShort: boolean;
 }
 
 function medianOf(values: number[]) {
@@ -70,9 +70,7 @@ function minutesByDate(days: WorkedDay[]) {
   );
 }
 
-type RecentDaysArguments = { days: WorkedDay[]; weekStart: string };
-
-function recentDays({ days, weekStart }: RecentDaysArguments) {
+export function recentDays<Day extends WorkedDay>({ days, weekStart }: { days: Day[]; weekStart: string }) {
   const from = addDays(weekStart, -DAYS_IN_WEEK * WEEKS_A_DIFFERENCE_LASTS);
   return days.filter(({ date }) => date >= from && date < weekStart);
 }
@@ -83,15 +81,20 @@ function weekdaysFreeEveryWeek(weekStart: string, { everyWeek }: StaffMemberUnav
 
 const weekdayOf = (date: string) => daysBetween({ from: weekStartOfDate(date), to: date });
 
+const hasDateAway = (weekStart: string, { dates }: StaffMemberUnavailable) =>
+  weekDays(weekStart).some((date) => unavailableOn(date, { dates, everyWeek: [] }));
+
+function daysFreeIn(weekStart: string, unavailable: StaffMemberUnavailable) {
+  return weekdaysFreeEveryWeek(weekStart, unavailable).filter(
+    (date) => !unavailableOn(date, { dates: unavailable.dates, everyWeek: [] }),
+  ).length;
+}
+
 type UsualDaysWeeksArguments = { days: WorkedDay[]; member: StaffMemberTime };
 
 function usualWeeksOf({ days, member: { draftWeeks, unavailable } }: UsualDaysWeeksArguments) {
   const weeks = [...Map.groupBy(days, ({ date }) => weekStartOfDate(date))];
-  const ordinary = weeks.filter(
-    ([week]) =>
-      !draftWeeks.includes(week) &&
-      weekDays(week).every((date) => !unavailableOn(date, { dates: unavailable.dates, everyWeek: [] })),
-  );
+  const ordinary = weeks.filter(([week]) => !draftWeeks.includes(week) && !hasDateAway(week, unavailable));
   return (ordinary.length > 0 ? ordinary : weeks).map(([, worked]) => worked);
 }
 
@@ -134,7 +137,7 @@ function settle(unpaid: Difference[], week: Difference): Difference[] {
       return { ...earlier, minutes: earlier.minutes + paid };
     })
     .filter(({ minutes }) => minutes !== 0);
-  const isLeftCounted = left > 0 || !week.isDraft;
+  const isLeftCounted = left > 0 || !week.isNeverShort;
   return isLeftCounted ? [...stillUnpaid, { ...week, minutes: left }] : stillUnpaid;
 }
 
@@ -153,14 +156,18 @@ type BalanceMinutesOfArguments = {
 
 function balanceMinutesOf({ member, targetMinutes, weekStart, usual }: BalanceMinutesOfArguments) {
   const worked = Map.groupBy(member.days, ({ date }) => weekStartOfDate(date));
+  const { draftWeeks, unavailable } = member;
   const differences = member.countedWeeks
-    .filter((week) => week < weekStart && (worked.has(week) || !member.draftWeeks.includes(week)))
+    .filter((week) => week < weekStart)
     .toSorted()
     .map((week) => {
       const minutes = (worked.get(week) ?? []).reduce((total, day) => total + day.minutes, 0);
       const away = awayMinutes({ member, targetMinutes, weekStart: week, usual });
-      return { weekStart: week, minutes: minutes + away - targetMinutes, isDraft: member.draftWeeks.includes(week) };
-    });
+      const isNeverShort =
+        draftWeeks.includes(week) || hasDateAway(week, unavailable) || daysFreeIn(week, unavailable) === 0;
+      return { weekStart: week, minutes: minutes + away - targetMinutes, isNeverShort };
+    })
+    .filter(({ weekStart: week, isNeverShort }) => worked.has(week) || !isNeverShort);
   let unpaid: Difference[] = [];
   for (const difference of differences) {
     unpaid = settle(unpaid, difference);
@@ -217,7 +224,8 @@ type TimeBalanceOfArguments = { member: StaffMemberTime; team: StaffMemberTime[]
 
 export function timeBalanceOf({ member, team, weekStart }: TimeBalanceOfArguments): TimeBalance | null {
   const { targetMinutes, maximumMinutes, unavailable } = member;
-  if (targetMinutes === null) {
+  const daysFree = daysFreeIn(weekStart, unavailable);
+  if (targetMinutes === null || daysFree === 0) {
     return null;
   }
   const own = recentDays({ days: member.days, weekStart });
@@ -231,10 +239,8 @@ export function timeBalanceOf({ member, team, weekStart }: TimeBalanceOfArgument
   const balanceMinutes = balanceMinutesOf({ member, targetMinutes, weekStart, usual });
   const away = awayMinutes({ member, targetMinutes, weekStart, usual });
   const weekTargetMinutes = targetMinutes - away;
-  const daysFree = weekdaysFreeEveryWeek(weekStart, unavailable).filter(
-    (date) => !unavailableOn(date, { dates: unavailable.dates, everyWeek: [] }),
-  ).length;
-  const hasRoomForAShift = usualDays < Math.min(MOST_USUAL_DAYS, daysFree);
+  const usualDaysLeft = Math.round((usualDays * weekTargetMinutes) / targetMinutes);
+  const hasRoomForAShift = usualDaysLeft < Math.min(MOST_USUAL_DAYS, daysFree);
   const minutesBelowMaximum = (maximumMinutes ?? Infinity) - weekTargetMinutes;
   const change =
     weekTargetMinutes > 0 ? changeOf({ balanceMinutes, dayMinutes, hasRoomForAShift, minutesBelowMaximum }) : null;

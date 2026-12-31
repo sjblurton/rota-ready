@@ -3,12 +3,12 @@ import {
   BALANCE_HISTORY_WEEKS,
   localDateOf,
   minutesWorked,
+  recentDays,
   timeBalanceOf,
   unavailableOfStaffMember,
   weekStartOf,
   zonedTimeToUtc,
   type StaffMemberTime,
-  type TimeBalance,
 } from '@rota-ready/shared';
 import { RotaStatus, type Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
@@ -32,6 +32,7 @@ import {
   findShiftNeedsOfDepartment,
   findStaffWorkingDepartment,
 } from '#src/routes/rota/draft/draft-data.js';
+import type { DraftTimeBalance } from './draft-fairness.js';
 import { draftPrompt, DRAFT_PAST_WEEKS, type StaffMemberToDraft } from './draft-prompt.js';
 
 export interface DraftDepartment extends RotaDepartment {
@@ -55,7 +56,7 @@ type FindTeamTimeBalancesArguments = {
 async function findTeamTimeBalances(
   db: Db,
   { venue, departmentId, weekStart, team }: FindTeamTimeBalancesArguments,
-): Promise<Map<string, TimeBalance | null>> {
+): Promise<Map<string, DraftTimeBalance | null>> {
   const weeks = { from: addDays(weekStart, -7 * BALANCE_HISTORY_WEEKS), to: addDays(weekStart, -7) };
   const staffMemberIds = team.map(({ id }) => id);
   const [rows, rotas, departmentsOf, firstWeeksOnRota, staff] = await Promise.all([
@@ -87,7 +88,7 @@ async function findTeamTimeBalances(
     const firstWeek = firstWeeksOnRota.get(member.id);
     const theirRotas = rotas.filter((rota) => departmentsOf.get(member.id)?.has(rota.departmentId));
     const usualElsewhere = new Set(
-      own
+      recentDays({ days: own, weekStart })
         .map((shift) => shift.departmentId)
         .filter((id) => id !== departmentId && departmentsOf.get(member.id)?.has(id)),
     );
@@ -105,7 +106,13 @@ async function findTeamTimeBalances(
       unavailable: unavailableOfId.get(member.id) ?? { dates: [], everyWeek: [] },
     };
   });
-  return new Map(members.map((member) => [member.id, timeBalanceOf({ member, team: members, weekStart })]));
+  return new Map(
+    members.map((member) => {
+      const balance = timeBalanceOf({ member, team: members, weekStart });
+      const isAcrossDepartments = (departmentsOf.get(member.id)?.size ?? 0) > 1;
+      return [member.id, balance && { ...balance, isAcrossDepartments }];
+    }),
+  );
 }
 
 type StaffToDraftArguments = { venue: Venue; department: DraftDepartment; weekStart: string };

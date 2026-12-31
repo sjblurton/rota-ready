@@ -11,11 +11,13 @@ const SUNDAY = 6;
 const weekBefore = (weeksAgo: number) => addDays(THIS_WEEK, -7 * weeksAgo);
 
 const SUNDAY_LAST_WEEK = addDays(weekBefore(1), SUNDAY);
+const SUNDAY_THIS_WEEK = addDays(THIS_WEEK, SUNDAY);
 const SATURDAY_THIS_WEEK = addDays(THIS_WEEK, SATURDAY);
 const WEDNESDAY_THIS_WEEK = addDays(THIS_WEEK, 2);
 const FRIDAY_LAST_WEEK = addDays(weekBefore(1), 4);
 const THURSDAY_LAST_WEEK = addDays(weekBefore(1), 3);
 const TUESDAY_THIS_WEEK = addDays(THIS_WEEK, 1);
+const FRIDAY_THREE_WEEKS_AGO = addDays(weekBefore(3), 4);
 const WEDNESDAY_TWO_WEEKS_AGO = addDays(weekBefore(2), 2);
 
 type WeekOfArguments = { weeksAgo: number; hours: number[]; from?: number };
@@ -222,6 +224,28 @@ describe('timeBalanceOf', () => {
       expected: { over: 0, day: 8, aim: 32, change: null },
     },
     {
+      who: 'somebody who once covered a Saturday was away Monday to Friday last Week',
+      person: member({
+        target: 40,
+        weeks: [...usualWeeks([4, 3]), weekOf({ weeksAgo: 2, hours: SIX_EIGHT_HOUR_DAYS }), []],
+        away: [weekBefore(1), FRIDAY_LAST_WEEK],
+      }),
+      expected: { over: 8, day: 8, aim: 32, change: { kind: 'full_day_off', hours: -8 } },
+    },
+    {
+      who: 'somebody had a holiday before they became Unavailable every Monday and Tuesday',
+      person: {
+        ...NEWLY_AWAY_MONDAYS_AND_TUESDAYS,
+        days: usualWeeks([4, 2, 1]).flat(),
+        countedWeeks: [4, 3, 2, 1].map(weekBefore),
+        unavailable: {
+          ...NEWLY_AWAY_MONDAYS_AND_TUESDAYS.unavailable,
+          dates: [{ firstDate: weekBefore(3), lastDate: FRIDAY_THREE_WEEKS_AGO }],
+        },
+      },
+      expected: { over: 0, day: 8, aim: 40, change: null },
+    },
+    {
       who: 'somebody is Unavailable on their usual day off this Week',
       person: member({
         target: 40,
@@ -256,7 +280,7 @@ describe('timeBalanceOf', () => {
         weeks: [weekOf({ weeksAgo: 1, hours: [8, 8, 8, 8] })],
         away: [THIS_WEEK, WEDNESDAY_THIS_WEEK],
       }),
-      expected: { over: -8, day: 8, aim: 18, change: { kind: 'longer_shifts', hours: 8 } },
+      expected: { over: -8, day: 8, aim: 18, change: { kind: 'extra_shift', hours: 8 } },
     },
     {
       who: 'somebody has nothing yet in a part-built Draft Week',
@@ -395,6 +419,29 @@ describe('timeBalanceOf', () => {
 
     it('takes their usual days from the Drafts', () => {
       expect(balance?.usualDays).toBe(5);
+    });
+  });
+
+  describe.each([
+    {
+      when: 'they are Unavailable every day of every Week',
+      unavailable: {
+        dates: [],
+        everyWeek: [{ days: unavailableDaysSchema.enum.every_day, startsAt: null, endsAt: null }],
+      },
+    },
+    {
+      when: 'they are Unavailable on every date of this Week',
+      unavailable: { dates: [{ firstDate: THIS_WEEK, lastDate: SUNDAY_THIS_WEEK }], everyWeek: [] },
+    },
+  ])('when somebody has no free day because $when', ({ unavailable }) => {
+    beforeEach(() => {
+      const person = { ...member({ target: 40, weeks: usualWeeks([2, 1]) }), unavailable };
+      balance = timeBalanceOf({ member: person, team: [person], weekStart: THIS_WEEK });
+    });
+
+    it('says nothing about them', () => {
+      expect(balance).toBeNull();
     });
   });
 

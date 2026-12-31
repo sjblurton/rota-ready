@@ -3,6 +3,8 @@ import { duration } from './draft-duration.js';
 
 const ROUNDED_TO_MINUTES = 30;
 
+export type DraftTimeBalance = TimeBalance & { isAcrossDepartments: boolean };
+
 const about = (minutes: number) => `about ${duration(Math.round(minutes / ROUNDED_TO_MINUTES) * ROUNDED_TO_MINUTES)}`;
 
 function daysPhrase({ isAwayThisWeek, usualDays }: TimeBalance) {
@@ -30,7 +32,10 @@ function timeText(balance: TimeBalance) {
   return isAwayThisWeek ? `Unavailable on dates this Week: aim for ${about(aimMinutes)}.` : null;
 }
 
-export function fairnessNotesOf(balance: TimeBalance | null): string[] {
+export function fairnessNotesOf(balance: DraftTimeBalance | null): string[] {
   const time = balance && timeText(balance);
-  return time ? [time] : [];
+  if (!time) {
+    return [];
+  }
+  return [balance.isAcrossDepartments ? `${time} Hours and days are across all their Departments.` : time];
 }

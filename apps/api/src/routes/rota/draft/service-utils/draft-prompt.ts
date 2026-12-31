@@ -20,11 +20,10 @@ import {
   type ShiftNeedOnDate,
   type SpecialDayRule,
   type StaffMemberUnavailable,
-  type TimeBalance,
 } from '@rota-ready/shared';
 import type { ModelTool } from '#src/lib/answer-model.js';
 import { shiftsOfWeek, timeBooked } from './draft-booked-hours.js';
-import { fairnessNotesOf } from './draft-fairness.js';
+import { fairnessNotesOf, type DraftTimeBalance } from './draft-fairness.js';
 
 export const DRAFT_PAST_WEEKS = 8;
 
@@ -37,7 +36,7 @@ export interface StaffMemberToDraft {
   maximumHours: number | null;
   note: string | null;
   unavailable: StaffMemberUnavailable;
-  timeBalance: TimeBalance | null;
+  timeBalance: DraftTimeBalance | null;
 }
 
 export interface ShiftToDraftAround {

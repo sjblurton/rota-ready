@@ -113,6 +113,10 @@ describe('what Draft with AI is told about fairness', () => {
     it('counts them too', () => {
       expect(fairness).toContain('- s1: about 8 h over. Owed a full day off');
     });
+
+    it('does not say the hours cover two Departments', () => {
+      expect(fairness).not.toContain('across all their Departments');
+    });
   });
 
   describe('when John was Unavailable for all of last Week', () => {
@@ -257,6 +261,30 @@ describe('what Draft with AI is told about fairness', () => {
 
     it('does not count John as short', () => {
       expect(fairness).toBe('(none)');
+    });
+  });
+
+  describe.each([
+    { lastBarShift: 'eight Weeks ago', weekStart: '2025-11-17', expected: '(none)' },
+    {
+      lastBarShift: 'nine Weeks ago',
+      weekStart: '2025-11-10',
+      expected: 'Hours and days are across all their Departments.',
+    },
+  ])('when John, who has a Bar Role, last worked there $lastBarShift', ({ weekStart, expected }) => {
+    let fairness: string | undefined;
+
+    beforeEach(async () => {
+      const bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
+      const bartender = await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+      await app.db.staffMemberRole.create({ data: { staffMemberId: john.id, roleId: bartender.id } });
+      await johnWorks({ weekStart, days: [0], hours: 8, departmentId: bar.id, role: 'Bartender' });
+      await johnWorks({ weekStart: LAST_WEEK, days: [0, 1, 2], hours: 8 });
+      fairness = await fairnessBlock();
+    });
+
+    it('counts the Bar as usual only if that was lately', () => {
+      expect(fairness).toContain(expected);
     });
   });
 
