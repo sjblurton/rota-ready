@@ -18,6 +18,19 @@ export function CopyLastWeekPage() {
         t('help.copyLastWeek.tips.emptyRows'),
         t('help.copyLastWeek.tips.departments'),
       ]}
+      phone={{
+        steps: [
+          t('help.copyLastWeek.phone.steps.nextWeek'),
+          t('help.copyLastWeek.phone.steps.copy'),
+          t('help.copyLastWeek.phone.steps.check'),
+        ],
+        tips: [
+          t('help.copyLastWeek.phone.tips.emptyWeek'),
+          t('help.copyLastWeek.tips.overlap'),
+          t('help.copyLastWeek.tips.emptyRows'),
+          t('help.copyLastWeek.phone.tips.departments'),
+        ],
+      }}
     />
   );
 }

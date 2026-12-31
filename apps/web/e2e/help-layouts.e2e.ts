@@ -1,0 +1,106 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openJourneyPage, phoneOptions, screenshotCloseUp } from './journey-page';
+
+const phoneSteps = [
+  'Tap the Next Week arrow (›) until you reach a Week with no Shifts yet.',
+  "Tap Copy Last Week to fill it with last Week's Shifts, moved forward seven days.",
+  'Check the Shifts it added, and tap one to change it.',
+];
+const computerSteps = [
+  'Click Next Week until you reach a Week with no Shifts yet.',
+  "Click Copy Last Week to fill it with last Week's Shifts, moved forward seven days.",
+  'Check the Shifts it added, and click one to change it.',
+];
+
+function steps(page: Page) {
+  return page.getByRole('main').locator('ol > li');
+}
+
+function pictures(page: Page) {
+  return page.getByRole('main').getByRole('img');
+}
+
+async function loadedPictureNames(images: Locator) {
+  const everyImage = await images.all();
+  for (const image of everyImage) {
+    await image.scrollIntoViewIfNeeded();
+  }
+  await expect
+    .poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0)))
+    .toBe(true);
+  return images.evaluateAll((all) => all.map((image) => /[^/]+(?=\.png)/.exec((image as HTMLImageElement).src)?.[0]));
+}
+
+test.describe.serial('Copy last week on a phone', () => {
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await page.goto('/help/copy-last-week');
+    await expect(steps(page)).toHaveCount(3);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('shows the phone steps', async ({ browserName }, testInfo) => {
+    await expect(steps(page)).toHaveText(phoneSteps);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'page', browserName, testInfo });
+  });
+
+  test('shows the pictures taken on a phone', async () => {
+    expect(await loadedPictureNames(pictures(page))).toEqual([
+      expect.stringContaining('copy-last-week-phone-overview'),
+      expect.stringContaining('copy-last-week-phone-step-1'),
+      expect.stringContaining('copy-last-week-phone-step-2'),
+      expect.stringContaining('copy-last-week-phone-step-3'),
+    ]);
+  });
+});
+
+test.describe.serial('Copy last week on a computer', () => {
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await openJourneyPage(browser);
+    await page.goto('/help/copy-last-week');
+    await expect(steps(page)).toHaveCount(3);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('shows the computer steps', async ({ browserName }, testInfo) => {
+    await expect(steps(page)).toHaveText(computerSteps);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'page', browserName, testInfo });
+  });
+
+  test('shows the pictures taken on a computer', async () => {
+    expect(await loadedPictureNames(pictures(page))).toEqual([
+      expect.not.stringContaining('phone'),
+      expect.not.stringContaining('phone'),
+      expect.not.stringContaining('phone'),
+      expect.not.stringContaining('phone'),
+    ]);
+  });
+});
+
+test.describe.serial('a help page with one set of steps, on a phone', () => {
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await page.goto('/help/build-a-week');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Build a week');
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('shows its computer steps', async () => {
+    await expect(steps(page).first()).toContainText('Click');
+  });
+});
