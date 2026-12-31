@@ -13,6 +13,11 @@ const looks = {
     item: '',
     button: 'h-auto p-0 text-left font-normal whitespace-normal text-warning-foreground',
   },
+  line: {
+    list: 'min-w-0',
+    item: '',
+    button: 'block h-auto w-full truncate p-0 text-left text-sm font-normal text-warning-foreground',
+  },
   rows: {
     list: 'flex flex-col',
     item: 'border-t border-current/25',

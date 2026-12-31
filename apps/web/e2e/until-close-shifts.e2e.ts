@@ -487,6 +487,7 @@ test.describe.serial('The Rota follows Special Days', () => {
     await expect(mondayCell()).toContainText('17:00–close');
     await expect(mondayCell()).toContainText('Venue closed');
     await expect(mondayCell()).toContainText('No close time');
+    await page.getByRole('button', { name: /^\d+ warnings$/ }).click();
     const warnings = page.getByRole('list', { name: 'Other warnings' });
     const day = formatLocalDate(plannedWeek);
     await expect(warnings).toContainText(`Alex Smith has a Shift on ${day}, 17:00–close, but the Venue is closed`);

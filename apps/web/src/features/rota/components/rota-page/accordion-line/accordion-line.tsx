@@ -4,13 +4,17 @@ import { AccordionContent } from '@/components/accordion-content/accordion-conte
 import { AccordionItem } from '@/components/accordion-item/accordion-item';
 import { AccordionTrigger } from '@/components/accordion-trigger/accordion-trigger';
 
-const itemLooks = {
-  warning: 'warning-line',
-  needsCover: 'needs-cover-line',
+const oneLineWhileFolded = 'min-w-0 group-aria-[expanded=false]/accordion-trigger:truncate';
+
+const tones = {
+  warning: { item: 'warning-line', trigger: 'line', label: undefined },
+  needsCover: { item: 'needs-cover-line', trigger: 'line', label: undefined },
+  warningBox: { item: 'warning-box', trigger: 'box', label: oneLineWhileFolded },
+  plainBox: { item: 'box', trigger: 'box', label: oneLineWhileFolded },
 } as const;
 
 interface AccordionLineProps {
-  tone: keyof typeof itemLooks;
+  tone: keyof typeof tones;
   icon?: ReactNode;
   label: ReactNode;
   isOpen?: boolean;
@@ -25,11 +29,11 @@ export function AccordionLine({ tone, icon, label, isOpen, onOpenChange, childre
   };
   return (
     <Accordion type="single" collapsible {...controlled}>
-      <AccordionItem value="line" look={itemLooks[tone]}>
-        <AccordionTrigger look="line">
-          <span className="flex items-center gap-2">
+      <AccordionItem value="line" look={tones[tone].item}>
+        <AccordionTrigger look={tones[tone].trigger}>
+          <span className="flex min-w-0 items-center gap-2">
             {icon}
-            {label}
+            <span className={tones[tone].label}>{label}</span>
           </span>
         </AccordionTrigger>
         <AccordionContent>{children}</AccordionContent>

@@ -105,6 +105,7 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
   });
 
   test('explains the markers in a key above the Rota', async () => {
+    await page.getByRole('button', { name: 'Key' }).click();
     await expect(page.getByRole('list', { name: 'Key' }).getByRole('listitem')).toHaveText([
       'Today',
       'Past day: Shifts can still be added and edited',

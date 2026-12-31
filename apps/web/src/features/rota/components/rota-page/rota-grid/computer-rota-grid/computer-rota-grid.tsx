@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/shadcn/components/ui/badge';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shadcn/components/ui/table';
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shadcn/components/ui/table';
 import { AddAnotherShiftDialog } from '../add-another-shift-dialog/add-another-shift-dialog';
 import { useAddAnotherShift } from '../use-add-another-shift/use-add-another-shift';
 import { canRemoveFromRota } from '../can-remove-from-rota/can-remove-from-rota';
@@ -42,12 +42,16 @@ export function ComputerRotaGrid({ rotaRef, today }: ComputerRotaGridProps) {
 
   return (
     <>
-      <Table aria-label={t('rota.title')} tabIndex={-1} className="h-px min-w-224 table-fixed">
+      <table
+        aria-label={t('rota.title')}
+        tabIndex={-1}
+        className="h-px w-full min-w-224 table-fixed border-separate border-spacing-0 text-sm [&_tbody_*]:scroll-mt-24"
+      >
         <colgroup>
           <col className="w-32 xl:w-48" />
           <col span={days.length} />
         </colgroup>
-        <TableHeader>
+        <TableHeader className="sticky top-0 z-10 bg-card [&_th]:border-b [&_th]:border-b-border">
           <TableRow>
             <TableHead>{t('rota.staffMember')}</TableHead>
             {days.map((day) => (
@@ -55,7 +59,7 @@ export function ComputerRotaGrid({ rotaRef, today }: ComputerRotaGridProps) {
             ))}
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody className="[&_tr:not(:last-child)>*]:border-b [&>tr>*]:border-b-border">
           {rows.map((staffMember) => {
             const staffMemberShifts = [...shifts, ...otherDepartmentShifts].filter(
               ({ staffMemberId }) => staffMemberId === staffMember.id,
@@ -133,7 +137,7 @@ export function ComputerRotaGrid({ rotaRef, today }: ComputerRotaGridProps) {
             );
           })}
         </TableBody>
-      </Table>
+      </table>
       <AddAnotherShiftDialog rotaRef={rotaRef} target={another} onClose={closeAnother} />
     </>
   );
