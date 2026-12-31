@@ -30,7 +30,10 @@ if (found.join(',') !== problems.join(',')) {
 
 const PICTURE = /src="([^"/]+)"/g;
 const UPLOADED = /^!\[[^\]]*\]\((\S+\/([^/\s]+))\)$/gm;
-const ADDED_AFTERWARDS = '*The line under each number was added afterwards, not by the reviewer.*';
+const ADDED_AFTERWARDS = [
+  '*The line under each number was added afterwards, not by the reviewer.',
+  'Merging this PR is a yes to each new ticket those lines recommend, unless you say otherwise.*',
+].join(' ');
 
 const names = [...new Set([...report.matchAll(PICTURE)].map(([, name]) => name))];
 const files = names.map((name) => path.join(folder, name));

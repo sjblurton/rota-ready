@@ -96,6 +96,31 @@ const blastRadiusReviewed = [
 
 const reviewed = [reviewStarted('12'), reviewFinished, ...standardsReviewed];
 
+function browserReviewStarted(skillArguments) {
+  return {
+    timestamp: reviewBegan,
+    message: {
+      content: [
+        { type: 'tool_use', id: 'browser-1', name: 'Skill', input: { skill: 'browser-review', args: skillArguments } },
+      ],
+    },
+  };
+}
+
+function commandPrinted(output) {
+  return reviewResult(output, 'post-1');
+}
+
+const browserReportPosted = commandPrinted(
+  'https://github.com/a/b/pull/12#issuecomment-1\nBrowser review of #12: finished',
+);
+
+const browserReviewed = [
+  browserReviewStarted('12'),
+  reviewResult('Launching skill: browser-review', 'browser-1'),
+  browserReportPosted,
+];
+
 function documentationReviewedAt(startedAt) {
   return [
     {
@@ -668,7 +693,8 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     ],
     ['the Claude settings', ['.claude/settings.json'], ['Bugs and spec', 'Code standards']],
     ['a script under docs', ['docs/shots.ts'], ['Bugs and spec', 'Code standards']],
-    ['nothing GitHub lists', [], ['Bugs and spec', 'Code standards', 'Tests', 'Docs']],
+    ['nothing GitHub lists', [], ['Bugs and spec', 'Code standards', 'Tests', 'Docs', 'Browser, full test']],
+    ['a page and a picture', ['README.md', 'docs/images/rota.webp'], ['Docs', 'Browser, quick look']],
     ['only pages for people', ['docs/hosting.md'], ['Docs']],
     ['only a skill', ['.claude/skills/go/SKILL.md'], ['Bugs and spec', 'Docs']],
     ['only an HTML mock-up', ['docs/mockups/rota/phone.html'], ['Bugs and spec']],
@@ -676,7 +702,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     [
       'as many files as GitHub lists',
       Array.from({ length: 3000 }, () => 'README.md'),
-      ['Bugs and spec', 'Code standards', 'Tests', 'Docs', 'Blast radius'],
+      ['Bugs and spec', 'Code standards', 'Tests', 'Docs', 'Browser, full test', 'Blast radius'],
     ],
   ])('when the PR changes %s', (_what, files, names) => {
     let result;
@@ -840,7 +866,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     let result;
 
     beforeEach(() => {
-      pullRequestChanges(['README.md', 'docs/images/rota.webp']);
+      pullRequestChanges(['README.md']);
       result = runHook('gh pr ready 12', transcript);
     });
 
@@ -858,9 +884,96 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       result = runHook('gh pr ready 12');
     });
 
-    it('asks for the code review, as no reviewer of its own is built', () => {
+    it('asks only for the browser review', () => {
+      const named = [...result.stderr.matchAll(/^ {2}(.+): the `/gm)].map(([, name]) => name);
+      expect(named).toEqual(['Browser, quick look']);
+    });
+  });
+
+  const triedBody = '## What the browser reviewer tried\n\nThe Rota held up.\n\n## Left undone or unchecked\n\nNone\n';
+  const weekHook = 'apps/web/src/features/rota/hooks/use-week.ts';
+
+  describe.each([
+    ['styles', ['apps/web/src/index.css'], 'Browser, quick look'],
+    ['a web hook', [weekHook], 'Browser, full test'],
+  ])('when a PR that changes %s has no browser review', (_what, files, name) => {
+    let result;
+
+    beforeEach(() => {
+      pullRequestChanges(files);
+      pullRequestBodyIs(triedBody);
+      result = runHook('gh pr ready 12', reviewed);
+    });
+
+    it('refuses, naming only the browser reviewer and how far it looks', () => {
       expect(result.status).toBe(2);
-      expect(result.stderr).toContain('Bugs and spec: the `code-review` skill');
+      const named = [...result.stderr.matchAll(/^ {2}(.+): the `/gm)].map(([, title]) => title);
+      expect(named).toEqual([name]);
+    });
+  });
+
+  describe.each([
+    ['has posted its report', browserReviewed, 0],
+    ['only started', browserReviewed.slice(0, 2), 2],
+    ['posted on another PR', [browserReviewStarted('12'), commandPrinted('Browser review of #123: finished')], 2],
+    ['was of another PR', [browserReviewStarted('123'), browserReportPosted], 2],
+    ['was never started', [browserReportPosted], 2],
+    ['printed its line before it started', [browserReportPosted, browserReviewStarted('12')], 2],
+    [
+      'only quotes the line',
+      [browserReviewStarted('12'), commandPrinted("12: echo 'Browser review of #12: finished'")],
+      2,
+    ],
+  ])('when the browser review %s', (_how, browser, status) => {
+    let result;
+
+    beforeEach(() => {
+      pullRequestChanges([weekHook]);
+      pullRequestBodyIs(triedBody);
+      result = runHook('gh pr ready 12', [...reviewed, ...browser]);
+    });
+
+    it('answers by whether this PR got its report', () => {
+      expect(result.status).toBe(status);
+    });
+  });
+
+  function readyAfterBrowserReview(body) {
+    pullRequestChanges([weekHook]);
+    pullRequestBodyIs(body);
+    return runHook('gh pr ready 12', [...reviewed, ...browserReviewed]);
+  }
+
+  describe.each([
+    ['no section for it', '## Left undone or unchecked\n\nNone\n'],
+    ['nothing under its heading', '## What the browser reviewer tried\n\n## Left undone or unchecked\n\nNone\n'],
+    [
+      'only a comment under its heading',
+      '## What the browser reviewer tried\n\n<!-- After the review. -->\n\n## Left undone or unchecked\n\nNone\n',
+    ],
+  ])('when a browser-reviewed PR has %s', (_what, body) => {
+    let result;
+
+    beforeEach(() => {
+      result = readyAfterBrowserReview(body);
+    });
+
+    it('refuses, naming the section', () => {
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain('`## What the browser reviewer tried` is missing or empty');
+    });
+  });
+
+  describe('when a browser-reviewed PR is described under the older headings', () => {
+    let result;
+
+    beforeEach(() => {
+      result = readyAfterBrowserReview('## Test it yourself\n\n1. Open it.\n\n## Left undone or unchecked\n\nNone\n');
+    });
+
+    it('lets the PR out of draft', () => {
+      expect(result.stderr).toBe('');
+      expect(result.status).toBe(0);
     });
   });
 
@@ -989,6 +1102,37 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     it('asks for the check again', () => {
       expect(result.status).toBe(2);
       expect(result.stderr).toContain('app code in #12 changed after its last blast-radius-review began');
+    });
+  });
+
+  describe.each([
+    ['web app code', 'apps/web/src/rota.ts', 2],
+    ['only API code', 'apps/api/src/rota.ts', 0],
+    ["only CI's screenshot", 'apps/web/e2e/__screens__/rota.png', 0],
+  ])('when %s was committed after the browser review began', (_what, file, status) => {
+    let result;
+
+    beforeEach(() => {
+      openReviewedBranch();
+      pullRequestChanges(['apps/web/src/rota.ts']);
+      pullRequestBodyIs('## What the browser reviewer tried\n\nIt held.\n\n## Left undone or unchecked\n\nNone\n');
+      commit({ message: 'fix: later change', file });
+      push();
+      const startedAt = '2026-01-01T14:00:00Z';
+      result = ready([
+        reviewStarted('12', { startedAt }),
+        reviewFinished,
+        ...standardsReviewed,
+        browserReviewStarted('12'),
+        browserReportPosted,
+      ]);
+    });
+
+    it('asks for the browser review again only for the web app', () => {
+      expect(result.status).toBe(status);
+      expect(result.stderr.includes('web app code in #12 changed after its last browser-review began')).toBe(
+        status === 2,
+      );
     });
   });
 

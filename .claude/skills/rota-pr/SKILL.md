@@ -6,19 +6,14 @@ metadata:
   source: mattpocock/skills@5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/pr
 ---
 
-The Owner reads the body on their phone: what the PR is for, the steps to test it and the pictures. Everything else has to earn its place. Use this template:
+The Owner reads the body on their phone: what the PR is for, the pictures, what was tried and what is left to try. Everything else has to earn its place. Use this template:
 
 ```markdown
 Closes #<n>
 
 ## What this does
 
-<two or three sentences on what we are achieving>
-
-## Test it yourself
-
-1. <Run `pnpm dev:seed`, sign in as `dev@seeded.com` / `seeded`>
-2. <where to go and what to do, and what the Owner should see>
+<one or two sentences on what we are achieving>
 
 ## Pictures
 
@@ -26,9 +21,24 @@ Closes #<n>
 | --- | --- |
 | <img> | <img> |
 
+## What the browser reviewer tried
+
+<a link to its report, then a few lines>
+
+## Try it yourself
+
+1. <Run `pnpm dev:seed`, sign in as `dev@seeded.com` / `seeded`>
+2. <where to go and what to do, and what the Owner should see>
+
 ## Left undone or unchecked
 
 <`None`, or one bullet each>
+
+<details><summary>For review</summary>
+
+<technical notes>
+
+</details>
 ```
 
 A PR that needs care puts a box above all of this (**Merge with care**, below). Write one `Closes #<n>` line for each ticket, or `Part of #<n>` when the ticket stays open. A choice the Owner must make goes above `## What this does`. Use the domain language from `GLOSSARY.md`, and skip preambles.
@@ -37,23 +47,11 @@ A PR that needs care puts a box above all of this (**Merge with care**, below). 
 
 CI fails a body over 400 words. `.github/scripts/check-pr-description.mjs` counts it, leaving out pictures, link addresses, the attribution lines, and HTML comments and collapsed `<details>` blocks that start a line.
 
-Something another rule asks you to put in the body, such as why a `useMemo` is there or the deployed PR a `squawk-ignore` relies on, goes in one collapsed block, `<details><summary>For review</summary>`. Test results, how a test was proved to fail and review findings you fixed go in your report, not the body.
+Technical notes, and anything another rule asks you to put in the body, such as why a `useMemo` is there or the deployed PR a `squawk-ignore` relies on, go in the one collapsed **For review** block, left out when empty. Test results, how a test was proved to fail and review findings you fixed go in your report, not the body.
 
 The check reads the body as it is when the job runs, so after an edit re-run it: `gh run rerun <run id> --failed`.
 
 ## Sections
-
-### Test it yourself
-
-Numbered steps the Owner follows by hand to see the change working, in the browser or the terminal. Every PR has this section: they test each one before merging.
-
-- Start with the setup: `pnpm dev:seed` (or `pnpm dev:seed <issue>`) and the sign-in, `dev@seeded.com` (or `<issue>@seeded.com`) / `seeded`, plus any `.env` line to add and the restart it needs.
-- Each step names one place and one action, and ends with what the Owner should see. Write the screen and button names as the UI shows them.
-- A step that should trigger a rule, warning or error states the seeded values that make it trigger, and the sum: "Kit Morgan's Maximum Hours is 15; six evenings of 17:00 to close is 33 h, so the third and later Shifts are skipped." Work the sum from the seed before writing the step.
-- A change that only touches access gets a step as someone who should be turned away, and what they see.
-- A change with nothing to see in the browser gets the commands to run and the output to expect. When nobody can test it by hand, write one line that says so, and why.
-
-Every number in the body is one you read from a command's output, a test, or the seed.
 
 ### Pictures
 
@@ -64,6 +62,22 @@ Add a GIF when the PR adds or changes an action or a form error, or fixes a bug 
 Upload with `pnpm pr:shot <pr> <png|gif|jpg|webp>...` and paste the image lines it prints: they are pinned to a commit on the permanent `pr-screenshots` branch, so they outlive the PR. Open the PR first, since the script needs its number. Screenshot only the app running on seeded dev data: the repo is public.
 
 A PR that changes a screen the README shows retakes the README images with `pnpm screenshots` in the same PR.
+
+### What the browser reviewer tried
+
+Only on a PR the browser reviewer goes on, written after its review. Link the report comment, then say where it hesitated, what held up, what it couldn't check and the small things left for the follow-up PR. The `gh pr ready` hook refuses such a PR without it.
+
+### Try it yourself
+
+Numbered steps for what a GIF or picture can't show, in the browser or the terminal. Every PR has this section: when the pictures show it all, one line says so.
+
+- Start with the setup: `pnpm dev:seed` (or `pnpm dev:seed <issue>`) and the sign-in, `dev@seeded.com` (or `<issue>@seeded.com`) / `seeded`, plus any `.env` line to add and the restart it needs.
+- Each step names one place and one action, and ends with what the Owner should see. Write the screen and button names as the UI shows them.
+- A step that should trigger a rule, warning or error states the seeded values that make it trigger, and the sum: "Kit Morgan's Maximum Hours is 15; six evenings of 17:00 to close is 33 h, so the third and later Shifts are skipped." Work the sum from the seed before writing the step.
+- A change that only touches access gets a step as someone who should be turned away, and what they see.
+- A change with nothing to see in the browser gets the commands to run and the output to expect. When nobody can test it by hand, write one line that says so, and why.
+
+Every number in the body is one you read from a command's output, a test, or the seed.
 
 ### Mock-up
 

@@ -6,15 +6,17 @@ Closes #
 
 ## What this does
 
-<!-- What we are achieving, in two or three sentences. -->
-
-## Test it yourself
-
-<!-- Numbered steps to do by hand, or one line saying why nobody can. -->
-
-1.
+<!-- What we are achieving, in one or two sentences. -->
 
 <!-- When a screen changes, add "## Pictures": before and after, side by side. -->
+
+<!-- When the browser reviewer goes on this PR, add "## What the browser reviewer tried" after its review. -->
+
+## Try it yourself
+
+<!-- Numbered steps for what a picture can't show, or one line saying there is nothing to try. -->
+
+1.
 
 ## Left undone or unchecked
 

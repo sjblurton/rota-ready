@@ -80,6 +80,10 @@ describe('when every problem number has a ticket line', () => {
   it('says the lines are not from the reviewer', () => {
     expect(comment()).toContain('added afterwards, not by the reviewer.');
   });
+
+  it('says that merging accepts the recommended tickets', () => {
+    expect(comment()).toContain('Merging this PR is a yes to each new ticket those lines recommend');
+  });
 });
 
 describe.each([

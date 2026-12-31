@@ -20,7 +20,7 @@ In a worktree at the PR's head, or at its merge commit once merged (`pnpm wt <di
 {
   "title": "Staff pages",
   "screens": [{ "screen": "One person's page", "wants": "from the Staff list, remove somebody who has left" }],
-  "pictures": [{ "file": "<absolute path to a .png>", "step": "Click **Publish**, once the Week looks right." }],
+  "pictures": [{ "file": "<absolute path to the picture>", "step": "Click **Publish**, once the Week looks right." }],
   "seed": "123",
   "criteria": ["An Owner can archive somebody from their own page."]
 }
@@ -56,6 +56,7 @@ Look at every picture and GIF in `<folder>/out`. The report numbers its problems
 1. **Ticket:** #567 covers it.
 2. **Ticket:** none yet. I recommend a small one.
 3. **No ticket needed:** it's meant to be there, because it is harder to press by accident.
+4. **This PR's:** small, for the follow-up PR.
 ```
 
 A report with no problems needs no `tickets.md`. Then upload the pictures and build the comment, which puts each line under its number:
@@ -64,4 +65,16 @@ A report with no problems needs no `tickets.md`. Then upload the pictures and bu
 pnpm browser-review:comment <pr> <folder>/out
 ```
 
-`<folder>/out/comment.md` is the comment. Keep the reviewer's words and layout. Post it with `gh pr comment <pr> --body-file <folder>/out/comment.md`. Done when the comment is on the PR, with every screen and picture in the brief listed, not checked ones included.
+`<folder>/out/comment.md` is the comment. Keep the reviewer's words and layout. Post it with this command, in the foreground: the `gh pr ready` hook looks for the line it prints.
+
+```bash
+gh pr comment <pr> --body-file <folder>/out/comment.md && echo "Browser review of #<pr>: finished"
+```
+
+Then, on a PR that isn't merged, write **What the browser reviewer tried** into its body (`rota-pr`).
+
+Done when the comment is on the PR, with every screen and picture in the brief listed, not checked ones included, and an unmerged PR's body says what was tried.
+
+## Tickets from the report
+
+Merging a PR is a yes to each new ticket its report recommends, unless the Owner says otherwise. Make them in Backlog. Each carries the reviewer's **Try it yourself** steps, its GIF or picture and a link to the report comment. A bug's ticket also asks for a test that fails before the fix and passes after it, merged with the fix. Then edit the report comment to put each ticket's number on its line.
