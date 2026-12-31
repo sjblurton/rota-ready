@@ -7,8 +7,12 @@ export type DraftTimeBalance = TimeBalance & { isAcrossDepartments: boolean };
 
 const about = (minutes: number) => `about ${duration(Math.round(minutes / ROUNDED_TO_MINUTES) * ROUNDED_TO_MINUTES)}`;
 
-function daysPhrase({ isAwayThisWeek, usualDays }: TimeBalance) {
-  return isAwayThisWeek || usualDays === 0 ? '' : `, ${usualDays - 1} days rather than the usual ${usualDays}`;
+function daysPhrase({ isAwayThisWeek, usualDays, aimMinutes, dayMinutes }: TimeBalance) {
+  if (isAwayThisWeek || usualDays === 0) {
+    return '';
+  }
+  const days = Math.min(usualDays - 1, Math.ceil(aimMinutes / dayMinutes));
+  return `, ${days} days rather than the usual ${usualDays}`;
 }
 
 type ChangeText = (balance: TimeBalance, changeMinutes: number) => string;

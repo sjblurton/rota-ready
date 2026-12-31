@@ -311,14 +311,14 @@ describe('what Draft with AI is told about fairness', () => {
       targetHours: 40,
       days: [0, 1, 2, 3, 4, 5],
       hours: 8,
-      expected: 'aim for about 40 h this Week, 5 days rather than the usual 6.',
+      expected: 'aim for about 32 h this Week, 4 days rather than the usual 6.',
     },
     {
       who: 'works five 9-hour days on a target of 38',
       targetHours: 38,
       days: MONDAY_TO_FRIDAY,
       hours: 9,
-      expected: 'aim for about 36 h this Week, 4 days rather than the usual 5.',
+      expected: 'aim for about 29 h this Week, 4 days rather than the usual 5.',
     },
   ])('when John $who', ({ targetHours, days, hours, expected }) => {
     let fairness: string | undefined;
@@ -333,6 +333,22 @@ describe('what Draft with AI is told about fairness', () => {
 
     it('gives hours that match the days', () => {
       expect(fairness).toContain(expected);
+    });
+  });
+
+  describe('when John is owed a day off and his Maximum Hours are 24', () => {
+    let fairness: string | undefined;
+
+    beforeEach(async () => {
+      await app.db.staffMember.update({ where: { id: john.id }, data: { maximumMinutes: 24 * 60 } });
+      for (const weekStart of [THREE_WEEKS_AGO, WEEK_BEFORE_LAST, LAST_WEEK]) {
+        await johnWorks({ weekStart, days: MONDAY_TO_FRIDAY, hours: 10 });
+      }
+      fairness = await fairnessBlock();
+    });
+
+    it('gives only the days those hours need', () => {
+      expect(fairness).toContain('aim for about 24 h this Week, 3 days rather than the usual 5.');
     });
   });
 

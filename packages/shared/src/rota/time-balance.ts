@@ -249,16 +249,15 @@ export function timeBalanceOf({ member, team, weekStart }: TimeBalanceOfArgument
   const minutesBelowMaximum = (maximumMinutes ?? Infinity) - weekTargetMinutes;
   const change =
     weekTargetMinutes > 0 ? changeOf({ balanceMinutes, dayMinutes, hasRoomForAShift, minutesBelowMaximum }) : null;
+  const aimed = Math.max(0, weekTargetMinutes + (change?.minutes ?? 0));
   const isDayOffAUsualDay = change?.kind === timeChangeKind.full_day_off && away === 0 && usualDays > 0;
-  const aimed = isDayOffAUsualDay
-    ? (usualDays - 1) * dayMinutes
-    : Math.max(0, weekTargetMinutes + (change?.minutes ?? 0));
+  const mostDayOffMinutes = isDayOffAUsualDay ? (usualDays - 1) * dayMinutes : Infinity;
   return {
     balanceMinutes,
     dayMinutes,
     usualDays,
     isAwayThisWeek: away > 0,
-    aimMinutes: Math.min(aimed, maximumMinutes ?? aimed),
+    aimMinutes: Math.min(aimed, mostDayOffMinutes, maximumMinutes ?? aimed),
     change,
   };
 }

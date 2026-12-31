@@ -142,7 +142,7 @@ describe('timeBalanceOf', () => {
     {
       who: 'somebody on 4-hour Shifts is 4 hours over',
       person: FOUR_HOUR_SHIFTS,
-      expected: { over: 4, day: 4, aim: 16, change: { kind: 'full_day_off', hours: -4 } },
+      expected: { over: 4, day: 4, aim: 12, change: { kind: 'full_day_off', hours: -4 } },
     },
     {
       who: 'Sam, who only works Saturdays, covered a Sunday',
@@ -170,7 +170,7 @@ describe('timeBalanceOf', () => {
     {
       who: 'two weeks of sickness cover are only just done',
       person: member({ target: 40, weeks: [...usualWeeks([4, 3]), ...coverWeeks([2, 1])] }),
-      expected: { over: 32, day: 8, aim: 40, change: { kind: 'full_day_off', hours: -8 } },
+      expected: { over: 32, day: 8, aim: 32, change: { kind: 'full_day_off', hours: -8 } },
     },
     {
       who: 'the sickness cover is over a month old and fading',
@@ -183,7 +183,7 @@ describe('timeBalanceOf', () => {
         target: 40,
         weeks: [...coverWeeks([4, 3]), ...[2, 1].map((weeksAgo) => weekOf({ weeksAgo, hours: [8, 8, 8, 8] }))],
       }),
-      expected: { over: 16, day: 8, aim: 40, change: { kind: 'full_day_off', hours: -8 } },
+      expected: { over: 16, day: 8, aim: 32, change: { kind: 'full_day_off', hours: -8 } },
     },
     {
       who: 'a long Week was given back and has since got old',
@@ -299,7 +299,7 @@ describe('timeBalanceOf', () => {
         weeks: [...usualWeeks([2]), weekOf({ weeksAgo: 1, hours: TEN_HOUR_DAYS })],
         draft: [1],
       }),
-      expected: { over: 10, day: 9, aim: 36, change: { kind: 'full_day_off', hours: -9 } },
+      expected: { over: 10, day: 9, aim: 31, change: { kind: 'full_day_off', hours: -9 } },
     },
     {
       who: 'a day off owed has been given back in a Draft Week',
@@ -468,19 +468,16 @@ describe('timeBalanceOf', () => {
     });
   });
 
-  describe('when somebody on a target of 35 usually works five days of 8 h 30 min', () => {
+  describe('when a day off leaves fewer usual days than their target less a day needs', () => {
     beforeEach(() => {
-      const weeks = [
-        weekOf({ weeksAgo: 3, hours: fiveDays(8.5) }),
-        weekOf({ weeksAgo: 2, hours: fiveDays(8.5) }),
-        weekOf({ weeksAgo: 1, hours: [8.5, 8.5, 8.5, 8.5, 8.5, 8.5] }),
-      ];
-      const person = member({ target: 35, weeks });
+      const weeks = [4, 3, 2].map((weeksAgo) => weekOf({ weeksAgo, hours: [8, 8, 8, 8] }));
+      const coverWeek = weekOf({ weeksAgo: 1, hours: [12, 12, 12, 12, 12, 12, 12] });
+      const person = member({ target: 40, weeks: [...weeks, coverWeek] });
       balance = timeBalanceOf({ member: person, team: [person], weekStart: THIS_WEEK });
     });
 
-    it('aims for four of their days when a day off is owed', () => {
-      expect(balance?.aimMinutes).toBe(34 * 60);
+    it('brings the hours down to those days', () => {
+      expect(balance?.aimMinutes).toBe(24 * 60);
     });
   });
 
