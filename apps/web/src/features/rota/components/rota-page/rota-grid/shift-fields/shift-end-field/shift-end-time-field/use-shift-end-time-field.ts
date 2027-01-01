@@ -3,7 +3,7 @@ import { useController, useFormContext, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { endTimeLengthMinutes } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-end-field/shift-length/shift-length';
-import { endTimeState } from '@/features/rota/components/rota-page/rota-grid/taken-times/taken-times';
+import { endTimeState, timeState } from '@/features/rota/components/rota-page/rota-grid/taken-times/taken-times';
 import { useIsAddingSeveralDays } from '@/features/rota/components/rota-page/rota-grid/picked-days/picked-days';
 import { useDayOfStaffMember } from '@/features/rota/components/rota-page/rota-grid/use-day-of-staff-member/use-day-of-staff-member';
 
@@ -14,7 +14,7 @@ type DayOfStaffMember = ReturnType<typeof useDayOfStaffMember>;
 function shiftEndMarkOf(startTime: string, day: DayOfStaffMember) {
   return (time: string) => {
     const state = day ? endTimeState({ startTime, time, day }) : 'free';
-    return state === 'working' ? 'overlaps' : state;
+    return state === timeState.working ? 'overlaps' : state;
   };
 }
 

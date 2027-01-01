@@ -11,6 +11,8 @@ import {
   type ShiftRequest,
   type StaffMemberHours,
   type UnavailableEveryWeekRequest,
+  unavailableDays,
+  unavailableTime,
 } from '@rota-ready/shared';
 import { type Shift, type StaffMember, type Venue } from '#src/generated/prisma/client.js';
 import { inParallel } from './in-parallel.js';
@@ -180,9 +182,18 @@ const UNAVAILABLE_DATES = [
 const UNAVAILABLE_OVER_A_SHIFT_NEXT_WEEK = { name: 'Aisha Khan', day: MONDAY, note: 'Dentist' };
 const CHRISTMAS_HOLIDAY = { name: 'Liam Byrne', note: 'Holiday' };
 const UNAVAILABLE_EVERY_WEEK: { name: string; request: UnavailableEveryWeekRequest }[] = [
-  { name: 'Tom Okafor', request: { days: 'monday_to_friday', time: 'before', startsAt: null, endsAt: '12:00' } },
-  { name: 'Priya Shah', request: { days: 'every_day', time: 'after', startsAt: '22:00', endsAt: null } },
-  { name: 'Aisha Khan', request: { days: 'friday', time: 'after', startsAt: '18:00', endsAt: null } },
+  {
+    name: 'Tom Okafor',
+    request: { days: unavailableDays.monday_to_friday, time: unavailableTime.before, startsAt: null, endsAt: '12:00' },
+  },
+  {
+    name: 'Priya Shah',
+    request: { days: unavailableDays.every_day, time: unavailableTime.after, startsAt: '22:00', endsAt: null },
+  },
+  {
+    name: 'Aisha Khan',
+    request: { days: unavailableDays.friday, time: unavailableTime.after, startsAt: '18:00', endsAt: null },
+  },
 ];
 
 interface PlannedShiftNeed {
