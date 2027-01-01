@@ -20,7 +20,9 @@ function withUnmet(t: TFunction, finishLine: string, unmet: UnmetCount) {
   return [finishLine, unmetNote(t, unmet)].filter(Boolean).join(', ');
 }
 
-function failedProgress(t: TFunction, shiftsAdded: number, unmet: UnmetCount) {
+type FailedProgressArguments = { shiftsAdded: number; unmet: UnmetCount };
+
+function failedProgress(t: TFunction, { shiftsAdded, unmet }: FailedProgressArguments) {
   if (shiftsAdded === 0 && unmetNote(t, unmet) === '') {
     return '';
   }
@@ -48,7 +50,7 @@ export function draftProgress(t: TFunction, state: DraftState, unmet: UnmetCount
       return withUnmet(t, t('rota.draft.stoppedEarly', { count: state.shiftsAdded }), unmet);
     }
     case draftStatus.failed: {
-      return failedProgress(t, state.shiftsAdded, unmet);
+      return failedProgress(t, { shiftsAdded: state.shiftsAdded, unmet });
     }
   }
 }

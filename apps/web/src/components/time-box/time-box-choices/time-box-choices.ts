@@ -49,7 +49,7 @@ function labelOf({ t, shown, time, mark, selected, nextDay = false }: LabelOfArg
 }
 
 function markOfShownHour({ time, runsFrom, markOf }: TimeBoxArguments): MarkOf | undefined {
-  const shown = hourOptions(runsFrom).find((option) => option.value === selectedHourOption(time, runsFrom));
+  const shown = hourOptions(runsFrom).find((option) => option.value === selectedHourOption({ time, runsFrom }));
   return shown ? markOfOption(shown, runsFrom, markOf) : markOf;
 }
 
@@ -76,7 +76,7 @@ export function timeAfterMinutesChange({ time, minutes }: { time: string; minute
 export function timeBoxChoices({ t, ...rest }: TimeBoxChoicesArguments) {
   const { time, runsFrom, markOf } = rest;
   const { hour, minutes } = splitTime(time);
-  const selectedHour = selectedHourOption(time, runsFrom);
+  const selectedHour = selectedHourOption({ time, runsFrom });
   const markOfMinutesShown = markOfShownHour(rest);
 
   const noHour: TimeBoxChoice = { value: NO_HOUR, label: t('timeBox.noHour'), disabled: false };
@@ -96,7 +96,7 @@ export function timeBoxChoices({ t, ...rest }: TimeBoxChoicesArguments) {
     };
   });
   const quarters: TimeBoxChoice[] = minutesOfHour.map((option) => {
-    const mark = markOfMinutes(hour, option, markOfMinutesShown);
+    const mark = markOfMinutes({ hour, minutes: option, markOf: markOfMinutesShown });
     return {
       value: option,
       label: labelOf({

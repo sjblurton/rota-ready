@@ -12,6 +12,7 @@ import { noHooksInTsx } from './rules/no-hooks-in-tsx.ts';
 import { noNativeDateInput } from './rules/no-native-date-input.ts';
 import { noOtherLayerUtilities } from './rules/no-other-layer-utils.ts';
 import { noRoutesInModules } from './rules/no-routes-in-modules.ts';
+import { noSwappableParameters } from './rules/no-swappable-parameters.ts';
 import { noTryInServices } from './rules/no-try-in-services.ts';
 import { noWeekLinkClick } from './rules/no-week-link-click.ts';
 import { oneClassCondition } from './rules/one-class-condition.ts';
@@ -44,6 +45,7 @@ export function codeStylePlugin(root: string): ESLint.Plugin {
       'no-hooks-in-tsx': noHooksInTsx,
       'no-try-in-services': noTryInServices,
       'no-week-link-click': noWeekLinkClick,
+      'no-swappable-parameters': noSwappableParameters,
       'state-updater-function': stateUpdaterFunction,
     },
   };
