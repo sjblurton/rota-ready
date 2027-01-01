@@ -1,6 +1,14 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Locator, type Page, type Route } from '@playwright/test';
-import { openPageIn, pickTime, screenshotCloseUp, screenshotStep, waitForAnimations } from './journey-page';
+import {
+  openJourneyPage,
+  openPageIn,
+  phoneOptions,
+  pickTime,
+  screenshotCloseUp,
+  screenshotStep,
+  waitForAnimations,
+} from './journey-page';
 import {
   addRole,
   addRotaRow,
@@ -421,58 +429,6 @@ test.describe.serial('The day sheet', () => {
     await expect(row.getByRole('button', { name: /^Edit Ellie Ward/ })).toHaveCount(2);
   });
 
-  test('says someone else changed the Shift when it leaves the day while Edit Shift is saving, keeping the box open', async () => {
-    const publishedWeek = addDays(week, 7);
-    const thursday = addDays(publishedWeek, 3);
-    const friday = addDays(publishedWeek, 4);
-    const shift = await addShift(
-      owner,
-      { id: venueId, timeZone },
-      {
-        staffMemberId: (await staffMemberNamed(owner, { venueId, name: 'Kit Morgan' })).id,
-        date: thursday,
-        startTime: '12:00',
-        endTime: '16:00',
-      },
-    );
-    await publishWeek(owner, { venueId, weekStart: publishedWeek });
-    await page.goto(`/venues/${venueId}/rota/${publishedWeek}`);
-    await grid().getByRole('columnheader').nth(3).getByRole('button').click();
-    const thursdaySheet = page.getByRole('dialog', { name: formatLocalDate(thursday) });
-    await waitForAnimations(thursdaySheet);
-    await thursdaySheet.getByRole('button', { name: /^Edit Kit Morgan/ }).click();
-    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
-    await edit.getByLabel('Notes (optional)').fill('Mine');
-    await changeShift(owner, {
-      venueId,
-      shift,
-      changes: { startsAt: `${friday}T12:00:00.000Z`, endsAt: `${friday}T16:00:00.000Z` },
-    });
-    const slowSave = holdWhenArmed((method, pathname) => method === 'PATCH' && pathname.includes('/shifts/'));
-    await page.route(() => true, slowSave.route);
-    slowSave.arm();
-    await edit.getByRole('button', { name: 'Save changes' }).click();
-    await page.clock.install();
-    const setTabVisibility = (state: 'hidden' | 'visible') =>
-      page.evaluate((visibility) => {
-        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
-        document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
-      }, state);
-    await page.clock.fastForward(5000);
-    await setTabVisibility('hidden');
-    await page.clock.fastForward(5000);
-    await setTabVisibility('visible');
-    await expect(edit.getByLabel('Notes (optional)')).toHaveValue('Mine');
-    slowSave.release();
-    const changed = page.getByRole('alertdialog');
-    await expect(changed).toContainText("Your change wasn't saved.");
-    await changed.getByRole('button', { name: 'OK' }).click();
-    await expect(edit).toBeHidden();
-    await expect(thursdaySheet.getByRole('button', { name: /^Edit Kit Morgan/ })).toHaveCount(0);
-    await page.unrouteAll({ behavior: 'ignoreErrors' });
-    await deleteShift(owner, { venueId, shift });
-  });
-
   test('puts focus on the Working heading after a delete takes the row away, with animations on', async () => {
     await resizeWindow(page, phone);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -668,5 +624,73 @@ test.describe.serial('The day sheet', () => {
     await expect(sheet()).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(sheet()).toBeHidden();
+  });
+});
+
+test.describe.serial('when the open Shift leaves the day while its save waits', () => {
+  let page: Page;
+  let owner: Owner;
+  let slowSave: ReturnType<typeof holdWhenArmed>;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venueId = (await createVenue(owner, { name: venueName, timeZone })).id;
+    const roleId = (await addRole(owner, { venueId, name: 'Floor' })).id;
+    const kit = await addStaffMember(owner, venueId, { name: 'Kit Morgan', roleId });
+    const leo = await addStaffMember(owner, venueId, { name: 'Leo Grant', roleId });
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await logIn(page, owner, venueName);
+    const week = addDays(await thisWeekShownTo(page, venueId), 14);
+    const thursday = addDays(week, 3);
+    const friday = addDays(week, 4);
+    const venueRef = { id: venueId, timeZone };
+    const times = { date: thursday, startTime: '12:00', endTime: '16:00' };
+    const shift = await addShift(owner, venueRef, { staffMemberId: kit.id, ...times });
+    await publishWeek(owner, { venueId, weekStart: week });
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await page.getByRole('table', { name: 'Rota' }).getByRole('columnheader').nth(3).getByRole('button').click();
+    await page.getByRole('button', { name: /^Edit Kit Morgan/ }).click();
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)').fill('Mine');
+    await changeShift(owner, {
+      venueId,
+      shift,
+      changes: { startsAt: `${friday}T12:00:00.000Z`, endsAt: `${friday}T16:00:00.000Z` },
+    });
+    await addShift(owner, venueRef, { staffMemberId: leo.id, ...times });
+    slowSave = holdWhenArmed((method, pathname) => method === 'PATCH' && pathname.includes('/shifts/'));
+    await page.route(() => true, slowSave.route);
+    slowSave.arm();
+    await page.getByRole('button', { name: 'Save changes' }).click();
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test('a refresh keeps Edit Shift open while the save waits', async () => {
+    await page.clock.fastForward(31_000);
+    await page.evaluate(() => dispatchEvent(new Event('visibilitychange')));
+    await expect(page.locator('[aria-label^="Edit Leo Grant"]').first()).toBeAttached();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)')).toHaveValue('Mine');
+  });
+
+  test('the refusal says the change was not saved', async () => {
+    slowSave.release();
+    await expect(page.getByRole('alertdialog')).toContainText("Your change wasn't saved.");
+  });
+
+  test('OK closes Edit Shift', async () => {
+    await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeHidden();
+  });
+
+  test('the Shift is gone from Thursday', async () => {
+    await expect(page.getByRole('dialog').getByRole('button', { name: /^Edit Leo Grant/ })).toHaveCount(1);
+    await expect(page.getByRole('dialog').getByRole('button', { name: /^Edit Kit Morgan/ })).toHaveCount(0);
   });
 });

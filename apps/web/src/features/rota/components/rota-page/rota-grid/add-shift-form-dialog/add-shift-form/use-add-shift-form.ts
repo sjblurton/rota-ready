@@ -18,7 +18,7 @@ import {
 } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { useShiftMutation } from '@/features/rota/components/rota-page/rota-grid/shift-mutation/shift-mutation';
 import { shiftRoleChoices } from '@/features/rota/components/rota-page/rota-grid/shift-roles/shift-roles';
-import { useHoldForShiftForm } from '@/features/rota/queries/shift-forms-queries/shift-forms-queries';
+import { useHoldForShiftForm } from '@/features/rota/hooks/shift-forms/shift-forms';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { apiPost } from '@/lib/api/api';
 import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';

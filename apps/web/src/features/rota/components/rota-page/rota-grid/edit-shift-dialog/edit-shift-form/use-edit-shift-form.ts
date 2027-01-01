@@ -11,7 +11,7 @@ import {
   useRotaWeek,
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
-import { useHoldForShiftForm } from '@/features/rota/queries/shift-forms-queries/shift-forms-queries';
+import { useHoldForShiftForm } from '@/features/rota/hooks/shift-forms/shift-forms';
 import { useCloseOfRotaDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { useShiftMutation } from '@/features/rota/components/rota-page/rota-grid/shift-mutation/shift-mutation';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';

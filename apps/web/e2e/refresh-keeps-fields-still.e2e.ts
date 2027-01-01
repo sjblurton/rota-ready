@@ -1,4 +1,4 @@
-import { addDays, formatLocalDate, type Shift } from '@rota-ready/shared';
+import { addDays, formatLocalDate, unavailableDays, unavailableTime, type Shift } from '@rota-ready/shared';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   fastForwardOnceApiIsIdle,
@@ -29,6 +29,8 @@ import {
 const venueName = 'The Red Lion';
 const timeZone = 'Europe/London';
 const REFRESH_DUE_MS = 31_000;
+const LONG_REASON =
+  'My car failed its test this morning and the only bus from the village does not get in until after two o clock';
 
 let page: Page;
 let owner: Owner;
@@ -213,9 +215,6 @@ test.describe.serial('when the recent times change while a Shift is being added'
   });
 });
 
-const LONG_REASON =
-  'My car failed its test this morning and the only bus from the village does not get in until after two o clock';
-
 test.describe.serial('when the Staff Member asks for cover on a Shift open on a phone', () => {
   let phone: Page;
   let top: number;
@@ -287,7 +286,7 @@ test.describe.serial('when an Unavailable time arrives while a Shift is being ad
     await phone.getByRole('button', { name: `Add Shift for Ivy Cole, ${formatLocalDate(weekStart)}` }).click();
     await phone.getByRole('dialog', { name: 'Add a Shift' }).getByLabel('Notes (optional)').fill('Mine');
     top = await topOfNotes(phone.getByRole('dialog', { name: 'Add a Shift' }));
-    const entry = { days: 'monday', time: 'before', endsAt: '12:00' } as const;
+    const entry = { days: unavailableDays.monday, time: unavailableTime.before, endsAt: '12:00' };
     await addUnavailableEveryWeek(owner, { venueId, staffMemberId: ivyId, entry });
     await letARefreshFallDue(phone);
     await expect(phone.getByRole('dialog', { name: 'Add a Shift' }).getByText('Part off')).toBeVisible();

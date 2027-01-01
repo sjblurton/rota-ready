@@ -26,7 +26,7 @@ import {
   rotaWithOpenFormsInPlace,
   useHeldShiftForms,
   withStaffMembersOfForms,
-} from '@/features/rota/queries/shift-forms-queries/shift-forms-queries';
+} from '@/features/rota/hooks/shift-forms/shift-forms';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 import { apiGet, retryUnlessNotFound } from '@/lib/api/api';
@@ -296,7 +296,7 @@ export function shiftPath(rotaRef: RotaRef, shiftId: string) {
 }
 
 export function replaceShiftInRota(queryClient: QueryClient, rotaRef: RotaRef, shift: Shift) {
-  markShiftChangedHere(queryClient, shift);
+  markShiftChangedHere(shift);
   setRota(queryClient, rotaRef, (rota) =>
     withShifts(
       withRow(rota, shift.staffMemberId),
@@ -313,7 +313,7 @@ export async function fetchShiftNow({ rotaRef, shiftId }: FetchShiftNowArguments
 }
 
 export function removeShiftFromRota(queryClient: QueryClient, rotaRef: RotaRef, shift: Shift) {
-  markShiftDeletedHere(queryClient, shift);
+  markShiftDeletedHere(shift);
   dropShifts(queryClient, rotaRef, [shift.id]);
 }
 
@@ -321,7 +321,7 @@ export function removeShiftsFromRota(queryClient: QueryClient, rotaRef: RotaRef,
   const shown = queryClient.getQueryData(rotaQuery(rotaRef).queryKey)?.shifts ?? [];
   const removed = shown.filter(({ id }) => shiftIds.includes(id));
   for (const shift of removed) {
-    markShiftDeletedHere(queryClient, shift);
+    markShiftDeletedHere(shift);
   }
   dropShifts(queryClient, rotaRef, shiftIds);
 }

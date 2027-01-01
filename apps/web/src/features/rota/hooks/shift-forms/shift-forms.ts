@@ -1,6 +1,6 @@
 import { localDateOf, type Rota, type Shift, type StaffMember } from '@rota-ready/shared';
-import { queryOptions, skipToken, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { notifyManager } from '@tanstack/react-query';
+import { useEffect, useId, useState, useSyncExternalStore } from 'react';
 
 export interface ShiftForm {
   departmentId: string;
@@ -10,58 +10,56 @@ export interface ShiftForm {
 }
 
 interface ShiftForms {
-  nextId: number;
-  open: (ShiftForm & { id: number })[];
+  open: (ShiftForm & { id: string })[];
   changedHere: Record<string, number>;
 }
 
-const noShiftForms: ShiftForms = { nextId: 0, open: [], changedHere: {} };
+let shiftForms: ShiftForms = { open: [], changedHere: {} };
+const listeners = new Set<() => void>();
+const notifyListeners = notifyManager.batchCalls(() => listeners.forEach((listener) => listener()));
 
-const shiftFormsQuery = queryOptions({
-  queryKey: ['shift-forms'],
-  queryFn: skipToken,
-  initialData: noShiftForms,
-  gcTime: Infinity,
-});
-
-function update(queryClient: QueryClient, change: (forms: ShiftForms) => ShiftForms) {
-  queryClient.setQueryData(shiftFormsQuery.queryKey, (forms = noShiftForms) => change(forms));
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
-function holdForShiftForm(queryClient: QueryClient, form: ShiftForm) {
-  let id = noShiftForms.nextId;
-  update(queryClient, (forms) => {
-    id = forms.nextId;
-    return { ...forms, nextId: id + 1, open: [...forms.open, { ...form, id }] };
-  });
+function update(change: (forms: ShiftForms) => ShiftForms) {
+  shiftForms = change(shiftForms);
+  notifyListeners();
+}
+
+function holdForShiftForm(held: ShiftForms['open'][number]) {
+  update((forms) => ({ ...forms, open: [...forms.open, held] }));
   return () => {
-    update(queryClient, (forms) => ({ ...forms, open: forms.open.filter((each) => each.id !== id) }));
+    update((forms) => ({ ...forms, open: forms.open.filter(({ id }) => id !== held.id) }));
   };
 }
 
 export function useHoldForShiftForm(form: ShiftForm) {
-  const queryClient = useQueryClient();
+  const id = useId();
   const [opened] = useState(form);
-  useEffect(() => holdForShiftForm(queryClient, opened), [queryClient, opened]);
+  useEffect(() => holdForShiftForm({ ...opened, id }), [opened, id]);
 }
 
-export function markShiftChangedHere(queryClient: QueryClient, { id, version }: Pick<Shift, 'id' | 'version'>) {
-  update(queryClient, (forms) => ({ ...forms, changedHere: { ...forms.changedHere, [id]: version } }));
+export function markShiftChangedHere({ id, version }: Pick<Shift, 'id' | 'version'>) {
+  update((forms) => ({ ...forms, changedHere: { ...forms.changedHere, [id]: version } }));
 }
 
-export function markShiftDeletedHere(queryClient: QueryClient, { id, version }: Pick<Shift, 'id' | 'version'>) {
-  markShiftChangedHere(queryClient, { id, version: version + 1 });
+export function markShiftDeletedHere({ id, version }: Pick<Shift, 'id' | 'version'>) {
+  markShiftChangedHere({ id, version: version + 1 });
 }
 
 type UseHeldShiftFormsArguments = Pick<ShiftForm, 'departmentId' | 'weekStart'>;
 
 export function useHeldShiftForms({ departmentId, weekStart }: UseHeldShiftFormsArguments) {
-  const { data = noShiftForms } = useQuery(shiftFormsQuery);
-  return data.open.filter(
+  const { open, changedHere } = useSyncExternalStore(subscribe, () => shiftForms);
+  return open.filter(
     ({ edited, ...form }) =>
       form.departmentId === departmentId &&
       form.weekStart === weekStart &&
-      !(edited && (data.changedHere[edited.shift.id] ?? 0) > edited.shift.version),
+      !(edited && (changedHere[edited.shift.id] ?? 0) > edited.shift.version),
   );
 }
 
