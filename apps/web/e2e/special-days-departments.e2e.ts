@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addDays, formatLocalDate, weekStartOf } from '@rota-ready/shared';
+import { addDays, departmentHours, formatLocalDate, weekStartOf } from '@rota-ready/shared';
 import { openJourneyPage, openSection, pickDate, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addDepartment,
@@ -115,15 +115,24 @@ test.describe.serial('when a private party closes the Kitchen for the day', () =
 
   test("marks the day closed on the Kitchen's Rota", async ({ browserName }, testInfo) => {
     await openPartyWeek();
-    await expect(departmentTabs().getByRole('tab', { name: /^Kitchen/ })).toHaveAttribute('aria-selected', 'true');
-    await expect(partyDayHeader()).toHaveText(`${formatLocalDate(partyDate)}Closed`);
+    await expect(
+      page.getByRole('tablist', { name: 'Departments' }).getByRole('tab', { name: /^Kitchen/ }),
+    ).toHaveAttribute('aria-selected', 'true');
+    await expect(
+      page.getByRole('table', { name: 'Rota' }).getByRole('columnheader', { name: formatLocalDate(partyDate) }),
+    ).toHaveText(`${formatLocalDate(partyDate)}Closed`);
     await screenshotCloseUp(page.getByRole('table', { name: 'Rota' }), { name: 'kitchen-rota', browserName, testInfo });
   });
 
   test("leaves the day open on the Bar's Rota, with Until close ending at the late close", async () => {
-    await departmentTabs().getByRole('tab', { name: /^Bar/ }).click();
-    await expect(departmentTabs().getByRole('tab', { name: /^Bar/ })).toHaveAttribute('aria-selected', 'true');
-    await expect(partyDayHeader()).toHaveText(formatLocalDate(partyDate));
+    await page.getByRole('tablist', { name: 'Departments' }).getByRole('tab', { name: /^Bar/ }).click();
+    await expect(page.getByRole('tablist', { name: 'Departments' }).getByRole('tab', { name: /^Bar/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(
+      page.getByRole('table', { name: 'Rota' }).getByRole('columnheader', { name: formatLocalDate(partyDate) }),
+    ).toHaveText(formatLocalDate(partyDate));
     await page.getByRole('button', { name: `Add Shift for Alex Smith, ${formatLocalDate(partyDate)}` }).click();
     const form = page.getByRole('dialog', { name: 'Add a Shift' });
     await pickTime(form, 'Start', '18:00');
@@ -156,11 +165,15 @@ test.describe.serial('when the Kitchen is given its own hours on a saved Special
     );
   });
 
-  test("says Own hours on the Kitchen's line once chosen", async () => {
+  test("opens the Kitchen's choices", async () => {
     await page
       .getByRole('dialog')
       .getByRole('button', { name: /^Kitchen: / })
       .click();
+    await expect(page.getByRole('dialog').getByLabel('Kitchen', { exact: true })).toBeVisible();
+  });
+
+  test("says Own hours on the Kitchen's line once chosen", async () => {
     await page.getByRole('dialog').getByLabel('Kitchen', { exact: true }).selectOption('Open with its own hours');
     await expect(page.getByRole('dialog').getByRole('button', { name: /^Kitchen: / })).toHaveAccessibleName(
       'Kitchen: Own hours',
@@ -289,16 +302,8 @@ async function addPrivateParty() {
     date: partyDate,
     note: 'Private party',
     periods: [{ opensAt: '12:00', closesAt: '01:00' }],
-    departments: [{ departmentId: kitchen.id, hours: 'closed' }],
+    departments: [{ departmentId: kitchen.id, hours: departmentHours.closed }],
   });
-}
-
-function departmentTabs() {
-  return page.getByRole('tablist', { name: 'Departments' });
-}
-
-function partyDayHeader() {
-  return page.getByRole('table', { name: 'Rota' }).getByRole('columnheader', { name: formatLocalDate(partyDate) });
 }
 
 async function openPartyWeek() {

@@ -101,7 +101,7 @@ test.describe.serial('when a Special Day closes at 20:00 under a Shift to 23:00'
     await expect(page.getByRole('button', { name: /but the Venue closes at/ })).toBeVisible();
   });
 
-  test('drops the warning once the Shift ends by close plus Close-down Time', async () => {
+  test('opens the Shift to end it sooner', async () => {
     await page
       .getByRole('table')
       .getByRole('row', { name: 'Sam Jones' })
@@ -110,14 +110,21 @@ test.describe.serial('when a Special Day closes at 20:00 under a Shift to 23:00'
       .getByRole('button')
       .first()
       .click();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeVisible();
+  });
+
+  test('closes it on Save with an end of 21:00', async () => {
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
     await pickTime(dialog, 'End', '21:00');
     await dialog.getByRole('button', { name: 'Save' }).click();
     await expect(dialog).toHaveCount(0);
+  });
+
+  test('drops the warning once the Shift ends by close plus Close-down Time', async () => {
     await expect(page.getByRole('button', { name: /but the Venue closes at/ })).toHaveCount(0);
   });
 
-  test('warns again once the Shift ends an hour later', async () => {
+  test('opens the Shift to end it later', async () => {
     await page
       .getByRole('table')
       .getByRole('row', { name: 'Sam Jones' })
@@ -126,10 +133,17 @@ test.describe.serial('when a Special Day closes at 20:00 under a Shift to 23:00'
       .getByRole('button')
       .first()
       .click();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeVisible();
+  });
+
+  test('closes it on Save with an end of 22:00', async () => {
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
     await pickTime(dialog, 'End', '22:00');
     await dialog.getByRole('button', { name: 'Save' }).click();
     await expect(dialog).toHaveCount(0);
+  });
+
+  test('warns again once the Shift ends an hour later', async () => {
     await expect(page.getByRole('button', { name: /but the Venue closes at/ })).toBeVisible();
   });
 });
