@@ -32,7 +32,8 @@ export function useRemoveFromRota(
   }
 
   function removeAtOnce() {
-    const nextFocus = beforeRemoving?.() ?? null;
+    const pressed = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const nextFocus = beforeRemoving?.() ?? pressed;
     void removeHavingSeen(() => nextFocus).catch(sayNotRemoved);
   }
 

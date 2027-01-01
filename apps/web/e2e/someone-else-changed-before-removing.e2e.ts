@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { openJourneyPage, phoneOptions, screenshotCloseUp, screenshotStep } from './journey-page';
+import { startGif } from './record-gif';
 import { addRole, addShift, addStaffMember, changeShift, createVenue, logIn, signUpOwner, type Owner } from './seed';
 
 const venueName = 'The Rose & Crown';
@@ -111,10 +112,15 @@ test.describe.serial('when someone else gives a Shift to a person who had none b
     await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
     await expect(page.getByRole('table').getByRole('button', { name: /^Edit Sam Jones's Shift on / })).toHaveCount(1);
   });
+
+  test('focus is on their Remove button', async () => {
+    await expect(page.getByRole('button', { name: 'Remove Sam Jones from the Rota' })).toBeFocused();
+  });
 });
 
 test.describe.serial('when someone else changes a Shift before the Owner removes on a phone', () => {
   let phone: Page;
+  let gif: Awaited<ReturnType<typeof startGif>>;
 
   test.beforeAll(async ({ browser }) => {
     const weekStart = addDays(thisWeek, 42);
@@ -125,14 +131,16 @@ test.describe.serial('when someone else changes a Shift before the Owner removes
     await phone.getByRole('button', { name: /^Jo Patel/ }).click();
     await phone.getByRole('button', { name: 'Remove from this Week' }).click();
     await changeShift(owner, { venueId, shift, changes: { notes: 'Bring the keys' } });
+    gif = await startGif(phone.getByRole('alertdialog'), { name: 'remove-rota-changed' });
   });
 
   test.afterAll(async () => {
+    await gif.stop();
     await phone.close();
   });
 
   test('Remove says the note they added', async ({ browserName }, testInfo) => {
-    await phone.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
+    await gif.press(phone.getByRole('alertdialog').getByRole('button', { name: 'Remove' }));
     const changed = phone.getByRole('alertdialog', { name: 'This Rota has changed' });
     await expect(changed).toContainText('Notes: Bring the keys (was no notes)');
     await screenshotCloseUp(changed, { name: 'rota-changed-remove-phone', browserName, testInfo });
