@@ -1,3 +1,6 @@
+// Fails when a test file that a pull request adds or changes is far slower than the rest, and warns about the others.
+// CI runs it after the tests (.github/workflows/ci.yml). To run it: `pnpm test:file-times <base>` after a test run,
+// which reads that run's reports. Without <base> it only warns.
 import process from 'node:process';
 import {
   FAIL_MULTIPLE,
@@ -48,11 +51,15 @@ for (const judged of files) {
   if (judged.verdict === verdict.fail) {
     print(`::error file=${judged.file}::${took}, ${failReason(judged)}. ${SPLIT_ADVICE}`);
     process.exitCode = 1;
-  } else if (judged.isOverLimit) {
+    continue;
+  }
+  if (judged.isOverLimit) {
     print(
       `::warning file=${judged.file}::${took}, ${failReason(judged)}. It only warns here: no pull request in this run changes it. ${SPLIT_ADVICE}`,
     );
-  } else if (judged.verdict === verdict.warn) {
+    continue;
+  }
+  if (judged.verdict === verdict.warn) {
     print(
       `::warning file=${judged.file}::${took}, over the ${WARN_MULTIPLE}× budget, and CI fails at ${FAIL_MULTIPLE}×. ${SPLIT_ADVICE}`,
     );

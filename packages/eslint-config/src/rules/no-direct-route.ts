@@ -41,7 +41,8 @@ export const noDirectRoute: Rule.RuleModule = {
         let name = '';
         if (callee.property.type === 'Identifier' && !callee.computed) {
           name = callee.property.name;
-        } else if (callee.property.type === 'Literal') {
+        }
+        if (callee.property.type === 'Literal') {
           name = String(callee.property.value);
         }
         if (name === 'route' && callArguments.length === 1) {
