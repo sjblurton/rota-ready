@@ -1,5 +1,8 @@
 import {
+  addDays,
+  addsBarredDay,
   formatTime,
+  localDateOf,
   shiftSkipCode,
   shiftTimesIssue,
   unmetShiftNeeds,
@@ -13,6 +16,7 @@ import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { reply } from '#src/contracts/endpoint.js';
 import { DRAFT_IN_PROGRESS_FOR_MS, findDraftRunInProgress } from '#src/modules/draft/draft-limits.js';
+import { findDatesWorked } from '#src/modules/draft/draft-worked-dates.js';
 import type { RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { findShiftRuleCheck } from '#src/modules/shifts/shift-rule-check.js';
 import { closesOf } from '#src/modules/until-close/until-close.js';
@@ -29,24 +33,36 @@ type StaffMember = Awaited<ReturnType<typeof findStaffWithRoles>>[number];
 
 type ShiftRuleCheck = Awaited<ReturnType<typeof findShiftRuleCheck>>;
 
+type DaysWorked = { datesOf: Map<string, string[]>; weekStart: string; timeZone: string };
+
 type CandidatesForArguments = {
   staff: StaffMember[];
   roleId: string;
   startsAt: Date;
   endsAt: Date | null;
   ruleCheck: ShiftRuleCheck;
+  days: DaysWorked;
 };
 
 type ReasonsAgainstArguments = Omit<CandidatesForArguments, 'staff' | 'roleId'> & { staffMember: StaffMember };
 
-function reasonsAgainst({ staffMember, startsAt, endsAt, ruleCheck }: ReasonsAgainstArguments): ShiftSkip[] {
+function sixthDayReasons({ staffMember, startsAt, days }: ReasonsAgainstArguments): ShiftSkip[] {
+  const { datesOf, weekStart, timeZone } = days;
+  const dates = datesOf.get(staffMember.id) ?? [];
+  const isBarred = addsBarredDay({ dates, date: localDateOf(startsAt, timeZone), weekStart });
+  return isBarred ? [{ code: shiftSkipCode.sixth_day }] : [];
+}
+
+function reasonsAgainst(candidate: ReasonsAgainstArguments): ShiftSkip[] {
+  const { staffMember, startsAt, endsAt, ruleCheck } = candidate;
   if (!endsAt) {
     return [{ code: shiftSkipCode.no_close }];
   }
   if (shiftTimesIssue(startsAt, endsAt)) {
     return [{ code: shiftSkipCode.bad_times }];
   }
-  return ruleCheck.brokenRulesOf({ ...staffMember, canWorkRole: true }, { startsAt, endsAt });
+  const broken = ruleCheck.brokenRulesOf({ ...staffMember, canWorkRole: true }, { startsAt, endsAt });
+  return [...broken, ...sixthDayReasons(candidate)];
 }
 
 function candidatesFor({ staff, roleId, ...need }: CandidatesForArguments) {
@@ -93,12 +109,11 @@ export function createGetShortfallsService({ db, clock }: CreateGetShortfallsSer
       venueId: venue.id,
       roleIds: unmet.map(({ shiftNeed }) => shiftNeed.roleId),
     });
-    const ruleCheck = await findShiftRuleCheck(db, {
-      venue,
-      departmentId: department.id,
-      weekStart,
-      staffMemberIds: staff.map(({ id }) => id),
-    });
+    const staffMemberIds = staff.map(({ id }) => id);
+    const ruleCheck = await findShiftRuleCheck(db, { venue, departmentId: department.id, weekStart, staffMemberIds });
+    const weeks = { from: addDays(weekStart, -7), to: addDays(weekStart, 7) };
+    const datesOf = await findDatesWorked(db, { venue, staffMemberIds, weeks });
+    const days = { datesOf, weekStart, timeZone: venue.timeZone };
     const shortfalls: ShiftNeedShortfall[] = unmet.map(({ shiftNeed, date, startsAt, endsAt, short }) => ({
       shiftNeedId: shiftNeed.id,
       date,
@@ -106,7 +121,7 @@ export function createGetShortfallsService({ db, clock }: CreateGetShortfallsSer
       startTime: formatTime(startsAt, { timeZone: venue.timeZone }),
       endTime: shiftNeed.endTime,
       short,
-      people: candidatesFor({ staff, roleId: shiftNeed.roleId, startsAt, endsAt, ruleCheck }),
+      people: candidatesFor({ staff, roleId: shiftNeed.roleId, startsAt, endsAt, ruleCheck, days }),
     }));
     return reply(shortfalls);
   };

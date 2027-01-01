@@ -182,4 +182,36 @@ describe("GET …/rotas/:weekStart/shift-need-shortfalls, each person's reasons"
       ]);
     });
   });
+
+  describe('when a draft would not give somebody the sixth day it takes', () => {
+    beforeEach(async () => {
+      await addShiftNeed({ startTime: '09:00', endTime: '17:00' });
+      const alex = await addStaff({ name: 'Alex' });
+      await addStaff({ name: 'Zoe' });
+      const worked = [
+        { weekStart: '2026-01-05', dates: ['05', '06', '07', '08', '09', '10'] },
+        { weekStart: NEXT_WEEK, dates: ['12', '14', '15', '16', '17'] },
+      ];
+      for (const { weekStart, dates } of worked) {
+        const rota = await createRotaFor(app.db, { venueId: venue.id, weekStart });
+        for (const date of dates) {
+          await createShift(app.db, {
+            rota,
+            staffMemberId: alex.id,
+            startsAt: `2026-01-${date}T09:00:00.000Z`,
+            endsAt: `2026-01-${date}T12:00:00.000Z`,
+          });
+        }
+      }
+      await shortfalls();
+    });
+
+    it('says why', () => {
+      expect(reasonsOf('Alex')).toEqual([{ code: 'sixth_day' }]);
+    });
+
+    it('lists the person with nothing against them first', () => {
+      expect(people.map(({ name }) => name)).toEqual(['Zoe', 'Alex']);
+    });
+  });
 });

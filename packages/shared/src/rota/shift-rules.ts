@@ -28,6 +28,7 @@ export const shiftValidityCodeSchema = z.enum([
   'role_not_in_department',
   'no_close',
   'bad_times',
+  'sixth_day',
 ]);
 
 export const shiftValidityCode = shiftValidityCodeSchema.enum;

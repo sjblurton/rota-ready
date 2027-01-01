@@ -35,6 +35,7 @@ const PRIYA: StaffMemberToDraft = {
   unavailable: { dates: [DENTIST], everyWeek: [] },
   timeBalance: null,
   fairShares: [],
+  workDays: null,
 };
 const TOM: StaffMemberToDraft = {
   id: 'd4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f7a',
@@ -47,6 +48,7 @@ const TOM: StaffMemberToDraft = {
   unavailable: { dates: [], everyWeek: [{ days: 'monday_to_friday', startsAt: null, endsAt: '12:00' }] },
   timeBalance: null,
   fairShares: [],
+  workDays: null,
 };
 const CHRISTMAS_WEEK = '2026-12-21';
 
@@ -114,8 +116,8 @@ function blockOf({ prompt, tag }: BlockOfArguments) {
 }
 
 describe('the system prompt', () => {
-  it('states the six hard rules, numbered', () => {
-    expect(DRAFT_SYSTEM_PROMPT.split('\n').filter((line) => /^[1-6]\. /.test(line))).toEqual(
+  it('states the seven hard rules, numbered', () => {
+    expect(DRAFT_SYSTEM_PROMPT.split('\n').filter((line) => /^[1-7]\. /.test(line))).toEqual(
       HARD_RULES.map((rule, index) => `${index + 1}. ${rule}`),
     );
   });
@@ -128,6 +130,7 @@ describe('the system prompt', () => {
       expect.stringMatching(/at least 11 hours of rest between working days.*lunch and a dinner.*one working day/),
       expect.stringMatching(/day the Department is closed.*closing plus the Close-down Time.*before opening to set up/),
       expect.stringMatching(/Only give a Staff Member a Role they can work/),
+      expect.stringMatching(/Never give a sixth working day to a Staff Member <fairness> says has at most five/),
     ]);
   });
 
@@ -146,6 +149,20 @@ describe('when the system prompt says what to do with instructions and the reply
     expect(DRAFT_SYSTEM_PROMPT).toContain(
       'cover the Shift Need, follow <instructions> as far as you still can, and say in your reply what you changed and why',
     );
+  });
+
+  it('allows a sixth day only for a Shift Need that would stay uncovered', () => {
+    expect(DRAFT_SYSTEM_PROMPT).toContain(
+      'Where a Shift Need would otherwise stay uncovered, because nobody else who has its Role can take it, give somebody a sixth day rather than leave it',
+    );
+  });
+
+  it('never allows a sixth day for hours, shares or the instructions alone', () => {
+    expect(DRAFT_SYSTEM_PROMPT).toContain('A sixth day is never for hours, shares or <instructions> alone.');
+  });
+
+  it('asks the reply to name who was given a sixth day and why', () => {
+    expect(DRAFT_SYSTEM_PROMPT).toContain('day 6 for somebody, say who and why nobody else could take it');
   });
 
   it('asks for at most four short lines', () => {

@@ -1,7 +1,21 @@
-import { SHARE_HISTORY_WEEKS, shareKind, timeChangeKind, type FairShare, type TimeBalance } from '@rota-ready/shared';
+import {
+  addDays,
+  closedDayOn,
+  formatLocalDate,
+  MOST_DAYS_A_WEEK,
+  SHARE_HISTORY_WEEKS,
+  shareKind,
+  timeChangeKind,
+  weekDays,
+  type DepartmentClose,
+  type FairShare,
+  type TimeBalance,
+  type WorkDays,
+} from '@rota-ready/shared';
 import { duration } from './draft-duration.js';
 
 const ROUNDED_TO_MINUTES = 30;
+const FEWEST_DAYS_IN_A_ROW_TO_MENTION = 3;
 
 export type DraftTimeBalance = TimeBalance & { isAcrossDepartments: boolean; maximumMinutes: number | null };
 
@@ -70,11 +84,82 @@ function shareText({ share, isOwedTimeOff, hasNote }: ShareTextArguments) {
     : `${done}, less than their share: due this ${day}.`;
 }
 
-type FairnessNotesOfArguments = { timeBalance: DraftTimeBalance | null; shares: FairShare[]; note: string | null };
+function sixthDayBarredText({ isSixthDayBarred, lastWeekDays, nextWeekDays }: WorkDays) {
+  if (!isSixthDayBarred) {
+    return null;
+  }
+  const heavy =
+    lastWeekDays > MOST_DAYS_A_WEEK
+      ? `Worked ${String(lastWeekDays)} days last Week`
+      : `Already has ${String(nextWeekDays)} days next Week`;
+  return `${heavy}: at most ${String(MOST_DAYS_A_WEEK)} days this Week. Rota Ready skips a sixth, so leave a Shift uncovered rather than give them one, and name that Shift in your reply.`;
+}
 
-export function fairnessNotesOf({ timeBalance, shares, note }: FairnessNotesOfArguments): string[] {
+type SixthDayOwedTextArguments = { workDays: WorkDays; timeBalance: DraftTimeBalance | null };
+
+function sixthDayOwedText({ workDays: { sixthDaysOwed, usualDays }, timeBalance }: SixthDayOwedTextArguments) {
+  const isHoursLineEnough = Boolean(timeBalance?.change) || Boolean(timeBalance?.isAwayThisWeek);
+  if (sixthDaysOwed === 0 || isHoursLineEnough) {
+    return null;
+  }
+  const usual = Math.min(MOST_DAYS_A_WEEK, usualDays || MOST_DAYS_A_WEEK);
+  const days = usual - 1;
+  if (days === 0) {
+    return null;
+  }
+  return `Owed a day off for a sixth day worked: give them ${String(days)} ${days === 1 ? 'day' : 'days'} this Week rather than ${String(usual)}, where every Shift Need can still be covered.`;
+}
+
+type WeekOfDraft = { weekStart: string; departmentClose: DepartmentClose };
+
+const isClosedOnOneOf = (dates: string[], departmentClose: DepartmentClose) =>
+  dates.some((date) => closedDayOn(date, departmentClose));
+
+function runBeforeText({ inARowBefore }: WorkDays, { weekStart, departmentClose }: WeekOfDraft) {
+  const daysLeft = Math.max(0, MOST_DAYS_A_WEEK - inARowBefore);
+  const byDayOff = weekDays(weekStart).slice(0, daysLeft + 1);
+  if (inARowBefore < FEWEST_DAYS_IN_A_ROW_TO_MENTION || isClosedOnOneOf(byDayOff, departmentClose)) {
+    return null;
+  }
+  const dayOff = formatLocalDate(addDays(weekStart, daysLeft));
+  return `Has worked the last ${String(inARowBefore)} days in a row up to this Week: give them a day off on or before ${dayOff}.`;
+}
+
+function runAfterText({ inARowAfter }: WorkDays, { weekStart, departmentClose }: WeekOfDraft) {
+  const daysLeft = Math.max(0, MOST_DAYS_A_WEEK - inARowAfter);
+  const fromDayOff = weekDays(weekStart).slice(-(daysLeft + 1));
+  if (inARowAfter < FEWEST_DAYS_IN_A_ROW_TO_MENTION || isClosedOnOneOf(fromDayOff, departmentClose)) {
+    return null;
+  }
+  const dayOff = formatLocalDate(addDays(weekStart, 6 - daysLeft));
+  return `Already works the first ${String(inARowAfter)} days of next Week: give them a day off on or after ${dayOff}.`;
+}
+
+type DayNotesOfArguments = WeekOfDraft & { workDays: WorkDays; timeBalance: DraftTimeBalance | null };
+
+function dayNotesOf({ workDays, timeBalance, ...week }: DayNotesOfArguments) {
+  return [
+    sixthDayBarredText(workDays),
+    sixthDayOwedText({ workDays, timeBalance }),
+    runBeforeText(workDays, week),
+    runAfterText(workDays, week),
+  ].filter((line) => line !== null);
+}
+
+type FairnessNotesOfArguments = WeekOfDraft & {
+  timeBalance: DraftTimeBalance | null;
+  workDays: WorkDays | null;
+  shares: FairShare[];
+  note: string | null;
+};
+
+export function fairnessNotesOf({ timeBalance, workDays, shares, note, ...week }: FairnessNotesOfArguments): string[] {
   const time = timeBalance && timeText(timeBalance);
   const across = timeBalance?.isAcrossDepartments ? ' Hours and days are across all their Departments.' : '';
   const context = { isOwedTimeOff: (timeBalance?.change?.minutes ?? 0) < 0, hasNote: note !== null };
-  return [...(time ? [`${time}${across}`] : []), ...shares.map((share) => shareText({ share, ...context }))];
+  return [
+    ...(time ? [`${time}${across}`] : []),
+    ...(workDays ? dayNotesOf({ workDays, timeBalance, ...week }) : []),
+    ...shares.map((share) => shareText({ share, ...context })),
+  ];
 }
