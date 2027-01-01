@@ -69,7 +69,8 @@ const browser = {
   report: 'Browser review',
   isReportedByCommand: true,
   goesOn: isBrowserFile,
-  rereads: (file, allFiles) => isAppCode(file) && isBrowserFile(file, allFiles),
+  // One run a PR, so no later change asks for another. The hook still checks that the commit it saw is on the PR.
+  rereads: () => false,
 };
 
 export const blastRadius = {

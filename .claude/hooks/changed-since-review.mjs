@@ -58,9 +58,6 @@ export function commitsSinceReview({ pullRequest, reviewStartedAt, seenCommit, d
     '^origin/main',
   );
   const entries = log.split('\0').map((entry) => entry.split('\n').filter(Boolean));
-  const allPaths = entries.flatMap(([, ...paths]) => paths);
-  const commits = entries
-    .filter(([, ...paths]) => paths.some((file) => rereads(file, allPaths)))
-    .map(([commit]) => commit);
+  const commits = entries.filter(([, ...paths]) => paths.some((file) => rereads(file))).map(([commit]) => commit);
   return { commits };
 }

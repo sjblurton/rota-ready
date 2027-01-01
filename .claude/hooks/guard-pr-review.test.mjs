@@ -934,6 +934,11 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     ['has posted its report', browserReviewed, 0],
     ['only started', browserReviewed.slice(0, 2), 2],
     [
+      'failed and posted only its error',
+      [browserReviewStarted('12'), commandPrinted('https://github.com/a/b/pull/12#issuecomment-1')],
+      2,
+    ],
+    [
       'posted on another PR',
       [browserReviewStarted('12'), commandPrinted(`Browser review of #123 at ${seenCommit}: finished`)],
       2,
@@ -1160,19 +1165,47 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     ]);
   }
 
-  const askedAgain = 'web app code in #12 changed after its last browser-review began';
-
   describe.each([
-    ['web app code', ['apps/web/src/rota.ts']],
-    ['only the lock file', ['pnpm-lock.yaml']],
-  ])('when %s was committed after the browser review', (_what, files) => {
+    ['web app code', 'apps/web/src/rota.ts'],
+    ['the lock file', 'pnpm-lock.yaml'],
+  ])('when %s was committed after the browser review', (_what, file) => {
     let result;
 
     beforeEach(() => {
       openWebBranch();
-      for (const file of files) {
-        commit({ message: 'fix: later change', file });
-      }
+      commit({ message: 'fix: later change', file });
+      push();
+      result = readyAfterBrowserRuns(reviewedHead);
+    });
+
+    it('lets the PR out of draft', () => {
+      expect(result.stderr).toBe('');
+      expect(result.status).toBe(0);
+    });
+  });
+
+  describe('when a run of a commit that is not on the PR posts after one of a commit that is', () => {
+    let result;
+
+    beforeEach(() => {
+      openWebBranch();
+      result = readyAfterBrowserRuns(reviewedHead, git(remote, 'rev-parse', 'main'));
+    });
+
+    it('lets the PR out of draft', () => {
+      expect(result.stderr).toBe('');
+      expect(result.status).toBe(0);
+    });
+  });
+
+  describe('when a force push dropped the commit the browser review saw', () => {
+    let result;
+
+    beforeEach(() => {
+      openWebBranch();
+      git(work, 'fetch', '-q', 'origin', 'refs/pull/12/head');
+      git(remote, 'reset', '-q', '--hard', 'HEAD~1');
+      commit({ message: 'feat: rewritten work', file: 'apps/web/src/rota.ts' });
       push();
       result = readyAfterBrowserRuns(reviewedHead);
     });
@@ -1181,61 +1214,8 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       expect(result.status).toBe(2);
     });
 
-    it('asks for the browser review again', () => {
-      expect(result.stderr).toContain(askedAgain);
-    });
-  });
-
-  describe.each([
-    ['only API code', ['apps/api/src/rota.ts']],
-    ["only CI's screenshot", ['apps/web/e2e/__screens__/rota.png']],
-    ["only the API's packages", ['apps/api/package.json', 'pnpm-lock.yaml']],
-  ])('when %s was committed after the browser review', (_what, files) => {
-    let result;
-
-    beforeEach(() => {
-      openWebBranch();
-      for (const file of files) {
-        commit({ message: 'fix: later change', file });
-      }
-      push();
-      result = readyAfterBrowserRuns(reviewedHead);
-    });
-
-    it('lets the PR out of draft', () => {
-      expect(result.stderr).toBe('');
-      expect(result.status).toBe(0);
-    });
-  });
-
-  describe('when a slow browser run posts after a fix that was pushed before the newer run began', () => {
-    let result;
-
-    beforeEach(() => {
-      openWebBranch();
-      commit({ message: 'fix: later change', file: 'apps/web/src/rota.ts' });
-      push('2026-01-01T11:30:00Z');
-      result = readyAfterBrowserRuns(reviewedHead);
-    });
-
-    it('asks for the browser review again', () => {
-      expect(result.stderr).toContain(askedAgain);
-    });
-  });
-
-  describe('when an older browser run posts after the one that saw the fix', () => {
-    let result;
-
-    beforeEach(() => {
-      openWebBranch();
-      commit({ message: 'fix: later change', file: 'apps/web/src/rota.ts' });
-      push();
-      result = readyAfterBrowserRuns(git(remote, 'rev-parse', 'feature'), reviewedHead);
-    });
-
-    it('lets the PR out of draft', () => {
-      expect(result.stderr).toBe('');
-      expect(result.status).toBe(0);
+    it('asks for a new browser review', () => {
+      expect(result.stderr).toContain(`the last browser-review of #12 saw ${reviewedHead}`);
     });
   });
 
