@@ -42,8 +42,22 @@ test.describe.serial('when the Owner opens a day from its heading', () => {
 
   test('who is working is listed by start time', async () => {
     await expect(sheet.getByRole('list', { name: 'Working', exact: true }).getByRole('listitem')).toHaveText([
-      /^Dan Price\s*Chef, 11:00.16:00/,
-      /^Priya Shah\s*Head Chef, 11:00.19:00/,
+      /^Dan Price/,
+      /^Priya Shah/,
+    ]);
+  });
+
+  test('someone working shows their Role', async () => {
+    await expect(sheet.getByRole('list', { name: 'Working', exact: true }).getByRole('listitem')).toHaveText([
+      /^Dan Price\s*Chef,/,
+      /^Priya Shah\s*Head Chef,/,
+    ]);
+  });
+
+  test('someone working shows their times', async () => {
+    await expect(sheet.getByRole('list', { name: 'Working', exact: true }).getByRole('listitem')).toHaveText([
+      /11:00.16:00/,
+      /11:00.19:00/,
     ]);
   });
 
@@ -195,7 +209,7 @@ test.describe.serial('when someone has a split Shift', () => {
 
 test.describe.serial('when the Owner opens today', () => {
   test.beforeAll(async () => {
-    await daySheet.page.goto(`/venues/${daySheet.venueId}/rota/${addDays(daySheet.week, -7)}`);
+    await daySheet.page.goto(`/venues/${daySheet.venueId}/rota/${addDays(daySheet.week, -14)}`);
   });
 
   test('the words under the date say Today', async () => {
@@ -229,17 +243,21 @@ test.describe.serial('when the Owner opens a Special Day', () => {
     closedSheet = page.getByRole('dialog', { name: formatLocalDate(closedDate) });
   });
 
-  test('the words under the date name it with its hours', async ({ browserName }, testInfo) => {
+  test('the words under the date start with its name', async ({ browserName }, testInfo) => {
     await daySheet.page
       .getByRole('table', { name: 'Rota' })
       .getByRole('columnheader')
       .nth(TUESDAY)
       .getByRole('button')
       .click();
-    await expect(quizSheet).toHaveAccessibleDescription(/^Quiz night, open 12:00–23:00/);
+    await expect(quizSheet).toHaveAccessibleDescription(/^Quiz night/);
     await waitForAnimations(quizSheet);
     await screenshotStep(daySheet.page, { browserName, testInfo });
     await screenshotCloseUp(quizSheet, { name: 'special-day', browserName, testInfo });
+  });
+
+  test('the words under the date give its hours', async () => {
+    await expect(quizSheet).toHaveAccessibleDescription(/^Quiz night, open 12:00–23:00/);
   });
 
   test('they end with how many are working', async () => {

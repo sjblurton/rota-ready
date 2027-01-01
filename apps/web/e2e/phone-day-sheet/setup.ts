@@ -34,7 +34,7 @@ const team = [
   { name: 'Dan Price', role: 'Chef', targetHours: 15, maximumHours: 20 },
   { name: 'Ellie Ward', role: 'Chef', targetHours: 20, maximumHours: 30 },
   { name: 'Leo Grant', role: 'Chef', targetHours: 24, maximumHours: 30 },
-  { name: 'Marek Nowak', role: 'Chef', targetHours: 8, maximumHours: 8 },
+  { name: 'Marek Nowak', role: 'Chef', targetHours: 6, maximumHours: 8 },
   { name: 'Tom Okafor', role: 'Chef', targetHours: 35, maximumHours: 45 },
   { name: 'Kit Morgan', role: 'Chef', targetHours: 12, maximumHours: 15 },
 ];
@@ -63,14 +63,16 @@ export async function setUpDaySheet(browser: Browser, baseURL: string | undefine
   });
   const page = await openPageIn(context);
   await logIn(page, owner, venueName);
-  const week = addDays(await thisWeekShownTo(page, venueId), 7);
+  const week = addDays(await thisWeekShownTo(page, venueId), 14);
   await seedFirstWeek({ owner, venueId, week, idOf });
   return { owner, venueId, context, page, week, idOf };
 }
 
 type Team = { owner: Owner; venueId: string; idOf: (name: string) => string };
 
-async function seedFirstWeek({ owner, venueId, week, idOf }: Team & { week: string }) {
+type SeedFirstWeekArguments = Team & { week: string };
+
+async function seedFirstWeek({ owner, venueId, week, idOf }: SeedFirstWeekArguments) {
   for (const [name, day, start, end] of [
     ['Priya Shah', TUESDAY, '11:00', '19:00'],
     ['Dan Price', TUESDAY, '11:00', '16:00'],
@@ -99,9 +101,9 @@ async function seedFirstWeek({ owner, venueId, week, idOf }: Team & { week: stri
   });
 }
 
-type ShiftOfArguments = { name: string; date: string; start: string; end: string };
+type AddShiftOfArguments = { name: string; date: string; start: string; end: string };
 
-export async function addShiftOf({ owner, venueId, idOf }: Team, { name, date, start, end }: ShiftOfArguments) {
+export async function addShiftOf({ owner, venueId, idOf }: Team, { name, date, start, end }: AddShiftOfArguments) {
   return addShift(
     owner,
     { id: venueId, timeZone },
@@ -114,9 +116,9 @@ export async function closeDaySheet({ context, owner }: DaySheet) {
   await owner.api.dispose();
 }
 
-type DayArguments = { venueId: string; week: string; date: string; column: number };
+type OpenDayArguments = { venueId: string; week: string; date: string; column: number };
 
-export async function openDay(page: Page, { venueId, week, date, column }: DayArguments) {
+export async function openDay(page: Page, { venueId, week, date, column }: OpenDayArguments) {
   await page.goto(`/venues/${venueId}/rota/${week}`);
   await page.getByRole('table', { name: 'Rota' }).getByRole('columnheader').nth(column).getByRole('button').click();
   const sheet = page.getByRole('dialog', { name: formatLocalDate(date) });
@@ -125,7 +127,9 @@ export async function openDay(page: Page, { venueId, week, date, column }: DayAr
   return sheet;
 }
 
-export function holdWhenArmed(isHeld: (method: string, pathname: string) => boolean) {
+type RequestLine = { method: string; pathname: string };
+
+export function holdWhenArmed(isHeld: (request: RequestLine) => boolean) {
   const held = Promise.withResolvers<undefined>();
   let isArmed = false;
   return {
@@ -134,7 +138,7 @@ export function holdWhenArmed(isHeld: (method: string, pathname: string) => bool
     },
     release: () => held.resolve(undefined),
     route: async (route: Route) => {
-      if (isArmed && isHeld(route.request().method(), new URL(route.request().url()).pathname)) {
+      if (isArmed && isHeld({ method: route.request().method(), pathname: new URL(route.request().url()).pathname })) {
         await held.promise;
       }
       await route.continue();

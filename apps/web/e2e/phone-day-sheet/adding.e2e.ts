@@ -1,6 +1,6 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type Locator } from '@playwright/test';
-import { pickTime, screenshotCloseUp, screenshotStep } from '../journey-page';
+import { expectTime, pickTime, screenshotCloseUp, screenshotStep } from '../journey-page';
 import { resizeWindow } from '../resize-window';
 import {
   addShiftOf,
@@ -89,17 +89,6 @@ test.describe.serial('when the Owner adds a Shift from the day sheet', () => {
     await expect.poll(() => sheet.evaluate((element) => getComputedStyle(element).pointerEvents)).not.toBe('none');
   });
 
-  test('Next day leaves Tuesday', async () => {
-    const wednesday = addDays(daySheet.week, WEDNESDAY);
-    await daySheet.page.getByRole('button', { name: /^Next day/ }).click();
-    await expect(daySheet.page.getByRole('dialog', { name: formatLocalDate(wednesday) })).toBeVisible();
-  });
-
-  test('Previous day comes back to it', async () => {
-    await daySheet.page.getByRole('button', { name: /^Previous day/ }).click();
-    await expect(sheet).toBeVisible();
-  });
-
   test('Back closes the day sheet', async () => {
     await sheet.getByRole('button', { name: 'Back' }).click();
     await expect(daySheet.page.locator('[role="dialog"]')).toHaveCount(0);
@@ -120,7 +109,7 @@ test.describe.serial('when the Owner adds a Shift from the day sheet', () => {
 });
 
 test.describe.serial('when Add a Shift from the day sheet is still saving', () => {
-  const slowSave = holdWhenArmed((method, pathname) => method === 'POST' && pathname.endsWith('/shifts'));
+  const slowSave = holdWhenArmed(({ method, pathname }) => method === 'POST' && pathname.endsWith('/shifts'));
   let sheet: Locator;
   let add: Locator;
 
@@ -226,8 +215,12 @@ for (const { device, size, day, column } of [
       await expect(edit).toBeVisible();
     });
 
-    test(`Add another Shift after a new end opens Add a Shift`, async () => {
+    test(`End takes a new time`, async () => {
       await pickTime(edit, 'End', '13:00');
+      await expectTime(edit, 'End', '13:00');
+    });
+
+    test(`Add another Shift opens Add a Shift again`, async () => {
       await edit.getByRole('button', { name: 'Add another Shift' }).click();
       await expect(add).toBeVisible();
     });

@@ -79,6 +79,7 @@ test.describe.serial('when the window is narrower than a computer', () => {
 
   test.beforeAll(async () => {
     await resizeWindow(daySheet.page, tablet);
+    await daySheet.page.goto(`/venues/${daySheet.venueId}/rota/${daySheet.week}`);
   });
 
   test.afterAll(async () => {
@@ -86,12 +87,14 @@ test.describe.serial('when the window is narrower than a computer', () => {
   });
 
   test('the day sheet fills the screen', async () => {
-    const sheet = await openDay(daySheet.page, {
-      venueId: daySheet.venueId,
-      week: daySheet.week,
-      date: addDays(daySheet.week, TUESDAY),
-      column: TUESDAY,
-    });
+    await daySheet.page
+      .getByRole('table', { name: 'Rota' })
+      .getByRole('columnheader')
+      .nth(TUESDAY)
+      .getByRole('button')
+      .click();
+    const sheet = daySheet.page.getByRole('dialog', { name: formatLocalDate(addDays(daySheet.week, TUESDAY)) });
+    await waitForAnimations(sheet);
     expect(await sheet.boundingBox()).toEqual({ x: 0, y: 0, ...tablet });
   });
 });

@@ -36,7 +36,7 @@ test.afterAll(async () => {
 });
 
 test.describe.serial('when someone else changes the Shift before the Owner saves', () => {
-  const slowSave = holdWhenArmed((method, pathname) => method === 'PATCH' && pathname.includes('/shifts/'));
+  const slowSave = holdWhenArmed(({ method, pathname }) => method === 'PATCH' && pathname.includes('/shifts/'));
   let edit: Locator;
 
   test.beforeAll(async () => {
@@ -75,11 +75,17 @@ test.describe.serial('when someone else changes the Shift before the Owner saves
     await expect(edit).toHaveAttribute('data-state', 'open');
   });
 
-  test('the refusal says the change was not saved', async () => {
+  test('the refusal says they saved it while the Owner had it open', async () => {
     slowSave.release();
-    await expect(daySheet.page.getByRole('alertdialog')).toContainText(
-      "They saved it while you had it open. This is what is different now. Your change wasn't saved.",
-    );
+    await expect(daySheet.page.getByRole('alertdialog')).toContainText('They saved it while you had it open.');
+  });
+
+  test('the refusal says this is what is different now', async () => {
+    await expect(daySheet.page.getByRole('alertdialog')).toContainText('This is what is different now.');
+  });
+
+  test('the refusal says the change was not saved', async () => {
+    await expect(daySheet.page.getByRole('alertdialog')).toContainText("Your change wasn't saved.");
   });
 
   test('OK closes Edit Shift', async () => {
@@ -118,7 +124,7 @@ test.describe.serial('when the open Shift leaves the day while its save waits', 
       changes: { startsAt: `${friday}T12:00:00.000Z`, endsAt: `${friday}T16:00:00.000Z` },
     });
     await addShift(owner, venueRef, { staffMemberId: leo.id, ...times });
-    slowSave = holdWhenArmed((method, pathname) => method === 'PATCH' && pathname.includes('/shifts/'));
+    slowSave = holdWhenArmed(({ method, pathname }) => method === 'PATCH' && pathname.includes('/shifts/'));
     await page.route(() => true, slowSave.route);
     slowSave.arm();
     await page.getByRole('button', { name: 'Save changes' }).click();

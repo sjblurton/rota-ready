@@ -141,7 +141,7 @@ test.describe.serial('when the Owner deletes a Shift with animations on', () => 
 });
 
 test.describe.serial('when a save that moves a Shift off the day is still waiting', () => {
-  const slowSave = holdWhenArmed((method, pathname) => method === 'PATCH' && pathname.includes('/shifts/'));
+  const slowSave = holdWhenArmed(({ method, pathname }) => method === 'PATCH' && pathname.includes('/shifts/'));
   let sheet: Locator;
   let edit: Locator;
 
