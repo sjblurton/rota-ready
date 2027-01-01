@@ -7,28 +7,6 @@ for (const width of phoneWidths) {
     const phone = onAPhone(width);
     const { dialog, footer, openAddShift } = phone;
 
-    function apiMessage() {
-      return dialog()
-        .getByRole('alert')
-        .filter({ has: phone.page.getByRole('button', { name: 'Try again now' }) });
-    }
-
-    async function fillInAShift() {
-      await openAddShift();
-      await pickTime(dialog(), 'Start', '09:00');
-      await pickTime(dialog(), 'End', '12:00');
-    }
-
-    async function failEverySave() {
-      await phone.page.route(
-        (url) => url.pathname.includes('/shifts'),
-        (route) =>
-          route.request().method() === 'POST'
-            ? route.fulfill({ status: 500, json: { code: 'internal' } })
-            : route.fallback(),
-      );
-    }
-
     test.describe.serial('when the API cannot be reached while a form dialog is open', () => {
       test.beforeAll(async () => {
         await fillInAShift();
@@ -44,22 +22,44 @@ for (const width of phoneWidths) {
 
       test('Add Shift shows the message inside the dialog', async () => {
         await dialog().getByRole('button', { name: 'Add Shift' }).click();
-        await expect(apiMessage()).toContainText("Can't reach Rota Ready. Trying again…");
+        await expect(
+          dialog()
+            .getByRole('alert')
+            .filter({ has: phone.page.getByRole('button', { name: 'Try again now' }) }),
+        ).toContainText("Can't reach Rota Ready. Trying again…");
       });
 
       test('the button stays clear of the message', async () => {
-        await expect(apiMessage()).toBeVisible();
-        await expectAbove(footer().getByRole('button', { name: 'Add Shift' }), apiMessage());
+        await expect(
+          dialog()
+            .getByRole('alert')
+            .filter({ has: phone.page.getByRole('button', { name: 'Try again now' }) }),
+        ).toBeVisible();
+        await expectAbove(
+          footer().getByRole('button', { name: 'Add Shift' }),
+          dialog()
+            .getByRole('alert')
+            .filter({ has: phone.page.getByRole('button', { name: 'Try again now' }) }),
+        );
       });
 
       test('the dialog stays open, so nothing typed is lost', async () => {
-        await expect(apiMessage()).toBeVisible();
+        await expect(
+          dialog()
+            .getByRole('alert')
+            .filter({ has: phone.page.getByRole('button', { name: 'Try again now' }) }),
+        ).toBeVisible();
         await expectTime(dialog(), 'Start', '09:00');
+        await expectTime(dialog(), 'End', '12:00');
       });
 
       test('trying again once it is back shows the Back online toast above the dialog', async () => {
         await phone.page.unrouteAll({ behavior: 'ignoreErrors' });
-        await apiMessage().getByRole('button', { name: 'Try again now' }).click();
+        await dialog()
+          .getByRole('alert')
+          .filter({ has: phone.page.getByRole('button', { name: 'Try again now' }) })
+          .getByRole('button', { name: 'Try again now' })
+          .click();
         const toast = phone.page.locator('[data-sonner-toast]').filter({ hasText: 'Back online' });
         await expect(toast).toBeVisible();
         expect((await settledBox(toast)).y).toBeGreaterThanOrEqual(0);
@@ -72,6 +72,8 @@ for (const width of phoneWidths) {
     });
 
     test.describe.serial('when a save is about to fail with a message', () => {
+      let toastBox: Awaited<ReturnType<typeof settledBox>>;
+
       test.beforeAll(async () => {
         await fillInAShift();
         await failEverySave();
@@ -81,13 +83,18 @@ for (const width of phoneWidths) {
         await phone.page.unrouteAll({ behavior: 'ignoreErrors' });
       });
 
-      test('Add Shift shows it wholly on screen, clear of the back arrow, the title and the button', async () => {
+      test('Add Shift shows it wholly on screen', async () => {
         await dialog().getByRole('button', { name: 'Add Shift' }).click();
         const toast = phone.page.locator('[data-sonner-toast][data-type="error"]');
         await expect(toast).toBeVisible();
-        const toastBox = await settledBox(toast);
+        toastBox = await settledBox(toast);
+        expect(toastBox.x).toBeGreaterThanOrEqual(0);
+        expect(toastBox.x + toastBox.width).toBeLessThanOrEqual(width);
         expect(toastBox.y).toBeGreaterThanOrEqual(0);
         expect(toastBox.y + toastBox.height).toBeLessThanOrEqual(phoneHeight);
+      });
+
+      test('it is clear of the back arrow, the title and the button', async () => {
         const backBox = await dialog().getByRole('button', { name: 'Back' }).boundingBox();
         const titleBox = await dialog().getByRole('heading', { name: 'Add a Shift' }).boundingBox();
         const submitBox = await dialog().getByRole('button', { name: 'Add Shift' }).boundingBox();
@@ -119,5 +126,21 @@ for (const width of phoneWidths) {
         await expect(phone.page.locator('[data-sonner-toast][data-type="error"]')).toHaveCount(2);
       });
     });
+
+    async function fillInAShift() {
+      await openAddShift();
+      await pickTime(dialog(), 'Start', '09:00');
+      await pickTime(dialog(), 'End', '12:00');
+    }
+
+    async function failEverySave() {
+      await phone.page.route(
+        (url) => url.pathname.includes('/shifts'),
+        (route) =>
+          route.request().method() === 'POST'
+            ? route.fulfill({ status: 500, json: { code: 'internal' } })
+            : route.fallback(),
+      );
+    }
   });
 }
