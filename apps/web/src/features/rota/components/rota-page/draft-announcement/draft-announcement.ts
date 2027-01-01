@@ -1,31 +1,33 @@
 import type { TFunction } from 'i18next';
 import { apiErrorCodeMessage } from '@/i18n/api-error-message';
-import { draftStatus, type DraftState } from '@/features/rota/components/rota-page/use-draft-with-ai/use-draft-with-ai';
+import {
+  draftStatus,
+  type DraftState,
+  type UnmetCount,
+} from '@/features/rota/components/rota-page/use-draft-with-ai/use-draft-with-ai';
 
-type Shortfalls = Extract<DraftState, { status: 'finished' }>['shortfalls'];
-
-function unmetNote(t: TFunction, shortfalls: Shortfalls) {
-  if (shortfalls === null) {
+function unmetNote(t: TFunction, unmet: UnmetCount) {
+  if (unmet === undefined) {
+    return t('rota.draft.checking');
+  }
+  if (unmet === null) {
     return t('rota.draft.notChecked');
   }
-  if (!shortfalls?.length) {
+  return unmet === 0 ? '' : t('rota.draft.notMet', { count: unmet });
+}
+
+function withUnmet(t: TFunction, finishLine: string, unmet: UnmetCount) {
+  return [finishLine, unmetNote(t, unmet)].filter(Boolean).join(', ');
+}
+
+function failedProgress(t: TFunction, shiftsAdded: number, unmet: UnmetCount) {
+  if (shiftsAdded === 0 && unmetNote(t, unmet) === '') {
     return '';
   }
-  return t('rota.draft.notMet', { count: shortfalls.length });
+  return withUnmet(t, t('rota.draft.added', { count: shiftsAdded }), unmet);
 }
 
-function withUnmet(t: TFunction, finishLine: string, shortfalls: Shortfalls) {
-  return [finishLine, unmetNote(t, shortfalls)].filter(Boolean).join(', ');
-}
-
-function failedProgress(t: TFunction, shiftsAdded: number, shortfalls: Shortfalls) {
-  if (shiftsAdded === 0 && unmetNote(t, shortfalls) === '') {
-    return '';
-  }
-  return withUnmet(t, t('rota.draft.added', { count: shiftsAdded }), shortfalls);
-}
-
-export function draftProgress(t: TFunction, state: DraftState): string {
+export function draftProgress(t: TFunction, state: DraftState, unmet: UnmetCount): string {
   if (state.areShiftsCleared) {
     return '';
   }
@@ -37,16 +39,16 @@ export function draftProgress(t: TFunction, state: DraftState): string {
       return state.shiftsAdded === 0 ? t('rota.draft.reading') : t('rota.draft.added', { count: state.shiftsAdded });
     }
     case draftStatus.finished: {
-      return withUnmet(t, t('rota.draft.finished', { count: state.shiftsAdded }), state.shortfalls);
+      return withUnmet(t, t('rota.draft.finished', { count: state.shiftsAdded }), unmet);
     }
     case draftStatus.stopped: {
-      return withUnmet(t, t('rota.draft.stopped', { count: state.shiftsAdded }), state.shortfalls);
+      return withUnmet(t, t('rota.draft.stopped', { count: state.shiftsAdded }), unmet);
     }
     case draftStatus.stoppedEarly: {
-      return withUnmet(t, t('rota.draft.stoppedEarly', { count: state.shiftsAdded }), state.shortfalls);
+      return withUnmet(t, t('rota.draft.stoppedEarly', { count: state.shiftsAdded }), unmet);
     }
     case draftStatus.failed: {
-      return failedProgress(t, state.shiftsAdded, state.shortfalls);
+      return failedProgress(t, state.shiftsAdded, unmet);
     }
   }
 }
@@ -62,16 +64,16 @@ export function draftAnnouncement(t: TFunction, state: DraftState): string {
     case draftStatus.finished:
     case draftStatus.stopped:
     case draftStatus.stoppedEarly: {
-      return draftProgress(t, state);
+      return draftProgress(t, state, state.spokenUnmet);
     }
     case draftStatus.failed: {
-      return [apiErrorCodeMessage(t, state.code), draftProgress(t, state)].filter(Boolean).join(' ');
+      return [apiErrorCodeMessage(t, state.code), draftProgress(t, state, state.spokenUnmet)].filter(Boolean).join(' ');
     }
   }
 }
 
 export function draftSpoken(t: TFunction, state: DraftState): string {
-  if ('shortfalls' in state && state.shortfalls === undefined) {
+  if ('spokenUnmet' in state && state.spokenUnmet === undefined) {
     return t('rota.draft.reading');
   }
   const skipped = state.skipped.length > 0 ? t('rota.draft.skipped', { count: state.skipped.length }) : '';

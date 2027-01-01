@@ -5,7 +5,6 @@ import {
   type ApiErrorCode,
   type DraftBody,
   type DraftEvent,
-  type ShiftNeedShortfall,
   type SkippedShift,
   usageEventName,
 } from '@rota-ready/shared';
@@ -41,7 +40,9 @@ interface DraftCounts {
 
 type DraftEventData<Name extends DraftEvent['event']> = Extract<DraftEvent, { event: Name }>['data'];
 
-type Summary = { shortfalls: ShiftNeedShortfall[] | null | undefined };
+export type UnmetCount = number | null | undefined;
+
+type Summary = { canReadShortfalls: boolean; spokenUnmet: UnmetCount };
 
 export type DraftState =
   | ({ status: 'idle' | 'drafting' } & DraftCounts)
@@ -69,7 +70,7 @@ type DraftAction =
   | (DraftEnd & Summary)
   | { event: typeof draftActionName.started }
   | { event: typeof draftActionName.shiftsCleared }
-  | ({ event: typeof draftActionName.shortfallsRead } & Summary);
+  | ({ event: typeof draftActionName.shortfallsRead } & Pick<Summary, 'spokenUnmet'>);
 
 function failedWith(code: ApiErrorCode | undefined): DraftEnd {
   return { event: draftEventName.error, data: { code } };
@@ -103,11 +104,11 @@ function draftReducer(state: DraftState, action: DraftAction): DraftState {
   switch (action.event) {
     case draftActionName.shiftsCleared: {
       const canRetry = state.status === draftStatus.stopped || state.status === draftStatus.failed;
-      return canRetry ? { ...state, shiftsAdded: 0, shortfalls: [], areShiftsCleared: true } : idleDraft;
+      return canRetry ? { ...state, shiftsAdded: 0, areShiftsCleared: true } : idleDraft;
     }
     case draftActionName.shortfallsRead: {
-      const isWaiting = 'shortfalls' in state && state.shortfalls === undefined;
-      return isWaiting ? { ...state, shortfalls: action.shortfalls } : state;
+      const isWaiting = 'spokenUnmet' in state && state.spokenUnmet === undefined;
+      return isWaiting ? { ...state, spokenUnmet: action.spokenUnmet } : state;
     }
     case draftActionName.started: {
       return { status: draftStatus.drafting, shiftsAdded: 0, skipped: [] };
@@ -117,7 +118,8 @@ function draftReducer(state: DraftState, action: DraftAction): DraftState {
         status: draftStatus.stopped,
         shiftsAdded: state.shiftsAdded,
         skipped: state.skipped,
-        shortfalls: action.shortfalls,
+        canReadShortfalls: action.canReadShortfalls,
+        spokenUnmet: action.spokenUnmet,
       };
     }
     case draftEventName.shift: {
@@ -131,7 +133,8 @@ function draftReducer(state: DraftState, action: DraftAction): DraftState {
         status: draftStatus.finished,
         shiftsAdded: state.shiftsAdded,
         skipped: state.skipped,
-        shortfalls: action.shortfalls,
+        canReadShortfalls: action.canReadShortfalls,
+        spokenUnmet: action.spokenUnmet,
         ...action.data,
       };
     }
@@ -140,7 +143,8 @@ function draftReducer(state: DraftState, action: DraftAction): DraftState {
         status: draftStatus.stoppedEarly,
         shiftsAdded: state.shiftsAdded,
         skipped: state.skipped,
-        shortfalls: action.shortfalls,
+        canReadShortfalls: action.canReadShortfalls,
+        spokenUnmet: action.spokenUnmet,
         ...action.data,
       };
     }
@@ -150,7 +154,8 @@ function draftReducer(state: DraftState, action: DraftAction): DraftState {
         shiftsAdded: state.shiftsAdded,
         skipped: state.skipped,
         code: action.data.code,
-        shortfalls: action.shortfalls,
+        canReadShortfalls: action.canReadShortfalls,
+        spokenUnmet: action.spokenUnmet,
       };
     }
   }
@@ -216,7 +221,7 @@ export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) =
     if (draftEnd.event === draftEventName.done) {
       recordUsageEvent(usageEventName.draft_finished, rotaRef.venueId);
     }
-    send({ ...draftEnd, shortfalls: didRun ? undefined : [] });
+    send({ ...draftEnd, canReadShortfalls: didRun, spokenUnmet: didRun ? undefined : 0 });
     if (!didRun) {
       tellEnded(draftEnd);
       return;
@@ -228,7 +233,7 @@ export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) =
     if (draftNumber !== draftsStarted.current) {
       return;
     }
-    send({ event: draftActionName.shortfallsRead, shortfalls });
+    send({ event: draftActionName.shortfallsRead, spokenUnmet: shortfalls === null ? null : shortfalls.length });
     tellEnded(draftEnd);
   }
 
@@ -258,6 +263,7 @@ export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) =
     draftsStarted.current += 1;
     lastRequest.current = request;
     recordUsageEvent(usageEventName.draft_started, rotaRef.venueId);
+    queryClient.removeQueries({ queryKey: draftShortfallsQuery(rotaRef).queryKey });
     send({ event: draftActionName.started });
     streamDraft({ rotaRef, request, signal: controller.signal, onEvent }).catch((error: unknown) => {
       if (controller.signal.aborted) {

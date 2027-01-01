@@ -25,6 +25,7 @@ import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { ComputerDraftCard } from './computer-draft-card/computer-draft-card';
 import { PhoneDraftForm } from './phone-draft-form/phone-draft-form';
 import { draftFormId } from './draft-layout';
+import { useDraftShortfalls } from './use-draft-shortfalls/use-draft-shortfalls';
 import { useClearDraftedShifts } from './use-clear-drafted-shifts/use-clear-drafted-shifts';
 
 function keepFocusWhenButtonGoes(button: HTMLButtonElement) {
@@ -65,7 +66,8 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
     beforeClearingShifts,
     focusWhenButtonGoes: () => form.setFocus('instructions'),
   });
-  const shown = draftProgress(t, state);
+  const shortfalls = useDraftShortfalls(rotaRef, state);
+  const shown = draftProgress(t, state, shortfalls === null ? null : shortfalls?.length);
   const { data: allowance } = useQuery(draftAllowanceQuery(rotaRef));
   const doesNeedCover = allowance?.needsCover === true;
   const hasNoDraftsLeft = allowance?.draftsLeft === 0;
@@ -140,7 +142,7 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
         )}
       </div>
       {cleared.removedText && <p className="text-sm">{cleared.removedText}</p>}
-      {'shortfalls' in state && <ShiftNeedShortfalls shortfalls={state.shortfalls} />}
+      <ShiftNeedShortfalls shortfalls={shortfalls} />
       <SkippedShifts skipped={state.skipped} />
       {cleared.canClear && !isDrafting && (
         <DestructiveButton

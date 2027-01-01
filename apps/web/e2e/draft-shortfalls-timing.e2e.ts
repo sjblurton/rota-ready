@@ -1,8 +1,8 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { addDays, formatLocalDate, plan } from '@rota-ready/shared';
 import pg from 'pg';
 import { releaseHeldStub, STUB_HOLD_AFTER_ONE_SHIFT, STUB_HOLD_UNTIL_RELEASED } from './anthropic-stub';
-import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openJourneyPage, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
 import { required } from './required';
 import {
   addRole,
@@ -30,7 +30,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
   owner = await signUpOwner(baseURL);
   const venueName = 'The Slow Arms';
   venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
-  await putVenueOnPlan(venueId, 'preview');
+  await putVenueOnPlan(venueId, plan.preview);
   const floor = await addRole(owner, { venueId, name: 'Floor' });
   samId = (await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: floor.id })).id;
   const tuesday = { roleId: floor.id, weekday: 2, startTime: '09:00', endTime: '17:00', headcount: 1 } as const;
@@ -73,6 +73,10 @@ test.describe.serial('when the Shift Needs are slow to arrive after Stop', () =>
     await screenshotCloseUp(panel(), { name: 'loading', browserName, testInfo });
   });
 
+  test('says the Shift Needs are being checked, where the count will be', async () => {
+    await expect(panel().getByText('Stopped: 1 Shift added, checking your Shift Needs')).toBeVisible();
+  });
+
   test('announces nothing new before the list arrives', async () => {
     await expect(spokenBy()).toHaveText('Reading your Rota…');
     retryTop = await retryTopInPanel();
@@ -86,6 +90,42 @@ test.describe.serial('when the Shift Needs are slow to arrive after Stop', () =>
 
   test('leaves Retry where it was', async () => {
     expect(await retryTopInPanel()).toBe(retryTop);
+  });
+});
+
+test.describe.serial('when the Owner fills a listed Shift Need by hand', () => {
+  const weeksOn = 14;
+  let tuesday: string;
+  let friday: string;
+
+  test.beforeAll(async () => {
+    const week = addDays(firstWeek, weeksOn);
+    tuesday = formatLocalDate(addDays(week, 1));
+    friday = formatLocalDate(addDays(week, 4));
+    await openPanelOn(week);
+    await instructionsBox().fill(STUB_HOLD_AFTER_ONE_SHIFT);
+    await panel().getByRole('button', { name: 'Draft', exact: true }).click();
+    await expect(panel().getByText('1 Shift added')).toBeVisible();
+    await panel().getByRole('button', { name: 'Stop' }).click();
+    await expect(shortfalls()).toHaveCount(2);
+    await page.getByRole('button', { name: `Add Shift for Sam Jones, ${friday}` }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
+    await pickTime(dialog, 'Start', '18:00');
+    await pickTime(dialog, 'End', '23:00');
+    await dialog.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(dialog).toBeHidden();
+  });
+
+  test('it goes from the list', async () => {
+    await expect(shortfalls()).toHaveText([`Floor, ${tuesday}, 09:00–17:00: 1 short`]);
+  });
+
+  test('it goes from the count', async () => {
+    await expect(panel().getByText('Stopped: 1 Shift added, 1 Shift Need not met')).toBeVisible();
+  });
+
+  test('the outcome is not announced again', async () => {
+    await expect(spokenBy()).toHaveText('Stopped: 1 Shift added, 2 Shift Needs not met');
   });
 });
 
@@ -142,6 +182,12 @@ test.describe.serial('when the Owner stops while the server is saving a Shift', 
     const day = formatLocalDate(addDays(firstWeek, weeksOn + 1));
     await expect(page.getByRole('button', { name: `Edit Sam Jones's Shift on ${day}, 09:00–17:00` })).toBeVisible();
   });
+
+  test('clearing the drafted Shifts lists their Shift Need again', async () => {
+    await panel().getByRole('button', { name: 'Clear Shifts drafted by AI' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove Shifts' }).click();
+    await expect(shortfalls()).toHaveCount(2);
+  });
 });
 
 function panel() {
@@ -186,11 +232,11 @@ async function holdShortfalls(): Promise<HeldRoute> {
   };
 }
 
-async function holdStaffMember(id: string) {
+async function holdStaffMember(staffMemberId: string) {
   const db = new pg.Client({ connectionString: required(process.env.DATABASE_URL, 'The journey has no DATABASE_URL') });
   await db.connect();
   await db.query('BEGIN');
-  await db.query('SELECT 1 FROM staff_members WHERE id = $1 FOR UPDATE', [id]);
+  await db.query('SELECT 1 FROM staff_members WHERE id = $1 FOR UPDATE', [staffMemberId]);
   return {
     async waitUntilWaitedOn() {
       const blocked = 'SELECT 1 FROM pg_locks WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))';

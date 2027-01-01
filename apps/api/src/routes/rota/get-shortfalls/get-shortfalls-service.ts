@@ -12,8 +12,12 @@ import { findShiftNeedsWithRole, findShiftsOfDepartmentWeek } from './get-shortf
 const SAVING_CHECK_MS = 100;
 const SAVING_CHECKS = 100;
 
-export function createGetShortfallsService({ db, clock }: { db: Db; clock: Clock }) {
-  async function waitForDraftToSave(departmentId: string, weekStart: string) {
+type CreateGetShortfallsServiceArguments = { db: Db; clock: Clock };
+
+type WaitForDraftToSaveArguments = { departmentId: string; weekStart: string };
+
+export function createGetShortfallsService({ db, clock }: CreateGetShortfallsServiceArguments) {
+  async function waitForDraftToSave({ departmentId, weekStart }: WaitForDraftToSaveArguments) {
     const startedAfter = new Date(clock.now().getTime() - DRAFT_IN_PROGRESS_FOR_MS);
     for (let checks = 0; checks < SAVING_CHECKS; checks += 1) {
       if (!(await findDraftRunInProgress(db, { departmentId, weekStart, startedAfter }))) {
@@ -24,7 +28,7 @@ export function createGetShortfallsService({ db, clock }: { db: Db; clock: Clock
   }
 
   return async function getShortfalls(venue: Venue, department: RotaDepartment, weekStart: string) {
-    await waitForDraftToSave(department.id, weekStart);
+    await waitForDraftToSave({ departmentId: department.id, weekStart });
     const [shiftNeeds, shifts, departmentClose] = await Promise.all([
       findShiftNeedsWithRole(db, department),
       findShiftsOfDepartmentWeek(db, { departmentId: department.id, weekStart }),

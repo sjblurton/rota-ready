@@ -41,10 +41,15 @@ export function allRestBeforeSavingKey(venueId: string) {
   return ['venues', venueId, 'rest-before-saving'] as const;
 }
 
+function allShortfallsKey(venueId: string) {
+  return ['venues', venueId, 'draft-shortfalls'] as const;
+}
+
 function refreshShiftHistory(queryClient: QueryClient, venueId: string) {
   refreshDaysWorked(queryClient, venueId);
   refreshRecentShiftTimes(queryClient, venueId);
   void queryClient.invalidateQueries({ queryKey: allRestBeforeSavingKey(venueId) });
+  void queryClient.invalidateQueries({ queryKey: allShortfallsKey(venueId) });
 }
 
 function refreshOrForgetQuery(cache: QueryCache, query: Query) {
@@ -386,7 +391,7 @@ export function refetchDraftAllowance(queryClient: QueryClient, rotaRef: RotaRef
 
 export function draftShortfallsQuery({ venueId, departmentId, weekStart }: RotaRef) {
   return queryOptions({
-    queryKey: ['venues', venueId, 'draft-shortfalls', departmentId, weekStart],
+    queryKey: [...allShortfallsKey(venueId), departmentId, weekStart],
     queryFn: () =>
       apiGet(`${rotaPath({ venueId, departmentId, weekStart })}/shift-need-shortfalls`, shiftNeedShortfallListSchema),
     staleTime: 0,
