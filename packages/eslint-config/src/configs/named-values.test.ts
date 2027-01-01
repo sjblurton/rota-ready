@@ -9,7 +9,9 @@ const repositoryRoot = fileURLToPath(new URL('../../../..', import.meta.url));
 
 const webFile = 'apps/web/src/lib/use-focus-on-mount/use-focus-on-mount.ts';
 
-async function reportsIn(code: string, file = webFile) {
+type ReportsInArguments = { code: string; file?: string };
+
+async function reportsIn({ code, file = webFile }: ReportsInArguments) {
   const eslint = new ESLint({
     cwd: repositoryRoot,
     overrideConfigFile: true,
@@ -24,58 +26,79 @@ async function reportsIn(code: string, file = webFile) {
 }
 
 describe.each([
-  ['status', 'draft published sent no_email failed'],
-  ['response', 'pending confirmed declined'],
-  ['source', 'browser api staff_link'],
-  ['level', 'view edit none'],
-  ['state', 'worked working planned off unavailable not_on_rota no_record'],
-  ['plan', 'free pro preview'],
-  ['role', 'owner manager'],
-  ['kind', 'crash uncaught rejection server_error network page_view event added changed removed'],
-  ['kind', 'bank_holiday christmas_eve new_years_eve shift_added shift_edited shift_deleted shift_drafted'],
-  ['kind', 'row_added row_removed copied_last_week published updates_sent changes_discarded shifts_cleared'],
-  ['closedBy', 'specialDay usualWeek'],
-  ['hours', 'usual closed open sameAsEveryDepartment'],
-  ['outcome', 'done stopped stopped_early failed'],
-  ['event', 'shift skipped done stopped_early error'],
-  ['reason', 'shift_started person_archived shift_clash'],
-  ['rule', 'daily_rest weekly_rest'],
-  ['area', 'england_and_wales scotland northern_ireland'],
-  ['feature', 'draft_rota shift_needs'],
-  ['notifiedBy', 'owner rota_ready'],
-  ['otherShiftComes', 'before after'],
-  ['days', 'every_day monday_to_friday monday tuesday wednesday thursday friday saturday sunday'],
-  ['time', 'all_day before after between'],
-])('when a %s is written out as one of: %s', (field, values) => {
+  ['status', 'draft published sent no_email failed', 'rotaStatus.published'],
+  ['response', 'pending confirmed declined', 'shiftResponse.pending'],
+  ['source', 'browser api staff_link', 'errorSource.staff_link'],
+  ['level', 'view edit none', 'departmentAccessLevel.edit'],
+  [
+    'state',
+    'worked working planned off unavailable not_on_rota no_record',
+    'weekendDayState.off or dayWorkedState.off',
+  ],
+  ['plan', 'free pro preview', 'plan.pro'],
+  ['role', 'owner manager', 'memberRole.owner'],
+  [
+    'kind',
+    'crash uncaught rejection server_error network page_view event added changed removed',
+    'errorKind.crash, usageKind.event, shiftUpdateKind.added or bigDayKind.bank_holiday',
+  ],
+  [
+    'kind',
+    'bank_holiday christmas_eve new_years_eve shift_added shift_edited shift_deleted shift_drafted',
+    'errorKind.crash, usageKind.event, shiftUpdateKind.added or bigDayKind.bank_holiday',
+  ],
+  [
+    'kind',
+    'row_added row_removed copied_last_week published updates_sent changes_discarded shifts_cleared',
+    'errorKind.crash, usageKind.event, shiftUpdateKind.added or bigDayKind.bank_holiday',
+  ],
+  ['closedBy', 'specialDay usualWeek', 'closedBy.usualWeek'],
+  ['hours', 'usual closed open sameAsEveryDepartment', 'departmentHours.closed'],
+  ['outcome', 'done stopped stopped_early failed', 'DraftOutcome.done'],
+  ['event', 'shift skipped done stopped_early error', 'draftEventName.done'],
+  ['reason', 'shift_started person_archived shift_clash', 'keptReason.shift_clash'],
+  ['rule', 'daily_rest weekly_rest', 'restRule.daily_rest'],
+  ['area', 'england_and_wales scotland northern_ireland', 'bankHolidayArea.scotland'],
+  ['feature', 'draft_rota shift_needs', 'feature.draft_rota'],
+  ['notifiedBy', 'owner rota_ready', 'notifiedBy.owner'],
+  ['otherShiftComes', 'before after', 'otherShiftComes.before'],
+  [
+    'days',
+    'every_day monday_to_friday monday tuesday wednesday thursday friday saturday sunday',
+    'unavailableDays.friday',
+  ],
+  ['time', 'all_day before after between', 'unavailableTime.after'],
+])('when a %s is written out as one of: %s', (field, values, example) => {
   const written = values.split(' ');
   let reports: string[];
 
   beforeEach(async () => {
     const lines = written.map((value, index) => `export const row${index} = { ${field}: '${value}' };`);
-    reports = (await reportsIn(lines.join('\n'))).map(({ message }) => message);
+    reports = (await reportsIn({ code: lines.join('\n') })).map(({ message }) => message);
   });
 
-  it('reports each value, naming the field', () => {
-    expect(reports).toEqual(written.map((): unknown => expect.stringContaining(`this ${field} value`)));
+  it('reports each value, naming the field and its set', () => {
+    const named = `this ${field} value by its set, as in ${example},`;
+    expect(reports).toEqual(written.map((): unknown => expect.stringContaining(named)));
   });
 });
 
 describe.each([
-  ['a comparison with the field on the left', "export const is = row.source === 'api';"],
-  ['a comparison with the field on the right', "export const is = 'api' === row.source;"],
-  ['a plain variable compared', "export const is = source !== 'api';"],
-  ['a field read through ?. and compared with ==', "export const is = row?.source == 'api';"],
-  ['a comparison with !=', "export const is = row.source != 'api';"],
-  ['a value narrowed with as const', "export const where = { level: 'edit' as const };"],
-])('when code has %s', (_case, code) => {
+  ['a comparison with the field on the left', "export const is = row.source === 'api';", 'errorSource.staff_link'],
+  ['a comparison with the field on the right', "export const is = 'api' === row.source;", 'errorSource.staff_link'],
+  ['a plain variable compared', "export const is = source !== 'api';", 'errorSource.staff_link'],
+  ['a field read through ?. and compared with ==', "export const is = row?.source == 'api';", 'errorSource.staff_link'],
+  ['a comparison with !=', "export const is = row.source != 'api';", 'errorSource.staff_link'],
+  ['a value narrowed with as const', "export const where = { level: 'edit' as const };", 'departmentAccessLevel.edit'],
+])('when code has %s', (_case, code, example) => {
   let reports: Linter.LintMessage[];
 
   beforeEach(async () => {
-    reports = await reportsIn(code);
+    reports = await reportsIn({ code });
   });
 
   it('reports it once, naming the set to use', () => {
-    expect(reports.map(({ message }) => message)).toEqual([expect.stringMatching(/by its set, as in \w+\.\w+/)]);
+    expect(reports.map(({ message }) => message)).toEqual([expect.stringContaining(`as in ${example},`)]);
   });
 });
 
@@ -88,8 +111,14 @@ describe.each([
   ['the value in a type', "export type Row = { source: 'api' };"],
   ['a value compared with something else', "export const is = row.label === 'api';"],
 ])('when code has %s', (_case, code) => {
-  it('reports nothing', async () => {
-    expect(await reportsIn(code)).toEqual([]);
+  let reports: Linter.LintMessage[];
+
+  beforeEach(async () => {
+    reports = await reportsIn({ code });
+  });
+
+  it('reports nothing', () => {
+    expect(reports).toEqual([]);
   });
 });
 
@@ -97,14 +126,26 @@ describe.each([
   ['an API service', 'apps/api/src/routes/roles/add-role/add-role-service.ts'],
   ['the field error, which has its own list', 'apps/web/src/components/field-error/field-error.tsx'],
 ])('when %s writes out a value', (_name, file) => {
-  it('reports it', async () => {
-    expect(await reportsIn("export const row = { source: 'api' };", file)).toHaveLength(1);
+  let reports: Linter.LintMessage[];
+
+  beforeEach(async () => {
+    reports = await reportsIn({ code: "export const row = { source: 'api' };", file });
+  });
+
+  it('reports it', () => {
+    expect(reports).toHaveLength(1);
   });
 });
 
 describe('when a test writes out a value', () => {
-  it('reports nothing', async () => {
+  let reports: Linter.LintMessage[];
+
+  beforeEach(async () => {
     const file = 'apps/web/src/components/field-error/field-error.test.tsx';
-    expect(await reportsIn("export const row = { source: 'api' };", file)).toEqual([]);
+    reports = await reportsIn({ code: "export const row = { source: 'api' };", file });
+  });
+
+  it('reports nothing', () => {
+    expect(reports).toEqual([]);
   });
 });
