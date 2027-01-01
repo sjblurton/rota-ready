@@ -1,5 +1,5 @@
-import { apiErrorCode } from '@rota-ready/shared';
-import { RotaHistoryKind, RotaStatus, type Prisma, type Venue } from '#src/generated/prisma/client.js';
+import { apiErrorCode, rotaStatus } from '@rota-ready/shared';
+import { RotaHistoryKind, type Prisma, type Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
@@ -60,7 +60,7 @@ export function createDiscardChangesService({ db, clock }: CreateDiscardChangesS
     seen,
   }: DiscardChangesArguments): Promise<Refused<'rota_not_published' | 'shift_out_of_date'> | { ok: true }> {
     const rota = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
-    if (rota?.status !== RotaStatus.published) {
+    if (rota?.status !== rotaStatus.published) {
       return refuse(apiErrorCode.rota_not_published);
     }
     return db.$transaction(async (tx) => {

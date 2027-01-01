@@ -5,8 +5,8 @@ import {
   usageEventNames,
   usageKind,
   type UsageSummary,
+  type UsageKind,
 } from '@rota-ready/shared';
-import type { UsageKind } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;

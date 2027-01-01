@@ -1,5 +1,5 @@
-import { staffAppOf, venueSchema, type MemberRole } from '@rota-ready/shared';
-import type { Plan, Venue } from '#src/generated/prisma/client.js';
+import { staffAppOf, venueSchema, type MemberRole, type Plan } from '@rota-ready/shared';
+import type { Venue } from '#src/generated/prisma/client.js';
 
 type VenueCheck = (venue: { plan: Plan }) => boolean;
 
