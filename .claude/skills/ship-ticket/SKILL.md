@@ -61,7 +61,7 @@ Also before writing code, settle where the tests go: follow the ticket's **Tests
 - **Lint, then heavy tests in turn:** run `pnpm lint:changed` before the first heavy test and again after later edits. Put `pnpm in-turn`, run from the repo root, in front of every Playwright run and every Vitest run of a whole package or more (`pnpm test`, `pnpm test:coverage`, `pnpm test:migrations`). Typecheck and single Vitest files run directly.
 - **The journey:** `pnpm in-turn pnpm --filter @rota-ready/web e2e:isolated e2e/<file>.e2e.ts`. Never run `e2e:dev-servers`, which leaves Venues in the dev database. Leave `pnpm install` until the journey has finished: it regenerates Prisma, which kills the journey's API.
 - **The dev database:** never apply a branch's migrations to it, by hand or through `pnpm dev:seed` or `pnpm db:seed`. If you changed it, or anything else outside the worktree, say so in the report.
-- **Long runs** (the API suite, the journey, `pnpm screens`): start them with `run_in_background`.
+- **Long runs** (the API suite, the journey, `pnpm --filter @rota-ready/web screens`): start them with `run_in_background`.
 - **Formatting:** run `pnpm format` from the repo root. Inside a package, Prettier rewrites `src/shadcn/`.
 - **Docs only:** when every changed file is documentation (once committed, `.github/scripts/docs-only.sh origin/main` prints `docs_only=true`), the checks are `pnpm format:check`, `pnpm check:docs` and opening every link you added or changed.
 
