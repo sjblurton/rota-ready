@@ -107,7 +107,6 @@ describe('when a stream is answered', () => {
   const iterator = Object.getOwnPropertyDescriptor(ReadableStream.prototype, Symbol.asyncIterator);
   let caller: AbortController;
   let sent: AbortSignal | undefined;
-  let stopsListening: ReturnType<typeof vi.spyOn>;
 
   function answered(_url: string, { signal }: { signal: AbortSignal }) {
     sent = signal;
@@ -124,7 +123,6 @@ describe('when a stream is answered', () => {
   beforeEach(() => {
     signedOutAndOnline(answered);
     caller = new AbortController();
-    stopsListening = vi.spyOn(caller.signal, 'removeEventListener');
   });
 
   afterEach(signedInNever);
@@ -169,7 +167,8 @@ describe('when a stream is answered', () => {
 
   describe('when the caller aborts while it is being read', () => {
     beforeEach(async () => {
-      await apiPostStream('/api/venues', {}, caller.signal);
+      const stream = await apiPostStream('/api/venues', {}, caller.signal);
+      await stream.next();
       caller.abort();
     });
 
@@ -192,10 +191,11 @@ describe('when a stream is answered', () => {
   describe('when it has been read to the end', () => {
     beforeEach(async () => {
       await read();
+      caller.abort();
     });
 
-    it('stops listening to the caller', () => {
-      expect(stopsListening).toHaveBeenCalledWith('abort', expect.any(Function));
+    it("stops passing the caller's abort on", () => {
+      expect(sent?.aborted).toBe(false);
     });
   });
 });

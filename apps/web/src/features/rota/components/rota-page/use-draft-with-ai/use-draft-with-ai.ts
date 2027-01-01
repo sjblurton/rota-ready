@@ -109,7 +109,7 @@ function draftReducer(state: DraftState, action: DraftAction): DraftState {
   switch (action.event) {
     case draftActionName.shiftsCleared: {
       const canRetry = state.status === draftStatus.stopped || state.status === draftStatus.failed;
-      return canRetry ? { ...state, shiftsAdded: 0, areShiftsCleared: true } : idleDraft;
+      return canRetry ? { ...state, shiftsAdded: 0, skipped: [], areShiftsCleared: true } : idleDraft;
     }
     case draftActionName.shortfallsRead: {
       const isUnknown = 'spokenUnmet' in state && typeof state.spokenUnmet !== 'number';

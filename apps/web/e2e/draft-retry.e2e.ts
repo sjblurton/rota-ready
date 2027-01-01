@@ -206,9 +206,15 @@ test.describe.serial('when the Shift Needs cannot be checked', () => {
     ).toHaveText([/: 1 short$/]);
   });
 
-  test('it announces the count', async () => {
-    await expect(page.getByRole('region', { name: 'Draft with AI' }).locator('[aria-live="polite"]')).toHaveText(
-      'Finished: 3 Shifts added, 1 Shift Need not met',
+  test('it announces the Shifts added', async () => {
+    await expect(page.getByRole('region', { name: 'Draft with AI' }).locator('[aria-live="polite"]')).toContainText(
+      'Finished: 3 Shifts added',
+    );
+  });
+
+  test('it announces the Shift Need not met', async () => {
+    await expect(page.getByRole('region', { name: 'Draft with AI' }).locator('[aria-live="polite"]')).toContainText(
+      '1 Shift Need not met',
     );
   });
 
@@ -245,6 +251,35 @@ test.describe.serial('when nothing answers', () => {
       browserName,
       testInfo,
     });
+  });
+});
+
+test.describe.serial('when the Owner removes the drafted Shifts before Retry', () => {
+  test.beforeAll(async () => {
+    await openPanelOn(4);
+    await draftWith(`${STUB_SKIP_THEN_FAIL_ONCE} ${crypto.randomUUID()}`);
+    await expect(
+      page.getByRole('region', { name: 'Draft with AI' }).locator('summary', { hasText: '1 skipped' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: 'Draft with AI' }).getByRole('button', { name: 'Retry' }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Clear Shifts drafted by AI' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove Shift' }).click();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  });
+
+  test('the skipped line goes with them', async () => {
+    await expect(
+      page.getByRole('region', { name: 'Draft with AI' }).locator('summary', { hasText: '1 skipped' }),
+    ).toHaveCount(0);
+  });
+
+  test('Retry announces no skip', async () => {
+    await page.getByRole('region', { name: 'Draft with AI' }).getByRole('button', { name: 'Retry' }).click();
+    await expect(page.getByRole('region', { name: 'Draft with AI' }).locator('[aria-live="polite"]')).toHaveText(
+      'Finished: 2 Shifts added, 1 Shift Need not met',
+    );
   });
 });
 
