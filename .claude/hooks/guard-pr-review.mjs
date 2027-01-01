@@ -1,6 +1,8 @@
 // Stops Claude opening a PR that isn't a draft, or marking one ready before the reviewers that pr-reviewers.mjs names,
 // its list of gaps, what the browser reviewer tried and, on a PR that needs care, its box saying why are done,
 // or when app code changed after its code review, a test after its tests review or a page after its docs review.
+// On a PR the browser reviewer goes on, the last code review must also end by saying that none of the ticket's
+// acceptance criteria is not met, because nothing else says each one was checked.
 // A browser review counts whatever changed after it, while the commit it saw is still on the PR.
 // Claude Code runs it before each shell command (.claude/settings.json), so you don't run it yourself.
 // It reads the command as JSON on stdin. Exit code 2 blocks the command and says why.
@@ -50,12 +52,17 @@ const commandStart = /(?:^|[|;&(`\n])[ \t]*(?:(?:if|then|else|do|!|xargs)[ \t]+)
 const searchOptions = new RegExp(String.raw`(${commandStart}(?:[ef]?grep|rg))(?:[ \t]+-[\w=-]+)+`, 'g');
 const fileTest = new RegExp(String.raw`(${commandStart}(?:test|\[\[?)(?:[ \t]+!)?)[ \t]+-[a-z](?=[ \t])`, 'g');
 const projectCommand = new RegExp(String.raw`${commandStart}gh[ \t]+project\b[^|;&()<>\n\x60]*`, 'g');
-const foregroundReviewWithFindings = /completed \(forked execution\)[\s\S]*```json/;
+// A finished review answers in JSON or in plain words. One that stopped says so where its findings would be.
+const foregroundReviewFinished =
+  /completed \(forked execution\)\.\s+Result:\s+(?!API Error|Pull request \d+ was not reviewed)\S/;
 const reviewedAnotherBranch = /Could not read GitHub pull request/;
+const namedTicket = /^(?:Closes|Part of) #(\d+)/gim;
+
+const codeReviewSkill = 'code-review';
 
 const codeReview = {
-  skill: 'code-review',
-  isForegroundReport: (result) => result.includes('Launching skill') || foregroundReviewWithFindings.test(result),
+  skill: codeReviewSkill,
+  isForegroundReport: (result) => result.includes('Launching skill') || foregroundReviewFinished.test(result),
   isBackgroundReport: () => true,
 };
 
@@ -161,7 +168,7 @@ function lastFinishedReview({ transcriptPath, pullRequest }, recogniser) {
       .filter((line) => line.includes(id))
       .flatMap(contentOf)
       .filter(({ type, tool_use_id, is_error }) => type === 'tool_result' && tool_use_id === id && !is_error)
-      .map(({ content }) => JSON.stringify(content))
+      .map(({ content }) => textOf(content))
       .filter((result) => !reviewedAnotherBranch.test(result))
       .some(isForegroundReport);
   const finishedInBackground = (id) =>
@@ -173,6 +180,39 @@ function lastFinishedReview({ transcriptPath, pullRequest }, recogniser) {
         isBackgroundReport(line),
     );
   return reviews.findLast(({ id }) => finishedInTheForeground(id) || finishedInBackground(id));
+}
+
+// What the review said, without the words it was asked in.
+function reportOf({ lines, id }) {
+  const notices = lines
+    .filter((line) => line.includes(`<tool-use-id>${id}</tool-use-id>`) && line.includes('<result>'))
+    .map((line) => line.slice(line.indexOf('<result>')));
+  const results = lines
+    .filter((line) => line.includes(id))
+    .flatMap(contentOf)
+    .filter(({ type, tool_use_id }) => type === 'tool_result' && tool_use_id === id)
+    .map(({ content }) => textOf(content));
+  return [...notices, ...results].join('\n');
+}
+
+function reasonInCriteria({ pullRequest, body, reviews, transcriptPath }) {
+  const codeReviewRun = reviews.find(({ skill }) => skill === codeReviewSkill);
+  if (!codeReviewRun || reviews.every(({ isReportedByCommand }) => !isReportedByCommand)) {
+    return null;
+  }
+  const report = reportOf({ lines: readTranscript(transcriptPath), id: codeReviewRun.finished.id });
+  const unconfirmed = [...body.matchAll(namedTicket)]
+    .map(([, ticket]) => ticket)
+    .filter((ticket) => !report.includes(`Criteria of #${ticket}: none not met`));
+  if (unconfirmed.length === 0) {
+    return null;
+  }
+  return [
+    `Blocked: the last ${codeReviewSkill} of #${pullRequest} doesn't say that every acceptance criterion is met.`,
+    ...unconfirmed.map((ticket) => `  \`Criteria of #${ticket}: none not met\``),
+    'Run it again, asking for the list of criteria as the `go` skill words it (**Reviews and findings**).',
+    'Fix a criterion that is not met first.',
+  ];
 }
 
 function unsettledLines(body) {
@@ -360,7 +400,7 @@ function reasonInTriedSection({ pullRequest, body, isBrowserNeeded }) {
   ];
 }
 
-function reasonInBody({ pullRequest, directory, isCareNeeded, isBrowserNeeded }) {
+function reasonInBody({ pullRequest, directory, isCareNeeded, isBrowserNeeded, reviews, transcriptPath }) {
   const { status, stdout, stderr, error } = viewPullRequest(pullRequest, directory, ['--json', 'body', '-q', '.body']);
   if (status !== 0) {
     return [
@@ -380,6 +420,7 @@ function reasonInBody({ pullRequest, directory, isCareNeeded, isBrowserNeeded })
   ];
   if (unsettled.length === 0) {
     return (
+      reasonInCriteria({ pullRequest, body: stdout, reviews, transcriptPath }) ??
       reasonInTriedSection({ pullRequest, body: stdout, isBrowserNeeded }) ??
       reasonInCareBox({ pullRequest, body: stdout, isCareNeeded })
     );
@@ -450,7 +491,7 @@ async function messageToBlock({ shellCommand, transcriptPath, directory }) {
     const isCareNeeded = reviews.some(({ skill }) => skill === blastRadius.skill);
     const isBrowserNeeded = reviews.some(({ isReportedByCommand }) => isReportedByCommand);
     const message =
-      reasonInBody({ pullRequest, directory, isCareNeeded, isBrowserNeeded }) ??
+      reasonInBody({ pullRequest, directory, isCareNeeded, isBrowserNeeded, reviews, transcriptPath }) ??
       reasonsInCommits({ pullRequest, directory, reviews });
     if (message) {
       return message;

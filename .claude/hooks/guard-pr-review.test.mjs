@@ -368,6 +368,18 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       expect(runHook('gh pr ready 12', [reviewStarted('12'), result, ...standardsReviewed]).status).toBe(0);
     });
 
+    it('lets the PR out of draft after findings given in plain words', () => {
+      const result = reviewResult(
+        'Skill "code-review" completed (forked execution).\n\nResult:\nOne finding: a round after a merge reads too much.',
+      );
+      expect(runHook('gh pr ready 12', [reviewStarted('12'), result, ...standardsReviewed]).status).toBe(0);
+    });
+
+    it.each([['API Error: 529 overloaded'], ['']])('blocks after a review that failed with `%s`', (words) => {
+      const result = reviewResult(`Skill "code-review" completed (forked execution).\n\nResult:\n${words}`);
+      expect(runHook('gh pr ready 12', [reviewStarted('12'), result, ...standardsReviewed]).status).toBe(2);
+    });
+
     it('blocks after a review that could not read the PR', () => {
       const result = reviewResult(
         'Skill "code-review" completed (forked execution).\n\nResult:\nPull request 12 was not reviewed.',
@@ -1538,6 +1550,52 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
     it('asks for the tests review again', () => {
       expect(result.stderr).toContain('was rewritten after its last tests-review began');
+    });
+  });
+
+  function codeReviewReporting(report) {
+    return [
+      reviewStarted('12 End with the line: Criteria of #7: <none, or how many> not met.'),
+      {
+        message: {
+          content: `<tool-use-id>review-1</tool-use-id>\n<status>completed</status>\n<result>${report}</result>`,
+        },
+      },
+    ];
+  }
+
+  describe.each([
+    ['ends saying none of the ticket is not met', 'Closes #7', 'Criteria of #7: none not met', 0],
+    ['ends saying one is not met', 'Closes #7', 'Criteria of #7: 1 not met', 2],
+    ['lists no criteria', 'Part of #7', 'No findings.', 2],
+    ['confirms only one of two tickets', 'Closes #7\nCloses #8', 'Criteria of #7: none not met', 2],
+    ['lists no criteria and the PR names no ticket', '', 'No findings.', 0],
+  ])('when the code review of a browser-reviewed PR %s', (_what, tickets, report, status) => {
+    let result;
+
+    beforeEach(() => {
+      branchWasPushed([seenCommit, '2026-01-01T11:00:00Z']);
+      pullRequestChanges(['apps/web/src/rota.ts']);
+      pullRequestBodyIs(
+        `${tickets}\n\n## What the browser reviewer tried\n\nIt held up.\n\n## Left undone or unchecked\n\nNone\n`,
+      );
+      result = runHook('gh pr ready 12', [...codeReviewReporting(report), ...standardsReviewed, ...browserReviewed]);
+    });
+
+    it('answers by whether every criterion was confirmed', () => {
+      expect(result.status).toBe(status);
+    });
+  });
+
+  describe("when a PR the browser reviewer doesn't go on lists no criteria", () => {
+    let result;
+
+    beforeEach(() => {
+      result = readyWithBody('Closes #7\n\n## Left undone or unchecked\n\nNone\n');
+    });
+
+    it('lets the PR out of draft', () => {
+      expect(result.status).toBe(0);
     });
   });
 });
