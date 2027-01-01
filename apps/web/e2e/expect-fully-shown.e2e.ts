@@ -39,7 +39,7 @@ test.describe.serial('when the section holding the button is still opening', () 
 
 test.describe.serial('when the button is wider than the screen', () => {
   test.beforeEach(async ({ page }) => {
-    await page.setContent('<button style="width: 3000px">Save</button>');
+    await page.setContent('<button style="width: calc(100vw + 40px)">Save</button>');
   });
 
   test('fails, saying the button is not fully shown', async ({ page }) => {
