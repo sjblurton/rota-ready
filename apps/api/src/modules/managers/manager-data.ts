@@ -1,9 +1,9 @@
-import { MemberRole, type DepartmentAccessLevel } from '#src/generated/prisma/client.js';
+import { memberRole, type DepartmentAccessLevel } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
 
 export async function findManagersWithAccess(db: DbClient, venueId: string) {
   const members = await db.venueMember.findMany({
-    where: { venueId, role: MemberRole.manager },
+    where: { venueId, role: memberRole.manager },
     orderBy: [{ createdAt: 'asc' }, { userId: 'asc' }],
     select: { user: { select: { id: true, email: true } } },
   });
@@ -21,7 +21,7 @@ export async function findManagersWithAccess(db: DbClient, venueId: string) {
 type IsManagerOfVenueArguments = { venueId: string; userId: string };
 
 export async function isManagerOfVenue(db: DbClient, { venueId, userId }: IsManagerOfVenueArguments) {
-  return (await db.venueMember.count({ where: { venueId, userId, role: MemberRole.manager } })) > 0;
+  return (await db.venueMember.count({ where: { venueId, userId, role: memberRole.manager } })) > 0;
 }
 
 type SaveDepartmentAccessArguments = { userId: string; departmentId: string };
@@ -48,5 +48,5 @@ type RemoveManagerFromVenueArguments = { venueId: string; userId: string };
 
 export async function removeManagerFromVenue(db: DbClient, { venueId, userId }: RemoveManagerFromVenueArguments) {
   await db.departmentAccess.deleteMany({ where: { userId, department: { venueId } } });
-  await db.venueMember.deleteMany({ where: { venueId, userId, role: MemberRole.manager } });
+  await db.venueMember.deleteMany({ where: { venueId, userId, role: memberRole.manager } });
 }

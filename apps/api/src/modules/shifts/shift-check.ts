@@ -1,5 +1,5 @@
-import { apiErrorCode, shiftTimesIssue, weekStartOf, type ShiftRequest } from '@rota-ready/shared';
-import type { RotaStatus, Prisma, Venue } from '#src/generated/prisma/client.js';
+import { apiErrorCode, shiftTimesIssue, weekStartOf, type ShiftRequest, type RotaStatus } from '@rota-ready/shared';
+import type { Prisma, Venue } from '#src/generated/prisma/client.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import { findUsualRole, lockActiveStaffMemberUntilCommit } from '#src/modules/staff-members/staff-member-data.js';
 import { findActiveRole, findRole } from '#src/modules/roles/role-data.js';

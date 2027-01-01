@@ -1,4 +1,5 @@
-import type { RotaStatus, Shift } from '#src/generated/prisma/client.js';
+import type { RotaStatus } from '@rota-ready/shared';
+import type { Shift } from '#src/generated/prisma/client.js';
 import { notificationOf } from '#src/modules/shift-notifications/shift-notification.js';
 
 type CoverColumns = Pick<Shift, 'coverAskedAt' | 'respondedAt'>;

@@ -13,8 +13,10 @@ import {
   type ShiftProposal,
   type ShiftSkip,
   type SkippedShift,
+  rotaStatus,
+  type RotaStatus,
 } from '@rota-ready/shared';
-import { RotaHistoryKind, RotaStatus, type Prisma, type Venue } from '#src/generated/prisma/client.js';
+import { RotaHistoryKind, type Prisma, type Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { recordRotaHistory, shiftSnapshotOf } from '#src/modules/rota-history/rota-history.js';
@@ -143,7 +145,7 @@ export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {
     if (existingRota) {
       await lockRotaUntilCommit(tx, existingRota.id);
     }
-    if (existingRota && existingRota.status !== RotaStatus.draft) {
+    if (existingRota && existingRota.status !== rotaStatus.draft) {
       return refuse({ code: shiftSkipCode.rota_published });
     }
     if (!(await lockActiveStaffMemberUntilCommit(tx, { id: staffMemberId, venueId: venue.id }))) {
@@ -176,7 +178,7 @@ export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {
     }
     const rota = await findOrStartRota(tx, department, weekStart);
     await lockRotaUntilCommit(tx, rota.id);
-    if (rota.status !== RotaStatus.draft) {
+    if (rota.status !== rotaStatus.draft) {
       return refuse({ code: shiftSkipCode.rota_published });
     }
     const addedRow = await addRotaRows(tx, rota.id, [staffMemberId]);

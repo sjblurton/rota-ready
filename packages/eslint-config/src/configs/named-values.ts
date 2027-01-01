@@ -43,7 +43,7 @@ const noLiteralFixedSetValue = Object.entries(fixedSetsByField).flatMap(([field,
   const literal = `Literal[value=/^(${values})$/]`;
   const named = `:matches(Identifier[name='${field}'], MemberExpression[property.name='${field}'], ChainExpression[expression.property.name='${field}'])`;
   const comparison = 'BinaryExpression[operator=/^[!=]==?$/]';
-  const message = `Name this ${field} value by its set, as in ${example}, not a string literal: from @rota-ready/shared, or the Prisma enum in the API.`;
+  const message = `Name this ${field} value by its set, as in ${example}, not a string literal. Import it from @rota-ready/shared, in the API too. Only a set shared lacks comes from Prisma.`;
   return [
     `${comparison}:has(> ${named}.left) > ${literal}.right`,
     `${comparison}:has(> ${named}.right) > ${literal}.left`,

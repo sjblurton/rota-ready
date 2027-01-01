@@ -1,5 +1,10 @@
-import { rotaStatus as sharedRotaStatus, shiftResponse, shiftSchema, type ShownShiftTimes } from '@rota-ready/shared';
-import type { RotaStatus } from '#src/generated/prisma/client.js';
+import {
+  rotaStatus as sharedRotaStatus,
+  shiftResponse,
+  shiftSchema,
+  type ShownShiftTimes,
+  type RotaStatus,
+} from '@rota-ready/shared';
 import type { RefusedWithDetails } from '#src/contracts/endpoint.js';
 import type { Refused } from '#src/lib/service-result.js';
 import type { NotifiedShiftTimes, ShiftWithDepartment, ShiftWithRole } from './shift-data.js';

@@ -10,8 +10,9 @@ import {
   weekStartOf,
   zonedTimeToUtc,
   type FairShare,
+  rotaStatus,
 } from '@rota-ready/shared';
-import { RotaStatus, type Venue } from '#src/generated/prisma/client.js';
+import type { Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import { findActiveDepartments } from '#src/modules/departments/department-data.js';
 import {
@@ -129,7 +130,7 @@ async function findTeamFairness(
       days: own,
       countedWeeks: builtWeeks.filter((week) => weeksOnRota.has(week) && firstWeek !== undefined && week >= firstWeek),
       draftWeeks: [
-        ...theirRotas.filter(({ status }) => status === RotaStatus.draft).map((rota) => rota.weekStart),
+        ...theirRotas.filter(({ status }) => status === rotaStatus.draft).map((rota) => rota.weekStart),
         ...weeksNotBuiltElsewhere,
         ...(firstWeek ? [firstWeek] : []),
       ],

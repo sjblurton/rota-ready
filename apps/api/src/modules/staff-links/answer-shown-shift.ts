@@ -1,5 +1,4 @@
-import { apiErrorCode, type ShiftTimesResponse } from '@rota-ready/shared';
-import { ShiftResponse } from '#src/generated/prisma/client.js';
+import { apiErrorCode, type ShiftTimesResponse, shiftResponse } from '@rota-ready/shared';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import {
@@ -38,7 +37,7 @@ export async function answerShownShift(
   { staffMemberId, shiftId, shown, instant, coverRequest }: AnswerShownShiftArguments,
 ): Promise<AnsweredShift> {
   const answer = {
-    response: ShiftResponse.confirmed,
+    response: shiftResponse.confirmed,
     respondedAt: instant,
     coverAskedAt: coverRequest && instant,
     coverReason: coverRequest && coverRequest.reason,

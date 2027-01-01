@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { byStaffMemberName, weekStartOf } from '@rota-ready/shared';
-import { RotaStatus, type Prisma, type Rota, type Venue } from '#src/generated/prisma/client.js';
+import { byStaffMemberName, weekStartOf, rotaStatus } from '@rota-ready/shared';
+import type { Prisma, Rota, Venue } from '#src/generated/prisma/client.js';
 import { localDateOfColumn } from '#src/lib/local-date-column.js';
 import { findRowsOfRota, findStaffMembers, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { findLiveAndNotifiedShiftsOfRota } from '#src/modules/shift-notifications/shift-notification-data.js';
@@ -15,7 +15,7 @@ import { findRemovedSinceStaffWereTold } from './removed-since-told.js';
 async function findUnsentShifts(tx: Prisma.TransactionClient, rotaId: string): Promise<UnsentShift[]> {
   const shifts = await findLiveAndNotifiedShiftsOfRota(tx, rotaId);
   return shifts.flatMap((shift) => {
-    const update = sentUpdateOf(shift, RotaStatus.published);
+    const update = sentUpdateOf(shift, rotaStatus.published);
     return update ? [{ shiftId: shift.id, current: update.nowNotified, lastSent: update.notifiedBefore }] : [];
   });
 }

@@ -1,5 +1,5 @@
-import { Prisma, RotaStatus, ShiftResponse } from '#src/generated/prisma/client.js';
-import type { ShiftTimesResponse } from '@rota-ready/shared';
+import { Prisma } from '#src/generated/prisma/client.js';
+import { type ShiftTimesResponse, rotaStatus, shiftResponse } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
 import { withShiftRole, type NotifiedShiftTimes } from '#src/modules/shifts/shift-data.js';
 import { withRoleDepartmentAndRota } from '#src/modules/staff-links/staff-link-data.js';
@@ -25,7 +25,7 @@ function previousColumns(previous: NotifiedShiftTimes | null) {
 
 function publishedShiftNotShownTo(staffMemberId: string) {
   return {
-    rota: { status: RotaStatus.published },
+    rota: { status: rotaStatus.published },
     OR: [{ notifiedStaffMemberId: null }, { notifiedStaffMemberId: { not: staffMemberId } }],
   };
 }
@@ -73,7 +73,7 @@ export async function writeSentUpdate(
       ...previousColumns(notifiedBefore),
       ...notifiedColumns(nowNotified),
       ...(nowNotified && {
-        response: ShiftResponse.pending,
+        response: shiftResponse.pending,
         respondedAt: null,
         coverAskedAt: null,
         coverReason: null,
@@ -129,7 +129,7 @@ export function clearPreviousTimesShownTo(
 type PublishedShiftShownToArguments = { staffMemberId: string; shiftId: string };
 
 function publishedShiftShownTo({ staffMemberId, shiftId }: PublishedShiftShownToArguments) {
-  return { id: shiftId, notifiedStaffMemberId: staffMemberId, rota: { status: RotaStatus.published } };
+  return { id: shiftId, notifiedStaffMemberId: staffMemberId, rota: { status: rotaStatus.published } };
 }
 
 type FindPublishedShiftShownToArguments = { staffMemberId: string; shiftId: string };
@@ -157,7 +157,7 @@ export function findShiftsShownToEndingAfter(db: DbClient, staffMemberId: string
   return db.shift.findMany({
     where: {
       notifiedStaffMemberId: staffMemberId,
-      rota: { status: RotaStatus.published },
+      rota: { status: rotaStatus.published },
       OR: [
         { notifiedEndsAt: { gt: instant } },
         { notifiedUntilClose: true, untilClose: true, endsAt: { gt: instant } },
@@ -190,7 +190,7 @@ export async function answerShiftShownToStartingAfter(
   const { count } = await db.shift.updateMany({
     where: {
       ...publishedShiftShownTo({ staffMemberId, shiftId }),
-      ...(onlyPending && { response: ShiftResponse.pending }),
+      ...(onlyPending && { response: shiftResponse.pending }),
       notifiedStartsAt: { equals: new Date(startsAt), gt: instant },
       notifiedUntilClose: untilClose,
       ...(!untilClose && { notifiedEndsAt: new Date(endsAt) }),
@@ -201,7 +201,7 @@ export async function answerShiftShownToStartingAfter(
 }
 
 export function findShiftsOfPublishedRotasOfDepartment(db: DbClient, departmentId: string) {
-  return db.shift.findMany({ where: { departmentId, rota: { status: RotaStatus.published } } });
+  return db.shift.findMany({ where: { departmentId, rota: { status: rotaStatus.published } } });
 }
 
 type FindRotaIdsOfShiftsShownToArguments = { staffMemberId: string; shiftIds: string[] };
@@ -211,7 +211,7 @@ export async function findRotaIdsOfShiftsShownTo(
   { staffMemberId, shiftIds }: FindRotaIdsOfShiftsShownToArguments,
 ) {
   const shifts = await db.shift.findMany({
-    where: { id: { in: shiftIds }, notifiedStaffMemberId: staffMemberId, rota: { status: RotaStatus.published } },
+    where: { id: { in: shiftIds }, notifiedStaffMemberId: staffMemberId, rota: { status: rotaStatus.published } },
     select: { rotaId: true },
   });
   return [...new Set(shifts.map(({ rotaId }) => rotaId))];
