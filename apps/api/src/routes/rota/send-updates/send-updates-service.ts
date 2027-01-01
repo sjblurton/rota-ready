@@ -4,9 +4,16 @@ import {
   formatPreviousShiftTimes,
   formatShownShiftTimes,
   shiftUpdateKind,
+  type SeenShift,
 } from '@rota-ready/shared';
 import type { Logger } from 'pino';
-import { RotaHistoryKind, RotaStatus, type StaffMember, type Venue } from '#src/generated/prisma/client.js';
+import {
+  RotaHistoryKind,
+  RotaStatus,
+  type Prisma,
+  type StaffMember,
+  type Venue,
+} from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import type { EmailSender } from '#src/lib/email-sender.js';
@@ -30,6 +37,8 @@ import {
   findLiveAndNotifiedShiftsOfRota,
   writeSentUpdate,
 } from '#src/modules/shift-notifications/shift-notification-data.js';
+import { haveShiftsChangedSinceSeen } from '#src/modules/shifts/shift-version.js';
+import { shareVenueUntilCommit } from '#src/modules/venues/venue-data.js';
 import { sentUpdateOf, type SentUpdate } from '#src/modules/shift-notifications/shift-notification.js';
 
 interface SendUpdatesDependencies {
@@ -101,11 +110,23 @@ function unsentOf(shift: ShiftOfRota, rotaStatus: RotaStatus) {
   return update ? [{ shift, update }] : [];
 }
 
+type ReadSendableShiftsArguments = { rotaId: string; seenShifts: SeenShift[] | undefined };
+
+async function readSendableShifts(tx: Prisma.TransactionClient, { rotaId, seenShifts }: ReadSendableShiftsArguments) {
+  const shifts = await findLiveAndNotifiedShiftsOfRota(tx, rotaId);
+  const live = shifts.filter(({ deletedAt }) => deletedAt === null);
+  if (seenShifts && haveShiftsChangedSinceSeen({ shifts: live, seenShifts })) {
+    return refuse(apiErrorCode.shift_out_of_date);
+  }
+  return { ok: true as const, shifts };
+}
+
 type SendUpdatesArguments = {
   venue: Venue;
   userId: string;
   department: RotaDepartment;
   weekStart: string;
+  seenShifts?: SeenShift[] | undefined;
 };
 
 export function createSendUpdatesService({
@@ -123,17 +144,22 @@ export function createSendUpdatesService({
     userId,
     department,
     weekStart,
+    seenShifts,
   }: SendUpdatesArguments): Promise<
-    ({ ok: true } & NotifyResult<StaffMemberToUpdate>) | Refused<'rota_not_published'>
+    ({ ok: true } & NotifyResult<StaffMemberToUpdate>) | Refused<'rota_not_published' | 'shift_out_of_date'>
   > {
     const rota = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
     if (rota?.status !== RotaStatus.published) {
       return refuse(apiErrorCode.rota_not_published);
     }
-    const unsent = await db.$transaction(async (tx) => {
+    const sent = await db.$transaction(async (tx) => {
       await lockRotaUntilCommit(tx, rota.id);
-      const shifts = await findLiveAndNotifiedShiftsOfRota(tx, rota.id);
-      const toSend = shifts.flatMap((shift) => unsentOf(shift, rota.status));
+      await shareVenueUntilCommit(tx, venue.id);
+      const sendable = await readSendableShifts(tx, { rotaId: rota.id, seenShifts });
+      if (!sendable.ok) {
+        return sendable;
+      }
+      const toSend = sendable.shifts.flatMap((shift) => unsentOf(shift, rota.status));
       for (const { shift, update } of toSend) {
         await writeSentUpdate(tx, shift.id, update);
       }
@@ -146,9 +172,12 @@ export function createSendUpdatesService({
           after: { shiftIds: toSend.map(({ shift }) => shift.id) },
         });
       }
-      return toSend.map(({ update }) => update);
+      return { ok: true as const, updates: toSend.map(({ update }) => update) };
     });
-    const updates = unsent.flatMap(updatesOf);
+    if (!sent.ok) {
+      return sent;
+    }
+    const updates = sent.updates.flatMap(updatesOf);
     const affected = await findStaffMembers(db, [...new Set(updates.map(({ staffMemberId }) => staffMemberId))]);
     const notified = await notifyStaff(
       venue,

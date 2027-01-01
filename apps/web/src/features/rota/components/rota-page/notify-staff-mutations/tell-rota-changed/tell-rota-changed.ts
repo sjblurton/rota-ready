@@ -36,7 +36,7 @@ function useRotaChangeLine(rotaRef: RotaRef) {
   };
 }
 
-export function useTellRotaChanged(rotaRef: RotaRef) {
+export function useTellRotaChanged(rotaRef: RotaRef, action: 'publish' | 'sendUpdates') {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const changeLine = useRotaChangeLine(rotaRef);
@@ -52,7 +52,7 @@ export function useTellRotaChanged(rotaRef: RotaRef) {
         askToConfirm({
           actionKey: `rota-changed:${rotaRef.departmentId}:${rotaRef.weekStart}`,
           title: t('rota.rotaChanged.title'),
-          consequence: t('rota.rotaChanged.notPublished'),
+          consequence: t(`rota.rotaChanged.${action}.notDone`),
           lines: rotaChanges({ seen, now }).map((change) => changeLine(change, staffWhenSeen)),
           confirmLabel: t('rota.rotaChanged.ok'),
           kind: 'notice',
@@ -60,7 +60,7 @@ export function useTellRotaChanged(rotaRef: RotaRef) {
         });
       })
       .catch(() => {
-        toast.error(t('rota.rotaChanged.notLoaded'));
+        toast.error(t(`rota.rotaChanged.${action}.notLoaded`));
         closeDialog();
       });
   };

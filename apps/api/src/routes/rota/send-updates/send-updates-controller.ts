@@ -48,8 +48,8 @@ export function sendUpdatesController(sendUpdates: SendUpdatesService) {
   }
 
   return {
-    inDepartment: handlerFor(sendUpdatesContract, ({ venue, userId, department, params }) =>
-      sent({ venue, userId, department, weekStart: params.weekStart }),
+    inDepartment: handlerFor(sendUpdatesContract, ({ venue, userId, department, params, body }) =>
+      sent({ venue, userId, department, weekStart: params.weekStart, seenShifts: body?.seenShifts }),
     ),
   };
 }
