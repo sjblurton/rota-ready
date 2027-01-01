@@ -50,6 +50,8 @@ For a new feature of a familiar kind, in this order:
 5. Often, a real phone. The AI has no fingers for a touch screen.
 6. The code, always at least a skim.
 
+Something new starts as [clickable prototypes](../mockups/README.md) I can play with, and the build is compared with the one we agreed.
+
 Looking still matters. I saw in a picture that [Tom Okafor's Thursday was all red](https://github.com/sjblurton/rota-ready/pull/1417#discussion_r5110967334). Tom, from the made-up test data, was only Unavailable before 12:00, so I said it should be half red. It was changed. No reviewer had reported it.
 
 ## A slip becomes a rule
