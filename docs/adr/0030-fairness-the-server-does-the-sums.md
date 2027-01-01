@@ -39,3 +39,16 @@ The sums are a function that only does arithmetic on what it is given, in `packa
 - Less than half a day is left alone. Between half a day and a day owed is a half day. A day or more owed is a full day off, and no more than one is given in a Week. It aims for their target less a day. In a Week with no day away counted as worked, it also names how few days of that length cover those hours, always at least one fewer than usual. Where those days or Maximum Hours hold less, the hours come down to match. It names no days for somebody in more than one Department: the count would cover them all, and a draft is for one.
 - Half a day or more short is one more Shift, up to one day's worth. It is later finishes instead for somebody with no free day left for one, who works five days already, or whose target is under their Maximum Hours by less than half a day; with no gap, nothing changes. Either way, more hours come only where a Shift Need is there to fill; otherwise they stay short that Week. Nothing goes above their Maximum Hours, and an aim is never rounded above them.
 - Being short is never meant to move a start: the draft is told to keep usual start times unless a Shift Need or the Owner's instructions ask otherwise (the Owner, 2026-12-31).
+
+## Saturdays, Sundays and Late Shifts
+
+- Shares cover the Weeks Compare shows for the drafted Week: the three before it, and the draft fills the fourth.
+- They are shared among people who can work the same Role in the drafted Department, and among anyone those Roles link them to. Each past Week's Saturdays, Sundays or Late Shifts are split between those on the Rota that Week who could have worked one, in proportion to Target Hours, or to recent hours where there is none.
+- Somebody whose every-week Unavailable times leave them only one or two of the days the Department usually opens, and not all of them, keeps them and is left out of the shares.
+- Somebody can work a day when the server's Unavailable rule would accept a Shift that starts on it during Opening Hours. Free time after midnight alone doesn't count.
+- Somebody can work a Late Shift on a day when the same rule would accept one from an hour before closing, or from 23:45 when that hour is past midnight. It runs to just after closing, because an Until Close Shift goes on into the Close-down Time, unless closing is at midnight. Somebody with no such day isn't due one.
+- A Saturday or Sunday closed for a Special Day, or closed in the current Opening Hours, isn't counted, because past hours aren't stored. Nothing is said about one the Department is closed on in the drafted Week.
+- Somebody is over at a whole Saturday or Sunday above their share, or after working every one of two or more while more than a quarter of a day above it. For Late Shifts it takes a Shift and a half: closer than that is what hours alone already settle.
+- A share is a swap. Somebody who isn't owed time off keeps as many Shifts as they would have had. Nothing is said unless somebody else is under theirs and free to take one.
+- `fairSharesOf` in `packages/shared` does the sums.
+

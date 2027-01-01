@@ -12,8 +12,6 @@ export const TOOL_NAMES = [
   'keep_picture',
   'report_screen',
   'report_problem',
-  'read_ticket',
-  'report_criterion',
   'given_picture',
   'report_picture',
   'wait',

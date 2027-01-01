@@ -1,9 +1,8 @@
 import {
   addDays,
+  lastClosingTimeOn,
   localDateOf,
   minutesWorked,
-  openingPeriodsOn,
-  shiftEndsAt,
   unavailableOn,
   weekDays,
   type ComparedStaffMember,
@@ -35,13 +34,6 @@ interface CountedShift {
   startsAt: Date;
   endsAt: Date;
   untilClose: boolean;
-}
-
-function lastClosingTimeOn(date: string, close: DepartmentClose): Date | null {
-  const closingTimes = openingPeriodsOn(date, close).map(({ opensAt, closesAt }) =>
-    shiftEndsAt({ localDate: date, startTime: opensAt, endTime: closesAt, timeZone: close.timeZone }),
-  );
-  return closingTimes.toSorted((a, b) => b.getTime() - a.getTime())[0] ?? null;
 }
 
 export function isLate({ startsAt, endsAt, untilClose }: CountedShift, close: DepartmentClose | undefined) {
