@@ -6,8 +6,8 @@ import { KeepsItsHeight } from '@/features/rota/components/rota-page/rota-grid/k
 
 export function CoverRequestNote({ coverRequest }: { coverRequest: Shift['coverRequest'] }) {
   const { t } = useTranslation();
-  const [hadOneWhenOpened] = useState(Boolean(coverRequest));
-  if (!hadOneWhenOpened) {
+  const [openedCoverRequest] = useState(coverRequest);
+  if (!openedCoverRequest) {
     return null;
   }
   return (
@@ -16,8 +16,8 @@ export function CoverRequestNote({ coverRequest }: { coverRequest: Shift['coverR
         <p className="flex items-start gap-2 text-sm text-needs-cover">
           <Hand aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           <span className="wrap-anywhere">
-            {coverRequest.reason
-              ? t('rota.editShift.needsCover', { reason: coverRequest.reason })
+            {openedCoverRequest.reason
+              ? t('rota.editShift.needsCover', { reason: openedCoverRequest.reason })
               : t('shiftResponse.needsCover')}
           </span>
         </p>

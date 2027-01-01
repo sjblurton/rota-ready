@@ -5,6 +5,6 @@ import type { ShiftSummary } from '@/features/rota/components/rota-page/rota-gri
 
 export function EditShiftDescription({ summary }: { summary: ShiftSummary }) {
   const { t } = useTranslation();
-  const [opened] = useState(summary);
-  return <DialogDescription>{t('rota.editShift.description', opened)}</DialogDescription>;
+  const [openedSummary] = useState(summary);
+  return <DialogDescription>{t('rota.editShift.description', openedSummary)}</DialogDescription>;
 }

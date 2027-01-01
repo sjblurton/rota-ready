@@ -6,6 +6,7 @@ import {
   addRotaRow,
   addShift,
   addStaffMember,
+  addUnavailableEveryWeek,
   askForCoverAsStaffMember,
   changeShift,
   createVenue,
@@ -59,35 +60,38 @@ test.describe.serial('when someone else changes the hours of the Staff Member wh
     await addFourHours({ staffMemberId: kimId, date: weekStart });
     tuesdays = await addFourHours({ staffMemberId: kimId, date: addDays(weekStart, 1) });
     await openShift(page, { name: 'Kim Lee', date: weekStart });
-    await expect(editDialog(page).getByText('Maximum Hours').first()).toBeAttached();
-    await notesOf(editDialog(page)).fill('Mine');
-    await notesOf(editDialog(page)).press('ArrowLeft');
-    top = await topOfNotes(editDialog(page));
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByText('Maximum Hours').first()).toBeAttached();
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)').fill('Mine');
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)').press('ArrowLeft');
+    top = await topOfNotes(page.getByRole('dialog', { name: 'Edit Shift' }));
   });
 
   test('the warning going leaves Notes where it was', async () => {
     const endsAt = hoursAfter(tuesdays.startsAt, 1);
     tuesdays = await changeShift(owner, { venueId, shift: tuesdays, changes: { endsAt } });
     await letARefreshFallDue(page);
-    await expect(editDialog(page).getByText('Maximum Hours')).toHaveCount(0);
-    expect(await topOfNotes(editDialog(page))).toBe(top);
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByText('Maximum Hours')).toHaveCount(0);
+    expect(await topOfNotes(page.getByRole('dialog', { name: 'Edit Shift' }))).toBe(top);
   });
 
   test('the warning coming back leaves Notes where it was', async () => {
     const endsAt = hoursAfter(tuesdays.startsAt, 4);
     await changeShift(owner, { venueId, shift: tuesdays, changes: { endsAt } });
     await letARefreshFallDue(page);
-    await expect(editDialog(page).getByText('Maximum Hours').first()).toBeAttached();
-    expect(await topOfNotes(editDialog(page))).toBe(top);
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByText('Maximum Hours').first()).toBeAttached();
+    expect(await topOfNotes(page.getByRole('dialog', { name: 'Edit Shift' }))).toBe(top);
   });
 
   test('Notes keeps what was typed', async () => {
-    await expect(notesOf(editDialog(page))).toHaveValue('Mine');
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)')).toHaveValue('Mine');
   });
 
   test('the cursor stays in Notes where it was', async () => {
-    await expect(notesOf(editDialog(page))).toBeFocused();
-    await expect(notesOf(editDialog(page))).toHaveJSProperty('selectionStart', 3);
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)')).toBeFocused();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)')).toHaveJSProperty(
+      'selectionStart',
+      3,
+    );
   });
 });
 
@@ -102,8 +106,8 @@ test.describe.serial('when the Staff Member asks for cover on the open Shift', (
     await publishWeek(owner, { venueId, weekStart });
     const staffLink = await staffLinkOf(owner, { venueId, staffMemberId: samId });
     await openShift(page, { name: 'Sam Jones', date: weekStart });
-    await notesOf(editDialog(page)).fill('Mine');
-    top = await topOfNotes(editDialog(page));
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)').fill('Mine');
+    top = await topOfNotes(page.getByRole('dialog', { name: 'Edit Shift' }));
     await askForCoverAsStaffMember(owner, { staffLink, shiftId: shift.id });
     await addFourHours({ staffMemberId: samId, date: addDays(weekStart, 1) });
     await letARefreshFallDue(page);
@@ -114,7 +118,7 @@ test.describe.serial('when the Staff Member asks for cover on the open Shift', (
   });
 
   test('Notes stays where it was', async () => {
-    expect(await topOfNotes(editDialog(page))).toBe(top);
+    expect(await topOfNotes(page.getByRole('dialog', { name: 'Edit Shift' }))).toBe(top);
   });
 });
 
@@ -129,16 +133,16 @@ test.describe.serial('when the cover request on the open Shift is taken back', (
     const staffLink = await staffLinkOf(owner, { venueId, staffMemberId: ritaId });
     await askForCoverAsStaffMember(owner, { staffLink, shiftId: shift.id });
     await openShift(page, { name: 'Rita Moss', date: weekStart });
-    await expect(editDialog(page)).toContainText('Needs cover');
-    await notesOf(editDialog(page)).fill('Mine');
-    top = await topOfNotes(editDialog(page));
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toContainText('Needs cover');
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)').fill('Mine');
+    top = await topOfNotes(page.getByRole('dialog', { name: 'Edit Shift' }));
     await takeBackCoverAsStaffMember(owner, { staffLink, shiftId: shift.id });
     await letARefreshFallDue(page);
-    await expect(editDialog(page)).not.toContainText('Needs cover');
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).not.toContainText('Needs cover');
   });
 
   test('Notes stays where it was', async () => {
-    expect(await topOfNotes(editDialog(page))).toBe(top);
+    expect(await topOfNotes(page.getByRole('dialog', { name: 'Edit Shift' }))).toBe(top);
   });
 });
 
@@ -154,8 +158,8 @@ test.describe.serial('when someone else makes the open Shift longer on a phone',
     phone = await openJourneyPage(browser, phoneOptions(browser));
     await logIn(phone, owner, venueName);
     await openShift(phone, { name: 'Jo Patel', date: weekStart });
-    await notesOf(editDialog(phone)).fill('Mine');
-    top = await topOfNotes(editDialog(phone));
+    await phone.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)').fill('Mine');
+    top = await topOfNotes(phone.getByRole('dialog', { name: 'Edit Shift' }));
     const endsAt = hoursAfter(shift.endsAt, 2);
     await changeShift(owner, { venueId, shift, changes: { endsAt } });
     await addFourHours({ staffMemberId: joId, date: weekStart, startTime: '20:00', endTime: '22:00' });
@@ -168,11 +172,11 @@ test.describe.serial('when someone else makes the open Shift longer on a phone',
   });
 
   test('the line under the title keeps the times it opened with', async () => {
-    await expect(editDialog(phone)).toContainText('12:00–16:00');
+    await expect(phone.getByRole('dialog', { name: 'Edit Shift' })).toContainText('12:00–16:00');
   });
 
   test('Notes stays where it was', async () => {
-    expect(await topOfNotes(editDialog(phone))).toBe(top);
+    expect(await topOfNotes(phone.getByRole('dialog', { name: 'Edit Shift' }))).toBe(top);
   });
 });
 
@@ -188,16 +192,107 @@ test.describe.serial('when the recent times change while a Shift is being added'
     await addRotaRow(owner, venueId, { weekStart, staffMemberId: alexId });
     await page.goto(`/venues/${venueId}/rota/${weekStart}`);
     await page.getByRole('button', { name: `Add Shift for Alex Reid, ${formatLocalDate(weekStart)}` }).click();
-    await expect(addDialog(page).getByRole('group', { name: 'Usual times' })).toBeVisible();
-    await notesOf(addDialog(page)).fill('Mine');
-    top = await topOfNotes(addDialog(page));
+    await expect(
+      page.getByRole('dialog', { name: 'Add a Shift' }).getByRole('group', { name: 'Usual times' }),
+    ).toBeVisible();
+    await page.getByRole('dialog', { name: 'Add a Shift' }).getByLabel('Notes (optional)').fill('Mine');
+    top = await topOfNotes(page.getByRole('dialog', { name: 'Add a Shift' }));
     await addFourHours({ staffMemberId: alexId, date: addDays(weekStart, 1) });
     await letARefreshFallDue(page);
     await expect(page.locator(`[aria-label^="Edit Alex Reid's Shift"]`)).toHaveCount(1);
   });
 
   test('Notes stays where it was', async () => {
-    expect(await topOfNotes(addDialog(page))).toBe(top);
+    expect(await topOfNotes(page.getByRole('dialog', { name: 'Add a Shift' }))).toBe(top);
+  });
+});
+
+const LONG_REASON =
+  'My car failed its test this morning and the only bus from the village does not get in until after two o clock';
+
+test.describe.serial('when the Staff Member asks for cover on a Shift open on a phone', () => {
+  let phone: Page;
+  let top: number;
+
+  test.beforeAll(async ({ browser }) => {
+    const weekStart = weeksAfterThisWeek(6);
+    const omarId = await addStaff('Omar Said');
+    const shift = await addFourHours({ staffMemberId: omarId, date: weekStart });
+    await publishWeek(owner, { venueId, weekStart });
+    const staffLink = await staffLinkOf(owner, { venueId, staffMemberId: omarId });
+    phone = await openJourneyPage(browser, phoneOptions(browser));
+    await logIn(phone, owner, venueName);
+    await openShift(phone, { name: 'Omar Said', date: weekStart });
+    await expect(phone.getByRole('dialog', { name: 'Edit Shift' })).toContainText('Not seen');
+    await phone.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)').fill('Mine');
+    top = await topOfNotes(phone.getByRole('dialog', { name: 'Edit Shift' }));
+    await askForCoverAsStaffMember(owner, { staffLink, shiftId: shift.id, reason: LONG_REASON });
+    await addFourHours({ staffMemberId: omarId, date: weekStart, startTime: '20:00', endTime: '22:00' });
+    await letARefreshFallDue(phone);
+    await expect(phone.locator('[aria-label*="20:00–22:00"]')).toHaveCount(1);
+  });
+
+  test.afterAll(async () => {
+    await phone.close();
+  });
+
+  test('Notes stays where it was', async () => {
+    expect(await topOfNotes(phone.getByRole('dialog', { name: 'Edit Shift' }))).toBe(top);
+  });
+});
+
+test.describe.serial('when cover is asked for again with a longer reason on the open Shift', () => {
+  let top: number;
+
+  test.beforeAll(async () => {
+    const weekStart = weeksAfterThisWeek(7);
+    const lenaId = await addStaff('Lena Park');
+    const shift = await addFourHours({ staffMemberId: lenaId, date: weekStart });
+    await publishWeek(owner, { venueId, weekStart });
+    const staffLink = await staffLinkOf(owner, { venueId, staffMemberId: lenaId });
+    await askForCoverAsStaffMember(owner, { staffLink, shiftId: shift.id, reason: 'Dentist' });
+    await openShift(page, { name: 'Lena Park', date: weekStart });
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toContainText('Dentist');
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)').fill('Mine');
+    top = await topOfNotes(page.getByRole('dialog', { name: 'Edit Shift' }));
+    await takeBackCoverAsStaffMember(owner, { staffLink, shiftId: shift.id });
+    await askForCoverAsStaffMember(owner, { staffLink, shiftId: shift.id, reason: LONG_REASON });
+    await addFourHours({ staffMemberId: lenaId, date: addDays(weekStart, 1) });
+    await letARefreshFallDue(page);
+    await expect(page.locator(`[aria-label^="Edit Lena Park's Shift"]`)).toHaveCount(2);
+  });
+
+  test('Notes stays where it was', async () => {
+    expect(await topOfNotes(page.getByRole('dialog', { name: 'Edit Shift' }))).toBe(top);
+  });
+});
+
+test.describe.serial('when an Unavailable time arrives while a Shift is being added on a narrow phone', () => {
+  let phone: Page;
+  let top: number;
+
+  test.beforeAll(async ({ browser }) => {
+    const weekStart = weeksAfterThisWeek(8);
+    const ivyId = await addStaff('Ivy Cole');
+    await addFourHours({ staffMemberId: ivyId, date: addDays(weekStart, 1) });
+    phone = await openJourneyPage(browser, { ...phoneOptions(browser), viewport: { width: 360, height: 780 } });
+    await logIn(phone, owner, venueName);
+    await phone.goto(`/venues/${venueId}/rota/${weekStart}`);
+    await phone.getByRole('button', { name: `Add Shift for Ivy Cole, ${formatLocalDate(weekStart)}` }).click();
+    await phone.getByRole('dialog', { name: 'Add a Shift' }).getByLabel('Notes (optional)').fill('Mine');
+    top = await topOfNotes(phone.getByRole('dialog', { name: 'Add a Shift' }));
+    const entry = { days: 'monday', time: 'before', endsAt: '12:00' } as const;
+    await addUnavailableEveryWeek(owner, { venueId, staffMemberId: ivyId, entry });
+    await letARefreshFallDue(phone);
+    await expect(phone.getByRole('dialog', { name: 'Add a Shift' }).getByText('Part off')).toBeVisible();
+  });
+
+  test.afterAll(async () => {
+    await phone.close();
+  });
+
+  test('Notes stays where it was', async () => {
+    expect(await topOfNotes(phone.getByRole('dialog', { name: 'Add a Shift' }))).toBe(top);
   });
 });
 
@@ -226,20 +321,8 @@ async function openShift(shown: Page, { name, date }: OpenShiftArguments) {
   await shown.getByRole('button', { name: `Edit ${name}'s Shift on ${formatLocalDate(date)}, 12:00–16:00` }).click();
 }
 
-function editDialog(shown: Page) {
-  return shown.getByRole('dialog', { name: 'Edit Shift' });
-}
-
-function addDialog(shown: Page) {
-  return shown.getByRole('dialog', { name: 'Add a Shift' });
-}
-
-function notesOf(dialog: Locator) {
-  return dialog.getByLabel('Notes (optional)');
-}
-
 async function topOfNotes(dialog: Locator) {
-  const box = await notesOf(dialog).boundingBox();
+  const box = await dialog.getByLabel('Notes (optional)').boundingBox();
   return box?.y ?? 0;
 }
 

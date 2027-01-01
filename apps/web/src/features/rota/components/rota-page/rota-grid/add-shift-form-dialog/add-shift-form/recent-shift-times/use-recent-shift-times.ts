@@ -1,16 +1,31 @@
-import type { shiftFormSchema } from '@rota-ready/shared';
+import type { RecentShiftTimes, shiftFormSchema } from '@rota-ready/shared';
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
+import {
+  recentShiftTimesQuery,
+  type RecentShiftTimesRef,
+} from '@/features/rota/queries/recent-shift-times-queries/recent-shift-times-queries';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useClearTakenTimes } from '@/features/rota/components/rota-page/rota-grid/use-clear-taken-times/use-clear-taken-times';
 import {
   useIsAddingSeveralDays,
   usePickedDates,
 } from '@/features/rota/components/rota-page/rota-grid/picked-days/picked-days';
-import { useRecentShiftTimesAsOpened } from './use-recent-shift-times-as-opened';
 import { useIsTakenQuickTime } from './use-is-taken-quick-time';
 import { quickTimesOf, type QuickTime } from './quick-times-of/quick-times-of';
+
+function useOpenedRecentShiftTimes(ref: RecentShiftTimesRef) {
+  const { data, isPending, isFetching } = useQuery(recentShiftTimesQuery(ref));
+  const [openedTimes, setOpenedTimes] = useState<Record<string, RecentShiftTimes>>({});
+  const openedInDepartment = openedTimes[ref.departmentId];
+  if (data && !isFetching && !openedInDepartment) {
+    setOpenedTimes((previous) => ({ ...previous, [ref.departmentId]: data }));
+  }
+  return { recent: openedInDepartment ?? data, isPending };
+}
 
 export type UseRecentShiftTimesArguments = {
   rotaRef: RotaRef;
@@ -25,7 +40,7 @@ export function useRecentShiftTimes({ rotaRef, staffMemberId, closeOfShiftDepart
     name: ['date', 'startTime', 'endTime', 'untilClose', 'roleId'],
   });
   const departmentClose = closeOfShiftDepartment({ staffMemberId, roleId: roleId || null });
-  const { recent, isPending } = useRecentShiftTimesAsOpened({
+  const { recent, isPending } = useOpenedRecentShiftTimes({
     venueId: rotaRef.venueId,
     departmentId: departmentClose.departmentId,
     staffMemberId,

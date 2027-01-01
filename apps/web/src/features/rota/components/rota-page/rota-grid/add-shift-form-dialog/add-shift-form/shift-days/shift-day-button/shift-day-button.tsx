@@ -39,7 +39,7 @@ export function ShiftDayButton({ day, timeZone, onToggle }: ShiftDayButtonProps)
     >
       <span>{formatShortWeekday(day.date)}</span>
       <span className="text-base font-bold">{formatDayOfMonth(day.date)}</span>
-      <span className="min-h-4 whitespace-normal">{tag && t(`rota.addDays.tag.${tag}`)}</span>
+      <span className="min-h-4">{tag && t(`rota.addDays.tag.${tag}`)}</span>
     </Button>
   );
 }
