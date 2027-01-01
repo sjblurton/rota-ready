@@ -50,6 +50,7 @@ These are the only shared Playwright files, beside a `setup.ts` that a folder of
 - `e2e/resize-window.ts`, `e2e/open-settings.ts`, `e2e/swipe.ts` and `e2e/required.ts`
 - `e2e/mailpit.ts` (real email), and `e2e/anthropic-stub.ts` and `e2e/gov-uk-stub.ts` (outside services)
 - `e2e/journey-page.ts`: the page, the per-step screenshot and close-ups
+- `e2e/journey-coverage.ts`: records which code a journey ran; call `startJourneyCoverage` on a page you open yourself
 - `e2e/record-gif.ts` and `e2e/gif-of-shots.ts`: the GIF of chosen steps for a PR
 - `e2e/gif-pointer.ts`: the pointer drawn into a GIF
 - `e2e/help-screen.ts`: the rings and close-ups of the help screens
