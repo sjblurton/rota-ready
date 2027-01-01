@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { screenshotStep } from '../journey-page';
+import { openSection, screenshotStep } from '../journey-page';
 import { type Owner } from '../seed';
 import { setUpPhoneRota, type PhoneRota, minimumTapHeight, phone360, phone390 } from './setup';
 import { resizeWindow } from '../resize-window';
@@ -92,7 +92,7 @@ test.describe.serial('The phone Rota', () => {
     await expect(warningList).toHaveCount(0);
     await screenshotStep(page, { browserName, testInfo, name: 'warnings-closed' });
 
-    await warnings.click();
+    await openSection(warnings, page.locator('body'));
 
     await expect(page.getByText('You can still save and Publish.')).toBeVisible();
     await expect(warningList.first()).toBeVisible();

@@ -3,12 +3,12 @@ import { addDays, formatLocalDate } from '@rota-ready/shared';
 import {
   expectFullyShown,
   openJourneyPage,
+  openSection,
   phoneOptions,
   pickDate,
   pickTime,
   screenshotCloseUp,
   screenshotStep,
-  waitForAnimations,
 } from './journey-page';
 import {
   addDepartment,
@@ -170,9 +170,7 @@ test.describe.serial('Special Days on a phone', () => {
     await addPeriod(2, ['18:00', '01:00']);
     await expect(addPage().getByText('next day', { exact: true })).toBeVisible();
 
-    await addPage()
-      .getByRole('button', { name: /^Kitchen:/ })
-      .click();
+    await openSection(addPage().getByRole('button', { name: /^Kitchen:/ }), addPage());
     await addPage().getByRole('combobox', { name: 'Kitchen' }).selectOption('open');
     const kitchen = addPage().getByRole('group', { name: "Kitchen's hours" });
     await pickTime(kitchen, 'Opens', '17:00');
@@ -202,10 +200,7 @@ test.describe.serial('Special Days on a phone', () => {
       await expectBoxesApart('Special Day');
       await page.evaluate(() => (document.documentElement.style.fontSize = '130%'));
       await expectBoxesApart('Special Day');
-      await editPage()
-        .getByRole('button', { name: /^Kitchen:/ })
-        .click();
-      await waitForAnimations(editPage());
+      await openSection(editPage().getByRole('button', { name: /^Kitchen:/ }), editPage());
       await screenshotStep(page, { browserName, testInfo, name: `${width}-large-text` });
       await editPage()
         .getByRole('button', { name: /^Kitchen:/ })

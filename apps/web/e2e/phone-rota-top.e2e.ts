@@ -1,6 +1,6 @@
 import { addDays, departmentListSchema, weekDays } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openPageIn, openSection, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addDepartment,
   addRole,
@@ -173,7 +173,7 @@ test.describe.serial('The top of the phone Rota', () => {
   test('lists every warning, each starting with a name, and can scroll to the last one above the bar', async ({
     browserName,
   }, testInfo) => {
-    await warnings().click();
+    await openSection(warnings(), page.locator('body'));
     const lines = page.getByRole('list', { name: 'Other warnings' }).getByRole('listitem');
     await expect(lines).toHaveText(people.map((name) => `${name} has 8h, over their maximum of 1h`));
     const last = page.getByText('You can still save and Publish.');

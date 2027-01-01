@@ -1,6 +1,6 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
-import { openJourneyPage, pickDate, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
+import { openJourneyPage, openSection, pickDate, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addDepartment,
   addRole,
@@ -125,7 +125,7 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     await expect(susansCell(WEDNESDAY).getByRole('button', { name: 'Unavailable', exact: true })).toBeVisible();
     await expect(susansCell(MONDAY).getByRole('button', { name: 'Unavailable before 12:00' })).toBeVisible();
     await expect(susansCell(THURSDAY).getByRole('button', { name: /^Unavailable/ })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Key' }).click();
+    await openSection(page.getByRole('button', { name: 'Key' }), page.locator('body'));
     const key = page.getByRole('list', { name: 'Key' });
     await expect(key).toContainText('Unavailable all day');
     await expect(key).toContainText('Unavailable part of the day');
