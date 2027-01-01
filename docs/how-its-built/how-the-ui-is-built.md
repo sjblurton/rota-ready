@@ -34,7 +34,7 @@ The one we agree is a contract with the agent that builds it: [the build is chec
 
 ## Bricks and recipes
 
-I use [shadcn](https://ui.shadcn.com), components you copy into your own code. I picked it over MUI, a component library I'd used, because its styling tool, Tailwind, is faster. It also helps with accessibility.
+I use [shadcn](https://ui.shadcn.com), components you copy into your own code. I'd used MUI before, another component library. shadcn uses Tailwind for its styling, which is faster, and shadcn helps with accessibility too.
 
 I thought I'd barely restyle it. In fact I restyled its parts everywhere, copying the class names that set the look.
 
