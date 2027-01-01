@@ -125,7 +125,7 @@ const FAIRNESS_LINES = [
 ];
 
 const DAYS_WORKED_LINE =
-  'Give each Staff Member at most five working days in the Week, and no more than five in a row, counting the days either side of the Week. Where a Shift Need would otherwise stay uncovered, because nobody else who has its Role can take it, give somebody a sixth day rather than leave it: a sixth day is never for hours, shares or <instructions> alone.';
+  'Give each Staff Member at most five working days in the Week, and no more than five in a row, counting the days either side of the Week. Both are wishes, not hard rules or rest rules, and neither is a reason to leave a Shift Need uncovered. Where a Shift Need would otherwise stay uncovered, because nobody else who has its Role can take it, give somebody a sixth day rather than leave it, however many days in a row that makes, and even if <fairness> owes them time off or says they are over their share. Only <fairness> saying at most five days this Week stops that. A sixth day is never for hours, shares or <instructions> alone.';
 
 const SHIFT_NEEDS_FLOOR_LINE =
   'Shift Needs are the minimum cover. Instructions may add cover or shape it, but never go below the Shift Needs.';
