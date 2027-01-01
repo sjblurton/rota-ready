@@ -84,6 +84,7 @@ describe('the code-style rules rotaReady turns on', () => {
         'code-style/no-brick-class-name',
         'code-style/no-hooks-in-tsx',
         'code-style/no-native-date-input',
+        'code-style/no-swappable-parameters',
         'code-style/one-class-condition',
         'code-style/one-component-per-file',
         'code-style/private-children',
@@ -100,6 +101,7 @@ describe('the code-style rules rotaReady turns on', () => {
         'code-style/no-bracketed-text-size',
         'code-style/no-hooks-in-tsx',
         'code-style/no-native-date-input',
+        'code-style/no-swappable-parameters',
         'code-style/one-class-condition',
         'code-style/one-component-per-file',
         'code-style/private-children',
@@ -127,6 +129,7 @@ describe('the code-style rules rotaReady turns on', () => {
         'code-style/item-folders',
         'code-style/no-bracketed-pixel-size',
         'code-style/no-bracketed-text-size',
+        'code-style/no-swappable-parameters',
         'code-style/one-class-condition',
         'code-style/private-children',
         'code-style/state-updater-function',
@@ -141,6 +144,7 @@ describe('the code-style rules rotaReady turns on', () => {
         'code-style/no-bracketed-text-size',
         'code-style/no-brick-class-name',
         'code-style/no-native-date-input',
+        'code-style/no-swappable-parameters',
         'code-style/one-class-condition',
         'code-style/private-children',
         'code-style/state-updater-function',
@@ -159,6 +163,7 @@ describe('the code-style rules rotaReady turns on', () => {
         'code-style/endpoint-folder-holds-only-layers',
         'code-style/no-direct-route',
         'code-style/no-other-layer-utils',
+        'code-style/no-swappable-parameters',
         'code-style/no-try-in-services',
         'code-style/private-children',
         'code-style/test-placement',
@@ -183,6 +188,7 @@ describe('the code-style rules rotaReady turns on', () => {
         'code-style/endpoint-folder-holds-only-layers',
         'code-style/no-direct-route',
         'code-style/no-other-layer-utils',
+        'code-style/no-swappable-parameters',
         'code-style/private-children',
         'code-style/test-placement',
       ],
@@ -193,6 +199,7 @@ describe('the code-style rules rotaReady turns on', () => {
       [
         'code-style/no-direct-route',
         'code-style/no-routes-in-modules',
+        'code-style/no-swappable-parameters',
         'code-style/private-children',
         'code-style/test-placement',
       ],
@@ -206,6 +213,7 @@ describe('the code-style rules rotaReady turns on', () => {
         'code-style/endpoint-folder-holds-only-layers',
         'code-style/no-direct-route',
         'code-style/no-other-layer-utils',
+        'code-style/no-swappable-parameters',
         'code-style/private-children',
         'code-style/test-placement',
       ],
@@ -213,10 +221,19 @@ describe('the code-style rules rotaReady turns on', () => {
     [
       'an API lib file',
       'apps/api/src/lib/auth.ts',
-      ['code-style/no-direct-route', 'code-style/private-children', 'code-style/test-placement'],
+      [
+        'code-style/no-direct-route',
+        'code-style/no-swappable-parameters',
+        'code-style/private-children',
+        'code-style/test-placement',
+      ],
     ],
     ['an API test helper', 'apps/api/__test__/seed.ts', ['code-style/private-children']],
-    ['a shared package file', 'packages/shared/src/index.ts', ['code-style/shared-source-layout']],
+    [
+      'a shared package file',
+      'packages/shared/src/index.ts',
+      ['code-style/no-swappable-parameters', 'code-style/shared-source-layout'],
+    ],
   ])('when it lints %s', (_file, file, expectedRules) => {
     beforeEach(async () => {
       rulesOn = await rulesOnFor(file);
@@ -233,7 +250,7 @@ async function tsCommentProblemsIn(comment: string) {
     cwd: repositoryRoot,
     overrideConfigFile: true,
     baseConfig: rotaReady({ root: repositoryRoot }),
-    overrideConfig: tseslint.configs.disableTypeChecked,
+    overrideConfig: [tseslint.configs.disableTypeChecked, { rules: { 'code-style/no-swappable-parameters': 'off' } }],
   });
   const [result] = await eslint.lintText(`${comment}\nexport const total: number = 1;\n`, {
     filePath: path.join(repositoryRoot, 'packages/shared/src/index.ts'),
@@ -1043,7 +1060,7 @@ async function suppressionsOf({ file, code }: SuppressionsOfArguments) {
     cwd: repositoryRoot,
     overrideConfigFile: true,
     baseConfig: rotaReady({ root: repositoryRoot }),
-    overrideConfig: tseslint.configs.disableTypeChecked,
+    overrideConfig: [tseslint.configs.disableTypeChecked, { rules: { 'code-style/no-swappable-parameters': 'off' } }],
   });
   const results = await eslint.lintText(code, { filePath: path.join(repositoryRoot, file) });
   const rules = results.flatMap(({ messages }) => messages.map(({ ruleId }) => String(ruleId)));

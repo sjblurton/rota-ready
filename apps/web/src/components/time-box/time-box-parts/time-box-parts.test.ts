@@ -50,18 +50,15 @@ describe('markOfHour', () => {
 
 describe('markOfMinutes', () => {
   it('marks a quarter inside a part-taken hour', () => {
-    expect(['00', '15', '30', '45'].map((minutes) => markOfMinutes('10', minutes, nineToTenThirty))).toEqual([
-      'working',
-      'working',
-      'free',
-      'free',
-    ]);
+    expect(
+      ['00', '15', '30', '45'].map((minutes) => markOfMinutes({ hour: '10', minutes, markOf: nineToTenThirty })),
+    ).toEqual(['working', 'working', 'free', 'free']);
   });
 });
 
 describe('markOfMinutes when no hour is chosen', () => {
   it('marks nothing, without asking for a time', () => {
-    expect(markOfMinutes('', '00', () => 'working')).toBe('free');
+    expect(markOfMinutes({ hour: '', minutes: '00', markOf: () => 'working' })).toBe('free');
   });
 });
 
@@ -130,7 +127,7 @@ describe('minutesToKeep in an hour with Unavailable quarters', () => {
 
 describe('a time that can never be picked', () => {
   it('is not pickable, and its minutes move on', () => {
-    expect(isPickable(markOfMinutes('09', '00', noNineOClock))).toBe(false);
+    expect(isPickable(markOfMinutes({ hour: '09', minutes: '00', markOf: noNineOClock }))).toBe(false);
     expect(minutesToKeep({ hour: '09', minutes: '00', markOf: noNineOClock })).toBe('15');
   });
 
@@ -185,7 +182,7 @@ describe('isNextDayTime', () => {
     ['07:00', '06:45', false],
     ['00:00', undefined, false],
   ])('%s after Start %s is %s', (time, runsFrom, expected) => {
-    expect(isNextDayTime(time, runsFrom)).toBe(expected);
+    expect(isNextDayTime({ time, runsFrom })).toBe(expected);
   });
 });
 
@@ -195,7 +192,7 @@ describe('the Start hour offered twice', () => {
 
   it('offers only the quarters after Start the first time', () => {
     const marked = markOfOption(first, '06:15', undefined);
-    expect(['00', '15', '30', '45'].map((m) => markOfMinutes('06', m, marked))).toEqual([
+    expect(['00', '15', '30', '45'].map((m) => markOfMinutes({ hour: '06', minutes: m, markOf: marked }))).toEqual([
       'blocked',
       'free',
       'free',
@@ -205,7 +202,7 @@ describe('the Start hour offered twice', () => {
 
   it('offers only the quarters before Start the second time', () => {
     const marked = markOfOption(second, '06:15', undefined);
-    expect(['00', '15', '30', '45'].map((m) => markOfMinutes('06', m, marked))).toEqual([
+    expect(['00', '15', '30', '45'].map((m) => markOfMinutes({ hour: '06', minutes: m, markOf: marked }))).toEqual([
       'free',
       'blocked',
       'blocked',
@@ -214,9 +211,9 @@ describe('the Start hour offered twice', () => {
   });
 
   it('knows which one a time belongs to', () => {
-    expect(selectedHourOption('06:00', '06:15')).toBe('06+');
-    expect(selectedHourOption('06:30', '06:15')).toBe('06');
-    expect(selectedHourOption('09:00', '06:15')).toBe('09');
+    expect(selectedHourOption({ time: '06:00', runsFrom: '06:15' })).toBe('06+');
+    expect(selectedHourOption({ time: '06:30', runsFrom: '06:15' })).toBe('06');
+    expect(selectedHourOption({ time: '09:00', runsFrom: '06:15' })).toBe('09');
   });
 });
 

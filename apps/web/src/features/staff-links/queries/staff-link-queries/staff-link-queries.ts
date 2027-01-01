@@ -133,7 +133,12 @@ function startedShiftOf({ coverRequest, ...shift }: StaffLinkShift): StaffLinkSh
   return { ...shift, started: true, ...(coverRequest && { response: shiftResponse.confirmed }) };
 }
 
-export function markStaffLinkShiftStarted(queryClient: QueryClient, token: string, shiftId: string) {
+type MarkStaffLinkShiftStartedArguments = { token: string; shiftId: string };
+
+export function markStaffLinkShiftStarted(
+  queryClient: QueryClient,
+  { token, shiftId }: MarkStaffLinkShiftStartedArguments,
+) {
   return updateStaffLinkShifts(queryClient, token, (shift) => (shift.id === shiftId ? startedShiftOf(shift) : shift));
 }
 

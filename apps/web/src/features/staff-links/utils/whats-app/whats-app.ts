@@ -44,7 +44,9 @@ function whatsAppNumber(phone: string): string | null {
   return otherCountryNumber(digits);
 }
 
-function waMeUrl(path: string, text: string) {
+type WaMeUrlArguments = { path: string; text: string };
+
+function waMeUrl({ path, text }: WaMeUrlArguments) {
   return `https://wa.me/${path}?text=${encodeURIComponent(text)}`;
 }
 
@@ -52,9 +54,9 @@ type WhatsAppChatUrlArguments = { phone: string | null; text: string };
 
 export function whatsAppChatUrl({ phone, text }: WhatsAppChatUrlArguments): string | null {
   const number = phone && whatsAppNumber(phone);
-  return number ? waMeUrl(number, text) : null;
+  return number ? waMeUrl({ path: number, text }) : null;
 }
 
 export function whatsAppShareUrl(text: string) {
-  return waMeUrl('', text);
+  return waMeUrl({ path: '', text });
 }

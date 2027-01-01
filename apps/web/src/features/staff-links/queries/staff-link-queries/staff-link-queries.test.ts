@@ -137,7 +137,7 @@ describe('when a fetch of the Staff Link is on its way', () => {
 
   describe('and a Shift turns out to have started', () => {
     beforeEach(async () => {
-      await markStaffLinkShiftStarted(queryClient, TOKEN, first.id);
+      await markStaffLinkShiftStarted(queryClient, { token: TOKEN, shiftId: first.id });
       network.answer(0, pageWith(first, second));
       await settle();
     });
@@ -159,7 +159,7 @@ describe('when nothing is on its way as a Shift is answered', () => {
 describe('when a Shift that moved since it was opened has started', () => {
   it('marks the Shift as it is now, with its new times', async () => {
     queryClient.setQueryData(queryKey, pageWith(first, secondMoved));
-    await markStaffLinkShiftStarted(queryClient, TOKEN, second.id);
+    await markStaffLinkShiftStarted(queryClient, { token: TOKEN, shiftId: second.id });
     expect(cachedShifts()?.[1]).toEqual({ ...secondMoved, started: true });
   });
 });

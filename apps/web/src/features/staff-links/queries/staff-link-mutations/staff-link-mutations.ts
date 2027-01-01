@@ -89,7 +89,7 @@ export function useSetCoverRequest(
         return;
       }
 
-      await markStaffLinkShiftStarted(queryClient, token, shift.id);
+      await markStaffLinkShiftStarted(queryClient, { token, shiftId: shift.id });
       onAnswered?.();
       onSuccess?.();
     },
