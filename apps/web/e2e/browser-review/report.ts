@@ -294,7 +294,7 @@ function signInStep({ seed }: Brief) {
   return `Run \`${command}\` and sign in as \`${email}\` / \`seeded\`.`;
 }
 
-function problemItem(brief: Brief, { sentence, size, file, steps, isCut }: Problem, marker: string) {
+function problemItem(brief: Brief, { sentence, size, file, steps, isCut, criterion }: Problem, marker: string) {
   const all = [signInStep(brief), SIZE_STEPS[size], ...steps];
   const numbered = all.map((step, index) => `${index + 1}. ${step}`).join('\n');
   const body = [pictureTag({ file, size }), folded({ summary: 'Try it yourself', content: numbered })].join('\n\n');
@@ -304,7 +304,8 @@ function problemItem(brief: Brief, { sentence, size, file, steps, isCut }: Probl
     .map((line) => (line ? `${indent}${line}` : line))
     .join('\n');
   const cut = isCut ? ' (The GIF is cut short.)' : '';
-  return `${marker} ${sentence}${cut}\n\n${indented}`;
+  const missed = criterion === undefined ? '' : ` (Point ${criterion} of what was asked is missing.)`;
+  return `${marker} ${sentence}${missed}${cut}\n\n${indented}`;
 }
 
 function problemsOf(findings: Findings): Problem[] {

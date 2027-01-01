@@ -251,6 +251,28 @@ describe('when there are problems of both kinds', () => {
   });
 });
 
+describe('when a problem is a point of the ticket that is missing', () => {
+  let report: string;
+
+  beforeEach(() => {
+    const findings = bothClear();
+    findings.problems.push({
+      screen: 2,
+      severity: SEVERITY.worthFixing,
+      sentence: 'There is no Archive button.',
+      size: SCREEN_SIZE.computer,
+      file: 'screen-2-computer-2.png',
+      steps: ['Press Staff.'],
+      criterion: 2,
+    });
+    report = reportMarkdown(asked, findings);
+  });
+
+  it('names the point on the problem', () => {
+    expect(report).toContain('1. There is no Archive button. (Point 2 of what was asked is missing.)\n');
+  });
+});
+
 describe('when a picture shows its step', () => {
   let tried: string;
 
