@@ -174,40 +174,43 @@ function lastFinishedReview({ transcriptPath, pullRequest }, recogniser) {
       .filter((result) => !reviewedAnotherBranch.test(result))
       .some(isForegroundReport);
   const finishedInBackground = (id) =>
-    lines.some(
-      (line) =>
-        line.includes(`<tool-use-id>${id}</tool-use-id>`) &&
-        line.includes('<status>completed</status>') &&
-        !reviewedAnotherBranch.test(line) &&
-        isBackgroundReport(line),
-    );
+    lines
+      .flatMap((line) => noticesOf(line, id))
+      .some(
+        (notice) =>
+          notice.includes('<status>completed</status>') &&
+          !reviewedAnotherBranch.test(notice) &&
+          isBackgroundReport(notice),
+      );
   return reviews.findLast(({ id }) => finishedInTheForeground(id) || finishedInBackground(id));
 }
 
-function roleTextsOf(line) {
-  const blocks = contentOf(line).filter(({ type }) => type === 'text');
-  return blocks.length > 0 && JSON.parse(line).type === 'assistant' ? blocks.map(({ text }) => text) : [];
+// One line of the log can hold several runs' notices, so each is cut out from its own id to its own end.
+function noticesOf(line, id) {
+  return line
+    .split(`<tool-use-id>${id}</tool-use-id>`)
+    .slice(1)
+    .map((after) => after.split('</task-notification>', 1)[0]);
 }
 
-// The last thing the review said, without the words it was asked in. One that ran inside the session
-// says it in the session's own words, after the launch.
+function resultOf(notice) {
+  const start = notice.indexOf('<result>');
+  if (start === -1) {
+    return [];
+  }
+  const end = notice.lastIndexOf('</result>');
+  return [notice.slice(start, end === -1 ? undefined : end)];
+}
+
+// The last thing the review said, without the words it was asked in.
 function reportOf({ lines, id }) {
   const resultsIn = (line) =>
     contentOf(line)
       .filter(({ type, tool_use_id }) => type === 'tool_result' && tool_use_id === id)
       .map(({ content }) => textOf(content));
-  const launch = lines.findIndex(
-    (line) => line.includes(id) && resultsIn(line).some((result) => result.includes('Launching skill')),
+  const reports = lines.flatMap((line) =>
+    line.includes(id) ? [...noticesOf(line, id).flatMap(resultOf), ...resultsIn(line)] : [],
   );
-  const reports = lines.flatMap((line, index) => {
-    if (line.includes(`<tool-use-id>${id}</tool-use-id>`) && line.includes('<result>')) {
-      return [line.slice(line.indexOf('<result>'))];
-    }
-    if (launch !== -1 && index > launch) {
-      return roleTextsOf(line).filter((text) => text.includes('Criteria of #'));
-    }
-    return line.includes(id) ? resultsIn(line) : [];
-  });
   return reports.at(-1) ?? '';
 }
 
@@ -235,7 +238,8 @@ function reasonInCriteria({ pullRequest, body, reviews, transcriptPath }) {
   return [
     `Blocked: the last ${codeReviewSkill} of #${pullRequest} doesn't say that every acceptance criterion is met.`,
     ...unconfirmed.map((ticket) => `  \`Criteria of #${ticket}: none not met\``),
-    'Run it again, asking for the list of criteria as the `go` skill words it (**Reviews and findings**).',
+    'Run it again through the Skill tool, so that its report comes back as a result,',
+    'asking for the list of criteria as the `go` skill words it (**Reviews and findings**).',
     'Fix a criterion that is not met first.',
   ];
 }

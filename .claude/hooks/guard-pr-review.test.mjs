@@ -35,16 +35,17 @@ function foregroundResult(words) {
   return reviewResult(`Skill "code-review" completed (forked execution).\n\nResult:\n${words}`);
 }
 
-function saidInTheSession(words) {
-  return { type: 'assistant', message: { content: [{ type: 'text', text: words }] } };
+function notice(id, words, status = 'completed') {
+  return `<task-notification>\n<tool-use-id>${id}</tool-use-id>\n<status>${status}</status>\n<result>${words}</result>\n</task-notification>`;
 }
 
 function notified(words) {
-  return {
-    message: {
-      content: `<tool-use-id>review-1</tool-use-id>\n<status>completed</status>\n<result>${words}</result>`,
-    },
-  };
+  return { message: { content: notice('review-1', words) } };
+}
+
+// A real log can hold several runs' notices in one line.
+function notifiedTogether(...notices) {
+  return { type: 'api-request-blob', message: { content: notices.join('\n') } };
 }
 
 function standardsReviewStarted(skillArguments) {
@@ -391,21 +392,6 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       expect(runHook('gh pr ready 12', [reviewStarted('12'), result, ...standardsReviewed]).status).toBe(0);
     });
 
-    it.each([['(none)'], ['Criteria of #7: 1 not met']])('lets the PR out of draft after `%s`', (words) => {
-      const result = reviewResult(`Skill "code-review" completed (forked execution).\n\nResult:\n${words}`);
-      expect(runHook('gh pr ready 12', [reviewStarted('12'), result, ...standardsReviewed]).status).toBe(0);
-    });
-
-    it.each([
-      ['API Error: 529 overloaded'],
-      [''],
-      ["You've hit your usage limit. It resets at 5pm."],
-      ['There is no such pull request.'],
-    ])('blocks after a review that failed with `%s`', (words) => {
-      const result = reviewResult(`Skill "code-review" completed (forked execution).\n\nResult:\n${words}`);
-      expect(runHook('gh pr ready 12', [reviewStarted('12'), result, ...standardsReviewed]).status).toBe(2);
-    });
-
     it('blocks after a review that could not read the PR', () => {
       const result = reviewResult(
         'Skill "code-review" completed (forked execution).\n\nResult:\nPull request 12 was not reviewed.',
@@ -416,6 +402,25 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     it('blocks after a review that only started', () => {
       const result = reviewResult('Skill "code-review" launched (forked execution, running in the background).');
       expect(runHook('gh pr ready 12', [reviewStarted('12'), result, ...standardsReviewed]).status).toBe(2);
+    });
+  });
+
+  describe.each([
+    ['`(none)`', '(none)', 0],
+    ['a line about the criteria', 'Criteria of #7: 1 not met', 0],
+    ['an API error', 'API Error: 529 overloaded', 2],
+    ['nothing', '', 2],
+    ['a usage limit', "You've hit your usage limit. It resets at 5pm.", 2],
+    ['a missing PR', 'There is no such pull request.', 2],
+  ])('when a review the agent waited for answers with %s', (_what, words, status) => {
+    let result;
+
+    beforeEach(() => {
+      result = runHook('gh pr ready 12', [reviewStarted('12'), foregroundResult(words), ...standardsReviewed]);
+    });
+
+    it('answers by whether the review finished', () => {
+      expect(result.status).toBe(status);
     });
   });
 
@@ -1621,8 +1626,24 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     ['came back in the foreground with one not met', 'Closes #7', [foregroundResult(unmet)], 2],
     ['notified none not met, then one not met', 'Closes #7', [notified(met), notified(unmet)], 2],
     ['ends by correcting an earlier line', 'Closes #7', [notified(`${met}\n${unmet}`)], 2],
-    ['ran inside the session', 'Closes #7', [reviewResult('Launching skill: code-review'), saidInTheSession(met)], 0],
-    ['ran inside the session and said nothing of them', 'Closes #7', [reviewResult('Launching skill: code-review')], 2],
+    [
+      'shares a line with another that says none, and says one is not met',
+      'Closes #7',
+      [notifiedTogether(notice('review-1', unmet), notice('other-1', met))],
+      2,
+    ],
+    [
+      'shares a line with an earlier one that says none, and lists nothing',
+      'Closes #7',
+      [notifiedTogether(notice('other-1', met), notice('review-1', 'No findings.'))],
+      2,
+    ],
+    [
+      'says none on a line shared with another that says one is not met',
+      'Closes #7',
+      [notifiedTogether(notice('review-1', met), notice('other-1', unmet))],
+      0,
+    ],
     ['confirms the closed ticket and not its parent', 'Closes #7\nPart of #6', [notified(met)], 0],
     ['confirms one ticket of a PR that closes another', 'Closes #8\nPart of #7', [notified(met)], 2],
   ])('when the code review of a browser-reviewed PR %s', (_what, tickets, answers, status) => {
@@ -1638,6 +1659,48 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     });
 
     it('answers by what the last report says', () => {
+      expect(result.status).toBe(status);
+    });
+  });
+
+  describe('when the code review of a browser-reviewed PR ran inside the session', () => {
+    let result;
+
+    beforeEach(() => {
+      branchWasPushed([seenCommit, '2026-01-01T11:00:00Z']);
+      pullRequestChanges(['apps/web/src/rota.ts']);
+      pullRequestBodyIs(
+        'Closes #7\n\n## What the browser reviewer tried\n\nIt held up.\n\n## Left undone or unchecked\n\nNone\n',
+      );
+      result = runHook('gh pr ready 12', [
+        reviewStarted('12'),
+        reviewResult('Launching skill: code-review'),
+        ...standardsReviewed,
+        ...browserReviewed,
+      ]);
+    });
+
+    it('says to run it so that its report comes back', () => {
+      expect(result.stderr).toContain('through the Skill tool, so that its report comes back as a result');
+    });
+  });
+
+  describe.each([
+    ['failed, and another completed', notice('review-1', 'No findings.', 'failed'), notice('other-1', '(none)'), 2],
+    [
+      'completed, and another could not read its PR',
+      notice('review-1', 'No findings.'),
+      notice('other-1', 'Could not read GitHub pull request 99.'),
+      0,
+    ],
+  ])('when one line says the code review %s', (_what, own, other, status) => {
+    let result;
+
+    beforeEach(() => {
+      result = runHook('gh pr ready 12', [reviewStarted('12'), notifiedTogether(own, other), ...standardsReviewed]);
+    });
+
+    it('answers by what its own notice says', () => {
       expect(result.status).toBe(status);
     });
   });
