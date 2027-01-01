@@ -18,7 +18,12 @@ case $url in
     [ "$(grep -c status "$CALLS")" -gt 1 ] && status=live
     echo '[{"deploy":{"status":"'"$status"'","createdAt":"9999-01-01T00:00:00Z","commit":{"id":"abc"}}}]'
     ;;
-  *) echo "request $url" >> "$CALLS"; exit $((HEALTH_EXIT)) ;;
+  *)
+    kind=unbounded-request
+    [[ " $* " == *' --max-time '* ]] && kind=request
+    echo "$kind $url" >> "$CALLS"
+    exit $((HEALTH_EXIT))
+    ;;
 esac
 `;
 
@@ -60,8 +65,12 @@ describe('render-deploy', () => {
       result = deploy({ keepAwakeUrl: healthUrl });
     });
 
-    it('requests it before the deploy starts and again while waiting', () => {
-      expect(calls()).toEqual([`request ${healthUrl}`, 'trigger', 'status', `request ${healthUrl}`, 'status']);
+    it('requests it before the deploy starts', () => {
+      expect(calls().slice(0, 2)).toEqual([`request ${healthUrl}`, 'trigger']);
+    });
+
+    it('requests it again while waiting', () => {
+      expect(calls().slice(2)).toEqual(['status', `request ${healthUrl}`, 'status']);
     });
   });
 

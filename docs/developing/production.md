@@ -33,17 +33,17 @@ Each step finishes before the next starts. So every migration must work with the
 
 ## When a deploy gets stuck
 
-A stuck deploy fails after about 19 minutes, and the live app keeps the old version of the code. Render's log for the API shows the start command, then no `API listening` line, then `Port scan timeout reached, no open ports detected`.
+A stuck deploy fails after about 19 minutes, and the live app keeps the old version of the code. Render's log for the API shows the start command, the line Render runs to start the API, then no `API listening` line, then `Port scan timeout reached, no open ports detected`.
 
-The known cause is the API going to sleep part-way through a deploy. Render counts 15 minutes from the last outside request, and its own health checks don't count. If that time runs out during a deploy, the new copy is stopped before it can answer. The deploy job now requests the API's health check while it waits, so this shouldn't happen.
+The known cause is the API going to sleep part-way through a deploy. Render counts 15 minutes from the last outside request, and its own health checks, the requests it makes to see that the API is up, don't count. If that time runs out during a deploy, the new copy is stopped before it can answer. The deploy job now requests the API's health check while it waits, so this shouldn't happen.
 
 If a deploy still gets stuck:
 
 1. Open https://rota-ready-api.onrender.com/api/health. If the API was asleep, this wakes it. It may also let the waiting deploy finish.
 2. In Render's log, look at the old copy's last health check. If it stopped about 15 minutes after the last outside request, it was sleep again. Check that the deploy job's request is reaching the API.
-3. If the deploy has already failed, the next merge that changes code deploys both.
+3. If the deploy has already failed, the next merge deploys the code that didn't go out, even if that merge only changes documentation.
 
-Don't re-run the job on `main` without the project owner's yes, because it deploys to production.
+Don't re-run the job on `main`, because it deploys to production.
 
 ## Local and hosted Supabase
 
