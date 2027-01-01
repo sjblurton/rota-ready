@@ -87,7 +87,9 @@ test.describe.serial('when a Published Week has nothing to send and no room for 
   });
 
   test('the bar has no button to keep room for', async () => {
-    await expect(full.page.locator('[data-slot="phone-rota-bar"] button')).toHaveCount(0);
+    const bar = full.page.getByRole('region', { name: 'Rota actions', includeHidden: true });
+    await expect(bar).toBeAttached();
+    await expect(bar.getByRole('button', { includeHidden: true })).toHaveCount(0);
   });
 });
 
@@ -157,9 +159,13 @@ test.describe.serial('when the last Staff Member the plan allows is added from M
   });
 });
 
-type OpenVenueArguments = { browser: Browser; baseURL: string | undefined; staffCount: number };
+type OpenVenueWithStaffArguments = { browser: Browser; baseURL: string | undefined; staffCount: number };
 
-async function openVenueWithStaff({ browser, baseURL, staffCount }: OpenVenueArguments): Promise<VenueOnPhone> {
+async function openVenueWithStaff({
+  browser,
+  baseURL,
+  staffCount,
+}: OpenVenueWithStaffArguments): Promise<VenueOnPhone> {
   const owner = await signUpOwner(baseURL);
   const venueId = (await createVenue(owner, { name: venueName, timeZone })).id;
   const chef = await addRole(owner, { venueId, name: roleName });
