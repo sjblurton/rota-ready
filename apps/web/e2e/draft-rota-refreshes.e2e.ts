@@ -351,13 +351,13 @@ test.describe.serial('when the Owner has a Shift open on a phone', () => {
     await phone.close();
   });
 
-  test('Edit Shift stays open with their move behind it', async () => {
+  test('a refresh shows the Shift they added since behind the box', async () => {
     await letARefreshFallDue(phone);
-    await expect(phone.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Staff Member')).toHaveValue(samId);
+    await expect(phone.locator('[aria-label^="Edit Jo Patel"][aria-label$="18:00–22:00"]')).toHaveCount(1);
   });
 
-  test('a Shift they added since shows behind the box', async () => {
-    await expect(phone.locator('[aria-label^="Edit Jo Patel"][aria-label$="18:00–22:00"]')).toHaveCount(1);
+  test('Edit Shift stays open with Sam Jones', async () => {
+    await expect(phone.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Staff Member')).toHaveValue(samId);
   });
 
   test('Save says someone else moved it', async () => {

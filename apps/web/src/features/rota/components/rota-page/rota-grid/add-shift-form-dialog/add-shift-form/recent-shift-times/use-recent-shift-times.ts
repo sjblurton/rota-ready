@@ -1,15 +1,14 @@
 import type { shiftFormSchema } from '@rota-ready/shared';
-import { useQuery } from '@tanstack/react-query';
 import { useFormContext, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
-import { recentShiftTimesQuery } from '@/features/rota/queries/recent-shift-times-queries/recent-shift-times-queries';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useClearTakenTimes } from '@/features/rota/components/rota-page/rota-grid/use-clear-taken-times/use-clear-taken-times';
 import {
   useIsAddingSeveralDays,
   usePickedDates,
 } from '@/features/rota/components/rota-page/rota-grid/picked-days/picked-days';
+import { useRecentShiftTimesAsOpened } from './use-recent-shift-times-as-opened';
 import { useIsTakenQuickTime } from './use-is-taken-quick-time';
 import { quickTimesOf, type QuickTime } from './quick-times-of/quick-times-of';
 
@@ -26,9 +25,11 @@ export function useRecentShiftTimes({ rotaRef, staffMemberId, closeOfShiftDepart
     name: ['date', 'startTime', 'endTime', 'untilClose', 'roleId'],
   });
   const departmentClose = closeOfShiftDepartment({ staffMemberId, roleId: roleId || null });
-  const { data: recent, isPending } = useQuery(
-    recentShiftTimesQuery({ venueId: rotaRef.venueId, departmentId: departmentClose.departmentId, staffMemberId }),
-  );
+  const { recent, isPending } = useRecentShiftTimesAsOpened({
+    venueId: rotaRef.venueId,
+    departmentId: departmentClose.departmentId,
+    staffMemberId,
+  });
   const pickedDates = usePickedDates(date);
   const quick = recent && quickTimesOf({ recent, dates: pickedDates, departmentClose });
   const isTakenOnTheDay = useIsTakenQuickTime({ rotaRef, departmentClose });
