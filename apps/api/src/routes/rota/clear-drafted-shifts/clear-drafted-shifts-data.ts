@@ -11,3 +11,18 @@ export function findDraftedShiftsStartingAfter(
     orderBy: [{ startsAt: 'asc' }, { createdAt: 'asc' }],
   });
 }
+
+export function findShiftVersionsAClearIsAbout(
+  db: DbClient,
+  { rotaId, shiftIds, after }: FindDraftedShiftsStartingAfterArguments,
+) {
+  return db.shift.findMany({
+    where: {
+      rotaId,
+      deletedAt: null,
+      startsAt: { gt: after },
+      OR: [{ id: { in: shiftIds } }, { draftRunId: { not: null } }],
+    },
+    select: { id: true, version: true },
+  });
+}
