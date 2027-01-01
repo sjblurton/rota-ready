@@ -1,4 +1,4 @@
-import { draftEventName } from '@rota-ready/shared';
+import { draftEventName, shiftSkipCode } from '@rota-ready/shared';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import '@/i18n/i18n';
@@ -7,7 +7,7 @@ import { SkippedShifts } from './skipped-shifts';
 
 describe.each([
   { code: 'a_reason_added_later', words: 'a rule stops it' },
-  { code: 'sixth_day', words: 'would work six days or more two Weeks in a row' },
+  { code: shiftSkipCode.sixth_day, words: 'would work six days or more two Weeks in a row' },
 ])('when the API skips a Shift with the code $code', ({ code, words }) => {
   let html: string;
 

@@ -1,4 +1,7 @@
 import {
+  addDays,
+  addsBarredDay,
+  localDateOf,
   roleNameKey,
   shiftEndsAt,
   shiftNeedsOn,
@@ -27,6 +30,7 @@ import {
   lockRotaUntilCommit,
   type RotaDepartment,
 } from '#src/modules/rotas/rota-data.js';
+import { findDatesWorked } from '#src/modules/draft/draft-worked-dates.js';
 import { findShiftRuleCheck } from '#src/modules/shifts/shift-rule-check.js';
 import type { ShiftWithRole } from '#src/modules/shifts/shift-data.js';
 import { closesOf, untilCloseEnd } from '#src/modules/until-close/until-close.js';
@@ -37,7 +41,7 @@ import {
   findActiveRoleOfDepartment,
   findStaffMemberForRules,
 } from '#src/routes/rota/draft/draft-data.js';
-import { addedReply, shiftsOfWeek } from './draft-booked-hours.js';
+import { addedReply, extraDayNumber, shiftsOfWeek } from './draft-booked-hours.js';
 import { skipReplies } from './draft-skip-reply.js';
 
 export type SavedProposal =
@@ -130,8 +134,23 @@ async function checkRulesOf(
     staffMemberIds: [staffMemberId],
   });
   const reasons = ruleCheck.brokenRulesOf({ id: staffMemberId, ...staffMember }, { startsAt, endsAt });
-  const booked = shiftsOfWeek([...ruleCheck.shifts, times], { weekStart, timeZone: venue.timeZone });
-  return { reasons, week: { shifts: booked, maximumMinutes: staffMember.maximumMinutes } };
+  const inWeek = { weekStart, timeZone: venue.timeZone };
+  const booked = shiftsOfWeek([...ruleCheck.shifts, times], inWeek);
+  const weeks = { from: addDays(weekStart, -7), to: addDays(weekStart, 7) };
+  const datesWorked = await findDatesWorked(tx, { venue, staffMemberIds: [staffMemberId], weeks });
+  const theirDay = {
+    dates: datesWorked.get(staffMemberId) ?? [],
+    date: localDateOf(startsAt, venue.timeZone),
+    weekStart,
+  };
+  return {
+    reasons: [...reasons, ...(addsBarredDay(theirDay) ? [{ code: shiftSkipCode.sixth_day }] : [])],
+    week: {
+      shifts: booked,
+      maximumMinutes: staffMember.maximumMinutes,
+      extraDay: extraDayNumber(theirDay),
+    },
+  };
 }
 
 export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {

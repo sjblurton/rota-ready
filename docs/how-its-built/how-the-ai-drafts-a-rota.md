@@ -54,7 +54,7 @@ Now [the server does the sums](../adr/0030-fairness-the-server-does-the-sums.md)
 - Somebody far enough under gets more hours, if there's a Shift Need to fill.
 - [Saturdays, Sundays and late Shifts are shared](../../packages/shared/src/rota/fair-share.ts) in proportion to Target Hours, or recent hours where none are set, among people who can do the work. Somebody who can only work a day or two keeps those days.
 
-The six rules are enforced. Fairness isn't, because a person may want the extra hours. Claude is asked to follow it, and it might not.
+The six rules are enforced. So is [one more, for drafts only](../adr/0030-fairness-the-server-does-the-sums.md): no sixth day two Weeks in a row. Fairness isn't, because a person may want the extra hours. Claude is asked to follow it, and it might not.
 
 ## Proving it
 

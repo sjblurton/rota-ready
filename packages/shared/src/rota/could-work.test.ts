@@ -178,6 +178,55 @@ describe.each([
   });
 });
 
+const SUMMER_WEDNESDAY = '2027-07-07';
+
+const LUNCH_AND_DINNER: DepartmentClose = {
+  ...closingAt('22:00'),
+  periods: [
+    { weekday: 3, opensAt: '12:00', closesAt: '15:00' },
+    { weekday: 3, opensAt: '17:00', closesAt: '22:00' },
+  ],
+};
+
+describe.each([
+  { date: SUMMER_WEDNESDAY, startsAt: '22:00', endsAt: null, answers: NOT_LATE },
+  { date: SUMMER_WEDNESDAY, startsAt: '12:00', endsAt: '22:00', answers: NEITHER },
+  { date: WEDNESDAY, startsAt: '09:00', endsAt: '22:00', answers: NEITHER },
+  { date: WEDNESDAY, startsAt: '17:00', endsAt: '21:00', answers: BOTH },
+  { date: WEDNESDAY, startsAt: '22:15', endsAt: null, answers: BOTH },
+])(
+  'when somebody is Unavailable on $date from $startsAt to $endsAt, closing at 22:00',
+  ({ date, startsAt, endsAt, answers }) => {
+    const [couldWork, couldFinishLate] = answers;
+    let day: Parameters<typeof couldWorkOn>[0];
+
+    beforeEach(() => {
+      day = { date, unavailable: weekly({ startsAt, endsAt }), departmentClose: closingAt('22:00') };
+    });
+
+    it(`says whether they could work that day: ${String(couldWork)}`, () => {
+      expect(couldWorkOn(day)).toBe(couldWork);
+    });
+
+    it(`says whether they could finish late: ${String(couldFinishLate)}`, () => {
+      expect(couldFinishLateOn(day)).toBe(couldFinishLate);
+    });
+  },
+);
+
+describe('when the Department opens for lunch and dinner and only lunch is Unavailable', () => {
+  let day: Parameters<typeof couldWorkOn>[0];
+
+  beforeEach(() => {
+    const unavailable = weekly({ startsAt: '12:00', endsAt: '15:00' });
+    day = { date: WEDNESDAY, unavailable, departmentClose: LUNCH_AND_DINNER };
+  });
+
+  it('says they could work that day', () => {
+    expect(couldWorkOn(day)).toBe(true);
+  });
+});
+
 describe('when a Special Day closes the Department', () => {
   let day: Parameters<typeof couldWorkOn>[0];
 
