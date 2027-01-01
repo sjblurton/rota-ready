@@ -22,10 +22,10 @@ Keep what you read small. Read each thing once, printed straight to you, in comm
 ```bash
 gh pr view <n> --json baseRefName,baseRefOid,headRefOid
 git fetch -q origin <baseRefName> pull/<n>/head
-git diff --stat <baseRefOid>...<headRefOid> -- . ':(exclude)*.png' ':(exclude)*.webp' ':(exclude)*.gif' ':(exclude)pnpm-lock.yaml' ':(exclude)eslint-suppressions.json' ':(exclude)*.gen.ts' ':(exclude)docs/mockups' ':(exclude,glob)**/__test__/**' ':(exclude,glob)**/e2e/**' ':(exclude,glob)**/*.test.*' ':(exclude,glob)**/*.spec.*'
+git diff --stat <baseRefOid>...<headRefOid> -- . ':(exclude)*.png' ':(exclude)*.webp' ':(exclude)*.gif' ':(exclude)pnpm-lock.yaml' ':(exclude)eslint-suppressions.json' ':(exclude)*.gen.ts' ':(exclude)docs/mockups' ':(exclude,glob)**/__test__/**' ':(exclude,glob)**/e2e/*' ':(exclude,glob)**/e2e/[!b]*/**' ':(exclude,glob)**/*.test.*' ':(exclude,glob)**/*.spec.*'
 ```
 
-Then run the same `git diff` without `--stat`, a few paths at a time, until every file listed is read. When a command fails, report `Standards review of #<n>: not run, <the error>` and stop.
+`e2e/browser-review/` stays in: it is a program, not a test. Then run the same `git diff` without `--stat`, a few paths at a time, until every file listed is read. When a command fails, report `Standards review of #<n>: not run, <the error>` and stop.
 
 ## 2. Read the rules that match
 

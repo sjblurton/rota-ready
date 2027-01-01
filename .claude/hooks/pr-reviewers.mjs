@@ -14,6 +14,8 @@ import {
 } from '../../.github/scripts/merge-with-care.mjs';
 
 const testFile = /(?:^|\/)(?:__test__|e2e)\/|\.(?:test|spec)\.(?:[mc]?js|tsx?)$/;
+// Under `e2e/`, but a program and not a test, so the standards review goes on it too.
+const browserReviewProgram = /(?:^|\/)e2e\/browser-review\/(?!.*\.test\.)/;
 // Markdown anywhere, anything but a script under `docs/`, and pictures under `.claude/`, whose settings aren't documentation.
 const documentationFile = /\.md$|^docs\/(?!.*\.(?:[mc]?js|tsx?)$)|^\.claude\/.*\.(?:png|jpe?g|gif|webp|svg)$/;
 
@@ -86,7 +88,7 @@ const reviewers = [
     name: 'Code standards',
     skill: 'standards-review',
     report: 'Standards review',
-    goesOn: (file) => isCode(file) && !isTest(file),
+    goesOn: (file) => isCode(file) && (!isTest(file) || browserReviewProgram.test(file)),
   },
   { name: 'Tests', skill: 'tests-review', report: 'Tests review', goesOn: isTest, rereads: isTest },
   {
