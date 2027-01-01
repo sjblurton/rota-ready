@@ -6,7 +6,7 @@ import query from '@tanstack/eslint-plugin-query';
 import { ESLint, type Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { nestedWhenPlugin } from './configs/tests.ts';
+import { restrictedSyntaxCopy } from './configs/restricted-syntax-copy.ts';
 import { rotaReady } from './rota-ready.ts';
 
 const repositoryRoot = fileURLToPath(new URL('../../..', import.meta.url));
@@ -334,16 +334,23 @@ describe('the Playwright rules rotaReady sets', () => {
   });
 });
 
-type RestrictedSyntaxMessagesInArguments = { file: string; code: string; suppressionsLocation?: string };
+const syntaxRules = ['no-restricted-syntax', 'nested-when/no-restricted-syntax'];
 
-async function restrictedSyntaxMessagesIn({ file, code, suppressionsLocation }: RestrictedSyntaxMessagesInArguments) {
+type RestrictedSyntaxMessagesInArguments = {
+  file: string;
+  code: string;
+  suppressionsLocation?: string;
+  ruleNames?: string[];
+};
+
+async function restrictedSyntaxMessagesIn({
+  file,
+  code,
+  suppressionsLocation,
+  ruleNames = syntaxRules,
+}: RestrictedSyntaxMessagesInArguments) {
   const calculated = await rulesFor(file);
-  const rules = Object.fromEntries(
-    ['no-restricted-syntax', 'nested-when/no-restricted-syntax'].map((rule) => [
-      rule,
-      (calculated[rule] ?? 'off') as Linter.RuleEntry,
-    ]),
-  );
+  const rules = Object.fromEntries(ruleNames.map((rule) => [rule, (calculated[rule] ?? 'off') as Linter.RuleEntry]));
   const eslint = new ESLint({
     cwd: repositoryRoot,
     overrideConfigFile: true,
@@ -352,7 +359,7 @@ async function restrictedSyntaxMessagesIn({ file, code, suppressionsLocation }: 
     baseConfig: {
       files: ['**/*.{ts,tsx,mjs}'],
       languageOptions: { parser: tseslint.parser },
-      plugins: { 'nested-when': nestedWhenPlugin },
+      plugins: { 'nested-when': restrictedSyntaxCopy, 'no-else-if': restrictedSyntaxCopy },
       rules,
     },
   });
@@ -402,6 +409,56 @@ describe('the syntax rotaReady refuses in an end-to-end file', () => {
 
     beforeEach(async () => {
       failures = await restrictedSyntaxMessagesIn({ file, code: "page.locator('xpath=ancestor::div[1]');\n" });
+    });
+
+    it('passes it', () => {
+      expect(failures).toEqual([]);
+    });
+  });
+});
+
+describe.each([
+  { kind: 'a web component', file: noteDialog },
+  { kind: 'an API test', file: 'apps/api/src/routes/roles/add-role/add-role.test.ts' },
+  { kind: 'a script', file: '.github/scripts/check-docs.mjs' },
+])('the branches rotaReady refuses in $kind', ({ file }) => {
+  const ruleNames = ['no-else-if/no-restricted-syntax', 'no-lonely-if'];
+
+  describe.each([
+    { problem: 'an else if', code: 'if (a) {\n  b();\n} else if (c) {\n  d();\n}\n', says: /No else if/ },
+    {
+      problem: 'an else if split by a comment',
+      code: 'if (a) {\n  b();\n} else /* then */\nif (c) {\n  d();\n}\n',
+      says: /No else if/,
+    },
+    {
+      problem: 'an if alone in an else block',
+      code: 'if (a) {\n  b();\n} else {\n  if (c) {\n    d();\n  }\n}\n',
+      says: /only statement/,
+    },
+  ])('when it lints $problem', ({ code, says }) => {
+    let failures: string[];
+
+    beforeEach(async () => {
+      failures = await restrictedSyntaxMessagesIn({ file, code, ruleNames });
+    });
+
+    it('fails it once', () => {
+      expect(failures).toEqual([expect.stringMatching(says)]);
+    });
+  });
+
+  describe.each([
+    { shape: 'a plain else', code: 'if (a) {\n  b();\n} else {\n  d();\n}\n' },
+    {
+      shape: 'an if after another line in an else block, which review checks',
+      code: 'if (a) {\n  b();\n} else {\n  d();\n  if (c) {\n    d();\n  }\n}\n',
+    },
+  ])('when it lints $shape', ({ code }) => {
+    let failures: string[];
+
+    beforeEach(async () => {
+      failures = await restrictedSyntaxMessagesIn({ file, code, ruleNames });
     });
 
     it('passes it', () => {

@@ -1,4 +1,9 @@
-import { managerListSchema, type DepartmentAccessChoice, type Manager } from '@rota-ready/shared';
+import {
+  managerListSchema,
+  type DepartmentAccessChoice,
+  type Manager,
+  departmentAccessChoice,
+} from '@rota-ready/shared';
 import { queryOptions } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api/api';
 
@@ -28,7 +33,10 @@ export function withAccess(managers: Manager[], managerId: string, { departmentI
       return manager;
     }
     const others = manager.access.filter((access) => access.departmentId !== departmentId);
-    return { ...manager, access: level === 'none' ? others : [...others, { departmentId, level }] };
+    return {
+      ...manager,
+      access: level === departmentAccessChoice.none ? others : [...others, { departmentId, level }],
+    };
   });
 }
 

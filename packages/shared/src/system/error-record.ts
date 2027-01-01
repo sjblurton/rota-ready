@@ -8,9 +8,13 @@ export const ERROR_GROUPS_SHOWN = 100;
 
 export const errorSourceSchema = z.enum(['browser', 'api', 'staff_link']);
 
+export const errorSource = errorSourceSchema.enum;
+
 export type ErrorSource = z.infer<typeof errorSourceSchema>;
 
 export const errorKindSchema = z.enum(['crash', 'uncaught', 'rejection', 'server_error', 'network']);
+
+export const errorKind = errorKindSchema.enum;
 
 export type ErrorKind = z.infer<typeof errorKindSchema>;
 

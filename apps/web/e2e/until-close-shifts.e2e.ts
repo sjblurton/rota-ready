@@ -115,7 +115,7 @@ test.describe.serial('Until Close Shifts', () => {
     const form = addShiftDialog();
     await pickTime(form, 'Start', '17:00');
     await form.getByRole('checkbox', { name: 'Until close' }).click();
-    await expect(form.getByLabel('End hour')).toHaveCount(0);
+    await expect(form.getByLabel('End hour')).toBeHidden();
     await expect(form).toContainText("Ends at 23:30: close plus 30 minutes' Close-down Time.");
     await screenshotCloseUp(form, { name: 'add-computer', browserName, testInfo });
     await expect(form).toContainText('Shift length: 6h 30m');

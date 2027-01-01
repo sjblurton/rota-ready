@@ -40,7 +40,9 @@ export function WeekCoverRequests({ rotaRef }: { rotaRef: RotaRef }) {
       return t('rota.coverRequests.none');
     }
     if (isPhone) {
-      return t('rota.coverRequests.tapToSee', { count });
+      return mode === 'open'
+        ? t('rota.coverRequests.tapToHide', { count })
+        : t('rota.coverRequests.tapToSee', { count });
     }
     return (
       <span className="flex gap-3">

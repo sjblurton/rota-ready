@@ -2,7 +2,7 @@
 
 For a run the user started by typing `/ship-ticket`. Follow `SKILL.md`, with these differences.
 
-When they are going away and want several tickets shipped, follow `.claude/skills/go/SKILL.md` instead: one fresh sub-agent each.
+When they are going away and want several tickets shipped, follow `.claude/skills/go/SKILL.md` instead.
 
 ## Choosing a ticket
 
@@ -16,7 +16,7 @@ Done when you can name the ticket, and say what it unblocks and why it beat the 
 
 ## Asking
 
-In place of *When to stop*: ask them about a genuine product decision, a destructive action, work outside the ticket, or a change that only works with a production setting changed (such as those in `docs/developing/production-settings.md`, **Production auth and email settings**) or a paid service added. Ask for nothing else.
+In place of *When to stop*: ask them about a genuine product decision, a destructive action, work outside the ticket, a production setting or a paid service. Ask for nothing else.
 
 - **A ticket too big for one PR:** show them the proposed sub-issues from `split.md`, with the browser check each one adds, and create them on a yes.
 - **A missing mock-up:** agree it with them before building (`docs/mockups/README.md`).

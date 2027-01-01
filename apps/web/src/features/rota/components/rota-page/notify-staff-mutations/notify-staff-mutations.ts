@@ -1,10 +1,4 @@
-import {
-  apiErrorCode,
-  publishResultSchema,
-  sendUpdatesResultSchema,
-  usageEventName,
-  type Shift,
-} from '@rota-ready/shared';
+import { apiErrorCode, publishResultSchema, sendUpdatesResultSchema, usageEventName } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { SeenRota } from '@/features/rota/components/rota-page/use-seen-shifts/use-seen-shifts';
 import { useTranslation } from 'react-i18next';
@@ -21,14 +15,11 @@ import {
 import { apiPost, hasErrorCode } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { recordUsageEvent } from '@/lib/usage/usage';
-import { useTellRotaChanged } from './tell-rota-changed/tell-rota-changed';
+import { seenShiftsBody } from '../seen-shifts-body/seen-shifts-body';
+import { useTellRotaChanged } from '../tell-rota-changed/tell-rota-changed';
 
 interface NotifyMutationOptions {
   closeDialog: () => void;
-}
-
-function seenShiftsBody(seen: Shift[]) {
-  return { seenShifts: seen.map(({ id, version }) => ({ id, version })) };
 }
 
 export function usePublishRota(rotaRef: RotaRef, { closeDialog }: NotifyMutationOptions) {

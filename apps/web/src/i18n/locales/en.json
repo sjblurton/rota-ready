@@ -577,6 +577,8 @@
       "several_other": "{{count}} Shifts need cover",
       "tapToSee_one": "{{count}} Shift needs cover. Tap to see.",
       "tapToSee_other": "{{count}} Shifts need cover. Tap to see.",
+      "tapToHide_one": "{{count}} Shift needs cover. Tap to hide.",
+      "tapToHide_other": "{{count}} Shifts need cover. Tap to hide.",
       "none": "No Shifts need cover.",
       "showAll": "Show all",
       "hide": "Hide",
@@ -665,6 +667,8 @@
       "canStillPublish": "You can still save and Publish.",
       "tapToSee_one": "{{count}} warning. Tap to see.",
       "tapToSee_other": "{{count}} warnings. Tap to see.",
+      "tapToHide_one": "{{count}} warning. Tap to hide.",
+      "tapToHide_other": "{{count}} warnings. Tap to hide.",
       "summary_one": "{{count}} warning. You can still save and Publish.",
       "summary_other": "{{count}} warnings. You can still save and Publish.",
       "otherHeading_one": "{{count}} other warning",
@@ -720,7 +724,8 @@
       "previousDay": "Previous day: {{weekday}}",
       "nextDay": "Next day: {{weekday}}",
       "specialDay": "Special Day",
-      "specialDayOpen": "{{name}}, open {{periods}}"
+      "specialDayOpen": "{{name}}, open {{periods}}",
+      "marksLabel": "Marks on {{name}}'s Shift, {{times}}"
     },
     "dayKey": {
       "label": "Key",
@@ -736,8 +741,22 @@
       "label": "Marks on Shift boxes",
       "more": "More marks: tap the Shift to see them all",
       "moreMark": "+1",
-      "noReply": "$t(shiftResponse.noReply): the Shift has started and it isn't marked $t(shiftResponse.confirmed)",
-      "warning": "Has a warning"
+      "removed": "$t(rota.removed): staff still see the Shift until you Send Updates",
+      "removedMark": "9–5",
+      "warning": "Has a warning",
+      "notSeen": "$t(rota.editShift.marks.notSeen): it isn't marked $t(shiftResponse.confirmed). Once the Shift has started it is $t(shiftResponse.noReply)"
+    },
+    "shiftWarningTitle": {
+      "closedSpecialDay": "Closed for a Special Day",
+      "closedSpecialDayOn": "Closed on {{day}}",
+      "closedUsualWeek": "Closed on {{weekdays}}",
+      "departmentClosedUsualWeek": "{{department}} closed on {{weekdays}}",
+      "maximumHours": "Over Maximum Hours",
+      "shortRest": "Short rest: {{day}}",
+      "started": "Shift already started",
+      "startedOn": "Already started: {{day}}",
+      "unavailable": "Unavailable on {{days}}",
+      "wontBeAdded": "{{day}} won't be added"
     },
     "shiftNotice": {
       "closedUsualWeek": "Closed on {{weekdays}} in the usual week. You can still save this Shift, but not Until close.",
@@ -950,6 +969,10 @@
         "notDone": "Nothing was sent. This is what is different from the Rota you were looking at.",
         "notLoaded": "This Rota has changed, so nothing was sent. Check it and Send Updates again."
       },
+      "remove": {
+        "notDone": "Nothing was removed. This is what is different from the Rota you were looking at.",
+        "notLoaded": "This Rota has changed, so nothing was removed. Check it and remove again."
+      },
       "ok": "OK"
     },
     "shiftChanged": {
@@ -1134,6 +1157,8 @@
       "notChecked": "your Shift Needs couldn't be checked",
       "checking": "checking your Shift Needs",
       "stillShort": "Shift Needs still short",
+      "couldTakeIt": "could take it",
+      "nobodyHasRole": "Nobody has this Role.",
       "shortfall": "{{role}}, {{day}}, {{start}}–{{end}}: {{count}} short",
       "noDraftsLeft": "No drafts left this month. They come back on the 1st.",
       "draftsLeft_one": "1 of {{total}} drafts left this month",
@@ -1157,8 +1182,8 @@
       "skipClose": "close",
       "skip": {
         "overlaps": "already has a Shift at that time in {{department}}",
-        "unavailable": "Unavailable on {{date}}",
-        "over_maximum_hours": "over their Maximum Hours by {{duration}}",
+        "unavailable": "Unavailable at that time",
+        "over_maximum_hours": "would be {{duration}} over their Maximum Hours",
         "daily_rest": "only {{duration}} of rest between working days",
         "venue_closed": "the Department is closed on {{date}}",
         "venue_closed_past": "runs {{duration}} past closing plus Close-down Time",
@@ -1199,6 +1224,23 @@
       "lineWithoutName": "{{worked}} this Week, over the Maximum of {{maximum}}",
       "linePhone": "{{name}} has {{worked}}, over their maximum of {{maximum}}",
       "linePhoneWithoutName": "{{worked}}, over their maximum of {{maximum}}"
+    },
+    "shiftLabelKey": {
+      "label": "Labels on Shifts",
+      "pending": "They haven't tapped Seen all yet",
+      "confirmed": "They've looked at the Shift",
+      "needsCover": "They've asked for cover. On the Rota, click it to read the reason, if they gave one",
+      "noReply": "The Shift has started and it isn't marked $t(shiftResponse.confirmed)",
+      "changed": "Its day, times or Staff Member changed. Staff see the old Shift until you click Send Updates",
+      "added": "A Shift you added to a published Week. Staff don't see it until you click Send Updates",
+      "removed": "Staff still see the Shift until you click Send Updates",
+      "rest": "Less than {{dailyRestHours}} hours off between working days, or no {{weeklyRestHours}}-hour break in the Week. You can still save and Publish",
+      "unavailable": "They're Unavailable then. A warning, not a block",
+      "maximumHours": "They're over their Maximum Hours this Week. A warning, not a block",
+      "drafted": "Draft with AI added it. Staff never see this label",
+      "venueClosed": "The Venue is closed that day",
+      "noCloseTime": "An Until Close Shift on a day with no closing time",
+      "notFollowingClose": "An Until Close Shift that couldn't move with the closing time"
     }
   },
   "staff": {
@@ -1881,7 +1923,7 @@
         "publish": "Click **Publish** when the Week looks right."
       },
       "tips": {
-        "shiftNeeds": "Before you draft, add your Shift Needs in Settings. These are the Shifts you want filled every week. The AI treats them as the minimum. When it ends, the panel lists the ones still short, so add those yourself. With none, it needs an earlier Published Week to learn from.",
+        "shiftNeeds": "Before you draft, add your Shift Needs in Settings. These are the Shifts you want filled every week. The AI treats them as the minimum. When it ends, the panel lists the ones still short. Open one to see what stops each person, then add those Shifts yourself. With none, it needs an earlier Published Week to learn from.",
         "staff": "Set each Staff Member's Target Hours, Maximum Hours, Note and Unavailable days on the Staff tab. The AI reads them, and never goes over Maximum Hours or puts someone on a day they're Unavailable.",
         "instructions": "Use the Instructions box for what's different this Week, such as \"Friday will be about a third busier\".",
         "stop": "Click **Stop** to keep the Shifts already added, then **Retry** to carry on. The panel shows how many drafts are left this month.",

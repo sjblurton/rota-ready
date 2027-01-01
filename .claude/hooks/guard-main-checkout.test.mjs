@@ -74,3 +74,55 @@ describe('when an agent runs git config in a worktree', () => {
     });
   });
 });
+
+describe('when an agent runs a command with quotes in a worktree', () => {
+  let root;
+
+  beforeEach(() => {
+    root = mkdtempSync(path.join(tmpdir(), 'guard-hook-'));
+    execFileSync('git', ['init', '-q', '-b', 'main', root]);
+  });
+
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  describe.each([
+    { shape: 'a quoted setting name', command: 'git config "user.name" Agent' },
+    { shape: 'a quoted subcommand', command: "git 'config' user.name Agent" },
+    {
+      shape: 'a write after a backslash that single quotes keep',
+      command: String.raw`echo 'a\'; git config user.name Agent`,
+    },
+    {
+      shape: 'a write after double quotes that end in a backslash',
+      command: String.raw`echo "a\\"; git config user.name Agent`,
+    },
+  ])('when it writes config with $shape', ({ command }) => {
+    let result;
+
+    beforeEach(() => {
+      result = runHook(command, root);
+    });
+
+    it('blocks the command', () => {
+      expect(result.status).toBe(2);
+    });
+  });
+
+  describe.each([
+    { shape: 'a write inside double quotes', command: 'echo "; git config user.name Agent"' },
+    { shape: 'a write after an escaped double quote', command: String.raw`echo "a\"; git config user.name Agent"` },
+    { shape: 'a write inside single quotes', command: "echo '; git config user.name Agent'" },
+  ])('when it only prints $shape', ({ command }) => {
+    let result;
+
+    beforeEach(() => {
+      result = runHook(command, root);
+    });
+
+    it('lets the command run', () => {
+      expect(result.status).toBe(0);
+    });
+  });
+});

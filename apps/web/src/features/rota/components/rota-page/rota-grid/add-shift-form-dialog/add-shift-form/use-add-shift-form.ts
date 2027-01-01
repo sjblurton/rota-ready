@@ -2,6 +2,7 @@ import { shiftFormSchema, shiftSchema, type ShiftRequest, type StaffMember } fro
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useForm, useWatch, type Resolver } from 'react-hook-form';
 import type { z } from 'zod';
 import {
@@ -157,11 +158,15 @@ export function useAddShiftForm({ rotaRef, staffMember, day, onDone }: UseAddShi
       ? pickedDays.filter((picked) => picked !== date)
       : [...pickedDays, date].toSorted();
     latestPickedDays.current = next;
-    setPickedDays(next);
-    form.clearErrors();
+    flushSync(() => setPickedDays(next));
+    form.clearErrors('root');
+    form.clearErrors(['date', 'untilClose']);
     const [first] = next;
     if (first) {
       form.setValue('date', first);
+    }
+    if (form.getFieldState('endTime').error) {
+      void form.trigger('endTime');
     }
   }
 

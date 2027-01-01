@@ -11,6 +11,7 @@ import {
   roleSchema,
   shiftFormSchema,
   shiftSchema,
+  specialDayListSchema,
   staffLinkSchema,
   staffMemberListSchema,
   staffMemberSchema,
@@ -18,6 +19,7 @@ import {
   weekStartOf,
   type Plan,
   type Shift,
+  type SpecialDayDepartment,
   formatDayOfMonth,
 } from '@rota-ready/shared';
 import { createClient } from '@supabase/supabase-js';
@@ -214,7 +216,7 @@ export async function addDepartment(owner: Owner, venueId: string, details: AddD
 
 type DepartmentNamedArguments = { venueId: string; departmentName: string };
 
-async function departmentNamed(owner: Owner, { venueId, departmentName }: DepartmentNamedArguments) {
+export async function departmentNamed(owner: Owner, { venueId, departmentName }: DepartmentNamedArguments) {
   const departments = departmentListSchema.parse(await ok(await owner.api.get(`/api/venues/${venueId}/departments`)));
   const department = departments.find((candidate) => candidate.name === departmentName);
   if (!department) {
@@ -337,6 +339,7 @@ type AddSpecialDayArguments = AddClosedSpecialDayArguments & {
   note: string | null;
   periods: { opensAt: string; closesAt: string }[];
   repeatsEveryYear?: boolean;
+  departments?: SpecialDayDepartment[];
 };
 
 export async function addSpecialDay(owner: Owner, { venueId, ...specialDay }: AddSpecialDayArguments) {
@@ -534,6 +537,14 @@ export async function giveManagerAccess(manager: Owner, departmentId: string, le
     level,
   ]);
   await db.end();
+}
+
+export async function removeEverySpecialDay(owner: Owner, venueId: string) {
+  const path = `/api/venues/${venueId}/special-days`;
+  const specialDays = specialDayListSchema.parse(await ok(await owner.api.get(path)));
+  for (const { id } of specialDays) {
+    await ok(await owner.api.delete(`${path}/${id}`));
+  }
 }
 
 export async function removeManagerAccessTo(manager: Owner, departmentId: string) {

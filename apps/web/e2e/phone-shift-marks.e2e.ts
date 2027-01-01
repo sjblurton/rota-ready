@@ -157,11 +157,21 @@ test.describe.serial('Shift marks on the phone Rota', () => {
     await expect(closed.locator('svg')).toHaveCount(1);
   });
 
-  test('lists every mark and the warning in words at the top of Edit Shift', async ({ browserName }, testInfo) => {
+  test('lists every mark in words at the top of Edit Shift, and the warning in words above the buttons', async ({
+    browserName,
+  }, testInfo) => {
     await shiftOf('Ivy Cole').click();
     await expect(listedMarks()).toHaveText(['Not seen yet', 'Not sent to staff yet', 'Has a note, under Notes below']);
-    await expect(editShift().getByText(/Ivy Cole is Unavailable/)).toHaveCount(1);
-    await expect(editShift().getByText(/Ivy Cole is Unavailable/)).toBeInViewport();
+    await editShift().locator('[data-shift-warnings]').getByRole('button', { expanded: false }).click();
+    await expect(
+      editShift()
+        .locator('[data-shift-warnings]')
+        .getByText(/Ivy Cole is Unavailable/),
+    ).toHaveCount(1);
+    await expect(editShift().locator('[data-dialog-footer] [data-shift-warnings]')).toBeVisible();
+    const warningLine = await editShift().locator('[data-shift-warnings]').boundingBox();
+    const saveButton = await editShift().getByRole('button', { name: 'Save changes' }).boundingBox();
+    expect((warningLine?.y ?? 0) + (warningLine?.height ?? 0)).toBeLessThanOrEqual(saveButton?.y ?? 0);
     await screenshotStep(page, { browserName, testInfo, name: 'edit-warned', viewportOnly: true });
     await page.keyboard.press('Escape');
   });
@@ -184,28 +194,41 @@ test.describe.serial('Shift marks on the phone Rota', () => {
   test('says that the Venue is closed that day in Edit Shift', async () => {
     await shiftOf('Dan Price').click();
     await expect(listedMarks()).toHaveText(['Seen']);
-    await expect(
-      editShift().getByText('Closed that day for a Special Day. You can still save this Shift, but not Until close.'),
-    ).toBeInViewport();
+    await editShift().locator('[data-shift-warnings]').getByRole('button', { expanded: false }).click();
+    await expect(editShift().locator('[data-shift-warnings]')).toContainText(
+      'Closed that day for a Special Day. You can still save this Shift, but not Until close.',
+    );
     await expect(editShift()).toContainText(formatLocalDate(addDays(week, 2)));
   });
+});
 
-  test("explains every mark at the top of the Rota's help page, in Edit Shift's words", async ({
-    browserName,
-  }, testInfo) => {
+test.describe.serial("when the Owner opens the Rota's help page on a phone", () => {
+  let context: BrowserContext;
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    context = await browser.newContext({ viewport: phone, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    page = await openPageIn(context);
     await page.goto('/help/build-a-week');
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+  });
+
+  test("explains every mark, in Edit Shift's words", async ({ browserName }, testInfo) => {
     const key = page.getByRole('list', { name: 'Marks on Shift boxes' });
     await openSection(page.getByRole('button', { name: 'Key', exact: true }), page.getByRole('main'));
     await expect(key.getByRole('listitem')).toHaveText([
       'Needs cover',
-      'Not seen yet',
-      "No reply: the Shift has started and it isn't marked Seen",
+      "Not seen yet: it isn't marked Seen. Once the Shift has started it is No reply",
       'Not sent to staff yet',
       'Has a note',
       'Seen',
       '+1More marks: tap the Shift to see them all',
       'Has a warning',
       'Drafted by AI',
+      '9–5Removed: staff still see the Shift until you Send Updates',
     ]);
     await screenshotStep(page, { browserName, testInfo, name: 'help-key' });
     await screenshotCloseUp(key, { name: 'mark-key', browserName, testInfo });

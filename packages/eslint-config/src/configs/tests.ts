@@ -1,5 +1,5 @@
 import { defineConfig } from 'eslint/config';
-import { builtinRules } from 'eslint/use-at-your-own-risk';
+import { restrictedSyntaxCopy } from './restricted-syntax-copy.ts';
 
 const newDateOfNow = "NewExpression[callee.name='Date'][arguments.length=0]";
 const dateNow = "CallExpression[callee.object.name='Date'][callee.property.name='now']";
@@ -52,12 +52,7 @@ const noWhenInPlaywrightWhen = {
 };
 const testRunnerSetupOnRealTime = ['apps/api/__test__/global-setup.ts'];
 
-const coreRestrictedSyntax = builtinRules.get('no-restricted-syntax');
-if (!coreRestrictedSyntax) {
-  throw new Error('ESLint no longer exports no-restricted-syntax');
-}
-export const nestedWhenPlugin = { rules: { 'no-restricted-syntax': coreRestrictedSyntax } };
-const nestedWhenPlugins = { 'nested-when': nestedWhenPlugin };
+const nestedWhenPlugins = { 'nested-when': restrictedSyntaxCopy };
 
 export const tests = defineConfig([
   {

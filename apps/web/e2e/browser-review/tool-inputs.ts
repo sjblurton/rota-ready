@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { plainText } from './brief.ts';
 import { AWKWARD } from './awkward-input.ts';
 import { BREAK, REQUESTS } from './outage.ts';
-import { CHECK, CHECK_RESULT, RESULT, SCREEN_SIZE, SEVERITY, VERDICT, WHY } from './report.ts';
+import { CHECK, CHECK_RESULT, SCREEN_SIZE, SEVERITY, VERDICT, WHY } from './report.ts';
 
 const listNumber = z.int().min(1);
 const LONGEST_PROBLEM = 200;
@@ -70,7 +70,6 @@ export const reportProblemInput = z
     screen: listNumber,
     size,
     why: z.enum(WHY),
-    criterion: listNumber.optional(),
     moves: z.boolean(),
     sentence: problemSentence,
     picture: listNumber,
@@ -80,13 +79,6 @@ export const reportProblemInput = z
     ...problem,
     severity: problem.why === WHY.easeOfUse ? SEVERITY.small : SEVERITY.worthFixing,
   }));
-
-export const reportCriterionInput = z.object({
-  criterion: listNumber,
-  result: z.enum(RESULT),
-  saw: plainText,
-  withdraw_problem: z.boolean().default(false),
-});
 
 const wrongPicture = z.object({ sentence: problemSentence, size, steps });
 

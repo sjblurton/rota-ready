@@ -1,3 +1,7 @@
+// Stops an agent running a git command that would switch, merge into, reset or rebase the main checkout,
+// or that would write git config.
+// Claude Code runs it before each shell command (.claude/settings.json), so you don't run it yourself.
+// It reads the command as JSON on stdin. Exit code 2 blocks the command and says why.
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -35,6 +39,17 @@ const configWriteOptions = new Set([
 const configOptionsWithValue = new Set(['--file', '-f', '--blob', '--type', '--default', '--comment']);
 const unresolvable = Symbol('unresolvable');
 
+function readInsideQuotes({ command, index, quote }) {
+  const char = command[index];
+  if (char === quote) {
+    return { text: '', nextIndex: index, openQuote: null };
+  }
+  if (char === '\\' && quote === '"' && index + 1 < command.length) {
+    return { text: command[index + 1], nextIndex: index + 1, openQuote: quote };
+  }
+  return { text: char, nextIndex: index, openQuote: quote };
+}
+
 function tokenize(command) {
   const tokens = [];
   let word = null;
@@ -46,17 +61,14 @@ function tokenize(command) {
     word = null;
   };
   for (let index = 0; index < command.length; index += 1) {
-    const char = command[index];
     if (quote) {
-      if (char === quote) {
-        quote = null;
-      } else if (char === '\\' && quote === '"' && index + 1 < command.length) {
-        word += command[(index += 1)];
-      } else {
-        word += char;
-      }
+      const { text, nextIndex, openQuote } = readInsideQuotes({ command, index, quote });
+      word += text;
+      index = nextIndex;
+      quote = openQuote;
       continue;
     }
+    const char = command[index];
     if (char === "'" || char === '"') {
       quote = char;
       word ??= '';
@@ -185,7 +197,9 @@ function isConfigRead(configArguments) {
     const [option, inlineValue] = configArguments[index].split(/=(.*)/s, 2);
     if (inlineValue === undefined && configOptionsWithValue.has(option)) {
       index += 1;
-    } else if (!configArguments[index].startsWith('-')) {
+      continue;
+    }
+    if (!configArguments[index].startsWith('-')) {
       operands.push(configArguments[index]);
     }
   }
@@ -207,18 +221,18 @@ function parseGitInvocation(words, directory, variables, assignments) {
   while (index < words.length && words[index].startsWith('-')) {
     const [option, inlineValue] = words[index].split(/=(.*)/s, 2);
     const value = inlineValue ?? words[index + 1] ?? '.';
-    const step = inlineValue === undefined ? 2 : 1;
     if (option === '-C') {
       runsIn = resolvePath(runsIn, value, variables);
       index += 2;
-    } else if (Object.hasOwn(gitRepositoryOptions, option)) {
+      continue;
+    }
+    const step = inlineValue === undefined ? 2 : 1;
+    if (Object.hasOwn(gitRepositoryOptions, option)) {
       repositoryEnv[gitRepositoryOptions[option]] = resolvePath(runsIn, value, variables);
       index += step;
-    } else if (gitOptionsWithValue.has(option)) {
-      index += step;
-    } else {
-      index += 1;
+      continue;
     }
+    index += gitOptionsWithValue.has(option) ? step : 1;
   }
   return { runsIn, repositoryEnv, subcommand: words[index], args: words.slice(index + 1) };
 }
@@ -231,13 +245,17 @@ function takeAssignmentsAndPrefixes(words, variables) {
     if (assignment) {
       assignments.set(assignment[1], assignment[2]);
       index += 1;
-    } else if (commandPrefixes.has(words[index])) {
-      index += 1;
-    } else if (words[index] === 'timeout') {
-      index += 2;
-    } else {
-      break;
+      continue;
     }
+    if (commandPrefixes.has(words[index])) {
+      index += 1;
+      continue;
+    }
+    if (words[index] === 'timeout') {
+      index += 2;
+      continue;
+    }
+    break;
   }
   const command = words.slice(index);
   if (command.length === 0) {

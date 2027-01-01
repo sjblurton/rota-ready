@@ -131,25 +131,27 @@ test.describe.serial('The Shift forms on a phone', () => {
     await page.keyboard.press('Escape');
   });
 
-  test('says Unavailable and Already working once, under the days, in Add another Shift', async ({
+  test('says Unavailable and Already working once, under Notes, in Add another Shift', async ({
     browserName,
   }, testInfo) => {
     await resizeWindow(page, phone390);
     await openEditShift();
     await editShift().getByRole('button', { name: 'Add another Shift' }).click();
     const add = addShiftDialog();
-    const unavailable = add.getByText(/Unavailable (from|after)|is Unavailable/);
+    const unavailable = add
+      .getByText(/Unavailable (from|after)|is Unavailable/)
+      .and(add.locator(':not([role="status"])'));
     await expect(unavailable).toHaveText(['Unavailable from 22:00']);
     const working = add.getByText('Already working 11:00 to 15:00');
-    const days = await boxOf(add.getByRole('group', { name: 'Days' }));
-    expect((await boxOf(unavailable)).y).toBeGreaterThan(days.y);
+    const notes = await boxOf(add.getByLabel('Notes (optional)'));
+    expect((await boxOf(unavailable)).y).toBeGreaterThan(notes.y + notes.height);
     expect((await boxOf(unavailable)).y).toBeLessThan((await boxOf(working)).y);
-    expect((await boxOf(working)).y).toBeLessThan((await boxOf(add.getByLabel('Notes (optional)'))).y);
     await screenshotStep(page, { browserName, testInfo, name: 'add-another', viewportOnly: true });
     await pickTime(add, 'Start', '20:00');
     await pickTime(add, 'End', '23:00');
+    await add.locator('[data-shift-warnings]').getByRole('button', { expanded: false }).click();
     await expect(unavailable).toHaveText([/Kit Morgan is Unavailable after 22:00/]);
-    expect((await boxOf(unavailable)).y).toBeLessThan((await boxOf(add.getByLabel('Notes (optional)'))).y);
+    await expect(add.locator('[data-dialog-footer] [data-shift-warnings]')).toContainText('is Unavailable after 22:00');
     await screenshotStep(page, { browserName, testInfo, name: 'add-another-clash', viewportOnly: true });
     await page.keyboard.press('Escape');
     await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();

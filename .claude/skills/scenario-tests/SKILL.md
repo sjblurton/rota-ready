@@ -7,28 +7,15 @@ description: Scenario-based test structure (describe "when…" + beforeEach setu
 
 `describe('when …')` does the setup; each test checks one outcome. Playwright tests differ: each does one action and checks it (`playwright.md`, *Scenarios*).
 
-```ts
-describe('when the submenu is reopened', () => {
-  beforeEach(async () => {
-    // Render the navigation, select a submenu item, and reopen the submenu.
-  });
-  it('keeps the current screen visible', () => {
-    // Assert that the current screen is visible.
-  });
-  it('shows the current item as selected', () => {
-    // Assert that the submenu item is selected.
-  });
-});
-```
-
 ## Read the file for your test
 
 Required reading beside this file. Where it differs from a rule here, it wins.
 
 - API, service, race or dev-seed test: read [`api.md`](api.md).
 - Web Vitest test (component, hook or plain function), or deciding whether to add one: read [`react.md`](react.md).
-- Playwright test or key screen, or a nested `when` or `eslint-suppressions.json` failure: read [`playwright.md`](playwright.md).
+- Playwright test or key screen, or a nested `when`: read [`playwright.md`](playwright.md).
 - Restructuring an existing test file: read [`refactoring.md`](refactoring.md).
+- A slow test file, splitting one, or an `eslint-suppressions.json` failure: read [`upkeep.md`](upkeep.md).
 
 ## Rules for every test
 
@@ -57,9 +44,5 @@ From the spec (#1) and ADRs; these override anything generic above.
 | Migration safety | CI's checks (ADR-0006), no test |
 
 - **The journey is the front end's main test.** Before adding a web unit test, read `react.md`, *Whether to add one*. Coverage isn't a target.
-- **No fakes of our own system:** no MSW, mocked API client, mocked Prisma, or mocked auth or venue-membership checks. The only fakes are the outside boundaries passed into `createApp({ db, clock, emailSender, authConfig, staffLinkKey, answerModel })`: the in-memory email outbox, a fixed `clock`, a test signing key, and a scripted `answerModel` standing in for Anthropic (ADR-0012).
+- **No fakes of our own system:** no MSW, mocked API client, mocked Prisma, or mocked auth or venue-membership checks. The only fakes are the outside boundaries passed into `createApp({ db, clock, emailSender, authConfig, staffLinkKey, answerModel })`: the in-memory email outbox, a fixed `clock`, a test signing key, and a scripted `answerModel` standing in for Anthropic (ADR-0012). A journey's `page.route` has its own rule (`playwright.md`, *Faking an answer*).
 - **No result depends on the day a test runs.** Only JWT expiry and unique values read real time. Clock changes and the moment a Shift starts are tested in API, React or shared tests at fixed instants (`describe.each` for March and October), and a daylight saving bug gets its test there. React and shared tests never read the clock: pass instants in.
-
-## Test file budget
-
-Split a file only when CI fails on it, or your PR is already reworking it: a warning is not a to-do, because splitting lowers the median and flags the next files. The limits are in `docs/developing/ci-report.md`, **Slowest tests**. `api.md`, `react.md` and `playwright.md` say how to split.

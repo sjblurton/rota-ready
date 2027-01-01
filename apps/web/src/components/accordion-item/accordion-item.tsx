@@ -1,7 +1,15 @@
 import type { ComponentProps } from 'react';
 import { AccordionItem as ShadcnAccordionItem } from '@/shadcn/components/ui/accordion';
 
-type AccordionItemLook = 'plain' | 'card' | 'page-row' | 'warning-line' | 'needs-cover-line' | 'warning-box' | 'box';
+type AccordionItemLook =
+  | 'plain'
+  | 'card'
+  | 'page-row'
+  | 'warning-line'
+  | 'needs-cover-line'
+  | 'warning-box'
+  | 'warning-box-under-list'
+  | 'box';
 
 const looks: Record<AccordionItemLook, string> = {
   plain: '',
@@ -10,6 +18,7 @@ const looks: Record<AccordionItemLook, string> = {
   'warning-line': 'bg-warning px-4 text-warning-foreground',
   'needs-cover-line': 'bg-needs-cover px-4 text-needs-cover-foreground',
   'warning-box': 'rounded-sm border border-warning-border bg-warning px-3 text-warning-foreground',
+  'warning-box-under-list': 'relative rounded-sm border border-warning-border bg-warning px-3 text-warning-foreground',
   box: 'rounded-sm border px-3',
 };
 

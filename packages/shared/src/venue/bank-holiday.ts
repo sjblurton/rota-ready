@@ -6,6 +6,8 @@ export const bankHolidayAreaSchema = z.enum(['england_and_wales', 'scotland', 'n
   error: validationMessage.invalid,
 });
 
+export const bankHolidayArea = bankHolidayAreaSchema.enum;
+
 export type BankHolidayArea = z.infer<typeof bankHolidayAreaSchema>;
 
 export const bankHolidaySchema = z.object({

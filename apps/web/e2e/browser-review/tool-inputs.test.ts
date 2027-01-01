@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import * as inputs from './tool-inputs.ts';
-import { reportCriterionInput, reportPictureInput, reportProblemInput, reportScreenInput } from './tool-inputs.ts';
-import { RESULT, SCREEN_SIZE, SEVERITY, VERDICT, WHY } from './report.ts';
+import { reportPictureInput, reportProblemInput, reportScreenInput } from './tool-inputs.ts';
+import { SCREEN_SIZE, SEVERITY, VERDICT, WHY } from './report.ts';
 
 const checked = { screen: 1, verdict: VERDICT.clear, purpose: 'Who works here.', next_step: 'Add one.', notes: 'None' };
 
@@ -101,7 +101,6 @@ describe.each([
   { why: WHY.lostData, severity: SEVERITY.worthFixing },
   { why: WHY.broken, severity: SEVERITY.worthFixing },
   { why: WHY.shownTooMuch, severity: SEVERITY.worthFixing },
-  { why: WHY.missedTicket, severity: SEVERITY.worthFixing },
   { why: WHY.neededHelp, severity: SEVERITY.worthFixing },
   { why: WHY.easeOfUse, severity: SEVERITY.small },
 ])('when a problem is there because of $why', ({ why, severity }) => {
@@ -121,19 +120,6 @@ describe('when a problem is sent with its own severity in place of a reason', ()
 
   beforeEach(() => {
     isTaken = reportProblemInput.safeParse({ ...problem, why: undefined, severity: SEVERITY.worthFixing }).success;
-  });
-
-  it('is refused', () => {
-    expect(isTaken).toBe(false);
-  });
-});
-
-describe('when what was seen of a point holds a file name', () => {
-  let isTaken: boolean;
-
-  beforeEach(() => {
-    const report = { criterion: 1, result: RESULT.met, saw: 'See staff-list.tsx' };
-    isTaken = reportCriterionInput.safeParse(report).success;
   });
 
   it('is refused', () => {

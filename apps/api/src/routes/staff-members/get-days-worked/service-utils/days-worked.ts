@@ -7,6 +7,8 @@ import {
   type BigDayKind,
   type DayWorked,
   type DaysWorked,
+  bigDayKind,
+  dayWorkedState,
 } from '@rota-ready/shared';
 
 const WEEKENDS_SHOWN = 5;
@@ -32,8 +34,8 @@ type ChosenDays = { weekends: string[]; bigDays: ChosenBigDay[] };
 
 function eves(year: number): BigDay[] {
   return [
-    { kind: 'christmas_eve', title: null, date: `${year}-12-24` },
-    { kind: 'new_years_eve', title: null, date: `${year}-12-31` },
+    { kind: bigDayKind.christmas_eve, title: null, date: `${year}-12-24` },
+    { kind: bigDayKind.new_years_eve, title: null, date: `${year}-12-31` },
   ];
 }
 
@@ -58,7 +60,7 @@ export function chooseDays({ weekStart, bankHolidays }: ChooseDaysArguments): Ch
   const lastDayOfWeek = addDays(weekStart, 6);
   const year = yearOf(lastDayOfWeek);
   const all: BigDay[] = [
-    ...bankHolidays.map(({ title, date }): BigDay => ({ kind: 'bank_holiday', title, date })),
+    ...bankHolidays.map(({ title, date }): BigDay => ({ kind: bigDayKind.bank_holiday, title, date })),
     ...Array.from({ length: YEARS_OF_EVES + 1 }, (_, back) => eves(year - back)).flat(),
   ].toSorted((a, b) => a.date.localeCompare(b.date));
   const inThisWeek = all.filter(({ date }) => date >= weekStart && date <= lastDayOfWeek);
@@ -106,10 +108,13 @@ export function daysWorkedOf({ chosen, dayWorked }: DaysWorkedOfArguments): Days
     sunday: dayWorked(addDays(saturday, 1)),
   }));
   const counted = weekends.slice(1, 1 + WEEKENDS_COUNTED).flatMap(({ saturday, sunday }) => [saturday, sunday]);
-  const recorded = counted.filter(({ state }) => state !== 'no_record');
+  const recorded = counted.filter(({ state }) => state !== dayWorkedState.no_record);
   return {
     weekends,
-    lastWeekendDays: { worked: recorded.filter(({ state }) => state !== 'off').length, recorded: recorded.length },
+    lastWeekendDays: {
+      worked: recorded.filter(({ state }) => state !== dayWorkedState.off).length,
+      recorded: recorded.length,
+    },
     bigDays: chosen.bigDays.map(({ kind, title, date, inThisWeek, lastTimeDate }) => ({
       kind,
       title,

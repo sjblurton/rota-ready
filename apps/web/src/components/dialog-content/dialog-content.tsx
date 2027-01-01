@@ -25,6 +25,7 @@ const phoneBox = [
 ].join(' ');
 
 const pinnedFooterRoom = 'has-[[data-pinned-footer]]:scroll-pb-36';
+const steadyWidth = 'has-[[data-keeps-height]]:[scrollbar-gutter:stable]';
 
 function focusTheTitle(event: Event) {
   const dialog = event.currentTarget;
@@ -52,7 +53,7 @@ export function DialogContent({ size = 'normal', closeDisabled = false, children
   const isPhone = usePhoneLayout();
   const { isHeld, countHolds } = useHoldOpen();
   const isKeptOpen = closeDisabled || isHeld;
-  const box = isPhone ? phoneBox : `${computerBox} ${pinnedFooterRoom} ${computerWidth[size]}`;
+  const box = isPhone ? phoneBox : `${computerBox} ${pinnedFooterRoom} ${steadyWidth} ${computerWidth[size]}`;
 
   return (
     <ShadcnDialogContent
