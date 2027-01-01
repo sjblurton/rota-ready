@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, daysBetween, formatLocalDate, weekDays, type Venue } from '@rota-ready/shared';
-import { openJourneyPage, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
+import { openJourneyPage, openSection, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addClosedSpecialDay,
   addRole,
@@ -105,7 +105,7 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
   });
 
   test('explains the markers in a key above the Rota', async () => {
-    await page.getByRole('button', { name: 'Key' }).click();
+    await openSection(page.getByRole('button', { name: 'Key' }), page.locator('body'));
     await expect(page.getByRole('list', { name: 'Key' }).getByRole('listitem')).toHaveText([
       'Today',
       'Past day: Shifts can still be added and edited',
