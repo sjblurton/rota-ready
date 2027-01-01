@@ -376,7 +376,11 @@ async function restrictedSyntaxMessagesIn({
     baseConfig: {
       files: ['**/*.{ts,tsx,mjs}'],
       languageOptions: { parser: tseslint.parser },
-      plugins: { 'nested-when': restrictedSyntaxCopy, 'no-else-if': restrictedSyntaxCopy },
+      plugins: {
+        'nested-when': restrictedSyntaxCopy,
+        'no-else-if': restrictedSyntaxCopy,
+        'no-fields-in-signature': restrictedSyntaxCopy,
+      },
       rules,
     },
   });
@@ -481,6 +485,83 @@ describe.each([
     it('passes it', () => {
       expect(failures).toEqual([]);
     });
+  });
+});
+
+describe.each([
+  { kind: 'a web component', file: noteDialog },
+  { kind: 'an API service', file: 'apps/api/src/routes/roles/add-role/add-role-service.ts' },
+  { kind: 'a shared package file', file: 'packages/shared/src/index.ts' },
+])('the fields typed in a signature that rotaReady refuses in $kind', ({ file }) => {
+  const ruleNames = ['no-fields-in-signature/no-restricted-syntax'];
+
+  describe.each([
+    { problem: 'two fields', code: 'function at({ x, y }: { x: number; y: number }) {}\n' },
+    { problem: 'an arrow function', code: 'export const at = ({ x, y }: { x: number; y: number }) => x + y;\n' },
+    { problem: 'a parameter with a default', code: 'function at({ x, y }: { x?: number; y?: number } = {}) {}\n' },
+    { problem: 'fields added to a named type', code: 'function at(point: Base & { x: number; y: number }) {}\n' },
+    { problem: 'a list of them', code: 'function at(points: { x: number; y: number }[]) {}\n' },
+    {
+      problem: 'the value a callback is given',
+      code: 'function at(move: (point: { x: number; y: number }) => void) {}\n',
+    },
+    {
+      problem: 'a constructor property',
+      code: 'class Map { constructor(readonly at: { x: number; y: number }) {} }\n',
+    },
+  ])('when it lints $problem', ({ code }) => {
+    let failures: string[];
+
+    beforeEach(async () => {
+      failures = await restrictedSyntaxMessagesIn({ file, code, ruleNames });
+    });
+
+    it('fails it once', () => {
+      expect(failures).toEqual([expect.stringMatching(/named type above the function/)]);
+    });
+  });
+
+  describe.each([
+    { shape: 'one field', code: 'function at({ x }: { x: number }) {}\n' },
+    { shape: 'a named type', code: 'function at({ x, y }: Point) {}\n' },
+    { shape: 'two fields it returns', code: 'function at(): { x: number; y: number } {\n  return origin;\n}\n' },
+    {
+      shape: 'a method of an interface, which review checks',
+      code: 'interface Map {\n  at(point: { x: number; y: number }): void;\n}\n',
+    },
+    {
+      shape: 'a function type, which review checks',
+      code: 'type At = (point: { x: number; y: number }) => void;\n',
+    },
+  ])('when it lints $shape', ({ code }) => {
+    let failures: string[];
+
+    beforeEach(async () => {
+      failures = await restrictedSyntaxMessagesIn({ file, code, ruleNames });
+    });
+
+    it('passes it', () => {
+      expect(failures).toEqual([]);
+    });
+  });
+});
+
+describe.each([
+  { kind: 'an API test', file: 'apps/api/src/routes/roles/add-role/add-role.test.ts' },
+  { kind: 'a journey file', file: 'apps/web/e2e/journey-page.ts' },
+])('the fields typed in a signature in $kind', ({ file }) => {
+  let failures: string[];
+
+  beforeEach(async () => {
+    failures = await restrictedSyntaxMessagesIn({
+      file,
+      code: 'function at({ x, y }: { x: number; y: number }) {}\n',
+      ruleNames: ['no-fields-in-signature/no-restricted-syntax'],
+    });
+  });
+
+  it('are left to review', () => {
+    expect(failures).toEqual([]);
   });
 });
 

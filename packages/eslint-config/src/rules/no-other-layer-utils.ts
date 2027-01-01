@@ -29,6 +29,8 @@ function isTypeOnly(node: object) {
   );
 }
 
+type CheckArguments = { source: ImportSource | null | undefined; isTypeImport: boolean };
+
 export function noOtherLayerUtilities(root: string): Rule.RuleModule {
   const { apiRoutes, apiSrc } = repositoryLayout(root);
   return {
@@ -42,13 +44,7 @@ export function noOtherLayerUtilities(root: string): Rule.RuleModule {
     },
     create(context) {
       const importerLayer = layerOfFile({ apiRoutes, file: context.filename });
-      function check({
-        source: sourceNode,
-        isTypeImport,
-      }: {
-        source: ImportSource | null | undefined;
-        isTypeImport: boolean;
-      }) {
+      function check({ source: sourceNode, isTypeImport }: CheckArguments) {
         if (!importerLayer || isTypeImport || sourceNode?.type !== 'Literal' || typeof sourceNode.value !== 'string') {
           return;
         }

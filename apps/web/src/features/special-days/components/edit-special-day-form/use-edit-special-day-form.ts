@@ -32,17 +32,14 @@ function useChangeScope(form: SpecialDayFormReturn, specialDay: SpecialDay) {
   return { scope, isOneYearOnly: scope === changeScope.oneYear, chooseScope };
 }
 
-function useSpecialDayChanges({
-  venueId,
-  specialDay,
-  form,
-  onDone,
-}: {
+type UseSpecialDayChangesArguments = {
   venueId: string;
   specialDay: SpecialDay;
   form: SpecialDayFormReturn;
   onDone: () => void;
-}) {
+};
+
+function useSpecialDayChanges({ venueId, specialDay, form, onDone }: UseSpecialDayChangesArguments) {
   const edit = useEditSpecialDay({ venueId, specialDayId: specialDay.id }, { form, onSuccess: onDone });
   const oneYearMutation = useAddSpecialDay(venueId, { form, onSuccess: onDone });
   const remove = useRemoveSpecialDay(

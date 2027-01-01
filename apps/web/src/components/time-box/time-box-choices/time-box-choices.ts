@@ -69,7 +69,9 @@ export function timeAfterHourTyped({ hour, choices, ...rest }: TimeAfterHourType
   return choice ? timeAfterHourChange({ ...rest, value: choice.value }) : null;
 }
 
-export function timeAfterMinutesChange({ time, minutes }: { time: string; minutes: string }): string {
+type TimeAfterMinutesChangeArguments = { time: string; minutes: string };
+
+export function timeAfterMinutesChange({ time, minutes }: TimeAfterMinutesChangeArguments): string {
   return `${splitTime(time).hour}:${minutes}`;
 }
 
