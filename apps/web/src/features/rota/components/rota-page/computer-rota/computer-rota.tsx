@@ -1,4 +1,3 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { BankHolidaysThisWeekAlert } from '@/features/bank-holidays/components/bank-holidays-this-week-alert/bank-holidays-this-week-alert';
 import { CompareDialog } from '@/features/rota/components/compare-dialog/compare-dialog';
@@ -11,7 +10,7 @@ import { RotaRowsNote } from '@/features/rota/components/rota-page/rota-rows-not
 import { SendUpdatesDialog } from '@/features/rota/components/rota-page/send-updates-dialog/send-updates-dialog';
 import { WarningsSummary } from '@/features/rota/components/rota-page/warnings-summary/warnings-summary';
 import { RotaStatusBadge } from '@/features/rota/components/rota-status-badge/rota-status-badge';
-import { hasGridRows, rotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { hasGridRows, useShownRota, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { CopyLastWeekButton } from './copy-last-week-button/copy-last-week-button';
 import { DiscardChangesButton } from './discard-changes-button/discard-changes-button';
 import { DraftWithAi } from './draft-with-ai/draft-with-ai';
@@ -25,7 +24,7 @@ interface ComputerRotaProps {
 
 export function ComputerRota({ rotaRef, weekStarted, today }: ComputerRotaProps) {
   const { t } = useTranslation();
-  const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
+  const rota = useShownRota(rotaRef);
 
   return (
     <>

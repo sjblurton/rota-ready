@@ -8,10 +8,10 @@ import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/
 
 export function usePublishRotaDialog(rotaRef: RotaRef) {
   const { isBlocked, noteKey } = usePublishBlock(rotaRef);
-  const { status, staffNotifiedBy, timeZone, shifts } = useRotaWeek(rotaRef);
+  const { status, staffNotifiedBy, timeZone, shifts, staffMembers } = useRotaWeek(rotaRef);
   const week = useNotifiedWeek(rotaRef, rotaNews.published);
-  const { seenShifts, seeShownShifts } = useSeenShifts(shifts);
-  const { changeOpen, ...dialog } = useNotifyDialog(usePublishRota, rotaRef, seenShifts);
+  const { seen, seeShownShifts } = useSeenShifts({ shifts, staffMembers });
+  const { changeOpen, ...dialog } = useNotifyDialog(usePublishRota, rotaRef, seen);
   const { refreshOnOpen, rotaIsFresh } = useRotaRefreshOnOpen(rotaRef);
 
   function openOrClose(isNextOpen: boolean) {
