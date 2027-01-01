@@ -44,9 +44,9 @@ The sums are a function that only does arithmetic on what it is given, in `packa
 
 - Shares cover the Weeks Compare shows for the drafted Week: the three before it, and the draft fills the fourth.
 - They are shared among people who can work the same Role in the drafted Department, and among anyone those Roles link them to. Each past Week's Saturdays, Sundays or Late Shifts are split between those on the Rota that Week who could have worked one, in proportion to Target Hours, or to recent hours where there is none.
-- Somebody who can work only one or two of the days the Department usually opens, and not all of them, keeps them and is left out of the shares.
-- Somebody can work a day unless their Unavailable times cover all its Opening Hours.
-- Somebody can work a Late Shift on a day when they are free from an hour before the Department's closing time until just after it, because an Until Close Shift runs on into the Close-down Time. Somebody with no such day isn't due one.
+- Somebody whose every-week Unavailable times leave them only one or two of the days the Department usually opens, and not all of them, keeps them and is left out of the shares.
+- Somebody can work a day when the server's Unavailable rule would accept a Shift that starts on it during Opening Hours. Free time after midnight alone doesn't count.
+- Somebody can work a Late Shift on a day when the same rule would accept one from an hour before closing, or from 23:45 when that hour is past midnight. It runs to just after closing, because an Until Close Shift goes on into the Close-down Time, unless closing is at midnight. Somebody with no such day isn't due one.
 - A Saturday or Sunday closed for a Special Day, or closed in the current Opening Hours, isn't counted, because past hours aren't stored. Nothing is said about one the Department is closed on in the drafted Week.
 - Somebody is over at a whole Saturday or Sunday above their share, or after working every one of two or more while more than a quarter of a day above it. For Late Shifts it takes a Shift and a half: closer than that is what hours alone already settle.
 - A share is a swap. Somebody who isn't owed time off keeps as many Shifts as they would have had. Nothing is said unless somebody else is under theirs and free to take one.
