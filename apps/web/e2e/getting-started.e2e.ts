@@ -66,7 +66,7 @@ const changeSteps = [
   'Click Message the group to say the Rota has changed, and send a Staff Link with WhatsApp or Copy link to anyone who needs it.',
 ];
 const draftSteps = [
-  "Open a Draft Week that hasn't started.",
+  "Open a Week still marked Draft that hasn't started. A Published one can't be drafted.",
   'Click Draft with AI.',
   'Click Draft, and watch the Shifts appear.',
   'Check each Shift marked Drafted by AI.',
@@ -404,17 +404,18 @@ test.describe.serial('The Getting started page', () => {
     await screenshotCloseUp(steps.first(), { name: 'first-step', browserName, testInfo });
   });
 
-  test('ends Draft a week with AI with Tips on Shift Needs, Staff details, Instructions, Stop, clearing and checking Shifts', async ({
+  test('ends Draft a week with AI with Tips on Shift Needs, short Shifts, Departments, Staff details, Instructions, Stop and clearing', async ({
     browserName,
   }, testInfo) => {
     const tipItems = page.getByRole('main').locator('ul > li');
     await expect(tipItems).toHaveText([
-      /Before you draft, add your Shift Needs in Settings/,
+      /add your Shift Needs in Settings/,
+      /open any Shift listed as short to see who could take it/,
+      /draft and Publish each one/,
       /Target Hours, Maximum Hours, Note and Unavailable days/,
       /Use the Instructions box/,
       /Click Stop to keep the Shifts already added/,
       /Click Clear Shifts drafted by AI/,
-      /Staff never see Drafted by AI/,
     ]);
     await screenshotCloseUp(page.getByRole('main').locator('[data-slot="card"]'), {
       name: 'tips',
