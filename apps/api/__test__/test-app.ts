@@ -109,6 +109,9 @@ function createScriptedAnswerModel() {
     draftModel: SCRIPTED_DRAFT_MODEL,
     async callTool(request) {
       toolCallRequests.push(request);
+      if (request.signal.aborted) {
+        return { ok: false, error: new Error('Request was aborted.'), usage: NO_TOKENS_USED };
+      }
       for (const turn of toolCallTurns.slice(0, request.maxTurns)) {
         let isStopping = false;
         for (const input of turn) {
@@ -286,6 +289,12 @@ export async function startTestApp({
     return fetch(`${baseUrl}${path}`, init);
   }
 
+  function nextResponseClose() {
+    return new Promise<void>((resolve) => {
+      server.once('request', (_req, res) => res.once('close', () => resolve()));
+    });
+  }
+
   async function holdRowLock(row: string, lockRow: (tx: Prisma.TransactionClient) => Promise<unknown>) {
     let lockTaken!: (holderPid: number) => void;
     const locked = new Promise<number>((resolve) => (lockTaken = resolve));
@@ -418,6 +427,7 @@ export async function startTestApp({
     logs,
     setClock,
     request,
+    nextResponseClose,
     holdStaffMemberLock,
     holdVenueLock,
     holdUserLock,

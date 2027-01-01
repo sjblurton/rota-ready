@@ -68,7 +68,7 @@ type DraftProgressEvent = Extract<DraftEvent, { event: 'shift' | 'skipped' }>;
 type DraftAction =
   | DraftProgressEvent
   | (DraftEnd & Summary)
-  | { event: typeof draftActionName.started }
+  | { event: typeof draftActionName.started; skipped: SkippedShift[] }
   | { event: typeof draftActionName.shiftsCleared }
   | ({ event: typeof draftActionName.shortfallsRead } & Pick<Summary, 'spokenUnmet'>);
 
@@ -98,20 +98,25 @@ async function readShortfalls(queryClient: QueryClient, rotaRef: RotaRef) {
   return queryClient.query(shortfallsQuery).catch(() => null);
 }
 
+function withSkipped(listed: SkippedShift[], shift: SkippedShift) {
+  const shiftText = JSON.stringify(shift);
+  return listed.some((each) => JSON.stringify(each) === shiftText) ? listed : [...listed, shift];
+}
+
 const idleDraft: DraftState = { status: draftStatus.idle, shiftsAdded: 0, skipped: [] };
 
 function draftReducer(state: DraftState, action: DraftAction): DraftState {
   switch (action.event) {
     case draftActionName.shiftsCleared: {
       const canRetry = state.status === draftStatus.stopped || state.status === draftStatus.failed;
-      return canRetry ? { ...state, shiftsAdded: 0, areShiftsCleared: true } : idleDraft;
+      return canRetry ? { ...state, shiftsAdded: 0, skipped: [], areShiftsCleared: true } : idleDraft;
     }
     case draftActionName.shortfallsRead: {
-      const isWaiting = 'spokenUnmet' in state && state.spokenUnmet === undefined;
-      return isWaiting ? { ...state, spokenUnmet: action.spokenUnmet } : state;
+      const isUnknown = 'spokenUnmet' in state && typeof state.spokenUnmet !== 'number';
+      return isUnknown ? { ...state, spokenUnmet: action.spokenUnmet } : state;
     }
     case draftActionName.started: {
-      return { status: draftStatus.drafting, shiftsAdded: 0, skipped: [] };
+      return { status: draftStatus.drafting, shiftsAdded: 0, skipped: action.skipped };
     }
     case draftActionName.stopped: {
       return {
@@ -126,7 +131,11 @@ function draftReducer(state: DraftState, action: DraftAction): DraftState {
       return { status: draftStatus.drafting, shiftsAdded: state.shiftsAdded + 1, skipped: state.skipped };
     }
     case draftEventName.skipped: {
-      return { status: draftStatus.drafting, shiftsAdded: state.shiftsAdded, skipped: [...state.skipped, action.data] };
+      return {
+        status: draftStatus.drafting,
+        shiftsAdded: state.shiftsAdded,
+        skipped: withSkipped(state.skipped, action.data),
+      };
     }
     case draftEventName.done: {
       return {
@@ -267,7 +276,7 @@ export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) =
     lastRequest.current = request;
     recordUsageEvent(usageEventName.draft_started, rotaRef.venueId);
     queryClient.removeQueries({ queryKey: draftShortfallsQuery(rotaRef).queryKey });
-    send({ event: draftActionName.started });
+    send({ event: draftActionName.started, skipped: request.retry ? latestState.current.skipped : [] });
     streamDraft({ rotaRef, request, signal: controller.signal, onEvent }).catch((error: unknown) => {
       if (controller.signal.aborted) {
         return;
@@ -288,6 +297,14 @@ export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) =
     draft({ ...lastRequest.current, retry: true });
   }
 
+  async function checkShortfalls() {
+    const draftNumber = draftsStarted.current;
+    const shortfalls = await readShortfalls(queryClient, rotaRef);
+    if (shortfalls !== null && draftNumber === draftsStarted.current) {
+      send({ event: draftActionName.shortfallsRead, spokenUnmet: shortfalls.length });
+    }
+  }
+
   function beforeClearingShifts() {
     const startedThen = draftsStarted.current;
     return (removedCount: number) => {
@@ -299,7 +316,7 @@ export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) =
     };
   }
 
-  return { state, draft, stop, retry, beforeClearingShifts };
+  return { state, draft, stop, retry, checkShortfalls, beforeClearingShifts };
 }
 
 export type DraftWithAiControls = ReturnType<typeof useDraftWithAi>;
