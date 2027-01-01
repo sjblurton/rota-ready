@@ -3,6 +3,7 @@ import { ItemGroup } from '@/components/item-group/item-group';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { SheetHeadingContext } from '../../../sheet-heading/sheet-heading';
 import { AddAnotherShiftDialog } from '../../../add-another-shift-dialog/add-another-shift-dialog';
+import { OtherDepartmentHours } from './other-department-hours/other-department-hours';
 import { WeekShiftLine } from './week-shift-line/week-shift-line';
 import { useWeekShifts } from './use-week-shifts';
 
@@ -39,6 +40,7 @@ export function WeekShifts({ rotaRef, staffMemberId }: WeekShiftsProps) {
           </SheetHeadingContext>
         </ItemGroup>
       )}
+      <OtherDepartmentHours rotaRef={rotaRef} staffMemberId={staffMemberId} />
       <AddAnotherShiftDialog rotaRef={rotaRef} target={another} onClose={closeAnother} onCloseAutoFocus={returnFocus} />
     </section>
   );

@@ -2,12 +2,15 @@ import { addDays } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
 import { openJourneyPage, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
+  addDepartment,
   addRole,
+  addRoleToDepartment,
   addShift,
   addStaffMember,
   createVenue,
   goToWeek,
   logIn,
+  setStaffMemberRoles,
   signUpOwner,
   thisWeekShownTo,
   weekHeadingName,
@@ -192,5 +195,45 @@ test.describe.serial('The Staff Member panel beside the Rota on a computer', () 
     await page.keyboard.press('Escape');
     await expect(add).toBeHidden();
     await expect(laterShift).toBeFocused();
+  });
+});
+
+test.describe.serial('when somebody also has a Shift in another Department', () => {
+  let page: Page;
+  let owner: Owner;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone });
+    const chef = await addRole(owner, { venueId: venue.id, name: 'Chef' });
+    await addDepartment(owner, venue.id, { name: 'Bar' });
+    const barStaff = await addRoleToDepartment(owner, { venueId: venue.id, name: 'Bar staff', departmentName: 'Bar' });
+    const ana = await addStaffMember(owner, venue.id, { name: 'Ana Ash', roleId: chef.id });
+    const roles = { roleIds: [chef.id, barStaff.id], usualRoleId: chef.id };
+    await setStaffMemberRoles(owner, { venueId: venue.id, staffMemberId: ana.id, roles });
+    page = await openJourneyPage(browser, { viewport: computer });
+    await logIn(page, owner, venueName);
+    const week = addDays(await thisWeekShownTo(page, venue.id), 7);
+    const shift = { staffMemberId: ana.id, date: addDays(week, 1), startTime: '09:00', endTime: '17:00' };
+    await addShift(owner, venue, shift);
+    const barShift = { ...shift, date: addDays(week, 2), endTime: '19:00', roleId: barStaff.id, departmentName: 'Bar' };
+    await addShift(owner, venue, barShift);
+    const bo = await addStaffMember(owner, venue.id, { name: 'Bo Birch', roleId: chef.id });
+    await setStaffMemberRoles(owner, { venueId: venue.id, staffMemberId: bo.id, roles });
+    await addShift(owner, venue, { ...shift, staffMemberId: bo.id });
+    await addShift(owner, venue, { ...barShift, staffMemberId: bo.id });
+    await page.goto(`/venues/${venue.id}/rota/${week}`);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test('This Week says how many hours are there', async ({ browserName }, testInfo) => {
+    await page.getByRole('button', { name: 'Ana Ash: weekends and Bank Holidays' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Ana Ash' });
+    await expect(sheet.getByText('10h in Bar, not listed here')).toBeVisible();
+    await screenshotCloseUp(sheet, { name: 'other-department', browserName, testInfo });
   });
 });
