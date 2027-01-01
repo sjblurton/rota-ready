@@ -6,7 +6,7 @@ const brief: Brief = {
   title: 'Staff pages',
   screens: [{ screen: 'Staff list', wants: 'find somebody' }],
   pictures: [],
-  criteria: ['An Owner can archive somebody.'],
+  look: 'full test',
 };
 
 function allHeld() {
@@ -86,7 +86,7 @@ describe('when it is a quick look', () => {
   let report: string;
 
   beforeEach(() => {
-    report = reportMarkdown({ ...brief, criteria: [] }, noFindings());
+    report = reportMarkdown({ ...brief, look: 'quick look' }, noFindings());
   });
 
   it('says nothing about breaking it', () => {

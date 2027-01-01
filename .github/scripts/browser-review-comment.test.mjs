@@ -183,13 +183,10 @@ describe('when every problem is left out', () => {
   });
 });
 
-const missedPoint = '1. No Archive button. (Point 2 of what was asked is missing.)\n\n   <img src="screen-1.png">\n';
-
 describe.each([
   ['a line has no mark', twoProblems, '1. #567 covers it.\n2. **New:** one.\n', 'needs one of these marks'],
   ['a known problem names no ticket', twoProblems, '1. **Known:** it has one.\n2. **New:** one.\n', 'must name'],
   ['a decision says no place', twoProblems, '1. **Decided against:** long ago.\n2. **New:** one.\n', 'must name'],
-  ['a missing point is marked known', missedPoint, '1. **Known:** #567.\n', "mark it New or This PR's"],
   [
     'a line points at a left-out problem',
     twoProblems,
@@ -213,7 +210,7 @@ describe.each([
 });
 
 describe.each([
-  'points 1 and 2 of what was asked',
+  'points 1 and 2',
   'point 2',
   'problems 1, 2, and 3',
   'problem 1, 2',

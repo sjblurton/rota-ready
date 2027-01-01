@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Brief } from './brief.ts';
 import type { Tool } from './mcp-server.ts';
 import { reportTools } from './report-tools.ts';
-import { CHECK, CHECK_RESULT, noFindings, RESULT, SCREEN_SIZE, TRIED, WHY, type Findings } from './report.ts';
+import { CHECK, CHECK_RESULT, noFindings, SCREEN_SIZE, TRIED, WHY, type Findings } from './report.ts';
 
 const brief: Brief = {
   title: 'Staff pages',
   screens: [{ screen: 'Staff list', wants: 'find somebody' }],
   pictures: [],
-  criteria: ['An Owner can archive somebody.'],
+  look: 'full test',
 };
 
 const problem = {
@@ -49,8 +49,6 @@ function started(given: Brief = brief) {
 function readyToBreak() {
   started();
   findings.screens.set(1, { verdict: 'clear', notes: 'Nothing' });
-  findings.isTicketRead = true;
-  findings.criteria.set(1, { result: RESULT.met, saw: 'Done.' });
 }
 
 function refusedLater(name: string, input: object = {}) {
@@ -73,7 +71,7 @@ describe('when breaking is started in a quick look', () => {
   let asked: Promise<unknown>;
 
   beforeEach(() => {
-    started({ ...brief, criteria: [] });
+    started({ ...brief, look: 'quick look' });
     asked = refusedLater('start_breaking');
   });
 
@@ -82,7 +80,7 @@ describe('when breaking is started in a quick look', () => {
   });
 });
 
-describe('when breaking is started before the ticket is read', () => {
+describe('when breaking is started with a screen still to report', () => {
   let asked: Promise<unknown>;
 
   beforeEach(() => {
@@ -91,25 +89,11 @@ describe('when breaking is started before the ticket is read', () => {
   });
 
   it('refuses', async () => {
-    await expect(asked).rejects.toThrow('read_ticket');
+    await expect(asked).rejects.toThrow('Still to report: 1');
   });
 });
 
-describe('when breaking is started with a point of the ticket still to report', () => {
-  let asked: Promise<unknown>;
-
-  beforeEach(() => {
-    readyToBreak();
-    findings.criteria.clear();
-    asked = refusedLater('start_breaking');
-  });
-
-  it('refuses', async () => {
-    await expect(asked).rejects.toThrow('report_criterion');
-  });
-});
-
-describe('when breaking is started with everything written down', () => {
+describe('when breaking is started with every screen reported', () => {
   let answer: unknown;
 
   beforeEach(async () => {
@@ -227,28 +211,6 @@ describe('when two attempts name one problem found while breaking', () => {
 
   it('takes both', () => {
     expect([...findings.checks.keys()]).toEqual([`1:${CHECK.neighbours}`, `1:${CHECK.badInput}`]);
-  });
-});
-
-describe('when the problem an attempt named is withdrawn', () => {
-  let answer: unknown;
-
-  beforeEach(async () => {
-    readyToBreak();
-    await callTool('start_breaking');
-    await callTool('report_problem', { ...problem, why: WHY.missedTicket, criterion: 1 });
-    await callTool('report_check', check({ ...broke, names: 1 }));
-    const found = { criterion: 1, result: RESULT.met, saw: 'Found.', withdraw_problem: true };
-    answer = await callTool('report_criterion', found);
-  });
-
-  it('names the attempt to report again', () => {
-    const named = `Saved. Now report these attempts again with report_check: ${CHECK.neighbours} on screen 1.`;
-    expect(answer).toEqual([{ type: 'text', text: named }]);
-  });
-
-  it('forgets the attempt, so it is reported again', () => {
-    expect([...findings.checks.keys()]).toEqual([]);
   });
 });
 

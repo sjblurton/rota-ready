@@ -57,16 +57,22 @@ const pictureFile = z.string().refine((file) => pictureType(file) !== null, {
 });
 const pictureSchema = z.strictObject({ file: pictureFile, step: plainText });
 
+export const LOOK = { full: 'full test', quick: 'quick look' } as const;
+
+const NO_CRITERIA =
+  'The brief no longer takes criteria: code-review checks them before this review. Say "look": "full test" or "quick look".';
+
 const briefSchema = z
   .strictObject({
     title: plainText.default('Browser review'),
     seed: ticketNumber.optional(),
     screens: z.array(screenSchema).default([]),
     pictures: z.array(pictureSchema).default([]),
-    criteria: z.array(plainText).default([]),
+    look: z.enum(LOOK),
+    criteria: z.never({ error: NO_CRITERIA }).optional(),
   })
-  .refine(({ screens, criteria }) => criteria.length === 0 || screens.length > 0, {
-    error: 'A full test needs a screen to try blind before the criteria are read.',
+  .refine(({ screens, look }) => look !== LOOK.full || screens.length > 0, {
+    error: 'A full test needs a screen to try and break.',
   });
 
 export type Brief = z.infer<typeof briefSchema>;
@@ -86,8 +92,7 @@ const DEV_EMAIL = 'dev@seeded.com';
 
 const ticketEmail = (seed: string) => `${seed}@seeded.com`;
 
-const FULL_TEST =
-  'This is a full test. Try every screen blind first. When each one is reported, read_ticket gives you what was asked for.';
+const FULL_TEST = 'This is a full test. Try every screen first. When each one is reported, call start_breaking.';
 
 export function operatorEmails(seed: Brief['seed']) {
   return [DEV_EMAIL, ...(seed ? [ticketEmail(seed)] : [])].join(',');
@@ -103,7 +108,7 @@ function picturesToCheck(count: number) {
   return `There are ${count} pictures to check, numbered 1 to ${count}. Check every one.`;
 }
 
-export function briefMessage({ seed, screens, pictures, criteria }: Brief) {
+export function briefMessage({ seed, screens, pictures, look }: Brief) {
   const email = seed ? ticketEmail(seed) : DEV_EMAIL;
   return [
     `Sign in with the email ${email} and the password seeded.`,
@@ -113,6 +118,6 @@ export function briefMessage({ seed, screens, pictures, criteria }: Brief) {
     ...(screens.length === 0 ? ['None.'] : []),
     '',
     picturesToCheck(pictures.length),
-    ...(criteria.length > 0 ? ['', FULL_TEST] : []),
+    ...(look === LOOK.full ? ['', FULL_TEST] : []),
   ].join('\n');
 }

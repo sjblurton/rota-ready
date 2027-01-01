@@ -43,7 +43,7 @@ describe('when a brief is read', () => {
 
   function briefOf(contents: object) {
     const file = path.join(folder, 'brief.json');
-    writeFileSync(file, JSON.stringify(contents));
+    writeFileSync(file, JSON.stringify({ look: 'quick look', ...contents }));
     return file;
   }
 
@@ -68,46 +68,51 @@ describe('when a brief is read', () => {
     });
   });
 
-  describe('when a criterion names a file', () => {
-    let file: string;
-
-    beforeEach(() => {
-      file = briefOf({ screens: [{ screen: 'Staff', wants: 'leave' }], criteria: ['See staff-list.tsx'] });
-    });
-
-    it('is refused', () => {
-      expect(() => readBrief(file)).toThrow('is a file name or code');
-    });
-  });
-
-  describe('when it has criteria but no screen to try first', () => {
-    let file: string;
-
-    beforeEach(() => {
-      file = briefOf({ criteria: ['An Owner can archive somebody.'] });
-    });
-
-    it('is refused', () => {
-      expect(() => readBrief(file)).toThrow('screen to try blind');
-    });
-  });
-
   describe('when it has criteria', () => {
+    let file: string;
+
+    beforeEach(() => {
+      file = briefOf({ screens: [], criteria: ['An Owner can archive somebody.'] });
+    });
+
+    it('is refused with the reason', () => {
+      expect(() => readBrief(file)).toThrow('code-review checks them before this review');
+    });
+  });
+
+  describe('when it does not say how far the review looks', () => {
+    let file: string;
+
+    beforeEach(() => {
+      file = briefOf({ screens: [], look: undefined });
+    });
+
+    it('is refused', () => {
+      expect(() => readBrief(file)).toThrow('look');
+    });
+  });
+
+  describe('when it is a full test with no screen', () => {
+    let file: string;
+
+    beforeEach(() => {
+      file = briefOf({ look: 'full test' });
+    });
+
+    it('is refused', () => {
+      expect(() => readBrief(file)).toThrow('A full test needs a screen');
+    });
+  });
+
+  describe('when it is a full test', () => {
     let message: string;
 
     beforeEach(() => {
-      const file = briefOf({
-        screens: [{ screen: 'The Staff list', wants: 'remove somebody' }],
-        criteria: ['An Owner can archive somebody.'],
-      });
+      const file = briefOf({ look: 'full test', screens: [{ screen: 'The Staff list', wants: 'remove somebody' }] });
       message = briefMessage(readBrief(file));
     });
 
-    it('keeps them from the first message', () => {
-      expect(message).not.toContain('archive');
-    });
-
-    it('says it is a full test', () => {
+    it('says so', () => {
       expect(message).toContain('This is a full test');
     });
   });
@@ -201,7 +206,7 @@ describe.each([
 
   beforeEach(() => {
     const pictures = Array.from({ length: count }, () => ({ file: 'step.png', step: 'Click Publish.' }));
-    message = briefMessage({ title: 'Help pages', screens: [], pictures, criteria: [] });
+    message = briefMessage({ title: 'Help pages', screens: [], pictures, look: 'quick look' });
   });
 
   it('says which pictures to check', () => {
