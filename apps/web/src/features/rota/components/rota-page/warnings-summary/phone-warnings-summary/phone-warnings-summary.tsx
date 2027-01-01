@@ -1,6 +1,6 @@
 import { TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { AccordionLine } from '@/features/rota/components/rota-page/accordion-line/accordion-line';
+import { AccordionLine } from '@/features/rota/components/accordion-line/accordion-line';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useWarningLines } from '@/features/rota/components/rota-page/use-warning-lines/use-warning-lines';
 import { WarningList } from '../warning-list/warning-list';

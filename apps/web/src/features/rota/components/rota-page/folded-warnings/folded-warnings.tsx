@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AccordionLine } from '@/features/rota/components/rota-page/accordion-line/accordion-line';
+import { AccordionLine } from '@/features/rota/components/accordion-line/accordion-line';
 import { useFitsOnOneLine } from './use-fits-on-one-line/use-fits-on-one-line';
 import { WarningIcon } from './warning-icon/warning-icon';
 import { WarningRuler } from './warning-ruler/warning-ruler';

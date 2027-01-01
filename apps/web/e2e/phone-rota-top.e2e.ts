@@ -277,11 +277,37 @@ test.describe.serial('The top of the phone Rota', () => {
     await page.unroute(isChosenRota);
   });
 
-  test('has the Key at the top of the help page for the Rota', async () => {
+  test('folds the Key to one line above the picture on the help page for a Draft Week', async () => {
     await page.goto('/help/build-a-week');
-    const key = page.getByRole('list', { name: 'Key' });
-    await expect(key.getByRole('listitem')).toHaveCount(6);
-    expect((await boxOf(key)).y).toBeLessThan(phone360.height);
+    const line = await boxOf(page.getByRole('button', { name: 'Key', exact: true }));
+    const picture = await boxOf(page.getByRole('main').getByRole('img').first());
+    await expect(page.getByRole('list', { name: 'Key' })).toHaveCount(0);
+    expect(picture.y).toBeGreaterThanOrEqual(line.y + line.height);
+    expect(picture.y).toBeLessThan(phone360.height);
+  });
+
+  test('keeps the Key line where it is when a tap opens it', async () => {
+    const line = page.getByRole('button', { name: 'Key', exact: true });
+    const closed = await boxOf(line);
+    await openSection(line, page.getByRole('main'));
+    expect(await boxOf(line)).toEqual(closed);
+  });
+
+  test('explains every day and Shift mark in the open Key', async ({ browserName }, testInfo) => {
+    await expect(page.getByRole('list', { name: 'Key' }).getByRole('listitem')).toHaveCount(6);
+    await expect(page.getByRole('list', { name: 'Marks on Shift boxes' }).getByRole('listitem')).toHaveCount(9);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'help-open-key', browserName, testInfo });
+  });
+
+  test('closes the Key when its line is tapped again', async () => {
+    await page.getByRole('button', { name: 'Key', exact: true }).click();
+    await expect(page.getByRole('list', { name: 'Key' })).toHaveCount(0);
+  });
+
+  test('folds the Key to one line on the help page for a Published Week', async () => {
+    await page.goto('/help/see-whos-confirmed');
+    await expect(page.getByRole('button', { name: 'Key', exact: true })).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('list', { name: 'Key' })).toHaveCount(0);
   });
 
   test('gives a Manager with Can view the same edge-to-edge grid and heading', async ({ browser, baseURL }) => {
