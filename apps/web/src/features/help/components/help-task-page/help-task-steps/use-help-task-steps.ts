@@ -9,22 +9,21 @@ const pictureWidths = { computer: 'w-full', phone: 'mx-auto w-full max-w-sm' } a
 
 type HelpTaskVersion = { steps: string[]; tips: string[] };
 
-export type UseHelpTaskStepsArguments = HelpTaskVersion & {
-  task: HelpTaskSlug;
-  takenOn?: keyof typeof pictureWidths;
-  phone?: HelpTaskVersion;
-};
+type HelpTaskLayouts = { phone: HelpTaskVersion; takenOn?: never } | { takenOn: 'phone'; phone?: never };
+
+export type UseHelpTaskStepsArguments = HelpTaskVersion & HelpTaskLayouts & { task: HelpTaskSlug };
 
 function withoutBoldMarks(step: string) {
   return step.replaceAll(BOLD_MARK, '');
 }
 
-export function useHelpTaskSteps({ task, steps, tips, takenOn = 'computer', phone }: UseHelpTaskStepsArguments) {
+export function useHelpTaskSteps({ task, steps, tips, takenOn, phone }: UseHelpTaskStepsArguments) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
   const phoneVersion = isPhone ? phone : undefined;
   const version = phoneVersion ?? { steps, tips };
   const layout = phoneVersion ? 'phone' : 'computer';
+  const pictureSize = phoneVersion ? 'phone' : (takenOn ?? 'computer');
   const overviewUrl = helpOverviewUrl({ task, layout });
   const numberedSteps = version.steps.map((step, index) => `${index + 1}. ${withoutBoldMarks(step)}`).join(' ');
 
@@ -36,6 +35,6 @@ export function useHelpTaskSteps({ task, steps, tips, takenOn = 'computer', phon
       screenshotAlt: withoutBoldMarks(step),
     })),
     tips: version.tips,
-    pictureClassName: cn('rounded-lg border', pictureWidths[phoneVersion ? 'phone' : takenOn]),
+    pictureClassName: cn('rounded-lg border', pictureWidths[pictureSize]),
   };
 }
