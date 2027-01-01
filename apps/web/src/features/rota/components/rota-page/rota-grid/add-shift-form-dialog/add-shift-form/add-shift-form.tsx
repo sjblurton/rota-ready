@@ -3,6 +3,7 @@ import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { DialogCancel } from '@/components/dialog-cancel/dialog-cancel';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
+import { DialogFooterLine } from '@/components/dialog-footer-line/dialog-footer-line';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
@@ -14,6 +15,7 @@ import { KeepsItsHeight } from '@/features/rota/components/rota-page/rota-grid/k
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
 import { ShiftFormNotices } from '@/features/rota/components/rota-page/rota-grid/shift-form-notices/shift-form-notices';
 import { AddShiftWarnings } from './add-shift-warnings/add-shift-warnings';
+import { NoShiftsAdded } from './no-shifts-added/no-shifts-added';
 import { RecentShiftTimes } from './recent-shift-times/recent-shift-times';
 import { ShiftDayNotices } from './shift-day-notices/shift-day-notices';
 import { ShiftDays } from './shift-days/shift-days';
@@ -79,7 +81,7 @@ export function AddShiftForm({ rotaRef, staffMember, day, onDone }: AddShiftForm
                           {!isSeveralDays && (
                             <ShiftFormNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
                           )}
-                          <FieldError>{failure}</FieldError>
+                          {failure && <NoShiftsAdded reason={failure} />}
                         </>
                       )
                     }
@@ -91,22 +93,20 @@ export function AddShiftForm({ rotaRef, staffMember, day, onDone }: AddShiftForm
               </fieldset>
             </KeepsItsHeight>
           </DialogBody>
-          <DialogFooter
-            pinned
-            above={
-              !unconfirmedDays &&
-              (isSeveralDays ? (
-                <ShiftDayNotices
-                  days={plan}
-                  staffMemberName={staffMemberName}
-                  departmentName={departmentName}
-                  timeZone={timeZone}
-                />
-              ) : (
-                <AddShiftWarnings rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
-              ))
-            }
-          >
+          <DialogFooter pinned>
+            <DialogFooterLine>
+              {!unconfirmedDays &&
+                (isSeveralDays ? (
+                  <ShiftDayNotices
+                    days={plan}
+                    staffMemberName={staffMemberName}
+                    departmentName={departmentName}
+                    timeZone={timeZone}
+                  />
+                ) : (
+                  <AddShiftWarnings rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
+                ))}
+            </DialogFooterLine>
             <DialogClose asChild>
               <DialogCancel>{t('rota.addShift.cancel')}</DialogCancel>
             </DialogClose>

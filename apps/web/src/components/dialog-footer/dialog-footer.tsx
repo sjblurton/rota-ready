@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { DialogFooter as ShadcnDialogFooter } from '@/shadcn/components/ui/dialog';
 
@@ -29,34 +29,24 @@ const phoneLayouts: Partial<Record<DialogFooterLayout, string>> = {
 const pinnedToTheBottom =
   'sticky -bottom-4 bg-[color-mix(in_oklab,var(--muted)_50%,var(--popover))] [&_*]:-scroll-mb-36';
 
+const wrapsBelowALine = 'sm:has-[[data-dialog-footer-line]]:flex-wrap';
+
 interface DialogFooterProps extends Omit<ComponentProps<typeof ShadcnDialogFooter>, 'className'> {
   layout?: DialogFooterLayout;
   space?: DialogSpace;
   pinned?: boolean;
-  above?: ReactNode;
 }
 
-export function DialogFooter({
-  layout = 'row',
-  space = 'normal',
-  pinned = false,
-  above,
-  children,
-  ...props
-}: DialogFooterProps) {
+export function DialogFooter({ layout = 'row', space = 'normal', pinned = false, ...props }: DialogFooterProps) {
   const isPhone = usePhoneLayout();
   const phone = isPhone ? `${phoneLayout} ${phoneSpaces[space]} ${phoneLayouts[layout] ?? ''}` : '';
   const pin = pinned && !isPhone ? pinnedToTheBottom : '';
-  const wrap = above === undefined ? '' : 'sm:flex-wrap';
   return (
     <ShadcnDialogFooter
       data-dialog-footer
       data-pinned-footer={pin ? true : undefined}
-      className={`${layouts[layout]} ${wrap} ${phone} ${pin}`}
+      className={`${layouts[layout]} ${wrapsBelowALine} ${phone} ${pin}`}
       {...props}
-    >
-      {above !== undefined && <div className="h-11.5 w-0 min-w-full shrink-0">{above}</div>}
-      {children}
-    </ShadcnDialogFooter>
+    />
   );
 }

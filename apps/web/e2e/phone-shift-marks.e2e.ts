@@ -169,6 +169,9 @@ test.describe.serial('Shift marks on the phone Rota', () => {
         .getByText(/Ivy Cole is Unavailable/),
     ).toHaveCount(1);
     await expect(editShift().locator('[data-dialog-footer] [data-shift-warnings]')).toBeVisible();
+    const warningLine = await editShift().locator('[data-shift-warnings]').boundingBox();
+    const saveButton = await editShift().getByRole('button', { name: 'Save changes' }).boundingBox();
+    expect((warningLine?.y ?? 0) + (warningLine?.height ?? 0)).toBeLessThanOrEqual(saveButton?.y ?? 0);
     await screenshotStep(page, { browserName, testInfo, name: 'edit-warned', viewportOnly: true });
     await page.keyboard.press('Escape');
   });

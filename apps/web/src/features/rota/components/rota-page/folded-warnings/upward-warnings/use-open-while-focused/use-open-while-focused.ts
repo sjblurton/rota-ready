@@ -10,5 +10,5 @@ export function useOpenWhileFocused() {
     setIsOpen(false);
   }
 
-  return { isOpen, setIsOpen, closeWhenFocusLeaves };
+  return { isOpen, setIsOpen, focusProps: { tabIndex: -1, onBlur: closeWhenFocusLeaves } };
 }

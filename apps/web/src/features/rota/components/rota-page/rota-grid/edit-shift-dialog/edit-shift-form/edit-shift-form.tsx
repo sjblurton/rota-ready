@@ -4,6 +4,7 @@ import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { DialogCancel } from '@/components/dialog-cancel/dialog-cancel';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
+import { DialogFooterLine } from '@/components/dialog-footer-line/dialog-footer-line';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
@@ -75,7 +76,8 @@ export function EditShiftForm({
             </FieldGroup>
           </KeepsItsHeight>
         </DialogBody>
-        <DialogFooter pinned layout={onAddAnother ? 'first-on-own-row' : 'row'} above={warnings}>
+        <DialogFooter pinned layout={onAddAnother ? 'first-on-own-row' : 'row'}>
+          <DialogFooterLine>{warnings}</DialogFooterLine>
           {onAddAnother && (
             <Button type="button" variant="outline" disabled={isSaving} onClick={addAnother}>
               {t('rota.editShift.addAnother')}

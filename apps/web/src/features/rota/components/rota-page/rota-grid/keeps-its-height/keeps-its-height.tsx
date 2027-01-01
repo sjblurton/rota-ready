@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react';
 
+function heightOf(element: HTMLElement) {
+  return Number(getComputedStyle(element).height.replace('px', '')) || 0;
+}
+
 function holdTallestHeight(element: HTMLDivElement | null) {
   if (!element) {
     return;
@@ -16,11 +20,14 @@ function holdTallestHeight(element: HTMLDivElement | null) {
     if (!element) {
       return;
     }
-    const nested = element.querySelectorAll<HTMLElement>('[data-keeps-height]');
+    const nested = [...element.querySelectorAll<HTMLElement>('[data-keeps-height]')];
     for (const holder of [element, ...nested]) {
       holder.style.removeProperty('min-height');
     }
-    hold(Number(getComputedStyle(element).height.replace('px', '')) || 0);
+    for (const holder of nested) {
+      holder.style.setProperty('min-height', `${heightOf(holder)}px`);
+    }
+    hold(heightOf(element));
   }
 
   const observer = new ResizeObserver(([entry]) => {

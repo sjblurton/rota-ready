@@ -126,14 +126,15 @@ function nightTheClocksGoBack(after: string) {
 test.describe.serial('when a Shift is too long only on the night the clocks go back', () => {
   let page: Page;
   let owner: Owner;
-  let saturday: string;
+  let friday: string;
 
   test.beforeAll(async ({ browser, baseURL }) => {
     page = await openJourneyPage(browser);
     const rota = await openRota(page, baseURL);
     ({ owner } = rota);
     const night = nightTheClocksGoBack(rota.week);
-    saturday = formatLocalDate(night.saturday);
+    const saturday = formatLocalDate(night.saturday);
+    friday = formatLocalDate(night.friday);
     const times = { staffMemberId: rota.jo, date: night.monday, startTime: '12:00', endTime: '16:00' };
     await addShift(owner, { id: rota.venueId, timeZone }, times);
     await page.goto(`/venues/${rota.venueId}/rota/${night.monday}`);
@@ -142,9 +143,6 @@ test.describe.serial('when a Shift is too long only on the night the clocks go b
     await form.getByLabel('Start hour').selectOption('17');
     await form.getByLabel('End hour').selectOption('09');
     await form.getByRole('button', { name: 'Add Shift' }).click();
-    await expect(form.getByRole('alert')).toBeVisible();
-    const friday = formatLocalDate(night.friday);
-    await form.getByRole('button', { name: new RegExp(`^${friday}`) }).click();
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
@@ -156,13 +154,13 @@ test.describe.serial('when a Shift is too long only on the night the clocks go b
     await owner.api.dispose();
   });
 
-  test('takes the message under End away when that night is unpicked', async () => {
+  test('takes the message under End away when an earlier day is picked', async () => {
     const form = page.getByRole('dialog', { name: 'Add a Shift' });
-    const saturdayButton = form
+    await expect(form.getByRole('alert')).toBeVisible();
+    await form
       .getByRole('group', { name: 'Days' })
-      .getByRole('button', { name: new RegExp(`^${saturday}`) });
-    await saturdayButton.click();
-    await expect(saturdayButton).toHaveAttribute('aria-pressed', 'false');
+      .getByRole('button', { name: new RegExp(`^${friday}`) })
+      .click();
     await expect(form.getByRole('alert')).toHaveCount(0);
   });
 });
