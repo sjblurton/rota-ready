@@ -32,6 +32,8 @@ function person({
     shifts: [shiftStartsAt, shiftStartsAtAlso].flatMap((startsAt) =>
       startsAt ? [{ shift: { startsAt } as DayPerson['shifts'][number]['shift'], times: startsAt }] : [],
     ),
+    removed: [],
+    isRemovedFromRota: false,
     elsewhere: [],
     unavailable: unavailable ? { allDay: unavailable === 'all', dates: [], everyWeek: [] } : null,
     hours,

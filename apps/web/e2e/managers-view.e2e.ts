@@ -373,10 +373,16 @@ test.describe.serial('when a Manager taps a day heading on a phone', () => {
   test("tapping Tuesday's heading shows who is working", async ({ browserName }, testInfo) => {
     await page.getByRole('table', { name: 'Rota' }).getByRole('columnheader').nth(TUESDAY).getByRole('button').click();
     const sheet = page.getByRole('dialog', { name: formatLocalDate(addDays(shared.week, TUESDAY)) });
-    await expect(sheet.getByRole('list', { name: 'Working' }).getByRole('listitem')).toHaveText([
-      'Sam JonesCook, 09:00–17:00',
-    ]);
+    await expect(
+      sheet.getByRole('list', { name: 'Working' }).getByRole('listitem').filter({ hasText: 'Sam' }),
+    ).toHaveText(/^Sam JonesCook, 09:00–17:00/);
     await screenshotCloseUp(sheet, { name: 'viewer-day-sheet-phone', browserName, testInfo });
+  });
+
+  test('the day says Sam has seen the Shift', async () => {
+    await expect(
+      page.getByRole('dialog').getByRole('list', { name: "Marks on Sam Jones's Shift, 09:00–17:00" }),
+    ).toHaveText('Seen');
   });
 
   test('the day has nothing to add or change', async () => {
