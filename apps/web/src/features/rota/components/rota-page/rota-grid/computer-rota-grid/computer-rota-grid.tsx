@@ -45,7 +45,7 @@ export function ComputerRotaGrid({ rotaRef, today }: ComputerRotaGridProps) {
       <table
         aria-label={t('rota.title')}
         tabIndex={-1}
-        className="h-px w-full min-w-224 table-fixed border-separate border-spacing-0 text-sm [&_tbody_*]:scroll-mt-24"
+        className="h-px w-full table-fixed border-separate border-spacing-0 text-sm [&_tbody_*]:scroll-mt-24"
       >
         <colgroup>
           <col className="w-32 xl:w-48" />

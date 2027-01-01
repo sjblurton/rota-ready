@@ -394,7 +394,7 @@ test.describe.serial('Rest warnings on the Rota', () => {
     await screenshotCloseUp(samsRow(), { name: 'weekly-warning', browserName, testInfo });
   });
 
-  test('opens the line to list the weekly warning under the summary', async () => {
+  test('opens the line to list the weekly warning', async () => {
     await page.getByRole('button', { name: /^\d+ warnings$/, expanded: false }).click();
     await expect(restWarningLine('Sam Jones: longest break this Week is 20h (24h needed)')).toBeVisible();
   });

@@ -2,23 +2,28 @@ import { Button } from '@/shadcn/components/ui/button';
 import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
 import type { WarningLine } from '@/features/rota/components/rota-page/use-warning-lines/use-warning-lines';
 
-function moveFocusTo(target: HTMLElement | undefined) {
+type MoveFocusOptions = { showsRing: boolean };
+
+function moveFocusTo(target: HTMLElement | undefined, { showsRing }: MoveFocusOptions) {
   target?.scrollIntoView({ block: 'center' });
-  target?.focus({ preventScroll: true });
+  target?.focus({ preventScroll: true, ...(showsRing && { focusVisible: true }) });
 }
 
 const looks = {
   links: {
+    showsRing: true,
     list: 'flex flex-col items-start gap-1 pl-6',
     item: '',
     button: 'h-auto p-0 text-left font-normal whitespace-normal text-warning-foreground',
   },
   line: {
+    showsRing: true,
     list: 'min-w-0',
     item: '',
     button: 'block h-auto w-full truncate p-0 text-left text-sm font-normal text-warning-foreground',
   },
   rows: {
+    showsRing: false,
     list: 'flex flex-col',
     item: 'border-t border-current/25',
     button:
@@ -29,21 +34,21 @@ const looks = {
 type WarningListProps = { label: string; lines: WarningLine[]; look?: keyof typeof looks };
 
 export function WarningList({ label, lines, look = 'links' }: WarningListProps) {
-  const classNames = looks[look];
+  const chosen = looks[look];
   const focusTargets = useRotaFocusTargets();
   if (lines.length === 0) {
     return null;
   }
   return (
-    <ul aria-label={label} className={classNames.list}>
+    <ul aria-label={label} className={chosen.list}>
       {lines.map((line) => (
-        <li key={line.key} className={classNames.item}>
+        <li key={line.key} className={chosen.item}>
           <Button
             type="button"
             variant="link"
             size="sm"
-            className={classNames.button}
-            onClick={() => moveFocusTo(focusTargets.find(line.targetId))}
+            className={chosen.button}
+            onClick={() => moveFocusTo(focusTargets.find(line.targetId), chosen)}
           >
             {line.text}
           </Button>
