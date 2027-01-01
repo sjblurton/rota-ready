@@ -6,6 +6,7 @@ import {
   rotaViewSchema,
   rotaStatusesSchema,
   rotaStatus,
+  shiftNeedShortfallListSchema,
   type Rota,
   type Shift,
 } from '@rota-ready/shared';
@@ -381,6 +382,16 @@ export function draftAllowanceQuery({ venueId, departmentId, weekStart }: RotaRe
 
 export function refetchDraftAllowance(queryClient: QueryClient, rotaRef: RotaRef) {
   queryClient.query({ ...draftAllowanceQuery(rotaRef), staleTime: 0 }).catch(() => undefined);
+}
+
+export function draftShortfallsQuery({ venueId, departmentId, weekStart }: RotaRef) {
+  return queryOptions({
+    queryKey: ['venues', venueId, 'draft-shortfalls', departmentId, weekStart],
+    queryFn: () =>
+      apiGet(`${rotaPath({ venueId, departmentId, weekStart })}/shift-need-shortfalls`, shiftNeedShortfallListSchema),
+    staleTime: 0,
+    networkMode: 'always',
+  });
 }
 
 export function sendUpdatesPath(rotaRef: RotaRef) {

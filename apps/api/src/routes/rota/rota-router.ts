@@ -40,6 +40,9 @@ import { createDiscardChangesService } from '#src/routes/rota/discard-changes/di
 import { previewDiscardContract } from '#src/routes/rota/preview-discard/preview-discard-contract.js';
 import { previewDiscardController } from '#src/routes/rota/preview-discard/preview-discard-controller.js';
 import { createPreviewDiscardService } from '#src/routes/rota/preview-discard/preview-discard-service.js';
+import { getShortfallsContract } from '#src/routes/rota/get-shortfalls/get-shortfalls-contract.js';
+import { getShortfallsController } from '#src/routes/rota/get-shortfalls/get-shortfalls-controller.js';
+import { createGetShortfallsService } from '#src/routes/rota/get-shortfalls/get-shortfalls-service.js';
 import { getRecentShiftTimesContract } from '#src/routes/rota/get-recent-shift-times/get-recent-shift-times-contract.js';
 import { getRecentShiftTimesController } from '#src/routes/rota/get-recent-shift-times/get-recent-shift-times-controller.js';
 import { createGetRecentShiftTimesService } from '#src/routes/rota/get-recent-shift-times/get-recent-shift-times-service.js';
@@ -137,6 +140,7 @@ export function rotaEndpoints(dependencies: RotaEndpointsDependencies): Endpoint
     createDraftService({ db, clock, logger, answerModel, isAvailableFor: isDraftAvailableFor, draftSettings }),
   );
   const clearDrafted = clearDraftedShiftsController(createClearDraftedShiftsService({ db, clock }));
+  const shortfalls = getShortfallsController(createGetShortfallsService({ db }));
   const draftAllowance = draftAllowanceController(
     createDraftAllowanceService({ db, clock, isAvailableFor: isDraftAvailableFor, draftSettings }),
   );
@@ -157,6 +161,7 @@ export function rotaEndpoints(dependencies: RotaEndpointsDependencies): Endpoint
       endpoint(copyLastWeekContract, copyLastWeek.inDepartment),
       endpoint(draftContract, draft.inDepartment),
       endpoint(draftAllowanceContract, draftAllowance.inDepartment),
+      endpoint(getShortfallsContract, shortfalls.inDepartment),
       endpoint(clearDraftedShiftsContract, clearDrafted.inDepartment),
     ],
   };

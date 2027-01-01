@@ -1,10 +1,4 @@
-import {
-  apiErrorCode,
-  draftRequestSchema,
-  type ApiErrorCode,
-  type DraftAllowance,
-  type DraftRequest,
-} from '@rota-ready/shared';
+import { draftRequestSchema, type DraftAllowance, type DraftRequest } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { TFunction } from 'i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -20,8 +14,10 @@ import { draftAllowanceQuery, type RotaRef } from '@/features/rota/queries/rota-
 import { apiErrorCodeMessage } from '@/i18n/api-error-message';
 import { draftProgress, draftSpoken } from '@/features/rota/components/rota-page/draft-announcement/draft-announcement';
 import { SkippedShifts } from './skipped-shifts/skipped-shifts';
+import { ShiftNeedShortfalls } from './shift-need-shortfalls/shift-need-shortfalls';
 import {
   draftStatus,
+  retryCanFix,
   type DraftWithAiControls,
 } from '@/features/rota/components/rota-page/use-draft-with-ai/use-draft-with-ai';
 import { FullSizeButton } from '@/components/full-size-button/full-size-button';
@@ -30,10 +26,6 @@ import { ComputerDraftCard } from './computer-draft-card/computer-draft-card';
 import { PhoneDraftForm } from './phone-draft-form/phone-draft-form';
 import { draftFormId } from './draft-layout';
 import { useClearDraftedShifts } from './use-clear-drafted-shifts/use-clear-drafted-shifts';
-
-function retryCanFix(code: ApiErrorCode | undefined) {
-  return code === undefined || code === apiErrorCode.draft_failed || code === apiErrorCode.internal_error;
-}
 
 function keepFocusWhenButtonGoes(button: HTMLButtonElement) {
   const form = button.form;
@@ -136,6 +128,7 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
         )}
       </div>
       {cleared.removedText && <p className="text-sm">{cleared.removedText}</p>}
+      {'shortfalls' in state && <ShiftNeedShortfalls shortfalls={state.shortfalls} />}
       <SkippedShifts skipped={state.skipped} />
       {(state.status === draftStatus.failed || state.status === draftStatus.stopped) && (
         <div className="flex flex-wrap items-center gap-3">

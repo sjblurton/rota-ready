@@ -14,7 +14,6 @@ import type { DraftSettings } from '#src/modules/draft/draft-settings.js';
 import { findDraftRunInProgress, findInterruptedDraftRun, finishDraftRun, startDraftRun } from './draft-data.js';
 import { createDraftBurstLimit } from '#src/routes/rota/draft/service-utils/draft-burst-limit.js';
 import { PROPOSE_SHIFT_TOOL } from '#src/routes/rota/draft/service-utils/draft-prompt.js';
-import { sendFinishedDraft } from '#src/routes/rota/draft/service-utils/draft-ending.js';
 import { createDraftProposals } from '#src/routes/rota/draft/service-utils/draft-proposals.js';
 import { createSaveProposal } from '#src/routes/rota/draft/service-utils/draft-save-proposal.js';
 import { promptForWeek, type DraftDepartment } from '#src/routes/rota/draft/service-utils/draft-week.js';
@@ -177,7 +176,14 @@ export function createDraftService({
         send({ event: draftEventName.error, data: { code: apiErrorCode.draft_failed } });
         return;
       }
-      await sendFinishedDraft({ db, logger, send, ending, wasStoppedEarly, venue, department, weekStart });
+      if (ending.replyError) {
+        logger.warn({ err: ending.replyError }, 'Draft with AI got no reply');
+      }
+      if (wasStoppedEarly) {
+        send({ event: draftEventName.stopped_early, data: {} });
+        return;
+      }
+      send({ event: draftEventName.done, data: { reply: ending.reply } });
     };
 
     return replyWithEvents(streamDraft);

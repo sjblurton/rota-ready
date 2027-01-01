@@ -315,7 +315,13 @@ export async function setOpeningHours(owner: Owner, venueId: string, openingHour
   await ok(await owner.api.put(`${await firstDepartmentPath(owner, venueId)}/opening-hours`, { data: openingHours }));
 }
 
-type AddShiftNeedArguments = { roleId: string; weekday: number; startTime: string; endTime: string; headcount: number };
+type AddShiftNeedArguments = {
+  roleId: string;
+  weekday: number;
+  startTime: string;
+  endTime: string | null;
+  headcount: number;
+};
 
 export async function addShiftNeed(owner: Owner, venueId: string, details: AddShiftNeedArguments) {
   await ok(await owner.api.post(`${await firstDepartmentPath(owner, venueId)}/shift-needs`, { data: details }));
