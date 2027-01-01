@@ -6,8 +6,13 @@ import { Field } from '@/components/field/field';
 import { FieldTitle } from '@/shadcn/components/ui/field';
 import { lengthLabel } from '@/lib/length-label/length-label';
 import { useShiftEndTimeField, type ShiftEndTimeArguments } from './use-shift-end-time-field';
+import { UntilCloseEnd } from './until-close-end/until-close-end';
 
-export function ShiftEndTimeField({ rotaRef, ignoredShiftId, timeZone }: ShiftEndTimeArguments) {
+type ShiftEndTimeFieldProps = ShiftEndTimeArguments & {
+  untilClose: { time: string | null; lengthMinutes: number | null; error: { message?: string } | undefined } | null;
+};
+
+export function ShiftEndTimeField({ rotaRef, ignoredShiftId, timeZone, untilClose }: ShiftEndTimeFieldProps) {
   const { t } = useTranslation();
   const id = useId();
   const { startTime, field, error, markOf, lengthMinutes } = useShiftEndTimeField({
@@ -16,21 +21,33 @@ export function ShiftEndTimeField({ rotaRef, ignoredShiftId, timeZone }: ShiftEn
     timeZone,
   });
 
+  const describe = (minutes: number) => t('rota.shift.shiftLength', { length: lengthLabel(t, minutes) });
+  const shownError = untilClose ? untilClose.error : error;
+
   return (
-    <Field data-invalid={!!error} width="pair">
+    <Field data-invalid={!!shownError} width="pair">
       <FieldTitle>{t('rota.shift.endTime')}</FieldTitle>
-      <EndTimeBox
-        label={t('rota.shift.endTime')}
-        startTime={startTime}
-        field={field}
-        markOf={markOf}
-        invalid={!!error}
-        errorId={`${id}-error`}
-        describeLength={(clockMinutes) =>
-          t('rota.shift.shiftLength', { length: lengthLabel(t, lengthMinutes ?? clockMinutes) })
-        }
-      />
-      <FieldError id={`${id}-error`} errors={[error]} />
+      <div className="grid *:col-start-1 *:row-start-1">
+        <div className={`flex flex-col gap-2 ${untilClose ? 'invisible' : ''}`}>
+          <EndTimeBox
+            label={t('rota.shift.endTime')}
+            startTime={startTime}
+            field={field}
+            markOf={markOf}
+            invalid={!!error}
+            errorId={`${id}-error`}
+            describeLength={(clockMinutes) => describe(lengthMinutes ?? clockMinutes)}
+            keepsLengthLine
+          />
+        </div>
+        {untilClose && (
+          <UntilCloseEnd
+            time={untilClose.time}
+            length={untilClose.lengthMinutes === null ? null : describe(untilClose.lengthMinutes)}
+          />
+        )}
+      </div>
+      <FieldError id={`${id}-error`} errors={[shownError]} />
     </Field>
   );
 }

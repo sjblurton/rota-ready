@@ -13,6 +13,7 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
+import { openShiftWarnings } from './shift-warnings';
 
 const timeZone = 'Europe/London';
 const phone390 = { width: 390, height: 844 };
@@ -138,7 +139,9 @@ test.describe.serial('The Shift forms on a phone', () => {
     await openEditShift();
     await editShift().getByRole('button', { name: 'Add another Shift' }).click();
     const add = addShiftDialog();
-    const unavailable = add.getByText(/Unavailable (from|after)|is Unavailable/);
+    const unavailable = add
+      .getByText(/Unavailable (from|after)|is Unavailable/)
+      .and(add.locator(':not([role="status"])'));
     await expect(unavailable).toHaveText(['Unavailable from 22:00']);
     const working = add.getByText('Already working 11:00 to 15:00');
     const days = await boxOf(add.getByRole('group', { name: 'Days' }));
@@ -148,6 +151,7 @@ test.describe.serial('The Shift forms on a phone', () => {
     await screenshotStep(page, { browserName, testInfo, name: 'add-another', viewportOnly: true });
     await pickTime(add, 'Start', '20:00');
     await pickTime(add, 'End', '23:00');
+    await openShiftWarnings(add);
     await expect(unavailable).toHaveText([/Kit Morgan is Unavailable after 22:00/]);
     expect((await boxOf(unavailable)).y).toBeLessThan((await boxOf(add.getByLabel('Notes (optional)'))).y);
     await screenshotStep(page, { browserName, testInfo, name: 'add-another-clash', viewportOnly: true });

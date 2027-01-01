@@ -12,6 +12,7 @@ import {
   type Owner,
   weekHeadingName,
 } from './seed';
+import { openShiftWarnings, shiftWarnings } from './shift-warnings';
 
 const venueName = 'The Swan';
 const timeZone = 'Europe/London';
@@ -85,9 +86,10 @@ test.describe.serial('Unavailable time that clashes with Shifts', () => {
 
   test('warns in the Add a Shift dialog that Susan is Unavailable that day', async ({ browserName }, testInfo) => {
     await addShiftButton(secondDay).click();
-    await expect(
-      addShiftDialog().getByText(`Susan Clarke is Unavailable on ${formatLocalDate(secondDay)}`),
-    ).toBeVisible();
+    await openShiftWarnings(addShiftDialog());
+    await expect(shiftWarnings(addShiftDialog())).toContainText(
+      `Susan Clarke is Unavailable on ${formatLocalDate(secondDay)}`,
+    );
     await screenshotCloseUp(addShiftDialog(), { name: 'unavailable-warning', browserName, testInfo });
   });
 
@@ -106,14 +108,16 @@ test.describe.serial('Unavailable time that clashes with Shifts', () => {
       .getByRole('button', { name: `Edit Susan Clarke's Shift on ${formatLocalDate(secondDay)}, 10:00–16:00` })
       .click();
     const editDialog = page.getByRole('dialog', { name: 'Edit Shift' });
-    await expect(editDialog.getByText(`Susan Clarke is Unavailable on ${formatLocalDate(secondDay)}`)).toBeVisible();
+    await expect(shiftWarnings(editDialog)).toContainText(
+      `Susan Clarke is Unavailable on ${formatLocalDate(secondDay)}`,
+    );
     await editDialog.getByRole('button', { name: 'Cancel' }).click();
   });
 
   test('gives no warning on a day after the holiday', async () => {
     await addShiftButton(dayAfterHoliday).click();
     await expect(addShiftDialog().getByRole('heading', { name: 'Add a Shift' })).toBeVisible();
-    await expect(addShiftDialog().getByText('is Unavailable')).toHaveCount(0);
+    await expect(shiftWarnings(addShiftDialog())).toHaveCount(0);
     await addShiftDialog().getByRole('button', { name: 'Cancel' }).click();
   });
 });

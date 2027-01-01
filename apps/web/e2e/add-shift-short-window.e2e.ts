@@ -17,6 +17,7 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
+import { openShiftWarnings, shiftWarnings } from './shift-warnings';
 
 const venueName = 'The Swan';
 const staffName = 'Jo Bloggs';
@@ -79,9 +80,10 @@ test.describe.serial('Add a Shift in a short computer window, on a closed day a 
       .getByRole('button', { name: new RegExp(`^Add Shift for ${staffName}, ${formatLocalDate(week)}`) })
       .click();
     await expect(dialog().getByRole('group', { name: "Jo's recent times" })).toBeVisible();
-    await expect(dialog().getByText(/closed on Mondays/)).toHaveText(
+    await openShiftWarnings(dialog());
+    await expect(shiftWarnings(dialog()).getByRole('listitem')).toHaveText([
       'The Kitchen is closed on Mondays in the usual week. You can still save this Shift, but not Until close.',
-    );
+    ]);
     await expect(dialog()).toContainText('Unavailable after 22:00');
     await expect(dialog().getByRole('button', { name: 'Add Shift' })).toBeInViewport({ ratio: 1 });
   });
@@ -92,7 +94,7 @@ test.describe.serial('Add a Shift in a short computer window, on a closed day a 
   });
 
   test('keeps a field reached by Tab above the pinned buttons', async () => {
-    await dialog().getByRole('group', { name: 'Days' }).getByRole('button').last().focus();
+    await shiftWarnings(dialog()).getByRole('button').focus();
     await page.keyboard.press('Tab');
     const notes = dialog().getByLabel('Notes (optional)');
     await expect(notes).toBeFocused();

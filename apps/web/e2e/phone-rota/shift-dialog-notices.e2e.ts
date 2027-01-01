@@ -13,6 +13,7 @@ import {
   type Owner,
 } from '../seed';
 import { setUpPhoneRota, type PhoneRota, day, phone390, longNames, timeZone } from './setup';
+import { openShiftWarnings, shiftWarnings } from '../shift-warnings';
 
 test.describe.serial('The phone Rota', () => {
   let context: BrowserContext;
@@ -84,9 +85,10 @@ test.describe.serial('The phone Rota', () => {
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });
     await expect(edit).not.toContainText('Unavailable:');
     await edit.getByLabel('Staff Member').selectOption({ label: longNames[3] ?? '' });
+    await openShiftWarnings(edit);
     await expect(edit).toContainText(`${longNames[3] ?? ''} is Unavailable`);
     await edit.getByLabel('Staff Member').selectOption({ label: longNames[0] ?? '' });
-    await expect(edit).not.toContainText('is Unavailable');
+    await expect(shiftWarnings(edit)).toHaveCount(0);
     await page.keyboard.press('Escape');
   });
 
@@ -141,6 +143,7 @@ test.describe.serial('The phone Rota', () => {
       .getByRole('button', { name: new RegExp(`^Add Shift for ${fourth}, ${thursday}`) })
       .click();
     const add = page.getByRole('dialog', { name: 'Add a Shift' });
+    await openShiftWarnings(add);
     await expect(add).toContainText(`${fourth} is Unavailable`);
     await expect(add).not.toContainText(`Unavailable: ${fourth}`);
     await pickTime(add, 'Start', '09:00');
@@ -160,6 +163,7 @@ test.describe.serial('The phone Rota', () => {
       })
       .click();
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });
+    await openShiftWarnings(edit);
     await expect(edit).toContainText('is Unavailable');
     await expect(edit).not.toContainText('Unavailable: ');
     await expect(edit).toContainText('Wedding');
@@ -197,9 +201,9 @@ test.describe.serial('The phone Rota', () => {
     await logIn(barPage, barOwner, 'The Late Bar');
     await barPage.goto(`/venues/${lateBar.id}/rota/${roleWeek}`);
     await barPage.getByRole('button', { name: /^Edit Late Larry's Shift on .*No close time/ }).click();
-    await expect(
-      barPage.getByRole('dialog', { name: 'Edit Shift' }).getByText('No close time', { exact: true }),
-    ).toBeVisible();
+    const lateShift = barPage.getByRole('dialog', { name: 'Edit Shift' });
+    await openShiftWarnings(lateShift);
+    await expect(shiftWarnings(lateShift).getByText('No close time', { exact: true })).toBeVisible();
     await barContext.close();
     await barOwner.api.dispose();
   });

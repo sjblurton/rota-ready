@@ -27,9 +27,19 @@ interface EditShiftFormProps {
   onDone: () => void;
   onAddAnother: ((saved: Shift) => void) | undefined;
   children: ReactNode;
+  warnings: ReactNode;
 }
 
-export function EditShiftForm({ rotaRef, shift, summary, isOpen, onDone, onAddAnother, children }: EditShiftFormProps) {
+export function EditShiftForm({
+  rotaRef,
+  shift,
+  summary,
+  isOpen,
+  onDone,
+  onAddAnother,
+  children,
+  warnings,
+}: EditShiftFormProps) {
   const { t } = useTranslation();
   const { form, seen, closeOfShiftDepartment, attachForm, isStillShown, isSaving, onSubmit, addAnother } =
     useEditShiftForm({ rotaRef, shift, isOpen, onDone, onAddAnother });
@@ -45,22 +55,24 @@ export function EditShiftForm({ rotaRef, shift, summary, isOpen, onDone, onAddAn
         <DialogBody>
           {children}
           <FieldGroup>
-            <ShiftFormNotices
-              rotaRef={rotaRef}
-              closeOfShiftDepartment={closeOfShiftDepartment}
-              ignoredShiftId={shift.id}
-            />
             <ShiftPersonAndDayFields rotaRef={rotaRef} />
             <ShiftFields
               rotaRef={rotaRef}
               closeOfShiftDepartment={closeOfShiftDepartment}
               currentRole={{ id: shift.roleId, name: shift.role }}
               ignoredShiftId={shift.id}
-            />
+            >
+              {warnings}
+              <ShiftFormNotices
+                rotaRef={rotaRef}
+                closeOfShiftDepartment={closeOfShiftDepartment}
+                ignoredShiftId={shift.id}
+              />
+            </ShiftFields>
             <FieldError errors={[form.formState.errors.root]} />
           </FieldGroup>
         </DialogBody>
-        <DialogFooter layout={onAddAnother ? 'first-on-own-row' : 'row'}>
+        <DialogFooter pinned layout={onAddAnother ? 'first-on-own-row' : 'row'}>
           {onAddAnother && (
             <Button type="button" variant="outline" disabled={isSaving} onClick={addAnother}>
               {t('rota.editShift.addAnother')}

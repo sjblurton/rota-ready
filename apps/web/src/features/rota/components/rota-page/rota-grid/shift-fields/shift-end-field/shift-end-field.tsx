@@ -3,11 +3,9 @@ import { useId } from 'react';
 import { useController, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
-import { lengthLabel } from '@/lib/length-label/length-label';
-import { FieldError } from '@/components/field-error/field-error';
 import { Checkbox } from '@/shadcn/components/ui/checkbox';
 import { Field } from '@/components/field/field';
-import { FieldDescription, FieldLabel, FieldTitle } from '@/shadcn/components/ui/field';
+import { FieldDescription, FieldLabel } from '@/shadcn/components/ui/field';
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import {
   isStartAfterClose,
@@ -52,45 +50,47 @@ export function ShiftEndField({ rotaRef, closeOfShiftDepartment, ignoredShiftId 
     untilClose.field.onChange(checked === true);
   }
 
+  const closeTime = closesAt && formatTime(closesAt, { timeZone: departmentClose.timeZone });
+  const closeSentence = isSeveralDays
+    ? t('rota.addDays.endsAtEachClose')
+    : closeTime && t('rota.shift.endsAtClose', { time: closeTime, closeDownMinutes: departmentClose.closeDownMinutes });
+
   return (
     <>
-      {untilClose.field.value ? (
-        <Field data-invalid={!!error} width="pair">
-          <FieldTitle>{t('rota.shift.endTime')}</FieldTitle>
-          {isSeveralDays && !error && <FieldDescription>{t('rota.addDays.endsAtEachClose')}</FieldDescription>}
-          {!isSeveralDays && closesAt && lengthMinutes !== null && !error && (
-            <FieldDescription>
-              <span className="block">
-                {t('rota.shift.endsAtClose', {
-                  time: formatTime(closesAt, { timeZone: departmentClose.timeZone }),
-                  closeDownMinutes: departmentClose.closeDownMinutes,
-                })}
-              </span>
-              <span className="block">{t('rota.shift.shiftLength', { length: lengthLabel(t, lengthMinutes) })}</span>
-            </FieldDescription>
+      <ShiftEndTimeField
+        rotaRef={rotaRef}
+        ignoredShiftId={ignoredShiftId}
+        timeZone={departmentClose.timeZone}
+        untilClose={
+          untilClose.field.value
+            ? {
+                time: isSeveralDays ? null : closeTime,
+                lengthMinutes: isSeveralDays ? null : lengthMinutes,
+                error,
+              }
+            : null
+        }
+      />
+      <div className="flex w-full flex-col gap-2">
+        <Field orientation="horizontal">
+          <Checkbox
+            id={id}
+            className="max-lg:size-6 max-lg:[&_span>svg]:size-4.5"
+            checked={untilClose.field.value ?? false}
+            onCheckedChange={onCheckedChange}
+            disabled={isDisabled}
+            aria-invalid={!!error}
+            aria-describedby={isDisabled ? `${id}-after-close` : `${id}-error`}
+          />
+          <FieldLabel htmlFor={id} className="flex-none! font-normal">
+            {t('rota.shift.untilClose')}
+          </FieldLabel>
+          {isDisabled && (
+            <FieldDescription id={`${id}-after-close`}>{t('rota.shift.untilCloseStartsAfterClose')}</FieldDescription>
           )}
-          <FieldError id={`${id}-error`} errors={[error]} />
         </Field>
-      ) : (
-        <ShiftEndTimeField rotaRef={rotaRef} ignoredShiftId={ignoredShiftId} timeZone={departmentClose.timeZone} />
-      )}
-      <Field orientation="horizontal">
-        <Checkbox
-          id={id}
-          className="max-lg:size-6 max-lg:[&_span>svg]:size-4.5"
-          checked={untilClose.field.value ?? false}
-          onCheckedChange={onCheckedChange}
-          disabled={isDisabled}
-          aria-invalid={!!error}
-          aria-describedby={isDisabled ? `${id}-after-close` : `${id}-error`}
-        />
-        <FieldLabel htmlFor={id} className="flex-none! font-normal">
-          {t('rota.shift.untilClose')}
-        </FieldLabel>
-        {isDisabled && (
-          <FieldDescription id={`${id}-after-close`}>{t('rota.shift.untilCloseStartsAfterClose')}</FieldDescription>
-        )}
-      </Field>
+        {untilClose.field.value && !error && closeSentence && <FieldDescription>{closeSentence}</FieldDescription>}
+      </div>
     </>
   );
 }

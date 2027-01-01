@@ -65,7 +65,9 @@ test.describe.serial('Cover requests at the top of the Week', () => {
   }
 
   function fold(count: number) {
-    return needsCover().getByRole('button', { name: `${count} Shifts need cover. Tap to see.` });
+    return needsCover().getByRole('button', {
+      name: new RegExp(String.raw`^${count} Shifts need cover\. Tap to (see|hide)\.$`),
+    });
   }
 
   function names() {

@@ -14,6 +14,7 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
+import { shiftWarnings } from './shift-warnings';
 
 const venueName = 'The Rose & Crown';
 const timeZone = 'Europe/London';
@@ -28,7 +29,7 @@ type SamsShiftArguments = {
 };
 
 function announcedIn(dialog: Locator, warning: string) {
-  return dialog.locator('ul[aria-live="polite"]').getByRole('listitem').filter({ hasText: warning });
+  return dialog.getByRole('status').filter({ hasText: warning });
 }
 
 test.describe.serial('Rest warnings on the Rota', () => {
@@ -350,7 +351,7 @@ test.describe.serial('Rest warnings on the Rota', () => {
     test.afterAll(closeEditShiftDialog);
 
     test("warns that the rest before Tuesday's Shift is short", async () => {
-      await expect(editShiftDialog().getByRole('listitem')).toContainText(
+      await expect(shiftWarnings(editShiftDialog())).toContainText(
         `Only 10h rest before ${formatLocalDate(day(1))}, 09:00–17:00`,
       );
     });

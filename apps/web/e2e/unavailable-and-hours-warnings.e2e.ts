@@ -17,6 +17,7 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
+import { openShiftWarnings, shiftWarnings } from './shift-warnings';
 
 const venueName = 'The Lamb';
 const timeZone = 'Europe/London';
@@ -229,6 +230,7 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
 
   test("names Susan's Monday morning in the Edit Shift dialog's Unavailable warning", async () => {
     await susansShift(MONDAY, '09:00–17:00').click();
+    await openShiftWarnings(page.getByRole('dialog', { name: 'Edit Shift' }));
     await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toContainText(
       `Susan Clarke is Unavailable before 12:00 on ${formatLocalDate(day(MONDAY))}. You can still save this Shift.`,
     );
@@ -279,7 +281,10 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     await page.getByRole('button', { name: `Add Shift for Susan Clarke, ${formatLocalDate(day(THURSDAY))}` }).click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
     const thursdayDate = day(THURSDAY);
-    await expect(dialog.getByText(`Susan Clarke is Unavailable on ${formatLocalDate(thursdayDate)}`)).toBeVisible();
+    await openShiftWarnings(dialog);
+    await expect(shiftWarnings(dialog)).toContainText(
+      `Susan Clarke is Unavailable on ${formatLocalDate(thursdayDate)}`,
+    );
     await screenshotCloseUp(dialog, { name: 'add-shift-unavailable', browserName, testInfo });
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toHaveCount(0);

@@ -14,6 +14,7 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
+import { openShiftWarnings, shiftWarnings } from './shift-warnings';
 
 const venueName = 'The Plough';
 const staffName = 'Priya Shah';
@@ -93,7 +94,8 @@ test.describe.serial('Adding the same Shift on several days on a phone', () => {
     await dayButton(WEDNESDAY).click();
 
     await expect(chip).toBeEnabled();
-    await expect(dialog().getByText(`${dayOfWeek(THURSDAY)} won't be added.`)).toContainText(
+    await openShiftWarnings(dialog());
+    await expect(shiftWarnings(dialog()).getByText(`${dayOfWeek(THURSDAY)} won't be added.`)).toContainText(
       'Priya already has 10:00 to 18:00.',
     );
     await expect(dayButton(SUNDAY)).toContainText('Off');
@@ -125,10 +127,11 @@ test.describe.serial('Adding the same Shift on several days on a phone', () => {
 
     await expect(dialog().getByText('Each day ends at its close plus Close-down Time.')).toBeVisible();
     await expect(dialog().getByText(/^Ends /)).toContainText('at 00:00 next day');
-    await expect(dialog().getByText(`${dayOfWeek(MONDAY)} won't be added.`)).toContainText(
+    await openShiftWarnings(dialog());
+    await expect(shiftWarnings(dialog()).getByText(`${dayOfWeek(MONDAY)} won't be added.`)).toContainText(
       "Closed on Mondays, so there's no close to end at.",
     );
-    await expect(dialog().getByText(`${staffName} is Unavailable`)).toBeVisible();
+    await expect(shiftWarnings(dialog()).getByText(`${staffName} is Unavailable`)).toBeVisible();
     await screenshotCloseUp(dialog(), { name: 'until-close-days', browserName, testInfo });
   });
 

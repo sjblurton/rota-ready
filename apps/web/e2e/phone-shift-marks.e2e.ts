@@ -19,6 +19,7 @@ import {
   type Owner,
 } from './seed';
 import { resizeWindow } from './resize-window';
+import { openShiftWarnings, shiftWarnings } from './shift-warnings';
 
 const venueName = 'The Crown';
 const timeZone = 'Europe/London';
@@ -157,11 +158,13 @@ test.describe.serial('Shift marks on the phone Rota', () => {
     await expect(closed.locator('svg')).toHaveCount(1);
   });
 
-  test('lists every mark and the warning in words at the top of Edit Shift', async ({ browserName }, testInfo) => {
+  test('lists every mark in words at the top of Edit Shift, and the warning in words under the times', async ({
+    browserName,
+  }, testInfo) => {
     await shiftOf('Ivy Cole').click();
     await expect(listedMarks()).toHaveText(['Not seen yet', 'Not sent to staff yet', 'Has a note, under Notes below']);
-    await expect(editShift().getByText(/Ivy Cole is Unavailable/)).toHaveCount(1);
-    await expect(editShift().getByText(/Ivy Cole is Unavailable/)).toBeInViewport();
+    await openShiftWarnings(editShift());
+    await expect(shiftWarnings(editShift()).getByText(/Ivy Cole is Unavailable/)).toHaveCount(1);
     await screenshotStep(page, { browserName, testInfo, name: 'edit-warned', viewportOnly: true });
     await page.keyboard.press('Escape');
   });
@@ -184,9 +187,10 @@ test.describe.serial('Shift marks on the phone Rota', () => {
   test('says that the Venue is closed that day in Edit Shift', async () => {
     await shiftOf('Dan Price').click();
     await expect(listedMarks()).toHaveText(['Seen']);
-    await expect(
-      editShift().getByText('Closed that day for a Special Day. You can still save this Shift, but not Until close.'),
-    ).toBeInViewport();
+    await openShiftWarnings(editShift());
+    await expect(shiftWarnings(editShift())).toContainText(
+      'Closed that day for a Special Day. You can still save this Shift, but not Until close.',
+    );
     await expect(editShift()).toContainText(formatLocalDate(addDays(week, 2)));
   });
 

@@ -26,7 +26,8 @@ const phoneLayouts: Partial<Record<DialogFooterLayout, string>> = {
   'first-on-own-row': '[&>button:first-child]:basis-full',
 };
 
-const pinnedToTheBottom = 'sticky -bottom-4 bg-[color-mix(in_oklab,var(--muted)_50%,var(--popover))]';
+const pinnedToTheBottom =
+  'sticky -bottom-4 bg-[color-mix(in_oklab,var(--muted)_50%,var(--popover))] [&>*]:-scroll-mb-36';
 
 interface DialogFooterProps extends Omit<ComponentProps<typeof ShadcnDialogFooter>, 'className'> {
   layout?: DialogFooterLayout;

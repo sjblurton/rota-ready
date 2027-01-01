@@ -577,6 +577,8 @@
       "several_other": "{{count}} Shifts need cover",
       "tapToSee_one": "{{count}} Shift needs cover. Tap to see.",
       "tapToSee_other": "{{count}} Shifts need cover. Tap to see.",
+      "tapToHide_one": "{{count}} Shift needs cover. Tap to hide.",
+      "tapToHide_other": "{{count}} Shifts need cover. Tap to hide.",
       "none": "No Shifts need cover.",
       "showAll": "Show all",
       "hide": "Hide",
@@ -665,6 +667,8 @@
       "canStillPublish": "You can still save and Publish.",
       "tapToSee_one": "{{count}} warning. Tap to see.",
       "tapToSee_other": "{{count}} warnings. Tap to see.",
+      "tapToHide_one": "{{count}} warning. Tap to hide.",
+      "tapToHide_other": "{{count}} warnings. Tap to hide.",
       "summary_one": "{{count}} warning. You can still save and Publish.",
       "summary_other": "{{count}} warnings. You can still save and Publish.",
       "otherHeading_one": "{{count}} other warning",
@@ -738,6 +742,18 @@
       "moreMark": "+1",
       "noReply": "$t(shiftResponse.noReply): the Shift has started and it isn't marked $t(shiftResponse.confirmed)",
       "warning": "Has a warning"
+    },
+    "shiftWarningTitle": {
+      "closedSpecialDay": "Closed for a Special Day",
+      "closedSpecialDayOn": "Closed on {{day}}",
+      "closedUsualWeek": "Closed on {{weekdays}}",
+      "departmentClosedUsualWeek": "{{department}} closed on {{weekdays}}",
+      "maximumHours": "Over Maximum Hours",
+      "shortRest": "Short rest: {{day}}",
+      "started": "Shift already started",
+      "startedOn": "Already started: {{day}}",
+      "unavailable": "Unavailable on {{days}}",
+      "wontBeAdded": "{{day}} won't be added"
     },
     "shiftNotice": {
       "closedUsualWeek": "Closed on {{weekdays}} in the usual week. You can still save this Shift, but not Until close.",

@@ -4,7 +4,7 @@ import { type Owner } from '../seed';
 import { setUpPhoneRota, type PhoneRota, minimumTapHeight, phone360, phone390 } from './setup';
 import { resizeWindow } from '../resize-window';
 
-const warningsButtonName = /^\d+ warnings?\. Tap to see\.$/;
+const warningsButtonName = /^\d+ warnings?\. Tap to (see|hide)\.$/;
 
 test.describe.serial('The phone Rota', () => {
   let context: BrowserContext;

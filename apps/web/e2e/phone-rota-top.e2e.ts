@@ -28,7 +28,7 @@ const phone320 = { width: 320, height: 640 };
 const phone360 = { width: 360, height: 740 };
 const phone390 = { width: 390, height: 844 };
 const people = ['Ann Archer', 'Ben Bright', 'Cat Cole', 'Dev Dunn', 'Eve Ellis', 'Fay Ford', 'Gus Gray', 'Hal Hart'];
-const warningsButtonName = /^\d+ warnings?\. Tap to see\.$/;
+const warningsButtonName = /^\d+ warnings?\. Tap to (see|hide)\.$/;
 const gapAroundTheBanner = 8;
 
 function nextWeekCrossingAYear(from: string) {

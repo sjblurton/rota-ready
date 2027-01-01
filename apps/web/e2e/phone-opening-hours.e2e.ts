@@ -250,7 +250,7 @@ test.describe.serial('Opening Hours on a phone', () => {
     await page.goBack();
     await page.getByRole('tab', { name: 'Rota' }).click();
     await goToWeek(page, { link: 'Next Week', weekStart: nextWeek });
-    const warnings = page.getByRole('status').getByRole('button', { name: /^\d+ warnings?\. Tap to see\.$/ });
+    const warnings = page.getByRole('status').getByRole('button', { name: /^\d+ warnings?\. Tap to (see|hide)\.$/ });
     await expect(page.getByRole('button', { name: /^Edit Sam Jones's Shift/ })).toBeVisible();
     await expect(warnings).toHaveCount(0);
 
