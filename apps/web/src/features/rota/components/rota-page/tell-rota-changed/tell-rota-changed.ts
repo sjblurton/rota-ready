@@ -8,7 +8,11 @@ import { forgetOtherRotas, rotaQuery, type RotaRef } from '@/features/rota/queri
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { rotaChangeKind, rotaChanges, type RotaChange } from './rota-changes/rota-changes';
 
-type TellRotaChangedArguments = { seen: Shift[]; closeDialog: () => void };
+type TellRotaChangedArguments = {
+  seen: Shift[];
+  closeDialog?: () => void;
+  focusIfOpenerGone?: () => HTMLElement | null;
+};
 
 function useRotaChangeLine(rotaRef: RotaRef) {
   const { t } = useTranslation();
@@ -36,12 +40,12 @@ function useRotaChangeLine(rotaRef: RotaRef) {
   };
 }
 
-export function useTellRotaChanged(rotaRef: RotaRef, action: 'publish' | 'sendUpdates') {
+export function useTellRotaChanged(rotaRef: RotaRef, action: 'publish' | 'sendUpdates' | 'remove') {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const changeLine = useRotaChangeLine(rotaRef);
 
-  return ({ seen, closeDialog }: TellRotaChangedArguments) => {
+  return ({ seen, closeDialog, focusIfOpenerGone }: TellRotaChangedArguments) => {
     const staffWhenSeen = queryClient.getQueryData(staffMembersQuery(rotaRef.venueId).queryKey);
     return Promise.all([
       queryClient.query({ ...rotaQuery(rotaRef), staleTime: 0 }),
@@ -56,12 +60,13 @@ export function useTellRotaChanged(rotaRef: RotaRef, action: 'publish' | 'sendUp
           lines: rotaChanges({ seen, now }).map((change) => changeLine(change, staffWhenSeen)),
           confirmLabel: t('rota.rotaChanged.ok'),
           kind: 'notice',
-          onOk: closeDialog,
+          onOk: () => closeDialog?.(),
+          ...(focusIfOpenerGone && { focusIfOpenerGone }),
         });
       })
       .catch(() => {
         toast.error(t(`rota.rotaChanged.${action}.notLoaded`));
-        closeDialog();
+        closeDialog?.();
       });
   };
 }

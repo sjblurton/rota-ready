@@ -8,6 +8,7 @@ import {
   addShiftNeed,
   addStaffMember,
   changeShift,
+  deleteShift,
   createVenue,
   firstDepartmentPath,
   logIn,
@@ -116,7 +117,29 @@ test.describe.serial('when a drafted Shift is edited while the question is open'
     await changeShift(owner, { venueId, shift: first, changes: { notes: 'Keep me' } });
   });
 
-  test('Remove Shifts keeps the edited Shift', async () => {
+  test('Remove Shifts says the edit and removes nothing', async ({ browserName }, testInfo) => {
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove Shifts' }).click();
+    const changed = page.getByRole('alertdialog', { name: 'This Rota has changed' });
+    await expect(changed).toContainText('Nothing was removed.');
+    await expect(changed).toContainText('Notes: Keep me (was no notes)');
+    await screenshotCloseUp(changed, { name: 'rota-changed-clear', browserName, testInfo });
+  });
+
+  test('OK keeps every Shift', async () => {
+    await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
+    await expect(page.getByRole('table').getByRole('button', { name: /^Edit Sam Jones's Shift on / })).toHaveCount(4);
+  });
+
+  test('focus is on Clear Shifts drafted by AI', async () => {
+    await expect(page.getByRole('button', { name: 'Clear Shifts drafted by AI' })).toBeFocused();
+  });
+
+  test('Clear asks again without the edited Shift', async () => {
+    await page.getByRole('button', { name: 'Clear Shifts drafted by AI' }).click();
+    await expect(page.getByRole('alertdialog')).toContainText('Remove 2 Shifts drafted by AI?');
+  });
+
+  test('Remove Shifts then keeps the edited Shift', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Remove Shifts' }).click();
     await expect(page.getByRole('table').getByRole('button', { name: /^Edit Sam Jones's Shift on / })).toHaveCount(2);
     await expect(page.getByRole('table').getByText('Keep me')).toBeVisible();
@@ -176,7 +199,7 @@ test.describe.serial('when the Owner clears a stopped draft', () => {
   });
 });
 
-test.describe.serial('when every drafted Shift is edited while the question is open', () => {
+test.describe.serial('when every drafted Shift is deleted while the question is open', () => {
   test.beforeAll(async () => {
     const week = addDays(plannedWeek, 42);
     await page.goto(`/venues/${venueId}/rota/${week}`);
@@ -188,7 +211,7 @@ test.describe.serial('when every drafted Shift is edited while the question is o
     const response = await owner.api.get(`${departmentPath}/rotas/${week}`);
     const { shifts } = rotaSchema.parse(await response.json());
     for (const shift of shifts) {
-      await changeShift(owner, { venueId, shift, changes: { notes: 'Keep me' } });
+      await deleteShift(owner, { venueId, shift });
     }
   });
 

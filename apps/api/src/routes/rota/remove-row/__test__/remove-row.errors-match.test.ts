@@ -30,6 +30,7 @@ describe("the remove row contract's errors", () => {
           not_found: 404;
           rota_week_ended: 409;
           rota_row_shift_started: 409;
+          shift_out_of_date: 409;
           staff_member_email_taken: 409;
         }>,
         Handler

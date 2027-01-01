@@ -1,4 +1,4 @@
-import { apiErrorCode, weekStartOf } from '@rota-ready/shared';
+import { apiErrorCode, weekStartOf, type SeenShift } from '@rota-ready/shared';
 import { RotaHistoryKind, type Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
@@ -15,7 +15,9 @@ import {
 } from '#src/modules/rotas/rota-data.js';
 import { findLiveShiftsOfStaffMemberOnRota } from '#src/modules/shifts/shift-data.js';
 import { deleteShift } from '#src/modules/shifts/shift-deletion.js';
+import { hasShiftAddedOrChangedSinceSeen } from '#src/modules/shifts/shift-version.js';
 import { lockActiveStaffMemberUntilCommit } from '#src/modules/staff-members/staff-member-data.js';
+import { shareVenueUntilCommit } from '#src/modules/venues/venue-data.js';
 
 type RotaToRemoveFromArguments = {
   venue: Venue;
@@ -51,6 +53,7 @@ type RemoveRowArguments = {
   department: RotaDepartment;
   weekStart: string;
   staffMemberId: string;
+  seenShifts?: SeenShift[] | undefined;
 };
 
 export function createRemoveRowService({ db, clock }: CreateRemoveRowServiceArguments) {
@@ -60,13 +63,17 @@ export function createRemoveRowService({ db, clock }: CreateRemoveRowServiceArgu
     department,
     weekStart,
     staffMemberId,
-  }: RemoveRowArguments): Promise<Refused<'not_found' | 'rota_week_ended' | 'rota_row_shift_started'> | { ok: true }> {
+    seenShifts,
+  }: RemoveRowArguments): Promise<
+    Refused<'not_found' | 'rota_week_ended' | 'rota_row_shift_started' | 'shift_out_of_date'> | { ok: true }
+  > {
     const rota = await rotaToRemoveFrom(db, { venue, department, weekStart, staffMemberId, now: clock.now() });
     if ('code' in rota) {
       return rota;
     }
     return db.$transaction(async (tx) => {
       await lockRotaUntilCommit(tx, rota.id);
+      await shareVenueUntilCommit(tx, venue.id);
       if (
         !(await lockActiveStaffMemberUntilCommit(tx, { id: staffMemberId, venueId: venue.id })) ||
         !(await hasRotaRow(tx, { rotaId: rota.id, staffMemberId }))
@@ -78,6 +85,9 @@ export function createRemoveRowService({ db, clock }: CreateRemoveRowServiceArgu
         return refuse(apiErrorCode.rota_week_ended);
       }
       const shifts = await findLiveShiftsOfStaffMemberOnRota(tx, { rotaId: rota.id, staffMemberId });
+      if (seenShifts && hasShiftAddedOrChangedSinceSeen({ shifts, seenShifts })) {
+        return refuse(apiErrorCode.shift_out_of_date);
+      }
       if (shifts.some(({ startsAt }) => startsAt <= now)) {
         return refuse(apiErrorCode.rota_row_shift_started);
       }
