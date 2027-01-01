@@ -1,11 +1,16 @@
 import type { Request } from 'express';
 import type { Logger } from 'pino';
-import { ERROR_MESSAGE_MAX_LENGTH, ERROR_SCREEN_MAX_LENGTH, ERROR_STACK_MAX_LENGTH } from '@rota-ready/shared';
+import {
+  ERROR_MESSAGE_MAX_LENGTH,
+  ERROR_SCREEN_MAX_LENGTH,
+  ERROR_STACK_MAX_LENGTH,
+  errorKind,
+  errorSource,
+} from '@rota-ready/shared';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import type { AlertNewError } from '#src/modules/error-records/new-error-alert/create-new-error-alerter.js';
 import { saveErrorOccurrence } from './save-error-occurrence.js';
-import { ErrorKind, ErrorSource } from '#src/generated/prisma/client.js';
 
 interface ApiFailure {
   message: string;
@@ -48,8 +53,8 @@ export function createApiErrorRecorder({
     const screen = `${req.method} ${routePathOf(req)}`;
     db.$transaction((tx) =>
       saveErrorOccurrence(tx, {
-        source: ErrorSource.api,
-        kind: ErrorKind.server_error,
+        source: errorSource.api,
+        kind: errorKind.server_error,
         message: withoutRequestValues(message).slice(0, ERROR_MESSAGE_MAX_LENGTH),
         stack: stack.slice(0, ERROR_STACK_MAX_LENGTH),
         stackMapped: false,

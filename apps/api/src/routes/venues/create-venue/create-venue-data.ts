@@ -1,5 +1,4 @@
-import { departmentNameKey, type CreateVenueRequest } from '@rota-ready/shared';
-import { MemberRole } from '#src/generated/prisma/client.js';
+import { departmentNameKey, type CreateVenueRequest, memberRole } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
 
 type CreateVenueOwnedByArguments = { userId: string; details: CreateVenueRequest; firstDepartmentName: string };
@@ -11,7 +10,7 @@ export function createVenueOwnedBy(
   return db.venue.create({
     data: {
       ...details,
-      members: { create: { userId, role: MemberRole.owner } },
+      members: { create: { userId, role: memberRole.owner } },
       departments: { create: { name: firstDepartmentName, nameKey: departmentNameKey(firstDepartmentName) } },
     },
   });

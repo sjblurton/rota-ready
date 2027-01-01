@@ -1,4 +1,5 @@
-import { RotaStatus, type Venue } from '#src/generated/prisma/client.js';
+import { rotaStatus } from '@rota-ready/shared';
+import type { Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import { findActiveDepartments } from '#src/modules/departments/department-data.js';
 import { findRotasOfWeek } from '#src/modules/rotas/rota-data.js';
@@ -11,7 +12,7 @@ export function createGetRotaStatusesService({ db }: { db: Db }) {
     ]);
     return departments.map(({ id }) => ({
       departmentId: id,
-      status: rotas.find(({ departmentId }) => departmentId === id)?.status ?? RotaStatus.draft,
+      status: rotas.find(({ departmentId }) => departmentId === id)?.status ?? rotaStatus.draft,
     }));
   };
 }

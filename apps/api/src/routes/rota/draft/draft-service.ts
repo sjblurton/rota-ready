@@ -1,6 +1,6 @@
-import { apiErrorCode, draftEventName, weekStartOf, type DraftEvent } from '@rota-ready/shared';
+import { apiErrorCode, draftEventName, weekStartOf, type DraftEvent, rotaStatus } from '@rota-ready/shared';
 import type { Logger } from 'pino';
-import { DraftOutcome, RotaStatus, type Venue } from '#src/generated/prisma/client.js';
+import { DraftOutcome, type Venue } from '#src/generated/prisma/client.js';
 import { replyWithEvents, type EventRun } from '#src/contracts/endpoint.js';
 import type { AnswerModel } from '#src/lib/answer-model.js';
 import type { Clock } from '#src/lib/clock.js';
@@ -116,7 +116,7 @@ export function createDraftService({
       return refuse(apiErrorCode.draft_unavailable);
     }
     const existingRota = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
-    if (existingRota?.status === RotaStatus.published) {
+    if (existingRota?.status === rotaStatus.published) {
       return refuse(apiErrorCode.rota_already_published);
     }
     const now = clock.now();
