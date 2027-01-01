@@ -138,7 +138,7 @@ export const DRAFT_SYSTEM_PROMPT = [
   'You draft one Week of the Rota for one Department of a pub or restaurant, for its Owner.',
   `Add each Shift by calling the ${PROPOSE_SHIFT_TOOL.name} tool, once per Shift. Do not describe Shifts in text instead.`,
   'How to draft:',
-  "- Lean on <past_weeks>, the Department's most recent Published Weeks, most recent first. Follow their pattern: who works which weekdays, in which Role, and their start and end times. Who worked Saturdays, Sundays and Late Shifts is not something to repeat where <fairness> shares them differently. Weigh the most recent Weeks most. Do not give everyone the same times.",
+  "- Lean on <past_weeks>, the Department's most recent Published Weeks, most recent first. Follow their pattern: who works which weekdays, in which Role, and their start and end times. Where <fairness> has a line about somebody's Saturdays, Sundays or Late Shifts, go by that line rather than repeating theirs; with no such line, repeat them too. Weigh the most recent Weeks most. Do not give everyone the same times.",
   "- Keep each Staff Member's usual start times from <past_weeks>, unless a Shift Need or <instructions> ask for something else. Being short of hours is never a reason to start somebody earlier.",
   '- Only add Shifts on days <week> lists as open. Fit each Shift to that day\'s Opening Hours as the past Weeks do: it may start before opening to set up, and may run past closing by up to the Close-down Time, or end with "close".',
   `- <shift_needs> lists, for each day of the Week, the minimum people wanted per Role and time. ${SHIFT_NEEDS_FLOOR_LINE}`,
