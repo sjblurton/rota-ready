@@ -82,12 +82,30 @@ describe('what Draft with AI is told about sharing Saturdays and Late Shifts', (
 
     it('says to leave Kim off this Saturday', () => {
       expect(fairness).toContain(
-        '- s1: Worked 3 of the last 3 Saturdays, more than their share: leave them off this Saturday where somebody else can do it.',
+        '- s1: Worked 3 of the last 3 Saturdays, more than their share: leave them off this Saturday where somebody else can do it. Swap it for another Shift, so they keep as many as past Weeks would give them.',
       );
     });
 
     it('says Sam is due it', () => {
       expect(fairness).toContain('- s2: Worked 0 of the last 3 Saturdays, less than their share: due this Saturday.');
+    });
+  });
+
+  describe('when Kim, owed a day off, has worked every recent Saturday', () => {
+    let fairness: string | undefined;
+
+    beforeEach(async () => {
+      const kim = await createActiveStaffMember(app.db, venue.id, KIM);
+      const sam = await createActiveStaffMember(app.db, venue.id, SAM);
+      await app.db.staffMember.update({ where: { id: kim.id }, data: { targetMinutes: 8 * 60 } });
+      await app.db.staffMember.update({ where: { id: sam.id }, data: { targetMinutes: 8 * 60 } });
+      await worksEveryWeek({ staffMemberId: kim.id, day: SATURDAY, from: '08:00', to: '20:00' });
+      await worksEveryWeek({ staffMemberId: sam.id, day: TUESDAY, from: '09:00', to: '15:00' });
+      fairness = await fairnessBlock();
+    });
+
+    it('asks for no Shift in place of the Saturday', () => {
+      expect(fairness).toContain('leave them off this Saturday where somebody else can do it.\n');
     });
   });
 
@@ -114,7 +132,7 @@ describe('what Draft with AI is told about sharing Saturdays and Late Shifts', (
 
     it('says to give some of Kim’s Late Shifts away', () => {
       expect(fairness).toContain(
-        '- s1: Worked 3 Late Shifts in the last 3 Weeks, where a fair share is about 2: give some of theirs this Week to somebody due one.',
+        '- s1: Worked 3 Late Shifts in the last 3 Weeks, where a fair share is about 2: give one of theirs this Week to somebody due one.',
       );
     });
 

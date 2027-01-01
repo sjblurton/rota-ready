@@ -7,7 +7,6 @@ const SATURDAY = 5;
 const SUNDAY = 6;
 const MOST_DAYS_THEY_KEEP = 2;
 const FEWEST_WEEKS_TO_HAVE_WORKED_EVERY_ONE = 2;
-const ONE_MORE_THAN_THEIR_SHARE = 1;
 const NEAR_ENOUGH = 0.25;
 
 export const SHARE_HISTORY_WEEKS = 3;
@@ -44,6 +43,7 @@ interface Kind {
   workedIn: (member: StaffMemberSharing, week: string) => number;
   couldWorkIn: (member: StaffMemberSharing, week: string) => boolean;
   isEveryWeekTooMany: boolean;
+  tooManyMore: number;
 }
 
 function weekendDay(day: number): Kind {
@@ -54,6 +54,7 @@ function weekendDay(day: number): Kind {
     couldWorkIn: (member, week) =>
       workedIn(member, week) > 0 || !unavailableOn(addDays(week, day), member.unavailable)?.allDay,
     isEveryWeekTooMany: true,
+    tooManyMore: 1,
   };
 }
 
@@ -73,6 +74,7 @@ const kinds: Record<ShareKind, Kind> = {
     couldWorkIn: (member, week) =>
       lateShiftsIn(member, week) > 0 || weekDays(week).some((date) => isEveningFree(date, member)),
     isEveryWeekTooMany: false,
+    tooManyMore: 1.5,
   },
 };
 
@@ -118,11 +120,14 @@ function tallyOf({ group, weeks, kind }: TallyArguments) {
   return tallies;
 }
 
-function isOverShare({ worked, weeks, fairly }: Omit<FairShare, 'kind' | 'isOver'>, { isEveryWeekTooMany }: Kind) {
+function isOverShare(
+  { worked, weeks, fairly }: Omit<FairShare, 'kind' | 'isOver'>,
+  { isEveryWeekTooMany, tooManyMore }: Kind,
+) {
   const excess = worked - fairly;
   const hasWorkedEveryOne =
     isEveryWeekTooMany && weeks >= FEWEST_WEEKS_TO_HAVE_WORKED_EVERY_ONE && worked === weeks && excess > NEAR_ENOUGH;
-  return excess >= ONE_MORE_THAN_THEIR_SHARE || hasWorkedEveryOne;
+  return excess >= tooManyMore || hasWorkedEveryOne;
 }
 
 type SharesOfGroupArguments = { group: StaffMemberSharing[]; weekStart: string; kindName: ShareKind };

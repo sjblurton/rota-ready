@@ -193,6 +193,20 @@ describe('fairSharesOf', () => {
     });
   });
 
+  describe('when one Chef worked one more Late Shift than the other', () => {
+    let shares: Map<string, FairShare[]>;
+
+    beforeEach(() => {
+      const sam = member({ id: 'sam', days: worked({ weeksAgo: [3, 2], day: TUESDAY, isLate: true }) });
+      const kim = member({ id: 'kim', days: worked({ weeksAgo: [1], day: TUESDAY, isLate: true }) });
+      shares = fairSharesOf({ team: [sam, kim], weekStart: THIS_WEEK });
+    });
+
+    it('shares no Late Shifts', () => {
+      expect(shares.size).toBe(0);
+    });
+  });
+
   describe('when one Chef worked all the Late Shifts', () => {
     let shares: Map<string, FairShare[]>;
 
