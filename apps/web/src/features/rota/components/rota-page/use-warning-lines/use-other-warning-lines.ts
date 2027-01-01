@@ -1,4 +1,4 @@
-import { closeRunPastIn, formatDate, formatTime, localDateOf } from '@rota-ready/shared';
+import { closeRunPastIn, formatDate, formatLocalDate, formatTime, localDateOf } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
@@ -10,10 +10,10 @@ import { useUnavailableClashText } from '@/features/rota/components/rota-page/un
 import { rotaRowNameId, shiftButtonId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
 import type { WarningLine } from './warning-line';
 
-type ShiftLineText = { kind: string; text: string; textWithoutName: string };
+type ShiftLineText = { kind: string; title: string; text: string; textWithoutName: string };
 
 export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isPhone = usePhoneLayout();
   const {
     maximumHoursWarnings,
@@ -53,6 +53,7 @@ export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
       targetId: rotaRowNameId(warning.staffMemberId),
       order: [rowOrder(warning.staffMemberId), 0],
       ...personOf(warning.staffMemberId),
+      title: t('rota.warningTitle.maximumHours', { name: nameOf(warning.staffMemberId) }),
       text: t(isPhone ? 'rota.maximumHoursWarning.linePhone' : 'rota.maximumHoursWarning.line', {
         name: nameOf(warning.staffMemberId),
         worked: duration(warning.workedMinutes),
@@ -63,6 +64,11 @@ export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
         { worked: duration(warning.workedMinutes), maximum: duration(warning.maximumMinutes) },
       ),
     }));
+  const shiftOn = (shift: (typeof shifts)[number]) => ({
+    name: nameOf(shift.staffMemberId),
+    day: formatDate(new Date(shift.startsAt), { timeZone }),
+    times: shiftTimes.times(shift),
+  });
   const unavailable = unavailableWarnings.flatMap((warning) => {
     const shift = shiftsOnGrid.find(({ id }) => id === warning.shiftId);
     if (!shift) {
@@ -74,6 +80,10 @@ export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
         targetId: shiftButtonId(shift.id),
         order: [rowOrder(shift.staffMemberId), new Date(shift.startsAt).getTime()],
         ...personOf(shift.staffMemberId),
+        title: t('rota.warningTitle.unavailable', {
+          name: nameOf(shift.staffMemberId),
+          day: new Intl.ListFormat(i18n.language).format(warning.clashes.map(({ date }) => formatLocalDate(date))),
+        }),
         text: t('rota.unavailableWarning.shift', {
           name: nameOf(shift.staffMemberId),
           when: clashText(warning.clashes),
@@ -81,11 +91,6 @@ export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
         textWithoutName: t('rota.unavailableWarning.shiftWithoutName', { when: clashText(warning.clashes) }),
       },
     ];
-  });
-  const shiftOn = (shift: (typeof shifts)[number]) => ({
-    name: nameOf(shift.staffMemberId),
-    day: formatDate(new Date(shift.startsAt), { timeZone }),
-    times: shiftTimes.times(shift),
   });
   const shiftLine = (shift: (typeof shifts)[number], { kind, ...texts }: ShiftLineText) => ({
     key: `${kind}-${shift.id}`,
@@ -99,6 +104,7 @@ export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
     .map((shift) =>
       shiftLine(shift, {
         kind: 'department-closed',
+        title: t('rota.warningTitle.closedDay', shiftOn(shift)),
         text: t('rota.departmentClosedWarning.line', { ...shiftOn(shift), department: departmentName }),
         textWithoutName: t('rota.departmentClosedWarning.lineWithoutName', {
           ...shiftOn(shift),
@@ -111,6 +117,7 @@ export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
     .map((shift) =>
       shiftLine(shift, {
         kind: 'no-close-time',
+        title: t('rota.warningTitle.noCloseTime', shiftOn(shift)),
         text: t('rota.noCloseTimeWarning.line', shiftOn(shift)),
         textWithoutName: t('rota.noCloseTimeWarning.lineWithoutName', shiftOn(shift)),
       }),
@@ -120,6 +127,7 @@ export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
     .map((shift) =>
       shiftLine(shift, {
         kind: 'not-following-close',
+        title: t('rota.warningTitle.notFollowingClose', shiftOn(shift)),
         text: t('rota.notFollowingCloseWarning.line', shiftOn(shift)),
         textWithoutName: t('rota.notFollowingCloseWarning.lineWithoutName', shiftOn(shift)),
       }),
@@ -143,6 +151,7 @@ export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
       return [
         shiftLine(shift, {
           kind: 'past-close',
+          title: t('rota.warningTitle.pastClose', shiftOn(shift)),
           text: t('rota.pastCloseWarning.line', values),
           textWithoutName: t('rota.pastCloseWarning.lineWithoutName', values),
         }),

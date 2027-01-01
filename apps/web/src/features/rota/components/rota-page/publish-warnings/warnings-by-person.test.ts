@@ -5,7 +5,7 @@ const PRIYA = { staffMemberId: 'priya', staffMemberName: 'Priya Shah', staffMemb
 const DAN = { staffMemberId: 'dan', staffMemberName: 'Dan Price', staffMemberRow: 0 };
 
 function line(key: string, person: typeof PRIYA) {
-  return { key, targetId: key, text: key, textWithoutName: key, ...person };
+  return { key, targetId: key, title: key, text: key, textWithoutName: key, ...person };
 }
 
 describe('when warnings for two Staff Members are mixed', () => {
