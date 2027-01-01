@@ -21,6 +21,22 @@ export function PublishAndSendStaffLinksPage() {
         t('help.publishAndSendStaffLinks.tips.stable'),
         t('help.publishAndSendStaffLinks.tips.pro'),
       ]}
+      phone={{
+        steps: [
+          t('help.publishAndSendStaffLinks.phone.steps.publish'),
+          t('help.publishAndSendStaffLinks.phone.steps.confirm'),
+          t('help.publishAndSendStaffLinks.phone.steps.copy'),
+          t('help.publishAndSendStaffLinks.phone.steps.send'),
+          t('help.publishAndSendStaffLinks.phone.steps.later'),
+        ],
+        tips: [
+          t('help.publishAndSendStaffLinks.tips.check'),
+          t('help.publishAndSendStaffLinks.phone.tips.departments'),
+          t('help.publishAndSendStaffLinks.tips.private'),
+          t('help.publishAndSendStaffLinks.phone.tips.stable'),
+          t('help.publishAndSendStaffLinks.tips.pro'),
+        ],
+      }}
     />
   );
 }
