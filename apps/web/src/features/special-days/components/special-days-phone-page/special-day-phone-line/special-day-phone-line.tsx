@@ -5,6 +5,7 @@ import { PhoneLine } from '@/components/phone-line/phone-line';
 import { EditSpecialDayForm } from '@/features/special-days/components/edit-special-day-form/edit-special-day-form';
 import { useIsSavingSpecialDay } from '@/features/special-days/queries/special-day-mutations/special-day-mutations';
 import { openText } from '@/features/special-days/utils/special-day-hours-text/special-day-hours-text';
+import { specialDayKeptPeriods } from '@/features/special-days/utils/special-day-kept-periods/special-day-kept-periods';
 import { shownDateOf } from '@/features/special-days/utils/special-day-shown-date/special-day-shown-date';
 
 function headingOf(t: TFunction, specialDay: SpecialDay): string {
@@ -28,13 +29,17 @@ function departmentText(t: TFunction, choice: SpecialDay['departments'][number],
   });
 }
 
+function keptHoursText(t: TFunction, periods: SpecialDay['periods']): string {
+  return periods.length === 0 ? t('specialDays.closed') : openText(t, periods);
+}
+
 function summaryOf(t: TFunction, specialDay: SpecialDay, departments: Department[]): string {
-  const venueHours = specialDay.periods.length === 0 ? t('specialDays.closed') : openText(t, specialDay.periods);
+  const keptPeriods = specialDayKeptPeriods(specialDay, departments);
   const differing = departments.flatMap(({ id, name }) => {
     const choice = specialDay.departments.find(({ departmentId }) => departmentId === id);
     return choice ? [departmentText(t, choice, name)] : [];
   });
-  return [specialDay.note, venueHours, ...differing].filter(Boolean).join('. ');
+  return [specialDay.note, keptPeriods && keptHoursText(t, keptPeriods), ...differing].filter(Boolean).join('. ');
 }
 
 interface SpecialDayPhoneLineProps {
