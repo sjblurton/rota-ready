@@ -60,7 +60,7 @@ Done when each free agent has a ticket, or you have checked all of Todo and Back
 
 ## 4. Launch sub-agents
 
-Run up to two at once, on tickets that change different files. The two are agents building a ticket's code, or running a heavy test (ship-ticket step 3's `pnpm in-turn` list); an agent fixing review findings counts only in the second case. A browser review counts too (`browser-review`, **Run it**). Agents that only write docs, mock-ups or research don't count. The next starts as soon as one hands back, while its CI still runs. Run a ticket about flaky or slow tests alone, so another agent's load doesn't distort it.
+Run up to two at once, on tickets that change different files. The two are agents building a ticket's code, or running a heavy test (ship-ticket step 3's `pnpm in-turn` list); an agent fixing review findings counts only in the second case. Agents that only write docs, mock-ups or research don't count. The next starts as soon as one hands back, while its CI still runs. Run a ticket about flaky or slow tests alone, so another agent's load doesn't distort it.
 
 **Explore once** when three or more tickets coming up change the same kind of thing, such as a set of shadcn families. Before the first of them, one agent reads the code, changes nothing in the repo, and saves notes in the scratchpad: the commit it read, where things are, the pattern to follow and what surprised it. Each of those briefs points to the notes and says to check them against the code before relying on them, because earlier tickets in the group change it.
 
