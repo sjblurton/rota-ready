@@ -198,11 +198,11 @@ test.describe.serial('Rest warnings on the Rota', () => {
   test('shows the only warning in full on the line', async () => {
     const firstDayDate = day(0);
     const secondDayDate = day(1);
-    await expect(
-      restWarningLine(
-        `Sam Jones: only 10h between ${formatLocalDate(firstDayDate)}, 15:00–23:00 and ${formatLocalDate(secondDayDate)}, 09:00–17:00`,
-      ),
-    ).toBeVisible();
+    const line = restWarningLine(
+      `Sam Jones: only 10h between ${formatLocalDate(firstDayDate)}, 15:00–23:00 and ${formatLocalDate(secondDayDate)}, 09:00–17:00`,
+    );
+    await expect(line).toBeVisible();
+    expect(await line.evaluate((button) => button.scrollWidth - button.clientWidth)).toBe(0);
   });
 
   test("moves focus to Sam's Tuesday Shift from its line in the summary", async () => {

@@ -201,6 +201,7 @@ test.describe.serial('when the Week has warnings above the grid', () => {
     const key = page.getByRole('button', { name: 'Key' });
     const [titleBox, keyBox] = await Promise.all([line.boundingBox(), key.boundingBox()]);
     expect(titleBox?.width).toBe(keyBox?.width);
+    expect(await line.evaluate((button) => button.scrollWidth - button.clientWidth)).toBe(0);
   });
 });
 
