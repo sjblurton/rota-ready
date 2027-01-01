@@ -97,9 +97,9 @@ function daysFreeIn(weekStart: string, unavailable: StaffMemberUnavailable) {
 
 type UsualWeeksOfArguments = { days: WorkedDay[]; member: StaffMemberTime };
 
-type WeeksOfMember = Pick<StaffMemberTime, 'countedWeeks' | 'draftWeeks' | 'unavailable'>;
+type OrdinaryWeeksOfArguments = Pick<StaffMemberTime, 'countedWeeks' | 'draftWeeks' | 'unavailable'>;
 
-export function ordinaryWeeksOf({ countedWeeks, draftWeeks, unavailable }: WeeksOfMember): string[] {
+export function ordinaryWeeksOf({ countedWeeks, draftWeeks, unavailable }: OrdinaryWeeksOfArguments): string[] {
   return countedWeeks.filter((week) => !draftWeeks.includes(week) && !hasDateAway(week, unavailable));
 }
 

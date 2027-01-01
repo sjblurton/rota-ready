@@ -1,4 +1,4 @@
-import { addDays } from '@rota-ready/shared';
+import { addDays, rotaStatus } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
@@ -82,7 +82,7 @@ describe('Draft with AI and a sixth working day', () => {
     await samWorks(week);
     await app.db.rota.updateMany({
       where: { weekStart: new Date(`${week.weekStart}T00:00:00Z`) },
-      data: { status: 'published', publishedAt: new Date('2025-12-22T09:00:00.000Z') },
+      data: { status: rotaStatus.published, publishedAt: new Date('2025-12-22T09:00:00.000Z') },
     });
   }
 
