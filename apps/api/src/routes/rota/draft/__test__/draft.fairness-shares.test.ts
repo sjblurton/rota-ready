@@ -87,7 +87,9 @@ describe('what Draft with AI is told about sharing Saturdays and Late Shifts', (
     });
 
     it('asks for another Shift in its place', () => {
-      expect(fairness).toContain('Swap it for another Shift, so they keep as many as past Weeks would give them.');
+      expect(fairness).toContain(
+        'leave them off this Saturday where somebody else can do it. Swap it for another Shift, so they keep as many as past Weeks would give them.',
+      );
     });
 
     it('says Sam is due it', () => {

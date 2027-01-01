@@ -46,7 +46,7 @@ function member({
     roles: [role],
     targetMinutes: target === null ? null : target * 60,
     days: [...days, ...onMonday.filter(({ date }) => weekStartOfDate(date) !== (away && weekBefore(away)))],
-    countedWeeks: weeksOnRota.filter((each) => each !== away).map(weekBefore),
+    countedWeeks: weeksOnRota.map(weekBefore),
     unavailable: {
       dates: away === undefined ? [] : [{ firstDate: weekBefore(away), lastDate: addDays(weekBefore(away), SUNDAY) }],
       everyWeek: everyWeek.map((each) => ({ days: each, startsAt: null, endsAt: null })),
@@ -206,6 +206,74 @@ describe('fairSharesOf', () => {
     });
   });
 
+  describe('when the Department is closed on Monday and Tuesday and somebody is Unavailable Wednesday to Friday', () => {
+    let saturdays: Record<string, string>;
+
+    beforeEach(() => {
+      const { wednesday, thursday, friday } = unavailableDaysSchema.enum;
+      const sam = member({ id: 'sam', days: EVERY_SATURDAY, everyWeek: [wednesday, thursday, friday] });
+      const periods = OPEN_EVERY_DAY.periods.filter(({ weekday }) => weekday > 2);
+      saturdays = saturdaysOf([sam, member({ id: 'kim' })], { ...OPEN_EVERY_DAY, periods });
+    });
+
+    it('leaves them their Saturdays', () => {
+      expect(saturdays).toEqual({});
+    });
+  });
+
+  describe('when the Department only opens at weekends and one of two worked every Saturday', () => {
+    let saturdays: Record<string, string>;
+
+    beforeEach(() => {
+      const periods = OPEN_EVERY_DAY.periods.filter(({ weekday }) => weekday > SATURDAY);
+      const team = [member({ id: 'sam', days: EVERY_SATURDAY }), member({ id: 'kim' })];
+      saturdays = saturdaysOf(team, { ...OPEN_EVERY_DAY, periods });
+    });
+
+    it('still shares them', () => {
+      expect(saturdays).toEqual({ sam: 'over', kim: 'due' });
+    });
+  });
+
+  describe.each([
+    { who: 'the only other Chef', days: [unavailableDaysSchema.enum.saturday], id: 'kim' },
+    {
+      who: 'the Chef who works every Saturday',
+      days: [unavailableDaysSchema.enum.monday_to_friday, unavailableDaysSchema.enum.sunday],
+      id: 'sam',
+    },
+  ])('when $who is Unavailable for all the Opening Hours of some days', ({ days, id }) => {
+    let saturdays: Record<string, string>;
+
+    beforeEach(() => {
+      const wholeOpening = days.map((each) => ({ days: each, startsAt: '09:00', endsAt: '23:30' }));
+      const team = [member({ id: 'sam', days: EVERY_SATURDAY }), member({ id: 'kim' })].map((each) =>
+        each.id === id ? { ...each, unavailable: { dates: [], everyWeek: wholeOpening } } : each,
+      );
+      saturdays = saturdaysOf(team);
+    });
+
+    it('counts those days as ones they cannot work', () => {
+      expect(saturdays).toEqual({});
+    });
+  });
+
+  describe('when the Department closes at midnight and the only other Chef is Unavailable until 09:00', () => {
+    let shares: Map<string, FairShare[]>;
+
+    beforeEach(() => {
+      const mornings = { days: unavailableDaysSchema.enum.every_day, startsAt: null, endsAt: '09:00' };
+      const sam = member({ id: 'sam', days: worked({ weeksAgo: [3, 2, 1], day: TUESDAY, isLate: true }) });
+      const kim = { ...member({ id: 'kim' }), unavailable: { dates: [], everyWeek: [mornings] } };
+      const periods = OPEN_EVERY_DAY.periods.map((period) => ({ ...period, closesAt: '00:00' }));
+      shares = sharesOf([sam, kim], { ...OPEN_EVERY_DAY, periods });
+    });
+
+    it('still shares Late Shifts with them', () => {
+      expect([...shares.keys()]).toEqual(['sam', 'kim']);
+    });
+  });
+
   describe('when the Department is closed this Saturday', () => {
     let saturdays: Record<string, string>;
 
@@ -222,6 +290,7 @@ describe('fairSharesOf', () => {
 
   describe.each([
     { window: '17:00 to 23:30', startsAt: '17:00', endsAt: '23:30', expected: [] },
+    { window: '17:00 to 21:30', startsAt: '17:00', endsAt: '21:30', expected: [] },
     { window: '18:00 onwards', startsAt: '18:00', endsAt: null, expected: [] },
     { window: '22:00, the closing time, onwards', startsAt: '22:00', endsAt: null, expected: [] },
     { window: '22:30, after closing, onwards', startsAt: '22:30', endsAt: null, expected: ['sam', 'kim'] },

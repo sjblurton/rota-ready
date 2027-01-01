@@ -1,7 +1,7 @@
-import { unavailableClashesOf, unavailableOn } from '../staff/unavailable-clash.js';
 import { addDays, weekDays, weekStartOfDate } from '../time/week.js';
-import { closedDayOn, lastClosingTimeOn, type DepartmentClose } from './shift-times.js';
-import { weekdaysFreeEveryWeek, type StaffMemberTime, type WorkedDay } from './time-balance.js';
+import { couldFinishLateOn, couldWorkOn } from './could-work.js';
+import { closedDayOn, type DepartmentClose } from './shift-times.js';
+import type { StaffMemberTime, WorkedDay } from './time-balance.js';
 
 const DAYS_IN_WEEK = 7;
 const SATURDAY = 5;
@@ -9,8 +9,6 @@ const SUNDAY = 6;
 const MOST_DAYS_THEY_KEEP = 2;
 const FEWEST_WEEKS_TO_HAVE_WORKED_EVERY_ONE = 2;
 const NEAR_ENOUGH = 0.25;
-const MINUTE_MS = 60 * 1000;
-const END_OF_A_LATE_SHIFT_MS = 60 * MINUTE_MS;
 
 export const SHARE_HISTORY_WEEKS = 3;
 
@@ -59,7 +57,8 @@ function weekendDay({ day, departmentClose }: WeekendDayArguments): Kind {
     isOpenIn: (week) => closedDayOn(addDays(week, day), departmentClose) === null,
     workedIn,
     couldWorkIn: (member, week) =>
-      workedIn(member, week) > 0 || !unavailableOn(addDays(week, day), member.unavailable)?.allDay,
+      workedIn(member, week) > 0 ||
+      couldWorkOn({ date: addDays(week, day), unavailable: member.unavailable, departmentClose }),
     isEveryWeekTooMany: true,
     tooManyMore: 1,
   };
@@ -68,27 +67,13 @@ function weekendDay({ day, departmentClose }: WeekendDayArguments): Kind {
 const lateShiftsIn = ({ days }: StaffMemberSharing, week: string) =>
   days.filter(({ date, isLate }) => isLate && weekStartOfDate(date) === week).length;
 
-type CanFinishAtCloseArguments = { date: string; member: StaffMemberSharing; departmentClose: DepartmentClose };
-
-function canFinishAtClose({ date, member, departmentClose }: CanFinishAtCloseArguments) {
-  const closesAt = lastClosingTimeOn(date, departmentClose);
-  if (!closesAt) {
-    return false;
-  }
-  const end = {
-    startsAt: new Date(closesAt.getTime() - END_OF_A_LATE_SHIFT_MS),
-    endsAt: new Date(closesAt.getTime() + MINUTE_MS),
-  };
-  return unavailableClashesOf(end, member.unavailable, departmentClose.timeZone).length === 0;
-}
-
 function lateShift(departmentClose: DepartmentClose): Kind {
   return {
     isOpenIn: () => true,
     workedIn: lateShiftsIn,
     couldWorkIn: (member, week) =>
       lateShiftsIn(member, week) > 0 ||
-      weekDays(week).some((date) => canFinishAtClose({ date, member, departmentClose })),
+      weekDays(week).some((date) => couldFinishLateOn({ date, unavailable: member.unavailable, departmentClose })),
     isEveryWeekTooMany: false,
     tooManyMore: 1.5,
   };
@@ -179,13 +164,23 @@ function sharesOfGroup({ group, weekStart, kindName, kind }: SharesOfGroupArgume
   return canSwap ? shares : [];
 }
 
+type HasOnlyAFewDaysArguments = { member: StaffMemberSharing; weekStart: string; departmentClose: DepartmentClose };
+
+function hasOnlyAFewDays({ member, weekStart, departmentClose }: HasOnlyAFewDaysArguments) {
+  const usualHours = { ...departmentClose, specialDays: [] };
+  const everyWeek = { dates: [], everyWeek: member.unavailable.everyWeek };
+  const openDays = weekDays(weekStart).filter((date) => !closedDayOn(date, usualHours));
+  const theirDays = openDays.filter((date) =>
+    couldWorkOn({ date, unavailable: everyWeek, departmentClose: usualHours }),
+  );
+  return theirDays.length <= MOST_DAYS_THEY_KEEP && theirDays.length < openDays.length;
+}
+
 type FairSharesOfArguments = { team: StaffMemberSharing[]; weekStart: string; departmentClose: DepartmentClose };
 
 export function fairSharesOf({ team, weekStart, departmentClose }: FairSharesOfArguments): Map<string, FairShare[]> {
   const kinds = kindsOf(departmentClose);
-  const sharing = team.filter(
-    ({ unavailable }) => weekdaysFreeEveryWeek(weekStart, unavailable).length > MOST_DAYS_THEY_KEEP,
-  );
+  const sharing = team.filter((member) => !hasOnlyAFewDays({ member, weekStart, departmentClose }));
   const shares = groupsByRole(sharing).flatMap((group) =>
     Object.values(shareKind).flatMap((kindName) =>
       sharesOfGroup({ group, weekStart, kindName, kind: kinds[kindName] }),

@@ -80,7 +80,7 @@ export function recentDays<Day extends WorkedDay>({ days, weekStart }: RecentDay
   return days.filter(({ date }) => date >= from && date < weekStart);
 }
 
-export function weekdaysFreeEveryWeek(weekStart: string, { everyWeek }: StaffMemberUnavailable) {
+function weekdaysFreeEveryWeek(weekStart: string, { everyWeek }: StaffMemberUnavailable) {
   return weekDays(weekStart).filter((date) => !unavailableOn(date, { dates: [], everyWeek })?.allDay);
 }
 
