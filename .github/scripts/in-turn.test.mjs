@@ -16,6 +16,13 @@ describe('in-turn', () => {
     return spawnSync(script, command, { encoding: 'utf8', env, timeout: 5000 });
   }
 
+  async function startRun(...queue) {
+    const untilToldToEnd = 'echo started; until [ -e "$GO" ]; do sleep 0.05; done';
+    const run = spawn(script, [...queue, 'sh', '-c', untilToldToEnd], { env });
+    await once(run.stdout, 'data');
+    return run;
+  }
+
   beforeEach(() => {
     root = mkdtempSync(path.join(tmpdir(), 'in-turn-'));
     const { ROTA_READY_IN_TURN: _alreadyInTurn, ...ownEnv } = process.env;
@@ -32,6 +39,10 @@ describe('in-turn', () => {
 
   it.runIf(availableParallelism() > 2)('leaves two processor threads free', () => {
     expect(Number(runToTheEnd('nproc').stdout)).toBe(availableParallelism() - 2);
+  });
+
+  it.runIf(availableParallelism() > 2)('leaves two processor threads free in a browser review', () => {
+    expect(Number(runToTheEnd('--browser-review', 'nproc').stdout)).toBe(availableParallelism() - 2);
   });
 
   it('runs a command that uses in-turn itself', () => {
@@ -126,17 +137,11 @@ describe('in-turn', () => {
     });
   });
 
-  describe('when a run of one kind is going', () => {
-    const browserReview = path.join(import.meta.dirname, 'browser-review.sh');
-    const untilToldToEnd = 'echo started; until [ -e "$GO" ]; do sleep 0.05; done';
+  describe('when heavy tests are running', () => {
     let first;
 
-    async function startFirst(...queue) {
-      first = spawn(script, [...queue, 'sh', '-c', untilToldToEnd], { env });
-      await once(first.stdout, 'data');
-    }
-
-    beforeEach(() => {
+    beforeEach(async () => {
+      first = await startRun();
       writeFileSync(path.join(root, 'pnpm'), '#!/bin/sh\necho reviewed\n');
       chmodSync(path.join(root, 'pnpm'), 0o755);
       writeFileSync(path.join(root, 'brief.json'), '{}');
@@ -147,19 +152,13 @@ describe('in-turn', () => {
       first.kill();
     });
 
-    it('starts a browser review while heavy tests run', async () => {
-      await startFirst();
+    it('starts a browser review', () => {
       const { stdout } = runToTheEnd('--browser-review', 'echo', 'reviewed');
       expect(stdout).toBe('reviewed\n');
     });
 
-    it('starts heavy tests while a browser review runs', async () => {
-      await startFirst('--browser-review');
-      expect(runToTheEnd('echo', 'tested').stdout).toBe('tested\n');
-    });
-
-    it('starts browser-review.sh while heavy tests run', async () => {
-      await startFirst();
+    it('starts browser-review.sh', () => {
+      const browserReview = path.join(import.meta.dirname, 'browser-review.sh');
       const { stdout } = spawnSync(browserReview, ['brief.json', 'out'], {
         cwd: root,
         encoding: 'utf8',
@@ -168,9 +167,21 @@ describe('in-turn', () => {
       });
       expect(stdout).toBe('reviewed\n');
     });
+  });
 
-    it.runIf(availableParallelism() > 2)('leaves two processor threads free in a browser review', () => {
-      expect(Number(runToTheEnd('--browser-review', 'nproc').stdout)).toBe(availableParallelism() - 2);
+  describe('when a browser review is running', () => {
+    let first;
+
+    beforeEach(async () => {
+      first = await startRun('--browser-review');
+    });
+
+    afterEach(() => {
+      first.kill();
+    });
+
+    it('starts heavy tests', () => {
+      expect(runToTheEnd('echo', 'tested').stdout).toBe('tested\n');
     });
   });
 
@@ -192,13 +203,14 @@ describe('in-turn', () => {
       second.kill();
     });
 
-    it('says it is waiting, and runs once the first ends', async () => {
+    it('says it is waiting', () => {
+      expect(String(message)).toBe('Waiting for another browser review to finish.\n');
+    });
+
+    it('runs once the first ends', async () => {
       writeFileSync(env.GO, '');
       await once(second, 'close');
-      expect([String(message), readFileSync(env.LOG, 'utf8')]).toEqual([
-        'Waiting for another browser review to finish.\n',
-        'first ended\nsecond ran\n',
-      ]);
+      expect(readFileSync(env.LOG, 'utf8')).toBe('first ended\nsecond ran\n');
     });
   });
 
@@ -222,13 +234,14 @@ describe('in-turn', () => {
       second.kill();
     });
 
-    it('says it is waiting, and runs once the first ends', async () => {
+    it('says it is waiting', () => {
+      expect(String(message)).toBe("Waiting for another checkout's heavy tests to finish.\n");
+    });
+
+    it('runs once the first ends', async () => {
       writeFileSync(env.GO, '');
       await once(second, 'close');
-      expect([String(message), readFileSync(env.LOG, 'utf8')]).toEqual([
-        "Waiting for another checkout's heavy tests to finish.\n",
-        'first ended\nsecond ran\n',
-      ]);
+      expect(readFileSync(env.LOG, 'utf8')).toBe('first ended\nsecond ran\n');
     });
 
     it('runs only after a stopped first run has stopped its command', async () => {
