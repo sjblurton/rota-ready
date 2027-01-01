@@ -36,11 +36,12 @@ To run the PR's code, copy it out and install it there. `old/` is the same for `
 mkdir <scratch>/new <scratch>/old <scratch>/proof
 git archive <headRefOid> | tar -x -C <scratch>/new
 pnpm --dir <scratch>/new install --frozen-lockfile --ignore-scripts
+pnpm --dir <scratch>/new --filter @rota-ready/api exec prisma generate
 ```
 
 Run independent things at the same time: the old and new copies' installs, and each package's diff.
 
-The copy has no `.env` file and must not get one. Don't use the local database, start a server, deploy, send an email or a text, or call Claude. Run the code only when the PR's author is the repo's Owner or Dependabot. For anyone else, read it and report the fact as unproven.
+The copy has no `.env` file and must not get one. Don't use the local database, start a server, deploy, send an email or a text, or call Claude. Run the code, `prisma generate` included, only when the PR's author is the repo's Owner or Dependabot. For anyone else, read it and report the fact as unproven.
 
 ## 1. Say why it needs care
 
@@ -77,9 +78,9 @@ Aim for 4. Run the same script against the old version too when the question is 
 
 When old and new behave differently and the app has a place that relies on what changed:
 
-- Render that real component in both versions, with the props and classes the app gives it, and do what a person does with it: open it, close it, open it again. A stand-in built for the test doesn't count.
+- Render that real component in both versions, with the props and classes the app gives it, and do what a person does with it, through each state it has and back again. A stand-in built for the test doesn't count.
 - Until that has run, the risk is serious and unproven. "The app doesn't reach it" needs the same proof.
-- Start with the places that differ from the others, such as the one that lacks a class the rest pass.
+- Start with the places that give it something different from the rest.
 
 ## 5. Clean up
 
@@ -100,7 +101,7 @@ Keep it short.
 - **The one fact it is safe because of**, the step it got to, the script in `proof/` and what it printed.
 - **Risks:** for each, how it breaks, `file:line`, how likely, how bad and how to check. Say which are serious: it loses data, breaks something that works today, or shows somebody what they shouldn't see.
 - **Cleared:** what you checked and why it is fine.
-- **The box** for the top of the PR body: read **Merge with care** in `.claude/skills/rota-pr/SKILL.md`, and fill in its template. When the script's reason isn't a real one here, say that, and why.
+- **The box** for the top of the PR body: read **Merge with care** in `git show origin/main:.claude/skills/rota-pr/SKILL.md`, and fill in its template. When the script's reason isn't a real one here, say that, and why.
 
 Say what you covered in one line: `Covered <from>..<headRefOid>`, where `<from>` is `<baseRefOid>`, or `<sha>` in a later round. The last line, which the `gh pr ready` hook looks for, is exactly:
 

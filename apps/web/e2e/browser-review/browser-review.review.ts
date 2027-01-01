@@ -7,9 +7,9 @@ import { createInterface } from 'node:readline';
 import { expect, test } from '@playwright/test';
 import { required } from '../required';
 import { briefMessage, readBrief } from './brief.ts';
-import { recordFinishedRun } from './finished-run.ts';
+import { recordFinishedRun, unreportedInFolder } from './finished-run.ts';
 import { noFindings, reportMarkdown } from './report.ts';
-import { toolsRefusal, reviewerArguments, reviewerEnvironment, toolConfig } from './reviewer-run.ts';
+import { converse, toolsRefusal, reviewerArguments, reviewerEnvironment, toolConfig } from './reviewer-run.ts';
 
 const INSTRUCTIONS = new URL('../../../../.claude/skills/browser-review/reviewer.md', import.meta.url);
 
@@ -38,6 +38,7 @@ test('the browser reviewer looks at the screens in its brief', async ({ baseURL 
         folder,
         toolConfigFile,
         transcript: path.join(outFolder, 'transcript.jsonl'),
+        unreported: () => unreportedInFolder(outFolder),
       }).finally(() => {
         rmSync(folder, { recursive: true, force: true });
       }),
@@ -46,9 +47,15 @@ test('the browser reviewer looks at the screens in its brief', async ({ baseURL 
   expect(unreported, 'The reviewer never reported on these').toEqual([]);
 });
 
-type RunReviewerArguments = { message: string; folder: string; toolConfigFile: string; transcript: string };
+type RunReviewerArguments = {
+  message: string;
+  folder: string;
+  toolConfigFile: string;
+  transcript: string;
+  unreported: () => string[];
+};
 
-function runReviewer({ message, folder, toolConfigFile, transcript }: RunReviewerArguments) {
+function runReviewer({ message, folder, toolConfigFile, transcript, unreported }: RunReviewerArguments) {
   const reviewer = spawn(
     'claude',
     reviewerArguments({ instructions: readFileSync(INSTRUCTIONS, 'utf8'), toolConfigFile }),
@@ -59,13 +66,14 @@ function runReviewer({ message, folder, toolConfigFile, transcript }: RunReviewe
       timeout: LONGEST_REVIEW_MS,
     },
   );
-  reviewer.stdin.end(message);
+  const heard = converse({ brief: message, input: reviewer.stdin, unreported });
   return new Promise<void>((resolve, reject) => {
     reviewer.on('error', reject);
     createInterface({ input: reviewer.stdout }).on('line', (line) => {
       appendFileSync(transcript, `${line}\n`);
       const refusal = toolsRefusal(line);
       if (!refusal) {
+        heard(line);
         return;
       }
       reviewer.kill();
