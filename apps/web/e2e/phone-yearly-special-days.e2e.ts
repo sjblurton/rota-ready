@@ -2,19 +2,16 @@ import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { openJourneyPage, phoneOptions, screenshotStep } from './journey-page';
 import {
-  addDepartment,
   addSpecialDay,
   createVenue,
   logIn,
   removeEverySpecialDay,
-  setDepartmentHours,
   signUpOwner,
   thisWeekShownTo,
   type Owner,
 } from './seed';
 
 const venueName = 'The Red Lion';
-const usualHours = { weekdays: [1, 2, 3, 4, 5, 6, 7], periods: [{ opensAt: '12:00', closesAt: '22:00' }] };
 
 let page: Page;
 let owner: Owner;
@@ -23,12 +20,6 @@ let venueId: string;
 test.beforeAll(async ({ browser, baseURL }) => {
   owner = await signUpOwner(baseURL);
   venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
-  await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
-  await setDepartmentHours(owner, {
-    venueId,
-    departmentName: 'Kitchen',
-    hours: { ...usualHours, closeDownMinutes: 30 },
-  });
   page = await openJourneyPage(browser, phoneOptions(browser));
   await logIn(page, owner, venueName);
 });
@@ -93,11 +84,9 @@ test.describe.serial('when a yearly Special Day is changed to one year only and 
   });
 });
 
-test.describe.serial('when one year of a yearly Special Day is saved and then removed', () => {
-  let date: string;
-
+test.describe.serial('when one year only of a yearly Special Day is saved', () => {
   test.beforeAll(async () => {
-    date = await openFoundersNight();
+    await openFoundersNight();
     await page
       .getByRole('dialog', { name: 'Special Day', exact: true })
       .getByRole('radio', { name: 'One year only' })
@@ -107,6 +96,21 @@ test.describe.serial('when one year of a yearly Special Day is saved and then re
   test('closes the form on Save', async () => {
     await page.getByRole('dialog', { name: 'Special Day', exact: true }).getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('dialog', { name: 'Special Day', exact: true })).toHaveCount(0);
+  });
+});
+
+test.describe.serial('when the one year of a yearly Special Day is removed', () => {
+  let date: string;
+
+  test.beforeAll(async () => {
+    date = await showSettingsWithFoundersNight();
+    await addSpecialDay(owner, { venueId, date, note: 'Founders night', periods: [] });
+    await page.reload();
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page
+      .getByRole('list', { name: 'Settings' })
+      .getByRole('button', { name: /^Special Days/ })
+      .click();
   });
 
   test('opens that one year from the list', async () => {
