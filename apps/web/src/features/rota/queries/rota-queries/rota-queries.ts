@@ -6,7 +6,7 @@ import {
   rotaViewSchema,
   rotaStatusesSchema,
   rotaStatus,
-  shiftNeedShortfallListSchema,
+  receivedShiftNeedShortfallListSchema,
   type Rota,
   type Shift,
 } from '@rota-ready/shared';
@@ -413,7 +413,10 @@ export function draftShortfallsQuery({ venueId, departmentId, weekStart }: RotaR
   return queryOptions({
     queryKey: [...allShortfallsKey(venueId), departmentId, weekStart],
     queryFn: () =>
-      apiGet(`${rotaPath({ venueId, departmentId, weekStart })}/shift-need-shortfalls`, shiftNeedShortfallListSchema),
+      apiGet(
+        `${rotaPath({ venueId, departmentId, weekStart })}/shift-need-shortfalls`,
+        receivedShiftNeedShortfallListSchema,
+      ),
     staleTime: 0,
     retry: false,
     networkMode: 'always',

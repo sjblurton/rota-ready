@@ -1183,6 +1183,7 @@
       "skipped_one": "1 skipped",
       "skipped_other": "{{count}} skipped",
       "skipClose": "close",
+      "skipUnknown": "a rule stops it",
       "skip": {
         "overlaps": "already has a Shift at that time in {{department}}",
         "unavailable": "Unavailable at that time",

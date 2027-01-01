@@ -1,9 +1,9 @@
-import { formatLocalDate, type ShiftNeedShortfall } from '@rota-ready/shared';
+import { formatLocalDate, type ReceivedShiftNeedShortfall } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { useSkipReasonText } from '../use-skip-reason-text/use-skip-reason-text';
 
 interface ShiftNeedShortfallsProps {
-  shortfalls: ShiftNeedShortfall[] | null | undefined;
+  shortfalls: ReceivedShiftNeedShortfall[] | null | undefined;
 }
 
 export function ShiftNeedShortfalls({ shortfalls }: ShiftNeedShortfallsProps) {
