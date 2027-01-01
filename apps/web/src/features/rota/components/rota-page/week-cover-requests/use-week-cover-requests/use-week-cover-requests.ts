@@ -2,13 +2,14 @@ import { rotaStatus, shiftFormValues, formatLocalDate, type Shift } from '@rota-
 import { useQueries, useSuspenseQuery } from '@tanstack/react-query';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import {
-  pollingRotaQuery,
+  refreshingRotaQuery,
   refreshingRotaStatusesQuery,
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
+import { useIsShiftFormOpen } from '@/features/rota/queries/shift-forms-queries/shift-forms-queries';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
-import { useFetchUnknownAgain } from './use-fetch-unknown-again/use-fetch-unknown-again';
+import { useFetchUnknownAgain } from '../../use-fetch-unknown-again/use-fetch-unknown-again';
 
 export interface CoverRequestLine {
   departmentId: string;
@@ -32,8 +33,9 @@ function usePublishedDepartments({ venueId, weekStart }: RotaRef) {
 
 function useShiftsNeedingCover(rotaRef: RotaRef) {
   const { published, hasSeveral, unknownDepartmentIds } = usePublishedDepartments(rotaRef);
+  const isPaused = useIsShiftFormOpen();
   const rotas = useQueries({
-    queries: published.map(({ id }) => pollingRotaQuery({ ...rotaRef, departmentId: id })),
+    queries: published.map(({ id }) => refreshingRotaQuery({ ...rotaRef, departmentId: id }, { isPaused })),
   });
   const isFirstLoad = rotas.some(({ isPending, failureCount }) => isPending && failureCount === 0);
   const shiftsNeedingCover = published

@@ -20,11 +20,12 @@ import {
 } from '@tanstack/react-query';
 import { refreshDaysWorked } from '@/features/rota/queries/days-worked-queries/days-worked-queries';
 import { refreshRecentShiftTimes } from '@/features/rota/queries/recent-shift-times-queries/recent-shift-times-queries';
+import { shiftFormsShown } from '@/features/rota/queries/shift-forms-queries/shift-forms-queries';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 import { apiGet, retryUnlessNotFound } from '@/lib/api/api';
 
-const PUBLISHED_ROTA_REFRESH_MS = 30_000;
+const ROTA_REFRESH_MS = 30_000;
 const JUST_FETCHED_MS = 2000;
 
 export interface RotaRef {
@@ -84,19 +85,32 @@ export function forgetRotas(queryClient: QueryClient, venueId: string) {
   refreshOrForget(queryClient, { venueId });
 }
 
+type FetchRotaArguments = { rotaRef: RotaRef; client: QueryClient; queryKey: readonly unknown[] };
+
+async function fetchRota({ rotaRef, client, queryKey }: FetchRotaArguments) {
+  for (;;) {
+    const cachedBefore = client.getQueryData(queryKey);
+    const answer = await apiGet(rotaPath(rotaRef), rotaSchema);
+    const cachedAfter = client.getQueryData(queryKey);
+    if (cachedAfter === undefined || cachedAfter === cachedBefore) {
+      return answer;
+    }
+  }
+}
+
+async function fetchRotaBehindShiftForms(fetching: FetchRotaArguments) {
+  const { client, queryKey } = fetching;
+  const before = shiftFormsShown(client);
+  const answer = await fetchRota(fetching);
+  const shown = client.getQueryData<Rota>(queryKey);
+  const wasOpenedWhileFetching = before.open === 0 && shiftFormsShown(client).openedSoFar > before.openedSoFar;
+  return shown && wasOpenedWhileFetching ? shown : answer;
+}
+
 export function rotaQuery({ venueId, departmentId, weekStart }: RotaRef) {
   return queryOptions({
     queryKey: [...allRotasKey(venueId), departmentId, weekStart],
-    queryFn: async ({ client, queryKey }) => {
-      for (;;) {
-        const cachedBefore = client.getQueryData(queryKey);
-        const answer = await apiGet(rotaPath({ venueId, departmentId, weekStart }), rotaSchema);
-        const cachedAfter = client.getQueryData(queryKey);
-        if (cachedAfter === undefined || cachedAfter === cachedBefore) {
-          return answer;
-        }
-      }
-    },
+    queryFn: ({ client, queryKey }) => fetchRota({ rotaRef: { venueId, departmentId, weekStart }, client, queryKey }),
     staleTime: 'static',
   });
 }
@@ -113,24 +127,24 @@ export function publishedRotaQuery({ venueId, departmentId, weekStart }: RotaRef
 export function refreshingPublishedRotaQuery(rotaRef: RotaRef) {
   return queryOptions({
     ...publishedRotaQuery(rotaRef),
-    refetchInterval: PUBLISHED_ROTA_REFRESH_MS,
+    refetchInterval: ROTA_REFRESH_MS,
     retry: retryUnlessNotFound,
   });
 }
 
-export function refreshingRotaQuery(rotaRef: RotaRef) {
+export function refreshingRotaQuery(
+  { venueId, departmentId, weekStart }: RotaRef,
+  { isPaused }: { isPaused: boolean },
+) {
+  const rotaRef = { venueId, departmentId, weekStart };
   return queryOptions({
     ...rotaQuery(rotaRef),
-    staleTime: (query) => (query.state.data?.status === rotaStatus.published ? JUST_FETCHED_MS : 'static'),
-    refetchInterval: (query) => (query.state.data?.status === rotaStatus.published ? PUBLISHED_ROTA_REFRESH_MS : false),
-  });
-}
-
-export function pollingRotaQuery(rotaRef: RotaRef) {
-  return queryOptions({
-    ...rotaQuery(rotaRef),
+    queryFn: ({ client, queryKey }) =>
+      fetchRotaBehindShiftForms({ rotaRef: { venueId, departmentId, weekStart }, client, queryKey }),
     staleTime: JUST_FETCHED_MS,
-    refetchInterval: PUBLISHED_ROTA_REFRESH_MS,
+    refetchInterval: isPaused ? false : ROTA_REFRESH_MS,
+    refetchOnWindowFocus: !isPaused,
+    refetchOnReconnect: !isPaused,
   });
 }
 
@@ -153,7 +167,7 @@ export function refreshingRotaStatusesQuery({ venueId, weekStart }: WeekRef) {
   return queryOptions({
     ...rotaStatusesQuery({ venueId, weekStart }),
     staleTime: JUST_FETCHED_MS,
-    refetchInterval: PUBLISHED_ROTA_REFRESH_MS,
+    refetchInterval: ROTA_REFRESH_MS,
     retry: retryUnlessNotFound,
   });
 }

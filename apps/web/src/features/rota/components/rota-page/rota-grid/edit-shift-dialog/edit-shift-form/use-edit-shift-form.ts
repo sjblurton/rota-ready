@@ -11,6 +11,7 @@ import {
   useRotaWeek,
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
+import { countShiftForm } from '@/features/rota/queries/shift-forms-queries/shift-forms-queries';
 import { useCloseOfRotaDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { useShiftMutation } from '@/features/rota/components/rota-page/rota-grid/shift-mutation/shift-mutation';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
@@ -116,6 +117,7 @@ export function useEditShiftForm({ rotaRef, shift, isOpen, onDone, onAddAnother 
   const { form, seen, closeOfShiftDepartment } = edited;
   const { isDirty } = form.formState;
   const { keepElement, isAttached } = useFormElement();
+  const queryClient = useQueryClient();
   function isStillShown() {
     return isAttached() && isOpen();
   }
@@ -124,9 +126,11 @@ export function useEditShiftForm({ rotaRef, shift, isOpen, onDone, onAddAnother 
 
   function attachForm(element: HTMLFormElement | null) {
     const forgetElement = keepElement(element);
+    const uncount = countShiftForm(queryClient);
     const unregister = unsavedChangesRef(element);
     return () => {
       forgetElement();
+      uncount();
       unregister?.();
     };
   }
