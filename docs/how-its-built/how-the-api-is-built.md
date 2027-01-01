@@ -31,7 +31,7 @@ draft/
 
 A request is checked against the contract, then goes to the controller, which calls the service, which uses the data file.
 
-Keeping them apart makes each part easier to swap: the database code, the front end, or Express, the library that handles web requests. The business logic is the part to keep. The front end is React now, but the API is its own thing, so there may be a day for Flutter, Angular, or plain JavaScript if there were performance problems.
+Keeping them apart makes each part easier to swap: the database code, the front end, or Express, the library that handles web requests. The business logic is the part to keep. The front end is React now, but the API is its own thing. If there were performance problems, there might be a day for Flutter, Angular or plain JavaScript.
 
 Easier isn't free. No service queries the database or imports Express, but some still [import Prisma's types and open transactions through it](https://github.com/sjblurton/rota-ready/issues/1237). Prisma is the library the app uses to talk to the database.
 
@@ -49,7 +49,7 @@ It's like a family: the parent at the front, its [children in a folder below](..
 
 ## What my first attempt got wrong
 
-I aimed for 100% test coverage, where the tests run every line, with the back end faked. That covered up errors. Now API and browser tests use a real back end, with [a real database](../../apps/api/__test__/global-setup.ts) running in Docker, a tool for running programs such as a database.
+I aimed for 100% test coverage, where the tests run every line, with the back end faked. That covered up errors. Now API and browser tests use a real back end, with [a real database](../../apps/api/__test__/global-setup.ts) running in Docker, a tool that runs programs in sealed-off boxes called containers.
 
 ## Mostly, it's for reviewing fast
 
