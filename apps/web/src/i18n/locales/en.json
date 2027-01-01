@@ -31,6 +31,7 @@
   },
   "pageLoadError": {
     "title": "This page didn't load",
+    "offline": "This page can't load while you're offline.",
     "tryAgain": "Try again",
     "waitingForApi": "This page will load when Rota Ready is back."
   },
