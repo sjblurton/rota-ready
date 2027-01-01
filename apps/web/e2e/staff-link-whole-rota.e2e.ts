@@ -396,6 +396,40 @@ test.describe.serial("when the next Week's Rota fails to load", () => {
   });
 });
 
+test.describe.serial('when the phone goes offline before the next Week has loaded', () => {
+  let page: Page;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    const kit = await kitUnchanged(baseURL);
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await page.goto(`${kit.staffLink}?rota=true`);
+    await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
+    await page.context().setOffline(true);
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test("Next Week says the page can't load", async () => {
+    await page.getByRole('button', { name: 'Next Week' }).click();
+    await expect(page.getByText("This page can't load while you're offline.")).toBeVisible();
+  });
+
+  test('Try again keeps the week arrows on the page', async () => {
+    const failed = page.waitForEvent('requestfailed', (request) => request.url().includes('/api/staff-links/'));
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await failed;
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)));
+
+    await expect(page.getByRole('button', { name: 'Next Week' })).toBeVisible();
+  });
+});
+
 test.describe.serial("when Rota Ready can't be reached for the next Week", () => {
   let page: Page;
   let weekStart: string;

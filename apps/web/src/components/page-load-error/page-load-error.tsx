@@ -13,11 +13,12 @@ type PageLoadErrorProps = {
   error: unknown;
   headingAs?: PageMessageHeading;
   otherWayForward?: ReactNode;
+  onTryAgain?: () => void;
 };
 
-export function PageLoadError({ error, headingAs = 'h2', otherWayForward }: PageLoadErrorProps) {
+export function PageLoadError({ error, headingAs = 'h2', otherWayForward, onTryAgain }: PageLoadErrorProps) {
   const { t } = useTranslation();
-  const tryAgain = useTryAgain();
+  const reloadRoute = useTryAgain();
   const { outage } = useApiStatus();
 
   if (hasErrorCode(error, apiErrorCode.not_found)) {
@@ -35,7 +36,9 @@ export function PageLoadError({ error, headingAs = 'h2', otherWayForward }: Page
       description={isOffline ? t('pageLoadError.offline') : apiErrorMessage(t, error)}
       headingAs={headingAs}
     >
-      <FullSizeButton onClick={(event) => void tryAgain(event)}>{t('pageLoadError.tryAgain')}</FullSizeButton>
+      <FullSizeButton onClick={onTryAgain ?? ((event) => void reloadRoute(event))}>
+        {t('pageLoadError.tryAgain')}
+      </FullSizeButton>
       {otherWayForward}
     </PageMessage>
   );

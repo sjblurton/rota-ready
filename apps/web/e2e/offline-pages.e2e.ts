@@ -53,6 +53,9 @@ for (const { device, options, tab, opened } of [
       await gif.press(page.getByRole('tab', { name: tab }));
 
       await expect(page.getByText(offlinePageLine)).toBeVisible();
+    });
+
+    test('the header and tabs stay around the message', async () => {
       await expect(page.getByRole('heading', { level: 1, name: venueName })).toBeVisible();
       await expect(page.getByRole('tab', { name: 'Rota' })).toBeVisible();
     });
