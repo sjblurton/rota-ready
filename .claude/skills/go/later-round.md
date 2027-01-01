@@ -1,6 +1,6 @@
 # A later round
 
-A review's first run reads the whole PR. Every run after it reads only what changed since, but on a PR that needs care the last run is a full one.
+A review's first run reads the whole PR. Every run after it reads only what changed since.
 
 ## Asking for one
 
@@ -8,7 +8,9 @@ Give the reviewer, after the PR number, `since commit <sha>` and then its last f
 
 `code-review` isn't ours, so say it in words: `low <n> Second round: review only the changes since commit <sha>. Check these findings are fixed, and open other code only to check a finding: <findings>`, then the criteria line `go` gives.
 
-The `gh pr ready` hook reads `since commit <sha>` in the words you gave, not what the reviewer read. It counts the round only after a full run, with nothing the reviewer rereads changed between the commit the last counted run saw and `<sha>`. On a PR that needs care it counts no later round, so the last look is a full run: leave `since` out.
+The `gh pr ready` hook takes `<sha>` from the words you gave, not from what the reviewer read, so copy it from the last report. It counts a later round only after a full run in the same session.
+
+On a PR that needs care the last run is a full one: leave `since` out.
 
 ## Running one
 
