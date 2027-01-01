@@ -22,9 +22,15 @@ const NAMES = ['Ada', 'Ben', 'Cal', 'Dee', 'Eve', 'Fay', 'Gus', 'Hal', 'Ivy', 'J
   (name) => `${name} Ward`,
 );
 
+function anHourAfter(instant: string) {
+  return new Date(Date.parse(instant) + 3_600_000).toISOString();
+}
+
 test.describe.serial('the result of a long Publish or Send Updates', () => {
   let context: BrowserContext;
   let page: Page;
+  let computerContext: BrowserContext;
+  let computer: Page;
   let owner: Owner;
   let venueId: string;
   let week: string;
@@ -36,6 +42,14 @@ test.describe.serial('the result of a long Publish or Send Updates', () => {
 
   function bar() {
     return page.getByRole('region', { name: 'Rota actions' });
+  }
+
+  function computerDone() {
+    return computer.getByRole('alertdialog').getByRole('button', { name: 'Done' });
+  }
+
+  async function expectDoneInView() {
+    await expect(computerDone()).toBeInViewport({ ratio: 1 });
   }
 
   async function scrollToTheEnd(on: Page) {
@@ -74,10 +88,15 @@ test.describe.serial('the result of a long Publish or Send Updates', () => {
       }
     }
     await page.goto(`/venues/${venueId}/rota/${week}`);
+    computerContext = await browser.newContext({ viewport: { width: 1280, height: 500 } });
+    computer = await openPageIn(computerContext);
+    await logIn(computer, owner, venueName);
+    await computer.goto(`/venues/${venueId}/rota/${addDays(week, 7)}`);
   });
 
   test.afterAll(async () => {
     await context.close();
+    await computerContext.close();
     await owner.api.dispose();
   });
 
@@ -96,8 +115,7 @@ test.describe.serial('the result of a long Publish or Send Updates', () => {
   test('starts at the top after Send Updates from the end of its question', async () => {
     const ofThisWeek = shifts.filter((_, index) => index % 2 === 0);
     for (const shift of ofThisWeek) {
-      const endsAt = new Date(Date.parse(shift.endsAt) + 3_600_000).toISOString();
-      await changeShift(owner, { venueId, shift, changes: { endsAt } });
+      await changeShift(owner, { venueId, shift, changes: { endsAt: anHourAfter(shift.endsAt) } });
     }
     await page.reload();
     await resizeWindow(page, { width: 390, height: 360 });
@@ -112,18 +130,40 @@ test.describe.serial('the result of a long Publish or Send Updates', () => {
     await expect(dialog()).toBeFocused();
   });
 
-  test('starts at the top on a computer too', async ({ browser }) => {
-    const computer = await browser.newContext({ viewport: { width: 1280, height: 500 } });
-    const wide = await openPageIn(computer);
-    await logIn(wide, owner, venueName);
-    await wide.goto(`/venues/${venueId}/rota/${addDays(week, 7)}`);
-    await wide.getByRole('button', { name: 'Publish' }).click();
-    const question = wide.getByRole('alertdialog');
+  test('starts at the top on a computer too', async () => {
+    await computer.getByRole('button', { name: 'Publish' }).click();
+    const question = computer.getByRole('alertdialog');
     await expect(question.getByRole('heading', { name: '12 warnings' })).toBeVisible();
-    await scrollToTheEnd(wide);
+    await scrollToTheEnd(computer);
     await question.getByRole('button', { name: 'Publish', exact: true }).click();
     await expect(question).toHaveAccessibleName(/^Published the Week of/);
-    await expectTheTop(wide);
-    await computer.close();
+    await expectTheTop(computer);
+  });
+
+  test('has Done in view on a computer after Publish', async ({ browserName }, testInfo) => {
+    await expectDoneInView();
+    await screenshotStep(computer, { browserName, testInfo, viewportOnly: true });
+  });
+
+  test('shows the last person in full above Done', async () => {
+    await scrollToTheEnd(computer);
+    const lastPerson = computer.getByRole('alertdialog').getByRole('listitem').last();
+    await expect(lastPerson).toBeInViewport({ ratio: 1 });
+    const person = await lastPerson.boundingBox();
+    const done = await computerDone().boundingBox();
+    expect((person?.y ?? 0) + (person?.height ?? 0)).toBeLessThanOrEqual(done?.y ?? 0);
+  });
+
+  test('has Done in view on a computer after Send Updates', async () => {
+    await computerDone().click();
+    const ofNextWeek = shifts.filter((_, index) => index % 2 === 1);
+    for (const shift of ofNextWeek) {
+      await changeShift(owner, { venueId, shift, changes: { endsAt: anHourAfter(shift.endsAt) } });
+    }
+    await computer.reload();
+    await computer.getByRole('button', { name: 'Send Updates' }).click();
+    await computer.getByRole('alertdialog').getByRole('button', { name: 'Send Updates' }).click();
+    await expect(computer.getByRole('alertdialog')).toHaveAccessibleName(/^Sent updates/);
+    await expectDoneInView();
   });
 });
