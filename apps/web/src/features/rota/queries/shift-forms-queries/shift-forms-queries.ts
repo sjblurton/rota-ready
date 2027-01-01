@@ -36,9 +36,9 @@ function holdForShiftForm(queryClient: QueryClient, form: ShiftForm) {
   };
 }
 
-type UseHoldForShiftFormOptions = { isSaving: boolean; rotaKey: readonly unknown[] };
+type UseHoldForShiftFormArguments = { isSaving: boolean; rotaKey: readonly unknown[] };
 
-export function useHoldForShiftForm(form: ShiftForm, { isSaving, rotaKey }: UseHoldForShiftFormOptions) {
+export function useHoldForShiftForm(form: ShiftForm, { isSaving, rotaKey }: UseHoldForShiftFormArguments) {
   const queryClient = useQueryClient();
   const [opened] = useState({ form, rotaKey });
   useEffect(() => {
@@ -56,9 +56,13 @@ export function markShiftChangedHere(queryClient: QueryClient, { id, version }: 
   update(queryClient, (forms) => ({ ...forms, changedHere: { ...forms.changedHere, [id]: version } }));
 }
 
-type WeekShown = Pick<ShiftForm, 'departmentId' | 'weekStart'>;
+export function markShiftDeletedHere(queryClient: QueryClient, { id, version }: Pick<Shift, 'id' | 'version'>) {
+  markShiftChangedHere(queryClient, { id, version: version + 1 });
+}
 
-export function useHeldShiftForms({ departmentId, weekStart }: WeekShown) {
+type UseHeldShiftFormsArguments = Pick<ShiftForm, 'departmentId' | 'weekStart'>;
+
+export function useHeldShiftForms({ departmentId, weekStart }: UseHeldShiftFormsArguments) {
   const { data = noShiftForms } = useQuery(shiftFormsQuery);
   return data.open.filter(
     ({ edited, ...form }) =>

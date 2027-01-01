@@ -437,7 +437,7 @@ export async function addShift(owner: Owner, venue: AddShiftArguments, details: 
 type ChangeShiftArguments = {
   venueId: string;
   shift: Shift;
-  changes: { startsAt?: string; endsAt?: string; notes?: string };
+  changes: { staffMemberId?: string; startsAt?: string; endsAt?: string; notes?: string };
 };
 
 function shiftPathFor({ venueId, shift }: Pick<ChangeShiftArguments, 'venueId' | 'shift'>) {

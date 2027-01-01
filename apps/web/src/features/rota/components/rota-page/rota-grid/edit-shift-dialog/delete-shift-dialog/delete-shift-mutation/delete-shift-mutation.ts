@@ -19,7 +19,7 @@ export function useDeleteShift({ rotaRef, shift }: UseDeleteShiftArguments) {
   return useMutation({
     mutationFn: () => apiDelete(shiftPath(rotaRef, shift.id), z.undefined(), { version: shift.version }),
     onSuccess: () => {
-      removeShiftFromRota(queryClient, rotaRef, shift.id);
+      removeShiftFromRota(queryClient, rotaRef, shift);
       refetchRotaAfterShiftsChange(queryClient, rotaRef);
     },
   });

@@ -38,7 +38,7 @@ export function useShiftConflict({
 
   function sayGone() {
     toast.error(t('rota.shiftChanged.deleted'));
-    removeShiftFromRota(queryClient, rotaRef, shift.id);
+    removeShiftFromRota(queryClient, rotaRef, shift);
     refetchRotaAfterShiftsChange(queryClient, rotaRef);
     onDone();
   }

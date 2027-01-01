@@ -22,6 +22,7 @@ import { refreshDaysWorked } from '@/features/rota/queries/days-worked-queries/d
 import { refreshRecentShiftTimes } from '@/features/rota/queries/recent-shift-times-queries/recent-shift-times-queries';
 import {
   markShiftChangedHere,
+  markShiftDeletedHere,
   rotaWithOpenFormsInPlace,
   useHeldShiftForms,
   withStaffMembersOfForms,
@@ -307,14 +308,21 @@ export async function fetchShiftNow({ rotaRef, shiftId }: FetchShiftNowArguments
   return rota.shifts.find((shift) => shift.id === shiftId);
 }
 
-export function removeShiftFromRota(queryClient: QueryClient, rotaRef: RotaRef, shiftId: string) {
-  removeShiftsFromRota(queryClient, rotaRef, [shiftId]);
+export function removeShiftFromRota(queryClient: QueryClient, rotaRef: RotaRef, shift: Shift) {
+  markShiftDeletedHere(queryClient, shift);
+  dropShifts(queryClient, rotaRef, [shift.id]);
 }
 
 export function removeShiftsFromRota(queryClient: QueryClient, rotaRef: RotaRef, shiftIds: string[]) {
-  for (const id of shiftIds) {
-    markShiftChangedHere(queryClient, { id, version: Infinity });
+  const shown = queryClient.getQueryData(rotaQuery(rotaRef).queryKey)?.shifts ?? [];
+  const removed = shown.filter(({ id }) => shiftIds.includes(id));
+  for (const shift of removed) {
+    markShiftDeletedHere(queryClient, shift);
   }
+  dropShifts(queryClient, rotaRef, shiftIds);
+}
+
+function dropShifts(queryClient: QueryClient, rotaRef: RotaRef, shiftIds: string[]) {
   setRota(queryClient, rotaRef, (rota) =>
     withShifts(
       rota,

@@ -12,6 +12,7 @@ import {
   addShift,
   addShiftNeed,
   addStaffMember,
+  changeShift,
   createVenue,
   deleteShift,
   logIn,
@@ -274,8 +275,12 @@ test.describe.serial('when a Draft with AI run ends after someone else moved the
     await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Staff Member')).toHaveValue(samId);
   });
 
-  test('Delete is refused for the Shift they moved', async () => {
+  test('Delete Shift asks first', async () => {
     await page.getByRole('button', { name: 'Delete Shift' }).click();
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+  });
+
+  test('confirming Delete is refused for the Shift they moved', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
     await expect(page.getByRole('alertdialog', { name: 'Someone else changed this Shift' })).toContainText('Jo Patel');
   });
@@ -338,6 +343,8 @@ test.describe.serial('when the Owner has a Shift open on a phone', () => {
     await dialog.getByLabel('Staff Member').selectOption({ label: 'Jo Patel' });
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
+    const evening = { staffMemberId: joId, date: weekStart, startTime: '18:00', endTime: '22:00' };
+    await addShift(owner, { id: venueId, timeZone }, evening);
   });
 
   test.afterAll(async () => {
@@ -347,6 +354,10 @@ test.describe.serial('when the Owner has a Shift open on a phone', () => {
   test('Edit Shift stays open with their move behind it', async () => {
     await letARefreshFallDue(phone);
     await expect(phone.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Staff Member')).toHaveValue(samId);
+  });
+
+  test('a Shift they added since shows behind the box', async () => {
+    await expect(phone.locator('[aria-label^="Edit Jo Patel"][aria-label$="18:00–22:00"]')).toHaveCount(1);
   });
 
   test('Save says someone else moved it', async () => {
@@ -377,6 +388,38 @@ test.describe.serial('when someone else deletes the open Shift', () => {
   test('Save says it was already deleted', async () => {
     await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByText('This Shift has already been deleted. It is gone from the Rota.')).toBeVisible();
+  });
+});
+
+test.describe.serial('when Discard changes brings back the Shift the Owner then opens', () => {
+  let weekStart: string;
+
+  test.beforeAll(async () => {
+    weekStart = addDays(thisWeek, 70);
+    const shift = await addShift(owner, { id: venueId, timeZone }, shiftOn({ staffMemberId: samId, date: weekStart }));
+    await publishWeek(owner, { venueId, weekStart });
+    await page.goto(`/venues/${venueId}/rota/${weekStart}`);
+    const sams = page.getByRole('button', {
+      name: `Edit Sam Jones's Shift on ${formatLocalDate(weekStart)}, 12:00–16:00`,
+    });
+    await sams.click();
+    await page.getByRole('button', { name: 'Delete Shift' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeHidden();
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
+    await sams.click();
+    await page.getByLabel('Notes (optional)').fill('Mine');
+    await changeShift(owner, { venueId, shift, changes: { staffMemberId: joId } });
+    await letARefreshFallDue(page);
+  });
+
+  test('a refresh leaves Edit Shift open with what was typed', async () => {
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)')).toHaveValue('Mine');
+  });
+
+  test('the box keeps the Staff Member it opened with', async () => {
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Staff Member')).toHaveValue(samId);
   });
 });
 
