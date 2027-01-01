@@ -5,7 +5,6 @@ import {
   createDepartment,
   createManagerFor,
   createPublishedRotaFor,
-  createRole,
   createUser,
   createVenueFor,
   firstDepartmentOf,
@@ -102,11 +101,12 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive and Depart
   });
 
   describe('when a Manager who had Can edit on the Bar adds a Shift to it after the archive', () => {
+    let archived: Response;
+
     beforeEach(async () => {
       await giveDepartmentAccess(app.db, { userId: MANAGER.id, departmentId: bar.id, level: 'edit' });
-      await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
       const sam = await createActiveStaffMember(app.db, venue.id, SAM);
-      await archiveBar();
+      archived = await archiveBar();
       response = await app.request('POST', `/api/venues/${venue.id}/departments/${bar.id}/rotas/${THIS_WEEK}/shifts`, {
         as: MANAGER,
         body: { staffMemberId: sam.id, ...FRIDAY_9_TO_5 },
@@ -114,7 +114,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive and Depart
     });
 
     it('is refused and saves no Shift', async () => {
-      expect([response.ok, await app.db.shift.count()]).toEqual([false, 0]);
+      expect([archived.status, response.ok, await app.db.shift.count()]).toEqual([204, false, 0]);
     });
   });
 
