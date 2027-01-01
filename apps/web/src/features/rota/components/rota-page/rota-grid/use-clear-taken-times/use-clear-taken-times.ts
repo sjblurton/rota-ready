@@ -54,10 +54,10 @@ export function useClearTakenTimes({ rotaRef, ignoredShiftId, closeOfShiftDepart
       closesAfter: (startTime) => untilCloseEndsAt({ date: values.date, startTime }, departmentClose),
     });
     if (kept.startTime !== values.startTime) {
-      setValue('startTime', kept.startTime, { shouldDirty: true });
+      setValue('startTime', kept.startTime);
     }
     if (kept.endTime !== values.endTime) {
-      setValue('endTime', kept.endTime, { shouldDirty: true });
+      setValue('endTime', kept.endTime);
     }
   };
 }

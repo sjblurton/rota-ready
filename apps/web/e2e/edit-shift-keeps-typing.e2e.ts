@@ -30,8 +30,6 @@ let owner: Owner;
 let venueId: string;
 let samId: string;
 let joId: string;
-let barRoleId: string;
-let kitId: string;
 let thisWeek: string;
 
 test.beforeAll(async ({ browser, baseURL }) => {
@@ -40,8 +38,6 @@ test.beforeAll(async ({ browser, baseURL }) => {
   const roleId = (await addRole(owner, { venueId, name: 'Floor' })).id;
   samId = (await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId })).id;
   joId = (await addStaffMember(owner, venueId, { name: 'Jo Patel', roleId })).id;
-  barRoleId = (await addRole(owner, { venueId, name: 'Bar' })).id;
-  kitId = (await addStaffMember(owner, venueId, { name: 'Kit Morgan', roleId: barRoleId })).id;
   page = await openJourneyPage(browser);
   await logIn(page, owner, venueName);
   thisWeek = await thisWeekShownTo(page, venueId);
@@ -197,46 +193,6 @@ test.describe.serial('when someone else changes a Shift the Owner has typed in a
 
   test('the Shift leaves Sam Jones’s row', async () => {
     await expect(page.getByRole('table').getByRole('row', { name: /Sam Jones/ })).not.toContainText('12:00');
-  });
-});
-
-test.describe.serial('when the Owner’s change of Staff Member switches the Role and the save is refused', () => {
-  test.beforeAll(async () => {
-    const weekStart = addDays(thisWeek, 70);
-    const shift = await addSamsShift(weekStart);
-    await openSamsShift(page, weekStart);
-    await page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Staff Member').selectOption(kitId);
-    await changeShift(owner, { venueId, shift, changes: { notes: 'Theirs' } });
-    await page.getByRole('button', { name: 'Save changes' }).click();
-  });
-
-  test('OK shows their note', async () => {
-    await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
-    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)')).toHaveValue('Theirs');
-  });
-
-  test('the new Role is still picked', async () => {
-    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Role')).toHaveValue(barRoleId);
-  });
-});
-
-test.describe.serial('when a new Start has cleared the End and the delete is refused', () => {
-  test.beforeAll(async () => {
-    const weekStart = addDays(thisWeek, 84);
-    const shift = await addSamsShift(weekStart);
-    await openSamsShift(page, weekStart);
-    await page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Start hour').selectOption('16');
-    await changeShift(owner, { venueId, shift, changes: { notes: 'Theirs' } });
-    await page.getByRole('button', { name: 'Delete Shift' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
-  });
-
-  test('OK leaves the End empty', async () => {
-    await page
-      .getByRole('alertdialog', { name: 'Someone else changed this Shift' })
-      .getByRole('button', { name: 'OK' })
-      .click();
-    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('End hour')).toHaveValue('');
   });
 });
 

@@ -7,12 +7,12 @@ import { useHoldForShiftForm } from '@/features/rota/hooks/shift-forms/shift-for
 import { useCloseOfRotaDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 import { useIsDeleted } from '../use-is-deleted/use-is-deleted';
-import { takeTheirsAroundTyping } from './take-theirs-around-typing/take-theirs-around-typing';
+import { useTakeTheirs } from './use-take-theirs/use-take-theirs';
 import { useSaveEditedShift } from './use-save-edited-shift/use-save-edited-shift';
 
-type UseShiftBeingEditedArguments = { rotaRef: RotaRef; seen: Shift; onTakeTheirs: (theirs: Shift) => void };
+type UseShiftBeingEditedArguments = { rotaRef: RotaRef; seen: Shift };
 
-function useShiftBeingEdited({ rotaRef, seen, onTakeTheirs }: UseShiftBeingEditedArguments) {
+function useShiftBeingEdited({ rotaRef, seen }: UseShiftBeingEditedArguments) {
   const { shifts, timeZone, staffMembers } = useRotaWeek(rotaRef);
   const seenStaffMember = staffMembers.find(({ id }) => id === seen.staffMemberId);
   const closeOfShiftDepartment = useCloseOfRotaDepartment(rotaRef);
@@ -21,11 +21,7 @@ function useShiftBeingEdited({ rotaRef, seen, onTakeTheirs }: UseShiftBeingEdite
     resolver: zodResolver(shiftFormSchema(closeOfShiftDepartment, otherShifts)),
     defaultValues: shiftFormValues({ shift: seen, timeZone }),
   });
-  function takeTheirs(theirs: Shift) {
-    onTakeTheirs(theirs);
-    takeTheirsAroundTyping({ form, theirs: shiftFormValues({ shift: theirs, timeZone }) });
-  }
-  return { seen, seenStaffMember, form, timeZone, closeOfShiftDepartment, takeTheirs };
+  return { seen, seenStaffMember, form, timeZone, closeOfShiftDepartment };
 }
 
 function useFormElement() {
@@ -54,16 +50,17 @@ type UseEditShiftFormArguments = {
   onAddAnother: ((saved: Shift) => void) | undefined;
 };
 
-export function useEditShiftForm({ isOpen, onDone, onAddAnother, ...editing }: UseEditShiftFormArguments) {
-  const { rotaRef } = editing;
-  const edited = useShiftBeingEdited(editing);
+export function useEditShiftForm(options: UseEditShiftFormArguments) {
+  const { rotaRef, onTakeTheirs, isOpen, onDone, onAddAnother } = options;
+  const edited = useShiftBeingEdited(options);
   const { form, seen, seenStaffMember, timeZone, closeOfShiftDepartment } = edited;
   const { isDirty } = form.formState;
   const { keepElement, isAttached } = useFormElement();
   function isStillShown() {
     return isAttached() && isOpen();
   }
-  const keepTyping = isDirty ? edited.takeTheirs : undefined;
+  const takeTheirs = useTakeTheirs({ rotaRef, seen, form, onTakeTheirs });
+  const keepTyping = isDirty ? takeTheirs : undefined;
   const { isSaving, onSubmit, saveThen } = useSaveEditedShift({
     ...edited,
     rotaRef,
