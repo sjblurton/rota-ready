@@ -95,7 +95,7 @@ A button that archives, deletes or removes something is a `DestructiveButton` (`
 
 ## Full-size buttons
 
-A button that answers a page on its own, such as Log in, Draft or Try again, is a `FullSizeButton` (`components/full-size-button/`), 50 px high below the computer width. A dialog's footer sizes its own buttons, so use `Button` there.
+A button that answers a page on its own, such as Log in or Try again, is a `FullSizeButton` (`components/full-size-button/`), 50 px high below the computer width. A **Try again** inside a dialog, a side sheet or one section of a page is a plain `Button`: only one that answers a whole page is full size. A dialog's footer sizes its own buttons, so use `Button` there.
 
 ## Field parts
 
