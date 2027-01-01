@@ -1,4 +1,4 @@
-import { shiftTimeParts, type Shift } from '@rota-ready/shared';
+import { shownShiftTimeParts, type Shift } from '@rota-ready/shared';
 import { cva } from 'class-variance-authority';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -39,9 +39,11 @@ type PhoneShiftButtonProps = ComponentProps<'button'> & {
 
 export function PhoneShiftButton({ shift, label, marks, className, ...buttonProps }: PhoneShiftButtonProps) {
   const { t } = useTranslation();
-  const times = shiftTimeParts(new Date(shift.startsAt), new Date(shift.endsAt), { timeZone: marks.timeZone });
+  const times = shownShiftTimeParts(
+    { startsAt: new Date(shift.startsAt), endsAt: new Date(shift.endsAt), untilClose: shift.untilClose },
+    { timeZone: marks.timeZone, close: t('shiftTimes.close') },
+  );
   const shown = shiftBoxIcons(marks);
-  const end = shift.untilClose ? t('shiftTimes.close') : times.end;
 
   return (
     <button
@@ -60,7 +62,7 @@ export function PhoneShiftButton({ shift, label, marks, className, ...buttonProp
     >
       <span className="flex w-full flex-col items-center gap-0.5 text-shift-box">
         <span>{times.start}</span>
-        <span>{end}</span>
+        <span>{times.end}</span>
         {shown.icons.length > 0 && (
           <span aria-hidden="true" className="flex flex-wrap items-center justify-center gap-px">
             {shown.icons.map((name) => {
