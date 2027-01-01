@@ -17,11 +17,15 @@ export const UNAVAILABLE_DAYS = [
 
 export const unavailableDaysSchema = z.enum(UNAVAILABLE_DAYS);
 
+export const unavailableDays = unavailableDaysSchema.enum;
+
 export type UnavailableDays = z.infer<typeof unavailableDaysSchema>;
 
 export const UNAVAILABLE_TIMES = ['all_day', 'before', 'after', 'between'] as const;
 
 export const unavailableTimeSchema = z.enum(UNAVAILABLE_TIMES);
+
+export const unavailableTime = unavailableTimeSchema.enum;
 
 export type UnavailableTime = z.infer<typeof unavailableTimeSchema>;
 

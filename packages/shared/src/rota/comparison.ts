@@ -3,6 +3,8 @@ import { isLocalDate, isWeekStart } from '../time/week.js';
 
 export const weekendDayStateSchema = z.enum(['worked', 'planned', 'off', 'unavailable', 'not_on_rota']);
 
+export const weekendDayState = weekendDayStateSchema.enum;
+
 export type WeekendDayState = z.infer<typeof weekendDayStateSchema>;
 
 const countSchema = z.number().int().nonnegative();

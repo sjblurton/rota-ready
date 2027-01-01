@@ -8,6 +8,7 @@ import {
   type Comparison,
   type DayWorked,
   type DepartmentDaysWorked,
+  bigDayKind,
 } from '@rota-ready/shared';
 
 const PAST_BIG_DAYS_SHOWN = 6;
@@ -30,8 +31,8 @@ type ChosenDays = { bigDays: ChosenBigDay[] };
 
 function eves(year: number): BigDay[] {
   return [
-    { kind: 'christmas_eve', title: null, date: `${year}-12-24` },
-    { kind: 'new_years_eve', title: null, date: `${year}-12-31` },
+    { kind: bigDayKind.christmas_eve, title: null, date: `${year}-12-24` },
+    { kind: bigDayKind.new_years_eve, title: null, date: `${year}-12-31` },
   ];
 }
 
@@ -56,7 +57,7 @@ export function chooseDays({ weekStart, bankHolidays }: ChooseDaysArguments): Ch
   const lastDayOfWeek = addDays(weekStart, 6);
   const year = yearOf(lastDayOfWeek);
   const all: BigDay[] = [
-    ...bankHolidays.map(({ title, date }): BigDay => ({ kind: 'bank_holiday', title, date })),
+    ...bankHolidays.map(({ title, date }): BigDay => ({ kind: bigDayKind.bank_holiday, title, date })),
     ...Array.from({ length: YEARS_OF_EVES + 1 }, (_, back) => eves(year - back)).flat(),
   ].toSorted((a, b) => a.date.localeCompare(b.date));
   const inThisWeek = all.filter(({ date }) => date >= weekStart && date <= lastDayOfWeek);
