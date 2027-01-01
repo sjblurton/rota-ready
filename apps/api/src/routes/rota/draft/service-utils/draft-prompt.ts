@@ -384,8 +384,8 @@ export function draftPrompt(week: WeekToDraft): DraftPrompt {
     keyOf: new Map(keyed.map(({ key, staffMember }) => [staffMember.id, key])),
   };
   const notes = keyed.flatMap(({ key, staffMember: { note } }) => (note ? [`- ${key}: ${note}`] : []));
-  const fairness = keyed.flatMap(({ key, staffMember: { timeBalance, fairShares } }) =>
-    fairnessNotesOf({ timeBalance, shares: fairShares }).map((note) => `- ${key}: ${note}`),
+  const fairness = keyed.flatMap(({ key, staffMember: { timeBalance, fairShares, note } }) =>
+    fairnessNotesOf({ timeBalance, shares: fairShares, note }).map((line) => `- ${key}: ${line}`),
   );
   const blocks = [
     block('week', weekBlock(week)),

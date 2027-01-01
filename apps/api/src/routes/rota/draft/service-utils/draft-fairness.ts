@@ -49,26 +49,31 @@ function timeText(balance: DraftTimeBalance) {
 
 const weekendDayNames = { [shareKind.saturday]: 'Saturday', [shareKind.sunday]: 'Sunday' };
 
-function shareText({ kind, isOver, worked, weeks, fairly }: FairShare, isOwedTimeOff: boolean) {
+type ShareTextContext = { isOwedTimeOff: boolean; hasNote: boolean };
+
+function shareText({ kind, isOver, worked, weeks, fairly }: FairShare, { isOwedTimeOff, hasNote }: ShareTextContext) {
+  const noteFirst = hasNote
+    ? ' Read their note in <staff_notes> first: where it says they work these, it wins and they keep them.'
+    : '';
   const swap = isOwedTimeOff ? '' : ' Swap it for another Shift, so they keep as many as past Weeks would give them.';
   if (kind === shareKind.late) {
     const done = `Worked ${String(worked)} Late Shifts in the last ${String(SHARE_HISTORY_WEEKS)} Weeks, where a fair share is about ${String(Math.round(fairly))}`;
     return isOver
-      ? `${done}: give one of theirs this Week to somebody due one.${swap}`
+      ? `${done}: give one of theirs this Week to somebody due one.${swap}${noteFirst}`
       : `${done}: due one that somebody over their share would otherwise work.`;
   }
   const day = weekendDayNames[kind];
   const done = `Worked ${String(worked)} of the last ${String(weeks)} ${day}s`;
   return isOver
-    ? `${done}, more than their share: leave them off this ${day} where somebody else can do it.${swap}`
+    ? `${done}, more than their share: leave them off this ${day} where somebody else can do it.${swap}${noteFirst}`
     : `${done}, less than their share: due this ${day}.`;
 }
 
-type FairnessNotesOfArguments = { timeBalance: DraftTimeBalance | null; shares: FairShare[] };
+type FairnessNotesOfArguments = { timeBalance: DraftTimeBalance | null; shares: FairShare[]; note: string | null };
 
-export function fairnessNotesOf({ timeBalance, shares }: FairnessNotesOfArguments): string[] {
+export function fairnessNotesOf({ timeBalance, shares, note }: FairnessNotesOfArguments): string[] {
   const time = timeBalance && timeText(timeBalance);
   const across = timeBalance?.isAcrossDepartments ? ' Hours and days are across all their Departments.' : '';
-  const isOwedTimeOff = (timeBalance?.change?.minutes ?? 0) < 0;
-  return [...(time ? [`${time}${across}`] : []), ...shares.map((share) => shareText(share, isOwedTimeOff))];
+  const context = { isOwedTimeOff: (timeBalance?.change?.minutes ?? 0) < 0, hasNote: note !== null };
+  return [...(time ? [`${time}${across}`] : []), ...shares.map((share) => shareText(share, context))];
 }

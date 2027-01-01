@@ -109,6 +109,28 @@ describe('what Draft with AI is told about sharing Saturdays and Late Shifts', (
     });
   });
 
+  describe('when Kim has a note saying they always work Saturdays', () => {
+    let prompt: string | undefined;
+
+    beforeEach(async () => {
+      const kim = await createActiveStaffMember(app.db, venue.id, KIM);
+      const sam = await createActiveStaffMember(app.db, venue.id, SAM);
+      await app.db.staffMember.update({ where: { id: kim.id }, data: { note: 'Always works Saturdays.' } });
+      await worksEveryWeek({ staffMemberId: kim.id, day: SATURDAY, from: '09:00', to: '15:00' });
+      await worksEveryWeek({ staffMemberId: sam.id, day: TUESDAY, from: '09:00', to: '15:00' });
+      await fairnessBlock();
+      prompt = app.answerModel.toolCallRequests[0]?.prompt;
+    });
+
+    it('sends the note', () => {
+      expect(prompt).toContain('<staff_notes>\n- s1: Always works Saturdays.');
+    });
+
+    it('says the note wins over Kim’s share', () => {
+      expect(prompt).toContain('where it says they work these, it wins and they keep them.');
+    });
+  });
+
   describe('when Kim has finished at closing time every recent Week and Sam never has', () => {
     let fairness: string | undefined;
 
