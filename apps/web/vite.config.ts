@@ -46,7 +46,11 @@ export default defineConfig(({ mode }) => ({
   build: { sourcemap: true },
   define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   plugins: [
-    tanstackRouter({ target: 'react', autoCodeSplitting: true }),
+    tanstackRouter({
+      target: 'react',
+      autoCodeSplitting: true,
+      codeSplittingOptions: { defaultBehavior: [['component'], ['notFoundComponent']] },
+    }),
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),

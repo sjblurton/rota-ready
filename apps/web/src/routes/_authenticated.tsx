@@ -12,6 +12,7 @@ export const Route = createFileRoute('/_authenticated')({
     const currentUser = await context.queryClient.query(bootstrapCurrentUserQuery);
     return { currentUser };
   },
+  codeSplitGroupings: [['component', 'errorComponent']],
   errorComponent: AuthenticatedPageLoadError,
   component: AuthenticatedRoute,
 });
