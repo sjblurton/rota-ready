@@ -10,6 +10,7 @@ import { rotaChangeKind, rotaChanges, type RotaChange } from './rota-changes/rot
 
 type TellRotaChangedArguments = {
   seen: Shift[];
+  staffWhenSeen?: StaffMember[];
   closeDialog?: () => void;
   focusIfOpenerGone?: () => HTMLElement | null;
 };
@@ -45,8 +46,12 @@ export function useTellRotaChanged(rotaRef: RotaRef, action: 'publish' | 'sendUp
   const queryClient = useQueryClient();
   const changeLine = useRotaChangeLine(rotaRef);
 
-  return ({ seen, closeDialog, focusIfOpenerGone }: TellRotaChangedArguments) => {
-    const staffWhenSeen = queryClient.getQueryData(staffMembersQuery(rotaRef.venueId).queryKey);
+  return ({
+    seen,
+    staffWhenSeen = queryClient.getQueryData(staffMembersQuery(rotaRef.venueId).queryKey),
+    closeDialog,
+    focusIfOpenerGone,
+  }: TellRotaChangedArguments) => {
     return Promise.all([
       queryClient.query({ ...rotaQuery(rotaRef), staleTime: 0 }),
       queryClient.query({ ...staffMembersQuery(rotaRef.venueId), staleTime: 0 }).catch(() => undefined),

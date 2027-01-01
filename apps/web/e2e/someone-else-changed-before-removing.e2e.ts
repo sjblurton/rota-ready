@@ -2,7 +2,22 @@ import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { openJourneyPage, phoneOptions, screenshotCloseUp, screenshotStep } from './journey-page';
 import { startGif } from './record-gif';
-import { addRole, addShift, addStaffMember, changeShift, createVenue, logIn, signUpOwner, type Owner } from './seed';
+import {
+  addRole,
+  addShift,
+  addStaffMember,
+  archiveStaffMember,
+  askForCoverAsStaffMember,
+  changeShift,
+  createVenue,
+  deleteShift,
+  firstDepartmentPath,
+  logIn,
+  publishWeek,
+  signUpOwner,
+  staffLinkOf,
+  type Owner,
+} from './seed';
 
 const venueName = 'The Rose & Crown';
 const timeZone = 'Europe/London';
@@ -104,6 +119,12 @@ test.describe.serial('when someone else gives a Shift to a person who had none b
   test('Remove says the Rota has changed', async () => {
     await page.getByRole('button', { name: 'Remove Sam Jones from the Rota' }).click();
     await expect(page.getByRole('alertdialog', { name: 'This Rota has changed' })).toContainText(
+      'Nothing was removed.',
+    );
+  });
+
+  test('it shows the Shift they added', async () => {
+    await expect(page.getByRole('alertdialog', { name: 'This Rota has changed' })).toContainText(
       `Added: Sam Jones, ${formatLocalDate(weekStart)}, 12:00–16:00`,
     );
   });
@@ -115,6 +136,48 @@ test.describe.serial('when someone else gives a Shift to a person who had none b
 
   test('focus is on their Remove button', async () => {
     await expect(page.getByRole('button', { name: 'Remove Sam Jones from the Rota' })).toBeFocused();
+  });
+});
+
+test.describe.serial('when someone else archives a Staff Member while the Remove box is open', () => {
+  let weekStart: string;
+  let second: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    weekStart = addDays(thisWeek, 56);
+    const venue = { id: venueId, timeZone };
+    const roleId = (await addRole(owner, { venueId, name: 'Bar' })).id;
+    const kimId = (await addStaffMember(owner, venueId, { name: 'Kim Lee', roleId })).id;
+    const jo = await addShift(owner, venue, shiftOn({ staffMemberId: joId, date: weekStart }));
+    const kim = await addShift(owner, venue, shiftOn({ staffMemberId: kimId, date: addDays(weekStart, 1) }));
+    await publishWeek(owner, { venueId, weekStart });
+    second = await openJourneyPage(browser);
+    await second.clock.install();
+    await logIn(second, owner, venueName);
+    await second.goto(`/venues/${venueId}/rota/${weekStart}`);
+    await second.getByRole('button', { name: 'Remove Jo Patel from the Rota' }).click();
+    await changeShift(owner, { venueId, shift: jo, changes: { notes: 'Lock up' } });
+    await deleteShift(owner, { venueId, shift: kim });
+    await archiveStaffMember(owner, { venueId, staffMemberId: kimId });
+    const patId = (await addStaffMember(owner, venueId, { name: 'Pat New', roleId })).id;
+    const pat = await addShift(owner, venue, shiftOn({ staffMemberId: patId, date: addDays(weekStart, 2) }));
+    const departmentPath = await firstDepartmentPath(owner, venueId);
+    await owner.api.post(`${departmentPath}/rotas/${weekStart}/send-updates`);
+    const staffLink = await staffLinkOf(owner, { venueId, staffMemberId: patId });
+    await askForCoverAsStaffMember(owner, { staffLink, shiftId: pat.id });
+    await second.clock.runFor('00:31');
+    await expect(second.getByText('Pat New').first()).toBeAttached();
+  });
+
+  test.afterAll(async () => {
+    await second.close();
+  });
+
+  test('Remove names the Staff Member archived since', async () => {
+    await second.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
+    await expect(second.getByRole('alertdialog', { name: 'This Rota has changed' })).toContainText(
+      `Deleted: Kim Lee, ${formatLocalDate(addDays(weekStart, 1))}, 12:00–16:00`,
+    );
   });
 });
 
@@ -147,8 +210,8 @@ test.describe.serial('when someone else changes a Shift before the Owner removes
   });
 });
 
+type ShiftOnArguments = { staffMemberId: string; date: string };
+
 function shiftOn({ staffMemberId, date }: ShiftOnArguments) {
   return { staffMemberId, date, startTime: '12:00', endTime: '16:00' };
 }
-
-type ShiftOnArguments = { staffMemberId: string; date: string };

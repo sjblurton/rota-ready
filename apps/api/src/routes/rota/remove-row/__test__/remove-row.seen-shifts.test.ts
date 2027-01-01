@@ -1,3 +1,4 @@
+import type { SeenShift } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
@@ -18,7 +19,7 @@ const MONDAY_9_TO_5 = { startsAt: '2026-11-16T09:00:00.000Z', endsAt: '2026-11-1
 const TUESDAY_9_TO_5 = { startsAt: '2026-11-17T09:00:00.000Z', endsAt: '2026-11-17T17:00:00.000Z' };
 const WEDNESDAY_9_TO_5 = { startsAt: '2026-11-18T09:00:00.000Z', endsAt: '2026-11-18T17:00:00.000Z' };
 
-type SeenShift = { id: string; version: number };
+type ShiftTimes = { startsAt: string; endsAt: string };
 
 describe('DELETE a Rota row with the Shifts the person saw', () => {
   let app: TestApp;
@@ -37,15 +38,23 @@ describe('DELETE a Rota row with the Shifts the person saw', () => {
     return app.request('DELETE', `${rotaPath}/rows/${samId}`, { as: OWNER, body: { seenShifts } });
   }
 
-  function edit(shift: SeenShift, staffMemberId: string, times: { startsAt: string; endsAt: string }) {
+  function edit(shift: SeenShift, staffMemberId: string, times: ShiftTimes) {
     return app.request('PATCH', `${rotaPath}/shifts/${shift.id}`, {
       as: OWNER,
       body: { staffMemberId, ...times, untilClose: false, roleId: '', notes: 'Count the till' },
     });
   }
 
-  function samShiftCount() {
-    return app.db.shift.count({ where: { staffMemberId: samId, deletedAt: null } });
+  async function samOnRota() {
+    const got = await app.request('GET', rotaPath, { as: OWNER });
+    const { shifts, rows } = (await got.json()) as {
+      shifts: { staffMemberId: string }[];
+      rows: { staffMemberId: string }[];
+    };
+    return {
+      shifts: shifts.filter(({ staffMemberId }) => staffMemberId === samId).length,
+      rows: rows.filter(({ staffMemberId }) => staffMemberId === samId).length,
+    };
   }
 
   beforeEach(async () => {
@@ -77,6 +86,10 @@ describe('DELETE a Rota row with the Shifts the person saw', () => {
     it('removes Sam', () => {
       expect(response.status).toBe(204);
     });
+
+    it('leaves Sam with no Shifts and no row', async () => {
+      expect(await samOnRota()).toEqual({ shifts: 0, rows: 0 });
+    });
   });
 
   describe('when a Shift of theirs has been added since', () => {
@@ -89,11 +102,11 @@ describe('DELETE a Rota row with the Shifts the person saw', () => {
     });
 
     it('keeps both their Shifts', async () => {
-      expect(await samShiftCount()).toBe(2);
+      expect((await samOnRota()).shifts).toBe(2);
     });
 
     it('keeps them on the Rota', async () => {
-      expect(await app.db.rotaRow.count({ where: { rotaId: rota.id, staffMemberId: samId } })).toBe(1);
+      expect((await samOnRota()).rows).toBe(1);
     });
   });
 
@@ -108,7 +121,7 @@ describe('DELETE a Rota row with the Shifts the person saw', () => {
     });
 
     it('keeps both their Shifts', async () => {
-      expect(await samShiftCount()).toBe(2);
+      expect((await samOnRota()).shifts).toBe(2);
     });
   });
 
@@ -132,6 +145,10 @@ describe('DELETE a Rota row with the Shifts the person saw', () => {
     it('removes Sam', () => {
       expect(response.status).toBe(204);
     });
+
+    it('leaves Sam with no Shifts and no row', async () => {
+      expect(await samOnRota()).toEqual({ shifts: 0, rows: 0 });
+    });
   });
 
   describe('when a Shift of theirs has been deleted since', () => {
@@ -142,6 +159,10 @@ describe('DELETE a Rota row with the Shifts the person saw', () => {
 
     it('removes Sam', () => {
       expect(response.status).toBe(204);
+    });
+
+    it('leaves Sam with no Shifts and no row', async () => {
+      expect(await samOnRota()).toEqual({ shifts: 0, rows: 0 });
     });
   });
 

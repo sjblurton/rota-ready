@@ -117,12 +117,17 @@ test.describe.serial('when a drafted Shift is edited while the question is open'
     await changeShift(owner, { venueId, shift: first, changes: { notes: 'Keep me' } });
   });
 
-  test('Remove Shifts says the edit and removes nothing', async ({ browserName }, testInfo) => {
+  test('Remove Shifts says nothing was removed', async ({ browserName }, testInfo) => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Remove Shifts' }).click();
     const changed = page.getByRole('alertdialog', { name: 'This Rota has changed' });
     await expect(changed).toContainText('Nothing was removed.');
-    await expect(changed).toContainText('Notes: Keep me (was no notes)');
     await screenshotCloseUp(changed, { name: 'rota-changed-clear', browserName, testInfo });
+  });
+
+  test('it shows the edit', async () => {
+    await expect(page.getByRole('alertdialog', { name: 'This Rota has changed' })).toContainText(
+      'Notes: Keep me (was no notes)',
+    );
   });
 
   test('OK keeps every Shift', async () => {

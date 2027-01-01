@@ -13,7 +13,7 @@ export function useRemoveFromRota(
   beforeRemoving?: () => HTMLElement | null,
 ) {
   const { t } = useTranslation();
-  const { status, shifts } = useRotaWeek(rotaRef);
+  const { status, shifts, staffMembers } = useRotaWeek(rotaRef);
   const { remove, isRemoving } = useRemoveRow(rotaRef, staffMember.id);
   const shiftCount = shifts.filter(({ staffMemberId }) => staffMemberId === staffMember.id).length;
   const tellRotaChanged = useTellRotaChanged(rotaRef, 'remove');
@@ -23,7 +23,11 @@ export function useRemoveFromRota(
       if (!hasErrorCode(error, apiErrorCode.shift_out_of_date)) {
         throw error;
       }
-      return tellRotaChanged({ seen: shifts, ...(focusIfOpenerGone && { focusIfOpenerGone }) });
+      return tellRotaChanged({
+        seen: shifts,
+        staffWhenSeen: staffMembers,
+        ...(focusIfOpenerGone && { focusIfOpenerGone }),
+      });
     });
   }
 

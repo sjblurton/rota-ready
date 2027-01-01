@@ -1,3 +1,4 @@
+import type { SeenShift } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
@@ -14,8 +15,6 @@ const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@exampl
 const WEEK_START = '2026-01-12';
 const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: null };
 
-type SeenShift = { id: string; version: number };
-
 function chefShift(date: string) {
   return { staff_member: 's1', date, start: '09:00', end: '17:00', role: 'Chef' };
 }
@@ -30,7 +29,7 @@ describe('Clearing drafted Shifts with the Shifts the person saw', () => {
 
   async function shiftsNow() {
     const rota = await app.request('GET', rotaPath, { as: OWNER });
-    return ((await rota.json()) as { shifts: SeenShift[] }).shifts;
+    return ((await rota.json()) as { shifts: (SeenShift & { startsAt: string })[] }).shifts;
   }
 
   async function draft(date: string) {
@@ -132,6 +131,10 @@ describe('Clearing drafted Shifts with the Shifts the person saw', () => {
 
     it('removes the drafted Shift', async () => {
       expect(await response.json()).toEqual({ removedShiftIds: seen.map(({ id }) => id) });
+    });
+
+    it('leaves only the Shift added by hand', async () => {
+      expect((await shiftsNow()).map(({ startsAt }) => startsAt)).toEqual(['2026-01-16T09:00:00.000Z']);
     });
   });
 
