@@ -1886,14 +1886,25 @@
       "title": "See who's seen their Shifts",
       "steps": {
         "open": "Open a **Published** Week on the Rota.",
-        "answer": "Read the badge under each Shift: **Not seen** or **Seen**. On a phone, a tick means Seen and a crossed-out speech bubble means Not seen. Open the Shift to read it in words.",
-        "needsCover": "Click a **Needs cover** badge to read the reason, if they gave one. On a phone, or from the purple message at the top of the Week, open the Shift to read it.",
+        "answer": "Read the badge under each Shift: **Not seen** or **Seen**.",
+        "needsCover": "Click a **Needs cover** badge to read the reason, if they gave one.",
         "noReply": "**No reply** means the Shift has started and it isn't marked **Seen**."
       },
       "tips": {
         "pending": "Not seen means they haven't tapped Seen all yet. On Free, Rota Ready doesn't remind them, so message anyone still Not seen.",
         "changed": "Change a Shift's day, times or Staff Member and it shows **Changed** and **Not seen**. Click **Send Updates** to put it on their Staff Link. On Free, tell them yourself. A Shift you add shows **New** instead of **Changed**.",
         "departments": "If you have Departments, each tab shows its own Shifts and answers, so check every tab."
+      },
+      "phone": {
+        "steps": {
+          "answer": "Look at the mark on each Shift: a tick means **Seen** and a crossed-out speech bubble means **Not seen**. Tap the Shift to read it in words.",
+          "needsCover": "A purple Shift with a hand **Needs cover**. Tap it to read the reason, if they gave one.",
+          "noReply": "On a Shift that has started, the crossed-out speech bubble means **No reply**: it isn't marked **Seen**."
+        },
+        "tips": {
+          "changed": "Change or add a Shift and it shows a pencil until you tap **Send Updates**, which puts it on their Staff Link. On Free, tell them yourself.",
+          "departments": "If you have Departments, pick each one from the list under the dates to check its Shifts and answers."
+        }
       }
     },
     "changeAPublishedWeek": {
@@ -1907,12 +1918,24 @@
         "tell": "Click **Message the group** to say the Rota has changed, and send a Staff Link with **WhatsApp** or **Copy link** to anyone who needs it."
       },
       "tips": {
-        "added": "A Shift you add to a published Week shows **New** until you click **Send Updates**.",
-        "removed": "Delete a Shift, or give it to someone else, and it shows **Removed** for the person who had it. If someone else has it now, it shows **Changed** for them.",
-        "notes": "Changing only a Shift's notes or Role doesn't mark it Changed, so Send Updates doesn't list it.",
-        "live": "Staff keep seeing the old Shift on their Staff Link until you click **Send Updates**, so click it once you've made all your changes.",
-        "discard": "Changed your mind? Before you send, click **Discard changes** to put the Week back to what Staff Links show. On a phone, it's under **More**.",
+        "live": "Add or delete Shifts before you click **Send Updates** too. Staff Links keep showing the old Rota until you do, so send once you've made all your changes.",
+        "discard": "Changed your mind? Before you send, click **Discard changes** to put the Week back to what Staff Links show.",
         "departments": "If you have Departments, click **Send Updates** on each Department's tab."
+      },
+      "phone": {
+        "steps": {
+          "open": "Tap a Shift on a **Published** Week.",
+          "edit": "Change its day, times or Staff Member, then tap **Save changes**.",
+          "changed": "The Shift shows a pencil (**Changed**) and a crossed-out speech bubble (**Not seen**). Staff still see the old Shift.",
+          "sendUpdates": "Tap **Send Updates**.",
+          "confirm": "Tap **Send Updates** again to confirm. On Free, Rota Ready won't message anyone.",
+          "tell": "Tap **Message the group** to say the Rota has changed, and send a Staff Link with **WhatsApp** or **Copy link** to anyone who needs it."
+        },
+        "tips": {
+          "live": "Add or delete Shifts before you tap **Send Updates** too. Staff Links keep showing the old Rota until you do, so send once you've made all your changes.",
+          "discard": "Changed your mind? Before you send, tap **More**, then **Discard changes** to put the Week back to what Staff Links show.",
+          "departments": "If you have Departments, tap **Send Updates** for each one in the list under the dates."
+        }
       }
     },
     "draftAWeekWithAi": {

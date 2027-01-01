@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectHelpOverview, expectHelpScreenshot, openSeededVenue, thisWeek } from '../help-screen';
+import { phoneOptions } from '../journey-page';
+import { resizeWindow } from '../resize-window';
 
 const TASK = 'see-whos-confirmed';
 
@@ -9,7 +11,7 @@ async function inMiddleOfScreen(target: Locator) {
   });
 }
 
-test.describe.serial("See who's seen their Shifts", () => {
+test.describe.serial("See who's seen their Shifts on a computer", () => {
   let page: Page;
 
   test.beforeAll(async ({ browser }) => {
@@ -81,3 +83,79 @@ test.describe.serial("See who's seen their Shifts", () => {
     });
   });
 });
+
+test.describe.serial("See who's seen their Shifts on a phone", () => {
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    let venueId: string;
+    ({ page, venueId } = await openSeededVenue(browser, phoneOptions(browser)));
+    await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
+    await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Needs cover' })).toBeVisible();
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('the Rota with the Published badge and each mark ringed', async () => {
+    await expectHelpOverview(page, {
+      task: TASK,
+      layout: 'phone',
+      fullPage: false,
+      steps: [
+        { stepNumber: 1, target: page.getByText('Published', { exact: true }).last() },
+        { stepNumber: 2, target: ellieShift(page, '11:00–19:00') },
+        { stepNumber: 3, target: ellieShift(page, '11:00–17:00') },
+        { stepNumber: 4, target: ellieShift(page, '14:00–close') },
+      ],
+    });
+  });
+
+  test('1. open a Published Week', async () => {
+    await resizeWindow(page, { width: 390, height: 470 });
+    await expectHelpScreenshot(page, {
+      task: TASK,
+      layout: 'phone',
+      stepNumber: 1,
+      targets: [page.getByText('Published', { exact: true }).last()],
+      padding: { x: 390, y: 470 },
+    });
+    await resizeWindow(page, { width: 390, height: 844 });
+  });
+
+  test('2. read the mark on each Shift', async () => {
+    await expectHelpScreenshot(page, {
+      task: TASK,
+      layout: 'phone',
+      stepNumber: 2,
+      targets: [ellieShift(page, '11:00–19:00')],
+      padding: { x: 390, y: 70 },
+    });
+  });
+
+  test('3. tap a Shift that Needs cover', async () => {
+    await expectHelpScreenshot(page, {
+      task: TASK,
+      layout: 'phone',
+      stepNumber: 3,
+      targets: [ellieShift(page, '11:00–17:00')],
+      padding: { x: 390, y: 70 },
+    });
+  });
+
+  test('4. find No reply on a Shift that has started', async () => {
+    await expectHelpScreenshot(page, {
+      task: TASK,
+      layout: 'phone',
+      stepNumber: 4,
+      targets: [ellieShift(page, '14:00–close')],
+      padding: { x: 390, y: 70 },
+    });
+  });
+});
+
+function ellieShift(page: Page, times: string) {
+  return page.getByRole('button', { name: new RegExp(`^Edit Ellie Ward's Shift on .*${times}`) });
+}
