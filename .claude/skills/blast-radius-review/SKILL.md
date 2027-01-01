@@ -14,7 +14,7 @@ metadata:
 
 # Blast radius review of a PR
 
-The argument is `$ARGUMENTS`. `<n>` below is the PR number in it, digits only: `12` for `12`, `#12` or a PR URL.
+The argument is `$ARGUMENTS`. `<n>` below is the PR number in it, digits only: `12` for `12`, `#12` or a PR URL. With `since commit <sha>` after it, this is a later round: read `git show origin/main:.claude/skills/go/later-round.md` and follow **Running one**.
 
 This PR could cause big problems or be hard to undo. Find what it breaks somewhere else, the breakage a search won't show. You didn't build it, so don't take its description's word for anything.
 
@@ -91,6 +91,6 @@ Keep it short.
 - **Cleared:** what you checked and why it is fine.
 - **The box** for the top of the PR body: read **Merge with care** in `.claude/skills/rota-pr/SKILL.md`, and fill in its template. When the script's reason isn't a real one here, say that, and why.
 
-The last line, which the `gh pr ready` hook looks for, is exactly:
+Say what you covered in one line: `Covered <from>..<headRefOid>`, where `<from>` is `<baseRefOid>`, or `<sha>` in a later round. The last line, which the `gh pr ready` hook looks for, is exactly:
 
 `Blast radius review of #<n>: finished`
