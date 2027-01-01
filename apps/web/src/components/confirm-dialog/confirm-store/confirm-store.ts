@@ -44,7 +44,8 @@ interface ConfirmState {
 }
 
 function focusedElement() {
-  return document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const { activeElement, body } = document;
+  return activeElement !== body && activeElement instanceof HTMLElement ? activeElement : null;
 }
 
 function sayNotDone(request: ActionRequest, error: unknown) {

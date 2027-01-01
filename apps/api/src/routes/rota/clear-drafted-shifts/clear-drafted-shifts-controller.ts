@@ -11,6 +11,7 @@ export function clearDraftedShiftsController(clearDraftedShifts: ClearDraftedShi
         department,
         weekStart: params.weekStart,
         shiftIds: body.shiftIds,
+        seenShifts: body.seenShifts,
       });
       if (!cleared.ok) {
         return cleared;
