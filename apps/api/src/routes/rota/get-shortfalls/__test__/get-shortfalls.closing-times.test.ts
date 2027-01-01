@@ -1,3 +1,4 @@
+import { unavailableDaysSchema } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
@@ -12,10 +13,11 @@ import { startTestApp, type TestApp } from '#test/test-app.js';
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const WINTER = { weekStart: '2026-01-12', tuesday: '2026-01-13', wednesday: '2026-01-14' };
 const SUMMER = { weekStart: '2026-07-13', tuesday: '2026-07-14', wednesday: '2026-07-15' };
-const ALL_WEDNESDAY = { days: 'wednesday', startsAt: null, endsAt: null };
-const TUESDAY_UNTIL_18_00 = { days: 'tuesday', startsAt: null, endsAt: '18:00' };
-const TUESDAY_UNTIL_18_15 = { days: 'tuesday', startsAt: null, endsAt: '18:15' };
-const TUESDAY_FROM_22_30 = { days: 'tuesday', startsAt: '22:30', endsAt: null };
+const { tuesday, wednesday } = unavailableDaysSchema.enum;
+const ALL_WEDNESDAY = { days: wednesday, startsAt: null, endsAt: null };
+const TUESDAY_UNTIL_18_00 = { days: tuesday, startsAt: null, endsAt: '18:00' };
+const TUESDAY_UNTIL_18_15 = { days: tuesday, startsAt: null, endsAt: '18:15' };
+const TUESDAY_FROM_22_30 = { days: tuesday, startsAt: '22:30', endsAt: null };
 const TEAM = [
   { name: 'Ann', entry: ALL_WEDNESDAY },
   { name: 'Bo', entry: TUESDAY_UNTIL_18_00 },
@@ -98,23 +100,29 @@ describe.each(CLOSINGS)(
       ).toEqual(unavailable);
     });
 
-    it('gives the reasons the draft refuses the same Shift with', async () => {
-      const inNameOrder = TEAM.map(({ name }) => name);
-      const proposals = refused().map(({ name }) => ({
-        staff_member: `s${inNameOrder.indexOf(name) + 1}`,
-        date: week.tuesday,
-        start: '18:00',
-        end: 'close',
-        role: 'Chef',
-      }));
-      app.answerModel.callToolWith([proposals]);
-      const drafting = await app.request('POST', `${path}/rotas/${week.weekStart}/draft`, { as: OWNER, body: {} });
-      const skipped = (await drafting.text())
-        .split('\n\n')
-        .filter((frame) => frame.startsWith('event: skipped'))
-        .map((frame) => JSON.parse(frame.split('\ndata: ', 2)[1] ?? '{}') as { reasons: unknown[] });
+    describe('and the draft proposes that Shift for each of them', () => {
+      let refusedWith: unknown[];
 
-      expect(skipped.map(({ reasons }) => reasons)).toEqual(refused().map(({ reasons }) => reasons));
+      beforeEach(async () => {
+        const inNameOrder = TEAM.map(({ name }) => name);
+        const proposals = unavailable.map((name) => ({
+          staff_member: `s${inNameOrder.indexOf(name) + 1}`,
+          date: week.tuesday,
+          start: '18:00',
+          end: 'close',
+          role: 'Chef',
+        }));
+        app.answerModel.callToolWith([proposals]);
+        const drafting = await app.request('POST', `${path}/rotas/${week.weekStart}/draft`, { as: OWNER, body: {} });
+        refusedWith = (await drafting.text())
+          .split('\n\n')
+          .filter((frame) => frame.startsWith('event: skipped'))
+          .map((frame) => (JSON.parse(frame.split('\ndata: ', 2)[1] ?? '{}') as { reasons: unknown[] }).reasons);
+      });
+
+      it('gives the reasons the draft refuses it with', () => {
+        expect(refusedWith).toEqual(unavailable.map((name) => people.find((person) => person.name === name)?.reasons));
+      });
     });
   },
 );

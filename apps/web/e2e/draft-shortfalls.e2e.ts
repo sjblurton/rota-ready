@@ -14,6 +14,7 @@ import {
   createVenue,
   logIn,
   putVenueOnPlan,
+  setStaffMemberHours,
   signUpOwner,
   thisWeekShownTo,
   type Owner,
@@ -31,6 +32,9 @@ test.beforeAll(async ({ browser, baseURL }) => {
   await putVenueOnPlan(venueId, plan.preview);
   const floor = await addRole(owner, { venueId, name: 'Floor' });
   await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: floor.id });
+  const zoe = await addStaffMember(owner, venueId, { name: 'Zoe Hart', roleId: floor.id });
+  const fourHours = { targetHours: null, maximumHours: 4 };
+  await setStaffMemberHours(owner, { venueId, staffMemberId: zoe.id, hours: fourHours });
   const friday = { roleId: floor.id, weekday: 5, startTime: '18:00', endTime: '23:00', headcount: 2 } as const;
   await addShiftNeed(owner, venueId, friday);
   const saturday = { roleId: floor.id, weekday: 6, startTime: '12:00', endTime: null, headcount: 1 } as const;
@@ -81,7 +85,7 @@ test.describe.serial('when a finished draft leaves Shift Needs short', () => {
       .press('Enter');
     await expect(
       page.getByRole('region', { name: 'Draft with AI' }).locator('details').first().getByRole('listitem'),
-    ).toHaveText('Sam Jones: could take it');
+    ).toHaveText(['Sam Jones: could take it', 'Zoe Hart: would be 1h over their Maximum Hours']);
     await screenshotCloseUp(page.getByRole('region', { name: 'Draft with AI' }), {
       name: 'reasons',
       browserName,
@@ -217,7 +221,7 @@ test.describe.serial('when a draft skips a Shift and leaves Shift Needs short', 
       .fill(`${STUB_PROPOSE_FIRST_SHIFT_TWICE} ${crypto.randomUUID()}`);
   });
 
-  test('Draft shows the Skipped list collapsed', async () => {
+  test('Draft names the Shift Needs still short', async () => {
     await page
       .getByRole('region', { name: 'Draft with AI' })
       .getByRole('button', { name: 'Draft', exact: true })
@@ -228,6 +232,9 @@ test.describe.serial('when a draft skips a Shift and leaves Shift Needs short', 
         .getByRole('list', { name: 'Shift Needs still short' })
         .locator('summary'),
     ).toHaveText(shortIn(addDays(firstWeek, weeksOn)));
+  });
+
+  test('shows the Skipped list collapsed', async () => {
     await expect(
       page.getByRole('region', { name: 'Draft with AI' }).locator('details', { hasText: '1 skipped' }),
     ).not.toHaveAttribute('open');
@@ -278,7 +285,10 @@ test.describe.serial('when the Owner drafts on a phone', () => {
   test('tapping one shows what stops each person', async ({ browserName }, testInfo) => {
     const dialog = page.getByRole('dialog', { name: 'Draft with AI' });
     await dialog.getByRole('list', { name: 'Shift Needs still short' }).locator('summary').first().click();
-    await expect(dialog.locator('details').first().getByRole('listitem')).toHaveText('Sam Jones: could take it');
+    await expect(dialog.locator('details').first().getByRole('listitem')).toHaveText([
+      'Sam Jones: could take it',
+      'Zoe Hart: would be 1h over their Maximum Hours',
+    ]);
     await screenshotCloseUp(dialog, { name: 'phone-reasons', browserName, testInfo });
   });
 });

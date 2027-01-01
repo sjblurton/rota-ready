@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { DepartmentAccessLevel } from '#src/generated/prisma/client.js';
 import {
   createShiftNeed,
   createUser,
@@ -155,7 +156,11 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/sh
       await createUser(app.db, MANAGER);
       await createManagerFor(app.db, { userId: MANAGER.id, venueId: venue.id });
       const department = await firstDepartmentOf(app.db, venue.id);
-      await giveDepartmentAccess(app.db, { userId: MANAGER.id, departmentId: department.id, level: 'edit' });
+      await giveDepartmentAccess(app.db, {
+        userId: MANAGER.id,
+        departmentId: department.id,
+        level: DepartmentAccessLevel.edit,
+      });
       await shortfalls(MANAGER);
     });
 

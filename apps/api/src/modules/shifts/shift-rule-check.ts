@@ -52,5 +52,5 @@ export async function findShiftRuleCheck(
     });
   }
 
-  return { shifts, departmentClose, brokenRulesOf };
+  return { shifts, brokenRulesOf };
 }

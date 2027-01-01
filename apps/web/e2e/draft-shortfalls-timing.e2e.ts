@@ -139,13 +139,16 @@ test.describe.serial('when the Owner fills a listed Shift Need by hand', () => {
     ).toHaveCount(2);
   });
 
-  test('adding its Shift takes it from the list', async () => {
+  test('adding its Shift closes the dialog', async () => {
     await page.getByRole('button', { name: `Add Shift for Sam Jones, ${friday}` }).click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
     await pickTime(dialog, 'Start', '18:00');
     await pickTime(dialog, 'End', '23:00');
     await dialog.getByRole('button', { name: 'Add Shift' }).click();
     await expect(dialog).toBeHidden();
+  });
+
+  test('takes its Shift Need from the list', async () => {
     await expect(
       page
         .getByRole('region', { name: 'Draft with AI' })
@@ -320,6 +323,36 @@ test.describe.serial('when the Shift Needs keep failing to arrive after Stop', (
         .locator('p')
         .getByText("Stopped: 1 Shift added, your Shift Needs couldn't be checked"),
     ).toBeVisible();
+  });
+});
+
+test.describe.serial('when the Shift Needs fail to arrive once after Stop', () => {
+  const weeksOn = 56;
+
+  test.beforeAll(async () => {
+    let asked = 0;
+    await page.route(SHORTFALLS, async (route) => {
+      asked += 1;
+      await (asked === 1 ? route.abort() : route.continue());
+    });
+    await openPanelOn(addDays(firstWeek, weeksOn));
+    await page.getByLabel('Instructions for this Week (optional)').fill(STUB_HOLD_AFTER_ONE_SHIFT);
+    await page
+      .getByRole('region', { name: 'Draft with AI' })
+      .getByRole('button', { name: 'Draft', exact: true })
+      .click();
+    await expect(page.getByRole('region', { name: 'Draft with AI' }).getByText('1 Shift added')).toBeVisible();
+  });
+
+  test.afterAll(async () => {
+    await page.unroute(SHORTFALLS);
+  });
+
+  test('Stop announces the count the second answer gives', async () => {
+    await page.getByRole('region', { name: 'Draft with AI' }).getByRole('button', { name: 'Stop' }).click();
+    await expect(page.getByRole('region', { name: 'Draft with AI' }).locator('[aria-live="polite"]')).toHaveText(
+      'Stopped: 1 Shift added, 2 Shift Needs not met',
+    );
   });
 });
 
