@@ -13,9 +13,9 @@ Draft with AI used to copy recent Weeks and keep people "near" their Target Hour
 
 Where there are no Shift Needs, the recent pattern is the starting point, and the Owner's instructions can change it.
 
-So the draft is told never to leave a Shift Need unfilled to give time back, and a note such as "wants every hour going" beats a day off. This keeps the decision of 2026-12-13 that Shift Needs win over instructions (#532). The sixth-day rule in the first line arrives with #1261.
+So the draft is told never to leave a Shift Need unfilled to give time back, and a note such as "wants every hour going" beats a day off. This keeps the decision of 2026-12-13 that Shift Needs win over instructions (#532).
 
-Only the hard rules are enforced when a drafted Shift is saved (ADR-0015). The rest is in the prompt. Fairness is never enforced, because a person may want the extra hours.
+Only the hard rules are enforced when a drafted Shift is saved (ADR-0015), and no second Week in a row with a sixth day is one of them for a draft, though not for a Shift added by hand. The rest is in the prompt. Fairness is never enforced, because a person may want the extra hours.
 
 ## The server does the sums
 
@@ -52,3 +52,11 @@ The sums are a function that only does arithmetic on what it is given, in `packa
 - A share is a swap. Somebody who isn't owed time off keeps as many Shifts as they would have had. Nothing is said unless somebody else is under theirs and free to take one.
 - `fairSharesOf` in `packages/shared` does the sums.
 
+## Days worked
+
+- A working day is a day on which a Shift of theirs starts, in any Department, Drafts included, except one they've asked for cover on. Two Shifts on a day are one.
+- Five working days a Week is the aim, and a sixth is for a Shift Need that would otherwise go unfilled. Only the model can tell which that is, so this is in the prompt. The reply to adding a sixth day reminds it to name the person and say why.
+- With six or more days in the Week before, or already in the Week after, a sixth day is skipped when the model proposes it.
+- A sixth day is owed back as a day off for eight Weeks. A later Week with fewer days than they usually work, and fewer than five, gives one back. The prompt asks for it only where the balance changes nothing else that Week, so one Week never gets two days off for one long Week.
+- Five days in a row is the aim, counting the Weeks either side. The draft is told when somebody arrives on three or more, or already starts the next Week on three or more. It is not enforced.
+- `workDaysOf` and `addsBarredDay` in `packages/shared` do the sums.

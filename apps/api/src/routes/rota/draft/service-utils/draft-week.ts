@@ -1,6 +1,8 @@
 import {
   addDays,
   BALANCE_HISTORY_WEEKS,
+  workDaysOf,
+  type WorkDays,
   fairSharesOf,
   localDateOf,
   minutesWorked,
@@ -37,6 +39,7 @@ import {
   findStaffWorkingDepartment,
 } from '#src/routes/rota/draft/draft-data.js';
 import type { DraftTimeBalance } from './draft-fairness.js';
+import { findDatesWorked } from './draft-worked-dates.js';
 import { draftPrompt, DRAFT_PAST_WEEKS, type StaffMemberToDraft } from './draft-prompt.js';
 
 export interface DraftDepartment extends RotaDepartment {
@@ -68,6 +71,7 @@ async function closesByDepartment(db: Db, { venue, departmentIds }: ClosesByDepa
 interface Fairness {
   timeBalance: DraftTimeBalance | null;
   fairShares: FairShare[];
+  workDays: WorkDays;
 }
 
 async function findTeamFairness(
@@ -76,7 +80,8 @@ async function findTeamFairness(
 ): Promise<Map<string, Fairness>> {
   const weeks = { from: addDays(weekStart, -7 * BALANCE_HISTORY_WEEKS), to: addDays(weekStart, -7) };
   const staffMemberIds = team.map(({ id }) => id);
-  const [rows, rotaRows, rotas, departmentsOf, firstShifts, staff] = await Promise.all([
+  const fromThisWeek = { from: weekStart, to: addDays(weekStart, 7) };
+  const [rows, rotaRows, rotas, departmentsOf, firstShifts, staff, datesFromThisWeek] = await Promise.all([
     findShiftsOfStaffInWeeks(db, { venueId: venue.id, staffMemberIds, weeks }),
     findRowsOfStaffInWeeks(db, { venueId: venue.id, staffMemberIds, weeks }),
     findRotasOfVenueBetween(db, { venueId: venue.id, ...weeks }),
@@ -87,6 +92,7 @@ async function findTeamFairness(
       ids: staffMemberIds,
       dates: { from: weeks.from, to: addDays(weekStart, 6) },
     }),
+    findDatesWorked(db, { venue, staffMemberIds, weeks: fromThisWeek }),
   ]);
   const closes = await closesByDepartment(db, { venue, departmentIds: rows.map((shift) => shift.departmentId) });
   const shifts = rows
@@ -144,7 +150,9 @@ async function findTeamFairness(
       const balance = timeBalanceOf({ member, team: members, weekStart });
       const isAcrossDepartments = (departmentsOf.get(member.id)?.size ?? 0) > 1;
       const timeBalance = balance && { ...balance, isAcrossDepartments, maximumMinutes: member.maximumMinutes };
-      return [member.id, { timeBalance, fairShares: fairShares.get(member.id) ?? [] }];
+      const dates = [...member.days.map(({ date }) => date), ...(datesFromThisWeek.get(member.id) ?? [])];
+      const workDays = workDaysOf({ dates, weekStart, usualDays: balance?.usualDays ?? 0 });
+      return [member.id, { timeBalance, fairShares: fairShares.get(member.id) ?? [], workDays }];
     }),
   );
 }
@@ -179,6 +187,7 @@ async function staffToDraft(db: Db, { venue, department, weekStart }: StaffToDra
     unavailable: unavailableOfStaffMember(id, unavailable),
     timeBalance: fairness.get(id)?.timeBalance ?? null,
     fairShares: fairness.get(id)?.fairShares ?? [],
+    workDays: fairness.get(id)?.workDays ?? null,
   }));
 }
 
