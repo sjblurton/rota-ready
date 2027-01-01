@@ -10,6 +10,7 @@ import {
 import { type Shift } from './shift.js';
 import type { ShiftNeed } from './shift-need.js';
 import { z } from 'zod';
+import { shiftSkipSchema } from './shift-rules.js';
 import { localDateOf, zonedTimeToUtc } from '../time/week.js';
 
 export const SHIFT_NEED_MATCH_MINUTES = 60;
@@ -152,6 +153,12 @@ export function unmetShiftNeeds(week: MatchShiftNeedsArguments) {
     .toSorted((a, b) => a.date.localeCompare(b.date) || a.startsAt.getTime() - b.startsAt.getTime());
 }
 
+const shiftNeedCandidateSchema = z.object({
+  staffMemberId: z.uuid(),
+  name: z.string(),
+  reasons: z.array(shiftSkipSchema),
+});
+
 const shiftNeedShortfallSchema = z.object({
   shiftNeedId: z.uuid(),
   date: z.string(),
@@ -159,6 +166,7 @@ const shiftNeedShortfallSchema = z.object({
   startTime: z.string(),
   endTime: z.string().nullable(),
   short: z.int().positive(),
+  people: z.array(shiftNeedCandidateSchema),
 });
 
 export type ShiftNeedShortfall = z.infer<typeof shiftNeedShortfallSchema>;
