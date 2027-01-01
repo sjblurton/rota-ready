@@ -1,7 +1,11 @@
 import { CheckIcon, ChevronRightIcon } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
+import { Card } from '@/components/card/card';
+import { CardAction } from '@/components/card-action/card-action';
+import { CardContent } from '@/components/card-content/card-content';
+import { CardHeader } from '@/components/card-header/card-header';
+import { CardTitle } from '@/components/card-title/card-title';
 import { FirstStepDialog } from './first-step-dialog/first-step-dialog';
 import { OpenFirstStep } from './open-first-step/open-first-step';
 import { useFirstSteps } from './use-first-steps';
@@ -27,11 +31,11 @@ export function FirstSteps({ venueId, children }: { venueId: string; children: R
               <CardTitle>
                 <h2 id={titleId}>{t('firstSteps.title')}</h2>
               </CardTitle>
-              <CardAction className="text-sm text-muted-foreground">
+              <CardAction look="muted">
                 {t('firstSteps.count', { done: steps.filter(({ isDone }) => isDone).length, total: steps.length })}
               </CardAction>
             </CardHeader>
-            <CardContent className="flex flex-col gap-3">
+            <CardContent layout="close-stack">
               <ul className="flex flex-col">
                 {steps.map(({ key, isDone }) => (
                   <li key={key}>

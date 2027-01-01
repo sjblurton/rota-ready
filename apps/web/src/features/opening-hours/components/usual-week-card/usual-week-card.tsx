@@ -1,7 +1,11 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
+import { Card } from '@/components/card/card';
+import { CardContent } from '@/components/card-content/card-content';
+import { CardDescription } from '@/components/card-description/card-description';
+import { CardHeader } from '@/components/card-header/card-header';
+import { CardTitle } from '@/components/card-title/card-title';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shadcn/components/ui/tabs';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { DepartmentUsualWeek } from './department-usual-week/department-usual-week';

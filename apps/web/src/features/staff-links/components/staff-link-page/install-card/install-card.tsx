@@ -1,7 +1,8 @@
 import { appIconSvg, type StaffApp } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { FullSizeButton } from '@/components/full-size-button/full-size-button';
-import { Card, CardContent } from '@/shadcn/components/ui/card';
+import { Card } from '@/components/card/card';
+import { CardContent } from '@/components/card-content/card-content';
 import { InstallButton } from '../install-button/install-button';
 
 export function InstallCard({ app, onNotNow }: { app: StaffApp; onNotNow: () => void }) {
@@ -9,7 +10,7 @@ export function InstallCard({ app, onNotNow }: { app: StaffApp; onNotNow: () => 
 
   return (
     <Card role="region" aria-labelledby="install-card">
-      <CardContent className="flex flex-col gap-3">
+      <CardContent layout="close-stack">
         <div className="flex items-center gap-3">
           <img
             src={`data:image/svg+xml,${encodeURIComponent(appIconSvg(app.letters))}`}

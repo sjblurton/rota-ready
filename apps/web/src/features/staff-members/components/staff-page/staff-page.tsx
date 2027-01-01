@@ -6,7 +6,10 @@ import { StaffMemberLimitCard } from './staff-member-limit-card/staff-member-lim
 import { StaffTable } from './staff-table/staff-table';
 import { useStaffPage } from './use-staff-page';
 import { PageHelpLink } from '@/features/help/components/page-help-link/page-help-link';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
+import { Card } from '@/components/card/card';
+import { CardContent } from '@/components/card-content/card-content';
+import { CardHeader } from '@/components/card-header/card-header';
+import { CardTitle } from '@/components/card-title/card-title';
 
 export function StaffPage({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
