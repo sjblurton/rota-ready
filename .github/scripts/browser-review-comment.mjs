@@ -19,7 +19,9 @@ const PROBLEM = /^(\d+)\. .*(?=\n\n +<img )/;
 const TOP_LEVEL_BLOCKS = /\n\n(?=\S)/;
 const TICKET_LINE = /^(\d+)\. (\S.*)$/;
 const MARK = /^\*\*([^*]+):\*\* /;
-const OTHER_PROBLEMS = /\b((?:point|problem)s? )(\d+\b(?:(?:, | and | or )\d+\b)*)(?! of what was asked)/gi;
+const OTHER_PROBLEM = /\b(problem )(\d+)\b/gi;
+// A plural, "point", or a second number joined to the first, such as "problem 2 and 3": each would move only in part.
+const UNMOVABLE_REFERENCE = /\b(?:problems|points?) \d|\bproblem \d+(?:,| and| or| to| ?[&/–-])+ ?\d/i;
 const MARKS = {
   New: { isShown: true },
   "This PR's": { isShown: true },
@@ -67,18 +69,20 @@ const shown = problems.filter((number) => !leftOutByNumber.get(number));
 const newNumbers = new Map(shown.map((number, index) => [number, String(index + 1)]));
 
 function renumbered(line) {
-  return line.replaceAll(OTHER_PROBLEMS, (_whole, word, numbers) => {
-    const moved = numbers.replaceAll(/\d+/g, (number) => {
-      if (!newNumbers.has(number)) {
-        throw new Error(`tickets.md points at problem ${number}, which the comment doesn't show. Name its ticket.`);
-      }
-      return newNumbers.get(number);
-    });
-    return `${word}${moved}`;
+  if (UNMOVABLE_REFERENCE.test(line)) {
+    throw new Error(
+      'tickets.md points at another problem as "problem <number>", one number each time, as in "problem 2 and problem 3".',
+    );
+  }
+  return line.replaceAll(OTHER_PROBLEM, (_whole, word, number) => {
+    if (!newNumbers.has(number)) {
+      throw new Error(`tickets.md points at problem ${number}, which the comment doesn't show. Name its ticket.`);
+    }
+    return `${word}${newNumbers.get(number)}`;
   });
 }
 
-function problemBlock(text, number) {
+function problemBlock({ text, number }) {
   const marker = `${newNumbers.get(number)}.`;
   const indent = ' '.repeat(marker.length + 1);
   const [sentence, ...rest] = text
@@ -91,7 +95,7 @@ function problemBlock(text, number) {
 const HEADING = /^\*\*(?:Worth fixing|Small things)\*\*$/;
 const kept = blocks.filter(({ number }) => !leftOutByNumber.get(number));
 const headed = kept.filter(({ text }, index) => !HEADING.test(text) || kept[index + 1]?.number);
-const body = headed.map(({ text, number }) => (number ? problemBlock(text, number) : text)).join('\n\n');
+const body = headed.map(({ text, number }) => (number ? problemBlock({ text, number }) : text)).join('\n\n');
 
 const PICTURE = /src="([^"/]+)"/g;
 const UPLOADED = /^!\[[^\]]*\]\((\S+\/([^/\s]+))\)$/gm;

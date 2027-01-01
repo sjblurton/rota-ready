@@ -110,13 +110,14 @@ describe.each([
   });
 });
 
-const problem = (number, sentence, file) => `${number}. ${sentence}\n\n   <img src="${file}">\n\n   1. Press Staff.`;
+const problem = ({ number, sentence, file }) =>
+  `${number}. ${sentence}\n\n   <img src="${file}">\n\n   1. Press Staff.`;
 const threeProblems = [
   '**Worth fixing**',
-  problem(1, 'No Archive button.', 'known.png'),
+  problem({ number: 1, sentence: 'No Archive button.', file: 'known.png' }),
   '**Small things**',
-  problem(2, 'Names are cut off.', 'screen-1.png'),
-  problem(3, 'The list jumps.', 'screen-1.png'),
+  problem({ number: 2, sentence: 'Names are cut off.', file: 'screen-1.png' }),
+  problem({ number: 3, sentence: 'The list jumps.', file: 'screen-1.png' }),
   '<details><summary>Everything it tried</summary>\n\nNothing\n\n</details>\n',
 ].join('\n\n');
 
@@ -125,7 +126,7 @@ describe('when some problems are known or decided against', () => {
     const tickets = [
       '1. **Known:** #567 covers it.',
       "2. **This PR's:** small, with problem 3.",
-      '3. **New:** goes with point 2.',
+      '3. **New:** goes with problem 2 and problem 3.',
     ].join('\n');
     makeComment({ 'report.md': threeProblems, 'tickets.md': tickets, 'known.png': 'picture' });
   });
@@ -142,7 +143,7 @@ describe('when some problems are known or decided against', () => {
     expect(comment()).toContain(item);
   });
 
-  it.each(["**This PR's:** small, with problem 2.", '**New:** goes with point 1.'])(
+  it.each(["**This PR's:** small, with problem 2.", '**New:** goes with problem 1 and problem 2.'])(
     'moves a reference to another problem to its new number: "%s"',
     (line) => {
       expect(comment()).toContain(line);
@@ -204,6 +205,36 @@ describe.each([
 
   it('says why no comment was made', () => {
     expect(result.stderr).toContain(reason);
+  });
+
+  it('writes no comment', () => {
+    expect(existsSync(path.join(root, 'out', 'comment.md'))).toBe(false);
+  });
+});
+
+describe.each([
+  'points 1 and 2 of what was asked',
+  'point 2',
+  'problems 1, 2, and 3',
+  'problem 1, 2',
+  'problem 1 and 2',
+  'problem 1, and 2',
+  'problem 1 or 2',
+  'problem 1 to 2',
+  'problem 1 & 2',
+  'problem 1-2',
+])('when a line writes "%s"', (reference) => {
+  let result;
+
+  beforeEach(() => {
+    result = makeComment({
+      'report.md': twoProblems,
+      'tickets.md': `1. **New:** one.\n2. **New:** see ${reference}.\n`,
+    });
+  });
+
+  it('says how to write it', () => {
+    expect(result.stderr).toContain('one number each time, as in "problem 2 and problem 3"');
   });
 
   it('writes no comment', () => {

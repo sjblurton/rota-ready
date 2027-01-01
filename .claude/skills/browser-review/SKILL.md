@@ -64,7 +64,7 @@ Look at every picture and GIF in `<folder>/out`. The report numbers its problems
 - **Known:** an open ticket covers it. Name the ticket. When the problem shows something the ticket doesn't say, comment that on the ticket, with its picture (`pnpm pr:shot <ticket> <file>`).
 - **Decided against:** somebody chose to leave it. Say where: the issue, PR, ADR or page.
 
-The comment shows the New and This PR's problems, numbered again from 1, and counts the others; `report.md` keeps all of them. Point at another problem that is shown as `problem <number>`, with its number in the report.
+The comment shows the New and This PR's problems, numbered again from 1, and counts the others; `report.md` keeps all of them. Point at another shown problem as `problem <number>`, with its number in the report, one number each time: `problem 2 and problem 3`.
 
 A report with no problems needs no `tickets.md`. Then upload the pictures and build the comment, which puts each shown line under its problem:
 
