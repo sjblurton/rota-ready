@@ -24,7 +24,7 @@ I used to be a head chef. The rota was a pain: keeping it fair and covered, with
 
 On a team, somebody usually knows the domain and writes the user stories. On my own, I needed a problem I understood. I know rotas from both sides: writing them and working to them. With AI, planning seems the most important stage.
 
-It's fun too, and solving it gives people time back.
+The problem's fun too, and solving it gives people time back.
 
 ## What it does
 
