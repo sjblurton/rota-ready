@@ -7,7 +7,10 @@ interface Operation {
   'x-access': string;
   security: Record<string, string[]>[];
   parameters: { name: string; in: string }[];
-  requestBody: { content: { 'application/json': { schema: { properties: Record<string, unknown> } } } };
+  requestBody: {
+    required: boolean;
+    content: { 'application/json': { schema: { properties: Record<string, unknown> } } };
+  };
   responses: Record<string, { content?: { 'application/json': { schema: { properties: Record<string, unknown> } } } }>;
 }
 
@@ -83,6 +86,19 @@ describe('GET /api/openapi.json', () => {
     ]);
   });
 
+  describe('when the Publish operation is read', () => {
+    let publish: Operation;
+
+    beforeEach(() => {
+      publish = document.paths['/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/publish']
+        ?.post as Operation;
+    });
+
+    it('says the body is optional', () => {
+      expect(publish.requestBody.required).toBe(false);
+    });
+  });
+
   describe('when the rename Role operation is read', () => {
     let rename: Operation;
 
@@ -99,6 +115,10 @@ describe('GET /api/openapi.json', () => {
         ['path', 'venueId'],
         ['path', 'roleId'],
       ]);
+    });
+
+    it('says the body is required', () => {
+      expect(rename.requestBody.required).toBe(true);
     });
 
     it('declares the body schema', () => {

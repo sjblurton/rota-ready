@@ -163,10 +163,6 @@ test.describe.serial('when the Staff Members fail to load again after the Rota h
     await changeShift(owner, { venueId, shift: sam, changes: { notes: 'Bring the float' } });
     await page.route(staffList, (route) => route.abort('connectionrefused'));
     await page.getByRole('button', { name: 'Publish', exact: true }).click();
-    await page
-      .getByRole('alertdialog', { name: /^Publish the Week of/ })
-      .getByRole('button', { name: 'Publish' })
-      .click();
   });
 
   test.afterAll(async () => {
@@ -174,6 +170,10 @@ test.describe.serial('when the Staff Members fail to load again after the Rota h
   });
 
   test('Publish still lists what changed', async () => {
+    await page
+      .getByRole('alertdialog', { name: /^Publish the Week of/ })
+      .getByRole('button', { name: 'Publish' })
+      .click();
     await expect(page.getByRole('alertdialog', { name: 'This Rota has changed' })).toContainText('Changed: Sam Jones');
   });
 
@@ -211,7 +211,6 @@ test.describe.serial('when the Rota fails to load again after it has changed', (
     await expect(publish).toBeEnabled();
     await changeShift(owner, { venueId, shift: sam, changes: { notes: 'Count the till' } });
     await page.route(rota, (route) => route.abort('connectionrefused'));
-    await publish.click();
   });
 
   test.afterAll(async () => {
@@ -219,6 +218,10 @@ test.describe.serial('when the Rota fails to load again after it has changed', (
   });
 
   test('the Publish dialog closes', async () => {
+    await page
+      .getByRole('alertdialog', { name: /^Publish the Week of/ })
+      .getByRole('button', { name: 'Publish' })
+      .click();
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
   });
 });
@@ -237,10 +240,6 @@ test.describe.serial('when the Owner double-clicks Publish', () => {
     await openWeek(weekStart);
     await page.getByRole('button', { name: 'Publish', exact: true }).click();
     page.on('request', countPublish);
-    await page
-      .getByRole('alertdialog', { name: /^Publish the Week of/ })
-      .getByRole('button', { name: 'Publish' })
-      .dblclick();
   });
 
   test.afterAll(() => {
@@ -248,6 +247,10 @@ test.describe.serial('when the Owner double-clicks Publish', () => {
   });
 
   test('the Staff Links box shows', async () => {
+    await page
+      .getByRole('alertdialog', { name: /^Publish the Week of/ })
+      .getByRole('button', { name: 'Publish' })
+      .dblclick();
     await expect(page.getByRole('alertdialog')).toContainText("Rota Ready hasn't messaged anyone");
   });
 
@@ -256,7 +259,7 @@ test.describe.serial('when the Owner double-clicks Publish', () => {
   });
 
   test('nothing says it was already Published', async () => {
-    await expect(page.getByText("This Week's Rota is already Published.")).toBeHidden();
+    await expect(page.getByText("This Week's Rota is already Published.")).toHaveCount(0, { timeout: 1 });
   });
 });
 
