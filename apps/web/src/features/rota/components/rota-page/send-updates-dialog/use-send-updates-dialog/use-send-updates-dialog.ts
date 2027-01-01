@@ -6,10 +6,10 @@ import { useHasUnsentChanges, useRotaWeek, type RotaRef } from '@/features/rota/
 
 export function useSendUpdatesDialog(rotaRef: RotaRef) {
   const hasUnsentChanges = useHasUnsentChanges(rotaRef);
-  const { staffNotifiedBy, timeZone, shifts } = useRotaWeek(rotaRef);
+  const { staffNotifiedBy, timeZone, shifts, staffMembers } = useRotaWeek(rotaRef);
   const week = useNotifiedWeek(rotaRef, rotaNews.updated);
-  const { seenShifts, seeShownShifts } = useSeenShifts(shifts);
-  const { changeOpen, ...dialog } = useNotifyDialog(useSendUpdates, rotaRef, seenShifts);
+  const { seen, seeShownShifts } = useSeenShifts({ shifts, staffMembers });
+  const { changeOpen, ...dialog } = useNotifyDialog(useSendUpdates, rotaRef, seen);
 
   function openOrClose(isNextOpen: boolean) {
     changeOpen(isNextOpen);

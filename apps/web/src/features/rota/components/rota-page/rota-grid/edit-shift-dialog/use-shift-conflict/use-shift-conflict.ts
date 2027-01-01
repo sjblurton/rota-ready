@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import {
   fetchShiftNow,
   refetchRotaAfterShiftsChange,
+  removeShiftFromRota,
   replaceShiftInRota,
   useRotaWeek,
   type RotaRef,
@@ -37,6 +38,7 @@ export function useShiftConflict({
 
   function sayGone() {
     toast.error(t('rota.shiftChanged.deleted'));
+    removeShiftFromRota(queryClient, rotaRef, shift.id);
     refetchRotaAfterShiftsChange(queryClient, rotaRef);
     onDone();
   }

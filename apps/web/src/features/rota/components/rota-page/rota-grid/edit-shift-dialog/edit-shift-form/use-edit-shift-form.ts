@@ -11,7 +11,7 @@ import {
   useRotaWeek,
   type RotaRef,
 } from '@/features/rota/queries/rota-queries/rota-queries';
-import { countShiftForm } from '@/features/rota/queries/shift-forms-queries/shift-forms-queries';
+import { holdForShiftForm } from '@/features/rota/queries/shift-forms-queries/shift-forms-queries';
 import { useCloseOfRotaDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { useShiftMutation } from '@/features/rota/components/rota-page/rota-grid/shift-mutation/shift-mutation';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
@@ -21,14 +21,15 @@ import { useShiftConflict } from '../use-shift-conflict/use-shift-conflict';
 
 function useShiftBeingEdited(rotaRef: RotaRef, shift: Shift) {
   const [seen] = useState(shift);
-  const { shifts, timeZone } = useRotaWeek(rotaRef);
+  const { shifts, timeZone, staffMembers } = useRotaWeek(rotaRef);
   const closeOfShiftDepartment = useCloseOfRotaDepartment(rotaRef);
   const otherShifts = shifts.filter((other) => other.id !== shift.id);
   const form = useForm({
     resolver: zodResolver(shiftFormSchema(closeOfShiftDepartment, otherShifts)),
     defaultValues: shiftFormValues({ shift, timeZone }),
   });
-  return { seen, form, timeZone, closeOfShiftDepartment };
+  const seenStaffMember = staffMembers.find(({ id }) => id === seen.staffMemberId);
+  return { seen, seenStaffMember, form, timeZone, closeOfShiftDepartment };
 }
 
 function useFormElement() {
@@ -114,7 +115,7 @@ type UseEditShiftFormArguments = {
 
 export function useEditShiftForm({ rotaRef, shift, isOpen, onDone, onAddAnother }: UseEditShiftFormArguments) {
   const edited = useShiftBeingEdited(rotaRef, shift);
-  const { form, seen, closeOfShiftDepartment } = edited;
+  const { form, seen, seenStaffMember, closeOfShiftDepartment } = edited;
   const { isDirty } = form.formState;
   const { keepElement, isAttached } = useFormElement();
   const queryClient = useQueryClient();
@@ -126,11 +127,17 @@ export function useEditShiftForm({ rotaRef, shift, isOpen, onDone, onAddAnother 
 
   function attachForm(element: HTMLFormElement | null) {
     const forgetElement = keepElement(element);
-    const uncount = countShiftForm(queryClient);
+    const { departmentId, weekStart } = rotaRef;
+    const letGo = holdForShiftForm(queryClient, {
+      departmentId,
+      weekStart,
+      staffMember: seenStaffMember,
+      edited: { shift: seen, timeZone: edited.timeZone },
+    });
     const unregister = unsavedChangesRef(element);
     return () => {
       forgetElement();
-      uncount();
+      letGo();
       unregister?.();
     };
   }

@@ -1,10 +1,4 @@
-import {
-  apiErrorCode,
-  publishResultSchema,
-  sendUpdatesResultSchema,
-  usageEventName,
-  type Shift,
-} from '@rota-ready/shared';
+import { apiErrorCode, publishResultSchema, sendUpdatesResultSchema, usageEventName } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -20,14 +14,15 @@ import {
 import { apiPost, hasErrorCode } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { recordUsageEvent } from '@/lib/usage/usage';
+import type { SeenRota } from '../use-seen-shifts/use-seen-shifts';
 import { useTellRotaChanged } from './tell-rota-changed/tell-rota-changed';
 
 interface NotifyMutationOptions {
   closeDialog: () => void;
 }
 
-function seenShiftsBody(seen: Shift[]) {
-  return { seenShifts: seen.map(({ id, version }) => ({ id, version })) };
+function seenShiftsBody({ shifts }: SeenRota) {
+  return { seenShifts: shifts.map(({ id, version }) => ({ id, version })) };
 }
 
 export function usePublishRota(rotaRef: RotaRef, { closeDialog }: NotifyMutationOptions) {
@@ -35,7 +30,7 @@ export function usePublishRota(rotaRef: RotaRef, { closeDialog }: NotifyMutation
   const queryClient = useQueryClient();
   const tellRotaChanged = useTellRotaChanged(rotaRef, 'publish');
   return useMutation({
-    mutationFn: (seen: Shift[]) => apiPost(publishPath(rotaRef), seenShiftsBody(seen), publishResultSchema),
+    mutationFn: (seen: SeenRota) => apiPost(publishPath(rotaRef), seenShiftsBody(seen), publishResultSchema),
     onSuccess: async () => {
       await markRotaPublished(queryClient, rotaRef);
       forgetOtherRotas(queryClient, rotaRef);
@@ -50,7 +45,7 @@ export function usePublishRota(rotaRef: RotaRef, { closeDialog }: NotifyMutation
         return;
       }
       if (hasErrorCode(error, apiErrorCode.shift_out_of_date)) {
-        await tellRotaChanged({ seen, closeDialog });
+        await tellRotaChanged({ seen: seen.shifts, staffWhenSeen: seen.staffMembers, closeDialog });
         return;
       }
       toastApiError(t, error);
@@ -68,13 +63,13 @@ export function useSendUpdates(rotaRef: RotaRef, { closeDialog }: NotifyMutation
   const queryClient = useQueryClient();
   const tellRotaChanged = useTellRotaChanged(rotaRef, 'sendUpdates');
   return useMutation({
-    mutationFn: (seen: Shift[]) => apiPost(sendUpdatesPath(rotaRef), seenShiftsBody(seen), sendUpdatesResultSchema),
+    mutationFn: (seen: SeenRota) => apiPost(sendUpdatesPath(rotaRef), seenShiftsBody(seen), sendUpdatesResultSchema),
     onSuccess: () => {
       refetchRota(queryClient, rotaRef);
     },
     onError: async (error, seen) => {
       if (hasErrorCode(error, apiErrorCode.shift_out_of_date)) {
-        await tellRotaChanged({ seen, closeDialog });
+        await tellRotaChanged({ seen: seen.shifts, staffWhenSeen: seen.staffMembers, closeDialog });
         return;
       }
       toastApiError(t, error);

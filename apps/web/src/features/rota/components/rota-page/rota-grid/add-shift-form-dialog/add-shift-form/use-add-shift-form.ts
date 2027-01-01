@@ -17,7 +17,7 @@ import {
 } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { useShiftMutation } from '@/features/rota/components/rota-page/rota-grid/shift-mutation/shift-mutation';
 import { shiftRoleChoices } from '@/features/rota/components/rota-page/rota-grid/shift-roles/shift-roles';
-import { countShiftForm } from '@/features/rota/queries/shift-forms-queries/shift-forms-queries';
+import { holdForShiftForm } from '@/features/rota/queries/shift-forms-queries/shift-forms-queries';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { apiPost } from '@/lib/api/api';
 import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
@@ -147,10 +147,11 @@ export function useAddShiftForm({ rotaRef, staffMember, day, onDone }: UseAddShi
   const queryClient = useQueryClient();
 
   function attachForm(element: HTMLFormElement | null) {
-    const uncount = countShiftForm(queryClient);
+    const { departmentId, weekStart } = rotaRef;
+    const letGo = holdForShiftForm(queryClient, { departmentId, weekStart, staffMember });
     const unregister = unsavedChangesRef(element);
     return () => {
-      uncount();
+      letGo();
       unregister?.();
     };
   }
