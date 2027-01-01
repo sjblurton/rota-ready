@@ -7,6 +7,7 @@ import { useHoldForShiftForm } from '@/features/rota/hooks/shift-forms/shift-for
 import { useCloseOfRotaDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 import { useIsDeleted } from '../use-is-deleted/use-is-deleted';
+import { takeTheirsAroundTyping } from './take-theirs-around-typing/take-theirs-around-typing';
 import { useSaveEditedShift } from './use-save-edited-shift/use-save-edited-shift';
 
 type UseShiftBeingEditedArguments = { rotaRef: RotaRef; seen: Shift; onTakeTheirs: (theirs: Shift) => void };
@@ -20,11 +21,11 @@ function useShiftBeingEdited({ rotaRef, seen, onTakeTheirs }: UseShiftBeingEdite
     resolver: zodResolver(shiftFormSchema(closeOfShiftDepartment, otherShifts)),
     defaultValues: shiftFormValues({ shift: seen, timeZone }),
   });
-  function takeTheirsAroundTyping(theirs: Shift) {
+  function takeTheirs(theirs: Shift) {
     onTakeTheirs(theirs);
-    form.reset(shiftFormValues({ shift: theirs, timeZone }), { keepDirtyValues: true });
+    takeTheirsAroundTyping({ form, theirs: shiftFormValues({ shift: theirs, timeZone }) });
   }
-  return { seen, seenStaffMember, form, timeZone, closeOfShiftDepartment, takeTheirsAroundTyping };
+  return { seen, seenStaffMember, form, timeZone, closeOfShiftDepartment, takeTheirs };
 }
 
 function useFormElement() {
@@ -62,7 +63,7 @@ export function useEditShiftForm({ isOpen, onDone, onAddAnother, ...editing }: U
   function isStillShown() {
     return isAttached() && isOpen();
   }
-  const keepTyping = isDirty ? edited.takeTheirsAroundTyping : undefined;
+  const keepTyping = isDirty ? edited.takeTheirs : undefined;
   const { isSaving, onSubmit, saveThen } = useSaveEditedShift({
     ...edited,
     rotaRef,
