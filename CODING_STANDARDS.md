@@ -39,7 +39,7 @@ A use is fine when no React option can do the job, such as `document.activeEleme
 
 ## New state from old state
 
-When the next value depends on the current one, pass the setter a function. Lint checks this only for a `useState` setter in the same scope, so flag it for any other setter, such as one from a hook or a prop. The function only works out the new value. If the handler also has to tell something else, look for a second copy of the same state and remove it.
+When the next value depends on the current one, pass the setter a function that works it out from its own parameter: `setCount((old) => old + 1)`. Lint catches only a `useState` setter given a value that names its state, so flag the rest: a function that reads the state from outside (`setCount(() => count + 1)`), a value worked out from the state first and then passed, and a setter from a hook or a prop. The function only works out the new value. If the handler also has to tell something else, look for a second copy of the same state and remove it.
 
 ## Looks by state get names
 
@@ -127,12 +127,12 @@ A piece of JSX that a component places in more than one branch becomes its own c
 ## Code stays flat
 
 - **Check, return early, return the result last.** A function checks each reason to stop with its own `if` and returns the refusal there, then returns its result last. A ternary chooses between two values. It doesn't return a refusal or a result.
-- **One level at a time.** Lint doesn't check a `.mjs` script, so flag an `if` inside an `if` there, or a function inside three others (a one-line callback is fine).
+- **One level at a time.** Lint refuses an `if` directly inside an `if`, and a function with braces inside three others. Flag what it lets through: an `if` in a loop inside an `if`, callbacks without braces stacked past one line each, and any nesting in a `.mjs` script or `apps/web/e2e/browser-review/`, which lint doesn't check. A one-line callback is fine.
 - **Separate `if`s with braces**, in place of `else if`. For one action per case, prefer a lookup of functions to a `switch`.
 
 ## Where code lives
 
-- **Private until shared.** A helper that one file uses stays in that file, unexported, and moves to its own file when a second file needs it.
-- **Shared folders.** `apps/api/src/modules/` is for code that routes share (ADR-0021), so flag an endpoint's own service or data file there. In `packages/shared`, a file goes in the folder for its subject (ADR-0025).
+- **Private until shared.** A helper that one file uses stays in that file, unexported, and moves to its own file when a second file needs it. In `apps/web`, an item's private components, hooks and helpers go in its item folder, which only the files in that folder can import (ADR-0018).
+- **Shared folders.** `apps/api/src/modules/` is for code that routes share (ADR-0021), so flag an endpoint's own service or data file there. Flag a file at the top of `routes/`, a folder in an area that isn't an endpoint, and a unit test tucked into a folder under `__test__/` (ADR-0019, ADR-0024). In `packages/shared`, a file goes straight into its subject's folder, not a new or nested one: `time/`, `venue/`, `staff/`, `rota/`, `account/` or `system/` (ADR-0025).
 - **Thin routes.** A route file holds only its router config and, when the page needs route data, one wrapper that passes it as props to a page in its feature (ADR-0008). Page, layout, error and not-found components move out of the route file even when only that route uses them.
 - **Wrappers that decide.** A local field component earns its place when the fields it covers are the same field with a different label, like Start and End. If it would need to switch on its props to choose the control, placeholder or layout, compose the shadcn parts inline instead (`docs/building-ui.md`).
