@@ -29,27 +29,20 @@ function update(queryClient: QueryClient, change: (forms: ShiftForms) => ShiftFo
 }
 
 function holdForShiftForm(queryClient: QueryClient, form: ShiftForm) {
-  const id = (queryClient.getQueryData(shiftFormsQuery.queryKey) ?? noShiftForms).nextId;
-  update(queryClient, (forms) => ({ ...forms, nextId: id + 1, open: [...forms.open, { ...form, id }] }));
+  let id = noShiftForms.nextId;
+  update(queryClient, (forms) => {
+    id = forms.nextId;
+    return { ...forms, nextId: id + 1, open: [...forms.open, { ...form, id }] };
+  });
   return () => {
     update(queryClient, (forms) => ({ ...forms, open: forms.open.filter((each) => each.id !== id) }));
   };
 }
 
-type UseHoldForShiftFormArguments = { isSaving: boolean; rotaKey: readonly unknown[] };
-
-export function useHoldForShiftForm(form: ShiftForm, { isSaving, rotaKey }: UseHoldForShiftFormArguments) {
+export function useHoldForShiftForm(form: ShiftForm) {
   const queryClient = useQueryClient();
-  const [opened] = useState({ form, rotaKey });
-  useEffect(() => {
-    const { edited } = opened.form;
-    const now = queryClient.getQueryData<Rota>(opened.rotaKey)?.shifts.find(({ id }) => id === edited?.shift.id);
-    const isStillInItsCell = edited !== undefined && !hasLeftItsCell(edited, now);
-    if (isSaving && isStillInItsCell) {
-      return;
-    }
-    return holdForShiftForm(queryClient, opened.form);
-  }, [queryClient, opened, isSaving]);
+  const [opened] = useState(form);
+  useEffect(() => holdForShiftForm(queryClient, opened), [queryClient, opened]);
 }
 
 export function markShiftChangedHere(queryClient: QueryClient, { id, version }: Pick<Shift, 'id' | 'version'>) {

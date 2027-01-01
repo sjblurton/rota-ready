@@ -287,7 +287,7 @@ export function useArchiveDialog(venueId: string, staffMemberId: string) {
 }
 ```
 
-**Never copy query or mutation data into `useState`.** Read `query.data` or `mutation.data`, and call `mutation.reset()` to clear a result. `useState` is for UI state only, such as whether a dialog is open or which row is being edited.
+**Never copy query or mutation data into `useState`.** Read `query.data` or `mutation.data`, and call `mutation.reset()` to clear a result. `useState` is for UI state only, such as whether a dialog is open or which row is being edited. The one exception is a box that shows something as it was when it opened, so that a refresh can't change it under somebody typing: keep that copy in `useState`.
 
 ```tsx
 // Bad: a second copy of the result, which has to be cleared by hand.

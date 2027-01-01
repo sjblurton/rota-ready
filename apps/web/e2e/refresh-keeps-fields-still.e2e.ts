@@ -1,6 +1,12 @@
 import { addDays, formatLocalDate, type Shift } from '@rota-ready/shared';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { fastForwardOnceApiIsIdle, openJourneyPage, phoneOptions, screenshotStep } from './journey-page';
+import {
+  fastForwardOnceApiIsIdle,
+  openJourneyPage,
+  phoneOptions,
+  screenshotStep,
+  waitForAnimations,
+} from './journey-page';
 import {
   addRole,
   addRotaRow,
@@ -54,7 +60,7 @@ test.describe.serial('when someone else changes the hours of the Staff Member wh
   let top: number;
 
   test.beforeAll(async () => {
-    weekStart = weeksAfterThisWeek(1);
+    weekStart = weeksAfterThisWeek(9);
     const kimId = await addStaff('Kim Lee');
     await setStaffMemberHours(owner, { venueId, staffMemberId: kimId, hours: { targetHours: null, maximumHours: 6 } });
     await addFourHours({ staffMemberId: kimId, date: weekStart });
@@ -275,7 +281,7 @@ test.describe.serial('when an Unavailable time arrives while a Shift is being ad
     const weekStart = weeksAfterThisWeek(8);
     const ivyId = await addStaff('Ivy Cole');
     await addFourHours({ staffMemberId: ivyId, date: addDays(weekStart, 1) });
-    phone = await openJourneyPage(browser, { ...phoneOptions(browser), viewport: { width: 360, height: 780 } });
+    phone = await openJourneyPage(browser, { ...phoneOptions(browser), viewport: { width: 320, height: 740 } });
     await logIn(phone, owner, venueName);
     await phone.goto(`/venues/${venueId}/rota/${weekStart}`);
     await phone.getByRole('button', { name: `Add Shift for Ivy Cole, ${formatLocalDate(weekStart)}` }).click();
@@ -293,6 +299,18 @@ test.describe.serial('when an Unavailable time arrives while a Shift is being ad
 
   test('Notes stays where it was', async () => {
     expect(await topOfNotes(phone.getByRole('dialog', { name: 'Add a Shift' }))).toBe(top);
+  });
+
+  test('the day tag stays within its own chip', async () => {
+    const tag = phone.getByRole('dialog', { name: 'Add a Shift' }).getByText('Part off');
+    const spill = await tag.evaluate((words) => {
+      const range = document.createRange();
+      range.selectNodeContents(words);
+      const drawn = range.getBoundingClientRect();
+      const chip = words.closest('button')?.getBoundingClientRect();
+      return chip ? Math.max(chip.left - drawn.left, drawn.right - chip.right) : Infinity;
+    });
+    expect(spill).toBeLessThanOrEqual(0);
   });
 });
 
@@ -322,6 +340,7 @@ async function openShift(shown: Page, { name, date }: OpenShiftArguments) {
 }
 
 async function topOfNotes(dialog: Locator) {
+  await waitForAnimations(dialog);
   const box = await dialog.getByLabel('Notes (optional)').boundingBox();
   return box?.y ?? 0;
 }

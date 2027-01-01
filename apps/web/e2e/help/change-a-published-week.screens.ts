@@ -21,6 +21,7 @@ test.describe.serial('Change a published Week', () => {
     await putVenueOnPlan(venueId, 'free');
     await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
     await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Needs cover' })).toBeVisible();
   });
 
   test.afterAll(async () => {

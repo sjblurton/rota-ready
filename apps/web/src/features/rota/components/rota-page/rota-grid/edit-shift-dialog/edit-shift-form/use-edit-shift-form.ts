@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 import {
   refetchRotaAfterShiftsChange,
   replaceShiftInRota,
-  rotaQuery,
   shiftPath,
   useRotaWeek,
   type RotaRef,
@@ -123,15 +122,12 @@ export function useEditShiftForm({ rotaRef, shift, isOpen, onDone, onAddAnother 
     return isAttached() && isOpen();
   }
   const { isSaving, onSubmit, saveThen } = useSaveEditedShift({ ...edited, rotaRef, isStillShown, onDone });
-  useHoldForShiftForm(
-    {
-      departmentId: rotaRef.departmentId,
-      weekStart: rotaRef.weekStart,
-      staffMember: seenStaffMember,
-      edited: { shift: seen, timeZone },
-    },
-    { isSaving, rotaKey: rotaQuery(rotaRef).queryKey },
-  );
+  useHoldForShiftForm({
+    departmentId: rotaRef.departmentId,
+    weekStart: rotaRef.weekStart,
+    staffMember: seenStaffMember,
+    edited: { shift: seen, timeZone },
+  });
   const unsavedChangesRef = useUnsavedChangesRef({ hasChanges: isDirty && !isSaving, isSaving: isSaving });
 
   function attachForm(element: HTMLFormElement | null) {

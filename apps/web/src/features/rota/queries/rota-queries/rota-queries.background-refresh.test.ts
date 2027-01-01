@@ -3,7 +3,9 @@ import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addShiftToRota, pollingRotaQuery, type RotaRef } from './rota-queries';
 
-vi.mock('@/lib/supabase/supabase', () => ({ accessToken: () => Promise.resolve('token') }));
+const accessToken = vi.fn<() => Promise<string>>();
+
+vi.mock('@/lib/supabase/supabase', () => ({ accessToken: () => accessToken() }));
 
 const rotaRef: RotaRef = {
   venueId: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a',
@@ -84,6 +86,7 @@ let queryClient: QueryClient;
 let network: ReturnType<typeof fakeNetwork>;
 
 beforeEach(() => {
+  accessToken.mockResolvedValue('token');
   queryClient = new QueryClient();
   network = fakeNetwork();
   queryClient.setQueryData(queryKey, rotaWith([first]));

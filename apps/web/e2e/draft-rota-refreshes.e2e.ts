@@ -65,21 +65,14 @@ test.describe.serial('when someone else moves a Shift the Owner is typing in', (
   let weekStart: string;
 
   test.beforeAll(async () => {
-    weekStart = addDays(thisWeek, 7);
-    await addSamsShift(weekStart);
+    weekStart = addDays(thisWeek, 77);
+    const shift = await addSamsShift(weekStart);
     await openWeekIn(page, weekStart);
-    await openWeekIn(otherPage, weekStart);
     await page
       .getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(weekStart)}, 12:00–16:00` })
       .click();
     await page.getByLabel('Notes (optional)').fill('Mine');
-    await otherPage
-      .getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(weekStart)}, 12:00–16:00` })
-      .click();
-    const theirs = otherPage.getByRole('dialog', { name: 'Edit Shift' });
-    await theirs.getByLabel('Staff Member').selectOption({ label: 'Jo Patel' });
-    await theirs.getByRole('button', { name: 'Save changes' }).click();
-    await expect(theirs).toBeHidden();
+    await changeShift(owner, { venueId, shift, changes: { staffMemberId: joId } });
   });
 
   test('a refresh leaves Edit Shift open with what was typed', async () => {
@@ -243,7 +236,7 @@ test.describe.serial('when a Draft with AI run ends after someone else moved the
     release = crypto.randomUUID();
     await putVenueOnPlan(venueId, plan.preview);
     const saturday = addDays(weekStart, 5);
-    await addShift(owner, { id: venueId, timeZone }, shiftOn({ staffMemberId: samId, date: saturday }));
+    const shift = await addShift(owner, { id: venueId, timeZone }, shiftOn({ staffMemberId: samId, date: saturday }));
     await openWeekIn(page, weekStart);
     await page.getByRole('button', { name: 'Draft with AI' }).click();
     const panel = page.getByRole('region', { name: 'Draft with AI' });
@@ -254,14 +247,7 @@ test.describe.serial('when a Draft with AI run ends after someone else moved the
       .getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(saturday)}, 12:00–16:00` })
       .click();
     await page.getByLabel('Notes (optional)').fill('Mine');
-    await openWeekIn(otherPage, weekStart);
-    await otherPage
-      .getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(saturday)}, 12:00–16:00` })
-      .click();
-    const theirs = otherPage.getByRole('dialog', { name: 'Edit Shift' });
-    await theirs.getByLabel('Staff Member').selectOption({ label: 'Jo Patel' });
-    await theirs.getByRole('button', { name: 'Save changes' }).click();
-    await expect(theirs).toBeHidden();
+    await changeShift(owner, { venueId, shift, changes: { staffMemberId: joId } });
   });
 
   test('the run ends behind the open box', async () => {
@@ -291,20 +277,13 @@ test.describe.serial('when someone else moves the open Shift and Publishes the W
 
   test.beforeAll(async () => {
     weekStart = addDays(thisWeek, 49);
-    await addSamsShift(weekStart);
+    const shift = await addSamsShift(weekStart);
     await openWeekIn(page, weekStart);
-    await openWeekIn(otherPage, weekStart);
     await page
       .getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(weekStart)}, 12:00–16:00` })
       .click();
     await page.getByLabel('Notes (optional)').fill('Mine');
-    await otherPage
-      .getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(weekStart)}, 12:00–16:00` })
-      .click();
-    const theirs = otherPage.getByRole('dialog', { name: 'Edit Shift' });
-    await theirs.getByLabel('Staff Member').selectOption({ label: 'Jo Patel' });
-    await theirs.getByRole('button', { name: 'Save changes' }).click();
-    await expect(theirs).toBeHidden();
+    await changeShift(owner, { venueId, shift, changes: { staffMemberId: joId } });
     await publishWeek(owner, { venueId, weekStart });
     await letARefreshFallDue(page);
   });
@@ -328,21 +307,14 @@ test.describe.serial('when the Owner has a Shift open on a phone', () => {
 
   test.beforeAll(async ({ browser }) => {
     weekStart = addDays(thisWeek, 56);
-    await addSamsShift(weekStart);
+    const shift = await addSamsShift(weekStart);
     phone = await openJourneyPage(browser, phoneOptions(browser));
     await logIn(phone, owner, venueName);
     await phone.goto(`/venues/${venueId}/rota/${weekStart}`);
     await phone
       .getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(weekStart)}, 12:00–16:00` })
       .click();
-    await openWeekIn(otherPage, weekStart);
-    await otherPage
-      .getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(weekStart)}, 12:00–16:00` })
-      .click();
-    const dialog = otherPage.getByRole('dialog', { name: 'Edit Shift' });
-    await dialog.getByLabel('Staff Member').selectOption({ label: 'Jo Patel' });
-    await dialog.getByRole('button', { name: 'Save changes' }).click();
-    await expect(dialog).toBeHidden();
+    await changeShift(owner, { venueId, shift, changes: { staffMemberId: joId } });
     const evening = { staffMemberId: joId, date: weekStart, startTime: '18:00', endTime: '22:00' };
     await addShift(owner, { id: venueId, timeZone }, evening);
   });
@@ -423,14 +395,128 @@ test.describe.serial('when Discard changes brings back the Shift the Owner then 
   });
 });
 
+test.describe.serial('when a refresh lands while a save of the moved Shift is waiting', () => {
+  let weekStart: string;
+  let save: HeldRequest;
+
+  test.beforeAll(async () => {
+    weekStart = addDays(thisWeek, 84);
+    const shift = await addSamsShift(weekStart);
+    await openSamsShiftIn(page, weekStart);
+    await page.getByLabel('Notes (optional)').fill('Mine');
+    await changeShift(owner, { venueId, shift, changes: { staffMemberId: joId } });
+    await addShift(owner, { id: venueId, timeZone }, shiftOn({ staffMemberId: joId, date: addDays(weekStart, 1) }));
+    save = await holdAnswer(page, 'PATCH');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await save.isWaiting;
+    await letARefreshFallDueDuringARequest(page);
+    const tuesdays = `Edit Jo Patel's Shift on ${formatLocalDate(addDays(weekStart, 1))}`;
+    await expect(page.locator(`[aria-label^="${tuesdays}"]`)).toHaveCount(1);
+  });
+
+  test('Edit Shift stays open with what was typed', async () => {
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)')).toHaveValue('Mine');
+  });
+
+  test('the refusal says someone else moved it', async () => {
+    save.release();
+    await expect(page.getByRole('alertdialog', { name: 'Someone else changed this Shift' })).toContainText('Jo Patel');
+  });
+});
+
+test.describe.serial('when a refresh lands while a delete of the moved Shift is waiting', () => {
+  let weekStart: string;
+  let removal: HeldRequest;
+
+  test.beforeAll(async () => {
+    weekStart = addDays(thisWeek, 91);
+    const shift = await addSamsShift(weekStart);
+    await openSamsShiftIn(page, weekStart);
+    await page.getByLabel('Notes (optional)').fill('Mine');
+    await changeShift(owner, { venueId, shift, changes: { staffMemberId: joId } });
+    await addShift(owner, { id: venueId, timeZone }, shiftOn({ staffMemberId: joId, date: addDays(weekStart, 1) }));
+    removal = await holdAnswer(page, 'DELETE');
+    await page.getByRole('button', { name: 'Delete Shift' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+    await removal.isWaiting;
+    await letARefreshFallDueDuringARequest(page);
+    await expect(page.locator(`[aria-label^="Edit Jo Patel's Shift"]`)).toHaveCount(1);
+  });
+
+  test('the refusal says someone else moved it', async () => {
+    removal.release();
+    await expect(page.getByRole('alertdialog', { name: 'Someone else changed this Shift' })).toContainText('Jo Patel');
+  });
+});
+
+test.describe.serial('when a refresh lands while an added Shift that now overlaps is waiting', () => {
+  let weekStart: string;
+  let add: HeldRequest;
+
+  test.beforeAll(async () => {
+    weekStart = addDays(thisWeek, 98);
+    await addSamsShift(weekStart);
+    await openWeekIn(page, weekStart);
+    const tuesday = addDays(weekStart, 1);
+    await page.getByRole('button', { name: `Add Shift for Jo Patel, ${formatLocalDate(tuesday)}` }).click();
+    const box = page.getByRole('dialog', { name: 'Add a Shift' });
+    await pickTime(box, 'Start', '12:00');
+    await pickTime(box, 'End', '16:00');
+    await box.getByLabel('Notes (optional)').fill('Mine');
+    await addShift(owner, { id: venueId, timeZone }, shiftOn({ staffMemberId: joId, date: tuesday }));
+    add = await holdAnswer(page, 'POST');
+    await box.getByRole('button', { name: 'Add Shift' }).click();
+    await add.isWaiting;
+    await letARefreshFallDueDuringARequest(page);
+    await expect(page.locator(`[aria-label^="Edit Jo Patel's Shift"]`)).toHaveCount(1);
+  });
+
+  test('Add a Shift stays open with what was typed', async () => {
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' }).getByLabel('Notes (optional)')).toHaveValue('Mine');
+  });
+
+  test('the refusal shows in the box', async () => {
+    add.release();
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' }).getByRole('alert')).toBeVisible();
+  });
+});
+
+type HeldRequest = { isWaiting: Promise<undefined>; release: () => void };
+
+async function holdAnswer(shown: Page, method: string): Promise<HeldRequest> {
+  const waiting = Promise.withResolvers<undefined>();
+  const released = Promise.withResolvers<undefined>();
+  await shown.route('**/shifts**', async (route) => {
+    if (route.request().method() !== method) {
+      return route.continue();
+    }
+    waiting.resolve(undefined);
+    await released.promise;
+    return route.continue();
+  });
+  return { isWaiting: waiting.promise, release: () => released.resolve(undefined) };
+}
+
+async function openSamsShiftIn(shown: Page, weekStart: string) {
+  await openWeekIn(shown, weekStart);
+  await shown
+    .getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(weekStart)}, 12:00–16:00` })
+    .click();
+}
+
+async function letARefreshFallDueDuringARequest(shown: Page) {
+  await shown.clock.fastForward(REFRESH_DUE_MS);
+  await returnToTheTab(shown);
+}
+
 type ShiftOnArguments = { staffMemberId: string; date: string };
 
 function shiftOn({ staffMemberId, date }: ShiftOnArguments) {
   return { staffMemberId, date, startTime: '12:00', endTime: '16:00' };
 }
 
-async function addSamsShift(weekStart: string) {
-  await addShift(owner, { id: venueId, timeZone }, shiftOn({ staffMemberId: samId, date: weekStart }));
+function addSamsShift(weekStart: string) {
+  return addShift(owner, { id: venueId, timeZone }, shiftOn({ staffMemberId: samId, date: weekStart }));
 }
 
 async function openWeekIn(shown: Page, weekStart: string) {

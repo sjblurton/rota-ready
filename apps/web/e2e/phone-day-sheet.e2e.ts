@@ -421,7 +421,7 @@ test.describe.serial('The day sheet', () => {
     await expect(row.getByRole('button', { name: /^Edit Ellie Ward/ })).toHaveCount(2);
   });
 
-  test('says someone else changed the Shift when it leaves the day while Edit Shift is saving', async () => {
+  test('says someone else changed the Shift when it leaves the day while Edit Shift is saving, keeping the box open', async () => {
     const publishedWeek = addDays(week, 7);
     const thursday = addDays(publishedWeek, 3);
     const friday = addDays(publishedWeek, 4);
@@ -462,11 +462,13 @@ test.describe.serial('The day sheet', () => {
     await setTabVisibility('hidden');
     await page.clock.fastForward(5000);
     await setTabVisibility('visible');
+    await expect(edit.getByLabel('Notes (optional)')).toHaveValue('Mine');
+    slowSave.release();
+    const changed = page.getByRole('alertdialog');
+    await expect(changed).toContainText("Your change wasn't saved.");
+    await changed.getByRole('button', { name: 'OK' }).click();
     await expect(edit).toBeHidden();
     await expect(thursdaySheet.getByRole('button', { name: /^Edit Kit Morgan/ })).toHaveCount(0);
-    slowSave.release();
-    await expect(page.getByText('Someone else changed this Shift while you had it open.')).toBeVisible();
-    await expect(page.getByRole('alertdialog')).toBeHidden();
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await deleteShift(owner, { venueId, shift });
   });

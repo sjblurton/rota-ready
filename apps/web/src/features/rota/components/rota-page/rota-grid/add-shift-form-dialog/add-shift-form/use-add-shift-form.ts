@@ -8,7 +8,6 @@ import type { z } from 'zod';
 import {
   addShiftToRota,
   refetchRotaAfterShiftsChange,
-  rotaQuery,
   shiftsPath,
   useRotaWeek,
   type RotaRef,
@@ -124,10 +123,7 @@ export function useAddShiftForm({ rotaRef, staffMember, day, onDone }: UseAddShi
   const [pickedDays, setPickedDays] = useState([day]);
   const latestPickedDays = useRef(pickedDays);
   const { staffMembers, timeZone } = useRotaWeek(rotaRef);
-  useHoldForShiftForm(
-    { departmentId: rotaRef.departmentId, weekStart: rotaRef.weekStart, staffMember },
-    { isSaving: false, rotaKey: rotaQuery(rotaRef).queryKey },
-  );
+  useHoldForShiftForm({ departmentId: rotaRef.departmentId, weekStart: rotaRef.weekStart, staffMember });
   const closeOfShiftDepartment = useCloseOfNewShiftDepartment(rotaRef, staffMembers);
   const { form, formAsShown, plan, isUntilClose, departmentClose } = useNewShiftForm({
     rotaRef,
