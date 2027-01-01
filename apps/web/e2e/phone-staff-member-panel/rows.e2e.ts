@@ -38,7 +38,7 @@ test.describe.serial('when the Rota is on a 360 px phone', () => {
     await openWeek(page, { venueId, week: draftWeek });
   });
 
-  test('the name row is one line, at least 44 px high', async ({ browserName }, testInfo) => {
+  test('the name row is one 44 px line', async ({ browserName }, testInfo) => {
     const box = await page.getByRole('button', { name: /^Ana Ash/ }).boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(minimumTapHeight);
     expect(box?.height ?? 0).toBeLessThan(minimumTapHeight * 1.5);

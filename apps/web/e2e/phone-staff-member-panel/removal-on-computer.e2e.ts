@@ -69,7 +69,7 @@ test.describe.serial('when the Owner closes the question while a removal is stil
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
   });
 
-  test('focus goes to the name above, not the page', async () => {
+  test('focus goes to the name above', async () => {
     await expect(page.getByRole('button', { name: 'Cai Cole: weekends and Bank Holidays' })).toBeFocused();
   });
 

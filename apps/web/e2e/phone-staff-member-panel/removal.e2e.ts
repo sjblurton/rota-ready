@@ -10,6 +10,7 @@ let context: BrowserContext;
 let page: Page;
 let publishedWeek: string;
 let draftWeek: string;
+let only: Awaited<ReturnType<typeof logInOn>>;
 
 test.beforeAll(async ({ browser, baseURL }) => {
   ({ owner, venueId } = await setUpVenue(baseURL));
@@ -68,7 +69,7 @@ test.describe.serial('when the Owner removes a Staff Member who has a Shift', ()
     await expect(panelOf('Cy Cole').getByText('Loading…')).toHaveCount(0);
   });
 
-  test('Remove from this Week asks first, counting the Shift', async () => {
+  test('Remove from this Week asks about their Shift', async () => {
     await panelOf('Cy Cole').getByRole('button', { name: 'Remove from this Week' }).click();
     await expect(page.getByRole('alertdialog')).toContainText('Remove Cy Cole and their 1 Shift?');
   });
@@ -129,7 +130,6 @@ test.describe.serial('when the Owner removes a Staff Member from a Published Wee
 
 test.describe.serial('when the only person on the Rota is still being removed', () => {
   const held = Promise.withResolvers<undefined>();
-  let only: Awaited<ReturnType<typeof logInOn>>;
   let removals = 0;
 
   test.beforeAll(async ({ browser, baseURL }) => {
@@ -145,7 +145,7 @@ test.describe.serial('when the only person on the Rota is still being removed', 
       }
       await route.continue();
     });
-    await name().click();
+    await onlyName().click();
   });
 
   test.afterAll(async () => {
@@ -153,7 +153,7 @@ test.describe.serial('when the only person on the Rota is still being removed', 
   });
 
   test('Remove from this Week closes the panel at once', async () => {
-    await remove().click();
+    await onlyRemove().click();
     await expect(only.page.getByRole('dialog')).toHaveCount(0);
   });
 
@@ -162,8 +162,8 @@ test.describe.serial('when the only person on the Rota is still being removed', 
   });
 
   test('Remove is off when the panel is opened again', async () => {
-    await name().click();
-    await expect(remove()).toBeDisabled();
+    await onlyName().click();
+    await expect(onlyRemove()).toBeDisabled();
   });
 
   test('Escape closes the panel', async () => {
@@ -173,22 +173,22 @@ test.describe.serial('when the only person on the Rota is still being removed', 
 
   test('the row goes once it is saved', async () => {
     held.resolve(undefined);
-    await expect(name()).toHaveCount(0);
+    await expect(onlyName()).toHaveCount(0);
   });
 
   test('one removal is sent', () => {
     expect(removals).toBe(1);
   });
-
-  function name() {
-    return only.page.getByRole('button', { name: /^Ana Ash/ });
-  }
-
-  function remove() {
-    return only.page.getByRole('dialog', { name: 'Ana Ash' }).getByRole('button', { name: 'Remove from this Week' });
-  }
 });
 
 function panelOf(name: string) {
   return page.getByRole('dialog', { name });
+}
+
+function onlyName() {
+  return only.page.getByRole('button', { name: /^Ana Ash/ });
+}
+
+function onlyRemove() {
+  return only.page.getByRole('dialog', { name: 'Ana Ash' }).getByRole('button', { name: 'Remove from this Week' });
 }

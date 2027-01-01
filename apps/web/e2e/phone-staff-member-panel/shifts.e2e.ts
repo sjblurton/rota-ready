@@ -114,7 +114,7 @@ test.describe.serial('when the Owner changes a Shift from the This Week list', (
     });
   });
 
-  test('the panel lists each Shift with its length, in order', async ({ browserName }, testInfo) => {
+  test('the panel lists each Shift in order', async ({ browserName }, testInfo) => {
     await page.getByRole('button', { name: /^Di Dunn/ }).click();
     await expect(lines()).toHaveText([
       /^Mon 09:00–12:30, 3h 30m/,
