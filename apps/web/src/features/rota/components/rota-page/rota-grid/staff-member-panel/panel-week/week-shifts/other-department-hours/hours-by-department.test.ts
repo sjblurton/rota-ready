@@ -24,13 +24,15 @@ describe('when two people have Shifts in other Departments', () => {
     shifts = [
       shiftOf({ staffMemberId: ana, department: 'Bar', hours: 4 }),
       shiftOf({ staffMemberId: bo, department: 'Cellar', hours: 8 }),
+      shiftOf({ staffMemberId: bo, department: 'Bar', hours: 8 }),
       shiftOf({ staffMemberId: ana, department: 'Floor', hours: 3 }),
       shiftOf({ staffMemberId: ana, department: 'Bar', hours: 6 }),
     ];
   });
 
   it("leaves out other people's hours", () => {
-    expect(hoursByDepartment(shifts, ana).map(({ department }) => department)).not.toContain('Cellar');
+    const total = hoursByDepartment(shifts, ana).reduce((sum, { minutes }) => sum + minutes, 0);
+    expect(total).toBe(780);
   });
 
   it('adds up their hours in one Department', () => {
