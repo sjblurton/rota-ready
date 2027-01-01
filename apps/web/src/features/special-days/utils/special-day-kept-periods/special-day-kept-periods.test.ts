@@ -70,6 +70,20 @@ describe('specialDayKeptPeriods', () => {
     });
   });
 
+  describe('when one Department is open and another is closed', () => {
+    beforeEach(() => {
+      choices = [
+        { departmentId: kitchen.id, hours: departmentHours.open, periods: early },
+        { departmentId: bar.id, hours: departmentHours.closed },
+      ];
+      compute();
+    });
+
+    it('keeps no one set of hours', () => {
+      expect(kept).toBeNull();
+    });
+  });
+
   describe('when every Department has the same own hours', () => {
     beforeEach(() => {
       choices = [

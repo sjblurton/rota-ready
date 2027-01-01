@@ -19,5 +19,8 @@ export function specialDayKeptPeriods(specialDay: SpecialDay, departments: Depar
   const [first = [], ...others] = choices.map((choice) =>
     choice.hours === departmentHours.open ? choice.periods : [],
   );
-  return others.every((periods) => samePeriods(periods, first)) ? first : null;
+  if (others.some((periods) => !samePeriods(periods, first))) {
+    return null;
+  }
+  return first;
 }
