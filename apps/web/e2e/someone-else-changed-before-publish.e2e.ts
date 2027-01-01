@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Request } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { openJourneyPage, phoneOptions, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
@@ -131,14 +131,17 @@ test.describe.serial('when someone else changes the Draft before the Owner Publi
     await expect(page.getByRole('alertdialog', { name: 'This Rota has changed' })).toBeHidden();
   });
 
-  test('the Publish dialog is still open', async () => {
-    await expect(page.getByRole('alertdialog', { name: /^Publish the Week of/ })).toBeVisible();
+  test('the Publish dialog closes with it', async () => {
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
   });
 
-  test('focus is on its Publish button', async () => {
-    await expect(
-      page.getByRole('alertdialog', { name: /^Publish the Week of/ }).getByRole('button', { name: 'Publish' }),
-    ).toBeFocused();
+  test("focus is on the Rota's Publish button", async () => {
+    await expect(page.getByRole('button', { name: 'Publish', exact: true })).toBeFocused();
+  });
+
+  test('Publish opens the Publish dialog again', async () => {
+    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    await expect(page.getByRole('alertdialog', { name: /^Publish the Week of/ })).toBeVisible();
   });
 
   test('Publish then Publishes', async () => {
@@ -174,13 +177,86 @@ test.describe.serial('when the Staff Members fail to load again after the Rota h
     await expect(page.getByRole('alertdialog', { name: 'This Rota has changed' })).toContainText('Changed: Sam Jones');
   });
 
-  test('Publish after OK Publishes', async () => {
+  test('OK leaves the Rota with nothing over it', async () => {
     await page.getByRole('alertdialog', { name: 'This Rota has changed' }).getByRole('button', { name: 'OK' }).click();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  });
+
+  test('Publish opens the Publish dialog again', async () => {
+    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    await expect(page.getByRole('alertdialog', { name: /^Publish the Week of/ })).toBeVisible();
+  });
+
+  test('Publish then Publishes', async () => {
     await page
       .getByRole('alertdialog', { name: /^Publish the Week of/ })
       .getByRole('button', { name: 'Publish' })
       .click();
     await expect(page.getByRole('alertdialog')).toContainText("Rota Ready hasn't messaged anyone");
+  });
+});
+
+test.describe.serial('when the Rota fails to load again after it has changed', () => {
+  let rota: string;
+
+  test.beforeAll(async () => {
+    const weekStart = addDays(thisWeek, 49);
+    rota = `**/api/venues/*/departments/*/rotas/${weekStart}`;
+    const sam = await addShift(owner, { id: venueId, timeZone }, shiftOn({ staffMemberId: samId, date: weekStart }));
+    await openWeek(weekStart);
+    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    const publish = page.getByRole('alertdialog', { name: /^Publish the Week of/ }).getByRole('button', {
+      name: 'Publish',
+    });
+    await expect(publish).toBeEnabled();
+    await changeShift(owner, { venueId, shift: sam, changes: { notes: 'Count the till' } });
+    await page.route(rota, (route) => route.abort('connectionrefused'));
+    await publish.click();
+  });
+
+  test.afterAll(async () => {
+    await page.unroute(rota);
+  });
+
+  test('the Publish dialog closes', async () => {
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  });
+});
+
+test.describe.serial('when the Owner double-clicks Publish', () => {
+  let publishesSent = 0;
+  function countPublish(request: Request) {
+    if (request.method() === 'POST' && request.url().endsWith('/publish')) {
+      publishesSent += 1;
+    }
+  }
+
+  test.beforeAll(async () => {
+    const weekStart = addDays(thisWeek, 42);
+    await addShift(owner, { id: venueId, timeZone }, shiftOn({ staffMemberId: samId, date: weekStart }));
+    await openWeek(weekStart);
+    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    page.on('request', countPublish);
+    await page
+      .getByRole('alertdialog', { name: /^Publish the Week of/ })
+      .getByRole('button', { name: 'Publish' })
+      .dblclick();
+  });
+
+  test.afterAll(() => {
+    page.off('request', countPublish);
+  });
+
+  test('the Staff Links box shows', async () => {
+    await expect(page.getByRole('alertdialog')).toContainText("Rota Ready hasn't messaged anyone");
+  });
+
+  test('one Publish is sent', () => {
+    expect(publishesSent).toBe(1);
+  });
+
+  test('nothing says it was already Published', async () => {
+    await expect(page.getByText("This Week's Rota is already Published.")).toBeHidden();
   });
 });
 

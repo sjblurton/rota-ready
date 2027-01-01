@@ -12,7 +12,6 @@ interface ConfirmContent {
   lines?: string[];
   confirmLabel: string;
   focusIfOpenerGone?: () => HTMLElement | null;
-  focusInsteadOfOpener?: () => HTMLElement | null;
 }
 
 interface ActionRequest extends ConfirmContent {

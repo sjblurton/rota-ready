@@ -29,7 +29,6 @@ export function PublishRotaDialog({ rotaRef, today }: PublishRotaDialogProps) {
     isPending,
     result,
     notified,
-    confirmButtonRef,
     isBlocked,
     noteKey,
     rotaIsFresh,
@@ -91,7 +90,6 @@ export function PublishRotaDialog({ rotaRef, today }: PublishRotaDialogProps) {
                 <DialogCancel disabled={isPending}>{t('rota.publish.cancel')}</DialogCancel>
               </DialogClose>
               <Button
-                ref={confirmButtonRef}
                 disabled={isPending || !rotaIsFresh || isBlocked}
                 aria-describedby={isBlocked ? confirmNoteId : undefined}
                 onClick={confirm}

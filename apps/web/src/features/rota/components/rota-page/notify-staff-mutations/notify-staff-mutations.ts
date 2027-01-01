@@ -1,4 +1,10 @@
-import { apiErrorCode, publishResultSchema, sendUpdatesResultSchema, usageEventName } from '@rota-ready/shared';
+import {
+  apiErrorCode,
+  publishResultSchema,
+  sendUpdatesResultSchema,
+  usageEventName,
+  type Shift,
+} from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -14,7 +20,7 @@ import {
 import { apiPost, hasErrorCode } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { recordUsageEvent } from '@/lib/usage/usage';
-import { useTellRotaChanged, type SeenRota } from './tell-rota-changed/tell-rota-changed';
+import { useTellRotaChanged } from './tell-rota-changed/tell-rota-changed';
 
 interface UsePublishRotaOptions {
   closeDialog: () => void;
@@ -25,8 +31,8 @@ export function usePublishRota(rotaRef: RotaRef, { closeDialog }: UsePublishRota
   const queryClient = useQueryClient();
   const tellRotaChanged = useTellRotaChanged(rotaRef);
   return useMutation({
-    mutationFn: ({ shifts }: SeenRota) => {
-      const seenShifts = shifts.map(({ id, version }) => ({ id, version }));
+    mutationFn: (seen: Shift[]) => {
+      const seenShifts = seen.map(({ id, version }) => ({ id, version }));
       return apiPost(publishPath(rotaRef), { seenShifts }, publishResultSchema);
     },
     onSuccess: async () => {
@@ -34,7 +40,7 @@ export function usePublishRota(rotaRef: RotaRef, { closeDialog }: UsePublishRota
       forgetOtherRotas(queryClient, rotaRef);
       recordUsageEvent(usageEventName.rota_published, rotaRef.venueId);
     },
-    onError: async (error, seenRota) => {
+    onError: async (error, seen) => {
       if (hasErrorCode(error, apiErrorCode.rota_already_published)) {
         toast.error(t('rota.publish.alreadyPublished'));
         await markRotaPublished(queryClient, rotaRef);
@@ -43,7 +49,7 @@ export function usePublishRota(rotaRef: RotaRef, { closeDialog }: UsePublishRota
         return;
       }
       if (hasErrorCode(error, apiErrorCode.shift_out_of_date)) {
-        await tellRotaChanged(seenRota);
+        await tellRotaChanged({ seen, closeDialog });
         return;
       }
       toastApiError(t, error);

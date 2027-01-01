@@ -8,11 +8,7 @@ import { forgetOtherRotas, rotaQuery, type RotaRef } from '@/features/rota/queri
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { rotaChangeKind, rotaChanges, type RotaChange } from './rota-changes/rota-changes';
 
-export interface SeenRota {
-  shifts: Shift[];
-  see: (shifts: Shift[]) => void;
-  focusAfter: () => HTMLElement | null;
-}
+type TellRotaChangedArguments = { seen: Shift[]; closeDialog: () => void };
 
 function useRotaChangeLine(rotaRef: RotaRef) {
   const { t } = useTranslation();
@@ -45,7 +41,7 @@ export function useTellRotaChanged(rotaRef: RotaRef) {
   const queryClient = useQueryClient();
   const changeLine = useRotaChangeLine(rotaRef);
 
-  return ({ shifts: seen, see, focusAfter }: SeenRota) => {
+  return ({ seen, closeDialog }: TellRotaChangedArguments) => {
     const staffWhenSeen = queryClient.getQueryData(staffMembersQuery(rotaRef.venueId).queryKey);
     return Promise.all([
       queryClient.query({ ...rotaQuery(rotaRef), staleTime: 0 }),
@@ -53,7 +49,6 @@ export function useTellRotaChanged(rotaRef: RotaRef) {
     ])
       .then(([{ shifts: now }]) => {
         forgetOtherRotas(queryClient, rotaRef);
-        see(now);
         askToConfirm({
           actionKey: `rota-changed:${rotaRef.departmentId}:${rotaRef.weekStart}`,
           title: t('rota.rotaChanged.title'),
@@ -61,12 +56,12 @@ export function useTellRotaChanged(rotaRef: RotaRef) {
           lines: rotaChanges({ seen, now }).map((change) => changeLine(change, staffWhenSeen)),
           confirmLabel: t('rota.rotaChanged.ok'),
           kind: 'notice',
-          onOk: () => undefined,
-          focusInsteadOfOpener: focusAfter,
+          onOk: closeDialog,
         });
       })
       .catch(() => {
         toast.error(t('rota.rotaChanged.notLoaded'));
+        closeDialog();
       });
   };
 }
