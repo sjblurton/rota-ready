@@ -17,3 +17,7 @@ test-results/
 
 # Claude API call log (pnpm dev:claude-log)
 .claude-log/
+
+# The docs site (pnpm docs:build)
+docs/.vitepress/cache/
+docs/.vitepress/dist/

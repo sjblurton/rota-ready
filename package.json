@@ -53,10 +53,13 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm --filter @rota-ready/api exec prisma generate && pnpm -r test",
     "test:coverage": "pnpm --filter @rota-ready/api exec prisma generate && pnpm -r --no-bail test:coverage",
-    "prepare": "husky || true"
+    "prepare": "husky || true",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "tsc -p docs/.vitepress && vitepress build docs"
   },
   "devDependencies": {
     "@rota-ready/eslint-config": "workspace:*",
+    "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "^10.17.0",
     "github-slugger": "^2.0.0",
@@ -67,6 +70,7 @@
     "squawk-cli": "2.75.0",
     "supabase": "3.8.0",
     "typescript": "~6.0.3",
+    "vitepress": "2.0.0-alpha.21",
     "vitest": "^5.1.2"
   }
 }
