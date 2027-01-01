@@ -1,7 +1,10 @@
 import { planAllows } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { UpgradeToProDialog } from '@/features/plans/components/upgrade-to-pro-dialog/upgrade-to-pro-dialog';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
+import { Card } from '@/components/card/card';
+import { CardContent } from '@/components/card-content/card-content';
+import { CardHeader } from '@/components/card-header/card-header';
+import { CardTitle } from '@/components/card-title/card-title';
 
 const freePlanValues = { staffMemberLimit: planAllows.free.staffMemberLimit };
 
@@ -17,7 +20,7 @@ export function PlansCard({ loggedIn }: { loggedIn: boolean }) {
           </h2>
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3 text-sm text-muted-foreground">
+      <CardContent layout="muted-stack">
         <p>{t('help.plans.free', freePlanValues)}</p>
         <p>{t('help.plans.pro')}</p>
         <div>
