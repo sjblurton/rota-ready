@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { PageHelpLink } from '@/features/help/components/page-help-link/page-help-link';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
+import { Card } from '@/components/card/card';
+import { CardContent } from '@/components/card-content/card-content';
+import { CardHeader } from '@/components/card-header/card-header';
+import { CardTitle } from '@/components/card-title/card-title';
 import { DepartmentsCard } from '@/features/departments/components/departments-card/departments-card';
 import { ManagersCard } from '@/features/managers/components/managers-card/managers-card';
 import { UsualWeekCard } from '@/features/opening-hours/components/usual-week-card/usual-week-card';

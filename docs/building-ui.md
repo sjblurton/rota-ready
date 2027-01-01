@@ -79,6 +79,10 @@ A phone list is edge to edge with a line between rows: `ItemGroup`'s `layout="pa
 
 `AccordionContent` always sets `h-auto`. shadcn gives the content's inner box the height Radix measured, so anything that grows after the section opens, or is measured wrongly, is cut off, and Playwright still counts a cut-off field as visible.
 
+## Cards
+
+`Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`, `CardContent` and `CardFooter` are bricks, each from its own folder in `components/`. `Card`, `CardTitle` and `CardAction` each have a `look`, and `CardContent` and `CardFooter` a `layout`. The Draft with AI panel moves over, and lint starts to reject the shadcn imports, in #1538.
+
 ## Red buttons
 
 A button that archives, deletes or removes something is a `DestructiveButton` (`components/destructive-button/`), so no caller writes the red classes. On a phone it is white with red text, the same as the red button in a yes-or-no question (`components/destructive-looks/`), and it stays red under a mouse pointer. On a computer it is shadcn's `destructive` button.

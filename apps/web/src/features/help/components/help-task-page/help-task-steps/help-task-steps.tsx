@@ -1,7 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { BoldedText } from './bolded-text';
 import { useHelpTaskSteps, type UseHelpTaskStepsArguments } from './use-help-task-steps';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
+import { Card } from '@/components/card/card';
+import { CardContent } from '@/components/card-content/card-content';
+import { CardHeader } from '@/components/card-header/card-header';
+import { CardTitle } from '@/components/card-title/card-title';
 
 type HelpTaskStepsProps = UseHelpTaskStepsArguments;
 

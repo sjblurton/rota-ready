@@ -4,7 +4,10 @@ import { DayHeadButton } from '@/features/rota/components/day-head-button/day-he
 import { DaySheetTrigger } from '@/features/rota/components/day-sheet-trigger/day-sheet-trigger';
 import { ShiftResponseBadge } from '@/features/staff-links/components/shift-response-badge/shift-response-badge';
 import { Badge } from '@/shadcn/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
+import { Card } from '@/components/card/card';
+import { CardContent } from '@/components/card-content/card-content';
+import { CardHeader } from '@/components/card-header/card-header';
+import { CardTitle } from '@/components/card-title/card-title';
 import type { RotaDay } from '@/features/rota/components/rota-days/rota-days';
 
 interface ViewedShiftOfDay {
@@ -21,9 +24,9 @@ interface ViewerRotaDayProps {
 export function ViewerRotaDay({ day, shifts }: ViewerRotaDayProps) {
   const { t } = useTranslation();
   return (
-    <Card aria-label={formatLocalDate(day.date)} className={day.isToday ? 'border-2 border-today-border' : undefined}>
+    <Card aria-label={formatLocalDate(day.date)} look={day.isToday ? 'today' : 'boxed'}>
       <CardHeader>
-        <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+        <CardTitle look="day">
           <h3>
             <DaySheetTrigger date={day.date}>
               <DayHeadButton className="items-start justify-center">{formatLocalDate(day.date)}</DayHeadButton>
