@@ -102,18 +102,63 @@ test.describe.serial('when a Special Day closes at 20:00 under a Shift to 23:00'
   });
 
   test('drops the warning once the Shift ends by close plus Close-down Time', async () => {
-    await changeShiftEnd(page, '21:00');
+    await page
+      .getByRole('table')
+      .getByRole('row', { name: 'Sam Jones' })
+      .getByRole('cell')
+      .nth(6)
+      .getByRole('button')
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await pickTime(dialog, 'End', '21:00');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toHaveCount(0);
     await expect(page.getByRole('button', { name: /but the Venue closes at/ })).toHaveCount(0);
   });
 
   test('warns again once the Shift ends an hour later', async () => {
-    await changeShiftEnd(page, '22:00');
+    await page
+      .getByRole('table')
+      .getByRole('row', { name: 'Sam Jones' })
+      .getByRole('cell')
+      .nth(6)
+      .getByRole('button')
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await pickTime(dialog, 'End', '22:00');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toHaveCount(0);
     await expect(page.getByRole('button', { name: /but the Venue closes at/ })).toBeVisible();
+  });
+});
+
+test.describe.serial('when a Special Day’s close moves later than a Shift’s end', () => {
+  let page: Page;
+  let venueId: string;
+  let week: string;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    const opened = await openSaturdayShift(browser, baseURL, { shiftEnd: '22:00' });
+    ({ page, venueId, week } = opened);
+    await addSpecialDay(opened.owner, {
+      venueId,
+      date: opened.saturday,
+      note: null,
+      periods: [{ opensAt: '12:00', closesAt: '20:00' }],
+    });
+    await page.goto(`/venues/${venueId}/rota/${week}`);
+    await expect(page.getByRole('button', { name: /but the Venue closes at/ })).toBeVisible();
+    await page.goto(`/venues/${venueId}`);
+    await page.getByRole('button', { name: /^Edit the Special Day on/ }).click();
+  });
+
+  test.afterAll(async () => {
+    await page.close();
   });
 
   test('closes the Special Day on Save with a later close', async () => {
-    await page.goto(`/venues/${venueId}`);
-    await page.getByRole('button', { name: /^Edit the Special Day on/ }).click();
     const dialog = page.getByRole('dialog');
     await pickTime(dialog, 'Closes', '22:00');
     await dialog.getByRole('button', { name: 'Save' }).click();
@@ -122,7 +167,9 @@ test.describe.serial('when a Special Day closes at 20:00 under a Shift to 23:00'
 
   test('drops the warning once the hours change', async () => {
     await page.goto(`/venues/${venueId}/rota/${week}`);
-    await expect(shiftCell(page)).toContainText('22:00');
+    await expect(
+      page.getByRole('table').getByRole('row', { name: 'Sam Jones' }).getByRole('cell').nth(6),
+    ).toContainText('22:00');
     await expect(page.getByRole('button', { name: /but the Venue closes at/ })).toHaveCount(0);
   });
 });
@@ -179,7 +226,11 @@ test.describe.serial('when a Saturday Special Day closes before a Shift ends', (
   });
 });
 
-async function openSaturdayShift(browser: Browser, baseURL: string | undefined) {
+async function openSaturdayShift(
+  browser: Browser,
+  baseURL: string | undefined,
+  { shiftEnd = '23:00' }: { shiftEnd?: string } = {},
+) {
   const owner = await signUpOwner(baseURL);
   const venue = await createVenue(owner, { name: venueName, timeZone });
   await setOpeningHours(owner, venue.id, { weekdays: everyDay, periods: [{ opensAt: '12:00', closesAt: '23:00' }] });
@@ -189,19 +240,7 @@ async function openSaturdayShift(browser: Browser, baseURL: string | undefined) 
   await logIn(page, owner, venueName);
   const week = addDays(await thisWeekShownTo(page, venue.id), 14);
   const saturday = addDays(week, 5);
-  await addShift(owner, venue, { staffMemberId: sam.id, date: saturday, startTime: '17:00', endTime: '23:00' });
+  await addShift(owner, venue, { staffMemberId: sam.id, date: saturday, startTime: '17:00', endTime: shiftEnd });
   await page.goto(`/venues/${venue.id}/rota/${week}`);
   return { page, owner, venueId: venue.id, week, saturday };
-}
-
-function shiftCell(page: Page) {
-  return page.getByRole('table').getByRole('row', { name: 'Sam Jones' }).getByRole('cell').nth(6);
-}
-
-async function changeShiftEnd(page: Page, end: string) {
-  await shiftCell(page).getByRole('button').first().click();
-  const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
-  await pickTime(dialog, 'End', end);
-  await dialog.getByRole('button', { name: 'Save' }).click();
-  await expect(dialog).toHaveCount(0);
 }
