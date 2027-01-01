@@ -13,7 +13,14 @@ describe.each([
   let shown: string;
 
   beforeEach(() => {
-    shown = draftProgress(i18n.t, { status, shiftsAdded: 2, skipped: [], reply: null, shortfalls: null });
+    shown = draftProgress(i18n.t, {
+      status,
+      shiftsAdded: 2,
+      skipped: [],
+      reply: null,
+      unmetShiftNeeds: null,
+      shortfalls: null,
+    });
   });
 
   it('says they could not be checked', () => {

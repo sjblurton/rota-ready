@@ -140,7 +140,7 @@ export function rotaEndpoints(dependencies: RotaEndpointsDependencies): Endpoint
     createDraftService({ db, clock, logger, answerModel, isAvailableFor: isDraftAvailableFor, draftSettings }),
   );
   const clearDrafted = clearDraftedShiftsController(createClearDraftedShiftsService({ db, clock }));
-  const shortfalls = getShortfallsController(createGetShortfallsService({ db }));
+  const shortfalls = getShortfallsController(createGetShortfallsService({ db, clock }));
   const draftAllowance = draftAllowanceController(
     createDraftAllowanceService({ db, clock, isAvailableFor: isDraftAvailableFor, draftSettings }),
   );

@@ -26,11 +26,12 @@ describe('Draft with AI, how a draft ends', () => {
   let app: TestApp;
   let body: string;
   let path: string;
+  let venue: { id: string };
 
   beforeEach(async () => {
     app = await startTestApp();
     await createUser(app.db, OWNER);
-    const venue = await createVenueFor(app.db, OWNER.id, {
+    venue = await createVenueFor(app.db, OWNER.id, {
       name: 'The Crown',
       timeZone: 'Europe/London',
       firstDepartment: 'Kitchen',
@@ -47,6 +48,8 @@ describe('Draft with AI, how a draft ends', () => {
 
   afterEach(() => app.close());
 
+  const takeShiftNeedsAway = () => app.db.$executeRawUnsafe('ALTER TABLE shift_needs RENAME TO shift_needs_gone');
+
   async function draft() {
     const response = await app.request('POST', `${path}/rotas/${NEXT_WEEK}/draft`, { as: OWNER, body: {} });
     body = await response.text();
@@ -59,19 +62,53 @@ describe('Draft with AI, how a draft ends', () => {
       await draft();
     });
 
-    it("ends with the model's reply as it was written", () => {
-      expect(lastEventIn(body)).toEqual({ event: 'done', data: { reply: REPLY } });
+    it("ends with the model's reply as it was written, and the Shift Need counted as not met", () => {
+      expect(lastEventIn(body)).toEqual({ event: 'done', data: { reply: REPLY, unmetShiftNeeds: 1 } });
     });
   });
 
-  describe('when the model gives no reply', () => {
+  describe('when the Shifts added cover every Shift Need', () => {
     beforeEach(async () => {
       app.answerModel.callToolWith([[TUESDAY_9_TO_5]]);
       await draft();
     });
 
-    it('ends with no reply from a model that gave none', () => {
-      expect(lastEventIn(body)).toEqual({ event: 'done', data: { reply: null } });
+    it('ends with no Shift Need left, and no reply from a model that gave none', () => {
+      expect(lastEventIn(body)).toEqual({ event: 'done', data: { reply: null, unmetShiftNeeds: 0 } });
+    });
+  });
+
+  describe('when a Shift Need falls on a weekday the Department is always closed', () => {
+    beforeEach(async () => {
+      const { id } = await createShiftNeed(app.db, { venueId: venue.id, roleName: SAM.role });
+      await app.db.shiftNeed.update({
+        where: { id },
+        data: { weekday: 3, startsAt: new Date('1970-01-01T09:00:00Z'), endsAt: new Date('1970-01-01T17:00:00Z') },
+      });
+      await app.request('PUT', `${path}/opening-hours`, {
+        as: OWNER,
+        body: { weekdays: [2], periods: [{ opensAt: '09:00', closesAt: '17:00' }] },
+      });
+      app.answerModel.callToolWith([[TUESDAY_9_TO_5]]);
+      await draft();
+    });
+
+    it('does not count it as not met', () => {
+      expect(lastEventIn(body)).toEqual({ event: 'done', data: { reply: null, unmetShiftNeeds: 0 } });
+    });
+  });
+
+  describe('when the Shift Needs cannot be read once the Shifts are added', () => {
+    beforeEach(async () => {
+      app.answerModel.callToolWith([[TUESDAY_9_TO_5, takeShiftNeedsAway]]);
+      app.answerModel.replyWith(REPLY);
+      await draft();
+    });
+
+    afterEach(() => app.db.$executeRawUnsafe('ALTER TABLE IF EXISTS shift_needs_gone RENAME TO shift_needs'));
+
+    it('still ends as done, with the reply and no count', () => {
+      expect(lastEventIn(body)).toEqual({ event: 'done', data: { reply: REPLY, unmetShiftNeeds: null } });
     });
   });
 });

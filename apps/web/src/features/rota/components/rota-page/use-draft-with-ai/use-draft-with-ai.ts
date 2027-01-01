@@ -9,7 +9,7 @@ import {
   type SkippedShift,
   usageEventName,
 } from '@rota-ready/shared';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useReducer, useRef } from 'react';
 import {
   draftPath,
@@ -41,16 +41,21 @@ interface DraftCounts {
 
 type DraftEventData<Name extends DraftEvent['event']> = Extract<DraftEvent, { event: Name }>['data'];
 
-type Summary = { shortfalls: ShiftNeedShortfall[] | null };
+type Summary = { shortfalls: ShiftNeedShortfall[] | null | undefined };
 
 export type DraftState =
   | ({ status: 'idle' | 'drafting' } & DraftCounts)
   | ({ status: 'stopped' } & DraftCounts & Summary)
   | ({ status: 'finished' } & DraftCounts & DraftEventData<'done'> & Summary)
-  | ({ status: 'stoppedEarly' } & DraftCounts & Summary)
+  | ({ status: 'stoppedEarly' } & DraftCounts & DraftEventData<'stopped_early'> & Summary)
   | ({ status: 'failed'; code: ApiErrorCode | undefined } & DraftCounts & Summary);
 
-const draftActionName = { started: 'started', stopped: 'stopped', shiftsCleared: 'shiftsCleared' } as const;
+const draftActionName = {
+  started: 'started',
+  stopped: 'stopped',
+  shiftsCleared: 'shiftsCleared',
+  shortfallsRead: 'shortfallsRead',
+} as const;
 
 type DraftEnd =
   | Extract<DraftEvent, { event: 'done' | 'stopped_early' }>
@@ -63,7 +68,8 @@ type DraftAction =
   | DraftProgressEvent
   | (DraftEnd & Summary)
   | { event: typeof draftActionName.started }
-  | { event: typeof draftActionName.shiftsCleared };
+  | { event: typeof draftActionName.shiftsCleared }
+  | ({ event: typeof draftActionName.shortfallsRead } & Summary);
 
 function failedWith(code: ApiErrorCode | undefined): DraftEnd {
   return { event: draftEventName.error, data: { code } };
@@ -81,6 +87,16 @@ function didDraftRun(end: DraftEnd) {
   return end.event !== draftEventName.error || retryCanFix(end.data.code);
 }
 
+function mayStillBeSaving(end: DraftEnd) {
+  return end.event === draftActionName.stopped || (end.event === draftEventName.error && end.data.code === undefined);
+}
+
+async function readShortfalls(queryClient: QueryClient, rotaRef: RotaRef) {
+  const shortfallsQuery = draftShortfallsQuery(rotaRef);
+  await queryClient.cancelQueries({ queryKey: shortfallsQuery.queryKey });
+  return queryClient.query(shortfallsQuery).catch(() => null);
+}
+
 const idleDraft: DraftState = { status: draftStatus.idle, shiftsAdded: 0, skipped: [] };
 
 function draftReducer(state: DraftState, action: DraftAction): DraftState {
@@ -88,6 +104,10 @@ function draftReducer(state: DraftState, action: DraftAction): DraftState {
     case draftActionName.shiftsCleared: {
       const canRetry = state.status === draftStatus.stopped || state.status === draftStatus.failed;
       return canRetry ? { ...state, shiftsAdded: 0, shortfalls: [], areShiftsCleared: true } : idleDraft;
+    }
+    case draftActionName.shortfallsRead: {
+      const isWaiting = 'shortfalls' in state && state.shortfalls === undefined;
+      return isWaiting ? { ...state, shortfalls: action.shortfalls } : state;
     }
     case draftActionName.started: {
       return { status: draftStatus.drafting, shiftsAdded: 0, skipped: [] };
@@ -121,6 +141,7 @@ function draftReducer(state: DraftState, action: DraftAction): DraftState {
         shiftsAdded: state.shiftsAdded,
         skipped: state.skipped,
         shortfalls: action.shortfalls,
+        ...action.data,
       };
     }
     case draftEventName.error: {
@@ -168,6 +189,7 @@ export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) =
   const { venueId, departmentId, weekStart } = rotaRef;
   useEffect(
     () => () => {
+      draftsStarted.current += 1;
       if (!inFlight.current) {
         return;
       }
@@ -184,19 +206,30 @@ export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) =
 
   async function end(draftEnd: DraftEnd) {
     const draftNumber = draftsStarted.current;
+    const didRun = didDraftRun(draftEnd);
     inFlight.current = null;
     refetchRotaAfterShiftsChange(queryClient, rotaRef);
     refetchDraftAllowance(queryClient, rotaRef);
     if (draftEnd.event === draftEventName.done) {
       recordUsageEvent(usageEventName.draft_finished, rotaRef.venueId);
     }
-    const shortfalls = didDraftRun(draftEnd)
-      ? await queryClient.query(draftShortfallsQuery(rotaRef)).catch(() => null)
-      : [];
+    send({ ...draftEnd, shortfalls: didRun ? undefined : [] });
+    if (!didRun) {
+      tellEnded(draftEnd);
+      return;
+    }
+    const shortfalls = await readShortfalls(queryClient, rotaRef);
+    if (mayStillBeSaving(draftEnd)) {
+      refetchOrForgetRota(queryClient, rotaRef);
+    }
     if (draftNumber !== draftsStarted.current) {
       return;
     }
-    send({ ...draftEnd, shortfalls });
+    send({ event: draftActionName.shortfallsRead, shortfalls });
+    tellEnded(draftEnd);
+  }
+
+  function tellEnded(draftEnd: DraftEnd) {
     if (draftEnd.event !== draftActionName.stopped) {
       onEnded?.(latestState.current);
     }

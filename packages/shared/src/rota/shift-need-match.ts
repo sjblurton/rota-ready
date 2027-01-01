@@ -152,7 +152,7 @@ export function unmetShiftNeeds(week: MatchShiftNeedsArguments) {
     .toSorted((a, b) => a.date.localeCompare(b.date) || a.startsAt.getTime() - b.startsAt.getTime());
 }
 
-export const shiftNeedShortfallSchema = z.object({
+const shiftNeedShortfallSchema = z.object({
   shiftNeedId: z.uuid(),
   date: z.string(),
   role: z.string(),

@@ -2,7 +2,7 @@ import { formatLocalDate, type ShiftNeedShortfall } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 
 interface ShiftNeedShortfallsProps {
-  shortfalls: ShiftNeedShortfall[] | null;
+  shortfalls: ShiftNeedShortfall[] | null | undefined;
 }
 
 export function ShiftNeedShortfalls({ shortfalls }: ShiftNeedShortfallsProps) {

@@ -9,18 +9,23 @@ import { found, refuse } from '#src/lib/service-result.js';
 import { localDateColumn } from '#src/lib/local-date-column.js';
 import { findRotaOfWeek } from '#src/modules/rotas/rota-data.js';
 import { lockVenueUntilCommit } from '#src/modules/venues/venue-data.js';
-import { calendarMonthOf, countDraftsOfVenueBetween, hasDraftCover } from '#src/modules/draft/draft-limits.js';
+import {
+  calendarMonthOf,
+  countDraftsOfVenueBetween,
+  DRAFT_IN_PROGRESS_FOR_MS,
+  findDraftRunInProgress,
+  hasDraftCover,
+} from '#src/modules/draft/draft-limits.js';
 import type { DraftSettings } from '#src/modules/draft/draft-settings.js';
-import { findDraftRunInProgress, findInterruptedDraftRun, finishDraftRun, startDraftRun } from './draft-data.js';
+import { findInterruptedDraftRun, finishDraftRun, startDraftRun } from './draft-data.js';
 import { createDraftBurstLimit } from '#src/routes/rota/draft/service-utils/draft-burst-limit.js';
 import { PROPOSE_SHIFT_TOOL } from '#src/routes/rota/draft/service-utils/draft-prompt.js';
+import { sendFinishedDraft } from '#src/routes/rota/draft/service-utils/draft-ending.js';
 import { createDraftProposals } from '#src/routes/rota/draft/service-utils/draft-proposals.js';
 import { createSaveProposal } from '#src/routes/rota/draft/service-utils/draft-save-proposal.js';
 import { promptForWeek, type DraftDepartment } from '#src/routes/rota/draft/service-utils/draft-week.js';
 
 const DRAFT_MAX_TURNS = 3;
-
-const DRAFT_IN_PROGRESS_FOR_MS = 10 * 60 * 1000;
 
 export interface DraftServiceDependencies {
   db: Db;
@@ -176,14 +181,7 @@ export function createDraftService({
         send({ event: draftEventName.error, data: { code: apiErrorCode.draft_failed } });
         return;
       }
-      if (ending.replyError) {
-        logger.warn({ err: ending.replyError }, 'Draft with AI got no reply');
-      }
-      if (wasStoppedEarly) {
-        send({ event: draftEventName.stopped_early, data: {} });
-        return;
-      }
-      send({ event: draftEventName.done, data: { reply: ending.reply } });
+      await sendFinishedDraft({ db, logger, send, ending, wasStoppedEarly, venue, department, weekStart });
     };
 
     return replyWithEvents(streamDraft);

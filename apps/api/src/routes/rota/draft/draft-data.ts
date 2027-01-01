@@ -108,6 +108,19 @@ export async function findRecentPublishedWeeksOfDepartment(
   return rotas.map(({ weekStart, shifts }) => ({ weekStart: localDateOfColumn(weekStart), shifts }));
 }
 
+type FindShiftsOfDepartmentWeekArguments = { departmentId: string; weekStart: string };
+
+export function findShiftsOfDepartmentWeek(
+  db: DbClient,
+  { departmentId, weekStart }: FindShiftsOfDepartmentWeekArguments,
+) {
+  return db.shift.findMany({
+    where: { departmentId, deletedAt: null, rota: { weekStart: localDateColumn(weekStart) } },
+    orderBy: inStartOrder,
+    select: { id: true, roleId: true, startsAt: true, endsAt: true, untilClose: true },
+  });
+}
+
 export function startDraftRun(db: DbClient, data: Prisma.DraftRunUncheckedCreateInput) {
   return db.draftRun.create({ data, select: { id: true } });
 }
@@ -143,18 +156,6 @@ export async function findStaffMemberForRules(
     select: { maximumMinutes: true, roles: { where: { roleId }, select: { roleId: true } } },
   });
   return { maximumMinutes: staffMember.maximumMinutes, canWorkRole: staffMember.roles.length > 0 };
-}
-
-type FindDraftRunInProgressArguments = { departmentId: string; weekStart: string; startedAfter: Date };
-
-export function findDraftRunInProgress(
-  db: DbClient,
-  { departmentId, weekStart, startedAfter }: FindDraftRunInProgressArguments,
-) {
-  return db.draftRun.findFirst({
-    where: { departmentId, weekStart: localDateColumn(weekStart), outcome: null, startedAt: { gt: startedAfter } },
-    select: { id: true },
-  });
 }
 
 type FindInterruptedDraftRunArguments = { departmentId: string; weekStart: string; userId: string };

@@ -117,6 +117,18 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
           {doesNeedCover ? t('errors.draftNeedsCover') : draftsLeft(t, allowance)}
         </p>
       )}
+      {(state.status === draftStatus.failed || state.status === draftStatus.stopped) && (
+        <div className="flex flex-wrap items-center gap-3">
+          {state.status === draftStatus.failed && (
+            <p className="text-sm text-destructive">{apiErrorCodeMessage(t, state.code)}</p>
+          )}
+          {retryCanFix(state.status === draftStatus.failed ? state.code : undefined) && (
+            <FullSizeButton type="button" variant="outline" size="sm" onClick={onRetry}>
+              {t('rota.draft.retry')}
+            </FullSizeButton>
+          )}
+        </div>
+      )}
       {shown && (
         <p className="text-sm" aria-busy={isDrafting}>
           {shown}
@@ -130,18 +142,6 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
       {cleared.removedText && <p className="text-sm">{cleared.removedText}</p>}
       {'shortfalls' in state && <ShiftNeedShortfalls shortfalls={state.shortfalls} />}
       <SkippedShifts skipped={state.skipped} />
-      {(state.status === draftStatus.failed || state.status === draftStatus.stopped) && (
-        <div className="flex flex-wrap items-center gap-3">
-          {state.status === draftStatus.failed && (
-            <p className="text-sm text-destructive">{apiErrorCodeMessage(t, state.code)}</p>
-          )}
-          {retryCanFix(state.status === draftStatus.failed ? state.code : undefined) && (
-            <FullSizeButton type="button" variant="outline" size="sm" onClick={onRetry}>
-              {t('rota.draft.retry')}
-            </FullSizeButton>
-          )}
-        </div>
-      )}
       {cleared.canClear && !isDrafting && (
         <DestructiveButton
           ref={keepFocusWhenButtonGoes}

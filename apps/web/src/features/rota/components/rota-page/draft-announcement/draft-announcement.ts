@@ -8,7 +8,7 @@ function unmetNote(t: TFunction, shortfalls: Shortfalls) {
   if (shortfalls === null) {
     return t('rota.draft.notChecked');
   }
-  if (shortfalls.length === 0) {
+  if (!shortfalls?.length) {
     return '';
   }
   return t('rota.draft.notMet', { count: shortfalls.length });
@@ -71,6 +71,9 @@ export function draftAnnouncement(t: TFunction, state: DraftState): string {
 }
 
 export function draftSpoken(t: TFunction, state: DraftState): string {
+  if ('shortfalls' in state && state.shortfalls === undefined) {
+    return t('rota.draft.reading');
+  }
   const skipped = state.skipped.length > 0 ? t('rota.draft.skipped', { count: state.skipped.length }) : '';
   return [draftAnnouncement(t, state), state.status === draftStatus.drafting ? '' : skipped].filter(Boolean).join(', ');
 }

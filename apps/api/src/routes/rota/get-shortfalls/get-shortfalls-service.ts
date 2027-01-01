@@ -1,13 +1,30 @@
 import { formatTime, unmetShiftNeeds, weekDays, type ShiftNeedShortfall } from '@rota-ready/shared';
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { Venue } from '#src/generated/prisma/client.js';
+import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { reply } from '#src/contracts/endpoint.js';
+import { DRAFT_IN_PROGRESS_FOR_MS, findDraftRunInProgress } from '#src/modules/draft/draft-limits.js';
 import type { RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { closesOf } from '#src/modules/until-close/until-close.js';
 import { findShiftNeedsWithRole, findShiftsOfDepartmentWeek } from './get-shortfalls-data.js';
 
-export function createGetShortfallsService({ db }: { db: Db }) {
+const SAVING_CHECK_MS = 100;
+const SAVING_CHECKS = 100;
+
+export function createGetShortfallsService({ db, clock }: { db: Db; clock: Clock }) {
+  async function waitForDraftToSave(departmentId: string, weekStart: string) {
+    const startedAfter = new Date(clock.now().getTime() - DRAFT_IN_PROGRESS_FOR_MS);
+    for (let checks = 0; checks < SAVING_CHECKS; checks += 1) {
+      if (!(await findDraftRunInProgress(db, { departmentId, weekStart, startedAfter }))) {
+        return;
+      }
+      await sleep(SAVING_CHECK_MS);
+    }
+  }
+
   return async function getShortfalls(venue: Venue, department: RotaDepartment, weekStart: string) {
+    await waitForDraftToSave(department.id, weekStart);
     const [shiftNeeds, shifts, departmentClose] = await Promise.all([
       findShiftNeedsWithRole(db, department),
       findShiftsOfDepartmentWeek(db, { departmentId: department.id, weekStart }),
