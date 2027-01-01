@@ -35,9 +35,10 @@ Read each file whose row matches a changed file, whole, and no other rule file (
 | --- | --- |
 | Any that isn't documentation | `AGENTS.md`, `CODING_STANDARDS.md` |
 | A component (`.tsx`) in `apps/web/src` | `docs/building-ui.md` |
+| A button, list, accordion, card or form field in `apps/web/src` | `docs/building-ui/parts.md` |
 | A dialog, side sheet, confirmation or warning in `apps/web/src`, or anything that differs on a phone | `docs/building-ui/dialogs.md` |
 | A `className`, colour or size in `apps/web/src` | `docs/building-ui/looks.md` |
-| A query, mutation or route in `apps/web/src` | `docs/building-ui/data.md` |
+| A query, mutation, route or error message in `apps/web/src` | `docs/building-ui/data.md` |
 | A hook, or a component with state, effects, handlers, queries or mutations | `.claude/skills/writing-hooks/SKILL.md` |
 | A migration | `docs/adr/0006-hosting-on-render-with-migrations-from-github-actions.md` |
 

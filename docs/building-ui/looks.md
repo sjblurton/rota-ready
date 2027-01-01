@@ -16,7 +16,7 @@ Which tool names them depends on how the states relate.
 - Where two variants set the same thing, the later one wins, so their order is their priority.
 - `compoundVariants` is only for a look that belongs to a combination and to none of its facts alone.
 - The result goes through `cn`, which drops the class underneath.
-- A custom colour's name must not match a Tailwind class. `bg-cover` is `background-size`, so a colour named `cover` was lost.
+- A custom colour's name must not match a Tailwind class. A colour named `cover` was lost to `bg-cover`.
 
 **The same question on several elements.** Ask it once, and pick one object that holds the classes and named props for each element, as `department-hours-fields.tsx` and `utils/radio-question-looks/` in Special Days do. Lint doesn't check this one, so review does.
 
@@ -46,8 +46,8 @@ An unticked checkbox or radio button has a `control-border` edge, at 3:1 or more
 
 Errors and destructive actions keep shadcn's `destructive` token. `add-mark` is the faint plus on an empty, past or closed box of the phone Rota, a single token at 3:1 or more. `needs-cover` is a Shift that needs cover on the phone Rota: a solid purple box, so it is never taken for Unavailable, with `needs-cover-foreground` on it and no border of its own (#1000).
 
-- **Never colour alone.** Every state also shows a label or an icon, so it reads the same to someone who can't tell the colours apart, or on a black-and-white printout. The one agreed exception is a warning on a phone Shift box (#988, decision 20): an amber outline with no triangle, with a light gap inside it on a purple Needs cover box. The words are in Edit Shift and in the box's accessible name.
-- **Tints are flat.** Use `bg-x`, never a hatch, stripes or a gradient behind cells or text. A pattern breaks at each cell border, and axe skips text contrast over a background image, so the `accessibility` journey would no longer check it. A state that marks a column, such as a closed day, tints the heading and every cell of the column, and its heading carries the label and icon. On the phone Rota the box in a cell carries a closed day instead of the cell, and a part-day Unavailable box is split diagonally (#999). The computer Rota splits some part-day cells the same way (#1414). [ADR-0014](../adr/0014-colour-palette-a-with-aa-contrast-checked-by-machines.md) lists these exceptions.
-- **Text on a tint uses its own foreground**, `text-x-foreground` on `bg-x`, never `text-muted-foreground` or another state's colour.
-- **Don't use Tailwind's palette classes** (`bg-blue-100`) in product code. If no token fits, add one to `index.css` with all three parts.
-- **Light mode only.** The tokens are in `:root` only; dark mode will be decided later. When it is, add the `.dark` values and list `.dark` in the contrast test's token sets (`apps/web/__test__/theme-contrast.test.ts`).
+- **Never colour alone.** Every state also shows a label or an icon. [ADR-0014](../adr/0014-colour-palette-a-with-aa-contrast-checked-by-machines.md) has the one exception.
+- **Tints are flat.** Use `bg-x`, never a hatch, stripes or a gradient. ADR-0014 has the exceptions.
+- **Text on a tint** uses `text-x-foreground`, never `text-muted-foreground` or another state's colour.
+- **No Tailwind palette classes** (`bg-blue-100`) in product code. If no token fits, add one to `index.css` with all three parts.
+- **Light mode only.** Dark mode would add `.dark` values, also listed in `theme-contrast.test.ts`.

@@ -4,7 +4,7 @@ For anyone changing a dialog, side sheet, confirmation or warning, or a screen t
 
 ## The parts
 
-Parts we don't change, such as `DialogTrigger` and `DialogClose`, come from `@/shadcn/components/ui/dialog`, and the rest are [bricks](../building-ui.md#bricks). A part we don't change gets a brick only when we first need to change it. The bricks switch between the phone and computer looks, so no product dialog writes `max-sm:` classes. A product dialog, with a closed API, is composed from them.
+Parts we don't change, such as `DialogTrigger` and `DialogClose`, come from `@/shadcn/components/ui/dialog`, and the rest are [bricks](parts.md#bricks). A part we don't change gets a brick only when we first need to change it. The bricks switch between the phone and computer looks, so no product dialog writes `max-sm:` classes. A product dialog, with a closed API, is composed from them.
 
 `DialogContent` draws the way out itself: a ✕ on a computer, and on a phone a back arrow. Put `DialogHeader`, then a `DialogBody` for the fields and a `DialogFooter` for the buttons, inside it. A Cancel that only goes back is a `DialogCancel`, which draws nothing on a phone; wrap it in `DialogClose` or give it `onClick`.
 

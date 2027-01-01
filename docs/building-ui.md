@@ -1,16 +1,17 @@
 # Building UI
 
-For anyone building or reviewing a component in `apps/web`: where its files go, how to compose and restyle it, and how errors show. Some subjects have their own page, so also read the ones your change touches:
+For anyone building or reviewing a component in `apps/web`. These are the main ideas, so also read the pages your change touches:
 
 | Changing | Also read |
 |---|---|
+| A button, list, accordion, card or form field | [Parts](building-ui/parts.md) |
 | A dialog, side sheet, confirmation or warning, or anything that differs on a phone | [Dialogs and phones](building-ui/dialogs.md) |
 | A `className`, colour or size | [Looks](building-ui/looks.md) |
-| A query, a mutation or what a route loads | [Data](building-ui/data.md) |
+| A query, mutation, route or error message | [Data](building-ui/data.md) |
 
 ## Where files go
 
-Code is grouped by glossary term into feature folders, `apps/web/src/features/<feature>/` (ADR-0008). App-wide code with no glossary concept goes in `components/` or `lib/`, and `routes/` holds route config. Nothing in `components/` or `lib/` imports from `features/`, and nothing imports from `routes/`.
+Code is grouped by glossary term into feature folders, `apps/web/src/features/<feature>/` (ADR-0008). App-wide code with no glossary concept goes in `components/` or `lib/`, which never import from `features/`. Route config goes in `routes/`, and nothing imports from it.
 
 | Feature folder | Glossary terms and screens |
 |---|---|
@@ -27,13 +28,9 @@ Code is grouped by glossary term into feature folders, `apps/web/src/features/<f
 | `plans` | Plan, Free, Pro and the landing page that shows them |
 | `help`, `users` | help pages; logging in, signing up and the header |
 
-- **shadcn components** live in `src/shadcn/`, which belongs to the CLI: add them with `pnpm dlx shadcn@latest add <name>` from `apps/web`, never by hand. To make one behave differently, compose it in a product component, as `components/field-error/field-error.tsx` does.
-- **shadcn recipes.** A composition shadcn only documents, such as Date Picker, Combobox or Data Table, is a product component too. `components/date-picker/date-picker.tsx` is the example.
-- **Product components** compose shadcn components into a product concept, such as a delete dialog. Name each one for what it does. If it names a glossary concept, it goes in that feature's folder, however many features use it. If it doesn't, it goes in `components/`.
-
 ## Splitting a component
 
-A `.tsx` file holds one component and no hooks, and each item has its own folder, in a folder for its kind (ADR-0018):
+A `.tsx` file holds one component and no hooks. Each item has its own folder, in a folder for its kind (ADR-0018):
 
 ```
 features/special-days/
@@ -44,80 +41,37 @@ features/special-days/
       date-field/date-field.tsx      private to special-day-form
 ```
 
-- **Kind folders.** A dialog is a component, so there's no `dialogs/`. App-wide `components/` and `lib/` skip the kind folder: `components/page-loading/page-loading.tsx`.
-- **An item's main file is public; the rest of its folder is private to it.** A feature imports another feature's item from its main file, with no barrel file.
-- **An item sits in its kind folder only while it's shared.** An item stays at `features/<feature>/<kind>/<item>/` only when two or more items in its feature use it, a route or `main.tsx` uses it, or another feature does. App-wide `components/<item>/` and `lib/<item>/` follow the same rule, counting users across the app in place of the feature. Otherwise it moves inside the folder of the one item that uses it, deep enough to hold every file that imports it, still in its own `<item>/<item>.ts(x)` folder and now private there. This applies all the way down: `skipped-shifts` sits inside `draft-with-ai-panel`, which sits inside `draft-with-ai`, which sits inside `rota-page`. Queries and mutations follow the same rule, so `delete-shift-mutation` lives inside `delete-shift-dialog`. `apps/web/__test__/item-placement.test.ts` reports an item in a kind folder that none of these keeps there.
-- **Tests go through the main file.** A test sits next to the file it covers, in its item folder. Give a private part its own test, next to it, only when its logic can't be reached sensibly from outside.
-
-## Product components
-
-Give a product component a closed API. Its props describe the product concept, such as what is being deleted and what happens on confirm. The component decides everything else itself: which shadcn components to use, how to lay them out and which Radix options to set.
-
-Don't write a wrapper whose props pass Radix props straight through, renamed to look generic (`side`, `disabled`, `onValueChange`). A consumer that needs that level of control uses the shadcn components directly.
-
-An atom is the exception. It is a styled element that is still that element, such as `DayHeadButton`, so it takes all of `ComponentProps<'button'>`.
+- **An item's main file is public.** The rest of its folder is private to it.
+- **Another feature** imports that main file directly, with no barrel file.
+- **An item only one other item uses** moves inside that item's folder. So `skipped-shifts` sits inside `draft-with-ai-panel`.
+- **A test** sits next to its file and goes through the main file. Test a private part alone only when you can't reach it from outside.
+- **A dialog is a component,** so there's no `dialogs/` folder. App-wide `components/` and `lib/` have no kind folders.
 
 ## Composing instead of wrapping
 
-Don't wrap shadcn components only to save markup. In place of a `TextField` with `label`, `error` and `inputProps`, compose `Field`, `FieldLabel`, `Input` and `FieldError` where they are used, so every prop is available, including `ref`. If the same field is repeated across forms, wrap it so the wrapper makes the decisions, as a password field sets its show and hide button and its `autoComplete`. If one form needs a different label or a description, compose `Field` there instead of adding a prop.
+Don't wrap shadcn components only to save markup. Instead of a `TextField` with `label` and `inputProps`, compose `Field`, `FieldLabel`, `Input` and `FieldError` where you use them. Every prop stays available, `ref` included.
 
-A field that can show an error sets `aria-invalid` and names the error's `id` in `aria-describedby`, and its `FieldError` takes that `id`.
+Wrap only when the wrapper makes the decisions, as a password field sets its own show button and `autoComplete`. If one form needs a different label, compose `Field` there instead of adding a prop.
 
-Validation belongs to the form's Zod schema through React Hook Form (ADR-0007), so a field never sets `required`, `maxLength` or its own checks.
+### Product components
 
-Connect a native field (`Input`, `Textarea`, `NativeSelect`) with `register`, as above. Use `useController` only for a component that isn't a native field, such as shadcn's `Checkbox` or the `RolePicker` popover, or for a `NativeSelect` whose options depend on another field. `register` writes the value straight to the DOM, so setting a value before React has rendered its `<option>` leaves the select showing the wrong choice. The usual Role select in `staff-member-roles-form.tsx` is that case. Its options are the ticked Roles.
+A product component composes parts into a product concept, such as a delete dialog. Name it for what it does. One that names a glossary concept goes in that feature's folder, and any other in `components/`.
 
-To focus a field when a form opens, call `useFocusOnMount(form.setFocus, 'name')` from `lib/use-focus-on-mount/use-focus-on-mount.ts`. For a field connected with `useController`, pass `field.ref` to the element so `setFocus` can reach it.
+Give it a closed API. Its props say what is being deleted and what happens on confirm, and it chooses the parts, layout and Radix options itself.
 
-## Bricks
+Don't pass Radix props through under generic names (`side`, `disabled`, `onValueChange`). A consumer that needs those uses the shadcn components directly.
 
-A brick is our own version of a shadcn part we restyle, in its own folder under `components/`, imported from there with no barrel file. It takes its part's props except `className` and any the brick decides itself, so a second look is a named prop on the brick (ADR-0028). Lint fails an import from shadcn of a part that has a brick, except the `Field` parts until #1062 and the `Card` parts until #1538.
-
-## List rows
-
-A row with a title, details and an action uses the `Item` parts, not a hand-built `<li>` with flex classes. `ItemGroup` has `role="list"`, so give each `Item` `role="listitem"` and the group an `aria-label`. A list that is only text, such as a tick list, or a row that expands into a form, stays a plain list.
-
-A phone list is edge to edge with a line between rows: `ItemGroup`'s `layout="page-rows"` (`top-page-rows` when it starts the page), each row an `Item` with `layout="page-row"` holding a `PageRowButton`. `layout="ruled"`, on both `ItemGroup` and `Item`, is a sheet's list.
-
-## Accordions
-
-`Accordion`, `AccordionItem`, `AccordionTrigger` and `AccordionContent` are bricks, each from its own folder in `components/`. `Accordion`'s `layout` is `framed` (one box round the sections), `cards` or `page-rows` (edge to edge on a phone). `AccordionItem`'s `look` covers `card`, `page-row` and the Rota's `warning-line`, `needs-cover-line`, `warning-box` and `box`. `AccordionTrigger`'s covers a Staff Member's `section`, the three form summaries (`summary`, `spaced-summary`, `tall-summary`) and the Rota's `line`, which hides the chevron, and `box`, a one-line row that keeps it. `AccordionContent`'s is `section`, `fields` or `close-fields`. Lint fails an import of these names from shadcn's `accordion`, and a `className` on one of the bricks.
-
-`AccordionContent` always sets `h-auto`. shadcn gives the content's inner box the height Radix measured, so anything that grows after the section opens, or is measured wrongly, is cut off, and Playwright still counts a cut-off field as visible.
-
-## Cards
-
-`Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`, `CardContent` and `CardFooter` are bricks, each from its own folder in `components/`. `Card`, `CardTitle` and `CardAction` each have a `look`, and `CardContent` and `CardFooter` a `layout`. The Draft with AI panel moves over, and lint starts to reject the shadcn imports, in #1538.
-
-## Red buttons
-
-A button that archives, deletes or removes something is a `DestructiveButton` (`components/destructive-button/`), so no caller writes the red classes. On a phone it is white with red text, the same as the red button in a yes-or-no question (`components/destructive-looks/`), and it stays red under a mouse pointer. On a computer it is shadcn's `destructive` button.
-
-## Full-size buttons
-
-A button that answers a page on its own, such as Log in or Try again, is a `FullSizeButton` (`components/full-size-button/`), 50 px high below the computer width. A **Try again** inside a dialog, a side sheet or one section of a page is a plain `Button`: only one that answers a whole page is full size. A dialog's footer sizes its own buttons, so use `Button` there.
-
-## Field parts
-
-The `Field` parts have bricks. Bank Holidays, Opening Hours, Shift Needs and Special Days use them; the other features move over in #1062. `FieldError` comes from `components/field-error/`.
-
-## Showing errors
-
-Each mutation handles its own errors in `onError`. The rest is in [ADR-0009](adr/0009-where-errors-show.md).
-
-- **The form can fix it:** put the code on its field or `root` with `setError`.
-- **It can't:** `toastApiError(t, error)`, never a catch-all error in the form.
-- **A route that loads data** needs an `errorComponent`, its own or a parent's, not a toast: `PageLoadError`, or `FullPageLoadError` if nothing wraps it in `<main>`.
-- **The API being down** is handled app-wide: show no message of your own, and keep the form open with what was typed.
-- **Success:** use `toast.success` only when nothing on the page shows the result.
+An atom is the exception: a styled element that is still that element. `DayHeadButton` takes all of `ComponentProps<'button'>`.
 
 ## Customising a component
 
 Use the first option that works:
 
 1. **The theme**, the design tokens in `apps/web/src/index.css`.
-2. **`className` where it is used**, for anything contextual, such as a width in one layout. A brick takes none, so give it a named prop.
+2. **`className` where it is used**, such as a width in one layout. A [brick](building-ui/parts.md#bricks) takes none, so give it a named prop.
 3. **Composition**, from the component's parts where it is needed.
-4. **Our own component**, a product component in `components/` that uses the shadcn one.
+4. **Our own component**, a product component that uses the shadcn one, as `components/field-error/field-error.tsx` does.
 
-Never edit a file in `src/shadcn/`: CI fails a pull request that changes one, unless it upgrades them with the CLI and carries the `shadcn-upgrade` label.
+`src/shadcn/` belongs to the shadcn CLI. Add parts with `pnpm dlx shadcn@latest add <name>` from `apps/web`, and never edit them by hand. CI fails a pull request that changes one, unless it upgrades with the CLI and has the `shadcn-upgrade` label.
+
+A composition shadcn only documents, such as Date Picker, is a product component too.
