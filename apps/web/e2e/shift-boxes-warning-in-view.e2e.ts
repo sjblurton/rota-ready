@@ -1,4 +1,4 @@
-import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { addDays } from '@rota-ready/shared';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openJourneyPage, phoneOptions, screenshotStep, waitForAnimations } from './journey-page';
 import { resizeWindow } from './resize-window';
@@ -32,21 +32,18 @@ const boxes = [
   {
     box: 'Add a Shift',
     save: 'Add Shift',
-    opener: (page: Page, week: string) => {
-      const day = formatLocalDate(addDays(week, 2));
-      return page.getByRole('button', { name: new RegExp(`^Add Shift for ${staffName}, ${day}`) });
-    },
-    shownWhenReady: (form: Locator) => form.getByRole('button', { name: /^12:00 to 16:00/ }),
-    beforeNotes: (form: Locator) => form.getByRole('group', { name: 'Days' }).getByRole('button').last(),
+    opener: /^Add Shift for Jo Bloggs, Wed /,
+    shownWhenReady: /^12:00 to 16:00/,
+    beforeNotes: { role: 'button', name: /^Sun / },
   },
   {
     box: 'Edit Shift',
     save: 'Save changes',
-    opener: (page: Page) => page.getByRole('button', { name: new RegExp(`^Edit ${staffName}'s Shift`) }),
-    shownWhenReady: (form: Locator) => form.getByLabel('Notes (optional)'),
-    beforeNotes: (form: Locator) => form.getByRole('checkbox', { name: 'Until close' }),
+    opener: /^Edit Jo Bloggs's Shift/,
+    shownWhenReady: /^Save changes$/,
+    beforeNotes: { role: 'checkbox', name: /^Until close/ },
   },
-];
+] as const;
 
 let owner: Owner;
 let venueId: string;
@@ -94,9 +91,9 @@ for (const { size, isPhone, width, height } of sizes) {
         const week = addDays(thisWeek, -7);
         await page.goto(`/venues/${venueId}/rota/${week}`);
         await resizeWindow(page, { width, height });
-        await opener(page, week).click();
+        await page.getByRole('button', { name: opener }).click();
         form = page.getByRole('dialog', { name: box });
-        await expect(shownWhenReady(form)).toBeVisible();
+        await expect(form.getByRole('button', { name: shownWhenReady })).toBeVisible();
         await waitForAnimations(form);
         await form.getByLabel('Start hour').selectOption('12');
         await form.getByRole('checkbox', { name: 'Until close' }).check();
@@ -117,7 +114,7 @@ for (const { size, isPhone, width, height } of sizes) {
       });
 
       test('keeps Notes above the line when Tab reaches it', async () => {
-        await beforeNotes(form).focus();
+        await form.getByRole(beforeNotes.role, { name: beforeNotes.name }).focus();
         await page.keyboard.press('Tab');
         const notes = form.getByLabel('Notes (optional)');
         await expect(notes).toBeFocused();
@@ -130,6 +127,10 @@ for (const { size, isPhone, width, height } of sizes) {
         const list = form.locator('[data-shift-warnings]').getByRole('list');
         await expect(list.getByRole('listitem')).toHaveCount(2);
         await expect(list).toBeInViewport({ ratio: 1 });
+      });
+
+      test('opens the list below the top quarter of the window', async () => {
+        const list = form.locator('[data-shift-warnings]').getByRole('list');
         expect((await boxOf(list)).y).toBeGreaterThan(height / 4);
       });
 
@@ -153,9 +154,9 @@ for (const { size, isPhone, width, height } of sizes) {
         const week = addDays(thisWeek, 7);
         await page.goto(`/venues/${venueId}/rota/${week}`);
         await resizeWindow(page, { width, height });
-        await opener(page, week).click();
+        await page.getByRole('button', { name: opener }).click();
         form = page.getByRole('dialog', { name: box });
-        await expect(shownWhenReady(form)).toBeVisible();
+        await expect(form.getByRole('button', { name: shownWhenReady })).toBeVisible();
         await waitForAnimations(form);
         await form.getByLabel('Start hour').selectOption('12');
         await form.getByLabel('End hour').selectOption('16');

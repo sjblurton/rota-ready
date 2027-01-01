@@ -6,7 +6,6 @@ import { DialogCancel } from '@/components/dialog-cancel/dialog-cancel';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { DialogFooterLine } from '@/components/dialog-footer-line/dialog-footer-line';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
-import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogClose } from '@/shadcn/components/ui/dialog';
 import { FieldGroup } from '@/shadcn/components/ui/field';
@@ -18,6 +17,7 @@ import {
 import { KeepsItsHeight } from '@/features/rota/components/rota-page/rota-grid/keeps-its-height/keeps-its-height';
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
 import { ShiftFormNotices } from '@/features/rota/components/rota-page/rota-grid/shift-form-notices/shift-form-notices';
+import { ShiftRefusal } from '@/features/rota/components/rota-page/rota-grid/shift-refusal/shift-refusal';
 import { ShiftPersonAndDayFields } from './shift-person-and-day-fields/shift-person-and-day-fields';
 import { useEditShiftForm } from './use-edit-shift-form';
 
@@ -72,7 +72,7 @@ export function EditShiftForm({
                   />
                 }
               />
-              <FieldError errors={[form.formState.errors.root]} />
+              {form.formState.errors.root && <ShiftRefusal error={form.formState.errors.root} />}
             </FieldGroup>
           </KeepsItsHeight>
         </DialogBody>

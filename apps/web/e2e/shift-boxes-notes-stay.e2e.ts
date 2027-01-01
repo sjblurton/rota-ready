@@ -112,17 +112,6 @@ test.describe.serial('when a warning comes and goes in Edit Shift', () => {
   });
 });
 
-function nightTheClocksGoBack(after: string) {
-  const year = Number(after.slice(0, 4));
-  const lastSundayOfOctober = (of: number) => {
-    const lastDay = new Date(Date.UTC(of, 9, 31));
-    return addDays(`${of}-10-31`, -lastDay.getUTCDay());
-  };
-  const thisYear = lastSundayOfOctober(year);
-  const sunday = thisYear > addDays(after, 14) ? thisYear : lastSundayOfOctober(year + 1);
-  return { monday: addDays(sunday, -6), friday: addDays(sunday, -2), saturday: addDays(sunday, -1) };
-}
-
 test.describe.serial('when a Shift is too long only on the night the clocks go back', () => {
   let page: Page;
   let owner: Owner;
@@ -175,4 +164,15 @@ async function openRota(page: Page, baseURL: string | undefined) {
   const times = { staffMemberId: jo.id, date: week, startTime: '12:00', endTime: '16:00' };
   await addShift(owner, { id: venue.id, timeZone }, times);
   return { owner, venueId: venue.id, jo: jo.id, week, address: `/venues/${venue.id}/rota/${week}` };
+}
+
+function nightTheClocksGoBack(after: string) {
+  const year = Number(after.slice(0, 4));
+  const lastSundayOfOctober = (of: number) => {
+    const lastDay = new Date(Date.UTC(of, 9, 31));
+    return addDays(`${of}-10-31`, -lastDay.getUTCDay());
+  };
+  const thisYear = lastSundayOfOctober(year);
+  const sunday = thisYear > addDays(after, 14) ? thisYear : lastSundayOfOctober(year + 1);
+  return { monday: addDays(sunday, -6), friday: addDays(sunday, -2), saturday: addDays(sunday, -1) };
 }

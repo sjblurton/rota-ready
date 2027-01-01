@@ -5,7 +5,6 @@ import { DialogCancel } from '@/components/dialog-cancel/dialog-cancel';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { DialogFooterLine } from '@/components/dialog-footer-line/dialog-footer-line';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
-import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogClose } from '@/shadcn/components/ui/dialog';
 import { FieldGroup } from '@/shadcn/components/ui/field';
@@ -14,6 +13,7 @@ import { PickedDaysContext } from '@/features/rota/components/rota-page/rota-gri
 import { KeepsItsHeight } from '@/features/rota/components/rota-page/rota-grid/keeps-its-height/keeps-its-height';
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
 import { ShiftFormNotices } from '@/features/rota/components/rota-page/rota-grid/shift-form-notices/shift-form-notices';
+import { ShiftRefusal } from '@/features/rota/components/rota-page/rota-grid/shift-refusal/shift-refusal';
 import { AddShiftWarnings } from './add-shift-warnings/add-shift-warnings';
 import { NoShiftsAdded } from './no-shifts-added/no-shifts-added';
 import { RecentShiftTimes } from './recent-shift-times/recent-shift-times';
@@ -88,7 +88,7 @@ export function AddShiftForm({ rotaRef, staffMember, day, onDone }: AddShiftForm
                   >
                     <ShiftDays days={plan} timeZone={timeZone} isUntilClose={isUntilClose} onToggle={toggleDay} />
                   </ShiftFields>
-                  <FieldError errors={[form.formState.errors.root]} />
+                  {form.formState.errors.root && <ShiftRefusal error={form.formState.errors.root} />}
                 </FieldGroup>
               </fieldset>
             </KeepsItsHeight>
