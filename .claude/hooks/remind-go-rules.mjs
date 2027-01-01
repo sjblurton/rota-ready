@@ -18,9 +18,9 @@ function isTypedGo(line) {
   if (!line.includes(goCommand)) {
     return false;
   }
-  const { type, isCompactSummary, message } = JSON.parse(line);
+  const { isCompactSummary, message } = JSON.parse(line);
   const content = message?.content;
-  return type === 'user' && !isCompactSummary && typeof content === 'string' && content.startsWith('<command-');
+  return !isCompactSummary && typeof content === 'string' && content.startsWith('<command-');
 }
 
 let stdin = '';
