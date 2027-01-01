@@ -201,6 +201,17 @@ export async function findDepartmentsOfStaff(
   return new Map(staff.map(({ id, roles }) => [id, new Set(roles.map(({ role }) => role.departmentId))]));
 }
 
+type FindFirstShiftsOfStaffArguments = { venueId: string; staffMemberIds: string[] };
+
+export function findFirstShiftsOfStaff(db: DbClient, { venueId, staffMemberIds }: FindFirstShiftsOfStaffArguments) {
+  return db.shift.findMany({
+    where: { venueId, staffMemberId: { in: staffMemberIds }, deletedAt: null },
+    orderBy: { startsAt: 'asc' },
+    distinct: ['staffMemberId'],
+    select: { staffMemberId: true, startsAt: true },
+  });
+}
+
 type FindRotasOfVenueBetweenArguments = { venueId: string; from: string; to: string };
 
 export async function findRotasOfVenueBetween(db: DbClient, { venueId, from, to }: FindRotasOfVenueBetweenArguments) {

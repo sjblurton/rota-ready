@@ -27,6 +27,7 @@ import { hoursFromMinutes } from '#src/modules/staff-members/weekly-hours.js';
 import {
   findActiveRolesOfDepartment,
   findDepartmentsOfStaff,
+  findFirstShiftsOfStaff,
   findLiveShiftsAround,
   findRecentPublishedWeeksOfDepartment,
   findRotasOfVenueBetween,
@@ -60,12 +61,13 @@ async function findTeamTimeBalances(
 ): Promise<Map<string, DraftTimeBalance | null>> {
   const weeks = { from: addDays(weekStart, -7 * BALANCE_HISTORY_WEEKS), to: addDays(weekStart, -7) };
   const staffMemberIds = team.map(({ id }) => id);
-  const [rows, rotaRows, rotas, departmentsOf, firstWeeksOnRota, staff] = await Promise.all([
+  const [rows, rotaRows, rotas, departmentsOf, firstWeeksOnRota, firstShifts, staff] = await Promise.all([
     findShiftsOfStaffInWeeks(db, { venueId: venue.id, staffMemberIds, weeks }),
     findRowsOfStaffInWeeks(db, { venueId: venue.id, staffMemberIds, weeks }),
     findRotasOfVenueBetween(db, { venueId: venue.id, ...weeks }),
     findDepartmentsOfStaff(db, { venueId: venue.id, staffMemberIds }),
     findFirstWeeksOnRota(db, { venueId: venue.id, staffMemberIds }),
+    findFirstShiftsOfStaff(db, { venueId: venue.id, staffMemberIds }),
     findComparedStaff(db, {
       venueId: venue.id,
       ids: staffMemberIds,
@@ -84,10 +86,15 @@ async function findTeamTimeBalances(
   const builtWeeks = rotas
     .filter((rota) => rota.departmentId === departmentId && rota.hasShifts)
     .map((rota) => rota.weekStart);
+  const firstWeeksWorked = new Map(
+    firstShifts.map(({ staffMemberId, startsAt }) => [staffMemberId, weekStartOf(startsAt, venue.timeZone)]),
+  );
   const unavailableOfId = new Map(staff.map(({ id, unavailable }) => [id, unavailable]));
   const members = team.map((member): StaffMemberTime => {
     const own = shifts.filter(({ staffMemberId }) => staffMemberId === member.id);
-    const firstWeek = firstWeeksOnRota.get(member.id);
+    const firstWeeks = [firstWeeksOnRota.get(member.id), firstWeeksWorked.get(member.id)].filter(
+      (week) => week !== undefined,
+    );
     const theirRotas = rotas.filter((rota) => departmentsOf.get(member.id)?.has(rota.departmentId));
     const usualElsewhere = new Set(
       recentDays({ days: own, weekStart })
@@ -95,7 +102,11 @@ async function findTeamTimeBalances(
         .filter((id) => id !== departmentId && departmentsOf.get(member.id)?.has(id)),
     );
     const weeksNotBuiltElsewhere = builtWeeks.filter((week) =>
-      [...usualElsewhere].some((id) => rotas.every((rota) => rota.departmentId !== id || rota.weekStart !== week)),
+      [...usualElsewhere].some(
+        (id) =>
+          own.some((shift) => shift.departmentId === id && shift.weekStart <= week) &&
+          rotas.every((rota) => rota.departmentId !== id || rota.weekStart !== week),
+      ),
     );
     const weeksOnRota = new Set(
       [...rotaRows.filter(({ staffMemberId }) => staffMemberId === member.id), ...own].map((each) => each.weekStart),
@@ -107,7 +118,7 @@ async function findTeamTimeBalances(
       draftWeeks: [
         ...theirRotas.filter(({ status }) => status === RotaStatus.draft).map((rota) => rota.weekStart),
         ...weeksNotBuiltElsewhere,
-        ...(firstWeek ? [firstWeek] : []),
+        ...firstWeeks,
       ],
       unavailable: unavailableOfId.get(member.id) ?? { dates: [], everyWeek: [] },
     };
@@ -116,7 +127,7 @@ async function findTeamTimeBalances(
     members.map((member) => {
       const balance = timeBalanceOf({ member, team: members, weekStart });
       const isAcrossDepartments = (departmentsOf.get(member.id)?.size ?? 0) > 1;
-      return [member.id, balance && { ...balance, isAcrossDepartments }];
+      return [member.id, balance && { ...balance, isAcrossDepartments, maximumMinutes: member.maximumMinutes }];
     }),
   );
 }

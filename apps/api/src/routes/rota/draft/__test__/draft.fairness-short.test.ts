@@ -247,12 +247,76 @@ describe('what Draft with AI is told about being short of hours', () => {
     });
   });
 
+  describe('when John, short in the Kitchen for six Weeks, then does one Shift in a new Bar', () => {
+    let fairness: string | undefined;
+
+    beforeEach(async () => {
+      const weeks = ['2025-12-01', '2025-12-08', '2025-12-15', THREE_WEEKS_AGO, WEEK_BEFORE_LAST, LAST_WEEK];
+      for (const weekStart of weeks) {
+        await johnWorks({ weekStart, days: [0, 1, 2, 3], hours: 8 });
+      }
+      const bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
+      const bartender = await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+      await app.db.staffMemberRole.create({ data: { staffMemberId: john.id, roleId: bartender.id } });
+      await johnWorks({ weekStart: LAST_WEEK, days: [4], hours: 4, departmentId: bar.id, role: 'Bartender' });
+      fairness = await fairnessBlock();
+    });
+
+    it('still counts the Weeks before the Bar', () => {
+      expect(fairness).toContain('- s1: about 34 h 30 min short.');
+    });
+  });
+
+  describe('when John was on the Rota a Week before their first Shift, on a Thursday', () => {
+    let fairness: string | undefined;
+
+    beforeEach(async () => {
+      const rota = await createRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_BEFORE_LAST });
+      await app.db.rota.update({ where: { id: rota.id }, data: { status: RotaStatus.published } });
+      const sue = await createActiveStaffMember(app.db, venue.id, {
+        name: 'Sue Ray',
+        role: 'Chef',
+        email: null,
+        phone: null,
+      });
+      await createShift(app.db, {
+        rota,
+        staffMemberId: sue.id,
+        startsAt: `${WEEK_BEFORE_LAST}T09:00:00.000Z`,
+        endsAt: `${WEEK_BEFORE_LAST}T17:00:00.000Z`,
+      });
+      await app.db.rotaRow.create({ data: { rotaId: rota.id, staffMemberId: john.id } });
+      await johnWorks({ weekStart: LAST_WEEK, days: [3, 4], hours: 8 });
+      fairness = await fairnessBlock();
+    });
+
+    it('does not count John as short', () => {
+      expect(fairness).not.toContain('- s1:');
+    });
+  });
+
+  describe('when John, short of hours, has a Maximum of 40 h 15 min', () => {
+    let fairness: string | undefined;
+
+    beforeEach(async () => {
+      await app.db.staffMember.update({ where: { id: john.id }, data: { maximumMinutes: 40 * 60 + 15 } });
+      await johnWorks({ weekStart: WEEK_BEFORE_LAST, days: [0, 1, 2, 3], hours: 10 });
+      await johnWorks({ weekStart: LAST_WEEK, days: [0, 1, 2, 3], hours: 8 });
+      fairness = await fairnessBlock();
+    });
+
+    it('never rounds the aim above the Maximum', () => {
+      expect(fairness).toContain('aim for about 40 h this Week.');
+    });
+  });
+
   describe('when the Kitchen has no Rota for any recent Week', () => {
     let fairness: string | undefined;
 
     beforeEach(async () => {
       const bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
       await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+      await johnWorks({ weekStart: WEEK_BEFORE_LAST, days: [0], hours: 8, departmentId: bar.id, role: 'Bartender' });
       await johnWorks({ weekStart: LAST_WEEK, days: [0], hours: 8, departmentId: bar.id, role: 'Bartender' });
       fairness = await fairnessBlock();
     });

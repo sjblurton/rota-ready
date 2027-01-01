@@ -91,6 +91,7 @@ describe('what Draft with AI is told about days away', () => {
         endsAt: '2026-01-06T17:00:00.000Z',
       });
       await app.db.rota.update({ where: { id: rota.id }, data: { status: RotaStatus.published } });
+      await app.db.rotaRow.create({ data: { rotaId: rota.id, staffMemberId: john.id } });
       await app.db.unavailableDate.create({
         data: {
           staffMemberId: john.id,
