@@ -130,7 +130,8 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
 
   test('warns that a Shift on a past day has already started', async () => {
     await addSamsShift({ day: lastWeek, startTime: '09:00', endTime: '17:00' });
-    await expect(addShiftDialog().getByRole('listitem')).toHaveText([
+    await addShiftDialog().locator('[data-shift-warnings]').getByRole('button', { expanded: false }).click();
+    await expect(addShiftDialog().locator('[data-shift-warnings]').getByRole('listitem')).toHaveText([
       'This Shift has already started. You can still save it.',
     ]);
   });
@@ -145,9 +146,9 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
     await page
       .getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(lastWeek)}, 09:00–17:00` })
       .click();
-    await expect(editShiftDialog().getByRole('listitem')).toHaveText([
+    await expect(editShiftDialog().locator('[data-shift-warnings]')).toHaveText(
       'This Shift has already started. You can still save it.',
-    ]);
+    );
     await pickTime(editShiftDialog(), 'End', '18:00');
     await editShiftDialog().getByRole('button', { name: 'Save changes' }).click();
     await expect(editShiftDialog()).toBeHidden();
@@ -166,7 +167,8 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
 
   test('warns that the Venue is closed on Sundays when adding a Shift that day', async () => {
     await addSamsShift({ day: addDays(plannedWeek, 6), startTime: '12:00', endTime: '18:00' });
-    await expect(addShiftDialog().getByRole('listitem')).toHaveText([
+    await addShiftDialog().locator('[data-shift-warnings]').getByRole('button', { expanded: false }).click();
+    await expect(addShiftDialog().locator('[data-shift-warnings]').getByRole('listitem')).toHaveText([
       'Closed on Sundays in the usual week. You can still save this Shift, but not Until close.',
     ]);
   });
@@ -184,11 +186,12 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
     await page
       .getByRole('button', { name: `Edit Sam Jones's Shift on ${formatLocalDate(tuesday)}, 12:00–18:00` })
       .click();
-    await expect(editShiftDialog().getByRole('listitem')).toHaveCount(0);
+    await expect(editShiftDialog().locator('[data-shift-warnings]')).toHaveCount(0);
     await editShiftDialog()
       .getByLabel('Day')
       .selectOption({ label: formatLocalDate(addDays(plannedWeek, 2)) });
-    await expect(editShiftDialog().getByRole('listitem')).toHaveText([
+    await editShiftDialog().locator('[data-shift-warnings]').getByRole('button', { expanded: false }).click();
+    await expect(editShiftDialog().locator('[data-shift-warnings]').getByRole('listitem')).toHaveText([
       'Closed that day for a Special Day. You can still save this Shift, but not Until close.',
     ]);
     await editShiftDialog().getByRole('button', { name: 'Cancel' }).click();

@@ -4,8 +4,8 @@ import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { DialogCancel } from '@/components/dialog-cancel/dialog-cancel';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
+import { DialogFooterLine } from '@/components/dialog-footer-line/dialog-footer-line';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
-import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogClose } from '@/shadcn/components/ui/dialog';
 import { FieldGroup } from '@/shadcn/components/ui/field';
@@ -14,8 +14,10 @@ import {
   DeleteShiftDialog,
   type ShiftSummary,
 } from '@/features/rota/components/rota-page/rota-grid/edit-shift-dialog/delete-shift-dialog/delete-shift-dialog';
+import { KeepsItsHeight } from '@/features/rota/components/rota-page/rota-grid/keeps-its-height/keeps-its-height';
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
 import { ShiftFormNotices } from '@/features/rota/components/rota-page/rota-grid/shift-form-notices/shift-form-notices';
+import { ShiftRefusal } from '@/features/rota/components/rota-page/rota-grid/shift-refusal/shift-refusal';
 import { ShiftPersonAndDayFields } from './shift-person-and-day-fields/shift-person-and-day-fields';
 import { useEditShiftForm } from './use-edit-shift-form';
 
@@ -27,9 +29,19 @@ interface EditShiftFormProps {
   onDone: () => void;
   onAddAnother: ((saved: Shift) => void) | undefined;
   children: ReactNode;
+  warnings: ReactNode;
 }
 
-export function EditShiftForm({ rotaRef, shift, summary, isOpen, onDone, onAddAnother, children }: EditShiftFormProps) {
+export function EditShiftForm({
+  rotaRef,
+  shift,
+  summary,
+  isOpen,
+  onDone,
+  onAddAnother,
+  children,
+  warnings,
+}: EditShiftFormProps) {
   const { t } = useTranslation();
   const { form, seen, closeOfShiftDepartment, attachForm, isStillShown, isSaving, onSubmit, addAnother } =
     useEditShiftForm({ rotaRef, shift, isOpen, onDone, onAddAnother });
@@ -43,24 +55,29 @@ export function EditShiftForm({ rotaRef, shift, summary, isOpen, onDone, onAddAn
         onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
       >
         <DialogBody>
-          {children}
-          <FieldGroup>
-            <ShiftFormNotices
-              rotaRef={rotaRef}
-              closeOfShiftDepartment={closeOfShiftDepartment}
-              ignoredShiftId={shift.id}
-            />
-            <ShiftPersonAndDayFields rotaRef={rotaRef} />
-            <ShiftFields
-              rotaRef={rotaRef}
-              closeOfShiftDepartment={closeOfShiftDepartment}
-              currentRole={{ id: shift.roleId, name: shift.role }}
-              ignoredShiftId={shift.id}
-            />
-            <FieldError errors={[form.formState.errors.root]} />
-          </FieldGroup>
+          <KeepsItsHeight>
+            {children}
+            <FieldGroup>
+              <ShiftPersonAndDayFields rotaRef={rotaRef} />
+              <ShiftFields
+                rotaRef={rotaRef}
+                closeOfShiftDepartment={closeOfShiftDepartment}
+                currentRole={{ id: shift.roleId, name: shift.role }}
+                ignoredShiftId={shift.id}
+                notices={
+                  <ShiftFormNotices
+                    rotaRef={rotaRef}
+                    closeOfShiftDepartment={closeOfShiftDepartment}
+                    ignoredShiftId={shift.id}
+                  />
+                }
+              />
+              {form.formState.errors.root && <ShiftRefusal error={form.formState.errors.root} />}
+            </FieldGroup>
+          </KeepsItsHeight>
         </DialogBody>
-        <DialogFooter layout={onAddAnother ? 'first-on-own-row' : 'row'}>
+        <DialogFooter pinned layout={onAddAnother ? 'first-on-own-row' : 'row'}>
+          <DialogFooterLine>{warnings}</DialogFooterLine>
           {onAddAnother && (
             <Button type="button" variant="outline" disabled={isSaving} onClick={addAnother}>
               {t('rota.editShift.addAnother')}
