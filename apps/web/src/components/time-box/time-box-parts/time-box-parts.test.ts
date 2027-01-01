@@ -126,8 +126,11 @@ describe('minutesToKeep in an hour with Unavailable quarters', () => {
 });
 
 describe('a time that can never be picked', () => {
-  it('is not pickable, and its minutes move on', () => {
+  it('is not pickable', () => {
     expect(isPickable(markOfMinutes({ hour: '09', minutes: '00', markOf: noNineOClock }))).toBe(false);
+  });
+
+  it('moves its minutes on to 15', () => {
     expect(minutesToKeep({ hour: '09', minutes: '00', markOf: noNineOClock })).toBe('15');
   });
 
@@ -210,10 +213,20 @@ describe('the Start hour offered twice', () => {
     ]);
   });
 
-  it('knows which one a time belongs to', () => {
+  it('puts a time before Start, in the Start hour, on the second one', () => {
     expect(selectedHourOption({ time: '06:00', runsFrom: '06:15' })).toBe('06+');
+  });
+
+  it('puts a time after Start, in the Start hour, on the first one', () => {
     expect(selectedHourOption({ time: '06:30', runsFrom: '06:15' })).toBe('06');
+  });
+
+  it('leaves a later hour as it is', () => {
     expect(selectedHourOption({ time: '09:00', runsFrom: '06:15' })).toBe('09');
+  });
+
+  it('leaves an earlier hour, after midnight, as it is', () => {
+    expect(selectedHourOption({ time: '05:00', runsFrom: '06:15' })).toBe('05');
   });
 });
 

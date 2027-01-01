@@ -54,7 +54,10 @@ type WhatsAppChatUrlArguments = { phone: string | null; text: string };
 
 export function whatsAppChatUrl({ phone, text }: WhatsAppChatUrlArguments): string | null {
   const number = phone && whatsAppNumber(phone);
-  return number ? waMeUrl({ path: number, text }) : null;
+  if (!number) {
+    return null;
+  }
+  return waMeUrl({ path: number, text });
 }
 
 export function whatsAppShareUrl(text: string) {

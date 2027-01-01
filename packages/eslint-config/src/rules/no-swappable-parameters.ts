@@ -18,6 +18,8 @@ const FUNCTIONS = [
 
 type FunctionNode = TSESTree.ArrowFunctionExpression | TSESTree.FunctionDeclaration | TSESTree.FunctionExpression;
 
+type PrimitiveParameter = { type: ts.Type };
+
 function isPrimitive(type: ts.Type): boolean {
   if (type.isUnion()) {
     return type.types.every(isPrimitive);
@@ -76,6 +78,15 @@ export const noSwappableParameters: Rule.RuleModule = {
       return isPrimitive(type) ? [{ node, type }] : [];
     }
 
+    function hasSwapPartner(parameter: PrimitiveParameter, others: PrimitiveParameter[]) {
+      return others.some(
+        (other) =>
+          other !== parameter &&
+          checker.isTypeAssignableTo(parameter.type, other.type) &&
+          checker.isTypeAssignableTo(other.type, parameter.type),
+      );
+    }
+
     return {
       [FUNCTIONS](node: Rule.Node) {
         const functionNode: unknown = node;
@@ -83,14 +94,7 @@ export const noSwappableParameters: Rule.RuleModule = {
           return;
         }
         const parameters = functionNode.params.flatMap(primitiveParameter);
-        const swappable = parameters.filter((first) =>
-          parameters.some(
-            (second) =>
-              first !== second &&
-              checker.isTypeAssignableTo(first.type, second.type) &&
-              checker.isTypeAssignableTo(second.type, first.type),
-          ),
-        );
+        const swappable = parameters.filter((parameter) => hasSwapPartner(parameter, parameters));
         const [, second] = swappable;
         if (second) {
           context.report({

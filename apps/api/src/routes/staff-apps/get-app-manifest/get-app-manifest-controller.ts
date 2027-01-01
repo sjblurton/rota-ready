@@ -28,6 +28,9 @@ function manifestFor({ staffMemberId, name }: ManifestForArguments) {
 export function getAppManifestController(getAppManifest: GetAppManifestService) {
   return handlerFor(getAppManifestContract, async ({ params }) => {
     const found = await getAppManifest(params.staffMemberId);
-    return found.ok ? reply(manifestFor({ staffMemberId: params.staffMemberId, name: found.app.name })) : found;
+    if (!found.ok) {
+      return found;
+    }
+    return reply(manifestFor({ staffMemberId: params.staffMemberId, name: found.app.name }));
   });
 }
