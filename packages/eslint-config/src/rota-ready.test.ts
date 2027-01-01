@@ -497,6 +497,7 @@ describe.each([
 
   describe.each([
     { problem: 'two fields', code: 'function at({ x, y }: { x: number; y: number }) {}\n' },
+    { problem: 'three fields', code: 'function at({ x, y, z }: { x: number; y: number; z: number }) {}\n' },
     { problem: 'an arrow function', code: 'export const at = ({ x, y }: { x: number; y: number }) => x + y;\n' },
     { problem: 'a parameter with a default', code: 'function at({ x, y }: { x?: number; y?: number } = {}) {}\n' },
     { problem: 'fields added to a named type', code: 'function at(point: Base & { x: number; y: number }) {}\n' },
