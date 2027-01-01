@@ -144,22 +144,27 @@ describe('when the reviewer says it is done', () => {
       reminder = said();
     });
 
-    it('is told which', () => {
-      expect(reminder).toContain(missed);
+    it('is told which on a line of its own', () => {
+      const content = ['You are not done. These are still unreported:', missed, 'Report each, then reply: done.'];
+      const message = { type: 'user', message: { role: 'user', content: content.join('\n') } };
+
+      expect(reminder).toBe(`${JSON.stringify(message)}\n`);
     });
 
     it('can carry on', () => {
       expect(input.writableEnded).toBe(false);
     });
+  });
 
-    describe('when it says so again with the screen still unreported', () => {
-      beforeEach(() => {
-        heard(done);
-      });
+  describe('with a screen still unreported a second time', () => {
+    beforeEach(() => {
+      missing = [missed];
+      heard(done);
+      heard(done);
+    });
 
-      it('is let go', () => {
-        expect(input.writableEnded).toBe(true);
-      });
+    it('is let go', () => {
+      expect(input.writableEnded).toBe(true);
     });
   });
 });
