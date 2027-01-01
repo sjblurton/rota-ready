@@ -1,4 +1,4 @@
-import { shiftTimeParts, type StaffLinkRotaShift } from '@rota-ready/shared';
+import { shownShiftTimeParts, type StaffLinkRotaShift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shadcn/lib/utils';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
@@ -12,7 +12,10 @@ interface RotaShiftBoxProps {
 export function RotaShiftBox({ shift, timeZone, isOwn }: RotaShiftBoxProps) {
   const { t } = useTranslation();
   const { times } = useShiftTimesFormat(timeZone);
-  const parts = shiftTimeParts(new Date(shift.startsAt), new Date(shift.endsAt), { timeZone });
+  const parts = shownShiftTimeParts(
+    { startsAt: new Date(shift.startsAt), endsAt: new Date(shift.endsAt), untilClose: shift.untilClose },
+    { timeZone, close: t('shiftTimes.close') },
+  );
 
   return (
     <span
@@ -24,7 +27,7 @@ export function RotaShiftBox({ shift, timeZone, isOwn }: RotaShiftBoxProps) {
       <span className="sr-only">{times(shift)}</span>
       <span aria-hidden="true" className="flex w-full flex-col items-center gap-0.5 text-shift-box">
         <span>{parts.start}</span>
-        <span>{shift.untilClose ? t('shiftTimes.close') : parts.end}</span>
+        <span>{parts.end}</span>
       </span>
     </span>
   );

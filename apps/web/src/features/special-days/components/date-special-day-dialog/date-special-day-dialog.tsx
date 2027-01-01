@@ -30,7 +30,7 @@ export function DateSpecialDayDialog({
 }: DateSpecialDayDialogProps) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
-  const { isOpen, changeOpen, close, leaveGuard, specialDay } = useDateSpecialDayDialog(venueId, date);
+  const { isOpen, changeOpen, close, leaveGuard, specialDay } = useDateSpecialDayDialog({ venueId, date });
 
   return (
     <Dialog open={isOpen} onOpenChange={changeOpen}>

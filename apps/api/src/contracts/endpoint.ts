@@ -178,13 +178,21 @@ type SendEventsArguments = {
   pingIntervalMs: number;
 };
 
-async function sendEvents({ res, schema, run, pingIntervalMs }: SendEventsArguments) {
+function abortedWhenClientLeaves(res: Response) {
   const disconnected = new AbortController();
+  if (res.closed) {
+    disconnected.abort();
+  }
   res.on('close', () => {
     if (!res.writableFinished) {
       disconnected.abort();
     }
   });
+  return disconnected.signal;
+}
+
+async function sendEvents({ res, schema, run, pingIntervalMs }: SendEventsArguments) {
+  const disconnected = abortedWhenClientLeaves(res);
   res.writeHead(200, EVENT_STREAM_HEADERS);
   res.flushHeaders();
   const ping = setInterval(() => res.write(': ping\n\n'), pingIntervalMs);
@@ -193,7 +201,7 @@ async function sendEvents({ res, schema, run, pingIntervalMs }: SendEventsArgume
     const { event: name, data } = schema.parse(event);
     res.write(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
   };
-  await run(send, disconnected.signal);
+  await run(send, disconnected);
   clearInterval(ping);
   res.end();
 }
