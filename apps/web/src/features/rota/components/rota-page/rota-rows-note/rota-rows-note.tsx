@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { hasGridRows, rotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { hasGridRows, useShownRota, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 
 interface RotaRowsNoteProps {
@@ -10,7 +10,7 @@ interface RotaRowsNoteProps {
 
 export function RotaRowsNote({ rotaRef, noRows }: RotaRowsNoteProps) {
   const { t } = useTranslation();
-  const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
+  const rota = useShownRota(rotaRef);
   const { data: staffMembers } = useSuspenseQuery(staffMembersQuery(rotaRef.venueId));
 
   if (staffMembers.length === 0) {

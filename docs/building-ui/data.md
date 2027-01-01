@@ -10,7 +10,7 @@ The exception is a list row handing its own object to a dialog or form for that 
 
 **Put each mutation in a `use<Action>` hook in its feature.** The hook, such as `useRenameVenue` or `useCreateVenue`, owns the request, the cache update and the error toast. The component, or its hook, only calls `mutate`. A form that puts API error codes on its fields passes its form into the hook, as `useAddStaffMember(venueId, { form, onSuccess })` does. Anything that is only the component's UI, such as closing a dialog or focusing a field, goes in an `onSuccess` option. Navigating to the result, as `useCreateVenue` does, stays in the hook, so the button stays disabled until the next page opens.
 
-**Never copy query or mutation data into `useState`.** Read `query.data` or `mutation.data`, and call `mutation.reset()` to clear a result. `useState` is for UI state only, such as whether a dialog is open or which row is being edited.
+**Never copy query or mutation data into `useState`.** Read `query.data` or `mutation.data`, and call `mutation.reset()` to clear a result. `useState` is for UI state only, such as whether a dialog is open or which row is being edited. The exception is a snapshot taken when a box opens: what it shows, so a refresh can't change it under somebody typing, or what it will send, so it matches what they saw.
 
 ## Showing errors
 

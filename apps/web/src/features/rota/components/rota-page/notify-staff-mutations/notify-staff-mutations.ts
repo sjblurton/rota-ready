@@ -1,11 +1,6 @@
-import {
-  apiErrorCode,
-  publishResultSchema,
-  sendUpdatesResultSchema,
-  usageEventName,
-  type Shift,
-} from '@rota-ready/shared';
+import { apiErrorCode, publishResultSchema, sendUpdatesResultSchema, usageEventName } from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { SeenRota } from '@/features/rota/components/rota-page/use-seen-shifts/use-seen-shifts';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
@@ -32,7 +27,7 @@ export function usePublishRota(rotaRef: RotaRef, { closeDialog }: NotifyMutation
   const queryClient = useQueryClient();
   const tellRotaChanged = useTellRotaChanged(rotaRef, 'publish');
   return useMutation({
-    mutationFn: (seen: Shift[]) => apiPost(publishPath(rotaRef), seenShiftsBody(seen), publishResultSchema),
+    mutationFn: (seen: SeenRota) => apiPost(publishPath(rotaRef), seenShiftsBody(seen.shifts), publishResultSchema),
     onSuccess: async () => {
       await markRotaPublished(queryClient, rotaRef);
       forgetOtherRotas(queryClient, rotaRef);
@@ -47,7 +42,7 @@ export function usePublishRota(rotaRef: RotaRef, { closeDialog }: NotifyMutation
         return;
       }
       if (hasErrorCode(error, apiErrorCode.shift_out_of_date)) {
-        await tellRotaChanged({ seen, closeDialog });
+        await tellRotaChanged({ seen: seen.shifts, staffWhenSeen: seen.staffMembers, closeDialog });
         return;
       }
       toastApiError(t, error);
@@ -65,13 +60,14 @@ export function useSendUpdates(rotaRef: RotaRef, { closeDialog }: NotifyMutation
   const queryClient = useQueryClient();
   const tellRotaChanged = useTellRotaChanged(rotaRef, 'sendUpdates');
   return useMutation({
-    mutationFn: (seen: Shift[]) => apiPost(sendUpdatesPath(rotaRef), seenShiftsBody(seen), sendUpdatesResultSchema),
+    mutationFn: (seen: SeenRota) =>
+      apiPost(sendUpdatesPath(rotaRef), seenShiftsBody(seen.shifts), sendUpdatesResultSchema),
     onSuccess: () => {
       refetchRota(queryClient, rotaRef);
     },
     onError: async (error, seen) => {
       if (hasErrorCode(error, apiErrorCode.shift_out_of_date)) {
-        await tellRotaChanged({ seen, closeDialog });
+        await tellRotaChanged({ seen: seen.shifts, staffWhenSeen: seen.staffMembers, closeDialog });
         return;
       }
       toastApiError(t, error);
