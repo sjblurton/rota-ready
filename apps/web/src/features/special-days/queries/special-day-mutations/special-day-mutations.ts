@@ -90,9 +90,11 @@ export function useEditSpecialDay(
   });
 }
 
+type UseRemoveSpecialDayArguments = { onSuccess: () => void; showsErrorToast: boolean };
+
 export function useRemoveSpecialDay(
   { venueId, specialDayId }: SpecialDayRef,
-  { onSuccess, showsErrorToast }: { onSuccess: () => void; showsErrorToast: boolean },
+  { onSuccess, showsErrorToast }: UseRemoveSpecialDayArguments,
 ) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();

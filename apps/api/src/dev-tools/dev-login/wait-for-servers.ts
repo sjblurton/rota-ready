@@ -11,7 +11,9 @@ export async function isAddressInUse(url: string) {
   }
 }
 
-async function isReady({ url, deadline }: { url: string; deadline: number }) {
+type IsReadyArguments = { url: string; deadline: number };
+
+async function isReady({ url, deadline }: IsReadyArguments) {
   try {
     const signal = AbortSignal.timeout(Math.max(deadline - Date.now(), 1));
     const response = await fetch(url, { signal });

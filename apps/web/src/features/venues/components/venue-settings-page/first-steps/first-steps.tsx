@@ -10,7 +10,9 @@ import { FirstStepDialog } from './first-step-dialog/first-step-dialog';
 import { OpenFirstStep } from './open-first-step/open-first-step';
 import { useFirstSteps } from './use-first-steps';
 
-export function FirstSteps({ venueId, children }: { venueId: string; children: ReactNode }) {
+type FirstStepsProps = { venueId: string; children: ReactNode };
+
+export function FirstSteps({ venueId, children }: FirstStepsProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const { steps, dialog, settingsRef } = useFirstSteps(venueId);

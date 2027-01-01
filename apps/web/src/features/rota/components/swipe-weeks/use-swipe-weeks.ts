@@ -46,15 +46,13 @@ function pointOf(event: PointerEvent) {
   return { x: event.clientX, y: event.clientY, at: event.timeStamp };
 }
 
-function useSwipeGesture({
-  onSwipe,
-  isZoomedIn,
-  swipingOffHolds,
-}: {
+type UseSwipeGestureArguments = {
   onSwipe: (direction: SwipeDirection) => void;
   isZoomedIn: boolean;
   swipingOffHolds: RefObject<number>;
-}) {
+};
+
+function useSwipeGesture({ onSwipe, isZoomedIn, swipingOffHolds }: UseSwipeGestureArguments) {
   const started = useRef<StartedSwipe | null>(null);
   const swipedPointerId = useRef<number | null>(null);
 

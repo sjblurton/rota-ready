@@ -11,7 +11,7 @@ export const noBracketedTextSize: Rule.RuleModule = {
     schema: [],
     messages: {
       bracketedSize:
-        "'{{found}}' sets a text size in brackets. Use the nearest named size: text-xs (12 px), text-sm (14), text-base (16), text-lg (18), text-xl (20), text-2xl (24) or larger (docs/building-ui.md, Text size).",
+        "'{{found}}' sets a text size in brackets. Use the nearest named size: text-xs (12 px), text-sm (14), text-base (16), text-lg (18), text-xl (20), text-2xl (24) or larger (docs/building-ui/looks.md, Text size and sizes).",
     },
   },
   create(context) {

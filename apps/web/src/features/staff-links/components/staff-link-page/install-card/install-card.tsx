@@ -5,7 +5,9 @@ import { Card } from '@/components/card/card';
 import { CardContent } from '@/components/card-content/card-content';
 import { InstallButton } from '../install-button/install-button';
 
-export function InstallCard({ app, onNotNow }: { app: StaffApp; onNotNow: () => void }) {
+type InstallCardProps = { app: StaffApp; onNotNow: () => void };
+
+export function InstallCard({ app, onNotNow }: InstallCardProps) {
   const { t } = useTranslation();
 
   return (

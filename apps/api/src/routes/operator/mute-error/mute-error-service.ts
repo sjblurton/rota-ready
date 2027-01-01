@@ -5,7 +5,9 @@ import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import { findErrorGroup, setErrorGroupMutedAt } from './mute-error-data.js';
 
-export function createMuteErrorService({ db, clock }: { db: Db; clock: Clock }) {
+type CreateMuteErrorServiceArguments = { db: Db; clock: Clock };
+
+export function createMuteErrorService({ db, clock }: CreateMuteErrorServiceArguments) {
   return async function muteError(groupId: string): Promise<Refused<'not_found'> | { ok: true; group: ErrorGroup }> {
     const group = await findErrorGroup(db, groupId);
     if (!group) {

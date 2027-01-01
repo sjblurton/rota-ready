@@ -18,7 +18,9 @@ type UseDayOfStaffMemberArguments = { rotaRef: RotaRef; ignoredShiftId: string |
 
 type DayArguments = { date: string; staffMemberId: string; busyTimes: BusyTimes | undefined };
 
-function pickTimes({ startsAt, endsAt }: { startsAt: string | null; endsAt: string | null }) {
+type PickTimesArguments = { startsAt: string | null; endsAt: string | null };
+
+function pickTimes({ startsAt, endsAt }: PickTimesArguments) {
   return { startsAt, endsAt };
 }
 

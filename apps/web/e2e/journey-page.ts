@@ -18,6 +18,8 @@ const API_QUIET_FOR_MS = 500;
 const TOAST_SAMPLE_EVERY_MS = 250;
 const SCREENSHOT_TIMEOUT_MS = 5000;
 const WIDTH_POLL_MS = 50;
+const FULLY_SHOWN_TIMEOUT_MS = 5000;
+const ONE_LOOK_MS = 250;
 const SECOND_MS = 1000;
 const ANY_UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const UUID_IN_PICTURES = '00000000-0000-0000-0000-000000000000';
@@ -336,8 +338,11 @@ export async function openSection(trigger: Locator, container: Locator) {
 }
 
 export async function expectFullyShown(locator: Locator) {
-  await locator.scrollIntoViewIfNeeded();
-  await expect(locator).toBeInViewport({ ratio: 0.99 });
+  await expect(async () => {
+    await waitForAnimations(locator.page().locator('body'));
+    await locator.scrollIntoViewIfNeeded();
+    await expect(locator).toBeInViewport({ ratio: 0.99, timeout: ONE_LOOK_MS });
+  }, `${locator.toString()} is not fully shown`).toPass({ timeout: FULLY_SHOWN_TIMEOUT_MS });
 }
 
 export function calendarOf(page: Page) {
