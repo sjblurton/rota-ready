@@ -245,10 +245,6 @@ test.describe.serial('when the phone closes a day that already has a Shift', () 
   let owner: Owner;
   let nextWeek: string;
 
-  function warnings() {
-    return page.getByRole('status').getByRole('button', { name: /^\d+ warnings?\. Tap to (see|hide)\.$/ });
-  }
-
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
@@ -266,6 +262,17 @@ test.describe.serial('when the phone closes a day that already has a Shift', () 
     nextWeek = addDays(thisWeek, 7);
     const nextThursday = addDays(thisWeek, 10);
     await addShift(owner, venue, { staffMemberId: sam.id, date: nextThursday, startTime: '12:00', endTime: '20:00' });
+    await goToWeek(page, { link: 'Next Week', weekStart: nextWeek });
+    await expect(page.getByRole('button', { name: /^Edit Sam Jones's Shift/ })).toBeVisible();
+    await expect(
+      page.getByRole('status').getByRole('button', { name: /^\d+ warnings?\. Tap to (see|hide)\.$/ }),
+    ).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page
+      .getByRole('list', { name: 'Settings' })
+      .getByRole('button', { name: /^Opening Hours/ })
+      .click();
+    await page.getByRole('button', { name: /^Thursday/ }).click();
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
@@ -277,29 +284,30 @@ test.describe.serial('when the phone closes a day that already has a Shift', () 
     await owner.api.dispose();
   });
 
-  test('has no warning for the Shift while the day is open', async () => {
-    await goToWeek(page, { link: 'Next Week', weekStart: nextWeek });
-    await expect(page.getByRole('button', { name: /^Edit Sam Jones's Shift/ })).toBeVisible();
-    await expect(warnings()).toHaveCount(0);
-  });
-
   test('closes the day on Save', async () => {
-    await page.getByRole('tab', { name: 'Settings' }).click();
-    await page
-      .getByRole('list', { name: 'Settings' })
-      .getByRole('button', { name: /^Opening Hours/ })
-      .click();
-    await page.getByRole('button', { name: /^Thursday/ }).click();
     const thursday = page.getByRole('dialog', { name: 'Thursday, Kitchen', exact: true });
     await thursday.getByRole('button', { name: 'Remove opening period 1' }).click();
     await thursday.getByRole('button', { name: 'Save' }).click();
     await expect(thursday).toBeHidden();
   });
 
-  test('warns on the Rota that the Kitchen is closed', async ({ browserName }, testInfo) => {
+  test('says Thursday is closed on its line', async () => {
+    await expect(page.getByRole('button', { name: /^Thursday/ })).toHaveText('ThursdayClosed');
+  });
+
+  test('puts a warning on the Rota', async () => {
     await page.goBack();
     await page.getByRole('tab', { name: 'Rota' }).click();
-    await openSection(warnings(), page.locator('body'));
+    await expect(
+      page.getByRole('status').getByRole('button', { name: /^\d+ warnings?\. Tap to (see|hide)\.$/ }),
+    ).toBeVisible();
+  });
+
+  test('says in the warning that the Kitchen is closed', async ({ browserName }, testInfo) => {
+    await openSection(
+      page.getByRole('status').getByRole('button', { name: /^\d+ warnings?\. Tap to (see|hide)\.$/ }),
+      page.locator('body'),
+    );
     await expect(page.getByRole('list', { name: 'Other warnings' })).toContainText('but Kitchen is closed');
     await screenshotStep(page, { browserName, testInfo, name: 'rota-warning' });
   });

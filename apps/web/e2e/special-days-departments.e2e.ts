@@ -27,7 +27,7 @@ function shown(date: string) {
   return formatLocalDate(date, { withYear: true });
 }
 
-test.describe.serial('Special Days with their own hours per Department', () => {
+test.describe.serial('when a private party closes the Kitchen for the day', () => {
   let page: Page;
   let owner: Owner;
   let venueId: string;
@@ -102,6 +102,14 @@ test.describe.serial('Special Days with their own hours per Department', () => {
     partyWeek = weekStartOf(new Date(`${partyDate}T12:00:00Z`), 'UTC');
     await addRotaRow(owner, venueId, { departmentName: 'Kitchen', weekStart: partyWeek, staffMemberId: sam.id });
     await addRotaRow(owner, venueId, { departmentName: 'Bar', weekStart: partyWeek, staffMemberId: alex.id });
+    const kitchen = await departmentNamed(owner, { venueId, departmentName: 'Kitchen' });
+    await addSpecialDay(owner, {
+      venueId,
+      date: partyDate,
+      note: 'Private party',
+      periods: [{ opensAt: '12:00', closesAt: '01:00' }],
+      departments: [{ departmentId: kitchen.id, hours: 'closed' }],
+    });
   });
 
   test.afterEach(async ({ browserName }, testInfo) => {
@@ -124,14 +132,6 @@ test.describe.serial('Special Days with their own hours per Department', () => {
   });
 
   test("marks the day closed on the Kitchen's Rota", async ({ browserName }, testInfo) => {
-    const kitchen = await departmentNamed(owner, { venueId, departmentName: 'Kitchen' });
-    await addSpecialDay(owner, {
-      venueId,
-      date: partyDate,
-      note: 'Private party',
-      periods: [{ opensAt: '12:00', closesAt: '01:00' }],
-      departments: [{ departmentId: kitchen.id, hours: 'closed' }],
-    });
     await openPartyWeek();
     await expect(departmentTabs().getByRole('tab', { name: /^Kitchen/ })).toHaveAttribute('aria-selected', 'true');
     await expect(partyDayHeader()).toHaveText(`${formatLocalDate(partyDate)}Closed`);
@@ -181,18 +181,6 @@ test.describe.serial('when a Special Day open late is added with the Kitchen clo
   let owner: Owner;
   let date: string;
 
-  function dialog() {
-    return page.getByRole('dialog');
-  }
-
-  function kitchenLine() {
-    return dialog().getByRole('button', { name: /^Kitchen: / });
-  }
-
-  function kitchenHours() {
-    return dialog().getByLabel('Kitchen', { exact: true });
-  }
-
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone });
@@ -224,24 +212,24 @@ test.describe.serial('when a Special Day open late is added with the Kitchen clo
   });
 
   test('shows the Bar following the late hours', async () => {
-    await pickDate(dialog().getByLabel('Date'), date);
-    await dialog().getByLabel('Note (optional)').fill('Private party');
-    await dialog().getByRole('radio', { name: 'Open with its own hours' }).click();
-    const period = dialog().getByRole('group', { name: 'Opening period 1' });
+    await pickDate(page.getByRole('dialog').getByLabel('Date'), date);
+    await page.getByRole('dialog').getByLabel('Note (optional)').fill('Private party');
+    await page.getByRole('dialog').getByRole('radio', { name: 'Open with its own hours' }).click();
+    const period = page.getByRole('dialog').getByRole('group', { name: 'Opening period 1' });
     await pickTime(period, 'Opens', '12:00');
     await pickTime(period, 'Closes', '01:00');
-    await expect(dialog().getByRole('button', { name: /^Bar: / })).toHaveAccessibleName(
+    await expect(page.getByRole('dialog').getByRole('button', { name: /^Bar: / })).toHaveAccessibleName(
       'Bar: Same as every Department · 12:00–01:00',
     );
   });
 
   test('starts the Kitchen on Same as every Department', async () => {
-    await openSection(kitchenLine(), dialog());
-    await expect(kitchenHours()).toHaveValue('sameAsEveryDepartment');
+    await openSection(page.getByRole('dialog').getByRole('button', { name: /^Kitchen: / }), page.getByRole('dialog'));
+    await expect(page.getByRole('dialog').getByLabel('Kitchen', { exact: true })).toHaveValue('sameAsEveryDepartment');
   });
 
   test('names the hours each Kitchen choice means', async () => {
-    await expect(kitchenHours().getByRole('option')).toHaveText([
+    await expect(page.getByRole('dialog').getByLabel('Kitchen', { exact: true }).getByRole('option')).toHaveText([
       'Same as every Department · 12:00–01:00',
       'Its usual Opening Hours · 12:00–22:00',
       'Closed all day',
@@ -250,20 +238,28 @@ test.describe.serial('when a Special Day open late is added with the Kitchen clo
   });
 
   test("says Closed on the Kitchen's line once chosen", async ({ browserName }, testInfo) => {
-    await kitchenHours().selectOption('Closed all day');
-    await expect(kitchenLine()).toHaveAccessibleName('Kitchen: Closed');
-    await screenshotCloseUp(dialog(), { name: 'department-hours-open', browserName, testInfo });
+    await page.getByRole('dialog').getByLabel('Kitchen', { exact: true }).selectOption('Closed all day');
+    await expect(page.getByRole('dialog').getByRole('button', { name: /^Kitchen: / })).toHaveAccessibleName(
+      'Kitchen: Closed',
+    );
+    await screenshotCloseUp(page.getByRole('dialog'), { name: 'department-hours-open', browserName, testInfo });
   });
 
   test('folds the Kitchen away on a second press', async ({ browserName }, testInfo) => {
-    await kitchenLine().click();
-    await expect(kitchenLine()).toHaveAttribute('aria-expanded', 'false');
-    await screenshotCloseUp(dialog(), { name: 'department-hours', browserName, testInfo });
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^Kitchen: / })
+      .click();
+    await expect(page.getByRole('dialog').getByRole('button', { name: /^Kitchen: / })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    await screenshotCloseUp(page.getByRole('dialog'), { name: 'department-hours', browserName, testInfo });
   });
 
   test('closes the new Special Day on Save', async () => {
-    await dialog().getByRole('button', { name: 'Save' }).click();
-    await expect(dialog()).toHaveCount(0);
+    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
   test('lists it as open late with the Kitchen closed', async () => {
