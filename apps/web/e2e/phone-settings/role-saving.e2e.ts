@@ -304,6 +304,9 @@ test.describe.serial('when a Role is renamed but its move fails', () => {
     await settings.page.unroute(moveRequest);
     await dialog('Head Cook').getByRole('button', { name: 'Save', exact: true }).click();
     await expect(dialog('Head Cook')).toBeHidden();
+  });
+
+  test('the Role is listed under Bar', async () => {
     await expect(roleRow('Bar', 'Head Cook')).toBeVisible();
   });
 

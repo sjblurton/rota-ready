@@ -207,13 +207,13 @@ test.describe.serial('when the Owner opens Departments with two Roles in one', (
     await expect(dialog(swan, 'Departments')).toHaveAccessibleDescription('');
   });
 
-  test('opening the list fetches nothing more for the Venue', () => {
-    expect(requests.filter((path) => path.startsWith('/api/venues/'))).toEqual([]);
-  });
-
   test('Back closes Departments', async () => {
     await dialog(swan, 'Departments').getByRole('button', { name: 'Back' }).click();
     await expect(dialog(swan, 'Departments')).toBeHidden();
+  });
+
+  test('opening and closing the list fetches nothing more for the Venue', () => {
+    expect(requests.filter((path) => path.startsWith('/api/venues/'))).toEqual([]);
   });
 });
 

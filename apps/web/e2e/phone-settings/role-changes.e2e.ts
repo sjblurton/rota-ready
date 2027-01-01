@@ -101,7 +101,9 @@ test.describe.serial('when the Owner adds Roles', () => {
   });
 
   test('a Role added to Bar is listed', async () => {
-    await expect(dialog('Roles').getByRole('button', { name: 'Runner' })).toBeVisible();
+    await expect(
+      dialog('Roles').getByRole('list', { name: 'Roles in Bar' }).getByRole('button', { name: 'Runner' }),
+    ).toBeVisible();
   });
 
   test('Add a Role opens the form for Server', async () => {
@@ -117,7 +119,9 @@ test.describe.serial('when the Owner adds Roles', () => {
   });
 
   test('a Role added to Kitchen is listed', async () => {
-    await expect(dialog('Roles').getByRole('button', { name: 'Server' })).toBeVisible();
+    await expect(
+      dialog('Roles').getByRole('list', { name: 'Roles in Kitchen' }).getByRole('button', { name: 'Server' }),
+    ).toBeVisible();
   });
 
   test('Roles counts all three', async () => {
