@@ -1,16 +1,13 @@
-import { draftRequestSchema, type DraftAllowance, type DraftRequest } from '@rota-ready/shared';
-import { zodResolver } from '@hookform/resolvers/zod';
+import type { DraftAllowance } from '@rota-ready/shared';
 import type { TFunction } from 'i18next';
-import { useQuery } from '@tanstack/react-query';
 import type { ReactNode, Ref } from 'react';
-import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { DestructiveButton } from '@/components/destructive-button/destructive-button';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldDescription, FieldLabel } from '@/shadcn/components/ui/field';
 import { Textarea } from '@/components/textarea/textarea';
-import { draftAllowanceQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { apiErrorCodeMessage } from '@/i18n/api-error-message';
 import { draftProgress, draftSpoken } from '@/features/rota/components/rota-page/draft-announcement/draft-announcement';
 import { SkippedShifts } from './skipped-shifts/skipped-shifts';
@@ -25,8 +22,7 @@ import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { ComputerDraftCard } from './computer-draft-card/computer-draft-card';
 import { PhoneDraftForm } from './phone-draft-form/phone-draft-form';
 import { draftFormId } from './draft-layout';
-import { useDraftShortfalls } from './use-draft-shortfalls/use-draft-shortfalls';
-import { useClearDraftedShifts } from './use-clear-drafted-shifts/use-clear-drafted-shifts';
+import { useDraftPanel } from './use-draft-panel/use-draft-panel';
 
 function keepFocusWhenButtonGoes(button: HTMLButtonElement) {
   const form = button.form;
@@ -58,36 +54,14 @@ interface DraftWithAiPanelProps {
 export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWithAiPanelProps) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
-  const { state, draft, stop, retry, beforeClearingShifts } = controls;
-  const form = useForm({ resolver: zodResolver(draftRequestSchema), defaultValues: { instructions: '' } });
-  const error = form.formState.errors.instructions;
-  const isDrafting = state.status === draftStatus.drafting;
-  const cleared = useClearDraftedShifts(rotaRef, {
-    beforeClearingShifts,
-    focusWhenButtonGoes: () => form.setFocus('instructions'),
-  });
-  const shortfalls = useDraftShortfalls(rotaRef, state);
+  const { state } = controls;
+  const { register, error, handleSubmit, onStop, onRetry, isDrafting, cleared, shortfalls, allowance } = useDraftPanel(
+    rotaRef,
+    controls,
+  );
   const shown = draftProgress(t, state, shortfalls === null ? null : shortfalls?.length);
-  const { data: allowance } = useQuery(draftAllowanceQuery(rotaRef));
   const doesNeedCover = allowance?.needsCover === true;
   const hasNoDraftsLeft = allowance?.draftsLeft === 0;
-
-  function onSubmit(request: DraftRequest) {
-    cleared.forgetRemoved();
-    draft(request);
-    form.setFocus('instructions');
-  }
-
-  function onStop() {
-    stop();
-    form.setFocus('instructions');
-  }
-
-  function onRetry() {
-    cleared.forgetRemoved();
-    retry();
-    form.setFocus('instructions');
-  }
 
   const instructions = (
     <Field data-invalid={!!error}>
@@ -96,7 +70,7 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
         id="draft-instructions"
         aria-invalid={!!error}
         aria-describedby="draft-instructions-hint draft-instructions-error"
-        {...form.register('instructions')}
+        {...register('instructions')}
       />
       <FieldDescription id="draft-instructions-hint">{t('rota.draft.instructionsHint')}</FieldDescription>
       <FieldError id="draft-instructions-error" errors={[error]} />
@@ -166,7 +140,7 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
   return (
     <Layout
       ref={ref}
-      onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
+      onSubmit={(event) => void handleSubmit(event)}
       instructions={instructions}
       draftButton={draftButton}
       stopButton={stopButton}

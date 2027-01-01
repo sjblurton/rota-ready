@@ -200,23 +200,35 @@ test.describe.serial('Shift marks on the phone Rota', () => {
     );
     await expect(editShift()).toContainText(formatLocalDate(addDays(week, 2)));
   });
+});
 
-  test("explains every mark at the top of the Rota's help page, in Edit Shift's words", async ({
-    browserName,
-  }, testInfo) => {
+test.describe.serial("when the Owner opens the Rota's help page on a phone", () => {
+  let context: BrowserContext;
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    context = await browser.newContext({ viewport: phone, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    page = await openPageIn(context);
     await page.goto('/help/build-a-week');
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+  });
+
+  test("explains every mark, in Edit Shift's words", async ({ browserName }, testInfo) => {
     const key = page.getByRole('list', { name: 'Marks on Shift boxes' });
     await openSection(page.getByRole('button', { name: 'Key', exact: true }), page.getByRole('main'));
     await expect(key.getByRole('listitem')).toHaveText([
       'Needs cover',
-      'Not seen yet',
-      "No reply: the Shift has started and it isn't marked Seen",
+      "Not seen yet: it isn't marked Seen. Once the Shift has started it is No reply",
       'Not sent to staff yet',
       'Has a note',
       'Seen',
       '+1More marks: tap the Shift to see them all',
       'Has a warning',
       'Drafted by AI',
+      '9–5Removed: staff still see the Shift until you Send Updates',
     ]);
     await screenshotStep(page, { browserName, testInfo, name: 'help-key' });
     await screenshotCloseUp(key, { name: 'mark-key', browserName, testInfo });

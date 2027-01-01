@@ -39,7 +39,7 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('test-place
     ['an endpoint test in __test__', `${endpoint}/__test__/draft.test.ts`],
     ['a test of one situation in __test__', `${endpoint}/__test__/draft.errors-match.test.ts`],
     ['an area test in __test__', 'apps/api/src/routes/draftarea/__test__/draftarea-rules.test.ts'],
-    ['a test in a folder inside __test__', `${endpoint}/__test__/cases/draft-service.test.ts`],
+    ['a test of one situation in a folder inside __test__', `${endpoint}/__test__/cases/draft.refusals.test.ts`],
     ['a unit test beside its service', `${endpoint}/draft-service.test.ts`],
     ['a unit test split by situation beside its service', `${endpoint}/draft-service.until-close.test.ts`],
     ['a unit test split by situation beside its helper', `${endpoint}/service-utils/draft-prompt.caps.test.ts`],
@@ -124,6 +124,22 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('test-place
       'lib __test__, named for a file beside it',
       'apps/api/src/lib/__test__/clock.test.ts',
       NOT_IN_TEST_FOLDER({ codeFile: 'clock.ts', destination: 'lib/clock.test.ts' }),
+    ],
+    [
+      'a folder inside __test__, named for a service',
+      `${endpoint}/__test__/cases/draft-service.test.ts`,
+      NOT_IN_TEST_FOLDER({
+        codeFile: 'draft-service.ts',
+        destination: 'routes/draftarea/draft/draft-service.test.ts',
+      }),
+    ],
+    [
+      'folders two deep inside __test__, named for a service helper',
+      `${endpoint}/__test__/cases/caps/draft-prompt.caps.test.ts`,
+      NOT_IN_TEST_FOLDER({
+        codeFile: 'draft-prompt.ts',
+        destination: 'routes/draftarea/draft/service-utils/draft-prompt.caps.test.ts',
+      }),
     ],
   ].map(([name = '', file = '', message = '']) => ({
     name: `a test in ${name}`,

@@ -395,6 +395,7 @@ export function draftShortfallsQuery({ venueId, departmentId, weekStart }: RotaR
     queryFn: () =>
       apiGet(`${rotaPath({ venueId, departmentId, weekStart })}/shift-need-shortfalls`, shiftNeedShortfallListSchema),
     staleTime: 0,
+    retry: false,
     networkMode: 'always',
   });
 }

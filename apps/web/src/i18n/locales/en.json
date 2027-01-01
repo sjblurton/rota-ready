@@ -724,7 +724,8 @@
       "previousDay": "Previous day: {{weekday}}",
       "nextDay": "Next day: {{weekday}}",
       "specialDay": "Special Day",
-      "specialDayOpen": "{{name}}, open {{periods}}"
+      "specialDayOpen": "{{name}}, open {{periods}}",
+      "marksLabel": "Marks on {{name}}'s Shift, {{times}}"
     },
     "dayKey": {
       "label": "Key",
@@ -740,8 +741,10 @@
       "label": "Marks on Shift boxes",
       "more": "More marks: tap the Shift to see them all",
       "moreMark": "+1",
-      "noReply": "$t(shiftResponse.noReply): the Shift has started and it isn't marked $t(shiftResponse.confirmed)",
-      "warning": "Has a warning"
+      "removed": "$t(rota.removed): staff still see the Shift until you Send Updates",
+      "removedMark": "9–5",
+      "warning": "Has a warning",
+      "notSeen": "$t(rota.editShift.marks.notSeen): it isn't marked $t(shiftResponse.confirmed). Once the Shift has started it is $t(shiftResponse.noReply)"
     },
     "shiftWarningTitle": {
       "closedSpecialDay": "Closed for a Special Day",
@@ -1179,8 +1182,8 @@
       "skipClose": "close",
       "skip": {
         "overlaps": "already has a Shift at that time in {{department}}",
-        "unavailable": "Unavailable on {{date}}",
-        "over_maximum_hours": "over their Maximum Hours by {{duration}}",
+        "unavailable": "Unavailable at that time",
+        "over_maximum_hours": "would be {{duration}} over their Maximum Hours",
         "daily_rest": "only {{duration}} of rest between working days",
         "venue_closed": "the Department is closed on {{date}}",
         "venue_closed_past": "runs {{duration}} past closing plus Close-down Time",
@@ -1221,6 +1224,23 @@
       "lineWithoutName": "{{worked}} this Week, over the Maximum of {{maximum}}",
       "linePhone": "{{name}} has {{worked}}, over their maximum of {{maximum}}",
       "linePhoneWithoutName": "{{worked}}, over their maximum of {{maximum}}"
+    },
+    "shiftLabelKey": {
+      "label": "Labels on Shifts",
+      "pending": "They haven't tapped Seen all yet",
+      "confirmed": "They've looked at the Shift",
+      "needsCover": "They've asked for cover. On the Rota, click it to read the reason, if they gave one",
+      "noReply": "The Shift has started and it isn't marked $t(shiftResponse.confirmed)",
+      "changed": "Its day, times or Staff Member changed. Staff see the old Shift until you click Send Updates",
+      "added": "A Shift you added to a published Week. Staff don't see it until you click Send Updates",
+      "removed": "Staff still see the Shift until you click Send Updates",
+      "rest": "Less than {{dailyRestHours}} hours off between working days, or no {{weeklyRestHours}}-hour break in the Week. You can still save and Publish",
+      "unavailable": "They're Unavailable then. A warning, not a block",
+      "maximumHours": "They're over their Maximum Hours this Week. A warning, not a block",
+      "drafted": "Draft with AI added it. Staff never see this label",
+      "venueClosed": "The Venue is closed that day",
+      "noCloseTime": "An Until Close Shift on a day with no closing time",
+      "notFollowingClose": "An Until Close Shift that couldn't move with the closing time"
     }
   },
   "staff": {

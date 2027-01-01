@@ -353,14 +353,14 @@ test.describe.serial('when a phone opens a help page with the Key', () => {
   test('explains every Shift mark in the open Key', async ({ browserName }, testInfo) => {
     await expect(page.getByRole('list', { name: 'Marks on Shift boxes' }).getByRole('listitem')).toHaveText([
       'Needs cover',
-      'Not seen yet',
-      "No reply: the Shift has started and it isn't marked Seen",
+      "Not seen yet: it isn't marked Seen. Once the Shift has started it is No reply",
       'Not sent to staff yet',
       'Has a note',
       'Seen',
       '+1More marks: tap the Shift to see them all',
       'Has a warning',
       'Drafted by AI',
+      '9–5Removed: staff still see the Shift until you Send Updates',
     ]);
     await screenshotCloseUp(page.getByRole('main'), { name: 'help-open-key', browserName, testInfo });
   });

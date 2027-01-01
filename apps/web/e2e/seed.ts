@@ -11,6 +11,7 @@ import {
   roleSchema,
   shiftFormSchema,
   shiftSchema,
+  specialDayListSchema,
   staffLinkSchema,
   staffMemberListSchema,
   staffMemberSchema,
@@ -536,6 +537,14 @@ export async function giveManagerAccess(manager: Owner, departmentId: string, le
     level,
   ]);
   await db.end();
+}
+
+export async function removeEverySpecialDay(owner: Owner, venueId: string) {
+  const path = `/api/venues/${venueId}/special-days`;
+  const specialDays = specialDayListSchema.parse(await ok(await owner.api.get(path)));
+  for (const { id } of specialDays) {
+    await ok(await owner.api.delete(`${path}/${id}`));
+  }
 }
 
 export async function removeManagerAccessTo(manager: Owner, departmentId: string) {

@@ -45,7 +45,7 @@ A PR that needs care puts a box above all of this (**Merge with care**, below). 
 
 ## Word limit
 
-CI fails a body over 400 words. `.github/scripts/check-pr-description.mjs` counts it, leaving out pictures, link addresses, the attribution lines, and HTML comments and collapsed `<details>` blocks that start a line.
+CI fails a body over 400 words, not counting pictures or collapsed `<details>` blocks.
 
 Technical notes, and anything another rule asks you to put in the body, such as why a `useMemo` is there or the deployed PR a `squawk-ignore` relies on, go in the one collapsed **For review** block, left out when empty. Test results, how a test was proved to fail and review findings you fixed go in your report, not the body.
 
@@ -61,11 +61,11 @@ Add a GIF when the PR adds or changes an action or a form error, or fixes a bug 
 
 Upload with `pnpm pr:shot <pr> <png|gif|jpg|webp>...` and paste the image lines it prints: they are pinned to a commit on the permanent `pr-screenshots` branch, so they outlive the PR. Open the PR first, since the script needs its number. Screenshot only the app running on seeded dev data: the repo is public.
 
-A PR that changes a screen the README shows retakes the README images with `pnpm screenshots` in the same PR.
+A PR that changes a screen the README shows retakes the README images with `pnpm in-turn pnpm screenshots` in the same PR.
 
 ### What the browser reviewer tried
 
-Only on a PR the browser reviewer goes on, written after its review. Link the report comment, then say where it hesitated, what held up, what it couldn't check and the small things left for the follow-up PR. The `gh pr ready` hook refuses such a PR without it.
+Only on a PR the browser reviewer goes on, written after its review. Link the report comment, then say where it hesitated, what held up, what it couldn't check and the small things left for the follow-up PR.
 
 ### Try it yourself
 
@@ -90,8 +90,6 @@ Anything a user would notice that the PR leaves undone or behaves oddly, every d
 - `- #123: <what>`, where an open ticket covers it.
 - `- Leave: <what, and why it stays>`. A review finding you don't fix is one of these. A gap that deserves a new ticket is one too, with that recommendation at the top of the body.
 
-Up to the next `## `, the `gh pr ready` hook refuses every other line, tables and sub-headings included, and an empty section. Indent a line that carries on a bullet.
-
 ### Merge with care
 
 A PR needs care when it has the `merge with care` label, or `pr-reviewers.mjs` names the blast radius review for it. Its description starts with this box, above `Closes #<n>` and outside `<details>`, where GitHub draws no alert. GitHub shows it in red. No other PR says anything about care.
@@ -104,8 +102,6 @@ A PR needs care when it has the `merge with care` label, or `pr-reviewers.mjs` n
 > - **How to undo it:** <the steps, or that it can't be undone>
 > - **Check after merging:** <where to look, and what you should see>
 ```
-
-The `gh pr ready` hook refuses such a PR without all four parts, and waits for `blast-radius-review`. Run that review again after any change to app code.
 
 [`.github/scripts/merge-with-care.mjs`](../../../.github/scripts/merge-with-care.mjs) says which files earn the label. When the change needs care and the script misses it, or a review says `Needs merge with care`, add the label yourself with `gh pr edit <n> --add-label 'merge with care'`, then run `node .claude/hooks/pr-reviewers.mjs <n>` again.
 

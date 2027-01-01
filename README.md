@@ -28,11 +28,11 @@ It's a fun problem too, and solving it gives people time back.
 
 ## What it does
 
-- Build and publish the week on phone or computer.
+- Build and publish on phone or computer.
 - Staff see their shifts on a private link.
 - Swapping is easier: they ask for cover, and you give someone else the shift.
-- See which weekends and bank holidays each person has worked.
-- Claude can draft a week, and the app says why it skipped a shift.
+- See who has worked which weekends and bank holidays.
+- Claude can draft a week, and the app says why it skips shifts.
 
 ## Hard problems
 
@@ -40,7 +40,7 @@ It's a fun problem too, and solving it gives people time back.
 
 At first the AI copied previous weeks, ignored fairness and gave some people more than their maximum hours.
 
-Code now checks each shift for overlaps, days off, maximum hours, rest, closing times and roles, and skips any that break a rule. I'm still correcting fairness: the draft doesn't use weekend counts yet.
+Code now checks each shift for overlaps, days off, maximum hours, rest, closing times and roles, and skips any that break a rule. I'm still correcting fairness.
 
 ### One contract per API endpoint
 
@@ -58,7 +58,7 @@ Claude writes the code. I direct it, as reviewer and manager.
 
 I work in one-day sprints and spend heaps of time planning. Claude questions me until we know what done is, using [Matt Pocock's skills](https://github.com/mattpocock/skills). That becomes a spec and tickets.
 
-My [/go skill](.claude/skills/go/SKILL.md) runs agents while I sleep or eat: up to six big PRs, plus small fixes. Only one can be something new. The rest follow patterns I've settled. AI reviewers check code against the spec before I do.
+My [/go skill](.claude/skills/go/SKILL.md) runs agents while I sleep or eat: up to six big PRs, plus small fixes. Only one can be new. The rest follow patterns I've settled. AI reviewers check code against the spec before I do.
 
 I usually run a daily retro. What slipped through becomes a lint rule, a hook or a reviewer.
 
@@ -68,6 +68,8 @@ TypeScript, React, Express, Prisma, Postgres, Zod, the Claude API, Vitest and Pl
 
 ## Where to look next
 
+- [How the AI drafts a Rota](docs/how-its-built/how-the-ai-drafts-a-rota.md)
+- [How the API is built](docs/how-its-built/how-the-api-is-built.md)
 - [Run it yourself](docs/developing/run-it-yourself.md)
 - [Where the code lives](docs/developing/code-layout.md)
 - [Where a test goes](docs/developing/test-seams.md)
