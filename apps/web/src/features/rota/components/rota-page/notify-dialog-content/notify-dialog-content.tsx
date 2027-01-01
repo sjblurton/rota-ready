@@ -71,7 +71,9 @@ export function NotifyDialogContent({
         <DialogDescription look="lead">{description}</DialogDescription>
         {children}
       </DialogBody>
-      <DialogFooter space="roomy">{buttons}</DialogFooter>
+      <DialogFooter space="roomy" pinned={isResult}>
+        {buttons}
+      </DialogFooter>
     </DialogContent>
   );
 }
