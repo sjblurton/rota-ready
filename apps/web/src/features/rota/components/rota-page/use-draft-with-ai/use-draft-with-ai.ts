@@ -1,11 +1,11 @@
 import {
   draftEventName,
   apiErrorCode,
-  draftEventSchema,
+  receivedDraftEventSchema,
   type ApiErrorCode,
   type DraftBody,
-  type DraftEvent,
-  type SkippedShift,
+  type ReceivedDraftEvent,
+  type ReceivedSkippedShift,
   usageEventName,
 } from '@rota-ready/shared';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
@@ -34,11 +34,11 @@ export const draftStatus = {
 
 interface DraftCounts {
   shiftsAdded: number;
-  skipped: SkippedShift[];
+  skipped: ReceivedSkippedShift[];
   areShiftsCleared?: true;
 }
 
-type DraftEventData<Name extends DraftEvent['event']> = Extract<DraftEvent, { event: Name }>['data'];
+type DraftEventData<Name extends ReceivedDraftEvent['event']> = Extract<ReceivedDraftEvent, { event: Name }>['data'];
 
 export type UnmetCount = number | null | undefined;
 
@@ -59,16 +59,16 @@ const draftActionName = {
 } as const;
 
 type DraftEnd =
-  | Extract<DraftEvent, { event: 'done' | 'stopped_early' }>
+  | Extract<ReceivedDraftEvent, { event: 'done' | 'stopped_early' }>
   | { event: typeof draftActionName.stopped }
   | { event: 'error'; data: { code: ApiErrorCode | undefined } };
 
-type DraftProgressEvent = Extract<DraftEvent, { event: 'shift' | 'skipped' }>;
+type DraftProgressEvent = Extract<ReceivedDraftEvent, { event: 'shift' | 'skipped' }>;
 
 type DraftAction =
   | DraftProgressEvent
   | (DraftEnd & Summary)
-  | { event: typeof draftActionName.started; skipped: SkippedShift[] }
+  | { event: typeof draftActionName.started; skipped: ReceivedSkippedShift[] }
   | { event: typeof draftActionName.shiftsCleared }
   | ({ event: typeof draftActionName.shortfallsRead } & Pick<Summary, 'spokenUnmet'>);
 
@@ -80,7 +80,7 @@ export function retryCanFix(code: ApiErrorCode | undefined) {
   return code === undefined || code === apiErrorCode.draft_failed || code === apiErrorCode.internal_error;
 }
 
-function isDraftEnd(event: DraftEvent | DraftEnd): event is DraftEnd {
+function isDraftEnd(event: ReceivedDraftEvent | DraftEnd): event is DraftEnd {
   return event.event !== draftEventName.shift && event.event !== draftEventName.skipped;
 }
 
@@ -98,7 +98,7 @@ async function readShortfalls(queryClient: QueryClient, rotaRef: RotaRef) {
   return queryClient.query(shortfallsQuery).catch(() => null);
 }
 
-function withSkipped(listed: SkippedShift[], shift: SkippedShift) {
+function withSkipped(listed: ReceivedSkippedShift[], shift: ReceivedSkippedShift) {
   const shiftText = JSON.stringify(shift);
   return listed.some((each) => JSON.stringify(each) === shiftText) ? listed : [...listed, shift];
 }
@@ -174,14 +174,14 @@ type StreamDraftArguments = {
   rotaRef: RotaRef;
   request: DraftBody;
   signal: AbortSignal;
-  onEvent: (event: DraftEvent | DraftEnd) => void;
+  onEvent: (event: ReceivedDraftEvent | DraftEnd) => void;
 };
 
 async function streamDraft({ rotaRef, request, signal, onEvent }: StreamDraftArguments) {
   const stream = await apiPostStream(draftPath(rotaRef), request, signal);
   const parser = createEventStreamParser();
   for await (const chunk of stream) {
-    const draftEvents = typedEventsFrom(draftEventSchema, parser.push(chunk));
+    const draftEvents = typedEventsFrom(receivedDraftEventSchema, parser.push(chunk));
     for (const draftEvent of draftEvents) {
       onEvent(draftEvent);
       if (isDraftEnd(draftEvent)) {
@@ -255,7 +255,7 @@ export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) =
     }
   }
 
-  function onEvent(event: DraftEvent | DraftEnd) {
+  function onEvent(event: ReceivedDraftEvent | DraftEnd) {
     if (isDraftEnd(event)) {
       void end(event);
       return;

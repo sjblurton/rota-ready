@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { apiErrorCodeSchema } from '../system/api-error.js';
 import { roleNameSchema } from '../venue/role.js';
 import { shiftSchema } from './shift.js';
-import { shiftSkipSchema } from './shift-rules.js';
+import { receivedShiftSkipSchema, shiftSkipSchema } from './shift-rules.js';
 import { wallClockTimeSchema } from '../time/wall-clock-time.js';
 import { optionalText, validationMessage } from '../system/validation.js';
 import { isLocalDate } from '../time/week.js';
@@ -46,13 +46,27 @@ const unmetShiftNeedsSchema = z.number().int().nonnegative().nullable().default(
 const doneDataSchema = z.object({ reply: z.string().nullable().default(null), unmetShiftNeeds: unmetShiftNeedsSchema });
 const stoppedEarlyDataSchema = z.object({ unmetShiftNeeds: unmetShiftNeedsSchema });
 
-export const draftEventSchema = z.discriminatedUnion('event', [
-  z.object({ event: z.literal(draftEventName.shift), data: shiftSchema }),
-  z.object({ event: z.literal(draftEventName.skipped), data: skippedShiftSchema }),
-  z.object({ event: z.literal(draftEventName.done), data: doneDataSchema }),
-  z.object({ event: z.literal(draftEventName.stopped_early), data: stoppedEarlyDataSchema }),
-  z.object({ event: z.literal(draftEventName.error), data: z.object({ code: apiErrorCodeSchema }) }),
-]);
+export const receivedSkippedShiftSchema = skippedShiftSchema.extend({
+  reasons: z.array(receivedShiftSkipSchema).min(1),
+});
+
+export type ReceivedSkippedShift = z.infer<typeof receivedSkippedShiftSchema>;
+
+function draftEventsWith<Skipped extends z.ZodType>(skipped: Skipped) {
+  return z.discriminatedUnion('event', [
+    z.object({ event: z.literal(draftEventName.shift), data: shiftSchema }),
+    z.object({ event: z.literal(draftEventName.skipped), data: skipped }),
+    z.object({ event: z.literal(draftEventName.done), data: doneDataSchema }),
+    z.object({ event: z.literal(draftEventName.stopped_early), data: stoppedEarlyDataSchema }),
+    z.object({ event: z.literal(draftEventName.error), data: z.object({ code: apiErrorCodeSchema }) }),
+  ]);
+}
+
+export const draftEventSchema = draftEventsWith(skippedShiftSchema);
+
+export const receivedDraftEventSchema = draftEventsWith(receivedSkippedShiftSchema);
+
+export type ReceivedDraftEvent = z.infer<typeof receivedDraftEventSchema>;
 
 export type DraftEvent = z.infer<typeof draftEventSchema>;
 

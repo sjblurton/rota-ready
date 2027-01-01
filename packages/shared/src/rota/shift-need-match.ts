@@ -10,7 +10,7 @@ import {
 import { type Shift } from './shift.js';
 import type { ShiftNeed } from './shift-need.js';
 import { z } from 'zod';
-import { shiftSkipSchema } from './shift-rules.js';
+import { receivedShiftSkipSchema, shiftSkipSchema } from './shift-rules.js';
 import { localDateOf, zonedTimeToUtc } from '../time/week.js';
 
 export const SHIFT_NEED_MATCH_MINUTES = 60;
@@ -172,3 +172,11 @@ const shiftNeedShortfallSchema = z.object({
 export type ShiftNeedShortfall = z.infer<typeof shiftNeedShortfallSchema>;
 
 export const shiftNeedShortfallListSchema = z.array(shiftNeedShortfallSchema);
+
+const receivedCandidateSchema = shiftNeedCandidateSchema.extend({ reasons: z.array(receivedShiftSkipSchema) });
+
+const receivedShortfallSchema = shiftNeedShortfallSchema.extend({ people: z.array(receivedCandidateSchema) });
+
+export type ReceivedShiftNeedShortfall = z.infer<typeof receivedShortfallSchema>;
+
+export const receivedShiftNeedShortfallListSchema = z.array(receivedShortfallSchema);
