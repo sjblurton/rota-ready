@@ -159,6 +159,18 @@ function documentationReviewedAt(startedAt) {
 
 const documentationReviewed = documentationReviewedAt(reviewBegan);
 
+function codeReviewRound({ id, args, startedAt }) {
+  return [
+    {
+      timestamp: startedAt,
+      message: {
+        content: [{ type: 'tool_use', id, name: 'Skill', input: { skill: 'code-review', args } }],
+      },
+    },
+    { message: { content: `<tool-use-id>${id}</tool-use-id>\n<status>completed</status>` } },
+  ];
+}
+
 // Lines copied from a real session log, cut down to what the hook reads. PR 1300 changed a journey test.
 const realLog = readFileSync(path.join(import.meta.dirname, 'real-session-log.jsonl'), 'utf8')
   .trim()
@@ -1663,6 +1675,30 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     });
   });
 
+  describe('when a later round says one is not met after a full run said none', () => {
+    let result;
+
+    beforeEach(() => {
+      branchWasPushed([seenCommit, '2026-01-01T11:00:00Z']);
+      pullRequestChanges(['apps/web/src/rota.ts']);
+      pullRequestBodyIs(
+        'Closes #7\n\n## What the browser reviewer tried\n\nIt held up.\n\n## Left undone or unchecked\n\nNone\n',
+      );
+      result = runHook('gh pr ready 12', [
+        reviewStarted('12'),
+        notified(met),
+        ...codeReviewRound({ id: 'later-1', args: `12 since commit ${seenCommit}`, startedAt: '2026-01-01T14:00:00Z' }),
+        { message: { content: notice('later-1', unmet) } },
+        ...standardsReviewed,
+        ...browserReviewed,
+      ]);
+    });
+
+    it('refuses on what the later round said', () => {
+      expect(result.stderr).toContain("doesn't say that every acceptance criterion is met");
+    });
+  });
+
   describe('when the code review of a browser-reviewed PR ran inside the session', () => {
     let result;
 
@@ -1705,6 +1741,61 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     });
   });
 
+  describe.each([
+    ['closes it after other words', '**Fixes main.** Closes #7', 2],
+    ['resolves it', 'This resolved: #7.', 2],
+    ['fixes it after a code block with Windows line ends', '```\r\nx\r\n```\r\nFix #7', 2],
+    ['is part of it, mid-sentence', 'This is part of #7.', 2],
+    ['names it only in inline code', 'Never write `Closes #7` here.', 2],
+    ['names it only in a code block', '```md\nCloses #7\n```', 2],
+    ['names it only in a comment', '<!-- Closes #7 -->', 2],
+    ['names it after a line that starts with inline code', '```inline``` text\n\nCloses #7', 2],
+    ['names it after a fence opened on a list item', '- ```bash\n  pnpm test\n  ```\n\nCloses #7', 2],
+    ['names no ticket beside a code block', '```bash\npnpm test\n```', 0],
+  ])('when the body of a browser-reviewed PR %s', (_what, words, status) => {
+    let result;
+
+    beforeEach(() => {
+      branchWasPushed([seenCommit, '2026-01-01T11:00:00Z']);
+      pullRequestChanges(['apps/web/src/rota.ts']);
+      pullRequestBodyIs(
+        `${words}\n\n## What the browser reviewer tried\n\nIt held up.\n\n## Left undone or unchecked\n\nNone\n`,
+      );
+      result = runHook('gh pr ready 12', [
+        reviewStarted('12'),
+        notified('No findings.'),
+        ...standardsReviewed,
+        ...browserReviewed,
+      ]);
+    });
+
+    it('answers by whether a ticket there goes unconfirmed', () => {
+      expect(result.status).toBe(status);
+    });
+  });
+
+  describe('when a browser-reviewed PR names its ticket only in code', () => {
+    let result;
+
+    beforeEach(() => {
+      branchWasPushed([seenCommit, '2026-01-01T11:00:00Z']);
+      pullRequestChanges(['apps/web/src/rota.ts']);
+      pullRequestBodyIs(
+        '`Closes #7`\n\n## What the browser reviewer tried\n\nIt held up.\n\n## Left undone or unchecked\n\nNone\n',
+      );
+      result = runHook('gh pr ready 12', [
+        reviewStarted('12'),
+        notified('Criteria of #7: none not met'),
+        ...standardsReviewed,
+        ...browserReviewed,
+      ]);
+    });
+
+    it('says to put the ticket on a line of its own', () => {
+      expect(result.stderr).toContain('on a line of its own outside code');
+    });
+  });
+
   describe("when a PR the browser reviewer doesn't go on lists no criteria", () => {
     let result;
 
@@ -1714,6 +1805,213 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
     it('lets the PR out of draft', () => {
       expect(result.status).toBe(0);
+    });
+  });
+
+  let pushes;
+
+  beforeEach(() => {
+    pushes = [];
+  });
+
+  // GitHub lists every push, so each one stays beside the ones before it.
+  function commitAndPush({ file, timestamp }) {
+    commit({ message: `chore: change ${file}`, file, content: timestamp });
+    const head = git(remote, 'rev-parse', 'feature');
+    git(remote, 'update-ref', 'refs/pull/12/head', head);
+    pushes.push([head, timestamp]);
+    branchWasPushed([reviewedHead, '2026-01-01T11:00:00Z'], ...pushes);
+    return head;
+  }
+
+  describe.each([
+    [
+      'reads on from the commit the full run saw',
+      ({ seen }) => `low 12 Second round: review only the changes since commit ${seen}`,
+      0,
+    ],
+    ['reads on from after the later change, without the word `commit`', ({ head }) => `12 since ${head}`, 2],
+    ['reads on from after the later change', ({ head }) => `12 since commit ${head}`, 2],
+    ['names a commit that is not on the PR', ({ offPullRequest }) => `12 since commit ${offPullRequest}`, 2],
+  ])('when a later round %s', (_what, argumentsFor, status) => {
+    let result;
+
+    beforeEach(() => {
+      openReviewedBranch();
+      const head = commitAndPush({ file: 'apps/api/src/rota.ts', timestamp: '2026-01-01T13:00:00Z' });
+      commitOnMain('apps/api/src/from-main.ts');
+      const offPullRequest = git(remote, 'rev-parse', 'main');
+      result = ready([
+        ...reviewed,
+        ...codeReviewRound({
+          id: 'later-1',
+          args: argumentsFor({ seen: reviewedHead, head, offPullRequest }),
+          startedAt: '2026-01-01T14:00:00Z',
+        }),
+      ]);
+    });
+
+    it('answers by whether the change has been read', () => {
+      expect(result.status).toBe(status);
+    });
+  });
+
+  describe.each([
+    ['app code', 'apps/api/src/staff.ts', 2],
+    ['only a test', 'apps/api/src/staff.test.ts', 0],
+  ])('when a later round starts after a commit of %s that no run read', (_what, file, status) => {
+    let result;
+
+    beforeEach(() => {
+      openReviewedBranch();
+      const unread = commitAndPush({ file, timestamp: '2026-01-01T13:00:00Z' });
+      commitAndPush({ file: 'apps/api/src/rota.ts', timestamp: '2026-01-01T13:30:00Z' });
+      result = ready([
+        ...reviewed,
+        ...codeReviewRound({ id: 'later-1', args: `12 since commit ${unread}`, startedAt: '2026-01-01T14:00:00Z' }),
+      ]);
+    });
+
+    it('answers by whether the reviewer had to read it', () => {
+      expect(result.status).toBe(status);
+    });
+  });
+
+  describe('when each later round reads on from the one before', () => {
+    let result;
+
+    beforeEach(() => {
+      openReviewedBranch();
+      const second = commitAndPush({ file: 'apps/api/src/rota.ts', timestamp: '2026-01-01T13:00:00Z' });
+      commitAndPush({ file: 'apps/api/src/staff.ts', timestamp: '2026-01-01T15:00:00Z' });
+      result = ready([
+        ...reviewed,
+        ...codeReviewRound({
+          id: 'later-1',
+          args: `12 since commit ${reviewedHead}`,
+          startedAt: '2026-01-01T14:00:00Z',
+        }),
+        ...codeReviewRound({ id: 'later-2', args: `12 since commit ${second}`, startedAt: '2026-01-01T16:00:00Z' }),
+      ]);
+    });
+
+    it('lets the PR out of draft', () => {
+      expect(result.status).toBe(0);
+    });
+  });
+
+  describe('when a change followed the last later round', () => {
+    let result;
+    let second;
+
+    beforeEach(() => {
+      openReviewedBranch();
+      second = commitAndPush({ file: 'apps/api/src/rota.ts', timestamp: '2026-01-01T13:00:00Z' });
+      commitAndPush({ file: 'apps/api/src/staff.ts', timestamp: '2026-01-01T15:00:00Z' });
+      result = ready([
+        ...reviewed,
+        ...codeReviewRound({
+          id: 'later-1',
+          args: `12 since commit ${reviewedHead}`,
+          startedAt: '2026-01-01T14:00:00Z',
+        }),
+      ]);
+    });
+
+    it('says where the next round reads from', () => {
+      expect(result.stderr).toContain(`12 since commit ${second.slice(0, 9)}`);
+    });
+  });
+
+  describe('when what a later round saw was rewritten afterwards', () => {
+    let result;
+
+    beforeEach(() => {
+      openReviewedBranch();
+      commitAndPush({ file: 'apps/api/src/rota.ts', timestamp: '2026-01-01T13:00:00Z' });
+      git(work, 'fetch', '-q', 'origin', 'refs/pull/12/head');
+      git(remote, 'commit', '-q', '--amend', '-m', 'chore: reworded');
+      const head = git(remote, 'rev-parse', 'feature');
+      git(remote, 'update-ref', 'refs/pull/12/head', head);
+      pushes.push([head, '2026-01-01T15:00:00Z']);
+      branchWasPushed([reviewedHead, '2026-01-01T11:00:00Z'], ...pushes);
+      result = ready([
+        ...reviewed,
+        ...codeReviewRound({
+          id: 'later-1',
+          args: `12 since commit ${reviewedHead}`,
+          startedAt: '2026-01-01T14:00:00Z',
+        }),
+      ]);
+    });
+
+    it('says to read on from a commit still on the PR', () => {
+      expect(result.stderr).toContain(`12 since commit ${reviewedHead.slice(0, 9)}`);
+    });
+  });
+
+  describe('when the only finished run of a reviewer is a later round', () => {
+    let result;
+
+    beforeEach(() => {
+      openReviewedBranch();
+      result = ready([
+        ...codeReviewRound({ id: 'later-1', args: `12 since commit ${reviewedHead}`, startedAt: reviewBegan }),
+        ...standardsReviewed,
+      ]);
+    });
+
+    it('refuses, naming the skill to run', () => {
+      expect(result.stderr).toContain('the `code-review` skill');
+    });
+  });
+
+  describe('when a later round follows a fix on a PR that needs care', () => {
+    let result;
+
+    beforeEach(() => {
+      openReviewedBranch();
+      pullRequestIsLabelled('merge with care');
+      pullRequestBodyIs(
+        '> [!CAUTION]\n> **Merge with care: a.**\n>\n> - **What could go wrong:** b.\n> - **How to undo it:** c.\n> - **Check after merging:** d.\n\n## Left undone or unchecked\n\nNone\n',
+      );
+      commitAndPush({ file: 'apps/api/src/rota.ts', timestamp: '2026-01-01T13:00:00Z' });
+      result = ready([
+        ...reviewed,
+        ...blastRadiusReviewed,
+        ...codeReviewRound({
+          id: 'later-1',
+          args: `12 since commit ${reviewedHead}`,
+          startedAt: '2026-01-01T14:00:00Z',
+        }),
+      ]);
+    });
+
+    it('asks for a full run', () => {
+      expect(result.stderr).toContain('This PR needs care, so the run is a full one');
+    });
+
+    it('asks for the code review again', () => {
+      expect(result.stderr).toContain('app code in #12 changed after its last code-review began');
+    });
+  });
+
+  describe('when the findings a later round carries name another PR', () => {
+    let result;
+
+    beforeEach(() => {
+      result = runHook('gh pr ready 12', [
+        ...codeReviewRound({
+          id: 'other-1',
+          args: '99 Check these findings: the same fault as #12 had',
+          startedAt: reviewBegan,
+        }),
+        ...standardsReviewed,
+      ]);
+    });
+
+    it('does not count as a run on that PR', () => {
+      expect(result.stderr).toContain('the `code-review` skill');
     });
   });
 });

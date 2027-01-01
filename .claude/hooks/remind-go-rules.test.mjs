@@ -52,9 +52,16 @@ describe('when a session starts', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  it('tells a condensed `/go` session which file to read again', () => {
-    const entries = [typed('ship-ticket'), typed('go'), quotedInToolResult];
-    expect(runHook(entries).stdout).toContain('git show origin/main:.claude/skills/go/SKILL.md');
+  describe('and it is a condensed `/go` session', () => {
+    let result;
+
+    beforeEach(() => {
+      result = runHook([typed('ship-ticket'), typed('go'), quotedInToolResult]);
+    });
+
+    it('says which file to read again', () => {
+      expect(result.stdout).toContain('git show origin/main:.claude/skills/go/SKILL.md');
+    });
   });
 
   describe.each([
