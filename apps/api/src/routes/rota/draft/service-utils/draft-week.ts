@@ -15,7 +15,6 @@ import type { Db } from '#src/lib/db.js';
 import { findActiveDepartments } from '#src/modules/departments/department-data.js';
 import {
   findComparedStaff,
-  findFirstWeeksOnRota,
   findRowsOfStaffInWeeks,
   findShiftsOfStaffInWeeks,
 } from '#src/modules/comparisons/comparison-data.js';
@@ -61,12 +60,11 @@ async function findTeamTimeBalances(
 ): Promise<Map<string, DraftTimeBalance | null>> {
   const weeks = { from: addDays(weekStart, -7 * BALANCE_HISTORY_WEEKS), to: addDays(weekStart, -7) };
   const staffMemberIds = team.map(({ id }) => id);
-  const [rows, rotaRows, rotas, departmentsOf, firstWeeksOnRota, firstShifts, staff] = await Promise.all([
+  const [rows, rotaRows, rotas, departmentsOf, firstShifts, staff] = await Promise.all([
     findShiftsOfStaffInWeeks(db, { venueId: venue.id, staffMemberIds, weeks }),
     findRowsOfStaffInWeeks(db, { venueId: venue.id, staffMemberIds, weeks }),
     findRotasOfVenueBetween(db, { venueId: venue.id, ...weeks }),
     findDepartmentsOfStaff(db, { venueId: venue.id, staffMemberIds }),
-    findFirstWeeksOnRota(db, { venueId: venue.id, staffMemberIds }),
     findFirstShiftsOfStaff(db, { venueId: venue.id, staffMemberIds }),
     findComparedStaff(db, {
       venueId: venue.id,
@@ -92,9 +90,7 @@ async function findTeamTimeBalances(
   const unavailableOfId = new Map(staff.map(({ id, unavailable }) => [id, unavailable]));
   const members = team.map((member): StaffMemberTime => {
     const own = shifts.filter(({ staffMemberId }) => staffMemberId === member.id);
-    const firstWeeks = [firstWeeksOnRota.get(member.id), firstWeeksWorked.get(member.id)].filter(
-      (week) => week !== undefined,
-    );
+    const firstWeek = firstWeeksWorked.get(member.id);
     const theirRotas = rotas.filter((rota) => departmentsOf.get(member.id)?.has(rota.departmentId));
     const usualElsewhere = new Set(
       recentDays({ days: own, weekStart })
@@ -114,11 +110,11 @@ async function findTeamTimeBalances(
     return {
       ...member,
       days: own,
-      countedWeeks: builtWeeks.filter((week) => weeksOnRota.has(week)),
+      countedWeeks: builtWeeks.filter((week) => weeksOnRota.has(week) && firstWeek !== undefined && week >= firstWeek),
       draftWeeks: [
         ...theirRotas.filter(({ status }) => status === RotaStatus.draft).map((rota) => rota.weekStart),
         ...weeksNotBuiltElsewhere,
-        ...firstWeeks,
+        ...(firstWeek ? [firstWeek] : []),
       ],
       unavailable: unavailableOfId.get(member.id) ?? { dates: [], everyWeek: [] },
     };

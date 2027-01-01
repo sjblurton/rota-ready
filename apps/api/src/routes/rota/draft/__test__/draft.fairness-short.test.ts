@@ -267,31 +267,50 @@ describe('what Draft with AI is told about being short of hours', () => {
     });
   });
 
-  describe('when John was on the Rota a Week before their first Shift, on a Thursday', () => {
-    let fairness: string | undefined;
-
+  describe('when John was on the Rota for Weeks before their first Shift', () => {
     beforeEach(async () => {
-      const rota = await createRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_BEFORE_LAST });
-      await app.db.rota.update({ where: { id: rota.id }, data: { status: RotaStatus.published } });
       const sue = await createActiveStaffMember(app.db, venue.id, {
         name: 'Sue Ray',
         role: 'Chef',
         email: null,
         phone: null,
       });
-      await createShift(app.db, {
-        rota,
-        staffMemberId: sue.id,
-        startsAt: `${WEEK_BEFORE_LAST}T09:00:00.000Z`,
-        endsAt: `${WEEK_BEFORE_LAST}T17:00:00.000Z`,
-      });
-      await app.db.rotaRow.create({ data: { rotaId: rota.id, staffMemberId: john.id } });
-      await johnWorks({ weekStart: LAST_WEEK, days: [3, 4], hours: 8 });
-      fairness = await fairnessBlock();
+      for (const weekStart of [THREE_WEEKS_AGO, WEEK_BEFORE_LAST]) {
+        const rota = await createRotaFor(app.db, { venueId: venue.id, weekStart });
+        await app.db.rota.update({ where: { id: rota.id }, data: { status: RotaStatus.published } });
+        await createShift(app.db, {
+          rota,
+          staffMemberId: sue.id,
+          startsAt: `${weekStart}T09:00:00.000Z`,
+          endsAt: `${weekStart}T17:00:00.000Z`,
+        });
+        await app.db.rotaRow.create({ data: { rotaId: rota.id, staffMemberId: john.id } });
+      }
     });
 
-    it('does not count John as short', () => {
-      expect(fairness).not.toContain('- s1:');
+    describe('when John then started on a Thursday', () => {
+      let fairness: string | undefined;
+
+      beforeEach(async () => {
+        await johnWorks({ weekStart: LAST_WEEK, days: [3, 4], hours: 8 });
+        fairness = await fairnessBlock();
+      });
+
+      it('does not count John as short', () => {
+        expect(fairness).not.toContain('- s1:');
+      });
+    });
+
+    describe('when John has had no Shift yet', () => {
+      let fairness: string | undefined;
+
+      beforeEach(async () => {
+        fairness = await fairnessBlock();
+      });
+
+      it('does not count John as short', () => {
+        expect(fairness).not.toContain('- s1:');
+      });
     });
   });
 
