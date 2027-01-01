@@ -1,5 +1,4 @@
 import { apiErrorCode, rotaStatus, weekStartOf, type StaffLinkRotaRef } from '@rota-ready/shared';
-import { RotaStatus } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse } from '#src/lib/service-result.js';
@@ -53,7 +52,7 @@ export function createGetStaffLinkRotaService({ db, clock, bankHolidays }: Creat
       return refuse(apiErrorCode.not_found);
     }
     const rota = await findRotaOfWeek(db, { departmentId, weekStart });
-    if (rota?.status !== RotaStatus.published) {
+    if (rota?.status !== rotaStatus.published) {
       const nothing = { staff: [], shifts: [], closedDates: [], bankHolidays: [] };
       return { ok: true as const, rota: { status: rotaStatus.draft, ...nothing } };
     }

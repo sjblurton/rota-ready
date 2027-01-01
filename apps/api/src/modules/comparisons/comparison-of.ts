@@ -11,8 +11,9 @@ import {
   type DepartmentClose,
   type StaffMemberUnavailable,
   type WeekendDayState,
+  rotaStatus,
+  type RotaStatus,
 } from '@rota-ready/shared';
-import { RotaStatus } from '#src/generated/prisma/client.js';
 
 const WEEKS_COMPARED = 4;
 const DAYS_IN_WEEK = 7;
@@ -129,7 +130,7 @@ function rowOf(staffMember: StaffMemberToCompare, compared: ComparisonOfArgument
 function comparedWeekOf(weekStart: string, { weekStarts, rotas }: ComparisonOfArguments): ComparedWeek {
   const status = rotas.find((rota) => rota.weekStart === weekStart)?.status;
   const isOnScreen = weekStart === weekStarts.at(-1);
-  return { weekStart, isDraft: status === RotaStatus.draft || (isOnScreen && status !== RotaStatus.published) };
+  return { weekStart, isDraft: status === rotaStatus.draft || (isOnScreen && status !== rotaStatus.published) };
 }
 
 export function comparisonOf(compared: ComparisonOfArguments): Comparison {

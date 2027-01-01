@@ -1,5 +1,4 @@
-import { addDays, localDateOf, zonedTimeToUtc } from '@rota-ready/shared';
-import { RotaStatus } from '#src/generated/prisma/client.js';
+import { addDays, localDateOf, zonedTimeToUtc, rotaStatus } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
 import { localDateColumn } from '#src/lib/local-date-column.js';
 import type { DepartmentKey } from '#src/modules/departments/department-data.js';
@@ -32,7 +31,7 @@ export async function hasDraftCover(db: DbClient, department: DepartmentKey, wee
   const publishedWeek = await db.rota.findFirst({
     where: {
       departmentId: department.id,
-      status: RotaStatus.published,
+      status: rotaStatus.published,
       weekStart: { lt: localDateColumn(weekStart) },
       shifts: { some: { deletedAt: null } },
     },

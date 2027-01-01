@@ -1,4 +1,5 @@
-import { MemberRole, type Prisma } from '#src/generated/prisma/client.js';
+import { memberRole } from '@rota-ready/shared';
+import type { Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 
 type FindVenueMembershipArguments = { userId: string; venueId: string };
@@ -29,5 +30,5 @@ export async function venueExists(db: DbClient, venueId: string) {
 type AddVenueManagerArguments = { userId: string; venueId: string };
 
 export function addVenueManager(db: DbClient, { userId, venueId }: AddVenueManagerArguments) {
-  return db.venueMember.create({ data: { userId, venueId, role: MemberRole.manager } });
+  return db.venueMember.create({ data: { userId, venueId, role: memberRole.manager } });
 }

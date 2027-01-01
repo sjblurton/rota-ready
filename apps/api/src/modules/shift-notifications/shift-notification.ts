@@ -1,5 +1,5 @@
-import type { ShownShiftTimes } from '@rota-ready/shared';
-import { RotaStatus, type Shift } from '#src/generated/prisma/client.js';
+import { type ShownShiftTimes, rotaStatus as sharedRotaStatus, type RotaStatus } from '@rota-ready/shared';
+import type { Shift } from '#src/generated/prisma/client.js';
 import type { NotifiedShiftTimes } from '#src/modules/shifts/shift-data.js';
 
 export interface ShiftNotification {
@@ -103,7 +103,7 @@ export function notificationOf(shift: Shift, rotaStatus: RotaStatus): ShiftNotif
   const isLive = shift.deletedAt === null;
   const changed =
     isLive &&
-    rotaStatus === RotaStatus.published &&
+    rotaStatus === sharedRotaStatus.published &&
     (notified === null || differsFromNotified(notified, liveTimesOf(shift)));
   const removedFrom =
     notified !== null && (!isLive || notified.staffMemberId !== shift.staffMemberId) ? notified : null;

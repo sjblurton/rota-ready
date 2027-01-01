@@ -5,15 +5,11 @@ import {
   formatShownShiftTimes,
   shiftUpdateKind,
   type SeenShift,
+  rotaStatus,
+  type RotaStatus,
 } from '@rota-ready/shared';
 import type { Logger } from 'pino';
-import {
-  RotaHistoryKind,
-  RotaStatus,
-  type Prisma,
-  type StaffMember,
-  type Venue,
-} from '#src/generated/prisma/client.js';
+import { RotaHistoryKind, type Prisma, type StaffMember, type Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import type { EmailSender } from '#src/lib/email-sender.js';
@@ -149,7 +145,7 @@ export function createSendUpdatesService({
     ({ ok: true } & NotifyResult<StaffMemberToUpdate>) | Refused<'rota_not_published' | 'shift_out_of_date'>
   > {
     const rota = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
-    if (rota?.status !== RotaStatus.published) {
+    if (rota?.status !== rotaStatus.published) {
       return refuse(apiErrorCode.rota_not_published);
     }
     const sent = await db.$transaction(async (tx) => {
