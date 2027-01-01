@@ -28,9 +28,9 @@ describe('what Draft with AI is told about sharing Saturdays and Late Shifts', (
   let path: string;
   let rotas: Awaited<ReturnType<typeof createRotaFor>>[];
 
-  type WorksArguments = { staffMemberId: string; day: number; from: string; to: string };
+  type WorksEveryWeekArguments = { staffMemberId: string; day: number; from: string; to: string };
 
-  async function worksEveryWeek({ staffMemberId, day, from, to }: WorksArguments) {
+  async function worksEveryWeek({ staffMemberId, day, from, to }: WorksEveryWeekArguments) {
     for (const [index, rota] of rotas.entries()) {
       const date = addDays(PAST_WEEKS[index] ?? '', day);
       await createShift(app.db, {
@@ -82,8 +82,12 @@ describe('what Draft with AI is told about sharing Saturdays and Late Shifts', (
 
     it('says to leave Kim off this Saturday', () => {
       expect(fairness).toContain(
-        '- s1: Worked 3 of the last 3 Saturdays, more than their share: leave them off this Saturday where somebody else can do it. Swap it for another Shift, so they keep as many as past Weeks would give them.',
+        '- s1: Worked 3 of the last 3 Saturdays, more than their share: leave them off this Saturday where somebody else can do it.',
       );
+    });
+
+    it('asks for another Shift in its place', () => {
+      expect(fairness).toContain('Swap it for another Shift, so they keep as many as past Weeks would give them.');
     });
 
     it('says Sam is due it', () => {
@@ -159,7 +163,9 @@ describe('what Draft with AI is told about sharing Saturdays and Late Shifts', (
     });
 
     it('says Sam is due one', () => {
-      expect(fairness).toContain('- s2: Worked 0 Late Shifts in the last 3 Weeks');
+      expect(fairness).toContain(
+        '- s2: Worked 0 Late Shifts in the last 3 Weeks, where a fair share is about 2: due one that somebody over their share would otherwise work.',
+      );
     });
   });
 });

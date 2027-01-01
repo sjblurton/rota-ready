@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { unavailableDaysSchema, type UnavailableDays } from '../staff/unavailable-every-week.js';
 import { addDays, weekStartOfDate } from '../time/week.js';
-import { fairSharesOf, type FairShare, type SharedDay, type StaffMemberSharing } from './fair-share.js';
+import type { DepartmentClose } from './shift-times.js';
+import { fairSharesOf, shareKind, type FairShare, type SharedDay, type StaffMemberSharing } from './fair-share.js';
 
 const THIS_WEEK = '2027-03-08';
 const MONDAY = 0;
@@ -55,11 +56,23 @@ function member({
 
 const EVERY_SATURDAY = worked({ weeksAgo: [3, 2, 1], day: SATURDAY });
 
-const saturdaysOf = (team: StaffMemberSharing[]) =>
+const OPEN_EVERY_DAY: DepartmentClose = {
+  timeZone: 'Europe/London',
+  periods: [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, opensAt: '12:00', closesAt: '22:00' })),
+  specialDays: [],
+  closeDownMinutes: 30,
+};
+
+const closedOn = (date: string): DepartmentClose => ({ ...OPEN_EVERY_DAY, specialDays: [{ date, periods: [] }] });
+
+const sharesOf = (team: StaffMemberSharing[], departmentClose = OPEN_EVERY_DAY) =>
+  fairSharesOf({ team, weekStart: THIS_WEEK, departmentClose });
+
+const saturdaysOf = (team: StaffMemberSharing[], departmentClose?: DepartmentClose) =>
   Object.fromEntries(
-    [...fairSharesOf({ team, weekStart: THIS_WEEK })].flatMap(([id, shares]) =>
+    [...sharesOf(team, departmentClose)].flatMap(([id, shares]) =>
       shares
-        .filter(({ kind }) => kind === 'saturday')
+        .filter(({ kind }) => kind === shareKind.saturday)
         .map(({ isOver }: FairShare) => [id, isOver ? 'over' : 'due'] as const),
     ),
   );
@@ -104,12 +117,16 @@ describe('fairSharesOf', () => {
       expected: {},
     },
     {
-      situation: 'nobody has a target and one worked more hours',
+      situation: 'nobody has a target, both worked every one and one worked more hours',
       team: [
-        member({ id: 'sam', target: null, days: [...EVERY_SATURDAY, ...worked({ weeksAgo: [3, 2, 1], day: 1 })] }),
-        member({ id: 'kim', target: null }),
+        member({
+          id: 'sam',
+          target: null,
+          days: [...EVERY_SATURDAY, ...worked({ weeksAgo: [3, 2, 1], day: TUESDAY })],
+        }),
+        member({ id: 'kim', target: null, days: EVERY_SATURDAY }),
       ],
-      expected: { sam: 'over', kim: 'due' },
+      expected: { sam: 'due', kim: 'over' },
     },
     {
       situation: 'the only others with their Role can never do one',
@@ -139,17 +156,14 @@ describe('fairSharesOf', () => {
     },
     {
       situation: 'somebody was away one of the Weeks',
-      team: [
-        member({ id: 'sam', days: worked({ weeksAgo: [3, 1], day: SATURDAY }) }),
-        member({ id: 'kim', days: worked({ weeksAgo: [2], day: SATURDAY }), away: 3 }),
-      ],
+      team: [member({ id: 'sam', days: worked({ weeksAgo: [3, 2], day: SATURDAY }) }), member({ id: 'kim', away: 3 })],
       expected: {},
     },
     {
       situation: 'somebody joined last Week',
       team: [
         member({ id: 'sam', days: worked({ weeksAgo: [3, 2], day: SATURDAY }) }),
-        member({ id: 'kim', days: worked({ weeksAgo: [1], day: SATURDAY }), weeksOnRota: [1] }),
+        member({ id: 'kim', weeksOnRota: [1] }),
       ],
       expected: {},
     },
@@ -170,7 +184,7 @@ describe('fairSharesOf', () => {
 
     beforeEach(() => {
       const team = [member({ id: 'sam', days: worked({ weeksAgo: [3, 2, 1], day: SUNDAY }) }), member({ id: 'kim' })];
-      shares = fairSharesOf({ team, weekStart: THIS_WEEK }).get('sam');
+      shares = sharesOf(team).get('sam');
     });
 
     it('counts them against their share', () => {
@@ -178,18 +192,51 @@ describe('fairSharesOf', () => {
     });
   });
 
-  describe('when the only other Chef is Unavailable every evening', () => {
+  describe('when the Department was closed one Saturday and one Chef worked both it opened', () => {
+    let saturdays: Record<string, string>;
+
+    beforeEach(() => {
+      const sam = member({ id: 'sam', days: worked({ weeksAgo: [3, 1], day: SATURDAY }) });
+      const closedSaturday = addDays(weekBefore(2), SATURDAY);
+      saturdays = saturdaysOf([sam, member({ id: 'kim', target: 16 })], closedOn(closedSaturday));
+    });
+
+    it('counts them as having worked every one', () => {
+      expect(saturdays).toEqual({ sam: 'over', kim: 'due' });
+    });
+  });
+
+  describe('when the Department is closed this Saturday', () => {
+    let saturdays: Record<string, string>;
+
+    beforeEach(() => {
+      const team = [member({ id: 'sam', days: EVERY_SATURDAY }), member({ id: 'kim' })];
+      const closedSaturday = addDays(THIS_WEEK, SATURDAY);
+      saturdays = saturdaysOf(team, closedOn(closedSaturday));
+    });
+
+    it('says nothing about it', () => {
+      expect(saturdays).toEqual({});
+    });
+  });
+
+  describe.each([
+    { window: '17:00 to 23:30', startsAt: '17:00', endsAt: '23:30', expected: [] },
+    { window: '18:00 onwards', startsAt: '18:00', endsAt: null, expected: [] },
+    { window: '22:00, the closing time, onwards', startsAt: '22:00', endsAt: null, expected: ['sam', 'kim'] },
+    { window: '09:00 to 17:00', startsAt: '09:00', endsAt: '17:00', expected: ['sam', 'kim'] },
+  ])('when the only other Chef is Unavailable every day from $window', ({ startsAt, endsAt, expected }) => {
     let shares: Map<string, FairShare[]>;
 
     beforeEach(() => {
-      const evenings = { days: unavailableDaysSchema.enum.every_day, startsAt: '18:00', endsAt: null };
+      const everyDay = { days: unavailableDaysSchema.enum.every_day, startsAt, endsAt };
       const sam = member({ id: 'sam', days: worked({ weeksAgo: [3, 2, 1], day: TUESDAY, isLate: true }) });
-      const kim = { ...member({ id: 'kim' }), unavailable: { dates: [], everyWeek: [evenings] } };
-      shares = fairSharesOf({ team: [sam, kim], weekStart: THIS_WEEK });
+      const kim = { ...member({ id: 'kim' }), unavailable: { dates: [], everyWeek: [everyDay] } };
+      shares = sharesOf([sam, kim]);
     });
 
-    it('shares no Late Shifts', () => {
-      expect(shares.size).toBe(0);
+    it('shares Late Shifts only if they can work one', () => {
+      expect([...shares.keys()]).toEqual(expected);
     });
   });
 
@@ -199,7 +246,7 @@ describe('fairSharesOf', () => {
     beforeEach(() => {
       const sam = member({ id: 'sam', days: worked({ weeksAgo: [3, 2], day: TUESDAY, isLate: true }) });
       const kim = member({ id: 'kim', days: worked({ weeksAgo: [1], day: TUESDAY, isLate: true }) });
-      shares = fairSharesOf({ team: [sam, kim], weekStart: THIS_WEEK });
+      shares = sharesOf([sam, kim]);
     });
 
     it('shares no Late Shifts', () => {
@@ -212,10 +259,7 @@ describe('fairSharesOf', () => {
 
     beforeEach(() => {
       const lates = [MONDAY, TUESDAY].flatMap((day) => worked({ weeksAgo: [3, 2, 1], day, isLate: true }));
-      shares = fairSharesOf({
-        team: [member({ id: 'sam', target: 30, days: lates }), member({ id: 'kim', target: 30 })],
-        weekStart: THIS_WEEK,
-      });
+      shares = sharesOf([member({ id: 'sam', target: 30, days: lates }), member({ id: 'kim', target: 30 })]);
     });
 
     it('says they are over their share', () => {

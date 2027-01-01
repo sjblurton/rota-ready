@@ -1,5 +1,6 @@
-import { unavailableOn } from '../staff/unavailable-clash.js';
+import { unavailableClashesOf, unavailableOn } from '../staff/unavailable-clash.js';
 import { addDays, weekDays, weekStartOfDate } from '../time/week.js';
+import { closedDayOn, lastClosingTimeOn, type DepartmentClose } from './shift-times.js';
 import { weekdaysFreeEveryWeek, type StaffMemberTime, type WorkedDay } from './time-balance.js';
 
 const DAYS_IN_WEEK = 7;
@@ -8,6 +9,7 @@ const SUNDAY = 6;
 const MOST_DAYS_THEY_KEEP = 2;
 const FEWEST_WEEKS_TO_HAVE_WORKED_EVERY_ONE = 2;
 const NEAR_ENOUGH = 0.25;
+const END_OF_A_LATE_SHIFT_MS = 60 * 60 * 1000;
 
 export const SHARE_HISTORY_WEEKS = 3;
 
@@ -40,16 +42,20 @@ export interface FairShare {
 }
 
 interface Kind {
+  isOpenIn: (week: string) => boolean;
   workedIn: (member: StaffMemberSharing, week: string) => number;
   couldWorkIn: (member: StaffMemberSharing, week: string) => boolean;
   isEveryWeekTooMany: boolean;
   tooManyMore: number;
 }
 
-function weekendDay(day: number): Kind {
+type WeekendDayArguments = { day: number; departmentClose: DepartmentClose };
+
+function weekendDay({ day, departmentClose }: WeekendDayArguments): Kind {
   const workedIn = ({ days }: StaffMemberSharing, week: string) =>
     days.some(({ date }) => date === addDays(week, day)) ? 1 : 0;
   return {
+    isOpenIn: (week) => closedDayOn(addDays(week, day), departmentClose) === null,
     workedIn,
     couldWorkIn: (member, week) =>
       workedIn(member, week) > 0 || !unavailableOn(addDays(week, day), member.unavailable)?.allDay,
@@ -61,22 +67,36 @@ function weekendDay(day: number): Kind {
 const lateShiftsIn = ({ days }: StaffMemberSharing, week: string) =>
   days.filter(({ date, isLate }) => isLate && weekStartOfDate(date) === week).length;
 
-function isEveningFree(date: string, { unavailable }: StaffMemberSharing) {
-  const taken = unavailableOn(date, unavailable);
-  return !taken || (!taken.allDay && taken.everyWeek.every(({ endsAt }) => endsAt !== null));
+type CanFinishAtCloseArguments = { date: string; member: StaffMemberSharing; departmentClose: DepartmentClose };
+
+function canFinishAtClose({ date, member, departmentClose }: CanFinishAtCloseArguments) {
+  const closesAt = lastClosingTimeOn(date, departmentClose);
+  if (!closesAt) {
+    return false;
+  }
+  const end = { startsAt: new Date(closesAt.getTime() - END_OF_A_LATE_SHIFT_MS), endsAt: closesAt };
+  return unavailableClashesOf(end, member.unavailable, departmentClose.timeZone).length === 0;
 }
 
-const kinds: Record<ShareKind, Kind> = {
-  saturday: weekendDay(SATURDAY),
-  sunday: weekendDay(SUNDAY),
-  late: {
+function lateShift(departmentClose: DepartmentClose): Kind {
+  return {
+    isOpenIn: () => true,
     workedIn: lateShiftsIn,
     couldWorkIn: (member, week) =>
-      lateShiftsIn(member, week) > 0 || weekDays(week).some((date) => isEveningFree(date, member)),
+      lateShiftsIn(member, week) > 0 ||
+      weekDays(week).some((date) => canFinishAtClose({ date, member, departmentClose })),
     isEveryWeekTooMany: false,
     tooManyMore: 1.5,
-  },
-};
+  };
+}
+
+function kindsOf(departmentClose: DepartmentClose): Record<ShareKind, Kind> {
+  return {
+    saturday: weekendDay({ day: SATURDAY, departmentClose }),
+    sunday: weekendDay({ day: SUNDAY, departmentClose }),
+    late: lateShift(departmentClose),
+  };
+}
 
 function groupsByRole(team: StaffMemberSharing[]) {
   let groups: StaffMemberSharing[][] = [];
@@ -98,9 +118,9 @@ function weeklyMinutesOf({ targetMinutes, countedWeeks, days }: StaffMemberShari
   return onRota.length > 0 ? worked.reduce((total, { minutes }) => total + minutes, 0) / onRota.length : 0;
 }
 
-type TallyArguments = { group: StaffMemberSharing[]; weeks: string[]; kind: Kind };
+type TallyOfArguments = { group: StaffMemberSharing[]; weeks: string[]; kind: Kind };
 
-function tallyOf({ group, weeks, kind }: TallyArguments) {
+function tallyOf({ group, weeks, kind }: TallyOfArguments) {
   const tallies = new Map(group.map(({ id }) => [id, { worked: 0, weeks: 0, fairly: 0 }]));
   const weightOf = new Map(group.map((member) => [member.id, weeklyMinutesOf(member, weeks)]));
   for (const week of weeks) {
@@ -130,13 +150,15 @@ function isOverShare(
   return excess >= tooManyMore || hasWorkedEveryOne;
 }
 
-type SharesOfGroupArguments = { group: StaffMemberSharing[]; weekStart: string; kindName: ShareKind };
+type SharesOfGroupArguments = { group: StaffMemberSharing[]; weekStart: string; kindName: ShareKind; kind: Kind };
 
-function sharesOfGroup({ group, weekStart, kindName }: SharesOfGroupArguments) {
-  const kind = kinds[kindName];
+function sharesOfGroup({ group, weekStart, kindName, kind }: SharesOfGroupArguments) {
+  if (!kind.isOpenIn(weekStart)) {
+    return [];
+  }
   const weeks = Array.from({ length: SHARE_HISTORY_WEEKS }, (_, index) =>
     addDays(weekStart, -DAYS_IN_WEEK * (index + 1)),
-  );
+  ).filter((week) => kind.isOpenIn(week));
   const tallies = tallyOf({ group, weeks, kind });
   const shares = group
     .filter((member) => kind.couldWorkIn(member, weekStart))
@@ -153,14 +175,17 @@ function sharesOfGroup({ group, weekStart, kindName }: SharesOfGroupArguments) {
   return canSwap ? shares : [];
 }
 
-type FairSharesOfArguments = { team: StaffMemberSharing[]; weekStart: string };
+type FairSharesOfArguments = { team: StaffMemberSharing[]; weekStart: string; departmentClose: DepartmentClose };
 
-export function fairSharesOf({ team, weekStart }: FairSharesOfArguments): Map<string, FairShare[]> {
+export function fairSharesOf({ team, weekStart, departmentClose }: FairSharesOfArguments): Map<string, FairShare[]> {
+  const kinds = kindsOf(departmentClose);
   const sharing = team.filter(
     ({ unavailable }) => weekdaysFreeEveryWeek(weekStart, unavailable).length > MOST_DAYS_THEY_KEEP,
   );
   const shares = groupsByRole(sharing).flatMap((group) =>
-    Object.values(shareKind).flatMap((kindName) => sharesOfGroup({ group, weekStart, kindName })),
+    Object.values(shareKind).flatMap((kindName) =>
+      sharesOfGroup({ group, weekStart, kindName, kind: kinds[kindName] }),
+    ),
   );
   return new Map(
     [...Map.groupBy(shares, ({ id }) => id)].map(([id, own]) => [id, own.map(({ share }) => share)] as const),

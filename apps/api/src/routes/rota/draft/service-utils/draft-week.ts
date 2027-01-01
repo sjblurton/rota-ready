@@ -136,7 +136,8 @@ async function findTeamFairness(
       unavailable: unavailableOfId.get(member.id) ?? { dates: [], everyWeek: [] },
     };
   });
-  const fairShares = fairSharesOf({ team: members, weekStart });
+  const departmentClose = await closesOf(db, venue, departmentId);
+  const fairShares = fairSharesOf({ team: members, weekStart, departmentClose });
   return new Map(
     members.map((member) => {
       const balance = timeBalanceOf({ member, team: members, weekStart });

@@ -45,8 +45,9 @@ The sums are a function that only does arithmetic on what it is given, in `packa
 - Shares cover the Weeks Compare shows for the drafted Week: the three before it, and the draft fills the fourth.
 - They are shared among people who can work the same Role in the drafted Department, and among anyone those Roles link them to. Each past Week's Saturdays, Sundays or Late Shifts are split between those on the Rota that Week who could have worked one, in proportion to Target Hours, or to recent hours where there is none.
 - Somebody free on only one or two days every week keeps them, and is left out of the shares.
-- Somebody Unavailable until the end of every day that Week can't work a Late Shift, so isn't due one.
-- Somebody is over at a whole Saturday or Sunday above their share, or after working every one of two or more while above it at all. For Late Shifts it takes a Shift and a half: closer than that is what hours alone already settle.
+- Somebody can work a Late Shift on a day when they are free for the last hour before the Department's closing time. Somebody with no such day isn't due one.
+- A Saturday or Sunday the Department was closed isn't counted, and nothing is said about one it is closed on in the drafted Week.
+- Somebody is over at a whole Saturday or Sunday above their share, or after working every one of two or more while more than a quarter of a day above it. For Late Shifts it takes a Shift and a half: closer than that is what hours alone already settle.
 - A share is a swap. Somebody who isn't owed time off keeps as many Shifts as they would have had. Nothing is said unless somebody else is under theirs and free to take one.
 - `fairSharesOf` in `packages/shared` does the sums.
 

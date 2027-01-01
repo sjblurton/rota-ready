@@ -49,9 +49,10 @@ function timeText(balance: DraftTimeBalance) {
 
 const weekendDayNames = { [shareKind.saturday]: 'Saturday', [shareKind.sunday]: 'Sunday' };
 
-type ShareTextContext = { isOwedTimeOff: boolean; hasNote: boolean };
+type ShareTextArguments = { share: FairShare; isOwedTimeOff: boolean; hasNote: boolean };
 
-function shareText({ kind, isOver, worked, weeks, fairly }: FairShare, { isOwedTimeOff, hasNote }: ShareTextContext) {
+function shareText({ share, isOwedTimeOff, hasNote }: ShareTextArguments) {
+  const { kind, isOver, worked, weeks, fairly } = share;
   const noteFirst = hasNote
     ? ' Read their note in <staff_notes> first: where it says they work these, it wins and they keep them.'
     : '';
@@ -75,5 +76,5 @@ export function fairnessNotesOf({ timeBalance, shares, note }: FairnessNotesOfAr
   const time = timeBalance && timeText(timeBalance);
   const across = timeBalance?.isAcrossDepartments ? ' Hours and days are across all their Departments.' : '';
   const context = { isOwedTimeOff: (timeBalance?.change?.minutes ?? 0) < 0, hasNote: note !== null };
-  return [...(time ? [`${time}${across}`] : []), ...shares.map((share) => shareText(share, context))];
+  return [...(time ? [`${time}${across}`] : []), ...shares.map((share) => shareText({ share, ...context }))];
 }
