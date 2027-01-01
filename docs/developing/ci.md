@@ -9,7 +9,7 @@ CI, continuous integration, is the set of checks GitHub runs for you. This page 
 | Job | What it does |
 | --- | --- |
 | Look for a docs-only change | Decides which jobs to skip |
-| Formatting | Checks formatting. On a PR, also links and the length of pages and the description |
+| Formatting | Checks formatting. On a PR, also links, the length of pages and the description, and that [the docs site](#the-docs-site) builds |
 | Lint, typecheck, build | Lints, type-checks and builds the code, and tests the repo's scripts and hooks. On a PR, also checks that new migrations, the files that change the database's tables, are safe |
 | Unit and API tests | Runs them, and checks the migrations match `schema.prisma`. On a PR, [fails a slow test file](ci-report.md#slowest-tests) you changed |
 | Base branch's API tests against new migrations | On a PR with new migrations, checks the API on `main` still works with them |
@@ -27,6 +27,12 @@ If you edit the deploy job, keep its check of `needs.checks.result`. GitHub's us
 ## A docs-only change
 
 A change is docs only when every file in it is Markdown, or is under `docs/` or `.claude/` and isn't JavaScript or TypeScript. Two pictures the web app is built with don't count: `social-preview.png` and `rota-grid.webp` in `docs/images/`. For a docs-only change, CI skips lint, typecheck, build and every test. It [isn't deployed](production.md#what-a-merge-does) either.
+
+## The docs site
+
+[VitePress](https://vitepress.dev) turns the how-it's-built pages, the developer pages, the decisions and the README into a site. The README is its front page, and a link to any other file goes to GitHub. A new page in one of those folders joins the menu by itself.
+
+A second workflow, [`docs-site.yml`](../../.github/workflows/docs-site.yml), publishes it to [GitHub Pages](https://sjblurton.github.io/rota-ready/) after a merge to `main` that changes a page. The app's deploy doesn't wait for it, so a failed site build holds nothing up.
 
 ## When the journey fails
 

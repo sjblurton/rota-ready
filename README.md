@@ -68,6 +68,8 @@ TypeScript, React, Express, Prisma, Postgres, Zod, the Claude API, Vitest and Pl
 
 ## Where to look next
 
+These pages are also [a site](https://sjblurton.github.io/rota-ready/) you can search.
+
 - [How the AI drafts a Rota](docs/how-its-built/how-the-ai-drafts-a-rota.md)
 - [How the API is built](docs/how-its-built/how-the-api-is-built.md)
 - [How I work with AI agents](docs/how-its-built/how-i-work-with-ai-agents.md)

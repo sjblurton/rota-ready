@@ -61,6 +61,10 @@ jobs:
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         run: pnpm check:docs
 
+      - name: Build the docs site, so a page that breaks it fails before the merge
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: pnpm docs:build
+
       - name: Keep the PR description inside its word limit
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         run: |
