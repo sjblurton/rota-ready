@@ -20,6 +20,7 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
+import { resizeWindow } from './resize-window';
 
 const venueName = 'The Wheatsheaf';
 const timeZone = 'Europe/London';
@@ -54,6 +55,10 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
 
   function tooltipBox() {
     return page.locator('[data-slot="tooltip-content"]');
+  }
+
+  function twoFrames() {
+    return page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
@@ -154,12 +159,20 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
     await expect(page.getByRole('tooltip')).toHaveText(`${holiday} (${note})${formatLocalDate(dentist)}`);
   });
 
-  test('shows the full list on keyboard focus too', async () => {
+  test('shows the full list when Tab reaches the cell below the window', async () => {
     await page.mouse.move(0, 0, { steps: 5 });
     await expect(tooltipBox()).toHaveCount(0);
+    await resizeWindow(page, { width: 1280, height: 200 });
     await samsUnavailableCell().focus();
-    await expect(tooltipBox()).toHaveCSS('opacity', '1');
+    await page.keyboard.press('Shift+Tab');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(samsUnavailableCell()).not.toBeInViewport();
+    await page.keyboard.press('Tab');
+    await expect(samsUnavailableCell()).toBeInViewport();
+    await twoFrames();
+    await expect(samsUnavailableCell()).toHaveAttribute('data-state', 'instant-open');
     await expect(page.getByRole('tooltip')).toHaveText(`${holiday} (${note})${formatLocalDate(dentist)}`);
+    await resizeWindow(page, { width: 1280, height: 720 });
   });
 
   test('removes only the single day, however long Enter is held on its Remove', async () => {
