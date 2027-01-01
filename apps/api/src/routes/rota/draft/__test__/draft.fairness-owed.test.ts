@@ -129,6 +129,25 @@ describe('what Draft with AI is told about time owed', () => {
     });
   });
 
+  describe('when John, owed a day off, works three days in the Kitchen and two in the Bar', () => {
+    let fairness: string | undefined;
+
+    beforeEach(async () => {
+      const bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
+      const bartender = await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
+      await app.db.staffMemberRole.create({ data: { staffMemberId: john.id, roleId: bartender.id } });
+      for (const weekStart of [THREE_WEEKS_AGO, WEEK_BEFORE_LAST, LAST_WEEK]) {
+        await johnWorks({ weekStart, days: [0, 1, 2], hours: 10 });
+        await johnWorks({ weekStart, days: [3, 4], hours: 10, departmentId: bar.id, role: 'Bartender' });
+      }
+      fairness = await fairnessBlock();
+    });
+
+    it('names no number of days', () => {
+      expect(fairness).not.toContain('rather than the usual');
+    });
+  });
+
   describe.each([
     {
       who: 'works six 8-hour days on a target of 40',

@@ -15,8 +15,8 @@ function aboutAim({ aimMinutes, maximumMinutes }: DraftTimeBalance) {
   return `about ${duration(isOverMaximum ? nearest - ROUNDED_TO_MINUTES : nearest)}`;
 }
 
-function daysPhrase({ isAwayThisWeek, usualDays, aimMinutes, dayMinutes }: DraftTimeBalance) {
-  if (isAwayThisWeek || usualDays === 0) {
+function daysPhrase({ isAwayThisWeek, isAcrossDepartments, usualDays, aimMinutes, dayMinutes }: DraftTimeBalance) {
+  if (isAwayThisWeek || isAcrossDepartments || usualDays === 0) {
     return '';
   }
   const days = Math.min(usualDays - 1, Math.ceil(aimMinutes / dayMinutes));
