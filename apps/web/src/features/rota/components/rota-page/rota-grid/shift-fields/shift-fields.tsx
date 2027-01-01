@@ -22,6 +22,7 @@ interface ShiftFieldsProps {
   currentRole?: StaffMemberRole;
   ignoredShiftId?: string;
   children?: ReactNode;
+  notices: ReactNode;
 }
 
 export function ShiftFields({
@@ -30,6 +31,7 @@ export function ShiftFields({
   currentRole,
   ignoredShiftId,
   children,
+  notices,
 }: ShiftFieldsProps) {
   const { t } = useTranslation();
   const id = useId();
@@ -125,6 +127,7 @@ export function ShiftFields({
         />
         <FieldError id={`${id}-notes-error`} errors={[errors.notes]} />
       </Field>
+      {notices}
     </div>
   );
 }

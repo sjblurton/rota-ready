@@ -1,10 +1,21 @@
+import { addDays } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { openSection, screenshotStep } from '../journey-page';
-import { type Owner } from '../seed';
-import { setUpPhoneRota, type PhoneRota, minimumTapHeight, phone360, phone390 } from './setup';
+import { openJourneyPage, openSection, phoneOptions, screenshotStep } from '../journey-page';
+import {
+  addRole,
+  addShift,
+  addStaffMember,
+  addUnavailableDate,
+  createVenue,
+  logIn,
+  signUpOwner,
+  thisWeekShownTo,
+  type Owner,
+} from '../seed';
+import { setUpPhoneRota, type PhoneRota, minimumTapHeight, phone360, phone390, timeZone } from './setup';
 import { resizeWindow } from '../resize-window';
 
-const warningsButtonName = /^\d+ warnings?\. Tap to see\.$/;
+const warningsButtonName = /^\d+ warnings?\. Tap to (see|hide)\.$/;
 
 test.describe.serial('The phone Rota', () => {
   let context: BrowserContext;
@@ -94,6 +105,7 @@ test.describe.serial('The phone Rota', () => {
 
     await openSection(warnings, page.locator('body'));
 
+    await expect(warnings).toHaveText(/Tap to hide\.$/);
     await expect(page.getByText('You can still save and Publish.')).toBeVisible();
     await expect(warningList.first()).toBeVisible();
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
@@ -102,5 +114,58 @@ test.describe.serial('The phone Rota', () => {
     await warnings.click();
 
     await expect(warningList).toHaveCount(0);
+  });
+});
+
+test.describe.serial('when the only warning goes while the warnings are open, then comes back', () => {
+  let page: Page;
+  let owner: Owner;
+  let week: string;
+
+  const warnings = () => page.getByRole('status').getByRole('button', { name: warningsButtonName });
+  const edit = () => page.getByRole('dialog', { name: 'Edit Shift' });
+  const shift = () => page.getByRole('button', { name: /^Edit Jo Bloggs's Shift on/ });
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: 'The Wren', timeZone });
+    const chef = await addRole(owner, { venueId: venue.id, name: 'Chef' });
+    const jo = await addStaffMember(owner, venue.id, { name: 'Jo Bloggs', roleId: chef.id });
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await logIn(page, owner, 'The Wren');
+    week = addDays(await thisWeekShownTo(page, venue.id), 7);
+    const times = { staffMemberId: jo.id, date: week, startTime: '12:00', endTime: '16:00' };
+    await addShift(owner, { id: venue.id, timeZone }, times);
+    await addUnavailableDate(owner, { venueId: venue.id, staffMemberId: jo.id, dates: { firstDate: week } });
+    await page.goto(`/venues/${venue.id}/rota/${week}`);
+    await openSection(warnings(), page.locator('body'));
+    await shift().click();
+    await edit().getByLabel('Day').selectOption(addDays(week, 1));
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test('takes the warnings line away', async () => {
+    await edit().getByRole('button', { name: 'Save changes' }).click();
+    await expect(edit()).toBeHidden();
+    await expect(warnings()).toHaveCount(0);
+  });
+
+  test('opens the Shift to move it back', async () => {
+    await shift().click();
+    await expect(edit()).toBeVisible();
+  });
+
+  test('chooses the day that had the warning', async () => {
+    await edit().getByLabel('Day').selectOption(week);
+    await expect(edit().getByLabel('Day')).toHaveValue(week);
+  });
+
+  test('brings the warnings back closed', async () => {
+    await edit().getByRole('button', { name: 'Save changes' }).click();
+    await expect(warnings()).toHaveAttribute('aria-expanded', 'false');
   });
 });

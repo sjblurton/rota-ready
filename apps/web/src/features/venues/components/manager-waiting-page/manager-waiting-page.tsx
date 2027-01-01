@@ -3,7 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Navigate } from '@tanstack/react-router';
 import { refreshingDepartmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
-import { Card, CardContent, CardDescription, CardHeader } from '@/shadcn/components/ui/card';
+import { Card } from '@/components/card/card';
+import { CardContent } from '@/components/card-content/card-content';
+import { CardDescription } from '@/components/card-description/card-description';
+import { CardHeader } from '@/components/card-header/card-header';
 import { PageCardTitle } from '@/components/page-card-title/page-card-title';
 
 export function ManagerWaitingPage({ venue }: { venue: Venue }) {

@@ -1,7 +1,8 @@
-import { shiftFormSchema, type ShortRest } from '@rota-ready/shared';
+import { formatDate, shiftFormSchema, type ShortRest } from '@rota-ready/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 import {
   restBeforeSavingQuery,
@@ -9,6 +10,7 @@ import {
 } from '@/features/rota/components/rota-page/rota-grid/rest-before-saving-queries/rest-before-saving-queries';
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { useDailyRestSentence } from '@/features/rota/components/rota-page/rota-grid/shift-rest-sentences/shift-rest-sentences';
+import type { ShiftWarning } from '@/features/rota/components/rota-page/rota-grid/shift-warnings-line/shift-warnings-line';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { holdsSavedShift, shownRestWarnings, type ShownRestWarnings } from './shown-rest-warnings/shown-rest-warnings';
 
@@ -62,9 +64,15 @@ export function useRestSentencesOfForm({
   closeOfShiftDepartment,
   shiftId,
   saved,
-}: UseRestSentencesOfFormArguments): string[] {
+}: UseRestSentencesOfFormArguments): ShiftWarning[] {
+  const { t } = useTranslation();
   const { timeZone } = useRotaWeek(rotaRef);
   const sentence = useDailyRestSentence(timeZone);
   const shiftAsItWouldSave = useShiftAsItWouldSave({ closeOfShiftDepartment, shiftId });
-  return useShownRestWarnings({ ...shiftAsItWouldSave, rotaRef, saved }).map(sentence);
+  return useShownRestWarnings({ ...shiftAsItWouldSave, rotaRef, saved }).map((warning) => ({
+    title: t('rota.shiftWarningTitle.shortRest', {
+      day: formatDate(new Date(warning.otherShift.startsAt), { timeZone }),
+    }),
+    text: sentence(warning),
+  }));
 }

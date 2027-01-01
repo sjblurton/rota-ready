@@ -1,16 +1,18 @@
-import { weekdaySchema, type shiftFormSchema } from '@rota-ready/shared';
+import { formatLocalDate, type shiftFormSchema } from '@rota-ready/shared';
 import { useState } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { closedUsualWeekWarning } from '@/features/rota/components/rota-page/rota-grid/closed-usual-week-warning/closed-usual-week-warning';
 import type { z } from 'zod';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { useUnavailableClashText } from '@/features/rota/components/rota-page/unavailable-clash-text/unavailable-clash-text';
-import { shiftNoticesOf } from './shift-notices-of';
+import { shiftNoticesOf } from './shift-notices-of/shift-notices-of';
+import type { ShiftWarning } from '@/features/rota/components/rota-page/rota-grid/shift-warnings-line/shift-warnings-line';
 import { useUnavailableClashesOfShift } from '@/features/rota/components/rota-page/rota-grid/use-unavailable-clashes-of-shift/use-unavailable-clashes-of-shift';
 
-export function useShiftNotices(rotaRef: RotaRef, closeOfShiftDepartment: CloseOfShiftDepartment): string[] {
-  const { t } = useTranslation();
+export function useShiftNotices(rotaRef: RotaRef, closeOfShiftDepartment: CloseOfShiftDepartment): ShiftWarning[] {
+  const { t, i18n } = useTranslation();
   const clashText = useUnavailableClashText();
   const [openedAt] = useState(() => new Date());
   const { staffMembers } = useRotaWeek(rotaRef);
@@ -37,19 +39,25 @@ export function useShiftNotices(rotaRef: RotaRef, closeOfShiftDepartment: CloseO
   }).map((notice) => {
     switch (notice.kind) {
       case 'closedUsualWeek': {
-        const weekdays = t(`rota.shiftNotice.weekdays.${weekdaySchema.parse(notice.weekday)}`);
-        return notice.department === null
-          ? t('rota.shiftNotice.closedUsualWeek', { weekdays })
-          : t('rota.shiftNotice.departmentClosedUsualWeek', { weekdays, department: notice.department });
+        return closedUsualWeekWarning(t, notice);
       }
       case 'closedSpecialDay': {
-        return t('rota.shiftNotice.closedSpecialDay');
+        return {
+          title: t('rota.shiftWarningTitle.closedSpecialDay'),
+          text: t('rota.shiftNotice.closedSpecialDay'),
+        };
       }
       case 'started': {
-        return t('rota.shiftNotice.started');
+        return { title: t('rota.shiftWarningTitle.started'), text: t('rota.shiftNotice.started') };
       }
       case 'unavailable': {
-        return t('rota.shiftNotice.unavailable', { name: notice.name, when: clashText(notice.clashes) });
+        const days = new Intl.ListFormat(i18n.language).format(
+          notice.clashes.map((clash) => formatLocalDate(clash.date)),
+        );
+        return {
+          title: t('rota.shiftWarningTitle.unavailable', { days }),
+          text: t('rota.shiftNotice.unavailable', { name: notice.name, when: clashText(notice.clashes) }),
+        };
       }
     }
   });

@@ -1,10 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { Button } from '@/shadcn/components/ui/button';
-
-function scrollIntoViewWhenShown(element: HTMLDivElement | null) {
-  element?.scrollIntoView({ block: 'nearest' });
-}
+import { scrollIntoViewWhenShown } from '@/features/rota/components/rota-page/rota-grid/scroll-into-view-when-shown/scroll-into-view-when-shown';
 
 type UnconfirmedShiftDaysProps = { days: string; onSendAgain: () => void };
 

@@ -70,7 +70,7 @@ test.describe.serial('when the Owner presses a recent time that brings a warning
     await gif.press(
       page.getByRole('dialog', { name: 'Add a Shift' }).getByRole('button', { name: '11:00 to 19:00', exact: true }),
     );
-    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toContainText('You can still save this Shift');
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' }).locator('[data-shift-warnings]')).toBeVisible();
   });
 
   test('the pressed time stays where it was', async () => {

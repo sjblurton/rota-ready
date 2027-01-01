@@ -73,15 +73,17 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
                 onAddAnother(saved);
               })
             }
+            warnings={
+              <EditShiftWarningNotes
+                rotaRef={rotaRef}
+                shift={shift}
+                closeSentences={isPhone ? closeWarnings : []}
+                maximumHoursSentences={warnings.maximumHoursSentences}
+              />
+            }
           >
             {isPhone && <PhoneShiftMarkList rotaRef={rotaRef} shift={shift} />}
             {!isPhone && shift.coverRequest && <CoverRequestNote reason={shift.coverRequest.reason} />}
-            <EditShiftWarningNotes
-              rotaRef={rotaRef}
-              shift={shift}
-              closeSentences={isPhone ? closeWarnings : []}
-              maximumHoursSentences={warnings.maximumHoursSentences}
-            />
           </EditShiftForm>
         </LeaveGuardContext>
       </DialogContent>
