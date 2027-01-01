@@ -120,6 +120,10 @@ describe('POST send-updates with the Shifts the person saw', () => {
     it('emails Sam the change', () => {
       expect(app.outbox.sent.map(({ to }) => to)).toEqual([SAM.email]);
     });
+
+    it("puts Monday's new times in the email", () => {
+      expect(app.outbox.sent[0]?.text).toContain('10:00–17:00');
+    });
   });
 
   describe('when a Shift has been deleted since', () => {
