@@ -10,7 +10,14 @@ const typeErasedFiles = ['apps/api/src/contracts/endpoint.ts'];
 
 export function base(root: string, codeStyle: ESLint.Plugin) {
   return defineConfig([
-    globalIgnores(['**/dist', '**/routeTree.gen.ts', '**/coverage', '**/generated', shadcnFiles]),
+    globalIgnores([
+      '**/dist',
+      '**/routeTree.gen.ts',
+      '**/coverage',
+      '**/generated',
+      '**/.vitepress/cache',
+      shadcnFiles,
+    ]),
     { linterOptions: { noInlineConfig: true } },
     js.configs.recommended,
     tseslint.configs.strictTypeChecked,

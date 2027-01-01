@@ -11,13 +11,20 @@ const readme = 'README.md';
 
 const namesIn = (folder: string) => readdirSync(path.join(root, folder));
 
-const restOfTheRepository = [
-  ...namesIn('.').filter((name) => name.endsWith('.md') && name !== readme),
-  'apps/**',
-  'packages/**',
-  'supabase/**',
-  'docs/*.md',
-  'docs/!(how-its-built|developing|adr)/**',
+type LeftOutArguments = { folder: string; kept: Set<string> };
+
+function leftOut({ folder, kept }: LeftOutArguments) {
+  const entries = readdirSync(path.join(root, folder), { withFileTypes: true });
+  const others = entries.filter((entry) => !kept.has(path.posix.join(folder, entry.name)));
+  return others
+    .filter((entry) => entry.isDirectory() || entry.name.endsWith('.md'))
+    .map((entry) => path.posix.join(folder, entry.name, entry.isDirectory() ? '**' : ''));
+}
+
+const notOnTheSite = [
+  ...leftOut({ folder: '.', kept: new Set([readme, 'docs', 'node_modules']) }),
+  ...leftOut({ folder: 'docs', kept: pageFolders }),
+  ...[...pageFolders].map((folder) => `${folder}/*/**`),
 ];
 
 const bareSource = /(<img[^>]*\ssrc=")(?![a-z]+:|\.|\/)/g;
@@ -113,7 +120,8 @@ const decisions = pagesIn('docs/adr');
 const siteStyles = [
   'html:root { --vp-c-brand-1: #005642; --vp-c-brand-2: #00705a; --vp-c-brand-3: #005642; }',
   'html.dark { --vp-c-brand-1: #56d0af; --vp-c-brand-2: #3fb897; --vp-c-brand-3: #00705a; }',
-  '.vp-doc a > img { display: inline-block; }',
+  '.vp-doc a > img { display: inline-block; margin-right: 4px; }',
+  '.vp-doc p[align]:first-child { text-align: left; }',
 ].join(' ');
 
 export default defineConfig({
@@ -122,7 +130,7 @@ export default defineConfig({
   lang: 'en-GB',
   base: '/rota-ready/',
   srcDir: '..',
-  srcExclude: restOfTheRepository,
+  srcExclude: notOnTheSite,
   rewrites: { [readme]: 'index.md' },
   ignoreDeadLinks: 'localhostLinks',
   head: [

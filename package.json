@@ -55,8 +55,7 @@
     "test:coverage": "pnpm --filter @rota-ready/api exec prisma generate && pnpm -r --no-bail test:coverage",
     "prepare": "husky || true",
     "docs:dev": "vitepress dev docs",
-    "docs:build": "tsc -p docs/.vitepress && vitepress build docs",
-    "docs:preview": "vitepress preview docs"
+    "docs:build": "tsc -p docs/.vitepress && vitepress build docs"
   },
   "devDependencies": {
     "@rota-ready/eslint-config": "workspace:*",

@@ -1,6 +1,6 @@
 # What CI does with a pull request
 
-This page is for developers whose pull request (PR) is being checked, or who are changing the checks. It tells you what each job does and where to look when one fails.
+This page is for developers whose pull request (PR) is being checked, or who are changing the checks. It tells you what each job does, where to look when one fails and how the docs site is published.
 
 CI, continuous integration, is the set of checks GitHub runs for you. This page covers the ones in [`ci.yml`](../../.github/workflows/ci.yml), which run on each push to a PR and to `main`. A new push to a PR cancels its earlier run. A run on `main` that has started is never cancelled, as it may be changing the live database. One still waiting is replaced by a newer one.
 
@@ -26,7 +26,7 @@ If you edit the deploy job, keep its check of `needs.checks.result`. GitHub's us
 
 ## A docs-only change
 
-A change is docs only when every file in it is Markdown, or is under `docs/` or `.claude/` and isn't JavaScript or TypeScript. Two pictures the web app is built with don't count: `social-preview.png` and `rota-grid.webp` in `docs/images/`. For a docs-only change, CI skips lint, typecheck, build and every test. It [isn't deployed](production.md#what-a-merge-does) either.
+A change is docs only when every file in it is Markdown, or is under `docs/` or `.claude/` and isn't JavaScript or TypeScript. Two pictures the web app is built with don't count: `social-preview.png` and `rota-grid.webp` in `docs/images/`. For a docs-only change, CI skips lint, typecheck, build and every test. The app [isn't deployed](production.md#what-a-merge-does) either.
 
 ## The docs site
 
