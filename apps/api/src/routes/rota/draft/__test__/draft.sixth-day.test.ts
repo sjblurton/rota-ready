@@ -173,7 +173,7 @@ describe('Draft with AI and a sixth working day', () => {
       status = response.status;
     });
 
-    it('adds it', () => {
+    it('responds with 201', () => {
       expect(status).toBe(201);
     });
   });
