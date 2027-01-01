@@ -8,6 +8,8 @@ argument-hint: <PR number>
 
 You start the reviewer and post what it says. It is a separate Claude that sits in a new temporary folder, away from the repo, with tools for one hidden browser, so what it knows of the change is what you put in its brief.
 
+A PR gets one run, once the other reviewers' first findings are fixed.
+
 ## 1. Check out the PR
 
 In a worktree at the PR's head, or at its merge commit once merged (`pnpm wt <dir>`, then `git -C <dir> checkout --detach <commit>`). An open PR whose branch has no `apps/web/e2e/browser-review/finished-run.ts` needs `main` merged into it first, or the run won't count. A merged one that old is run from `main`: say in the comment which version it saw.

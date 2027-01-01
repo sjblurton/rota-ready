@@ -84,8 +84,8 @@ Done when the PR is out of draft, or you can name what it waits for.
 
 1. Run `node .claude/hooks/pr-reviewers.mjs <n>`, then every skill it names with the PR number except `browser-review`, all at once.
 2. Send the findings to the builder, who fixes the serious ones.
-3. Then run `browser-review`, when named, on the fixed version, and have its serious findings fixed.
-4. A later fix goes back only to the reviewers it concerns: `code-review` and `standards-review` for app code, and `blast-radius-review` too on a PR that needs care; `tests-review` for a test; `docs-review` for a page; and `browser-review` for the web app, `packages/shared` or a dependency of either, which tries just that part again, with a new GIF in the body. `gh pr ready` is refused until these have run, `standards-review` apart.
+3. Then run `browser-review`, when named, on the fixed version, and have its serious findings fixed. That is its one run on the PR, whatever changes afterwards.
+4. A later fix goes back only to the reviewers it concerns: `code-review` and `standards-review` for app code, and `blast-radius-review` too on a PR that needs care; `tests-review` for a test; and `docs-review` for a page. `gh pr ready` is refused until these have run, `standards-review` apart. A fix that changes what a GIF in the body shows gets a new GIF.
 
 - **Serious:** it loses data, breaks something that worked, shows somebody what they shouldn't see, or misses what the ticket asked for. In a browser report, that is each problem not marked small. It holds up the PR, however many rounds it takes.
 - **Small:** anything else. It goes in a follow-up PR on the same ticket: the first PR says `Part of #<n>`, the follow-up says `Closes #<n>`. A follow-up fixes its own small findings.
