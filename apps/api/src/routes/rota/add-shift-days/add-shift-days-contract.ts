@@ -1,4 +1,9 @@
-import { departmentWeekPathSchema, shiftDaysRequestSchema, shiftDaysSchema } from '@rota-ready/shared';
+import {
+  departmentWeekPathSchema,
+  shiftDaysRequestSchema,
+  shiftDaysSchema,
+  managerShiftDaysSchema,
+} from '@rota-ready/shared';
 import { contract } from '#src/contracts/endpoint.js';
 
 export const addShiftDaysContract = contract({
@@ -11,6 +16,6 @@ export const addShiftDaysContract = contract({
   params: departmentWeekPathSchema,
   records: ['activeDepartmentInPath'],
   body: shiftDaysRequestSchema,
-  response: { status: 201, schema: shiftDaysSchema },
+  response: { status: 201, schema: shiftDaysSchema, managerSchema: managerShiftDaysSchema },
   errors: { not_found: 404, invalid_request: 400 },
 });

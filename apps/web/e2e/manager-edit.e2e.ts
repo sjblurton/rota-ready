@@ -1,9 +1,10 @@
 import { addDays, departmentListSchema, departmentAccessLevel, formatLocalDate, plan } from '@rota-ready/shared';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import { fastForwardOnceApiIsIdle, openJourneyPage, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addDepartment,
   addRole,
+  addRoleToDepartment,
   addShift,
   addStaffMember,
   createVenue,
@@ -11,9 +12,11 @@ import {
   logIn,
   putVenueOnPlan,
   removeManagerAccessTo,
+  removeManagerFromVenue,
   signUpManager,
   signUpOwner,
   thisWeekShownTo,
+  clickWeekLinkWithoutWaiting,
   type Owner,
 } from './seed';
 import { resizeWindow } from './resize-window';
@@ -28,6 +31,7 @@ let venueId: string;
 let barId: string;
 let kitchenId: string;
 let week: string;
+let samId: string;
 let joId: string;
 
 test.beforeAll(async ({ browser, baseURL }) => {
@@ -40,11 +44,13 @@ test.beforeAll(async ({ browser, baseURL }) => {
   );
   kitchenId = departments.find(({ name }) => name === 'Kitchen')?.id ?? '';
   const cook = await addRole(owner, { venueId, name: 'Cook' });
-  await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: cook.id, email: 'sam@example.com' });
+  samId = (await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: cook.id, email: 'sam@example.com' })).id;
   joId = (await addStaffMember(owner, venueId, { name: 'Jo Brown', roleId: cook.id })).id;
   manager = await signUpManager({ baseURL, venueId });
   await giveManagerAccess(manager, kitchenId, departmentAccessLevel.edit);
   await giveManagerAccess(manager, barId, departmentAccessLevel.view);
+  const bartender = await addRoleToDepartment(owner, { venueId, name: 'Bartender', departmentName: 'Bar' });
+  await addStaffMember(owner, venueId, { name: 'Max Lee', roleId: bartender.id });
   page = await openJourneyPage(browser);
   await logIn(page, manager, venueName);
   week = addDays(await thisWeekShownTo(page, venueId), 14);
@@ -60,13 +66,8 @@ test.afterAll(async () => {
   await owner.api.dispose();
 });
 
-test.describe.serial('when a Manager with Can edit adds a Shift and Publishes', () => {
+test.describe.serial('when a Manager with Can edit adds a Shift', () => {
   test.beforeAll(async () => {
-    await addShift(
-      owner,
-      { id: venueId, timeZone },
-      { staffMemberId: joId, date: addDays(week, 2), startTime: '10:00', endTime: '14:00' },
-    );
     await page.goto(`/venues/${venueId}/rota/${week}?department=${kitchenId}`);
   });
 
@@ -90,12 +91,32 @@ test.describe.serial('when a Manager with Can edit adds a Shift and Publishes', 
     const sam = page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' });
     await expect(sam.getByRole('cell').nth(2)).toHaveText('09:00–17:00');
   });
+});
 
-  test('Publish emails Sam', async ({ browserName }, testInfo) => {
+test.describe.serial('when the Manager Publishes', () => {
+  let publishWeek: string;
+
+  test.beforeAll(async () => {
+    publishWeek = addDays(week, 14);
+    for (const staffMemberId of [samId, joId]) {
+      await addShift(
+        owner,
+        { id: venueId, timeZone },
+        { staffMemberId, date: addDays(publishWeek, 2), startTime: '10:00', endTime: '14:00' },
+      );
+    }
+    await page.goto(`/venues/${venueId}/rota/${publishWeek}?department=${kitchenId}`);
+  });
+
+  test('Publish asks first', async () => {
     await page.getByRole('button', { name: 'Publish' }).click();
+    await expect(page.getByRole('alertdialog').getByRole('button', { name: 'Publish' })).toBeVisible();
+  });
+
+  test('confirming lists Sam as Emailed', async ({ browserName }, testInfo) => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
     const results = page.getByRole('alertdialog').or(page.getByRole('dialog'));
-    await expect(results.getByText('Sam Jones')).toBeVisible();
+    await expect(results.getByRole('list', { name: 'Emailed' }).getByText('Sam Jones')).toBeVisible();
     await screenshotCloseUp(results, { name: 'manager-publish-results', browserName, testInfo });
   });
 
@@ -104,7 +125,8 @@ test.describe.serial('when a Manager with Can edit adds a Shift and Publishes', 
   });
 
   test('Jo, who has no email, is for the Owner to send', async () => {
-    await expect(page.getByText('Ask the Owner to send these')).toBeVisible();
+    const forTheOwner = page.getByRole('list', { name: 'Ask the Owner to send these' });
+    await expect(forTheOwner.getByText('Jo Brown')).toBeVisible();
   });
 
   test('the result has no Staff Link to copy', async () => {
@@ -148,10 +170,45 @@ test.describe.serial('when the Manager opens the Bar, which they can only view',
   });
 });
 
-test.describe.serial('when the Owner takes one of the Manager’s two Departments away', () => {
-  test.beforeAll(async () => {
-    await removeManagerAccessTo(manager, barId);
+type Level = (typeof departmentAccessLevel)[keyof typeof departmentAccessLevel];
+
+type AnotherManagerArguments = {
+  browser: Browser;
+  baseURL: string | undefined;
+  access: [departmentId: string, level: Level][];
+};
+
+async function logInAnotherManager({ browser, baseURL, access }: AnotherManagerArguments) {
+  const another = await signUpManager({ baseURL, venueId });
+  for (const [departmentId, level] of access) {
+    await giveManagerAccess(another, departmentId, level);
+  }
+  await page.close();
+  page = await openJourneyPage(browser);
+  await logIn(page, another, venueName);
+  return another;
+}
+
+const changesButtons = () => page.getByRole('button', { name: /Publish|Copy Last Week|Draft with AI|Add/ });
+
+test.describe.serial('when the Owner takes one of a Manager’s two Departments away', () => {
+  let another: Owner;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    another = await logInAnotherManager({
+      browser,
+      baseURL,
+      access: [
+        [kitchenId, departmentAccessLevel.edit],
+        [barId, departmentAccessLevel.view],
+      ],
+    });
+    await removeManagerAccessTo(another, barId);
     await page.goto(`/venues/${venueId}/rota/${week}?department=${barId}`);
+  });
+
+  test.afterAll(async () => {
+    await another.api.dispose();
   });
 
   test('its address offers the Department they still have', async ({ browserName }, testInfo) => {
@@ -165,18 +222,117 @@ test.describe.serial('when the Owner takes one of the Manager’s two Department
   });
 });
 
-test.describe.serial('when the Owner changes the Manager to Can view while they are on the Rota', () => {
-  test.beforeAll(async () => {
+test.describe.serial('when the Owner changes a Manager to Can view while they are on the Rota', () => {
+  let another: Owner;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    another = await logInAnotherManager({ browser, baseURL, access: [[kitchenId, departmentAccessLevel.edit]] });
     await page.clock.install();
     await page.goto(`/venues/${venueId}/rota/${addDays(week, 7)}?department=${kitchenId}`);
     await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible();
   });
 
+  test.afterAll(async () => {
+    await another.api.dispose();
+  });
+
   test('within 30 seconds there is nothing to change it with', async () => {
-    await removeManagerAccessTo(manager, kitchenId);
-    await giveManagerAccess(manager, kitchenId, departmentAccessLevel.view);
+    await removeManagerAccessTo(another, kitchenId);
+    await giveManagerAccess(another, kitchenId, departmentAccessLevel.view);
     await fastForwardOnceApiIsIdle(page, 31_000);
     await expect(page.getByText('Not published yet', { exact: true }).first()).toBeVisible();
-    await expect(page.getByRole('button', { name: /Publish|Copy Last Week|Draft with AI|Add/ })).toHaveCount(0);
+    await expect(changesButtons()).toHaveCount(0);
+  });
+});
+
+test.describe.serial('when the Owner gives a Manager Can edit on the Bar while they are on the Kitchen', () => {
+  let another: Owner;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    another = await logInAnotherManager({
+      browser,
+      baseURL,
+      access: [
+        [kitchenId, departmentAccessLevel.edit],
+        [barId, departmentAccessLevel.view],
+      ],
+    });
+    await page.clock.install();
+    await page.goto(`/venues/${venueId}/rota/${addDays(week, 7)}?department=${kitchenId}`);
+    await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible();
+    await removeManagerAccessTo(another, barId);
+    await giveManagerAccess(another, barId, departmentAccessLevel.edit);
+    await fastForwardOnceApiIsIdle(page, 31_000);
+    await page.getByRole('tab', { name: /Bar/ }).click();
+  });
+
+  test.afterAll(async () => {
+    await another.api.dispose();
+  });
+
+  test('the Bar has its Staff Members', async () => {
+    await expect(page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Max Lee' })).toBeVisible();
+  });
+
+  test('a Shift there can be given a Bar Role', async () => {
+    await page.getByRole('button', { name: `Add Shift for Max Lee, ${formatLocalDate(addDays(week, 8))}` }).click();
+    const role = page.getByRole('dialog', { name: 'Add a Shift' }).getByLabel('Role', { exact: true });
+    await expect(role.getByRole('option', { name: 'Bartender' })).toHaveCount(1);
+  });
+});
+
+test.describe.serial('when the Owner removes a Manager who is on the Rota', () => {
+  let another: Owner;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    another = await logInAnotherManager({ browser, baseURL, access: [[kitchenId, departmentAccessLevel.edit]] });
+    await page.clock.install();
+    await page.goto(`/venues/${venueId}/rota/${week}?department=${kitchenId}`);
+    await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible();
+    await removeManagerFromVenue(another, venueId);
+    await fastForwardOnceApiIsIdle(page, 3000);
+  });
+
+  test.afterAll(async () => {
+    await another.api.dispose();
+  });
+
+  test('Next Week leaves the Rota, for the page that sets up a Venue of their own', async () => {
+    await clickWeekLinkWithoutWaiting(page, { link: 'Next Week' });
+    await expect(page.getByRole('heading', { name: 'Set up your Venue' })).toBeVisible();
+  });
+});
+
+test.describe.serial('when the Department a Manager is reading is archived and one other is left', () => {
+  let another: Owner;
+  let cellarId: string;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    cellarId = (await addDepartment(owner, venueId, { name: 'Cellar' })).id;
+    another = await logInAnotherManager({
+      browser,
+      baseURL,
+      access: [
+        [kitchenId, departmentAccessLevel.view],
+        [cellarId, departmentAccessLevel.view],
+      ],
+    });
+    await page.clock.install();
+    await page.goto(`/venues/${venueId}/rota/${week}?department=${cellarId}`);
+    await expect(page.getByRole('tab', { name: /Cellar/ })).toBeVisible();
+    await owner.api.post(`/api/venues/${venueId}/departments/${cellarId}/archive`);
+    await fastForwardOnceApiIsIdle(page, 31_000);
+  });
+
+  test.afterAll(async () => {
+    await another.api.dispose();
+  });
+
+  test('the Department they are reading is still named', async () => {
+    await expect(page.getByRole('tab', { name: /Cellar/, selected: true })).toBeVisible();
+  });
+
+  test('the other one has its tab', async () => {
+    await expect(page.getByRole('tab', { name: /Kitchen/ })).toBeVisible();
   });
 });

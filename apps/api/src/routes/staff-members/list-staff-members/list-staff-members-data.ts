@@ -1,6 +1,17 @@
+import type { Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
-import { editableDepartmentOf, worksInOrIsListedOn } from '#src/modules/staff-members/editable-staff.js';
+import { editableDepartmentOf } from '#src/modules/staff-members/editable-staff.js';
 import { withRoles } from '#src/modules/staff-members/staff-member-data.js';
+
+function worksInOrIsListedOn(department: Prisma.DepartmentWhereInput): Prisma.StaffMemberWhereInput {
+  return {
+    OR: [
+      { roles: { some: { role: { archivedAt: null, department } } } },
+      { rotaRows: { some: { rota: { department } } } },
+      { shifts: { some: { rota: { department } } } },
+    ],
+  };
+}
 
 export function findActiveStaffMembers(db: DbClient, venueId: string) {
   return db.staffMember.findMany({ where: { venueId, archivedAt: null }, include: withRoles });

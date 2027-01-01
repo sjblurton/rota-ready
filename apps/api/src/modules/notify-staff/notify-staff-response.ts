@@ -5,12 +5,15 @@ export function toStaffMemberToNotify({ staffMember: { id, name, phone }, staffL
   return { staffMemberId: id, name, phone, staffLinkToken };
 }
 
+function toManagerEmail({ staffMember: { id, name }, status }: StaffLinkEmailResult) {
+  return { staffMemberId: id, name, status, phone: null, staffLinkToken: null };
+}
+
+function toOwnerEmail(email: StaffLinkEmailResult) {
+  return { ...toStaffMemberToNotify(email), status: email.status };
+}
+
 export function toEmails(emails: StaffLinkEmailResult[], role: MemberRole) {
-  return emails
-    .map((email) => ({
-      ...toStaffMemberToNotify(email),
-      ...(role === memberRole.manager && { phone: null, staffLinkToken: null }),
-      status: email.status,
-    }))
-    .toSorted(byStaffMemberName);
+  const toEmail = role === memberRole.manager ? toManagerEmail : toOwnerEmail;
+  return emails.map((email) => toEmail(email)).toSorted(byStaffMemberName);
 }

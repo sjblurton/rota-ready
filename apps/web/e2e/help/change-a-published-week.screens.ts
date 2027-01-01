@@ -101,6 +101,11 @@ test.describe.serial('Change a published Week on a computer', () => {
     await expect(dialog()).toBeHidden();
   });
 
+  test('the reloaded Rota has them back under their Maximum Hours', async () => {
+    const row = rota().getByRole('row', { name: new RegExp(STAFF_MEMBER) });
+    await expect(row.getByText(/Over Maximum Hours/)).toHaveCount(0);
+  });
+
   test('3. see the Shift marked Changed', async () => {
     await inMiddleOfScreen(changed());
     await expectHelpScreenshot(page, {

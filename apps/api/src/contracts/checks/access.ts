@@ -57,7 +57,10 @@ export function accessGuards({ db, authConfig, operatorEmails }: AccessGuardsArg
     },
     departmentEditor: async (req: Request) => {
       const edited = await departmentEditorOf({ req, config: authConfig, db, venues, access: departmentAccess });
-      return edited.ok ? found({ context: edited.viewer }) : edited;
+      if (!edited.ok) {
+        return edited;
+      }
+      return found({ context: edited.viewer });
     },
     venueEditor: async (req: Request) => {
       const edited = await venueEditorOf({ req, config: authConfig, db, venues, access: departmentAccess });

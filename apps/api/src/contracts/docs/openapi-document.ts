@@ -74,6 +74,12 @@ function errorResponses(declared: AnyContract) {
   );
 }
 
+type SchemaResponse = { schema: z.ZodType; managerSchema?: z.ZodType };
+
+function answersOf({ schema, managerSchema }: SchemaResponse) {
+  return managerSchema ? z.union([schema, managerSchema]) : schema;
+}
+
 function successResponse({ response }: AnyContract) {
   if (response.status === 204) {
     return { '204': { description: 'No content' } };
@@ -94,7 +100,7 @@ function successResponse({ response }: AnyContract) {
   return {
     [String(response.status)]: {
       description: 'OK',
-      content: { 'application/json': { schema: z.toJSONSchema(response.schema, { io: 'output' }) } },
+      content: { 'application/json': { schema: z.toJSONSchema(answersOf(response), { io: 'output' }) } },
     },
   };
 }

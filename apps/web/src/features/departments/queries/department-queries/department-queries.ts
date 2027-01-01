@@ -1,5 +1,7 @@
 import { departmentListSchema, type Department, type NewDepartment } from '@rota-ready/shared';
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
+import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
+import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { apiGet, retryUnlessNotFound } from '@/lib/api/api';
 
 export function departmentsPath(venueId: string) {
@@ -20,9 +22,35 @@ export function departmentsQuery(venueId: string) {
   });
 }
 
+function editableIdsIn(departments: Department[]) {
+  return departments
+    .filter(({ canEdit }) => canEdit)
+    .map(({ id }) => id)
+    .join(',');
+}
+
+type RefetchWhatDependsOnEditingArguments = { queryClient: QueryClient; venueId: string; listed: Department[] };
+
+async function refetchWhatDependsOnEditing({ queryClient, venueId, listed }: RefetchWhatDependsOnEditingArguments) {
+  const before = queryClient.getQueryData(departmentsQuery(venueId).queryKey);
+  const editable = editableIdsIn(listed);
+  if (!before || !editable || editableIdsIn(before) === editable) {
+    return;
+  }
+  await Promise.all([
+    queryClient.query({ ...rolesQuery(venueId), staleTime: 0 }),
+    queryClient.query({ ...staffMembersQuery(venueId), staleTime: 0 }),
+  ]);
+}
+
 export function refreshingDepartmentsQuery(venueId: string) {
   return queryOptions({
     ...departmentsQuery(venueId),
+    queryFn: async ({ client }) => {
+      const listed = await apiGet(departmentsPath(venueId), departmentListSchema);
+      await refetchWhatDependsOnEditing({ queryClient: client, venueId, listed });
+      return listed;
+    },
     staleTime: 2000,
     refetchInterval: 30_000,
     retry: retryUnlessNotFound,

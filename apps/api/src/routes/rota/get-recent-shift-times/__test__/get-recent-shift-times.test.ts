@@ -181,11 +181,15 @@ describe('GET /api/venues/:venueId/departments/:departmentId/staff-members/:staf
       await createUser(app.db, EDITOR);
       await createManagerFor(app.db, { userId: EDITOR.id, venueId: venue.id });
       await giveDepartmentAccess(app.db, { userId: EDITOR.id, departmentId: kitchen.id, level: 'edit' });
+      await works({ day: 16, from: '10:00', to: '18:00' });
       await ask({ as: EDITOR });
     });
 
-    it('answers as it does to adding a Shift, with the times', () => {
-      expect(response.status).toBe(200);
+    it('answers with the times Pat has worked', async () => {
+      expect([response.status, await response.json()]).toEqual([
+        200,
+        { own: true, times: [{ startTime: '10:00', endTime: '18:00' }], closingStartTime: '10:00' },
+      ]);
     });
   });
 });

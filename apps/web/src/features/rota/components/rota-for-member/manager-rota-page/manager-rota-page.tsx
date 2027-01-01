@@ -3,7 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { Navigate } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { refreshingDepartmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
-import { ViewerRotaPage } from '@/features/rota/components/viewer-rota-page/viewer-rota-page';
+import { ViewerRotaPage } from '@/features/rota/components/rota-for-member/manager-rota-page/viewer-rota-page/viewer-rota-page';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { hasErrorCode } from '@/lib/api/api';
 

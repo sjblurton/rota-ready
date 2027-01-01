@@ -153,16 +153,21 @@ test.describe.serial('when the Owner archives a Department while a Manager is on
     await expect(page).toHaveURL(new RegExp(`department=${terraceId}`));
   });
 
-  test('archiving it loses the tab within 30 seconds', async () => {
+  test('archiving it leaves it named within 30 seconds', async () => {
     expect((await owner.api.post(`/api/venues/${venueId}/departments/${terraceId}/archive`)).status()).toBe(204);
     await fastForwardOnceApiIsIdle(page, 31_000);
-    await expect(page.getByRole('tab', { name: /^Terrace/ })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: /^Terrace/, selected: true })).toBeVisible();
   });
 
   test('its Rota still answers', async () => {
     await expect(page).toHaveURL(new RegExp(`department=${terraceId}`));
     await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
     await expect(page.getByText("We couldn't find this page")).toHaveCount(0);
+  });
+
+  test('leaving it for the Kitchen loses its tab', async () => {
+    await page.getByRole('tab', { name: /^Kitchen/ }).click();
+    await expect(page.getByRole('tab', { name: /^Terrace/ })).toHaveCount(0);
   });
 });
 

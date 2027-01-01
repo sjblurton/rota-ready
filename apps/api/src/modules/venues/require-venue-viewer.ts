@@ -83,7 +83,10 @@ export async function departmentEditorOf({ req, config, db, venues, access }: Vi
   }
   const departmentId = departmentIdSchema.parse(req.params.departmentId);
   const canEdit = await access.canEditDepartment({ userId: viewed.viewer.userId, departmentId });
-  return canEdit ? viewed : refuse(apiErrorCode.not_found);
+  if (!canEdit) {
+    return refuse(apiErrorCode.not_found);
+  }
+  return viewed;
 }
 
 export async function venueEditorOf({ req, config, db, venues, access }: ViewerSources) {

@@ -4,7 +4,7 @@ import type { Rota, Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db, DbClient } from '#src/lib/db.js';
 import type { BankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
-import { findActiveDepartments } from '#src/modules/departments/department-data.js';
+import { findActiveDepartments, findArchivedDepartmentName } from '#src/modules/departments/department-data.js';
 import { findStaffMemberIdsOfDepartment } from '#src/modules/staff-members/staff-member-data.js';
 import {
   findRotaOfWeek,
@@ -59,13 +59,13 @@ async function readRota(db: DbClient, { department, weekStart, now }: ReadRotaAr
   return { rota: unsaved, rows: await startingStaffOf(db, department, weekStart), isSaved: false as const };
 }
 
-type ForManagerArguments = {
+type UnavailableForManagerArguments = {
   department: RotaDepartment;
   rows: string[];
   unavailable: Awaited<ReturnType<typeof findShiftWarnings>>['unavailable'];
 };
 
-async function unavailableForManager(db: DbClient, { department, rows, unavailable }: ForManagerArguments) {
+async function unavailableForManager(db: DbClient, { department, rows, unavailable }: UnavailableForManagerArguments) {
   const shown = new Set([...rows, ...(await findStaffMemberIdsOfDepartment(db, department.id))]);
   const isOfShown = ({ staffMemberId }: { staffMemberId: string }) => shown.has(staffMemberId);
   return { dates: unavailable.dates.filter(isOfShown), everyWeek: unavailable.everyWeek.filter(isOfShown) };
@@ -81,14 +81,16 @@ export function createGetRotaService({ db, clock, bankHolidays }: GetRotaService
   ) {
     const now = clock.now();
     const { rota, rows, isSaved } = await readRota(db, { department, weekStart, now });
-    const [shifts, notified, departmentClose, bankHolidaysInWeek, otherCloses, hasEarlierShifts] = await Promise.all([
-      isSaved ? findShiftsOfRota(db, rota.id) : [],
-      isSaved ? findNotifiedShiftsOfRota(db, rota.id) : [],
-      closesOf(db, venue, department.id),
-      bankHolidays.inWeek(venue, weekStart),
-      isForManager ? [] : closesOfOtherDepartments(db, venue, department.id),
-      hasShiftsBeforeWeek(db, { departmentId: department.id, weekStart }),
-    ]);
+    const [shifts, notified, departmentClose, bankHolidaysInWeek, otherCloses, hasEarlierShifts, archivedDepartment] =
+      await Promise.all([
+        isSaved ? findShiftsOfRota(db, rota.id) : [],
+        isSaved ? findNotifiedShiftsOfRota(db, rota.id) : [],
+        closesOf(db, venue, department.id),
+        bankHolidays.inWeek(venue, weekStart),
+        isForManager ? [] : closesOfOtherDepartments(db, venue, department.id),
+        hasShiftsBeforeWeek(db, { departmentId: department.id, weekStart }),
+        findArchivedDepartmentName(db, department),
+      ]);
     const warnings = await findShiftWarnings(db, { venue, rota, weekStart, staffMemberIdsOnRota: rows, shifts });
     return {
       rota,
@@ -110,6 +112,7 @@ export function createGetRotaService({ db, clock, bankHolidays }: GetRotaService
         return removedFrom ? [{ id: shift.id, ...removedFrom }] : [];
       }),
       hasEarlierShifts,
+      archivedDepartment,
       closedDates: closedDatesIn(weekStart, departmentClose),
       bankHolidays: bankHolidaysInWeek,
       specialDays: specialDaysIn(weekStart, departmentClose),

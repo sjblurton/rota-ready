@@ -23,21 +23,26 @@ interface DepartmentTabsProps {
   rotaRef: RotaRef;
   status: Rota['status'];
   refreshing?: boolean;
+  archivedName?: string | undefined;
   children: ReactNode;
 }
 
-export function DepartmentTabs({ rotaRef, status, refreshing = false, children }: DepartmentTabsProps) {
+export function DepartmentTabs({ rotaRef, status, refreshing = false, archivedName, children }: DepartmentTabsProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const isPhone = usePhoneLayout();
   const { venueId, departmentId, weekStart } = rotaRef;
   const requestedDepartment = useRouterState({ select: ({ location }) => location.search.department });
-  const { data: departments } = useSuspenseQuery(
+  const { data: listed } = useSuspenseQuery(
     refreshing ? refreshingDepartmentsQuery(venueId) : departmentsQuery(venueId),
   );
   const { data: statuses } = useSuspenseQuery(
     refreshing ? refreshingRotaStatusesQuery({ venueId, weekStart }) : rotaStatusesQuery({ venueId, weekStart }),
   );
+
+  const archived =
+    archivedName && listed.every(({ id }) => id !== departmentId) ? [{ id: departmentId, name: archivedName }] : [];
+  const departments = [...archived, ...listed];
 
   if (departments.every(({ id }) => id === departmentId)) {
     return (
@@ -50,7 +55,10 @@ export function DepartmentTabs({ rotaRef, status, refreshing = false, children }
   const chosenId = departments.some(({ id }) => id === requestedDepartment)
     ? String(requestedDepartment)
     : departmentId;
-  const statusOf = (id: string) => statuses.find((each) => each.departmentId === id)?.status ?? rotaStatus.draft;
+  const statusOf = (id: string) =>
+    archived.some((each) => each.id === id)
+      ? status
+      : (statuses.find((each) => each.departmentId === id)?.status ?? rotaStatus.draft);
 
   return (
     <Tabs value={departmentId} activationMode="manual">

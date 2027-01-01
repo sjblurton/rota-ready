@@ -16,7 +16,6 @@ import {
 import {
   hashKey,
   queryOptions,
-  useQuery,
   useSuspenseQuery,
   type QueryClient,
   type Query,
@@ -171,14 +170,14 @@ export function useShownRota(rotaRef: RotaRef) {
   return rotaWithOpenFormsInPlace(rota, useHeldShiftForms(rotaRef));
 }
 
-interface StaffOfDepartmentInput {
+interface StaffOfDepartmentArguments {
   staffMembers: StaffMember[];
   roles: Role[];
   departmentId: string;
   listedIds: Set<string>;
 }
 
-function staffOfDepartment({ staffMembers, roles, departmentId, listedIds }: StaffOfDepartmentInput) {
+function staffOfDepartment({ staffMembers, roles, departmentId, listedIds }: StaffOfDepartmentArguments) {
   const ofDepartment = new Set(roles.filter((role) => role.departmentId === departmentId).map(({ id }) => id));
   return staffMembers.filter(
     ({ id, roles: theirs }) => listedIds.has(id) || theirs.some((role) => ofDepartment.has(role.id)),
@@ -189,7 +188,7 @@ export function useRotaWeek(rotaRef: RotaRef) {
   const rota = useShownRota(rotaRef);
   const { data: listed } = useSuspenseQuery(staffMembersQuery(rotaRef.venueId));
   const { data: venue } = useSuspenseQuery(venueQuery(rotaRef.venueId));
-  const { data: roles = [] } = useQuery(rolesQuery(rotaRef.venueId));
+  const { data: roles } = useSuspenseQuery(rolesQuery(rotaRef.venueId));
   const onRota = new Set(rota.rows.map(({ staffMemberId }) => staffMemberId));
   const withRemovedShifts = new Set(rota.removedShifts.map(({ staffMemberId }) => staffMemberId));
   const usable =

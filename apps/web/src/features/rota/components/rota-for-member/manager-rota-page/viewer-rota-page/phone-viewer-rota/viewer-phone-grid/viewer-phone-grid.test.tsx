@@ -3,7 +3,7 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
 import '@/i18n/i18n';
-import { ViewerDaySheet } from '@/features/rota/components/viewer-rota-page/viewer-day-sheet/viewer-day-sheet';
+import { ViewerDaySheet } from '@/features/rota/components/rota-for-member/manager-rota-page/viewer-rota-page/viewer-day-sheet/viewer-day-sheet';
 import { SideSheetsContext } from '@/lib/side-sheets/side-sheets';
 import { rotaDaysOf } from '@/features/rota/components/rota-days/rota-days';
 import { ViewerPhoneGrid } from './viewer-phone-grid';

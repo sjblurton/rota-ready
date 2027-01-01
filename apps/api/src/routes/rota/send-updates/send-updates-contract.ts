@@ -1,4 +1,9 @@
-import { departmentWeekPathSchema, seenShiftsRequestSchema, sendUpdatesResultSchema } from '@rota-ready/shared';
+import {
+  departmentWeekPathSchema,
+  seenShiftsRequestSchema,
+  sendUpdatesResultSchema,
+  managerSendUpdatesResultSchema,
+} from '@rota-ready/shared';
 import { contract } from '#src/contracts/endpoint.js';
 
 export const sendUpdatesContract = contract({
@@ -11,6 +16,6 @@ export const sendUpdatesContract = contract({
   params: departmentWeekPathSchema,
   records: ['activeDepartmentInPath'],
   body: seenShiftsRequestSchema.optional(),
-  response: { status: 200, schema: sendUpdatesResultSchema },
+  response: { status: 200, schema: sendUpdatesResultSchema, managerSchema: managerSendUpdatesResultSchema },
   errors: { not_found: 404, rota_not_published: 409, shift_out_of_date: 409 },
 });

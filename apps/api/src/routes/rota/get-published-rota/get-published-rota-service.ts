@@ -3,6 +3,7 @@ import type { Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import type { BankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
+import { findArchivedDepartmentName } from '#src/modules/departments/department-data.js';
 import { findRotaOfWeek, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { findLiveAndNotifiedShiftsOfRota } from '#src/modules/shift-notifications/shift-notification-data.js';
 import { lastSentVersionOf, roleShownWith } from '#src/modules/shift-notifications/shift-notification.js';
@@ -18,7 +19,10 @@ interface GetPublishedRotaServiceDependencies {
 
 export function createGetPublishedRotaService({ db, clock, bankHolidays }: GetPublishedRotaServiceDependencies) {
   return async function getPublishedRota(venue: Venue, department: RotaDepartment, weekStart: string) {
-    const rota = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
+    const [rota, archivedDepartment] = await Promise.all([
+      findRotaOfWeek(db, { departmentId: department.id, weekStart }),
+      findArchivedDepartmentName(db, department),
+    ]);
     if (rota?.status !== rotaStatus.published) {
       return rotaViewSchema.parse({
         weekStart,
@@ -28,6 +32,7 @@ export function createGetPublishedRotaService({ db, clock, bankHolidays }: GetPu
         closedDates: [],
         bankHolidays: [],
         specialDays: [],
+        archivedDepartment,
       });
     }
     const now = clock.now();
@@ -63,6 +68,7 @@ export function createGetPublishedRotaService({ db, clock, bankHolidays }: GetPu
       closedDates: closedDatesIn(weekStart, departmentClose),
       bankHolidays: bankHolidaysInWeek,
       specialDays: specialDaysIn(weekStart, departmentClose),
+      archivedDepartment,
     });
   };
 }
