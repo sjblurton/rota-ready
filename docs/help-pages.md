@@ -2,7 +2,7 @@
 
 `/help` is one card per task, then a small Plans card. Each task has its own page at `/help/<task>`: a title, 3 to 6 numbered one-line steps, each with a screenshot, and a Tips box. The task list is `apps/web/src/features/help/utils/help-tasks/help-tasks.ts`, and the slug-to-page map is `pages` in `apps/web/src/features/help/components/help-task-page/help-task-page.tsx`. Each screen a task page covers carries a `HelpLink` (`features/help/components/help-link/help-link.tsx`, which takes the task slug) that opens the page in a new tab, so the Owner keeps what they were doing. The link for a whole tab of the Venue is a `PageHelpLink`, which puts it in the same place on every tab. It shows on a computer only: on a phone the `?` in the header opens the page for the screen shown (`use-phone-header.ts`), so a new tab or screen adds its task there too. A new task page adds its link to its screen.
 
-Every Owner page has a phone version and a computer one. The Staff page is the exception, because its readers are on their phones: it has one version, takes its pictures at phone width and passes `takenOn="phone"` to `HelpTaskSteps`, which keeps them phone-sized on a computer. Its overview is one phone screen (`fullPage: false`).
+Every Owner page has a phone version and a computer one. The Staff page has only one version, because its readers are on their phones: it takes its pictures at phone width and passes `takenOn="phone"` to `HelpTaskSteps`, which keeps them phone-sized on a computer. Its overview is one phone screen (`fullPage: false`).
 
 ## Phone and computer versions
 

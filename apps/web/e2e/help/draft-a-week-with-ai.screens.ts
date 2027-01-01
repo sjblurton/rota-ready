@@ -210,7 +210,10 @@ test.describe.serial('Draft a week with AI on a phone', () => {
       task: TASK,
       layout: 'phone',
       stepNumber: 4,
-      targets: [draftedShifts(page).first(), draftedShifts(page).last()],
+      targets: [
+        page.getByRole('button', { name: /Drafted by AI$/ }).first(),
+        page.getByRole('button', { name: /Drafted by AI$/ }).last(),
+      ],
       padding: { x: 390, y: 70 },
     });
   });
@@ -220,7 +223,7 @@ test.describe.serial('Draft a week with AI on a phone', () => {
       task: TASK,
       layout: 'phone',
       stepNumber: 5,
-      targets: [draftedShifts(page).last()],
+      targets: [page.getByRole('button', { name: /Drafted by AI$/ }).last()],
       padding: { x: 390, y: 70 },
     });
   });
@@ -236,7 +239,3 @@ test.describe.serial('Draft a week with AI on a phone', () => {
     });
   });
 });
-
-function draftedShifts(page: Page) {
-  return page.getByRole('button', { name: /Drafted by AI$/ });
-}

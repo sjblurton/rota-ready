@@ -404,13 +404,14 @@ test.describe.serial('The Getting started page', () => {
     await screenshotCloseUp(steps.first(), { name: 'first-step', browserName, testInfo });
   });
 
-  test('ends Draft a week with AI with Tips on Shift Needs, short Shifts, Staff details, Instructions, Stop and clearing', async ({
+  test('ends Draft a week with AI with Tips on Shift Needs, short Shifts, Departments, Staff details, Instructions, Stop and clearing', async ({
     browserName,
   }, testInfo) => {
     const tipItems = page.getByRole('main').locator('ul > li');
     await expect(tipItems).toHaveText([
       /add your Shift Needs in Settings/,
-      /open any Shift listed as short/,
+      /open any Shift listed as short to see who could take it/,
+      /draft and Publish each one/,
       /Target Hours, Maximum Hours, Note and Unavailable days/,
       /Use the Instructions box/,
       /Click Stop to keep the Shifts already added/,

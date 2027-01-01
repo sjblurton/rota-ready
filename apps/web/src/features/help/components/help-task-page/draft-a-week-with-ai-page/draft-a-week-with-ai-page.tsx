@@ -18,6 +18,7 @@ export function DraftAWeekWithAiPage() {
       tips={[
         t('help.draftAWeekWithAi.tips.shiftNeeds'),
         t('help.draftAWeekWithAi.tips.short'),
+        t('help.draftAWeekWithAi.tips.departments'),
         t('help.draftAWeekWithAi.tips.staff'),
         t('help.draftAWeekWithAi.tips.instructions'),
         t('help.draftAWeekWithAi.tips.stop'),
@@ -35,6 +36,7 @@ export function DraftAWeekWithAiPage() {
         tips: [
           t('help.draftAWeekWithAi.tips.shiftNeeds'),
           t('help.draftAWeekWithAi.tips.short'),
+          t('help.draftAWeekWithAi.tips.departments'),
           t('help.draftAWeekWithAi.tips.staff'),
           t('help.draftAWeekWithAi.tips.instructions'),
           t('help.draftAWeekWithAi.phone.tips.stop'),

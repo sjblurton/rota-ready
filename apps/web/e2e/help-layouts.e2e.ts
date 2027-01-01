@@ -89,7 +89,8 @@ const draftPhoneSteps = [
 ];
 const draftPhoneTips = [
   'Before you draft, add your Shift Needs in Settings, or Publish a Week for the AI to learn from.',
-  'When it ends, open any Shift listed as short to see why, then add it yourself.',
+  'When it ends, open any Shift listed as short to see who could take it, then add it yourself.',
+  'If you have Departments, each has its own Rota, so draft and Publish each one.',
   "Before you draft, set each Staff Member's Target Hours, Maximum Hours, Note and Unavailable days on the Staff tab, as the AI reads them.",
   'Use the Instructions box for what\'s different this Week, such as "Friday will be about a third busier".',
   'Tap Stop to keep the Shifts already added, then Retry to carry on.',
