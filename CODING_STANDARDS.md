@@ -43,7 +43,7 @@ When the next value depends on the current one, pass the setter a function that 
 
 ## Looks by state get names
 
-Past one either/or in a component's look, the states are named (`docs/building-ui.md`, **Looks by state**). Flag a question asked again on another element, or a chain of conditions moved into a variable or helper to get past lint.
+Past one either/or in a component's look, the states are named (`docs/building-ui/looks.md`, **Looks by state**). Flag a question asked again on another element, or a chain of conditions moved into a variable or helper to get past lint.
 
 ## A component finds out where it is
 
@@ -60,7 +60,7 @@ A product component's props name the product concept, not a layout slot (`isBesi
 
 ## A dialog with one opener owns its open state
 
-Flag a component that exists only to hold a dialog's open state, and a parent passing `open` or `onOpenChange` to a dialog that has one opener (ADR-0026, `docs/building-ui.md`, *Dialogs*).
+Flag a component that exists only to hold a dialog's open state, and a parent passing `open` or `onOpenChange` to a dialog that has one opener (ADR-0026, `docs/building-ui/dialogs.md`).
 
 ## A render prop is named for its cell
 
@@ -68,7 +68,7 @@ A shared layout that needs something different in each repeated cell takes a ren
 
 ## A confirmation uses the global confirm
 
-A yes/no question before an action goes through the global confirm in `src/components/confirm-dialog/`. Flag a new dialog built only to ask one (ADR-0026, `docs/building-ui.md`, *Dialogs*).
+A yes/no question before an action goes through the global confirm in `src/components/confirm-dialog/`. Flag a new dialog built only to ask one (ADR-0026, `docs/building-ui/dialogs.md`).
 
 ## Comments
 

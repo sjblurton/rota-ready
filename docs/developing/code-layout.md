@@ -53,6 +53,7 @@ docs/
   adr/                 Decisions
   agents/              Rules for AI agents
   building-ui.md       How to build parts of a screen
+  building-ui/         Its pages on dialogs, looks and data
   developing/          Pages for developers
   draft-fairness/      Saved results of how fairly Draft with AI shared the work
   help-pages.md        Rules for the app's help pages

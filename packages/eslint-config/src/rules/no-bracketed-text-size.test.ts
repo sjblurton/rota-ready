@@ -3,7 +3,7 @@ import tseslint from 'typescript-eslint';
 import { noBracketedTextSize } from './no-bracketed-text-size.ts';
 
 const USE_A_NAMED_SIZE =
-  'sets a text size in brackets. Use the nearest named size: text-xs (12 px), text-sm (14), text-base (16), text-lg (18), text-xl (20), text-2xl (24) or larger (docs/building-ui.md, Text size).';
+  'sets a text size in brackets. Use the nearest named size: text-xs (12 px), text-sm (14), text-base (16), text-lg (18), text-xl (20), text-2xl (24) or larger (docs/building-ui/looks.md, Text size and sizes).';
 
 function classNameOf(value: string) {
   return `export const Name = () => <p className=${value} />;\n`;

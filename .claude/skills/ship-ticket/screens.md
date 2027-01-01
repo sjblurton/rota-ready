@@ -14,6 +14,6 @@ A full-page screenshot shrinks a misaligned stripe to a few pixels, so also take
 
 - edges and patterns line up across cells and rows
 - every piece of text shows in full, clear of other elements
-- its colours follow the Colour section of `docs/building-ui.md`
+- its colours follow the Colour section of `docs/building-ui/looks.md`
 
 Done when the design check's screens are compared and every changed screen and close-up passes the checks above.

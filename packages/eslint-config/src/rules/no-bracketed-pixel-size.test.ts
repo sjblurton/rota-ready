@@ -37,7 +37,7 @@ new RuleTester({
     code,
     errors: [
       {
-        message: `'${found}' sets a pixel size in brackets. Use the nearest normal size, ${normal} (docs/building-ui.md, Sizes).`,
+        message: `'${found}' sets a pixel size in brackets. Use the nearest normal size, ${normal} (docs/building-ui/looks.md, Text size and sizes).`,
       },
     ],
   })),

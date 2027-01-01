@@ -29,7 +29,7 @@ Decided with the Owner in the grilling on #893 on 2026-12-22. It started from re
 
 ## Zustand
 
-Zustand is a new library, so it sits beside ADR-0004's stack. It holds the one global confirm and nothing else. TanStack Query still holds server data (`docs/building-ui.md`, *Reading and changing data*), and `useState` still holds a component's own UI state, including a dialog's `open`. Anything else that wants a store needs its own decision. The ticket that builds the store adds the dependency.
+Zustand is a new library, so it sits beside ADR-0004's stack. It holds the one global confirm and nothing else. TanStack Query still holds server data (`docs/building-ui/data.md`), and `useState` still holds a component's own UI state, including a dialog's `open`. Anything else that wants a store needs its own decision. The ticket that builds the store adds the dependency.
 
 ## Considered Options
 
