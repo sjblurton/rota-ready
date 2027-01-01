@@ -14,6 +14,7 @@ import { EditShiftDialog } from '../../../edit-shift-dialog/edit-shift-dialog';
 import type { DayPerson } from '../../day-people/day-people';
 import { OtherDepartmentLines } from '../other-department-lines/other-department-lines';
 import { UnavailableDayLine } from '../unavailable-day-line/unavailable-day-line';
+import { RemovedShiftLine } from '../removed-shift-line/removed-shift-line';
 import { useFocusHeadingWhenRowLeaves } from '../use-focus-heading-when-row-leaves/use-focus-heading-when-row-leaves';
 import { WeeklyRestBadge } from '../../../weekly-rest-badge/weekly-rest-badge';
 import { weeklyRestWarningsOf } from '../../../weekly-rest-warnings-of/weekly-rest-warnings-of';
@@ -30,7 +31,7 @@ interface WorkingRowProps {
 
 export function WorkingRow({
   rotaRef,
-  person: { staffMember, shifts, elsewhere, unavailable },
+  person: { staffMember, shifts, removed, elsewhere, unavailable },
   date,
   restWarnings,
   onAddAnother,
@@ -51,8 +52,11 @@ export function WorkingRow({
             <ItemDescription>
               {shift.role}, {times}
             </ItemDescription>
-            {isPhone && <WorkingShiftMarks rotaRef={rotaRef} shift={shift} name={staffMember.name} times={times} />}
+            <WorkingShiftMarks rotaRef={rotaRef} shift={shift} name={staffMember.name} times={times} />
           </Fragment>
+        ))}
+        {removed.map(({ shift, times }) => (
+          <RemovedShiftLine key={shift.id} name={staffMember.name} times={times} />
         ))}
         <OtherDepartmentLines elsewhere={elsewhere} />
         {isPhone && unavailable && !unavailable.allDay && <UnavailableDayLine unavailable={unavailable} />}

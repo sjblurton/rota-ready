@@ -189,11 +189,23 @@ test.describe.serial('Shift marks on the phone Rota', () => {
     ).toBeInViewport();
     await expect(editShift()).toContainText(formatLocalDate(addDays(week, 2)));
   });
+});
 
-  test("explains every mark at the top of the Rota's help page, in Edit Shift's words", async ({
-    browserName,
-  }, testInfo) => {
+test.describe.serial("when the Owner opens the Rota's help page on a phone", () => {
+  let context: BrowserContext;
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    context = await browser.newContext({ viewport: phone, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    page = await openPageIn(context);
     await page.goto('/help/build-a-week');
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+  });
+
+  test("explains every mark, in Edit Shift's words", async ({ browserName }, testInfo) => {
     const key = page.getByRole('list', { name: 'Marks on Shift boxes' });
     await openSection(page.getByRole('button', { name: 'Key', exact: true }), page.getByRole('main'));
     await expect(key.getByRole('listitem')).toHaveText([

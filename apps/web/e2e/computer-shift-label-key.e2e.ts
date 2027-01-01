@@ -51,13 +51,13 @@ test.describe.serial("when the Owner looks up a Shift's label on a computer", ()
   });
 
   test('the closed Key shows no labels', async () => {
-    await expect(keyButton()).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('button', { name: 'Key', exact: true })).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByRole('list', { name: 'Labels on Shifts' })).toBeHidden();
-    keyTop = await topOnThePage(keyButton());
+    keyTop = await topOnThePage(page.getByRole('button', { name: 'Key', exact: true }));
   });
 
   test('opening the Key explains every label a Shift can have', async ({ browserName }, testInfo) => {
-    await openSection(keyButton(), page.getByRole('main'));
+    await openSection(page.getByRole('button', { name: 'Key', exact: true }), page.getByRole('main'));
     const labels = page.getByRole('list', { name: 'Labels on Shifts' });
     await expect(labels.getByRole('listitem')).toHaveText([
       "Not seenThey haven't tapped Seen all yet",
@@ -79,13 +79,9 @@ test.describe.serial("when the Owner looks up a Shift's label on a computer", ()
   });
 
   test('the Key button stays where it was pressed', async () => {
-    expect(await topOnThePage(keyButton())).toBe(keyTop);
+    expect(await topOnThePage(page.getByRole('button', { name: 'Key', exact: true }))).toBe(keyTop);
   });
 });
-
-function keyButton() {
-  return page.getByRole('button', { name: 'Key', exact: true });
-}
 
 function topOnThePage(element: Locator) {
   return element.evaluate((each) => each.getBoundingClientRect().top + window.scrollY);
