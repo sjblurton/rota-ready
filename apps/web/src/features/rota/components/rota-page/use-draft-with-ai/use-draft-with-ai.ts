@@ -1,7 +1,6 @@
 import {
   draftEventName,
   apiErrorCode,
-  receivedDraftEventSchema,
   type ApiErrorCode,
   type DraftBody,
   type ReceivedDraftEvent,
@@ -21,7 +20,8 @@ import {
 } from '@/features/rota/queries/rota-queries/rota-queries';
 import { ApiError, apiPostStream } from '@/lib/api/api';
 import { recordUsageEvent } from '@/lib/usage/usage';
-import { createEventStreamParser, typedEventsFrom } from '@/lib/event-stream/event-stream';
+import { createEventStreamParser } from '@/lib/event-stream/event-stream';
+import { draftEventsFrom } from '@/features/rota/utils/draft-events-from/draft-events-from';
 
 export const draftStatus = {
   idle: 'idle',
@@ -181,7 +181,7 @@ async function streamDraft({ rotaRef, request, signal, onEvent }: StreamDraftArg
   const stream = await apiPostStream(draftPath(rotaRef), request, signal);
   const parser = createEventStreamParser();
   for await (const chunk of stream) {
-    const draftEvents = typedEventsFrom(receivedDraftEventSchema, parser.push(chunk));
+    const draftEvents = draftEventsFrom(parser.push(chunk));
     for (const draftEvent of draftEvents) {
       onEvent(draftEvent);
       if (isDraftEnd(draftEvent)) {

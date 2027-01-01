@@ -46,7 +46,7 @@ const unmetShiftNeedsSchema = z.number().int().nonnegative().nullable().default(
 const doneDataSchema = z.object({ reply: z.string().nullable().default(null), unmetShiftNeeds: unmetShiftNeedsSchema });
 const stoppedEarlyDataSchema = z.object({ unmetShiftNeeds: unmetShiftNeedsSchema });
 
-export const receivedSkippedShiftSchema = skippedShiftSchema.extend({
+const receivedSkippedShiftSchema = skippedShiftSchema.extend({
   reasons: z.array(receivedShiftSkipSchema).min(1),
 });
 

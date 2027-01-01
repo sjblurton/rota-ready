@@ -1,14 +1,22 @@
-import { receivedShiftNeedShortfallListSchema } from '@rota-ready/shared';
+import { QueryClient } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { z } from 'zod';
+import { draftShortfallsQuery } from '@/features/rota/queries/rota-queries/rota-queries';
 import '@/i18n/i18n';
 import { ShiftNeedShortfalls } from './shift-need-shortfalls';
+
+const answer = vi.hoisted((): { body: unknown } => ({ body: undefined }));
+
+vi.mock('@/lib/api/api', () => ({
+  apiGet: (_path: string, schema: z.ZodType) => Promise.resolve(schema.parse(answer.body)),
+}));
 
 describe('when a newer API gives somebody a reason this web app has no words for', () => {
   let html: string;
 
-  beforeEach(() => {
-    const shortfalls = receivedShiftNeedShortfallListSchema.parse([
+  beforeEach(async () => {
+    answer.body = [
       {
         shiftNeedId: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a',
         date: '2027-03-13',
@@ -24,7 +32,9 @@ describe('when a newer API gives somebody a reason this web app has no words for
           },
         ],
       },
-    ]);
+    ];
+    const rotaRef = { venueId: 'venue', departmentId: 'kitchen', weekStart: '2027-03-08' };
+    const shortfalls = await new QueryClient().query(draftShortfallsQuery(rotaRef));
     html = renderToStaticMarkup(<ShiftNeedShortfalls shortfalls={shortfalls} />);
   });
 
