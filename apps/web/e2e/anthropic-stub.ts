@@ -7,6 +7,8 @@ export const STUB_PROPOSE_FIRST_SHIFT_TWICE = 'stub-propose-first-shift-twice';
 
 export const STUB_FAIL_ONCE_AFTER_ONE_SHIFT = 'Stub: fail once after one Shift';
 
+export const STUB_SKIP_THEN_FAIL_ONCE = 'Stub: skip a Shift, then fail once';
+
 export const STUB_HOLD_AFTER_ONE_SHIFT = 'Stub: hold after one Shift';
 
 export const STUB_HOLD_UNTIL_RELEASED = 'Stub: hold until released';
@@ -170,18 +172,38 @@ function filledWeek(prompt: string) {
   }));
 }
 
-function failsAfterOneShift(prompt: string) {
+function instructionsOf(prompt: string) {
   const [instructions = ''] = /<instructions>[\s\S]*<\/instructions>/.exec(prompt) ?? [];
-  if (!instructions.includes(STUB_FAIL_ONCE_AFTER_ONE_SHIFT) || promptsAlreadyFailed.has(instructions)) {
+  return instructions;
+}
+
+type FailsThisTimeArguments = { prompt: string; marker: string };
+
+function failsThisTime({ prompt, marker }: FailsThisTimeArguments) {
+  const instructions = instructionsOf(prompt);
+  if (!instructions.includes(marker) || promptsAlreadyFailed.has(instructions)) {
     return false;
   }
   promptsAlreadyFailed.add(instructions);
   return true;
 }
 
+function proposalsToSkipThenFill(prompt: string, proposals: ReturnType<typeof shiftsToPropose>) {
+  const [first, ...rest] = proposals;
+  const shouldFailAtEnd = failsThisTime({ prompt, marker: STUB_SKIP_THEN_FAIL_ONCE });
+  return { proposals: shouldFailAtEnd && first ? [first, first] : rest, shouldFailAtEnd };
+}
+
 function holdsAfterOneShift(prompt: string) {
-  const [instructions = ''] = /<instructions>[\s\S]*<\/instructions>/.exec(prompt) ?? [];
-  return instructions.includes(STUB_HOLD_AFTER_ONE_SHIFT);
+  return instructionsOf(prompt).includes(STUB_HOLD_AFTER_ONE_SHIFT);
+}
+
+function scriptOf(prompt: string) {
+  if (instructionsOf(prompt).includes(STUB_SKIP_THEN_FAIL_ONCE)) {
+    return proposalsToSkipThenFill(prompt, shiftsToPropose(prompt));
+  }
+  const proposals = fillsTheWeek(prompt) ? filledWeek(prompt) : shiftsToPropose(prompt);
+  return { proposals, shouldFailAtEnd: false };
 }
 
 function failMidStream(res: ServerResponse) {
@@ -199,17 +221,17 @@ type StreamShiftProposalsArguments = {
 };
 
 async function streamShiftProposals({ res, model, toolName, prompt }: StreamShiftProposalsArguments) {
-  const proposals = fillsTheWeek(prompt) ? filledWeek(prompt) : shiftsToPropose(prompt);
-  const failAfterOne = failsAfterOneShift(prompt);
-  const holdAfterOne = holdsAfterOneShift(prompt);
+  const { proposals, shouldFailAtEnd } = scriptOf(prompt);
+  const shouldFailAfterOne = failsThisTime({ prompt, marker: STUB_FAIL_ONCE_AFTER_ONE_SHIFT });
+  const shouldHoldAfterOne = holdsAfterOneShift(prompt);
   const holdToken = tokenToHoldFor(prompt);
   startMessage(res, model);
   for (const [index, input] of proposals.entries()) {
-    if (failAfterOne && index === 1) {
+    if (shouldFailAfterOne && index === 1) {
       failMidStream(res);
       return;
     }
-    if (holdAfterOne && index === 1) {
+    if (shouldHoldAfterOne && index === 1) {
       await new Promise((resolve) => res.once('close', resolve));
       return;
     }
@@ -229,6 +251,10 @@ async function streamShiftProposals({ res, model, toolName, prompt }: StreamShif
       delta: { type: 'input_json_delta', partial_json: JSON.stringify(input) },
     });
     send(res, 'content_block_stop', { index });
+  }
+  if (shouldFailAtEnd) {
+    failMidStream(res);
+    return;
   }
   endMessage(res, 'tool_use', proposals.length);
 }
