@@ -159,12 +159,12 @@ function documentationReviewedAt(startedAt) {
 
 const documentationReviewed = documentationReviewedAt(reviewBegan);
 
-function codeReviewRound(id, skillArguments, startedAt) {
+function codeReviewRound({ id, args, startedAt }) {
   return [
     {
       timestamp: startedAt,
       message: {
-        content: [{ type: 'tool_use', id, name: 'Skill', input: { skill: 'code-review', args: skillArguments } }],
+        content: [{ type: 'tool_use', id, name: 'Skill', input: { skill: 'code-review', args } }],
       },
     },
     { message: { content: `<tool-use-id>${id}</tool-use-id>\n<status>completed</status>` } },
@@ -1687,7 +1687,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       result = runHook('gh pr ready 12', [
         reviewStarted('12'),
         notified(met),
-        ...codeReviewRound('later-1', `12 since commit ${seenCommit}`, '2026-01-01T14:00:00Z'),
+        ...codeReviewRound({ id: 'later-1', args: `12 since commit ${seenCommit}`, startedAt: '2026-01-01T14:00:00Z' }),
         { message: { content: notice('later-1', unmet) } },
         ...standardsReviewed,
         ...browserReviewed,
@@ -1741,6 +1741,36 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     });
   });
 
+  describe.each([
+    ['closes it after other words', '**Fixes main.** Closes #7', 2],
+    ['resolves it', 'This resolved: #7.', 2],
+    ['fixes it after a code block with Windows line ends', '```\r\nx\r\n```\r\nFix #7', 2],
+    ['is part of it, mid-sentence', 'This is part of #7.', 2],
+    ['only quotes the words in code', 'Never write `Closes #7` here.', 0],
+    ['only quotes them in a code block', '```md\nCloses #7\n```', 0],
+    ['only quotes them in a comment', '<!-- Closes #7 -->', 0],
+  ])('when the body of a browser-reviewed PR %s', (_what, words, status) => {
+    let result;
+
+    beforeEach(() => {
+      branchWasPushed([seenCommit, '2026-01-01T11:00:00Z']);
+      pullRequestChanges(['apps/web/src/rota.ts']);
+      pullRequestBodyIs(
+        `${words}\n\n## What the browser reviewer tried\n\nIt held up.\n\n## Left undone or unchecked\n\nNone\n`,
+      );
+      result = runHook('gh pr ready 12', [
+        reviewStarted('12'),
+        notified('No findings.'),
+        ...standardsReviewed,
+        ...browserReviewed,
+      ]);
+    });
+
+    it('answers by whether GitHub would read a ticket there', () => {
+      expect(result.status).toBe(status);
+    });
+  });
+
   describe("when a PR the browser reviewer doesn't go on lists no criteria", () => {
     let result;
 
@@ -1760,7 +1790,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
   });
 
   // GitHub lists every push, so each one stays beside the ones before it.
-  function commitAndPush(file, timestamp) {
+  function commitAndPush({ file, timestamp }) {
     commit({ message: `chore: change ${file}`, file, content: timestamp });
     const head = git(remote, 'rev-parse', 'feature');
     git(remote, 'update-ref', 'refs/pull/12/head', head);
@@ -1772,21 +1802,27 @@ describe('when an agent opens a PR or takes one out of draft', () => {
   describe.each([
     [
       'reads on from the commit the full run saw',
-      (seen) => `low 12 Second round: review only the changes since commit ${seen}`,
+      ({ seen }) => `low 12 Second round: review only the changes since commit ${seen}`,
       0,
     ],
-    ['leaves `commit` out of its words', (seen) => `12 since ${seen}`, 0],
-    ['reads on from after the later change', (_seen, head) => `12 since commit ${head}`, 2],
-    ['names a commit that is not on the PR', () => `12 since commit ${'b'.repeat(40)}`, 2],
+    ['leaves `commit` out of its words', ({ seen }) => `12 since ${seen}`, 0],
+    ['reads on from after the later change', ({ head }) => `12 since commit ${head}`, 2],
+    ['names a commit that is not on the PR', ({ offPullRequest }) => `12 since commit ${offPullRequest}`, 2],
   ])('when a later round %s', (_what, argumentsFor, status) => {
     let result;
 
     beforeEach(() => {
       openReviewedBranch();
-      const head = commitAndPush('apps/api/src/rota.ts', '2026-01-01T13:00:00Z');
+      const head = commitAndPush({ file: 'apps/api/src/rota.ts', timestamp: '2026-01-01T13:00:00Z' });
+      commitOnMain('apps/api/src/from-main.ts');
+      const offPullRequest = git(remote, 'rev-parse', 'main');
       result = ready([
         ...reviewed,
-        ...codeReviewRound('later-1', argumentsFor(reviewedHead, head), '2026-01-01T14:00:00Z'),
+        ...codeReviewRound({
+          id: 'later-1',
+          args: argumentsFor({ seen: reviewedHead, head, offPullRequest }),
+          startedAt: '2026-01-01T14:00:00Z',
+        }),
       ]);
     });
 
@@ -1803,9 +1839,12 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
     beforeEach(() => {
       openReviewedBranch();
-      const unread = commitAndPush(file, '2026-01-01T13:00:00Z');
-      commitAndPush('apps/api/src/rota.ts', '2026-01-01T13:30:00Z');
-      result = ready([...reviewed, ...codeReviewRound('later-1', `12 since commit ${unread}`, '2026-01-01T14:00:00Z')]);
+      const unread = commitAndPush({ file, timestamp: '2026-01-01T13:00:00Z' });
+      commitAndPush({ file: 'apps/api/src/rota.ts', timestamp: '2026-01-01T13:30:00Z' });
+      result = ready([
+        ...reviewed,
+        ...codeReviewRound({ id: 'later-1', args: `12 since commit ${unread}`, startedAt: '2026-01-01T14:00:00Z' }),
+      ]);
     });
 
     it('answers by whether the reviewer had to read it', () => {
@@ -1818,12 +1857,16 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
     beforeEach(() => {
       openReviewedBranch();
-      const second = commitAndPush('apps/api/src/rota.ts', '2026-01-01T13:00:00Z');
-      commitAndPush('apps/api/src/staff.ts', '2026-01-01T15:00:00Z');
+      const second = commitAndPush({ file: 'apps/api/src/rota.ts', timestamp: '2026-01-01T13:00:00Z' });
+      commitAndPush({ file: 'apps/api/src/staff.ts', timestamp: '2026-01-01T15:00:00Z' });
       result = ready([
         ...reviewed,
-        ...codeReviewRound('later-1', `12 since commit ${reviewedHead}`, '2026-01-01T14:00:00Z'),
-        ...codeReviewRound('later-2', `12 since commit ${second}`, '2026-01-01T16:00:00Z'),
+        ...codeReviewRound({
+          id: 'later-1',
+          args: `12 since commit ${reviewedHead}`,
+          startedAt: '2026-01-01T14:00:00Z',
+        }),
+        ...codeReviewRound({ id: 'later-2', args: `12 since commit ${second}`, startedAt: '2026-01-01T16:00:00Z' }),
       ]);
     });
 
@@ -1838,16 +1881,47 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
     beforeEach(() => {
       openReviewedBranch();
-      second = commitAndPush('apps/api/src/rota.ts', '2026-01-01T13:00:00Z');
-      commitAndPush('apps/api/src/staff.ts', '2026-01-01T15:00:00Z');
+      second = commitAndPush({ file: 'apps/api/src/rota.ts', timestamp: '2026-01-01T13:00:00Z' });
+      commitAndPush({ file: 'apps/api/src/staff.ts', timestamp: '2026-01-01T15:00:00Z' });
       result = ready([
         ...reviewed,
-        ...codeReviewRound('later-1', `12 since commit ${reviewedHead}`, '2026-01-01T14:00:00Z'),
+        ...codeReviewRound({
+          id: 'later-1',
+          args: `12 since commit ${reviewedHead}`,
+          startedAt: '2026-01-01T14:00:00Z',
+        }),
       ]);
     });
 
     it('says where the next round reads from', () => {
       expect(result.stderr).toContain(`12 since commit ${second.slice(0, 9)}`);
+    });
+  });
+
+  describe('when what a later round saw was rewritten afterwards', () => {
+    let result;
+
+    beforeEach(() => {
+      openReviewedBranch();
+      commitAndPush({ file: 'apps/api/src/rota.ts', timestamp: '2026-01-01T13:00:00Z' });
+      git(work, 'fetch', '-q', 'origin', 'refs/pull/12/head');
+      git(remote, 'commit', '-q', '--amend', '-m', 'chore: reworded');
+      const head = git(remote, 'rev-parse', 'feature');
+      git(remote, 'update-ref', 'refs/pull/12/head', head);
+      pushes.push([head, '2026-01-01T15:00:00Z']);
+      branchWasPushed([reviewedHead, '2026-01-01T11:00:00Z'], ...pushes);
+      result = ready([
+        ...reviewed,
+        ...codeReviewRound({
+          id: 'later-1',
+          args: `12 since commit ${reviewedHead}`,
+          startedAt: '2026-01-01T14:00:00Z',
+        }),
+      ]);
+    });
+
+    it('says to read on from a commit still on the PR', () => {
+      expect(result.stderr).toContain(`12 since commit ${reviewedHead.slice(0, 9)}`);
     });
   });
 
@@ -1857,7 +1931,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     beforeEach(() => {
       openReviewedBranch();
       result = ready([
-        ...codeReviewRound('later-1', `12 since commit ${reviewedHead}`, reviewBegan),
+        ...codeReviewRound({ id: 'later-1', args: `12 since commit ${reviewedHead}`, startedAt: reviewBegan }),
         ...standardsReviewed,
       ]);
     });
@@ -1876,16 +1950,24 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       pullRequestBodyIs(
         '> [!CAUTION]\n> **Merge with care: a.**\n>\n> - **What could go wrong:** b.\n> - **How to undo it:** c.\n> - **Check after merging:** d.\n\n## Left undone or unchecked\n\nNone\n',
       );
-      commitAndPush('apps/api/src/rota.ts', '2026-01-01T13:00:00Z');
+      commitAndPush({ file: 'apps/api/src/rota.ts', timestamp: '2026-01-01T13:00:00Z' });
       result = ready([
         ...reviewed,
         ...blastRadiusReviewed,
-        ...codeReviewRound('later-1', `12 since commit ${reviewedHead}`, '2026-01-01T14:00:00Z'),
+        ...codeReviewRound({
+          id: 'later-1',
+          args: `12 since commit ${reviewedHead}`,
+          startedAt: '2026-01-01T14:00:00Z',
+        }),
       ]);
     });
 
     it('asks for a full run', () => {
       expect(result.stderr).toContain('This PR needs care, so the run is a full one');
+    });
+
+    it('asks for the code review again', () => {
+      expect(result.stderr).toContain('app code in #12 changed after its last code-review began');
     });
   });
 
@@ -1894,7 +1976,11 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
     beforeEach(() => {
       result = runHook('gh pr ready 12', [
-        ...codeReviewRound('other-1', '99 Check these findings: the same fault as #12 had', reviewBegan),
+        ...codeReviewRound({
+          id: 'other-1',
+          args: '99 Check these findings: the same fault as #12 had',
+          startedAt: reviewBegan,
+        }),
         ...standardsReviewed,
       ]);
     });

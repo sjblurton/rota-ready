@@ -53,7 +53,7 @@ export function commitsSinceReview({ pullRequest, runs, directory, rereads }) {
     return { droppedCommit: reviewed, commits: [] };
   }
   // `--remerge-diff` lists only what a merge commit changed by hand, so a clean merge of `main` lists no files.
-  const changed = (from, to) => {
+  const changed = ({ from, to }) => {
     const log = git(
       'log',
       '--format=%x00%h %s',
@@ -69,11 +69,15 @@ export function commitsSinceReview({ pullRequest, runs, directory, rereads }) {
   };
   for (const round of laterRounds) {
     const isOnBranch = isStillOnBranch({ commit: round.since, head: headRefOid, directory });
-    if (!isOnBranch || changed(reviewed, round.since).length > 0) {
+    if (!isOnBranch || changed({ from: reviewed, to: round.since }).length > 0) {
       continue;
     }
     const seen = seenBy(round);
-    reviewed = isStillOnBranch({ commit: reviewed, head: seen, directory }) ? seen : reviewed;
+    // What the round saw may have been rewritten since, and a later round can't read on from a commit that is gone.
+    const isAhead =
+      isStillOnBranch({ commit: seen, head: headRefOid, directory }) &&
+      isStillOnBranch({ commit: reviewed, head: seen, directory });
+    reviewed = isAhead ? seen : reviewed;
   }
-  return { commits: changed(reviewed, headRefOid), reviewedUpTo: reviewed };
+  return { commits: changed({ from: reviewed, to: headRefOid }), reviewedUpTo: reviewed };
 }

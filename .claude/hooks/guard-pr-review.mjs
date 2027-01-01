@@ -60,8 +60,11 @@ const foregroundReviewFinished =
   /completed \(forked execution\)\.\s+Result:(?:\s+\(none\)|[\s\S]*(?:```json|[\w-]\.[a-z]+:\d+|Criteria of #\d+:))/;
 const laterRound = /\bsince\s+(?:commit\s+)?`?([0-9a-f]{7,40})\b/i;
 const reviewedAnotherBranch = /Could not read GitHub pull request/;
-const closedTicket = /^Closes #(\d+)/gim;
-const partlyDoneTicket = /^Part of #(\d+)/gim;
+// GitHub's closing words, wherever they stand outside code and comments.
+const closedTicket = /\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?):?[ \t]+#(\d+)/gi;
+const partlyDoneTicket = /\bpart of:?[ \t]+#(\d+)/gi;
+const codeOrComment =
+  /^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*$|(?![\s\S]))|<!--[\s\S]*?-->|(`+)[^\n]*?\2/gm;
 
 const codeReviewSkill = 'code-review';
 
@@ -228,7 +231,8 @@ function reportOf({ lines, id }) {
 }
 
 function ticketsOf(body) {
-  const ticketsNamed = (pattern) => [...body.matchAll(pattern)].map(([, ticket]) => ticket);
+  const prose = body.replaceAll('\r\n', '\n').replaceAll(codeOrComment, '');
+  const ticketsNamed = (pattern) => [...prose.matchAll(pattern)].map(([, ticket]) => ticket);
   const closed = ticketsNamed(closedTicket);
   return closed.length > 0 ? closed : ticketsNamed(partlyDoneTicket);
 }
