@@ -1,4 +1,5 @@
-import type { DepartmentAccessLevel, Venue } from '#src/generated/prisma/client.js';
+import type { DepartmentAccessLevel } from '@rota-ready/shared';
+import type { Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import { addVenueManager } from '#src/modules/venues/venue-data.js';
 import { createRecordSignInService } from '#src/routes/users/record-sign-in/record-sign-in-service.js';

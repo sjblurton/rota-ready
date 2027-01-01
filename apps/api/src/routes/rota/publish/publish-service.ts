@@ -1,6 +1,6 @@
-import { apiErrorCode, type SeenShift } from '@rota-ready/shared';
+import { apiErrorCode, type SeenShift, rotaStatus } from '@rota-ready/shared';
 import type { Logger } from 'pino';
-import { RotaHistoryKind, RotaStatus, type Prisma, type Venue } from '#src/generated/prisma/client.js';
+import { RotaHistoryKind, type Prisma, type Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import type { EmailSender } from '#src/lib/email-sender.js';
@@ -36,7 +36,7 @@ async function readPublishableShifts(
   { rotaId, seenShifts }: ReadPublishableShiftsArguments,
 ) {
   const rota = await findRota(tx, rotaId);
-  if (rota.status !== RotaStatus.draft) {
+  if (rota.status !== rotaStatus.draft) {
     return refuse(apiErrorCode.rota_already_published);
   }
   const shifts = await findLiveShiftVersions(tx, rotaId);

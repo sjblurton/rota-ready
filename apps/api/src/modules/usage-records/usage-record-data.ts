@@ -1,4 +1,4 @@
-import type { Plan, UsageKind } from '#src/generated/prisma/client.js';
+import type { Plan, UsageKind } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
 
 interface UsageRecordInput {

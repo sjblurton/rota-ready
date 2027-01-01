@@ -1,5 +1,6 @@
+import { rotaStatus } from '@rota-ready/shared';
 import { randomUUID } from 'node:crypto';
-import { RotaStatus, type Rota, type Venue } from '#src/generated/prisma/client.js';
+import type { Rota, Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db, DbClient } from '#src/lib/db.js';
 import type { BankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
@@ -50,7 +51,7 @@ async function readRota(db: DbClient, { department, weekStart, now }: ReadRotaAr
     venueId: department.venueId,
     departmentId: department.id,
     weekStart: weekStartDate(weekStart),
-    status: RotaStatus.draft,
+    status: rotaStatus.draft,
     publishedAt: null,
     createdAt: now,
   };

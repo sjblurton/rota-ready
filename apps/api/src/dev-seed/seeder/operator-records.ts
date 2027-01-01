@@ -1,5 +1,13 @@
-import { usageEventName, type UsageEventName } from '@rota-ready/shared';
-import { ErrorKind, ErrorSource, UsageKind, type Plan } from '#src/generated/prisma/client.js';
+import {
+  usageEventName,
+  type UsageEventName,
+  errorKind,
+  type ErrorKind,
+  errorSource,
+  type ErrorSource,
+  usageKind,
+  type Plan,
+} from '@rota-ready/shared';
 
 const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
 const HOURS_PER_DAY = 24;
@@ -56,8 +64,8 @@ interface PlannedErrorGroup {
 
 const ERROR_GROUPS: readonly PlannedErrorGroup[] = [
   {
-    source: ErrorSource.browser,
-    kind: ErrorKind.uncaught,
+    source: errorSource.browser,
+    kind: errorKind.uncaught,
     message: 'Cannot read properties of undefined (reading "name")',
     screen: '/venues/:venueId/rota/:weekStart',
     stack: MAPPED_STACK,
@@ -66,8 +74,8 @@ const ERROR_GROUPS: readonly PlannedErrorGroup[] = [
     withUser: true,
   },
   {
-    source: ErrorSource.browser,
-    kind: ErrorKind.network,
+    source: errorSource.browser,
+    kind: errorKind.network,
     message: 'Failed to fetch',
     screen: '/venues/:venueId/staff',
     stack: MINIFIED_STACK,
@@ -76,8 +84,8 @@ const ERROR_GROUPS: readonly PlannedErrorGroup[] = [
     withUser: true,
   },
   {
-    source: ErrorSource.api,
-    kind: ErrorKind.server_error,
+    source: errorSource.api,
+    kind: errorKind.server_error,
     message: 'Connection terminated due to connection timeout',
     screen: '/api/venues/:venueId/staff-members',
     stack: API_STACK,
@@ -86,8 +94,8 @@ const ERROR_GROUPS: readonly PlannedErrorGroup[] = [
     withUser: false,
   },
   {
-    source: ErrorSource.staff_link,
-    kind: ErrorKind.network,
+    source: errorSource.staff_link,
+    kind: errorKind.network,
     message: 'Load failed',
     screen: '/s/:token',
     stack: '',
@@ -114,7 +122,7 @@ export function operatorRecordsFor(venue: OperatorRecordsForArguments, userId: s
   const usageRecords = [
     ...SCREEN_VIEWS.flatMap(([screen, perWeek]) =>
       spreadOverWeeks(perWeek * WEEKS_SEEDED, now).map((occurredAt) => ({
-        kind: UsageKind.page_view,
+        kind: usageKind.page_view,
         screen,
         venueId,
         userId,
@@ -124,7 +132,7 @@ export function operatorRecordsFor(venue: OperatorRecordsForArguments, userId: s
     ),
     ...EVENTS.flatMap(([name, perWeek]) =>
       spreadOverWeeks(perWeek * WEEKS_SEEDED, now).map((occurredAt) => ({
-        kind: UsageKind.event,
+        kind: usageKind.event,
         name,
         venueId,
         userId,
@@ -153,7 +161,7 @@ export function operatorRecordsFor(venue: OperatorRecordsForArguments, userId: s
           stackMapped: group.stackMapped,
           appVersion: SEEDED_APP_VERSION,
           browser: SEEDED_BROWSERS[index % SEEDED_BROWSERS.length] ?? SEEDED_BROWSERS[0],
-          venueId: group.source === ErrorSource.staff_link || group.withUser ? venueId : null,
+          venueId: group.source === errorSource.staff_link || group.withUser ? venueId : null,
           userId: group.withUser ? userId : null,
           occurredAt,
         })),

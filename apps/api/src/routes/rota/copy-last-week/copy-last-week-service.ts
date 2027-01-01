@@ -5,8 +5,9 @@ import {
   shiftTimesIssue,
   shiftTimesOneWeekLater,
   type DepartmentClose,
+  rotaStatus,
 } from '@rota-ready/shared';
-import { RotaHistoryKind, RotaStatus, type Prisma, type Rota, type Venue } from '#src/generated/prisma/client.js';
+import { RotaHistoryKind, type Prisma, type Rota, type Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
@@ -41,7 +42,7 @@ type ShiftCopy = ShiftTimes & {
 
 async function refuseUnlessEmptyDraft(tx: Prisma.TransactionClient, rotaId: string) {
   const rota = await findRota(tx, rotaId);
-  if (rota.status !== RotaStatus.draft) {
+  if (rota.status !== rotaStatus.draft) {
     return refuse(apiErrorCode.rota_already_published);
   }
   if (await hasLiveShifts(tx, rotaId)) {

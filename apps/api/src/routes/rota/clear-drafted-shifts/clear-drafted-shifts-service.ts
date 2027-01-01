@@ -1,5 +1,5 @@
-import { apiErrorCode, type SeenShift } from '@rota-ready/shared';
-import { RotaHistoryKind, RotaStatus, type Prisma, type Shift } from '#src/generated/prisma/client.js';
+import { apiErrorCode, type SeenShift, rotaStatus } from '@rota-ready/shared';
+import { RotaHistoryKind, type Prisma, type Shift } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
@@ -59,7 +59,7 @@ export function createClearDraftedShiftsService({ db, clock }: CreateClearDrafte
       await lockRotaUntilCommit(tx, rota.id);
       await shareVenueUntilCommit(tx, venueId);
       const locked = await findRotaOfWeek(tx, week);
-      if (locked?.status === RotaStatus.published) {
+      if (locked?.status === rotaStatus.published) {
         return refuse(apiErrorCode.rota_already_published);
       }
       const now = clock.now();
