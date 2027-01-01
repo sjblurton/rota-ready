@@ -120,7 +120,7 @@ Notify the phone only for a PR that is ready, a decision you need, or a broken m
 1. Point any open PR based on the merged branch at `main` first, because GitHub closes a PR when its base branch is deleted.
 2. Remove the PR's worktree and phone link with `pnpm wt:done` and `pnpm phone-test:stop`. Run `git status --porcelain` in the worktree first, because `wt:done` deletes untracked files without a word. Keep one with untracked, uncommitted or unpushed work, and report it.
 3. `git fetch origin`, then delete the branch on GitHub (`git push origin --delete <branch>`) and any local copy (`git branch -D <branch>`). Delete each one only when `git merge-base --is-ancestor <its tip> origin/main` passes. Otherwise it holds work that didn't merge, so keep it and report it.
-4. Make each new ticket the PR's browser report recommends, unless the Owner said no: `browser-review`, **Tickets from the report**.
+4. File what the PR's browser report recommends, unless the Owner said no, and tick the small-fix lines the PR fixed: `browser-review`, **Tickets from the report** and **Small-fix lists**.
 
 `main` and `pr-screenshots` always stay: every picture in an old PR points at `pr-screenshots`.
 

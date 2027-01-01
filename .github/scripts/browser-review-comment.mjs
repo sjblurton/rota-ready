@@ -93,7 +93,7 @@ const PICTURE = /src="([^"/]+)"/g;
 const UPLOADED = /^!\[[^\]]*\]\((\S+\/([^/\s]+))\)$/gm;
 const ADDED_AFTERWARDS = [
   '*The line under each number was added afterwards, not by the reviewer.',
-  'Merging this PR is a yes to each new ticket those lines recommend, unless you say otherwise.*',
+  'Merging this PR is a yes to each ticket and list line those lines recommend, unless you say otherwise.*',
 ].join(' ');
 
 const names = [...new Set([...body.matchAll(PICTURE)].map(([, name]) => name))];
