@@ -1,4 +1,4 @@
-import { addDays, formatLocalDate, staffMemberListSchema } from '@rota-ready/shared';
+import { addDays, apiErrorCode, formatLocalDate, staffMemberListSchema } from '@rota-ready/shared';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { fastForwardOnceApiIsIdle, screenshotStep } from '../journey-page';
 import { resizeWindow } from '../resize-window';
@@ -75,7 +75,7 @@ test.describe.serial('when asking for the Staff Members fails', () => {
     await openDraftWeek(week);
     await page.route(staffMembersUrl, (route) => {
       failures += 1;
-      return route.fulfill({ status: 503, json: { code: 'internal_error' } });
+      return route.fulfill({ status: 503, json: { code: apiErrorCode.internal_error } });
     });
     await askedByAStaffMemberNewToThePage({ weekStart: week, name: 'Ira Stone' });
   });
@@ -104,9 +104,9 @@ async function openDraftWeek(weekStart: string) {
   await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
 }
 
-type NewStaffMemberArguments = { weekStart: string; name: string };
+type AskedByAStaffMemberNewToThePageArguments = { weekStart: string; name: string };
 
-async function askedByAStaffMemberNewToThePage({ weekStart, name }: NewStaffMemberArguments) {
+async function askedByAStaffMemberNewToThePage({ weekStart, name }: AskedByAStaffMemberNewToThePageArguments) {
   const { owner, venueId, floorId } = venue;
   const added = await addStaffMember(owner, venueId, { name, roleId: floorId });
   const shift = await addShift(

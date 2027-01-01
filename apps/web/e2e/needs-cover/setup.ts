@@ -1,5 +1,5 @@
 import { addDays } from '@rota-ready/shared';
-import type { Browser } from '@playwright/test';
+import { expect, type Browser, type Locator } from '@playwright/test';
 import { openJourneyPage, phoneOptions } from '../journey-page';
 import {
   addDepartment,
@@ -112,4 +112,19 @@ export async function setUpNeedsCover(browser: Browser, baseURL: string | undefi
     threeRequests,
     weekOfShifts,
   };
+}
+
+export async function settledBox(locator: Locator) {
+  let previous = '';
+  await expect
+    .poll(async () => {
+      const next = await locator.boundingBox();
+      if (!next) {
+        return false;
+      }
+      const isSettled = JSON.stringify(next) === previous;
+      previous = JSON.stringify(next);
+      return isSettled;
+    })
+    .toBe(true);
 }

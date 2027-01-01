@@ -24,8 +24,8 @@ test.beforeAll(async ({ browser, baseURL }) => {
   needsCover = page.getByRole('region', { name: 'Needs cover' });
   buttons = needsCover.getByRole('button');
   names = needsCover.getByRole('listitem').getByRole('button');
-  threeLine = needsCover.getByRole('button', { name: /^3 Shifts need cover\. Tap to/ });
-  twoLine = needsCover.getByRole('button', { name: /^2 Shifts need cover\. Tap to/ });
+  threeLine = needsCover.getByRole('button', { name: /^3 Shifts need cover\. Tap to (see|hide)\.$/ });
+  twoLine = needsCover.getByRole('button', { name: /^2 Shifts need cover\. Tap to (see|hide)\.$/ });
   editShift = page.getByRole('dialog', { name: 'Edit Shift' });
 });
 
@@ -151,10 +151,15 @@ test.describe.serial('when a refresh leaves no requests on an open list', () => 
     noneLine = needsCover.getByRole('button', { name: 'No Shifts need cover.' });
   });
 
-  test('the open list stays and says there are none', async () => {
+  test('the open list stays', async () => {
     await takeTheLastTwoBack();
     await fastForwardOnceApiIsIdle(page, refreshMs);
-    await expect(noneLine).toHaveAttribute('aria-expanded', 'true');
+    await expect(names).toHaveCount(0);
+    await expect(needsCover.getByRole('button', { expanded: true })).toBeVisible();
+  });
+
+  test('the line says there are none', async () => {
+    await expect(needsCover.getByRole('button', { expanded: true })).toHaveText('No Shifts need cover.');
   });
 
   test('closing it takes the message away', async () => {

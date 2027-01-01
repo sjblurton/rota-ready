@@ -1,11 +1,10 @@
 import { addDays } from '@rota-ready/shared';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { screenshotStep } from '../journey-page';
-import { settledBox } from '../phone-dialogs/setup';
 import { resizeWindow } from '../resize-window';
 import { addDepartment, clickWeekLinkWithoutWaiting, goToWeek, weekHeadingName } from '../seed';
 import { centreOf } from '../swipe';
-import { setUpNeedsCover, type NeedsCoverVenue } from './setup';
+import { setUpNeedsCover, settledBox, type NeedsCoverVenue } from './setup';
 
 const phone360 = { width: 360, height: 740 };
 const phone = { width: 390, height: 844 };
@@ -27,7 +26,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
   followingWeek = addDays(listedWeek, 7);
   await venue.threeRequests(listedWeek);
   const needsCover = page.getByRole('region', { name: 'Needs cover' });
-  threeLine = needsCover.getByRole('button', { name: /^3 Shifts need cover\. Tap to/ });
+  threeLine = needsCover.getByRole('button', { name: /^3 Shifts need cover\. Tap to (see|hide)\.$/ });
   names = needsCover.getByRole('listitem').getByRole('button');
   editShift = page.getByRole('dialog', { name: 'Edit Shift' });
 });

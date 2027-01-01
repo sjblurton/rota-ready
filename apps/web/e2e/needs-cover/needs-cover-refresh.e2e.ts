@@ -1,4 +1,4 @@
-import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { addDays, apiErrorCode, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { fastForwardOnceApiIsIdle, screenshotStep } from '../journey-page';
 import { resizeWindow } from '../resize-window';
@@ -76,7 +76,7 @@ test.describe.serial("when another Department's Rota first fails to load", () =>
     let failures = 0;
     await page.route(kitchenRota, (route) => {
       failures += 1;
-      return route.fulfill({ status: 503, json: { code: 'internal_error' } });
+      return route.fulfill({ status: 503, json: { code: apiErrorCode.internal_error } });
     });
     await page.goto(`/venues/${venue.venueId}/rota/${week}`);
     await expect.poll(() => failures, { timeout: 20_000 }).toBe(4);
@@ -178,9 +178,13 @@ test.describe.serial('when a Staff Member and a Department are added elsewhere w
     await askForCoverFromANewDepartment(week);
   });
 
-  test('the next refresh names both on the request', async () => {
+  test("the next refresh shows the new Department's request", async () => {
     await fastForwardOnceApiIsIdle(page, refreshMs);
-    await expect(requests).toHaveText([`Jo Park needs cover in Garden on ${formatLocalDate(week)}`]);
+    await expect(requests).toHaveText([new RegExp(`needs cover in Garden on ${formatLocalDate(week)}$`)]);
+  });
+
+  test('the request names the new Staff Member', async () => {
+    await expect(requests).toHaveText([/^Jo Park /]);
   });
 });
 
