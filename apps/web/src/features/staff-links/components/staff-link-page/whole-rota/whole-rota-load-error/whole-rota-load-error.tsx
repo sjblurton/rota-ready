@@ -16,7 +16,7 @@ export function WholeRotaLoadError({ error, onTryAgain }: WholeRotaLoadErrorProp
   return (
     <div className="-mx-(--page-gutter) border-t px-(--page-gutter) py-6">
       {isApiDown(error) ? (
-        <PageLoadError error={error} />
+        <PageLoadError error={error} onTryAgain={onTryAgain} />
       ) : (
         <PageMessage title={t('staffLink.wholeRota.loadFailed')} description={apiErrorMessage(t, error)} headingAs="h2">
           <FullSizeButton onClick={onTryAgain}>{t('pageLoadError.tryAgain')}</FullSizeButton>
