@@ -184,3 +184,50 @@ export async function findInterruptedDraftRun(
   const wasInterrupted = latest?.outcome === DraftOutcome.stopped || latest?.outcome === DraftOutcome.failed;
   return latest && wasInterrupted && !latest.retriedBy ? { id: latest.id } : null;
 }
+
+type FindDepartmentsOfStaffArguments = { venueId: string; staffMemberIds: string[] };
+
+export async function findDepartmentsOfStaff(
+  db: DbClient,
+  { venueId, staffMemberIds }: FindDepartmentsOfStaffArguments,
+) {
+  const staff = await db.staffMember.findMany({
+    where: { venueId, id: { in: staffMemberIds } },
+    select: {
+      id: true,
+      roles: { where: { role: { archivedAt: null } }, select: { role: { select: { departmentId: true } } } },
+    },
+  });
+  return new Map(staff.map(({ id, roles }) => [id, new Set(roles.map(({ role }) => role.departmentId))]));
+}
+
+type FindFirstShiftsOfStaffArguments = { venueId: string; staffMemberIds: string[] };
+
+export function findFirstShiftsOfStaff(db: DbClient, { venueId, staffMemberIds }: FindFirstShiftsOfStaffArguments) {
+  return db.shift.findMany({
+    where: { venueId, staffMemberId: { in: staffMemberIds }, deletedAt: null },
+    orderBy: { startsAt: 'asc' },
+    distinct: ['staffMemberId'],
+    select: { staffMemberId: true, startsAt: true },
+  });
+}
+
+type FindRotasOfVenueBetweenArguments = { venueId: string; from: string; to: string };
+
+export async function findRotasOfVenueBetween(db: DbClient, { venueId, from, to }: FindRotasOfVenueBetweenArguments) {
+  const rotas = await db.rota.findMany({
+    where: { venueId, weekStart: { gte: localDateColumn(from), lte: localDateColumn(to) } },
+    select: {
+      departmentId: true,
+      weekStart: true,
+      status: true,
+      shifts: { where: { deletedAt: null }, take: 1, select: { id: true } },
+    },
+  });
+  return rotas.map(({ departmentId, weekStart, status, shifts }) => ({
+    departmentId,
+    weekStart: localDateOfColumn(weekStart),
+    status,
+    hasShifts: shifts.length > 0,
+  }));
+}

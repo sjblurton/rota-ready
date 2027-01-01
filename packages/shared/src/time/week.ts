@@ -23,9 +23,13 @@ export function daysBetween({ from, to }: DaysBetweenArguments): number {
   return Temporal.PlainDate.from(from).until(to).days;
 }
 
-export function weekStartOf(instant: Date, timeZone: string): string {
-  const date = zonedDateTimeOf(instant, timeZone).toPlainDate();
+export function weekStartOfDate(localDate: string): string {
+  const date = Temporal.PlainDate.from(localDate);
   return date.subtract({ days: date.dayOfWeek - MONDAY }).toString();
+}
+
+export function weekStartOf(instant: Date, timeZone: string): string {
+  return weekStartOfDate(localDateOf(instant, timeZone));
 }
 
 export function weekDays(weekStart: string): string[] {
