@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { addDays, daysBetween, formatLocalDate } from '@rota-ready/shared';
+import { addDays, daysBetween, formatLocalDate, type Shift } from '@rota-ready/shared';
 import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotStep } from './journey-page';
 import {
   addRole,
@@ -33,6 +33,12 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
   let wednesdayShiftId: string;
   let thursdayShiftId: string;
   let venueId: string;
+  let saturdayShift: Shift;
+
+  function saturdayButton() {
+    const day = formatLocalDate(addDays(week, 5));
+    return page.getByRole('button', { name: new RegExp(`^Edit Sam Jones's Shift on ${day}`) });
+  }
 
   function rotaCell(day: string) {
     return page
@@ -147,10 +153,10 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
     await expect(rotaCell(addDays(week, 3))).toContainText('Seen');
   });
 
-  test('still refuses a save from a dialog opened before another person changed the Shift, after the Rota refreshed under it', async () => {
+  test('Save after a refresh says what they changed', async () => {
     const saturday = addDays(week, 5);
     const sam = await staffMemberNamed(owner, { venueId, name: 'Sam Jones' });
-    let shift = await addShift(
+    saturdayShift = await addShift(
       owner,
       { id: venueId, timeZone: 'Europe/London' },
       { staffMemberId: sam.id, date: saturday, startTime: '10:00', endTime: '16:00' },
@@ -158,13 +164,10 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
     await fastForwardOnceApiIsIdle(page, 5000);
     await setTabVisibility('hidden');
     await setTabVisibility('visible');
-    const saturdayButton = page.getByRole('button', {
-      name: new RegExp(`^Edit Sam Jones's Shift on ${formatLocalDate(saturday)}`),
-    });
-    await saturdayButton.click();
+    await saturdayButton().click();
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
     await dialog.getByLabel('Notes (optional)').fill('Mine');
-    shift = await changeShift(owner, { venueId, shift, changes: { notes: 'Theirs' } });
+    saturdayShift = await changeShift(owner, { venueId, shift: saturdayShift, changes: { notes: 'Theirs' } });
     await fastForwardOnceApiIsIdle(page, 5000);
     await setTabVisibility('hidden');
     const refreshed = page.waitForResponse((response) => isRotaRequest(new URL(response.url())));
@@ -174,16 +177,29 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
     await expect(page.getByRole('alertdialog', { name: 'Someone else changed this Shift' })).toContainText(
       'Notes: Theirs (was no notes)',
     );
+  });
+
+  test('OK leaves the note in Edit Shift', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
-    await expect(dialog.getByLabel('Notes (optional)')).toHaveValue('Mine');
-    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)')).toHaveValue('Mine');
+  });
+
+  test('Cancel asks about the unsaved note', async () => {
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' })).toBeVisible();
+  });
+
+  test('Discard changes closes Edit Shift', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
-    await expect(dialog).toBeHidden();
-    await deleteShift(owner, { venueId, shift });
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeHidden();
+  });
+
+  test('a refresh removes the deleted Shift', async () => {
+    await deleteShift(owner, { venueId, shift: saturdayShift });
     await fastForwardOnceApiIsIdle(page, 5000);
     await setTabVisibility('hidden');
     await setTabVisibility('visible');
-    await expect(saturdayButton).toHaveCount(0);
+    await expect(saturdayButton()).toHaveCount(0);
   });
 
   test('sends no Rota request when the Owner opens an Add or Edit Shift dialog', async () => {

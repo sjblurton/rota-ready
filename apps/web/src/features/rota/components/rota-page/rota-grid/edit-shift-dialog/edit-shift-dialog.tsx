@@ -15,14 +15,15 @@ import { EditShiftWarningNotes } from './edit-shift-warning-notes/edit-shift-war
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { useShiftWarnings } from '@/features/rota/components/rota-page/rota-grid/use-shift-warnings/use-shift-warnings';
 import { useShiftSummary } from '@/features/rota/components/rota-page/rota-grid/use-shift-summary/use-shift-summary';
-import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
+import { useSeenShift } from './use-seen-shift/use-seen-shift';
 import { LeaveGuardContext } from '@/lib/leave-guard-context/leave-guard-context';
 import { useEditShiftDialog } from './use-edit-shift-dialog/use-edit-shift-dialog';
 
 type EditShiftDialogProps = {
   rotaRef: RotaRef;
   shift: Shift;
-  times: string;
   onAddAnother?: ((saved: Shift) => void) | undefined;
   isOpenOnMount?: boolean;
   onClosed?: () => void;
@@ -30,7 +31,7 @@ type EditShiftDialogProps = {
 };
 
 export function EditShiftDialog(props: EditShiftDialogProps) {
-  const { rotaRef, shift, times, onAddAnother, isOpenOnMount = false, onClosed, children } = props;
+  const { rotaRef, shift, onAddAnother, isOpenOnMount = false, onClosed, children } = props;
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
   const { isOpen, opening, changeOpen, close, isOpenForOwner, leaveGuard, trigger, ...focus } = useEditShiftDialog({
@@ -44,7 +45,10 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
     ...(shift.noCloseTime ? [{ id: 'no-close-time', text: t('rota.noCloseTime') }] : []),
     ...(shift.notFollowingClose ? [{ id: 'not-following-close', text: t('rota.notFollowingClose') }] : []),
   ];
-  const summary: ShiftSummary = useShiftSummary({ rotaRef, shift, times });
+  const { seen, takeTheirs } = useSeenShift(shift, opening);
+  const { timeZone } = useRotaWeek(rotaRef);
+  const shiftTimes = useShiftTimesFormat(timeZone);
+  const summary: ShiftSummary = useShiftSummary({ rotaRef, shift: seen, times: shiftTimes.times(seen) });
 
   return (
     <Dialog open={isOpen} onOpenChange={changeOpen}>
@@ -56,13 +60,14 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
       <DialogContent size="wide" onCloseAutoFocus={focus.onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>{t('rota.editShift.title')}</DialogTitle>
-          <EditShiftDescription key={opening} summary={summary} />
+          <EditShiftDescription key={`${opening}-${seen.version}`} summary={summary} />
         </DialogHeader>
         <LeaveGuardContext value={leaveGuard}>
           <EditShiftForm
             key={opening}
             rotaRef={rotaRef}
-            shift={shift}
+            seen={seen}
+            onTakeTheirs={takeTheirs}
             summary={summary}
             isOpen={isOpenForOwner}
             onDone={close}

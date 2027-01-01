@@ -33,7 +33,7 @@ export function ComputerShift({
   const focusTargets = useRotaFocusTargets();
   return (
     <div className="flex flex-col items-start gap-1">
-      <EditShiftDialog rotaRef={rotaRef} shift={shift} times={times} onAddAnother={onAddAnother}>
+      <EditShiftDialog rotaRef={rotaRef} shift={shift} onAddAnother={onAddAnother}>
         <ComputerShiftButton
           ref={focusTargets.register(shiftButtonId(shift.id))}
           rotaRef={rotaRef}

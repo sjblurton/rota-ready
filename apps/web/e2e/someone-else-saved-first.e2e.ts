@@ -94,6 +94,7 @@ test.describe.serial('when someone else changes the Shift before the Owner saves
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
   });
 
   test("the Rota shows their times with the Owner's note", async () => {
@@ -191,8 +192,12 @@ test.describe.serial('when the Owner leaves the changed dialog with Escape', () 
     await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)')).toHaveValue('Mine');
   });
 
-  test('discarding what was typed shows their version on the Rota', async () => {
+  test('Cancel asks about the unsaved note', async () => {
     await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' })).toBeVisible();
+  });
+
+  test('discarding it shows their version on the Rota', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
     await expect(opened.cell).toHaveText('12:00–16:00Theirs');
   });

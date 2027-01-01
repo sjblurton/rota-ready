@@ -89,7 +89,10 @@ function useFocusAfterClosing({ rotaRef, shift, onClosed }: UseFocusAfterClosing
   const cell = useCellOfShift({ rotaRef, shift });
 
   function neighbourOfGoneTrigger() {
-    return cell.isShiftSaved() ? undefined : cell.leftBehind();
+    if (cell.isShiftSaved()) {
+      return undefined;
+    }
+    return cell.leftBehind();
   }
 
   function focusWhenShiftHasLeft(event: Event) {

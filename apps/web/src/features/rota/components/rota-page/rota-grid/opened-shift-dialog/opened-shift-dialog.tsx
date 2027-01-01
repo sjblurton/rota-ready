@@ -1,7 +1,4 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { useShownRota, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
-import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { focusCoverRequests } from '../../focus-cover-requests/focus-cover-requests';
 import { useOpenedShift } from '../../use-opened-shift/use-opened-shift';
 import { useRotaFocusTargets } from '../../use-rota-focus-targets/use-rota-focus-targets';
@@ -11,8 +8,6 @@ export function OpenedShiftDialog({ rotaRef }: { rotaRef: RotaRef }) {
   const { opened, setOpened } = useOpenedShift();
   const focusTargets = useRotaFocusTargets();
   const rota = useShownRota(rotaRef);
-  const { data: venue } = useSuspenseQuery(venueQuery(rotaRef.venueId));
-  const shiftTimes = useShiftTimesFormat(venue.timeZone);
   const shift =
     opened?.departmentId === rotaRef.departmentId ? rota.shifts.find(({ id }) => id === opened.shiftId) : undefined;
 
@@ -26,13 +21,6 @@ export function OpenedShiftDialog({ rotaRef }: { rotaRef: RotaRef }) {
   }
 
   return (
-    <EditShiftDialog
-      key={shift.id}
-      rotaRef={rotaRef}
-      shift={shift}
-      times={shiftTimes.times(shift)}
-      isOpenOnMount
-      onClosed={() => onClosed(shift.id)}
-    />
+    <EditShiftDialog key={shift.id} rotaRef={rotaRef} shift={shift} isOpenOnMount onClosed={() => onClosed(shift.id)} />
   );
 }

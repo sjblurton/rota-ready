@@ -52,13 +52,13 @@ export function ShiftStartField({ rotaRef, closeOfShiftDepartment, ignoredShiftI
     clearErrors('root');
     startTime.field.onChange(time);
     if (getValues('endTime') === time) {
-      setValue('endTime', '');
+      setValue('endTime', '', { shouldDirty: true });
     }
     const isAfterEveryClose = pickedDates.every((picked) =>
       isStartAfterClose({ date: picked, startTime: time }, departmentClose),
     );
     if (untilClose && isAfterEveryClose) {
-      setValue('untilClose', false);
+      setValue('untilClose', false, { shouldDirty: true });
     }
     void clearTakenTimes();
   }

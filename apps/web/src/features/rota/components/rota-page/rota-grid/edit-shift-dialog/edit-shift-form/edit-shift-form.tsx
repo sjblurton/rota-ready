@@ -18,13 +18,14 @@ import { KeepsItsHeight } from '@/features/rota/components/rota-page/rota-grid/k
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
 import { ShiftFormNotices } from '@/features/rota/components/rota-page/rota-grid/shift-form-notices/shift-form-notices';
 import { ShiftRefusal } from '@/features/rota/components/rota-page/rota-grid/shift-refusal/shift-refusal';
-import { DeletedShiftNote } from './deleted-shift-note/deleted-shift-note';
+import { useIsDeleted } from '../use-is-deleted/use-is-deleted';
 import { ShiftPersonAndDayFields } from './shift-person-and-day-fields/shift-person-and-day-fields';
 import { useEditShiftForm } from './use-edit-shift-form';
 
 interface EditShiftFormProps {
   rotaRef: RotaRef;
-  shift: Shift;
+  seen: Shift;
+  onTakeTheirs: (theirs: Shift) => void;
   summary: ShiftSummary;
   isOpen: () => boolean;
   onDone: () => void;
@@ -35,7 +36,8 @@ interface EditShiftFormProps {
 
 export function EditShiftForm({
   rotaRef,
-  shift,
+  seen,
+  onTakeTheirs,
   summary,
   isOpen,
   onDone,
@@ -44,8 +46,9 @@ export function EditShiftForm({
   warnings,
 }: EditShiftFormProps) {
   const { t } = useTranslation();
-  const edit = useEditShiftForm({ rotaRef, shift, isOpen, onDone, onAddAnother });
-  const { form, seen, closeOfShiftDepartment, attachForm, isStillShown, isSaving, isDeleted } = edit;
+  const edit = useEditShiftForm({ rotaRef, seen, onTakeTheirs, isOpen, onDone, onAddAnother });
+  const { form, closeOfShiftDepartment, attachForm, isStillShown, isSaving } = edit;
+  const isDeleted = useIsDeleted(rotaRef, seen.id);
 
   return (
     <FormProvider {...form}>
@@ -63,13 +66,13 @@ export function EditShiftForm({
               <ShiftFields
                 rotaRef={rotaRef}
                 closeOfShiftDepartment={closeOfShiftDepartment}
-                currentRole={{ id: shift.roleId, name: shift.role }}
-                ignoredShiftId={shift.id}
+                currentRole={{ id: seen.roleId, name: seen.role }}
+                ignoredShiftId={seen.id}
                 notices={
                   <ShiftFormNotices
                     rotaRef={rotaRef}
                     closeOfShiftDepartment={closeOfShiftDepartment}
-                    ignoredShiftId={shift.id}
+                    ignoredShiftId={seen.id}
                   />
                 }
               />
@@ -78,7 +81,7 @@ export function EditShiftForm({
           </KeepsItsHeight>
         </DialogBody>
         <DialogFooter pinned layout={onAddAnother ? 'first-on-own-row' : 'row'}>
-          <DialogFooterLine>{isDeleted ? <DeletedShiftNote /> : warnings}</DialogFooterLine>
+          <DialogFooterLine>{warnings}</DialogFooterLine>
           {onAddAnother && (
             <Button type="button" variant="outline" disabled={isSaving || isDeleted} onClick={edit.addAnother}>
               {t('rota.editShift.addAnother')}
