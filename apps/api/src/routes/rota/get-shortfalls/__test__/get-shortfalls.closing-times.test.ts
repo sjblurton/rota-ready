@@ -1,4 +1,4 @@
-import { unavailableDaysSchema } from '@rota-ready/shared';
+import { draftEventName, unavailableDaysSchema } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
@@ -116,7 +116,7 @@ describe.each(CLOSINGS)(
         const drafting = await app.request('POST', `${path}/rotas/${week.weekStart}/draft`, { as: OWNER, body: {} });
         refusedWith = (await drafting.text())
           .split('\n\n')
-          .filter((frame) => frame.startsWith('event: skipped'))
+          .filter((frame) => frame.startsWith(`event: ${draftEventName.skipped}`))
           .map((frame) => (JSON.parse(frame.split('\ndata: ', 2)[1] ?? '{}') as { reasons: unknown[] }).reasons);
       });
 

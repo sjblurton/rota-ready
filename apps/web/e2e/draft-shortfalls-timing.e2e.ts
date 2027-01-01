@@ -139,8 +139,12 @@ test.describe.serial('when the Owner fills a listed Shift Need by hand', () => {
     ).toHaveCount(2);
   });
 
-  test('adding its Shift closes the dialog', async () => {
+  test('Add Shift on a listed day opens the dialog', async () => {
     await page.getByRole('button', { name: `Add Shift for Sam Jones, ${friday}` }).click();
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toBeVisible();
+  });
+
+  test('adding its Shift closes the dialog', async () => {
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
     await pickTime(dialog, 'Start', '18:00');
     await pickTime(dialog, 'End', '23:00');
@@ -353,6 +357,49 @@ test.describe.serial('when the Shift Needs fail to arrive once after Stop', () =
     await expect(page.getByRole('region', { name: 'Draft with AI' }).locator('[aria-live="polite"]')).toHaveText(
       'Stopped: 1 Shift added, 2 Shift Needs not met',
     );
+  });
+});
+
+test.describe.serial('when the Owner presses Retry before the Shift Needs arrive', () => {
+  const weeksOn = 63;
+  let isFailing = false;
+
+  test.beforeAll(async () => {
+    let asked = 0;
+    await page.route(SHORTFALLS, async (route) => {
+      asked += 1;
+      if (asked > 1) {
+        await (isFailing ? route.abort() : route.fulfill({ json: [] }));
+      }
+    });
+    await openPanelOn(addDays(firstWeek, weeksOn));
+    await page.getByLabel('Instructions for this Week (optional)').fill(STUB_HOLD_AFTER_ONE_SHIFT);
+    await page
+      .getByRole('region', { name: 'Draft with AI' })
+      .getByRole('button', { name: 'Draft', exact: true })
+      .click();
+    await expect(page.getByRole('region', { name: 'Draft with AI' }).getByText('1 Shift added')).toBeVisible();
+    await page.getByRole('region', { name: 'Draft with AI' }).getByRole('button', { name: 'Stop' }).click();
+    await expect.poll(() => asked).toBe(1);
+    await page.getByRole('region', { name: 'Draft with AI' }).getByRole('button', { name: 'Retry' }).click();
+    await expect(
+      page.getByRole('region', { name: 'Draft with AI' }).locator('summary', { hasText: '1 skipped' }),
+    ).toBeVisible();
+  });
+
+  test.afterAll(async () => {
+    await page.unroute(SHORTFALLS);
+  });
+
+  test('the new draft shows no list from the one before', async () => {
+    isFailing = true;
+    await page.getByRole('region', { name: 'Draft with AI' }).getByRole('button', { name: 'Stop' }).click();
+    await expect(
+      page
+        .getByRole('region', { name: 'Draft with AI' })
+        .locator('p')
+        .getByText("Stopped: 0 Shifts added, your Shift Needs couldn't be checked"),
+    ).toBeVisible();
   });
 });
 

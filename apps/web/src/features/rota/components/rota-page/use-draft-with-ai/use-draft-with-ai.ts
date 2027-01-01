@@ -229,6 +229,8 @@ export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) =
     let shortfalls = await readShortfalls(queryClient, rotaRef);
     if (isStillSaving) {
       refetchOrForgetRota(queryClient, rotaRef);
+    }
+    if (isStillSaving && draftNumber === draftsStarted.current) {
       shortfalls ??= await queryClient.query(draftShortfallsQuery(rotaRef)).catch(() => null);
     }
     if (draftNumber !== draftsStarted.current) {
