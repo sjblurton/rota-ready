@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/shadcn/components/ui/button';
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { KeepsItsHeight } from '@/features/rota/components/rota-page/rota-grid/keeps-its-height/keeps-its-height';
 import type { QuickTime } from './quick-times-of/quick-times-of';
 import { useRecentShiftTimes } from './use-recent-shift-times';
 
@@ -59,24 +60,26 @@ export function RecentShiftTimes({ rotaRef, staffMember, closeOfShiftDepartment 
       <span id={titleId} className="text-sm font-medium max-lg:text-base">
         {title()}
       </span>
-      <div className="flex flex-wrap gap-2">
-        {choices.map((time) => (
-          <Button
-            key={label(time)}
-            type="button"
-            variant="outline"
-            className="h-9 flex-auto border-2 border-transparent bg-shift font-semibold text-shift-foreground tabular-nums hover:border-shift-border hover:bg-shift hover:text-shift-foreground disabled:border-dashed disabled:border-border disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 max-lg:h-13 max-lg:text-base aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:border-primary aria-pressed:hover:bg-primary aria-pressed:hover:text-primary-foreground"
-            aria-pressed={isChosen(time)}
-            disabled={isTaken(time)}
-            onClick={() => choose(time)}
-          >
-            <span className="flex flex-col leading-tight">
-              <span>{label(time)}</span>
-              {isTaken(time) && <span className="text-xs font-normal">{t('rota.recentTimes.taken')}</span>}
-            </span>
-          </Button>
-        ))}
-      </div>
+      <KeepsItsHeight>
+        <div className="flex flex-wrap gap-2">
+          {choices.map((time) => (
+            <Button
+              key={label(time)}
+              type="button"
+              variant="outline"
+              className="h-9 flex-auto border-2 border-transparent bg-shift font-semibold text-shift-foreground tabular-nums hover:border-shift-border hover:bg-shift hover:text-shift-foreground disabled:border-dashed disabled:border-border disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 max-lg:h-13 max-lg:text-base aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:border-primary aria-pressed:hover:bg-primary aria-pressed:hover:text-primary-foreground"
+              aria-pressed={isChosen(time)}
+              disabled={isTaken(time)}
+              onClick={() => choose(time)}
+            >
+              <span className="flex flex-col leading-tight">
+                <span>{label(time)}</span>
+                {isTaken(time) && <span className="text-xs font-normal">{t('rota.recentTimes.taken')}</span>}
+              </span>
+            </Button>
+          ))}
+        </div>
+      </KeepsItsHeight>
       {!isOwn && <p className="text-sm text-muted-foreground">{noShifts()}</p>}
     </div>
   );

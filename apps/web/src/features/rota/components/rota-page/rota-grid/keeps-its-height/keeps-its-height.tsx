@@ -6,19 +6,27 @@ function holdTallestHeight(element: HTMLDivElement | null) {
   }
   let width = element.offsetWidth;
   let tallest = 0;
+
+  function hold(height: number) {
+    tallest = height;
+    element?.style.setProperty('min-height', `${height}px`);
+  }
+
+  function startAgain() {
+    element?.style.removeProperty('min-height');
+    hold(element ? Number(getComputedStyle(element).height.replace('px', '')) || 0 : 0);
+  }
+
   const observer = new ResizeObserver(([entry]) => {
     if (element.offsetWidth !== width) {
       width = element.offsetWidth;
-      tallest = 0;
-      requestAnimationFrame(() => (element.style.minHeight = ''));
+      requestAnimationFrame(startAgain);
       return;
     }
     const height = entry?.borderBoxSize[0]?.blockSize ?? 0;
-    if (height <= tallest) {
-      return;
+    if (height > tallest) {
+      hold(height);
     }
-    tallest = height;
-    element.style.minHeight = `${height}px`;
   });
   observer.observe(element);
   return () => observer.disconnect();
@@ -26,7 +34,7 @@ function holdTallestHeight(element: HTMLDivElement | null) {
 
 export function KeepsItsHeight({ children }: { children: ReactNode }) {
   return (
-    <div ref={holdTallestHeight} className="flex shrink-0 flex-col gap-4">
+    <div ref={holdTallestHeight} data-keeps-height className="flex shrink-0 flex-col gap-4">
       {children}
     </div>
   );

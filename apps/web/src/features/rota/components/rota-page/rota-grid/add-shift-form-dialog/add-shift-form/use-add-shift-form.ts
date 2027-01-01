@@ -152,7 +152,8 @@ export function useAddShiftForm({ rotaRef, staffMember, day, onDone }: UseAddShi
       : [...pickedDays, date].toSorted();
     latestPickedDays.current = next;
     setPickedDays(next);
-    form.clearErrors();
+    form.clearErrors('root');
+    form.clearErrors(['date', 'untilClose']);
     const [first] = next;
     if (first) {
       form.setValue('date', first);

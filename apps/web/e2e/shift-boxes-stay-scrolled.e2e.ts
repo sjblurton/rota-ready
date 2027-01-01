@@ -1,10 +1,11 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { chromium, expect, test, type Locator, type Page } from '@playwright/test';
 import { openJourneyPage, phoneOptions, screenshotStep, waitForAnimations } from './journey-page';
 import { resizeWindow } from './resize-window';
 import {
   addRole,
   addShift,
+  addSpecialDay,
   addStaffMember,
   createVenue,
   logIn,
@@ -17,6 +18,7 @@ import {
 const venueName = 'The Wren';
 const staffName = 'Jo Bloggs';
 const timeZone = 'Europe/London';
+const everyDay = [1, 2, 3, 4, 5, 6, 7];
 
 const screens = [
   { name: 'a 320 px phone', isPhone: true, size: { width: 320, height: 640 } },
@@ -24,30 +26,52 @@ const screens = [
   { name: 'a short computer window', isPhone: false, size: { width: 1280, height: 600 } },
 ];
 
+let owner: Owner;
+let rota: string;
+let week: string;
+
+test.beforeAll(async ({ browser, baseURL }) => {
+  owner = await signUpOwner(baseURL);
+  const venue = await createVenue(owner, { name: venueName, timeZone });
+  const chef = await addRole(owner, { venueId: venue.id, name: 'Chef' });
+  const jo = await addStaffMember(owner, venue.id, { name: staffName, roleId: chef.id });
+  await setOpeningHours(owner, venue.id, { weekdays: everyDay, periods: [{ opensAt: '12:00', closesAt: '23:00' }] });
+  const page = await openJourneyPage(browser);
+  await logIn(page, owner, venueName);
+  week = addDays(await thisWeekShownTo(page, venue.id), 14);
+  await page.close();
+  rota = `/venues/${venue.id}/rota/${week}`;
+  const times = { staffMemberId: jo.id, date: week, startTime: '12:00', endTime: '16:00' };
+  await addShift(owner, { id: venue.id, timeZone }, times);
+});
+
+test.afterAll(async () => {
+  await owner.api.dispose();
+});
+
 for (const { name, isPhone, size } of screens) {
   test.describe.serial(`when Add a Shift for two days is scrolled to its end on ${name}`, () => {
     let page: Page;
-    let owner: Owner;
     let placeBefore: unknown;
 
-    const form = () => page.getByRole('dialog', { name: 'Add a Shift' });
-    const untilClose = () => form().getByRole('checkbox', { name: 'Until close' });
-
-    test.beforeAll(async ({ browser, baseURL }) => {
+    test.beforeAll(async ({ browser }) => {
       page = await openJourneyPage(browser, isPhone ? phoneOptions(browser) : undefined);
-      let week: string;
-      ({ owner, week } = await openRota(page, baseURL));
+      await logIn(page, owner, venueName);
+      await page.goto(rota);
       await resizeWindow(page, size);
       await page
         .getByRole('button', { name: new RegExp(`^Add Shift for ${staffName}`) })
         .first()
         .click();
-      await form().getByLabel('Start hour').selectOption('17');
-      await untilClose().click();
-      const secondDay = new RegExp(`^${formatLocalDate(addDays(week, 2))}`);
-      await form().getByRole('button', { name: secondDay }).click();
-      await scrollToEnd(form().getByLabel('Notes (optional)'));
-      placeBefore = await untilClose().boundingBox();
+      const form = page.getByRole('dialog', { name: 'Add a Shift' });
+      await expect(form.getByRole('button', { name: /^12:00 to 16:00/ })).toBeVisible();
+      await form.getByLabel('Start hour').selectOption('17');
+      await form.getByRole('checkbox', { name: 'Until close' }).click();
+      const secondDayDate = addDays(week, 2);
+      const secondDay = new RegExp(`^${formatLocalDate(secondDayDate)}`);
+      await form.getByRole('button', { name: secondDay }).click();
+      await scrollToEnd(form.getByLabel('Notes (optional)'));
+      placeBefore = await form.getByRole('checkbox', { name: 'Until close' }).boundingBox();
     });
 
     test.afterEach(async ({ browserName }, testInfo) => {
@@ -56,40 +80,40 @@ for (const { name, isPhone, size } of screens) {
 
     test.afterAll(async () => {
       await page.close();
-      await owner.api.dispose();
     });
 
     test('leaves the tick box there when Until close is unticked', async () => {
-      await untilClose().click();
-      await expect(untilClose()).not.toBeChecked();
-      expect(await untilClose().boundingBox()).toEqual(placeBefore);
+      const untilClose = page
+        .getByRole('dialog', { name: 'Add a Shift' })
+        .getByRole('checkbox', { name: 'Until close' });
+      await untilClose.click();
+      await expect(untilClose).not.toBeChecked();
+      expect(await untilClose.boundingBox()).toEqual(placeBefore);
     });
   });
 
   test.describe.serial(`when a second day is chosen for an Until close Shift on ${name}`, () => {
     let page: Page;
-    let owner: Owner;
-    let secondDay: string;
     let placeBefore: unknown;
 
-    const form = () => page.getByRole('dialog', { name: 'Add a Shift' });
-    const dayButton = () => form().getByRole('button', { name: new RegExp(`^${secondDay}`) });
-
-    test.beforeAll(async ({ browser, baseURL }) => {
+    test.beforeAll(async ({ browser }) => {
       page = await openJourneyPage(browser, isPhone ? phoneOptions(browser) : undefined);
-      let week: string;
-      ({ owner, week } = await openRota(page, baseURL));
-      secondDay = formatLocalDate(addDays(week, 2));
+      await logIn(page, owner, venueName);
+      await page.goto(rota);
       await resizeWindow(page, size);
       await page
         .getByRole('button', { name: new RegExp(`^Add Shift for ${staffName}`) })
         .first()
         .click();
-      await form().getByLabel('Start hour').selectOption('17');
-      await form().getByRole('checkbox', { name: 'Until close' }).click();
-      await dayButton().scrollIntoViewIfNeeded();
-      await waitForAnimations(form());
-      placeBefore = await dayButton().boundingBox();
+      const form = page.getByRole('dialog', { name: 'Add a Shift' });
+      await expect(form.getByRole('button', { name: /^12:00 to 16:00/ })).toBeVisible();
+      await form.getByLabel('Start hour').selectOption('17');
+      await form.getByRole('checkbox', { name: 'Until close' }).click();
+      const secondDayDate = addDays(week, 2);
+      const secondDay = form.getByRole('button', { name: new RegExp(`^${formatLocalDate(secondDayDate)}`) });
+      await secondDay.scrollIntoViewIfNeeded();
+      await waitForAnimations(form);
+      placeBefore = await secondDay.boundingBox();
     });
 
     test.afterEach(async ({ browserName }, testInfo) => {
@@ -98,32 +122,33 @@ for (const { name, isPhone, size } of screens) {
 
     test.afterAll(async () => {
       await page.close();
-      await owner.api.dispose();
     });
 
     test('leaves the day where it was pressed', async () => {
-      await dayButton().click();
-      await expect(dayButton()).toHaveAttribute('aria-pressed', 'true');
-      expect(await dayButton().boundingBox()).toEqual(placeBefore);
+      const secondDayDate = addDays(week, 2);
+      const secondDay = page
+        .getByRole('dialog', { name: 'Add a Shift' })
+        .getByRole('button', { name: new RegExp(`^${formatLocalDate(secondDayDate)}`) });
+      await secondDay.click();
+      await expect(secondDay).toHaveAttribute('aria-pressed', 'true');
+      expect(await secondDay.boundingBox()).toEqual(placeBefore);
     });
   });
 
   test.describe.serial(`when Edit Shift is scrolled to its end on ${name}`, () => {
     let page: Page;
-    let owner: Owner;
     let placeBefore: unknown;
 
-    const form = () => page.getByRole('dialog', { name: 'Edit Shift' });
-    const untilClose = () => form().getByRole('checkbox', { name: 'Until close' });
-
-    test.beforeAll(async ({ browser, baseURL }) => {
+    test.beforeAll(async ({ browser }) => {
       page = await openJourneyPage(browser, isPhone ? phoneOptions(browser) : undefined);
-      ({ owner } = await openRota(page, baseURL));
+      await logIn(page, owner, venueName);
+      await page.goto(rota);
       await resizeWindow(page, size);
       await page.getByRole('button', { name: new RegExp(`^Edit ${staffName}'s Shift`) }).click();
-      await untilClose().click();
-      await scrollToEnd(form().getByLabel('Notes (optional)'));
-      placeBefore = await untilClose().boundingBox();
+      const form = page.getByRole('dialog', { name: 'Edit Shift' });
+      await form.getByRole('checkbox', { name: 'Until close' }).click();
+      await scrollToEnd(form.getByLabel('Notes (optional)'));
+      placeBefore = await form.getByRole('checkbox', { name: 'Until close' }).boundingBox();
     });
 
     test.afterEach(async ({ browserName }, testInfo) => {
@@ -132,33 +157,245 @@ for (const { name, isPhone, size } of screens) {
 
     test.afterAll(async () => {
       await page.close();
-      await owner.api.dispose();
     });
 
     test('leaves the tick box there when Until close is unticked', async () => {
-      await untilClose().click();
-      await expect(untilClose()).not.toBeChecked();
-      expect(await untilClose().boundingBox()).toEqual(placeBefore);
+      const untilClose = page
+        .getByRole('dialog', { name: 'Edit Shift' })
+        .getByRole('checkbox', { name: 'Until close' });
+      await untilClose.click();
+      await expect(untilClose).not.toBeChecked();
+      expect(await untilClose.boundingBox()).toEqual(placeBefore);
     });
   });
 }
 
-async function openRota(page: Page, baseURL: string | undefined) {
-  const owner = await signUpOwner(baseURL);
-  const venue = await createVenue(owner, { name: venueName, timeZone });
-  const chef = await addRole(owner, { venueId: venue.id, name: 'Chef' });
-  const jo = await addStaffMember(owner, venue.id, { name: staffName, roleId: chef.id });
-  await setOpeningHours(owner, venue.id, {
-    weekdays: [1, 2, 3, 4, 5, 6, 7],
-    periods: [{ opensAt: '12:00', closesAt: '23:00' }],
+test.describe.serial('when the phone gets narrower with Add a Shift open', () => {
+  let page: Page;
+  let placeBefore: unknown;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await logIn(page, owner, venueName);
+    await page.goto(rota);
+    await resizeWindow(page, { width: 390, height: 700 });
+    await page
+      .getByRole('button', { name: new RegExp(`^Add Shift for ${staffName}`) })
+      .first()
+      .click();
+    const form = page.getByRole('dialog', { name: 'Add a Shift' });
+    await expect(form.getByRole('button', { name: /^12:00 to 16:00/ })).toBeVisible();
+    await form.getByLabel('Start hour').selectOption('17');
+    await form.getByRole('checkbox', { name: 'Until close' }).click();
+    await resizeWindow(page, { width: 360, height: 700 });
+    await scrollToEnd(form.getByLabel('Notes (optional)'));
+    placeBefore = await form.getByRole('checkbox', { name: 'Until close' }).boundingBox();
   });
-  await logIn(page, owner, venueName);
-  const week = addDays(await thisWeekShownTo(page, venue.id), 7);
-  const times = { staffMemberId: jo.id, date: week, startTime: '12:00', endTime: '16:00' };
-  await addShift(owner, { id: venue.id, timeZone }, times);
-  await page.goto(`/venues/${venue.id}/rota/${week}`);
-  return { owner, week };
-}
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('still leaves the tick box there when Until close is unticked', async () => {
+    const untilClose = page.getByRole('dialog', { name: 'Add a Shift' }).getByRole('checkbox', { name: 'Until close' });
+    await untilClose.click();
+    await expect(untilClose).not.toBeChecked();
+    expect(await untilClose.boundingBox()).toEqual(placeBefore);
+  });
+});
+
+test.describe.serial('when a scrollbar appears on a computer that shows them', () => {
+  let page: Page;
+  let placeBefore: unknown;
+
+  test.beforeAll(async ({ baseURL }) => {
+    const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+    page = await openJourneyPage(browser, { ...(baseURL && { baseURL }), viewport: { width: 1280, height: 1100 } });
+    await logIn(page, owner, venueName);
+    await page.goto(rota);
+    await page
+      .getByRole('button', { name: new RegExp(`^Add Shift for ${staffName}`) })
+      .first()
+      .click();
+    const form = page.getByRole('dialog', { name: 'Add a Shift' });
+    await expect(form.getByRole('button', { name: /^12:00 to 16:00/ })).toBeVisible();
+    await form.getByLabel('Start hour').selectOption('17');
+    await form.getByRole('checkbox', { name: 'Until close' }).click();
+    await resizeWindow(page, { width: 1280, height: 600 });
+    await expect.poll(() => form.evaluate((element) => element.offsetWidth - element.clientWidth)).toBeGreaterThan(0);
+    await scrollToEnd(form.getByLabel('Notes (optional)'));
+    placeBefore = await form.getByRole('checkbox', { name: 'Until close' }).boundingBox();
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+  });
+
+  test.afterAll(async () => {
+    await page.context().browser()?.close();
+  });
+
+  test('leaves the tick box there when Until close is unticked', async () => {
+    const untilClose = page.getByRole('dialog', { name: 'Add a Shift' }).getByRole('checkbox', { name: 'Until close' });
+    await untilClose.click();
+    await expect(untilClose).not.toBeChecked();
+    expect(await untilClose.boundingBox()).toEqual(placeBefore);
+  });
+});
+
+test.describe.serial('when a second day is chosen with Until close ticked and no Start', () => {
+  let page: Page;
+  let placeBefore: unknown;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await logIn(page, owner, venueName);
+    await page.goto(rota);
+    await page
+      .getByRole('button', { name: new RegExp(`^Add Shift for ${staffName}`) })
+      .first()
+      .click();
+    const form = page.getByRole('dialog', { name: 'Add a Shift' });
+    await expect(form.getByRole('button', { name: /^12:00 to 16:00/ })).toBeVisible();
+    await form.getByRole('checkbox', { name: 'Until close' }).click();
+    const secondDayDate = addDays(week, 2);
+    const secondDay = form.getByRole('button', { name: new RegExp(`^${formatLocalDate(secondDayDate)}`) });
+    await secondDay.scrollIntoViewIfNeeded();
+    await waitForAnimations(form);
+    placeBefore = await secondDay.boundingBox();
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('leaves the day where it was pressed', async () => {
+    const secondDayDate = addDays(week, 2);
+    const secondDay = page
+      .getByRole('dialog', { name: 'Add a Shift' })
+      .getByRole('button', { name: new RegExp(`^${formatLocalDate(secondDayDate)}`) });
+    await secondDay.click();
+    await expect(secondDay).toHaveAttribute('aria-pressed', 'true');
+    expect(await secondDay.boundingBox()).toEqual(placeBefore);
+  });
+});
+
+test.describe.serial('when a second day is chosen after Add Shift found no End time', () => {
+  let page: Page;
+  let placeBefore: unknown;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await logIn(page, owner, venueName);
+    await page.goto(rota);
+    await page
+      .getByRole('button', { name: new RegExp(`^Add Shift for ${staffName}`) })
+      .first()
+      .click();
+    const form = page.getByRole('dialog', { name: 'Add a Shift' });
+    await expect(form.getByRole('button', { name: /^12:00 to 16:00/ })).toBeVisible();
+    await form.getByLabel('Start hour').selectOption('17');
+    await form.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(form.getByRole('alert')).toBeVisible();
+    const secondDayDate = addDays(week, 2);
+    const secondDay = form.getByRole('button', { name: new RegExp(`^${formatLocalDate(secondDayDate)}`) });
+    await secondDay.scrollIntoViewIfNeeded();
+    await waitForAnimations(form);
+    placeBefore = await secondDay.boundingBox();
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('leaves the day where it was pressed', async () => {
+    const secondDayDate = addDays(week, 2);
+    const secondDay = page
+      .getByRole('dialog', { name: 'Add a Shift' })
+      .getByRole('button', { name: new RegExp(`^${formatLocalDate(secondDayDate)}`) });
+    await secondDay.click();
+    await expect(secondDay).toHaveAttribute('aria-pressed', 'true');
+    expect(await secondDay.boundingBox()).toEqual(placeBefore);
+  });
+});
+
+test.describe.serial('when a second day with a later close shortens a recent time', () => {
+  let ownVenue: Owner;
+  let page: Page;
+  let thursday: string;
+  let placeBefore: unknown;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    ownVenue = await signUpOwner(baseURL);
+    const venue = await createVenue(ownVenue, { name: venueName, timeZone });
+    const chef = await addRole(ownVenue, { venueId: venue.id, name: 'Chef' });
+    const jo = await addStaffMember(ownVenue, venue.id, { name: staffName, roleId: chef.id });
+    await setOpeningHours(ownVenue, venue.id, {
+      weekdays: everyDay,
+      periods: [{ opensAt: '12:00', closesAt: '23:00' }],
+    });
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await logIn(page, ownVenue, venueName);
+    const lastWeek = addDays(await thisWeekShownTo(page, venue.id), -7);
+    const shifts = [
+      { date: lastWeek, startTime: '12:00', endTime: '16:00' },
+      { date: addDays(lastWeek, 1), startTime: '17:00', endTime: '', untilClose: true },
+    ];
+    for (const shift of shifts) {
+      await addShift(ownVenue, { id: venue.id, timeZone }, { staffMemberId: jo.id, ...shift });
+    }
+    const monday = addDays(lastWeek, 21);
+    thursday = formatLocalDate(addDays(monday, 3));
+    const earlier = { venueId: venue.id, date: addDays(monday, 3), note: null };
+    await addSpecialDay(ownVenue, { ...earlier, periods: [{ opensAt: '12:00', closesAt: '21:00' }] });
+    await addShift(
+      ownVenue,
+      { id: venue.id, timeZone },
+      { staffMemberId: jo.id, date: monday, startTime: '12:00', endTime: '16:00' },
+    );
+    await page.goto(`/venues/${venue.id}/rota/${monday}`);
+    await page
+      .getByRole('button', { name: new RegExp(`^Add Shift for ${staffName}`) })
+      .first()
+      .click();
+    const form = page.getByRole('dialog', { name: 'Add a Shift' });
+    await expect(form.getByRole('button', { name: /^17:00 to close \(/ })).toBeVisible();
+    const secondDay = form.getByRole('button', { name: new RegExp(`^${thursday}`) });
+    await secondDay.scrollIntoViewIfNeeded();
+    await waitForAnimations(form);
+    placeBefore = await secondDay.boundingBox();
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await ownVenue.api.dispose();
+  });
+
+  test('leaves the day where it was pressed', async () => {
+    const secondDay = page
+      .getByRole('dialog', { name: 'Add a Shift' })
+      .getByRole('button', { name: new RegExp(`^${thursday}`) });
+    await secondDay.click();
+    await expect(secondDay).toHaveAttribute('aria-pressed', 'true');
+    expect(await secondDay.boundingBox()).toEqual(placeBefore);
+  });
+});
 
 async function scrollToEnd(inside: Locator) {
   await waitForAnimations(inside.page().getByRole('dialog'));

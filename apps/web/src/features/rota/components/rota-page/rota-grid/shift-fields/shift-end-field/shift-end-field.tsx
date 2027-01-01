@@ -49,8 +49,10 @@ export function ShiftEndField({ rotaRef, closeOfShiftDepartment, ignoredShiftId 
             <FieldDescription id={`${id}-after-close`}>{t('rota.shift.untilCloseStartsAfterClose')}</FieldDescription>
           )}
         </Field>
-        <FieldError id={errorId} errors={[end.shownError]} />
-        {end.closeSentence && <FieldDescription className="min-h-[2lh]">{end.closeSentence}</FieldDescription>}
+        <div className={end.isChecked ? 'min-h-[2lh] text-sm leading-normal' : 'empty:hidden'}>
+          <FieldError id={errorId} errors={[end.shownError]} />
+          {end.closeSentence && <FieldDescription>{end.closeSentence}</FieldDescription>}
+        </div>
       </div>
     </>
   );
