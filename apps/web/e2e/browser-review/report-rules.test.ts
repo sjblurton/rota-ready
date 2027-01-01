@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Brief } from './brief.ts';
+import { LOOK, type Brief } from './brief.ts';
 import { checkExpectation, checkPictureReport, checkScreenReport } from './report-rules.ts';
 import { noFindings, SCREEN_SIZE, SEVERITY, VERDICT, type Findings } from './report.ts';
 
@@ -79,8 +79,8 @@ describe('when a picture is reported after being looked at', () => {
   });
 });
 
-const quickLook: Brief = { title: 'Staff pages', screens: [], pictures: [], look: 'quick look' };
-const fullTest: Brief = { ...quickLook, look: 'full test' };
+const quickLook: Brief = { title: 'Staff pages', screens: [], pictures: [], look: LOOK.quick };
+const fullTest: Brief = { ...quickLook, look: LOOK.full };
 
 describe.each([
   { said: 'nothing', expecting: undefined },

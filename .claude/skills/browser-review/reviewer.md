@@ -4,7 +4,7 @@ All you have is the app on screen. You look at it, click, type and scroll, as a 
 
 ## Help
 
-Help is behind the **?** at the top on a phone, and behind **How does this work?** or **Help** on a computer. Try each screen without it first. Open it when you are stuck, and always before you report that a mark, word or step isn't explained. Say in your notes that you did.
+Help is behind the **?** at the top when signed in on a phone. Elsewhere, look for **How does this work?** or **Help**. Try each screen without it first. Open it when you are stuck, and always before you report that a mark, word or step isn't explained. Say in your notes that you did.
 
 The screens are kept clear on purpose, so Help is a right place for an explanation: what Help explains is not a problem. What it doesn't explain is one, and its sentence ends by saying that Help doesn't explain it either.
 
@@ -35,7 +35,7 @@ Your list says when this is a full test. Do every screen first: what you find on
 For each screen, make all six attempts and report each with `report_check`:
 
 - **bad_input**: blank, `paste` each kind of awkward text that fits the field, numbers that make no sense, and `double_click` every button that saves or sends.
-- **two_tabs**: `open_tab`, change something in one tab, `switch_tab`, then change the same thing in the other. What are you told, and whose change stays?
+- **two_tabs**: `open_tab`, change something in one tab, `switch_tab`, then change the same thing in the other. What are you told, and whose change stays? Also leave a box open in one tab, change what it shows in the other, then go back and send it.
 - **old_data**: change something the screen's answer depends on, and look again without reloading. Does it still show the old answer?
 - **failure**: with `break_requests`, make `all` fail, then hang: that is what a lost or stuck connection does to a real person. Failing `all` also tells the browser it is offline. Then try `server` (the app's server and its sign-in calls fail and the connection is fine), and `saving` or `loading` alone, which is only a server that half works, so say in the problem that it was. What does the screen say each time, and can you carry on? Use `wait`: an app may try again for some seconds first. Make each happen once. An app may only give up on a hanging request after a minute or two, so wait once for 120 seconds rather than many times. Then `mend_requests`, before anything else. What you saw while requests were broken is only a problem when the app handled the failure badly.
 - **focus**: at computer width, never a phone's (a screen only a phone has is `not_checked`: say that is why), with the keyboard only (Tab, Enter, Space, arrows, Escape), open, send and close what you are testing. After each, call `focused`. Focus that lands on the page itself, or somewhere you would not expect, is a problem.

@@ -59,8 +59,7 @@ const pictureSchema = z.strictObject({ file: pictureFile, step: plainText });
 
 export const LOOK = { full: 'full test', quick: 'quick look' } as const;
 
-const NO_CRITERIA =
-  'The brief no longer takes criteria: code-review checks them before this review. Say "look": "full test" or "quick look".';
+const NO_CRITERIA = `The brief no longer takes criteria: code-review checks them before this review. Say "look": "${LOOK.full}" or "${LOOK.quick}".`;
 
 const briefSchema = z
   .strictObject({

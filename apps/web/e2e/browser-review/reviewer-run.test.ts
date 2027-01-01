@@ -145,6 +145,12 @@ describe('when the reviewer says it is done', () => {
     });
 
     it('is told which on a line of its own', () => {
+      const { message } = JSON.parse(reminder) as { message: { content: string } };
+
+      expect(message.content.split('\n')).toContain(missed);
+    });
+
+    it('is told to report each, then reply done', () => {
       const content = ['You are not done. These are still unreported:', missed, 'Report each, then reply: done.'];
       const message = { type: 'user', message: { role: 'user', content: content.join('\n') } };
 

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Brief } from './brief.ts';
+import { LOOK, type Brief } from './brief.ts';
 import type { Tool } from './mcp-server.ts';
 import { reportTools } from './report-tools.ts';
 import { noFindings, SCREEN_SIZE, VERDICT, WHY, type Findings } from './report.ts';
@@ -11,7 +11,7 @@ const fullTest: Brief = {
     { screen: 'One person', wants: 'remove them' },
   ],
   pictures: [],
-  look: 'full test',
+  look: LOOK.full,
 };
 
 const seen = { verdict: VERDICT.clear, purpose: 'Who works here.', next_step: 'Add one.', notes: 'Nothing' };

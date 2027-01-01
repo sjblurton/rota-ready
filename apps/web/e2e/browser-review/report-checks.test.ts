@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Brief } from './brief.ts';
+import { LOOK, type Brief } from './brief.ts';
 import { CHECK, CHECK_RESULT, noFindings, reportMarkdown, unreportedIn, type Findings } from './report.ts';
 
 const brief: Brief = {
   title: 'Staff pages',
   screens: [{ screen: 'Staff list', wants: 'find somebody' }],
   pictures: [],
-  look: 'full test',
+  look: LOOK.full,
 };
 
 function allHeld() {
@@ -86,7 +86,7 @@ describe('when it is a quick look', () => {
   let report: string;
 
   beforeEach(() => {
-    report = reportMarkdown({ ...brief, look: 'quick look' }, noFindings());
+    report = reportMarkdown({ ...brief, look: LOOK.quick }, noFindings());
   });
 
   it('says nothing about breaking it', () => {

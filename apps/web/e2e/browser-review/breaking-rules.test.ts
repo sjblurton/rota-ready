@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Brief } from './brief.ts';
+import { LOOK, type Brief } from './brief.ts';
 import type { Tool } from './mcp-server.ts';
 import { reportTools } from './report-tools.ts';
 import { CHECK, CHECK_RESULT, noFindings, SCREEN_SIZE, TRIED, WHY, type Findings } from './report.ts';
@@ -8,7 +8,7 @@ const brief: Brief = {
   title: 'Staff pages',
   screens: [{ screen: 'Staff list', wants: 'find somebody' }],
   pictures: [],
-  look: 'full test',
+  look: LOOK.full,
 };
 
 const problem = {
@@ -71,7 +71,7 @@ describe('when breaking is started in a quick look', () => {
   let asked: Promise<unknown>;
 
   beforeEach(() => {
-    started({ ...brief, look: 'quick look' });
+    started({ ...brief, look: LOOK.quick });
     asked = refusedLater('start_breaking');
   });
 

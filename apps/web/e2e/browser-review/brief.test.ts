@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { briefMessage, codeIn, pictureType, readBrief } from './brief.ts';
+import { LOOK, briefMessage, codeIn, pictureType, readBrief } from './brief.ts';
 
 describe.each([
   ['a file name', 'the dialog in archive-person.tsx'],
@@ -43,7 +43,7 @@ describe('when a brief is read', () => {
 
   function briefOf(contents: object) {
     const file = path.join(folder, 'brief.json');
-    writeFileSync(file, JSON.stringify({ look: 'quick look', ...contents }));
+    writeFileSync(file, JSON.stringify({ look: LOOK.quick, ...contents }));
     return file;
   }
 
@@ -96,7 +96,7 @@ describe('when a brief is read', () => {
     let file: string;
 
     beforeEach(() => {
-      file = briefOf({ look: 'full test' });
+      file = briefOf({ look: LOOK.full });
     });
 
     it('is refused', () => {
@@ -108,7 +108,7 @@ describe('when a brief is read', () => {
     let message: string;
 
     beforeEach(() => {
-      const file = briefOf({ look: 'full test', screens: [{ screen: 'The Staff list', wants: 'remove somebody' }] });
+      const file = briefOf({ look: LOOK.full, screens: [{ screen: 'The Staff list', wants: 'remove somebody' }] });
       message = briefMessage(readBrief(file));
     });
 
@@ -206,7 +206,7 @@ describe.each([
 
   beforeEach(() => {
     const pictures = Array.from({ length: count }, () => ({ file: 'step.png', step: 'Click Publish.' }));
-    message = briefMessage({ title: 'Help pages', screens: [], pictures, look: 'quick look' });
+    message = briefMessage({ title: 'Help pages', screens: [], pictures, look: LOOK.quick });
   });
 
   it('says which pictures to check', () => {

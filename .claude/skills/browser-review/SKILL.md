@@ -29,7 +29,7 @@ In a worktree of its own (its seed restarts the API of a journey running in the 
 ```
 
 - **title**: what the screens have in common. It opens the report.
-- **screens**: each screen the PR changes, named in a few words as somebody using the app would name it, with what they came there to do. Say how to reach it only as far as a person would already know.
+- **screens**: each screen the PR changes, named in a few words as somebody using the app would name it, with what they came there to do. `wants` puts them in the situation the PR is about, in their own terms and without saying what changed, such as "send updates while somebody else is changing the same Week". Say how to reach it only as far as a person would already know.
 - **pictures**: each committed picture the PR changes, with the step it belongs to.
 - **seed**: the ticket seed's number, only when the builder added one and the state needs it. The builder deletes it before the PR is ready: bring it back as [Add a Venue for one ticket](../../../docs/developing/reseed-the-venue.md#add-a-venue-for-one-ticket) says, and delete it again after the review.
 - **look**: `full test` or `quick look`, whichever `node .claude/hooks/pr-reviewers.mjs <pr>` says the PR needs.

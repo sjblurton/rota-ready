@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Brief } from './brief.ts';
+import { LOOK, type Brief } from './brief.ts';
 import { noFindings, reportMarkdown, SCREEN_SIZE, SEVERITY, unreportedIn, VERDICT } from './report.ts';
 
 const brief: Brief = {
@@ -9,7 +9,7 @@ const brief: Brief = {
     { screen: 'One person', wants: 'remove them' },
   ],
   pictures: [],
-  look: 'quick look',
+  look: LOOK.quick,
 };
 
 const seen = { purpose: 'Who works here.', nextStep: 'Add one.', notes: 'Nothing' };
