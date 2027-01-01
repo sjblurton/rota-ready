@@ -71,14 +71,6 @@ test.describe.serial('The top of the phone Rota', () => {
     return page.getByRole('combobox', { name: 'Departments' });
   }
 
-  async function boxOf(locator: ReturnType<Page['locator']>) {
-    const box = await locator.boundingBox();
-    if (!box) {
-      throw new Error('Nothing to measure');
-    }
-    return box;
-  }
-
   async function sidewaysScroll() {
     return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   }
@@ -277,39 +269,6 @@ test.describe.serial('The top of the phone Rota', () => {
     await page.unroute(isChosenRota);
   });
 
-  test('folds the Key to one line above the picture on the help page for a Draft Week', async () => {
-    await page.goto('/help/build-a-week');
-    const line = await boxOf(page.getByRole('button', { name: 'Key', exact: true }));
-    const picture = await boxOf(page.getByRole('main').getByRole('img').first());
-    await expect(page.getByRole('list', { name: 'Key' })).toHaveCount(0);
-    expect(picture.y).toBeGreaterThanOrEqual(line.y + line.height);
-    expect(picture.y).toBeLessThan(phone360.height);
-  });
-
-  test('keeps the Key line where it is when a tap opens it', async () => {
-    const line = page.getByRole('button', { name: 'Key', exact: true });
-    const closed = await boxOf(line);
-    await openSection(line, page.getByRole('main'));
-    expect(await boxOf(line)).toEqual(closed);
-  });
-
-  test('explains every day and Shift mark in the open Key', async ({ browserName }, testInfo) => {
-    await expect(page.getByRole('list', { name: 'Key' }).getByRole('listitem')).toHaveCount(6);
-    await expect(page.getByRole('list', { name: 'Marks on Shift boxes' }).getByRole('listitem')).toHaveCount(9);
-    await screenshotCloseUp(page.getByRole('main'), { name: 'help-open-key', browserName, testInfo });
-  });
-
-  test('closes the Key when its line is tapped again', async () => {
-    await page.getByRole('button', { name: 'Key', exact: true }).click();
-    await expect(page.getByRole('list', { name: 'Key' })).toHaveCount(0);
-  });
-
-  test('folds the Key to one line on the help page for a Published Week', async () => {
-    await page.goto('/help/see-whos-confirmed');
-    await expect(page.getByRole('button', { name: 'Key', exact: true })).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.getByRole('list', { name: 'Key' })).toHaveCount(0);
-  });
-
   test('gives a Manager with Can view the same edge-to-edge grid and heading', async ({ browser, baseURL }) => {
     await putVenueOnPlan(venueId, 'pro');
     const departments = departmentListSchema.parse(
@@ -340,3 +299,90 @@ test.describe.serial('The top of the phone Rota', () => {
     page = owners;
   });
 });
+
+test.describe.serial('when a phone opens a help page with the Key', () => {
+  let context: BrowserContext;
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    context = await browser.newContext({ viewport: phone360, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    page = await openPageIn(context);
+    await page.goto('/help/build-a-week');
+    await expect(page.getByRole('button', { name: 'Key', exact: true })).toBeVisible();
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+  });
+
+  test('has the Key folded to one line', async () => {
+    await expect(page.getByRole('button', { name: 'Key', exact: true })).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('list', { name: 'Key' })).toHaveCount(0);
+    await expect(page.getByRole('list', { name: 'Marks on Shift boxes' })).toHaveCount(0);
+  });
+
+  test('has the overview picture on the first screen, under the Key', async () => {
+    const line = await boxOf(page.getByRole('button', { name: 'Key', exact: true }));
+    const picture = await boxOf(page.getByRole('main').getByRole('img').first());
+    expect(picture.y).toBeGreaterThanOrEqual(line.y + line.height);
+    expect(picture.y).toBeLessThan(phone360.height);
+  });
+
+  test('keeps the Key line where it is when a tap opens it', async () => {
+    const line = page.getByRole('button', { name: 'Key', exact: true });
+    const closed = await boxOf(line);
+    await openSection(line, page.getByRole('main'));
+    expect(await boxOf(line)).toEqual(closed);
+  });
+
+  test('explains every day mark in the open Key', async () => {
+    await expect(page.getByRole('list', { name: 'Key' }).getByRole('listitem')).toHaveText([
+      'Today',
+      'Past day: Shifts can still be added and edited',
+      'Closed: no Opening Hours that weekday, or a closed Special Day',
+      'Bank Holiday: hours stay the same unless you add a Special Day',
+      'Unavailable all day: dates off, or all day every week',
+      'Unavailable part of the day: tap the day to see the times',
+    ]);
+  });
+
+  test('explains every Shift mark in the open Key', async ({ browserName }, testInfo) => {
+    await expect(page.getByRole('list', { name: 'Marks on Shift boxes' }).getByRole('listitem')).toHaveText([
+      'Needs cover',
+      'Not seen yet',
+      "No reply: the Shift has started and it isn't marked Seen",
+      'Not sent to staff yet',
+      'Has a note',
+      'Seen',
+      '+1More marks: tap the Shift to see them all',
+      'Has a warning',
+      'Drafted by AI',
+    ]);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'help-open-key', browserName, testInfo });
+  });
+
+  test('closes the Key when its line is tapped again', async () => {
+    await page.getByRole('button', { name: 'Key', exact: true }).click();
+    await expect(page.getByRole('list', { name: 'Key' })).toHaveCount(0);
+    await expect(page.getByRole('list', { name: 'Marks on Shift boxes' })).toHaveCount(0);
+  });
+
+  test('has the Key folded on the help page for a Published Week', async () => {
+    await page.goto('/help/see-whos-confirmed');
+    await expect(page.getByRole('button', { name: 'Key', exact: true })).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('list', { name: 'Key' })).toHaveCount(0);
+    await expect(page.getByRole('list', { name: 'Marks on Shift boxes' })).toHaveCount(0);
+  });
+});
+
+async function boxOf(locator: ReturnType<Page['locator']>) {
+  const box = await locator.boundingBox();
+  if (!box) {
+    throw new Error('Nothing to measure');
+  }
+  return box;
+}
