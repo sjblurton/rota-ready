@@ -49,14 +49,17 @@ for (const { device, options, tab, opened } of [
       await context.close();
     });
 
-    test(`${tab} says it can't load, under the header and tabs`, async () => {
+    test(`${tab} says it can't load`, async () => {
       await gif.press(page.getByRole('tab', { name: tab }));
 
       await expect(page.getByText(offlinePageLine)).toBeVisible();
     });
 
-    test('the header and tabs stay around the message', async () => {
+    test('the header stays with the message', async () => {
       await expect(page.getByRole('heading', { level: 1, name: venueName })).toBeVisible();
+    });
+
+    test('the tabs stay with the message', async () => {
       await expect(page.getByRole('tab', { name: 'Rota' })).toBeVisible();
     });
 
