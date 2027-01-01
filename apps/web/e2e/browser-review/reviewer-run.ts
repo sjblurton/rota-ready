@@ -1,4 +1,5 @@
 import path from 'node:path';
+import type { Writable } from 'node:stream';
 import { TOOL_NAMES } from './tool-names.ts';
 
 const TOOL_SERVER = 'app';
@@ -14,6 +15,7 @@ type ReviewerArguments = { instructions: string; toolConfigFile: string };
 export function reviewerArguments({ instructions, toolConfigFile }: ReviewerArguments) {
   return [
     '--print',
+    '--input-format=stream-json',
     '--model=sonnet',
     `--system-prompt=${instructions}`,
     '--tools=',
@@ -61,4 +63,27 @@ export function toolsRefusal(line: string) {
     return null;
   }
   return `The reviewer must have the app's tools and no others. Extra: ${listed(extra)}. Missing: ${listed(missing)}.`;
+}
+
+type ConverseArguments = { brief: string; input: Writable; unreported: () => string[] };
+
+export function converse({ brief, input, unreported }: ConverseArguments) {
+  let isReminded = false;
+  function say(content: string) {
+    input.write(`${JSON.stringify({ type: 'user', message: { role: 'user', content } })}\n`);
+  }
+  say(brief);
+  return (line: string) => {
+    const { type } = JSON.parse(line) as OutputLine;
+    if (type !== 'result') {
+      return;
+    }
+    const missing = isReminded ? [] : unreported();
+    if (missing.length === 0) {
+      input.end();
+      return;
+    }
+    isReminded = true;
+    say(['You are not done. These are still unreported:', ...missing, 'Report each, then reply: done.'].join('\n'));
+  };
 }
