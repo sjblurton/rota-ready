@@ -12,6 +12,16 @@ export async function findShiftNeedsWithRole(db: DbClient, department: Departmen
   return rows.map(({ role, ...row }) => ({ ...shiftNeedOf(row), role: role.name }));
 }
 
+type FindStaffWithRolesArguments = { venueId: string; roleIds: string[] };
+
+export function findStaffWithRoles(db: DbClient, { venueId, roleIds }: FindStaffWithRolesArguments) {
+  return db.staffMember.findMany({
+    where: { venueId, archivedAt: null, roles: { some: { roleId: { in: roleIds } } } },
+    orderBy: [{ name: 'asc' }, { id: 'asc' }],
+    select: { id: true, name: true, maximumMinutes: true, roles: { select: { roleId: true } } },
+  });
+}
+
 type FindShiftsOfDepartmentWeekArguments = { departmentId: string; weekStart: string };
 
 export function findShiftsOfDepartmentWeek(
