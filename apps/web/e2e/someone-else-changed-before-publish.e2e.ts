@@ -150,6 +150,40 @@ test.describe.serial('when someone else changes the Draft before the Owner Publi
   });
 });
 
+test.describe.serial('when the Staff Members fail to load again after the Rota has changed', () => {
+  const staffList = `**/api/venues/*/staff-members`;
+
+  test.beforeAll(async () => {
+    const weekStart = addDays(thisWeek, 35);
+    const sam = await addShift(owner, { id: venueId, timeZone }, shiftOn({ staffMemberId: samId, date: weekStart }));
+    await openWeek(weekStart);
+    await changeShift(owner, { venueId, shift: sam, changes: { notes: 'Bring the float' } });
+    await page.route(staffList, (route) => route.abort('connectionrefused'));
+    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    await page
+      .getByRole('alertdialog', { name: /^Publish the Week of/ })
+      .getByRole('button', { name: 'Publish' })
+      .click();
+  });
+
+  test.afterAll(async () => {
+    await page.unroute(staffList);
+  });
+
+  test('Publish still lists what changed', async () => {
+    await expect(page.getByRole('alertdialog', { name: 'This Rota has changed' })).toContainText('Changed: Sam Jones');
+  });
+
+  test('Publish after OK Publishes', async () => {
+    await page.getByRole('alertdialog', { name: 'This Rota has changed' }).getByRole('button', { name: 'OK' }).click();
+    await page
+      .getByRole('alertdialog', { name: /^Publish the Week of/ })
+      .getByRole('button', { name: 'Publish' })
+      .click();
+    await expect(page.getByRole('alertdialog')).toContainText("Rota Ready hasn't messaged anyone");
+  });
+});
+
 test.describe.serial('when someone else Publishes before the Owner does', () => {
   test.beforeAll(async () => {
     const weekStart = addDays(thisWeek, 14);
@@ -227,7 +261,9 @@ test.describe.serial('when the Owner is on a phone', () => {
   });
 });
 
-function shiftOn({ staffMemberId, date }: { staffMemberId: string; date: string }) {
+type ShiftOnArguments = { staffMemberId: string; date: string };
+
+function shiftOn({ staffMemberId, date }: ShiftOnArguments) {
   return { staffMemberId, date, startTime: '12:00', endTime: '16:00' };
 }
 

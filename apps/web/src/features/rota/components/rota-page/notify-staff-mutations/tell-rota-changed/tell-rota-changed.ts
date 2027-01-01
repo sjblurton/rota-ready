@@ -14,15 +14,9 @@ export interface SeenRota {
   focusAfter: () => HTMLElement | null;
 }
 
-type HasMovedArguments = { seen: Shift; now: Shift };
-
-function hasMoved({ seen, now }: HasMovedArguments) {
-  return seen.startsAt !== now.startsAt || seen.endsAt !== now.endsAt || seen.untilClose !== now.untilClose;
-}
-
 function useRotaChangeLine(rotaRef: RotaRef) {
   const { t } = useTranslation();
-  const { nameOf, whenOf, changeLines } = useShiftChangeLines(rotaRef);
+  const { nameOf, whenOf, changeLines, hasMoved } = useShiftChangeLines(rotaRef);
 
   function shiftText(shift: Shift, staff?: StaffMember[]) {
     return t('rota.rotaChanged.shift', { name: nameOf(shift, staff), when: whenOf(shift) });
@@ -55,7 +49,7 @@ export function useTellRotaChanged(rotaRef: RotaRef) {
     const staffWhenSeen = queryClient.getQueryData(staffMembersQuery(rotaRef.venueId).queryKey);
     return Promise.all([
       queryClient.query({ ...rotaQuery(rotaRef), staleTime: 0 }),
-      queryClient.query({ ...staffMembersQuery(rotaRef.venueId), staleTime: 0 }),
+      queryClient.query({ ...staffMembersQuery(rotaRef.venueId), staleTime: 0 }).catch(() => undefined),
     ])
       .then(([{ shifts: now }]) => {
         forgetOtherRotas(queryClient, rotaRef);

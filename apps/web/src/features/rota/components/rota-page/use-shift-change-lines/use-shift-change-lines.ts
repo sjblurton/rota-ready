@@ -12,6 +12,10 @@ import {
 
 type ChangeLinesArguments = { seen: Shift; now: Shift };
 
+function hasMoved(shifts: ChangeLinesArguments) {
+  return changedShiftFields(shifts).includes('times');
+}
+
 export function useShiftChangeLines(rotaRef: RotaRef) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -45,5 +49,5 @@ export function useShiftChangeLines(rotaRef: RotaRef) {
     );
   }
 
-  return { nameOf, whenOf, changeLines };
+  return { nameOf, whenOf, changeLines, hasMoved };
 }

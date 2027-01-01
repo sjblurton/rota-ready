@@ -33,6 +33,20 @@ const WEDNESDAY: Shift = {
   endsAt: '2027-01-13T17:00:00.000Z',
 };
 
+const SUNDAY: Shift = {
+  ...MONDAY,
+  id: '6f1b1c2e-8f6a-4a43-9a53-1d5f0c7d3a04',
+  startsAt: '2027-01-10T09:00:00.000Z',
+  endsAt: '2027-01-10T17:00:00.000Z',
+};
+
+const SUNDAY_MOVED_TO_THURSDAY: Shift = {
+  ...SUNDAY,
+  version: 2,
+  startsAt: '2027-01-14T09:00:00.000Z',
+  endsAt: '2027-01-14T17:00:00.000Z',
+};
+
 describe('rotaChanges', () => {
   let changes: RotaChange[];
 
@@ -49,13 +63,13 @@ describe('rotaChanges', () => {
     });
   });
 
-  describe('when Shifts were added either side of a deleted one', () => {
+  describe('when Shifts were added, deleted and moved to a later day', () => {
     beforeEach(() => {
-      changes = rotaChanges({ seen: [TUESDAY], now: [MONDAY, WEDNESDAY] });
+      changes = rotaChanges({ seen: [SUNDAY, TUESDAY], now: [SUNDAY_MOVED_TO_THURSDAY, MONDAY, WEDNESDAY] });
     });
 
     it('lists them by when they start', () => {
-      expect(changes.map(({ kind }) => kind)).toEqual(['added', 'deleted', 'added']);
+      expect(changes.map(({ kind }) => kind)).toEqual(['added', 'deleted', 'added', 'changed']);
     });
   });
 });
