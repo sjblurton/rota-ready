@@ -1,17 +1,9 @@
+import { apiErrorCode } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
 import { openPageIn, screenshotCloseUp, screenshotStep } from '../journey-page';
 import { addRole, addStaffMember, createVenue, logIn, signUpOwner } from '../seed';
 import { resizeWindow } from '../resize-window';
-import {
-  closeSettings,
-  openRole,
-  openSettingsTab,
-  phone390,
-  pressBack,
-  setUpSettings,
-  timeZone,
-  type Settings,
-} from './setup';
+import { closeSettings, openSettingsTab, phone390, pressBack, setUpSettings, timeZone, type Settings } from './setup';
 
 const landscape = { width: 844, height: 390 };
 
@@ -30,18 +22,30 @@ test.describe.serial('when the Owner opens a Role', () => {
     await openSettingsTab(settings.page, settings.venueId);
   });
 
-  test('Roles lists them by Department', async ({ browserName }, testInfo) => {
-    await line('Roles').click();
+  test('Roles opens on a page of its own', async ({ browserName }, testInfo) => {
+    await settings.page
+      .getByRole('list', { name: 'Settings' })
+      .getByRole('button', { name: /^Roles/ })
+      .click();
     await expect(dialog('Roles')).toBeVisible();
-    await expect(dialog('Roles').getByRole('list', { name: 'Roles in Kitchen' })).toContainText('Chef');
-    await expect(dialog('Roles').getByRole('list', { name: 'Roles in Bar' })).toBeHidden();
     await screenshotStep(settings.page, { browserName, testInfo });
   });
 
-  test('the Role opens full screen on a page of its own', async () => {
+  test('Kitchen lists its Role', async () => {
+    await expect(dialog('Roles').getByRole('list', { name: 'Roles in Kitchen' })).toContainText('Chef');
+  });
+
+  test('a Department with no Roles has no list', async () => {
+    await expect(dialog('Roles').getByRole('list', { name: 'Roles in Bar' })).toBeHidden();
+  });
+
+  test('the Role opens full screen on a page of its own', async ({ browserName }, testInfo) => {
     await dialog('Roles').getByRole('button', { name: 'Chef' }).click();
-    await expect(dialog('Chef')).toBeVisible();
     await expectFillsTheScreen('Chef', phone390);
+    await screenshotStep(settings.page, { browserName, testInfo, name: 'role' });
+  });
+
+  test('the Role page has no description', async () => {
     await expect(dialog('Chef')).toHaveAccessibleDescription('');
   });
 
@@ -53,13 +57,28 @@ test.describe.serial('when the Owner opens a Role', () => {
     await expect(dialog('Chef').getByRole('button', { name: 'Cancel' })).toHaveCount(0);
   });
 
-  test('choosing another Department keeps the typed name', async ({ browserName }, testInfo) => {
-    await dialog('Chef').getByLabel('Name', { exact: true }).fill('Chef de partie');
-    await dialog('Chef').getByLabel('Department', { exact: true }).selectOption('Bar');
-    await expect(dialog('Chef').getByLabel('Name', { exact: true })).toHaveValue('Chef de partie');
-    await dialog('Chef').getByLabel('Department', { exact: true }).selectOption('Kitchen');
-    await dialog('Chef').getByLabel('Name', { exact: true }).fill('Chef');
-    await screenshotStep(settings.page, { browserName, testInfo, name: 'role' });
+  test('Back returns to Roles', async () => {
+    await pressBack(settings.page);
+    await expect(dialog('Chef')).toBeHidden();
+    await expect(dialog('Roles')).toBeVisible();
+  });
+
+  test('a second Back returns to the menu', async () => {
+    await pressBack(settings.page);
+    await expect(dialog('Roles')).toBeHidden();
+    await expect(settings.page.getByRole('list', { name: 'Settings' })).toBeVisible();
+  });
+});
+
+test.describe.serial('when the Owner turns a Role page on its side', () => {
+  test.beforeAll(async () => {
+    await openSettingsTab(settings.page, settings.venueId);
+    await settings.page
+      .getByRole('list', { name: 'Settings' })
+      .getByRole('button', { name: /^Roles/ })
+      .click();
+    await dialog('Roles').getByRole('button', { name: 'Chef' }).click();
+    await expect(dialog('Chef')).toBeVisible();
   });
 
   test('the page fills the screen turned on its side', async () => {
@@ -71,27 +90,38 @@ test.describe.serial('when the Owner opens a Role', () => {
     await resizeWindow(settings.page, phone390);
     await expectFillsTheScreen('Chef', phone390);
   });
+});
 
-  test('Back returns to Roles', async () => {
-    await pressBack(settings.page);
-    await expect(dialog('Chef')).toBeHidden();
-    await expect(dialog('Roles')).toBeVisible();
+test.describe.serial('when the Owner types a new name before choosing a Department', () => {
+  test.beforeAll(async () => {
+    await openSettingsTab(settings.page, settings.venueId);
+    await settings.page
+      .getByRole('list', { name: 'Settings' })
+      .getByRole('button', { name: /^Roles/ })
+      .click();
+    await dialog('Roles').getByRole('button', { name: 'Chef' }).click();
+    await expect(dialog('Chef')).toBeVisible();
+    await dialog('Chef').getByLabel('Name', { exact: true }).fill('Chef de partie');
   });
 
-  test('a second Back returns to the menu', async () => {
-    await pressBack(settings.page);
-    await expect(dialog('Roles')).toBeHidden();
-    await expect(menu()).toBeVisible();
+  test('choosing another Department keeps the typed name', async () => {
+    await dialog('Chef').getByLabel('Department', { exact: true }).selectOption('Bar');
+    await expect(dialog('Chef').getByLabel('Name', { exact: true })).toHaveValue('Chef de partie');
   });
 });
 
 test.describe.serial('when the Owner looks for Save on a Role page', () => {
   test.beforeAll(async () => {
     await openSettingsTab(settings.page, settings.venueId);
-    await openRole(settings.page, 'Chef');
+    await settings.page
+      .getByRole('list', { name: 'Settings' })
+      .getByRole('button', { name: /^Roles/ })
+      .click();
+    await dialog('Roles').getByRole('button', { name: 'Chef' }).click();
+    await expect(dialog('Chef')).toBeVisible();
   });
 
-  test('Save is the one button at the bottom of the screen', async () => {
+  test('Save sits at the bottom of the screen', async () => {
     const footer = dialog('Chef').locator('[data-slot="dialog-footer"]');
     await expect
       .poll(async () => {
@@ -99,8 +129,14 @@ test.describe.serial('when the Owner looks for Save on a Role page', () => {
         return (box?.y ?? 0) + (box?.height ?? 0);
       })
       .toBe(phone390.height);
-    expect((await footer.getByRole('button', { name: 'Save', exact: true }).boundingBox())?.height).toBe(50);
-    await expect(footer.getByRole('button')).toHaveCount(1);
+  });
+
+  test('Save is 50 px high', async () => {
+    expect((await save().boundingBox())?.height).toBe(50);
+  });
+
+  test('Save is the only button at the bottom', async () => {
+    await expect(dialog('Chef').locator('[data-slot="dialog-footer"]').getByRole('button')).toHaveCount(1);
   });
 
   test('Save is off before anything changes', async () => {
@@ -131,29 +167,45 @@ test.describe.serial('when the Owner looks for Save on a Role page', () => {
   test('Back leaves without asking', async () => {
     await pressBack(settings.page);
     await expect(dialog('Chef')).toBeHidden();
+    await expect(dialog('Roles')).toBeVisible();
   });
 });
 
 test.describe.serial('when the Owner leaves a Role page with a new name', () => {
   test.beforeAll(async () => {
     await openSettingsTab(settings.page, settings.venueId);
-    await openRole(settings.page, 'Chef');
+    await settings.page
+      .getByRole('list', { name: 'Settings' })
+      .getByRole('button', { name: /^Roles/ })
+      .click();
+    await dialog('Roles').getByRole('button', { name: 'Chef' }).click();
+    await expect(dialog('Chef')).toBeVisible();
     await dialog('Chef').getByLabel('Name', { exact: true }).fill('Sous Chef');
   });
 
   test('Back asks before leaving', async () => {
     await dialog('Chef').getByRole('button', { name: 'Back' }).click();
-    await expect(ask()).toBeVisible();
+    await expect(settings.page.getByRole('alertdialog', { name: 'Leave without saving?' })).toBeVisible();
   });
 
   test('Cancel keeps the new name', async () => {
-    await ask().getByRole('button', { name: 'Cancel' }).click();
+    await settings.page
+      .getByRole('alertdialog', { name: 'Leave without saving?' })
+      .getByRole('button', { name: 'Cancel' })
+      .click();
     await expect(dialog('Chef').getByLabel('Name', { exact: true })).toHaveValue('Sous Chef');
   });
 
-  test('Discard changes closes the page', async () => {
+  test('Back asks again', async () => {
     await pressBack(settings.page);
-    await ask().getByRole('button', { name: 'Discard changes' }).click();
+    await expect(settings.page.getByRole('alertdialog', { name: 'Leave without saving?' })).toBeVisible();
+  });
+
+  test('Discard changes closes the page', async () => {
+    await settings.page
+      .getByRole('alertdialog', { name: 'Leave without saving?' })
+      .getByRole('button', { name: 'Discard changes' })
+      .click();
     await expect(dialog('Chef')).toBeHidden();
   });
 
@@ -165,18 +217,30 @@ test.describe.serial('when the Owner leaves a Role page with a new name', () => 
 test.describe.serial('when the Owner leaves a Role page with a new Department', () => {
   test.beforeAll(async () => {
     await openSettingsTab(settings.page, settings.venueId);
-    await openRole(settings.page, 'Chef');
+    await settings.page
+      .getByRole('list', { name: 'Settings' })
+      .getByRole('button', { name: /^Roles/ })
+      .click();
+    await dialog('Roles').getByRole('button', { name: 'Chef' }).click();
+    await expect(dialog('Chef')).toBeVisible();
     await dialog('Chef').getByLabel('Department', { exact: true }).selectOption('Bar');
   });
 
-  test('Discard changes closes the page', async () => {
+  test('Back asks before leaving', async () => {
     await pressBack(settings.page);
-    await ask().getByRole('button', { name: 'Discard changes' }).click();
+    await expect(settings.page.getByRole('alertdialog', { name: 'Leave without saving?' })).toBeVisible();
+  });
+
+  test('Discard changes closes the page', async () => {
+    await settings.page
+      .getByRole('alertdialog', { name: 'Leave without saving?' })
+      .getByRole('button', { name: 'Discard changes' })
+      .click();
     await expect(dialog('Chef')).toBeHidden();
   });
 
   test('the question closes too', async () => {
-    await expect(ask()).toBeHidden();
+    await expect(settings.page.getByRole('alertdialog', { name: 'Leave without saving?' })).toBeHidden();
   });
 
   test('focus returns to the Role', async () => {
@@ -185,7 +249,7 @@ test.describe.serial('when the Owner leaves a Role page with a new Department', 
 
   test('Back returns to the menu', async () => {
     await pressBack(settings.page);
-    await expect(menu()).toBeVisible();
+    await expect(settings.page.getByRole('list', { name: 'Settings' })).toBeVisible();
   });
 });
 
@@ -201,7 +265,7 @@ test.describe.serial('when the staff list cannot be fetched', () => {
     const context = await browser.newContext({ viewport: phone390, hasTouch: true, isMobile: true });
     page = await openPageIn(context);
     await logIn(page, owner, 'The Plough');
-    await page.route(staffList, (route) => route.fulfill({ status: 500, json: { code: 'internal_error' } }));
+    await page.route(staffList, (route) => route.fulfill({ status: 500, json: { code: apiErrorCode.internal_error } }));
     await page.goto(`/venues/${venueId}`);
   });
 
@@ -248,24 +312,12 @@ test.describe.serial('when the staff list cannot be fetched', () => {
   });
 });
 
-function menu() {
-  return settings.page.getByRole('list', { name: 'Settings' });
-}
-
-function line(name: string) {
-  return menu().getByRole('button', { name: new RegExp(`^${name}`) });
-}
-
 function dialog(name: string) {
   return settings.page.getByRole('dialog', { name, exact: true });
 }
 
 function save() {
   return dialog('Chef').locator('[data-slot="dialog-footer"]').getByRole('button', { name: 'Save', exact: true });
-}
-
-function ask() {
-  return settings.page.getByRole('alertdialog', { name: 'Leave without saving?' });
 }
 
 async function expectFillsTheScreen(name: string, screen: typeof phone390) {

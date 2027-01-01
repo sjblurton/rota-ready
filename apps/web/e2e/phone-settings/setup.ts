@@ -90,15 +90,6 @@ export async function openSettingsTab(page: Page, venueId: string) {
   await expect(page.getByRole('list', { name: 'Settings' })).toBeVisible();
 }
 
-export async function openRole(page: Page, name: string) {
-  await page
-    .getByRole('list', { name: 'Settings' })
-    .getByRole('button', { name: /^Roles/ })
-    .click();
-  await page.getByRole('dialog', { name: 'Roles', exact: true }).getByRole('button', { name }).click();
-  await expect(page.getByRole('dialog', { name, exact: true })).toBeVisible();
-}
-
 export function nextFrame(page: Page) {
   return page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
 }

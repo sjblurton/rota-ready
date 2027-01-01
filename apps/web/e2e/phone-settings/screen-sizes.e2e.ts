@@ -23,6 +23,7 @@ const formsBehindALine = [
   {
     what: "a day's Opening Hours",
     part: 'Opening Hours',
+    form: /^Monday/,
     open: (page: Page) =>
       dialog(page, 'Opening Hours')
         .getByRole('button', { name: /^Monday/ })
@@ -31,11 +32,13 @@ const formsBehindALine = [
   {
     what: 'Add a Special Day',
     part: 'Special Days',
+    form: 'Add a Special Day',
     open: (page: Page) => dialog(page, 'Special Days').getByRole('button', { name: 'Add a Special Day' }).click(),
   },
   {
     what: 'a saved Special Day',
     part: 'Special Days',
+    form: 'Special Day',
     open: (page: Page) =>
       dialog(page, 'Special Days').getByRole('list', { name: 'Special Days' }).getByRole('button').first().click(),
   },
@@ -74,16 +77,16 @@ for (const { label, size } of screens) {
     }
   });
 
-  test.describe.serial(`when the Owner opens a form on a ${label} screen`, () => {
-    test.beforeAll(async () => {
-      await resizeWindow(settings.page, size);
-    });
-
-    for (const { what, part, open } of formsBehindALine) {
-      test(`${what} fills the ${label} screen`, async () => {
+  for (const { what, part, form, open } of formsBehindALine) {
+    test.describe.serial(`when the Owner opens ${what} on a ${label} screen`, () => {
+      test.beforeAll(async () => {
+        await resizeWindow(settings.page, size);
         await line(settings.page, part).click();
+      });
+
+      test(`${what} fills the ${label} screen`, async () => {
         await open(settings.page);
-        await expectFills(settings.page.getByRole('dialog'), size);
+        await expectFills(settings.page.getByRole('dialog', { name: form, exact: true }), size);
       });
 
       test(`Back returns from ${what} to ${part}`, async () => {
@@ -95,34 +98,44 @@ for (const { label, size } of screens) {
         await pressBack(settings.page);
         await expect(settings.page.getByRole('list', { name: 'Settings' })).toBeVisible();
       });
-    }
-  });
+    });
+  }
 
-  test.describe.serial(`when the Owner scrolls by touch on a ${label} screen`, () => {
+  test.describe.serial(`when the Owner scrolls Opening Hours by touch on a ${label} screen`, () => {
     test.beforeAll(async () => {
       await resizeWindow(settings.page, size);
+      await line(settings.page, 'Opening Hours').click();
+    });
+
+    test.afterAll(async () => {
+      await pressBack(settings.page);
     });
 
     test(`Opening Hours reaches its last day on ${label}`, async () => {
-      const { page } = settings;
-      await line(page, 'Opening Hours').click();
-      const lastLine = dialog(page, 'Opening Hours').getByRole('button', { name: /^Close-down Time/ });
+      const lastLine = dialog(settings.page, 'Opening Hours').getByRole('button', { name: /^Close-down Time/ });
       await scrollByTouchUntilInView(lastLine, size.height);
       await expect(lastLine).toBeInViewport();
-      await pressBack(page);
+    });
+  });
+
+  test.describe.serial(`when the Owner scrolls Special Days by touch on a ${label} screen`, () => {
+    test.beforeAll(async () => {
+      await resizeWindow(settings.page, size);
+      await line(settings.page, 'Special Days').click();
+    });
+
+    test.afterAll(async () => {
+      await pressBack(settings.page);
     });
 
     test(`Special Days reaches its last item on ${label}`, async () => {
-      const { page } = settings;
-      await line(page, 'Special Days').click();
-      const lastItem = dialog(page, 'Special Days')
+      const lastItem = dialog(settings.page, 'Special Days')
         .getByRole('list', { name: 'Special Days' })
         .getByRole('button')
         .last();
-      const footer = await dialog(page, 'Special Days').locator('[data-dialog-footer]').boundingBox();
+      const footer = await dialog(settings.page, 'Special Days').locator('[data-dialog-footer]').boundingBox();
       await scrollByTouchUntilInView(lastItem, footer?.y ?? size.height);
       await expect(lastItem).toBeInViewport();
-      await pressBack(page);
     });
   });
 }

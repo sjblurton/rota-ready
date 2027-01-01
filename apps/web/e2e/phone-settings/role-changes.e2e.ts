@@ -1,10 +1,10 @@
-import { ROLE_LIMIT } from '@rota-ready/shared';
+import { apiErrorCode, ROLE_LIMIT } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
 import { openPageIn, screenshotCloseUp, screenshotStep } from '../journey-page';
 import { addRole, createVenue, logIn, moveRole, signUpOwner, type Owner } from '../seed';
 import {
   closeSettings,
-  openRole,
+  openSettingsTab,
   phone390,
   pressBack,
   setUpSettings,
@@ -15,29 +15,41 @@ import {
 
 const mergeRequest = '**/roles/*/merge';
 
+let shared: Settings;
 let settings: Settings;
 
-test.describe.serial('when the Owner looks for Add a Role', () => {
-  test.beforeAll(async ({ browser, baseURL }) => {
-    settings = await setUpSettings(browser, baseURL);
+test.beforeAll(async ({ browser, baseURL }) => {
+  shared = await setUpSettings(browser, baseURL, async (owner, venueId) => {
+    await addRunner(owner, venueId);
+    await addServerToBar(owner, venueId);
   });
+});
 
-  test.afterAll(async () => {
-    await closeSettings(settings);
+test.afterAll(async () => {
+  await closeSettings(shared);
+});
+
+test.describe.serial('when the Owner looks for Add a Role', () => {
+  test.beforeAll(async () => {
+    settings = shared;
+    await openSettingsTab(settings.page, settings.venueId);
+    await line('Roles').click();
   });
 
   test('the button sits at the bottom of the screen within reach of a thumb', async ({ browserName }, testInfo) => {
-    await line('Roles').click();
     const footer = dialog('Roles').locator('[data-slot="dialog-footer"]');
-    const add = footer.getByRole('button', { name: 'Add a Role' });
     await expect
       .poll(async () => {
         const box = await footer.boundingBox();
         return (box?.y ?? 0) + (box?.height ?? 0);
       })
       .toBe(phone390.height);
-    expect((await add.boundingBox())?.height).toBe(50);
     await screenshotCloseUp(dialog('Roles'), { name: 'roles-dialog', browserName, testInfo });
+  });
+
+  test('the button is 50 px high', async () => {
+    const add = dialog('Roles').locator('[data-slot="dialog-footer"]').getByRole('button', { name: 'Add a Role' });
+    expect((await add.boundingBox())?.height).toBe(50);
   });
 
   test('Back closes Roles', async () => {
@@ -46,14 +58,11 @@ test.describe.serial('when the Owner looks for Add a Role', () => {
   });
 });
 
-test.describe.serial('when the Owner adds Roles', () => {
-  test.beforeAll(async ({ browser, baseURL }) => {
-    settings = await setUpSettings(browser, baseURL);
+test.describe.serial('when the Owner opens Add a Role', () => {
+  test.beforeAll(async () => {
+    settings = shared;
+    await openSettingsTab(settings.page, settings.venueId);
     await line('Roles').click();
-  });
-
-  test.afterAll(async () => {
-    await closeSettings(settings);
   });
 
   test('Add a Role puts focus in New Role', async ({ browserName }, testInfo) => {
@@ -67,14 +76,47 @@ test.describe.serial('when the Owner adds Roles', () => {
     await expect(dialog('Add a Role')).toBeHidden();
     await expect(dialog('Roles')).toBeVisible();
   });
+});
+
+test.describe.serial('when the Owner adds Roles', () => {
+  test.beforeAll(async ({ browser, baseURL }) => {
+    settings = await setUpSettings(browser, baseURL);
+    await line('Roles').click();
+  });
+
+  test.afterAll(async () => {
+    await closeSettings(settings);
+  });
+
+  test('Add a Role opens the form for Runner', async () => {
+    await dialog('Roles').getByRole('button', { name: 'Add a Role' }).click();
+    await expect(dialog('Add a Role').getByLabel('New Role')).toBeFocused();
+  });
+
+  test('the form for Runner closes once sent', async () => {
+    await dialog('Add a Role').getByLabel('New Role').fill('Runner');
+    await dialog('Add a Role').getByLabel('Department').selectOption('Bar');
+    await dialog('Add a Role').getByRole('button', { name: 'Add Role' }).click();
+    await expect(dialog('Add a Role')).toBeHidden();
+  });
 
   test('a Role added to Bar is listed', async () => {
-    await addRoleFromTheFooter('Bar', 'Runner');
     await expect(dialog('Roles').getByRole('button', { name: 'Runner' })).toBeVisible();
   });
 
+  test('Add a Role opens the form for Server', async () => {
+    await dialog('Roles').getByRole('button', { name: 'Add a Role' }).click();
+    await expect(dialog('Add a Role').getByLabel('New Role')).toBeFocused();
+  });
+
+  test('the form for Server closes once sent', async () => {
+    await dialog('Add a Role').getByLabel('New Role').fill('Server');
+    await dialog('Add a Role').getByLabel('Department').selectOption('Kitchen');
+    await dialog('Add a Role').getByRole('button', { name: 'Add Role' }).click();
+    await expect(dialog('Add a Role')).toBeHidden();
+  });
+
   test('a Role added to Kitchen is listed', async () => {
-    await addRoleFromTheFooter('Kitchen', 'Server');
     await expect(dialog('Roles').getByRole('button', { name: 'Server' })).toBeVisible();
   });
 
@@ -113,10 +155,13 @@ test.describe.serial('when the Owner adds the last Role allowed', () => {
     await page.context().close();
   });
 
-  test('focus lands on the new Role', async () => {
+  test('Add Role closes the form', async () => {
     const add = page.getByRole('dialog', { name: 'Add a Role' });
     await add.getByRole('button', { name: 'Add Role' }).click();
     await expect(add).toBeHidden();
+  });
+
+  test('focus lands on the new Role', async () => {
     await expect(
       page.getByRole('dialog', { name: 'Roles', exact: true }).getByRole('button', { name: 'Cellar Hand' }),
     ).toBeFocused();
@@ -130,42 +175,41 @@ test.describe.serial('when the Owner adds the last Role allowed', () => {
 });
 
 test.describe.serial('when a Role is alone in its Department', () => {
-  test.beforeAll(async ({ browser, baseURL }) => {
-    settings = await setUpSettings(browser, baseURL, addServerToBar);
-  });
-
-  test.afterAll(async () => {
-    await closeSettings(settings);
+  test.beforeAll(async () => {
+    settings = shared;
+    await openSettingsTab(settings.page, settings.venueId);
+    await line('Roles').click();
+    await dialog('Roles').getByRole('button', { name: 'Server' }).click();
+    await expect(dialog('Server')).toBeVisible();
   });
 
   test('its page offers no merge', async () => {
-    await openRole(settings.page, 'Server');
-    await expect(mergeButton('Server')).toBeHidden();
+    await expect(dialog('Server').getByRole('button', { name: 'Merge into another Role' })).toBeHidden();
   });
 
   test('Back closes the page', async () => {
     await pressBack(settings.page);
     await expect(dialog('Server')).toBeHidden();
+    await expect(dialog('Roles')).toBeVisible();
   });
 });
 
 test.describe.serial('when the Owner chooses a Role to merge into', () => {
   let writes: () => string[];
 
-  test.beforeAll(async ({ browser, baseURL }) => {
-    settings = await setUpSettings(browser, baseURL, addRunner);
-    await openRole(settings.page, 'Runner');
+  test.beforeAll(async () => {
+    settings = shared;
+    await openSettingsTab(settings.page, settings.venueId);
+    await line('Roles').click();
+    await dialog('Roles').getByRole('button', { name: 'Runner' }).click();
+    await expect(dialog('Runner')).toBeVisible();
     writes = writesToRoles(settings.page);
-  });
-
-  test.afterAll(async () => {
-    await closeSettings(settings);
   });
 
   test('the choice opens on a screen of its own', async ({ browserName }, testInfo) => {
     await expect(settings.page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 10_000 });
     await screenshotStep(settings.page, { browserName, testInfo, name: 'role-with-merge' });
-    await mergeButton('Runner').click();
+    await dialog('Runner').getByRole('button', { name: 'Merge into another Role' }).click();
     await expect.poll(() => dialog('Merge Runner').boundingBox()).toMatchObject({ x: 0, y: 0, ...phone390 });
   });
 
@@ -174,14 +218,21 @@ test.describe.serial('when the Owner chooses a Role to merge into', () => {
     await screenshotStep(settings.page, { browserName, testInfo, name: 'merge-choice' });
   });
 
-  test('Back returns to the Merge button', async () => {
+  test('Back closes the choice', async () => {
     await pressBack(settings.page);
     await expect(dialog('Merge Runner')).toBeHidden();
-    await expect(mergeButton('Runner')).toBeFocused();
+  });
+
+  test('focus returns to the Merge button', async () => {
+    await expect(dialog('Runner').getByRole('button', { name: 'Merge into another Role' })).toBeFocused();
+  });
+
+  test('the Merge button opens the choice again', async () => {
+    await dialog('Runner').getByRole('button', { name: 'Merge into another Role' }).click();
+    await expect(dialog('Merge Runner')).toBeVisible();
   });
 
   test('the question names both Roles', async ({ browserName }, testInfo) => {
-    await mergeButton('Runner').click();
     await dialog('Merge Runner').getByLabel('Merge Runner into').selectOption('Chef');
     await dialog('Merge Runner').getByRole('button', { name: 'Merge', exact: true }).click();
     await expect(mergeQuestion()).toHaveAccessibleDescription(
@@ -212,12 +263,13 @@ test.describe.serial('when a merge fails the first time', () => {
       await addRunner(owner, venueId);
       await addServerToBar(owner, venueId);
     });
-    await openRole(settings.page, 'Runner');
-    await mergeButton('Runner').click();
+    await line('Roles').click();
+    await dialog('Roles').getByRole('button', { name: 'Runner' }).click();
+    await dialog('Runner').getByRole('button', { name: 'Merge into another Role' }).click();
     await dialog('Merge Runner').getByLabel('Merge Runner into').selectOption('Chef');
     await settings.page.route(
       mergeRequest,
-      (route) => route.fulfill({ status: 500, json: { code: 'internal_error' } }),
+      (route) => route.fulfill({ status: 500, json: { code: apiErrorCode.internal_error } }),
       { times: 1 },
     );
     await dialog('Merge Runner').getByRole('button', { name: 'Merge', exact: true }).click();
@@ -236,13 +288,21 @@ test.describe.serial('when a merge fails the first time', () => {
     await expect(settings.page.locator('[data-sonner-toast]')).toHaveCount(0);
   });
 
-  test('Merge is off on the choice while a second try runs', async () => {
+  test('a second try can be closed while it runs', async () => {
     await settings.page.route(mergeRequest, async (route) => {
       await held.promise;
       await route.continue();
     });
     await mergeQuestion().getByRole('button', { name: 'Merge', exact: true }).click();
+    await expect(mergeQuestion().getByRole('button', { name: 'Close' })).toBeEnabled();
+  });
+
+  test('Close closes the question', async () => {
     await mergeQuestion().getByRole('button', { name: 'Close' }).click();
+    await expect(mergeQuestion()).toBeHidden();
+  });
+
+  test('Merge is off on the choice while it runs', async () => {
     await expect(dialog('Merge Runner').getByRole('button', { name: 'Merge', exact: true })).toBeDisabled();
   });
 
@@ -278,11 +338,12 @@ test.describe.serial('when a merge fails the first time', () => {
 test.describe.serial('when the Owner archives a Role', () => {
   test.beforeAll(async ({ browser, baseURL }) => {
     settings = await setUpSettings(browser, baseURL, addServerToBar);
-    await openRole(settings.page, 'Server');
+    await line('Roles').click();
+    await dialog('Roles').getByRole('button', { name: 'Server' }).click();
     await dialog('Server').getByRole('button', { name: 'Archive Server' }).click();
     await settings.page.route(
       (url) => url.pathname.endsWith('/archive'),
-      (route) => route.fulfill({ status: 409, json: { code: 'role_is_usual_role' } }),
+      (route) => route.fulfill({ status: 409, json: { code: apiErrorCode.role_is_usual_role } }),
       { times: 1 },
     );
   });
@@ -301,10 +362,13 @@ test.describe.serial('when the Owner archives a Role', () => {
     await expect(settings.page.locator('[data-sonner-toast]')).toHaveCount(0);
   });
 
-  test('a second try closes the Role page', async () => {
+  test('a second try closes the question', async () => {
     const confirmation = settings.page.getByRole('alertdialog');
     await confirmation.getByRole('button', { name: 'Archive', exact: true }).click();
     await expect(confirmation).toBeHidden();
+  });
+
+  test('the Role page closes', async () => {
     await expect(dialog('Server')).toBeHidden();
   });
 
@@ -330,21 +394,8 @@ function dialog(name: string) {
   return settings.page.getByRole('dialog', { name, exact: true });
 }
 
-function mergeButton(role: string) {
-  return dialog(role).getByRole('button', { name: 'Merge into another Role' });
-}
-
 function mergeQuestion() {
   return settings.page.getByRole('alertdialog', { name: 'Merge Runner into Chef?' });
-}
-
-async function addRoleFromTheFooter(department: string, name: string) {
-  await dialog('Roles').getByRole('button', { name: 'Add a Role' }).click();
-  await expect(dialog('Add a Role').getByLabel('New Role')).toBeFocused();
-  await dialog('Add a Role').getByLabel('New Role').fill(name);
-  await dialog('Add a Role').getByLabel('Department').selectOption(department);
-  await dialog('Add a Role').getByRole('button', { name: 'Add Role' }).click();
-  await expect(dialog('Add a Role')).toBeHidden();
 }
 
 function addRunner(owner: Owner, venueId: string) {

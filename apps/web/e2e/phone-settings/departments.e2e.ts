@@ -1,17 +1,22 @@
 import { expect, test } from '@playwright/test';
 import { screenshotCloseUp, screenshotStep } from '../journey-page';
 import { addDepartment } from '../seed';
-import { closeSettings, phone390, pressBack, setUpSettings, type Settings } from './setup';
+import { closeSettings, openSettingsTab, phone390, pressBack, setUpSettings, type Settings } from './setup';
 
+let shared: Settings;
 let settings: Settings;
 
-test.describe.serial('when the Owner opens a Department', () => {
-  test.beforeAll(async ({ browser, baseURL }) => {
-    settings = await setUpSettings(browser, baseURL);
-  });
+test.beforeAll(async ({ browser, baseURL }) => {
+  shared = await setUpSettings(browser, baseURL);
+});
 
-  test.afterAll(async () => {
-    await closeSettings(settings);
+test.afterAll(async () => {
+  await closeSettings(shared);
+});
+
+test.describe.serial('when the Owner opens a Department', () => {
+  test.beforeAll(() => {
+    settings = shared;
   });
 
   test('Departments opens on a page of its own', async ({ browserName }, testInfo) => {
@@ -23,8 +28,11 @@ test.describe.serial('when the Owner opens a Department', () => {
   test('the Department opens on a page of its own', async ({ browserName }, testInfo) => {
     await dialog('Departments').getByRole('button', { name: 'Bar' }).click();
     await expect(dialog('Bar')).toBeVisible();
-    await expect(dialog('Bar')).toHaveAccessibleDescription('');
     await screenshotStep(settings.page, { browserName, testInfo, name: 'department' });
+  });
+
+  test('the Department page has no description', async () => {
+    await expect(dialog('Bar')).toHaveAccessibleDescription('');
   });
 
   test('Back returns to Departments', async () => {
@@ -36,31 +44,33 @@ test.describe.serial('when the Owner opens a Department', () => {
   test('a second Back returns to the menu', async () => {
     await pressBack(settings.page);
     await expect(dialog('Departments')).toBeHidden();
-    await expect(menu()).toBeVisible();
+    await expect(settings.page.getByRole('list', { name: 'Settings' })).toBeVisible();
   });
 });
 
 test.describe.serial('when the Owner looks for Add a Department', () => {
-  test.beforeAll(async ({ browser, baseURL }) => {
-    settings = await setUpSettings(browser, baseURL);
-  });
-
-  test.afterAll(async () => {
-    await closeSettings(settings);
+  test.beforeAll(async () => {
+    settings = shared;
+    await openSettingsTab(settings.page, settings.venueId);
+    await line('Departments').click();
   });
 
   test('the button sits at the bottom of the screen within reach of a thumb', async ({ browserName }, testInfo) => {
-    await line('Departments').click();
     const footer = dialog('Departments').locator('[data-slot="dialog-footer"]');
-    const add = footer.getByRole('button', { name: 'Add a Department' });
     await expect
       .poll(async () => {
         const box = await footer.boundingBox();
         return (box?.y ?? 0) + (box?.height ?? 0);
       })
       .toBe(phone390.height);
-    expect((await add.boundingBox())?.height).toBe(50);
     await screenshotCloseUp(dialog('Departments'), { name: 'departments-dialog', browserName, testInfo });
+  });
+
+  test('the button is 50 px high', async () => {
+    const add = dialog('Departments')
+      .locator('[data-slot="dialog-footer"]')
+      .getByRole('button', { name: 'Add a Department' });
+    expect((await add.boundingBox())?.height).toBe(50);
   });
 
   test('Back closes Departments', async () => {
@@ -153,14 +163,11 @@ test.describe.serial('when the Owner archives a Department with no Roles', () =>
 });
 
 test.describe.serial('when the Owner tries to archive a Department with a Role', () => {
-  test.beforeAll(async ({ browser, baseURL }) => {
-    settings = await setUpSettings(browser, baseURL);
+  test.beforeAll(async () => {
+    settings = shared;
+    await openSettingsTab(settings.page, settings.venueId);
     await line('Departments').click();
     await dialog('Departments').getByRole('button', { name: 'Kitchen' }).click();
-  });
-
-  test.afterAll(async () => {
-    await closeSettings(settings);
   });
 
   test('the Archive button is above the pinned Save', async () => {
@@ -169,8 +176,12 @@ test.describe.serial('when the Owner tries to archive a Department with a Role',
     expect((archive?.y ?? 0) + (archive?.height ?? 0)).toBeLessThan(save?.y ?? 0);
   });
 
-  test('the question says why it cannot be archived', async () => {
+  test('Archive Kitchen asks first', async () => {
     await dialog('Kitchen').getByRole('button', { name: 'Archive Kitchen' }).click();
+    await expect(settings.page.getByRole('alertdialog')).toBeVisible();
+  });
+
+  test('the question says why it cannot be archived', async () => {
     const confirmation = settings.page.getByRole('alertdialog');
     await confirmation.getByRole('button', { name: 'Archive' }).click();
     await expect(confirmation.getByRole('alert')).toContainText('This Department still has Roles.');
@@ -193,16 +204,12 @@ test.describe.serial('when the Owner tries to archive a Department with a Role',
 
   test('a second Back returns to the menu', async () => {
     await pressBack(settings.page);
-    await expect(menu()).toBeVisible();
+    await expect(settings.page.getByRole('list', { name: 'Settings' })).toBeVisible();
   });
 });
 
-function menu() {
-  return settings.page.getByRole('list', { name: 'Settings' });
-}
-
 function line(name: string) {
-  return menu().getByRole('button', { name: new RegExp(`^${name}`) });
+  return settings.page.getByRole('list', { name: 'Settings' }).getByRole('button', { name: new RegExp(`^${name}`) });
 }
 
 function dialog(name: string) {
