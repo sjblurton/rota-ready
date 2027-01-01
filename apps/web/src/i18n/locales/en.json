@@ -1166,8 +1166,8 @@
       "skipClose": "close",
       "skip": {
         "overlaps": "already has a Shift at that time in {{department}}",
-        "unavailable": "Unavailable on {{date}}",
-        "over_maximum_hours": "over their Maximum Hours by {{duration}}",
+        "unavailable": "Unavailable at that time",
+        "over_maximum_hours": "would be {{duration}} over their Maximum Hours",
         "daily_rest": "only {{duration}} of rest between working days",
         "venue_closed": "the Department is closed on {{date}}",
         "venue_closed_past": "runs {{duration}} past closing plus Close-down Time",

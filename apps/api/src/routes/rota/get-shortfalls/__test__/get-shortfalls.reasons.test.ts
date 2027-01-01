@@ -27,7 +27,9 @@ describe("GET …/rotas/:weekStart/shift-need-shortfalls, each person's reasons"
   let path: string;
   let people: Person[];
 
-  function addStaff(name: string, role = 'Chef') {
+  type AddStaffArguments = { name: string; role?: string };
+
+  function addStaff({ name, role = 'Chef' }: AddStaffArguments) {
     return createActiveStaffMember(app.db, venue.id, { name, role, email: null, phone: null });
   }
 
@@ -70,7 +72,7 @@ describe("GET …/rotas/:weekStart/shift-need-shortfalls, each person's reasons"
   describe('when the Shift would take somebody past their Maximum Hours', () => {
     beforeEach(async () => {
       await addShiftNeed({ startTime: '09:00', endTime: '17:00' });
-      const ellie = await addStaff('Ellie');
+      const ellie = await addStaff({ name: 'Ellie' });
       await app.db.staffMember.update({ where: { id: ellie.id }, data: { maximumMinutes: 360 } });
       await shortfalls();
     });
@@ -85,7 +87,7 @@ describe("GET …/rotas/:weekStart/shift-need-shortfalls, each person's reasons"
       await addShiftNeed({ startTime: '09:00', endTime: '17:00' });
       const bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
       await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
-      const priya = await addStaff('Priya');
+      const priya = await addStaff({ name: 'Priya' });
       const rota = await createRotaFor(app.db, { venueId: venue.id, weekStart: NEXT_WEEK, departmentId: bar.id });
       await createShift(app.db, {
         rota,
@@ -105,7 +107,7 @@ describe("GET …/rotas/:weekStart/shift-need-shortfalls, each person's reasons"
   describe('when somebody finished late the night before', () => {
     beforeEach(async () => {
       await addShiftNeed({ startTime: '09:00', endTime: '17:00' });
-      const sam = await addStaff('Sam');
+      const sam = await addStaff({ name: 'Sam' });
       const rota = await createRotaFor(app.db, { venueId: venue.id, weekStart: NEXT_WEEK });
       await createShift(app.db, {
         rota,
@@ -125,7 +127,7 @@ describe("GET …/rotas/:weekStart/shift-need-shortfalls, each person's reasons"
   describe('when an Until Close Shift Need falls on a day with no closing time', () => {
     beforeEach(async () => {
       await addShiftNeed({ startTime: '18:00', endTime: null });
-      await addStaff('Sam');
+      await addStaff({ name: 'Sam' });
       await shortfalls();
     });
 
@@ -137,17 +139,21 @@ describe("GET …/rotas/:weekStart/shift-need-shortfalls, each person's reasons"
   describe('when some who have the Role are free and some are not', () => {
     beforeEach(async () => {
       await addShiftNeed({ startTime: '09:00', endTime: '17:00' });
-      const ann = await addStaff('Ann');
+      const ann = await addStaff({ name: 'Ann' });
       await app.db.staffMember.update({ where: { id: ann.id }, data: { maximumMinutes: 0 } });
-      await addStaff('Zed');
+      await addStaff({ name: 'Zed' });
       await createRole(app.db, { venueId: venue.id, name: 'Porter' });
-      await addStaff('Kim', 'Porter');
+      await addStaff({ name: 'Kim', role: 'Porter' });
       await createArchivedStaffMember(app.db, venue.id, { name: 'Lou', role: 'Chef', phone: null });
       await shortfalls();
     });
 
-    it('lists only the active Staff Members with the Role, the free ones first', () => {
-      expect(people.map(({ name }) => name)).toEqual(['Zed', 'Ann']);
+    it('lists only the active Staff Members with the Role', () => {
+      expect(people.map(({ name }) => name).toSorted((a, b) => a.localeCompare(b))).toEqual(['Ann', 'Zed']);
+    });
+
+    it('lists the free ones first', () => {
+      expect(people[0]?.name).toBe('Zed');
     });
 
     it('gives a free person no reasons', () => {
@@ -162,8 +168,8 @@ describe("GET …/rotas/:weekStart/shift-need-shortfalls, each person's reasons"
       await createRole(app.db, { venueId: venue.id, name: 'Porter' });
       await addShiftNeed({ roleName: 'Chef', startTime: '09:00', endTime: '17:00' });
       await addShiftNeed({ roleName: 'Porter', startTime: '09:00', endTime: '17:00' });
-      await addStaff('Ann');
-      await addStaff('Kim', 'Porter');
+      await addStaff({ name: 'Ann' });
+      await addStaff({ name: 'Kim', role: 'Porter' });
       const response = await app.request('GET', `${path}/rotas/${NEXT_WEEK}/shift-need-shortfalls`, { as: OWNER });
       const listed = (await response.json()) as { role: string; people: Person[] }[];
       namesByRole = listed.map(({ role, people: candidates }) => [role, ...candidates.map(({ name }) => name)]);

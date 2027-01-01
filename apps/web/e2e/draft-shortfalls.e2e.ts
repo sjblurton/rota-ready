@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { addDays, formatLocalDate, plan } from '@rota-ready/shared';
 import {
   STUB_FAIL_ONCE_AFTER_ONE_SHIFT,
   STUB_HOLD_AFTER_ONE_SHIFT,
@@ -14,6 +14,7 @@ import {
   createVenue,
   logIn,
   putVenueOnPlan,
+  setStaffMemberHours,
   signUpOwner,
   thisWeekShownTo,
   type Owner,
@@ -28,9 +29,12 @@ test.beforeAll(async ({ browser, baseURL }) => {
   owner = await signUpOwner(baseURL);
   const venueName = 'The Short Arms';
   venueId = (await createVenue(owner, { name: venueName, timeZone: 'Europe/London' })).id;
-  await putVenueOnPlan(venueId, 'preview');
+  await putVenueOnPlan(venueId, plan.preview);
   const floor = await addRole(owner, { venueId, name: 'Floor' });
   await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: floor.id });
+  const zoe = await addStaffMember(owner, venueId, { name: 'Zoe Hart', roleId: floor.id });
+  const fourHours = { targetHours: null, maximumHours: 4 };
+  await setStaffMemberHours(owner, { venueId, staffMemberId: zoe.id, hours: fourHours });
   const friday = { roleId: floor.id, weekday: 5, startTime: '18:00', endTime: '23:00', headcount: 2 } as const;
   await addShiftNeed(owner, venueId, friday);
   const saturday = { roleId: floor.id, weekday: 6, startTime: '12:00', endTime: null, headcount: 1 } as const;
@@ -55,19 +59,44 @@ test.describe.serial('when a finished draft leaves Shift Needs short', () => {
   });
 
   test('Draft names each one by Role, day and times', async ({ browserName }, testInfo) => {
-    await panel().getByRole('button', { name: 'Draft', exact: true }).click();
-    await expect(shortfalls()).toHaveText(shortIn(firstWeek));
-    await screenshotCloseUp(panel(), { name: 'computer', browserName, testInfo });
+    await page
+      .getByRole('region', { name: 'Draft with AI' })
+      .getByRole('button', { name: 'Draft', exact: true })
+      .click();
+    await expect(
+      page
+        .getByRole('region', { name: 'Draft with AI' })
+        .getByRole('list', { name: 'Shift Needs still short' })
+        .locator('summary'),
+    ).toHaveText(shortIn(firstWeek));
+    await screenshotCloseUp(page.getByRole('region', { name: 'Draft with AI' }), {
+      name: 'computer',
+      browserName,
+      testInfo,
+    });
   });
 
   test('Enter on one says what stops each person with the Role', async ({ browserName }, testInfo) => {
-    await shortfalls().first().press('Enter');
-    await expect(panel().locator('details').first().getByRole('listitem')).toHaveText('Sam Jones: could take it');
-    await screenshotCloseUp(panel(), { name: 'reasons', browserName, testInfo });
+    await page
+      .getByRole('region', { name: 'Draft with AI' })
+      .getByRole('list', { name: 'Shift Needs still short' })
+      .locator('summary')
+      .first()
+      .press('Enter');
+    await expect(
+      page.getByRole('region', { name: 'Draft with AI' }).locator('details').first().getByRole('listitem'),
+    ).toHaveText(['Sam Jones: could take it', 'Zoe Hart: would be 1h over their Maximum Hours']);
+    await screenshotCloseUp(page.getByRole('region', { name: 'Draft with AI' }), {
+      name: 'reasons',
+      browserName,
+      testInfo,
+    });
   });
 
   test('announces the outcome with the count, without naming them', async () => {
-    await expect(spokenBy()).toHaveText('Finished: 3 Shifts added, 2 Shift Needs not met');
+    await expect(page.getByRole('region', { name: 'Draft with AI' }).locator('[aria-live="polite"]')).toHaveText(
+      'Finished: 3 Shifts added, 2 Shift Needs not met',
+    );
   });
 });
 
@@ -76,18 +105,28 @@ test.describe.serial('when the Owner stops a draft', () => {
 
   test.beforeAll(async () => {
     await openPanelOn(addDays(firstWeek, weeksOn));
-    await instructionsBox().fill(STUB_HOLD_AFTER_ONE_SHIFT);
-    await panel().getByRole('button', { name: 'Draft', exact: true }).click();
-    await expect(panel().getByText('1 Shift added')).toBeVisible();
+    await page.getByLabel('Instructions for this Week (optional)').fill(STUB_HOLD_AFTER_ONE_SHIFT);
+    await page
+      .getByRole('region', { name: 'Draft with AI' })
+      .getByRole('button', { name: 'Draft', exact: true })
+      .click();
+    await expect(page.getByRole('region', { name: 'Draft with AI' }).getByText('1 Shift added')).toBeVisible();
   });
 
   test('Stop names the Shift Needs still short', async () => {
-    await panel().getByRole('button', { name: 'Stop' }).click();
-    await expect(shortfalls()).toHaveText(shortIn(addDays(firstWeek, weeksOn)));
+    await page.getByRole('region', { name: 'Draft with AI' }).getByRole('button', { name: 'Stop' }).click();
+    await expect(
+      page
+        .getByRole('region', { name: 'Draft with AI' })
+        .getByRole('list', { name: 'Shift Needs still short' })
+        .locator('summary'),
+    ).toHaveText(shortIn(addDays(firstWeek, weeksOn)));
   });
 
   test('announces the stop with the count', async () => {
-    await expect(spokenBy()).toHaveText('Stopped: 1 Shift added, 2 Shift Needs not met');
+    await expect(page.getByRole('region', { name: 'Draft with AI' }).locator('[aria-live="polite"]')).toHaveText(
+      'Stopped: 1 Shift added, 2 Shift Needs not met',
+    );
   });
 });
 
@@ -96,16 +135,28 @@ test.describe.serial('when a draft fails partway', () => {
 
   test.beforeAll(async () => {
     await openPanelOn(addDays(firstWeek, weeksOn));
-    await instructionsBox().fill(`${STUB_FAIL_ONCE_AFTER_ONE_SHIFT} ${crypto.randomUUID()}`);
+    await page
+      .getByLabel('Instructions for this Week (optional)')
+      .fill(`${STUB_FAIL_ONCE_AFTER_ONE_SHIFT} ${crypto.randomUUID()}`);
   });
 
   test('Draft names the Shift Needs still short', async () => {
-    await panel().getByRole('button', { name: 'Draft', exact: true }).click();
-    await expect(shortfalls()).toHaveText(shortIn(addDays(firstWeek, weeksOn)));
+    await page
+      .getByRole('region', { name: 'Draft with AI' })
+      .getByRole('button', { name: 'Draft', exact: true })
+      .click();
+    await expect(
+      page
+        .getByRole('region', { name: 'Draft with AI' })
+        .getByRole('list', { name: 'Shift Needs still short' })
+        .locator('summary'),
+    ).toHaveText(shortIn(addDays(firstWeek, weeksOn)));
   });
 
   test('announces the failure with the count', async () => {
-    await expect(spokenBy()).toHaveText(/went wrong.* 1 Shift added, 2 Shift Needs not met$/);
+    await expect(page.getByRole('region', { name: 'Draft with AI' }).locator('[aria-live="polite"]')).toHaveText(
+      /went wrong.* 1 Shift added, 2 Shift Needs not met$/,
+    );
   });
 });
 
@@ -126,8 +177,16 @@ test.describe.serial('when the connection drops before any event arrives', () =>
   });
 
   test('Draft names the Shift Needs the server still finds short', async () => {
-    await panel().getByRole('button', { name: 'Draft', exact: true }).click();
-    await expect(shortfalls()).toHaveText(shortIn(addDays(firstWeek, weeksOn)));
+    await page
+      .getByRole('region', { name: 'Draft with AI' })
+      .getByRole('button', { name: 'Draft', exact: true })
+      .click();
+    await expect(
+      page
+        .getByRole('region', { name: 'Draft with AI' })
+        .getByRole('list', { name: 'Shift Needs still short' })
+        .locator('summary'),
+    ).toHaveText(shortIn(addDays(firstWeek, weeksOn)));
   });
 });
 
@@ -142,8 +201,13 @@ test.describe.serial('when the Shift Needs cannot be fetched after a draft', () 
   });
 
   test('Draft says they could not be checked', async () => {
-    await panel().getByRole('button', { name: 'Draft', exact: true }).click();
-    await expect(spokenBy()).toHaveText("Finished: 3 Shifts added, your Shift Needs couldn't be checked");
+    await page
+      .getByRole('region', { name: 'Draft with AI' })
+      .getByRole('button', { name: 'Draft', exact: true })
+      .click();
+    await expect(page.getByRole('region', { name: 'Draft with AI' }).locator('[aria-live="polite"]')).toHaveText(
+      "Finished: 3 Shifts added, your Shift Needs couldn't be checked",
+    );
   });
 });
 
@@ -152,21 +216,52 @@ test.describe.serial('when a draft skips a Shift and leaves Shift Needs short', 
 
   test.beforeAll(async () => {
     await openPanelOn(addDays(firstWeek, weeksOn));
-    await instructionsBox().fill(`${STUB_PROPOSE_FIRST_SHIFT_TWICE} ${crypto.randomUUID()}`);
-    await panel().getByRole('button', { name: 'Draft', exact: true }).click();
-    await expect(shortfalls()).toHaveText(shortIn(addDays(firstWeek, weeksOn)));
+    await page
+      .getByLabel('Instructions for this Week (optional)')
+      .fill(`${STUB_PROPOSE_FIRST_SHIFT_TWICE} ${crypto.randomUUID()}`);
   });
 
-  test('shows the Skipped list collapsed, under the Shift Needs', async () => {
-    const listBox = await shortfalls().last().boundingBox();
-    const toggleBox = await skippedToggle().boundingBox();
-    await expect(panel().locator('details', { hasText: '1 skipped' })).not.toHaveAttribute('open');
+  test('Draft names the Shift Needs still short', async () => {
+    await page
+      .getByRole('region', { name: 'Draft with AI' })
+      .getByRole('button', { name: 'Draft', exact: true })
+      .click();
+    await expect(
+      page
+        .getByRole('region', { name: 'Draft with AI' })
+        .getByRole('list', { name: 'Shift Needs still short' })
+        .locator('summary'),
+    ).toHaveText(shortIn(addDays(firstWeek, weeksOn)));
+  });
+
+  test('shows the Skipped list collapsed', async () => {
+    await expect(
+      page.getByRole('region', { name: 'Draft with AI' }).locator('details', { hasText: '1 skipped' }),
+    ).not.toHaveAttribute('open');
+  });
+
+  test('puts the Skipped list under the Shift Needs', async () => {
+    const listBox = await page
+      .getByRole('region', { name: 'Draft with AI' })
+      .getByRole('list', { name: 'Shift Needs still short' })
+      .locator('summary')
+      .last()
+      .boundingBox();
+    const toggleBox = await page
+      .getByRole('region', { name: 'Draft with AI' })
+      .locator('summary', { hasText: '1 skipped' })
+      .boundingBox();
     expect(toggleBox?.y).toBeGreaterThan(listBox?.y ?? Infinity);
   });
 
   test('Enter on the Skipped toggle opens it', async () => {
-    await skippedToggle().press('Enter');
-    await expect(panel().locator('details', { hasText: '1 skipped' })).toHaveAttribute('open');
+    await page
+      .getByRole('region', { name: 'Draft with AI' })
+      .locator('summary', { hasText: '1 skipped' })
+      .press('Enter');
+    await expect(
+      page.getByRole('region', { name: 'Draft with AI' }).locator('details', { hasText: '1 skipped' }),
+    ).toHaveAttribute('open');
   });
 });
 
@@ -190,30 +285,13 @@ test.describe.serial('when the Owner drafts on a phone', () => {
   test('tapping one shows what stops each person', async ({ browserName }, testInfo) => {
     const dialog = page.getByRole('dialog', { name: 'Draft with AI' });
     await dialog.getByRole('list', { name: 'Shift Needs still short' }).locator('summary').first().click();
-    await expect(dialog.locator('details').first().getByRole('listitem')).toHaveText('Sam Jones: could take it');
+    await expect(dialog.locator('details').first().getByRole('listitem')).toHaveText([
+      'Sam Jones: could take it',
+      'Zoe Hart: would be 1h over their Maximum Hours',
+    ]);
     await screenshotCloseUp(dialog, { name: 'phone-reasons', browserName, testInfo });
   });
 });
-
-function panel() {
-  return page.getByRole('region', { name: 'Draft with AI' });
-}
-
-function spokenBy() {
-  return panel().locator('[aria-live="polite"]');
-}
-
-function instructionsBox() {
-  return panel().getByLabel('Instructions for this Week (optional)');
-}
-
-function shortfalls() {
-  return panel().getByRole('list', { name: 'Shift Needs still short' }).locator('summary');
-}
-
-function skippedToggle() {
-  return panel().locator('summary', { hasText: '1 skipped' });
-}
 
 function shortIn(week: string) {
   return [
