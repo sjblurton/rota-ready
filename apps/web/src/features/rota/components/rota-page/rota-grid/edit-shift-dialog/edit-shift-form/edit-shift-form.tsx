@@ -64,21 +64,18 @@ export function EditShiftForm({
                 currentRole={{ id: shift.roleId, name: shift.role }}
                 ignoredShiftId={shift.id}
                 notices={
-                  <>
-                    {warnings}
-                    <ShiftFormNotices
-                      rotaRef={rotaRef}
-                      closeOfShiftDepartment={closeOfShiftDepartment}
-                      ignoredShiftId={shift.id}
-                    />
-                  </>
+                  <ShiftFormNotices
+                    rotaRef={rotaRef}
+                    closeOfShiftDepartment={closeOfShiftDepartment}
+                    ignoredShiftId={shift.id}
+                  />
                 }
               />
               <FieldError errors={[form.formState.errors.root]} />
             </FieldGroup>
           </KeepsItsHeight>
         </DialogBody>
-        <DialogFooter pinned layout={onAddAnother ? 'first-on-own-row' : 'row'}>
+        <DialogFooter pinned layout={onAddAnother ? 'first-on-own-row' : 'row'} above={warnings}>
           {onAddAnother && (
             <Button type="button" variant="outline" disabled={isSaving} onClick={addAnother}>
               {t('rota.editShift.addAnother')}

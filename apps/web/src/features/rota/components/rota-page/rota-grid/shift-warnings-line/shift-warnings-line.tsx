@@ -19,6 +19,7 @@ export function ShiftWarningsLine({ warnings }: { warnings: ShiftWarning[] }) {
       {first && (
         <div data-shift-warnings>
           <FoldedWarnings
+            opens="above"
             label={isOnly ? first.title : t('rota.warnings.count', { count })}
             only={
               isOnly ? { words: first.text, line: <span className="min-w-0 truncate">{first.text}</span> } : undefined

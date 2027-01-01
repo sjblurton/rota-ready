@@ -76,18 +76,8 @@ export function AddShiftForm({ rotaRef, staffMember, day, onDone }: AddShiftForm
                         <UnconfirmedShiftDays days={unconfirmedDays} onSendAgain={sendAgain} />
                       ) : (
                         <>
-                          {isSeveralDays ? (
-                            <ShiftDayNotices
-                              days={plan}
-                              staffMemberName={staffMemberName}
-                              departmentName={departmentName}
-                              timeZone={timeZone}
-                            />
-                          ) : (
-                            <>
-                              <AddShiftWarnings rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
-                              <ShiftFormNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
-                            </>
+                          {!isSeveralDays && (
+                            <ShiftFormNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
                           )}
                           <FieldError>{failure}</FieldError>
                         </>
@@ -101,7 +91,22 @@ export function AddShiftForm({ rotaRef, staffMember, day, onDone }: AddShiftForm
               </fieldset>
             </KeepsItsHeight>
           </DialogBody>
-          <DialogFooter pinned>
+          <DialogFooter
+            pinned
+            above={
+              !unconfirmedDays &&
+              (isSeveralDays ? (
+                <ShiftDayNotices
+                  days={plan}
+                  staffMemberName={staffMemberName}
+                  departmentName={departmentName}
+                  timeZone={timeZone}
+                />
+              ) : (
+                <AddShiftWarnings rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
+              ))
+            }
+          >
             <DialogClose asChild>
               <DialogCancel>{t('rota.addShift.cancel')}</DialogCancel>
             </DialogClose>

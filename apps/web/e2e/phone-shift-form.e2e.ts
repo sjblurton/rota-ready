@@ -151,8 +151,7 @@ test.describe.serial('The Shift forms on a phone', () => {
     await pickTime(add, 'End', '23:00');
     await add.locator('[data-shift-warnings]').getByRole('button', { expanded: false }).click();
     await expect(unavailable).toHaveText([/Kit Morgan is Unavailable after 22:00/]);
-    const field = await boxOf(add.getByLabel('Notes (optional)'));
-    expect((await boxOf(unavailable)).y).toBeGreaterThan(field.y + field.height);
+    await expect(add.locator('[data-dialog-footer] [data-shift-warnings]')).toContainText('is Unavailable after 22:00');
     await screenshotStep(page, { browserName, testInfo, name: 'add-another-clash', viewportOnly: true });
     await page.keyboard.press('Escape');
     await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();

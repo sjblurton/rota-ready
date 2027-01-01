@@ -157,7 +157,7 @@ test.describe.serial('Shift marks on the phone Rota', () => {
     await expect(closed.locator('svg')).toHaveCount(1);
   });
 
-  test('lists every mark in words at the top of Edit Shift, and the warning in words under Notes', async ({
+  test('lists every mark in words at the top of Edit Shift, and the warning in words above the buttons', async ({
     browserName,
   }, testInfo) => {
     await shiftOf('Ivy Cole').click();
@@ -168,9 +168,7 @@ test.describe.serial('Shift marks on the phone Rota', () => {
         .locator('[data-shift-warnings]')
         .getByText(/Ivy Cole is Unavailable/),
     ).toHaveCount(1);
-    const notes = await editShift().getByLabel('Notes (optional)').boundingBox();
-    const warningLine = await editShift().locator('[data-shift-warnings]').boundingBox();
-    expect(warningLine?.y).toBeGreaterThan((notes?.y ?? Infinity) + (notes?.height ?? 0));
+    await expect(editShift().locator('[data-dialog-footer] [data-shift-warnings]')).toBeVisible();
     await screenshotStep(page, { browserName, testInfo, name: 'edit-warned', viewportOnly: true });
     await page.keyboard.press('Escape');
   });
