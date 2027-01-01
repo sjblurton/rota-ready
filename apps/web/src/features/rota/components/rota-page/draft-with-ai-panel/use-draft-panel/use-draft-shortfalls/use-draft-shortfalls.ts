@@ -4,9 +4,9 @@ import { draftShortfallsQuery, type RotaRef } from '@/features/rota/queries/rota
 
 export function useDraftShortfalls(rotaRef: RotaRef, state: DraftState) {
   const canRead = 'canReadShortfalls' in state && state.canReadShortfalls;
-  const { data, isError } = useQuery({ ...draftShortfallsQuery(rotaRef), enabled: canRead });
+  const { data, errorUpdateCount } = useQuery({ ...draftShortfallsQuery(rotaRef), enabled: canRead });
   if (!canRead) {
     return [];
   }
-  return data === undefined && isError ? null : data;
+  return data === undefined && errorUpdateCount > 0 ? null : data;
 }

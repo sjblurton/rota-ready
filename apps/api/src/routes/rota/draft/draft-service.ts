@@ -181,7 +181,7 @@ export function createDraftService({
         send({ event: draftEventName.error, data: { code: apiErrorCode.draft_failed } });
         return;
       }
-      await sendFinishedDraft({ db, logger, send, ending, wasStoppedEarly, venue, department, weekStart });
+      sendFinishedDraft({ logger, send, ending, wasStoppedEarly });
     };
 
     return replyWithEvents(streamDraft);

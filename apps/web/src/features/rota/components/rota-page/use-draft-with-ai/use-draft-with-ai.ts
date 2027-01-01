@@ -48,7 +48,7 @@ export type DraftState =
   | ({ status: 'idle' | 'drafting' } & DraftCounts)
   | ({ status: 'stopped' } & DraftCounts & Summary)
   | ({ status: 'finished' } & DraftCounts & DraftEventData<'done'> & Summary)
-  | ({ status: 'stoppedEarly' } & DraftCounts & DraftEventData<'stopped_early'> & Summary)
+  | ({ status: 'stoppedEarly' } & DraftCounts & Summary)
   | ({ status: 'failed'; code: ApiErrorCode | undefined } & DraftCounts & Summary);
 
 const draftActionName = {
@@ -145,7 +145,6 @@ function draftReducer(state: DraftState, action: DraftAction): DraftState {
         skipped: state.skipped,
         canReadShortfalls: action.canReadShortfalls,
         spokenUnmet: action.spokenUnmet,
-        ...action.data,
       };
     }
     case draftEventName.error: {

@@ -18,7 +18,6 @@ describe.each([
       shiftsAdded: 2,
       skipped: [],
       reply: null,
-      unmetShiftNeeds: null,
       canReadShortfalls: true,
       spokenUnmet: null,
     };

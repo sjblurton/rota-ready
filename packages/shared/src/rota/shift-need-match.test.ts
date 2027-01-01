@@ -497,11 +497,17 @@ describe('unmetShiftNeeds', () => {
       });
     });
 
-    it('lists each with how many people short, in start order', () => {
-      expect(shortBy()).toEqual([
-        { shiftNeedId: 'lunch', date: FRIDAY_DATE, short: 1 },
-        { shiftNeedId: 'evening', date: FRIDAY_DATE, short: 2 },
-      ]);
+    it('lists them in start order', () => {
+      expect(shortBy().map(({ shiftNeedId }) => shiftNeedId)).toEqual(['lunch', 'evening']);
+    });
+
+    it('says how many people short each is', () => {
+      expect(shortBy()).toEqual(
+        expect.arrayContaining([
+          { shiftNeedId: 'lunch', date: FRIDAY_DATE, short: 1 },
+          { shiftNeedId: 'evening', date: FRIDAY_DATE, short: 2 },
+        ]),
+      );
     });
   });
 

@@ -108,19 +108,6 @@ export async function findRecentPublishedWeeksOfDepartment(
   return rotas.map(({ weekStart, shifts }) => ({ weekStart: localDateOfColumn(weekStart), shifts }));
 }
 
-type FindShiftsOfDepartmentWeekArguments = { departmentId: string; weekStart: string };
-
-export function findShiftsOfDepartmentWeek(
-  db: DbClient,
-  { departmentId, weekStart }: FindShiftsOfDepartmentWeekArguments,
-) {
-  return db.shift.findMany({
-    where: { departmentId, deletedAt: null, rota: { weekStart: localDateColumn(weekStart) } },
-    orderBy: inStartOrder,
-    select: { id: true, roleId: true, startsAt: true, endsAt: true, untilClose: true },
-  });
-}
-
 export function startDraftRun(db: DbClient, data: Prisma.DraftRunUncheckedCreateInput) {
   return db.draftRun.create({ data, select: { id: true } });
 }
