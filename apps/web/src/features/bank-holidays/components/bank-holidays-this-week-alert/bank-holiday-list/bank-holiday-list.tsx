@@ -1,3 +1,4 @@
+import { useIsManagerOf } from '@/features/venues/hooks/use-is-manager-of/use-is-manager-of';
 import { formatLocalDate } from '@rota-ready/shared';
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +10,7 @@ type BankHolidayListProps = { rotaRef: RotaRef; today: string };
 export function BankHolidayList({ rotaRef, today }: BankHolidayListProps) {
   const { t } = useTranslation();
   const { bankHolidays } = useRotaWeek(rotaRef);
+  const isManager = useIsManagerOf(rotaRef.venueId);
   return (
     <ul className="flex flex-col">
       {bankHolidays.map((bankHoliday) => (
@@ -16,7 +18,7 @@ export function BankHolidayList({ rotaRef, today }: BankHolidayListProps) {
           <span>
             {t('bankHolidays.thisWeek.day', { title: bankHoliday.title, date: formatLocalDate(bankHoliday.date) })}
           </span>
-          {bankHoliday.date >= today && (
+          {!isManager && bankHoliday.date >= today && (
             <Suspense fallback={null}>
               <MakeBankHolidayASpecialDayDialog venueId={rotaRef.venueId} bankHoliday={bankHoliday} />
             </Suspense>

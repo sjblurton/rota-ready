@@ -1,5 +1,6 @@
 import type { Clock } from '#src/lib/clock.js';
 import { handlerFor, reply } from '#src/contracts/endpoint.js';
+import { managerLimitOf } from '#src/modules/shifts/manager-limit.js';
 import { shiftRefusal, toSavedShift } from '#src/modules/shifts/shift-response.js';
 import { addShiftContract } from './add-shift-contract.js';
 import type { AddShiftService } from './add-shift-service.js';
@@ -11,8 +12,14 @@ export function addShiftController(addShift: AddShiftService, clock: Clock) {
   }
 
   return {
-    inDepartment: handlerFor(addShiftContract, ({ venue, userId, params, body }) =>
-      added({ venue, userId, weekStart: params.weekStart, request: body }),
+    inDepartment: handlerFor(addShiftContract, ({ venue, userId, role, department, params, body }) =>
+      added({
+        venue,
+        userId,
+        weekStart: params.weekStart,
+        request: body,
+        limit: managerLimitOf({ role, department }),
+      }),
     ),
   };
 }

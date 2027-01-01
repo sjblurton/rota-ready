@@ -96,3 +96,18 @@ export function findVenueOfStaffMember(db: DbClient, staffMemberId: string) {
     select: { venue: { select: { name: true, appName: true, appLetters: true } } },
   });
 }
+
+type HasRoleInDepartmentArguments = { staffMemberId: string; departmentId: string };
+
+export async function hasRoleInDepartment(db: DbClient, { staffMemberId, departmentId }: HasRoleInDepartmentArguments) {
+  const found = await db.staffMemberRole.count({ where: { staffMemberId, role: { departmentId, archivedAt: null } } });
+  return found > 0;
+}
+
+export async function findStaffMemberIdsOfDepartment(db: DbClient, departmentId: string) {
+  const roles = await db.staffMemberRole.findMany({
+    where: { role: { departmentId, archivedAt: null } },
+    select: { staffMemberId: true },
+  });
+  return roles.map(({ staffMemberId }) => staffMemberId);
+}

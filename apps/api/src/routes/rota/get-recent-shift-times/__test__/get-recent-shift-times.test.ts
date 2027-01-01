@@ -184,8 +184,8 @@ describe('GET /api/venues/:venueId/departments/:departmentId/staff-members/:staf
       await ask({ as: EDITOR });
     });
 
-    it('answers as it does to adding a Shift, with 404', () => {
-      expect(response.status).toBe(404);
+    it('answers as it does to adding a Shift, with the times', () => {
+      expect(response.status).toBe(200);
     });
   });
 });

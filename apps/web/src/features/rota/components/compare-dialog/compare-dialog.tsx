@@ -1,11 +1,11 @@
-import { memberRole } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { ChartNoAxesColumn } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
+import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
+import { useIsManagerOf } from '@/features/venues/hooks/use-is-manager-of/use-is-manager-of';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogTrigger } from '@/shadcn/components/ui/dialog';
@@ -14,9 +14,10 @@ import { ComparisonView } from './comparison-view/comparison-view';
 export function CompareDialog({ rotaRef }: { rotaRef: RotaRef }) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
-  const { data: venue } = useSuspenseQuery(venueQuery(rotaRef.venueId));
+  const isManager = useIsManagerOf(rotaRef.venueId);
+  const { data: departments } = useSuspenseQuery(departmentsQuery(rotaRef.venueId));
 
-  if (venue.memberRole !== memberRole.owner) {
+  if (isManager && !departments.find(({ id }) => id === rotaRef.departmentId)?.canEdit) {
     return null;
   }
 

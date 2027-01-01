@@ -1,4 +1,12 @@
-import { apiErrorCode, draftEventName, weekStartOf, type DraftEvent, rotaStatus } from '@rota-ready/shared';
+import {
+  apiErrorCode,
+  draftEventName,
+  weekStartOf,
+  type DraftEvent,
+  rotaStatus,
+  memberRole,
+  type MemberRole,
+} from '@rota-ready/shared';
 import type { Logger } from 'pino';
 import { DraftOutcome, type Venue } from '#src/generated/prisma/client.js';
 import { replyWithEvents, type EventRun } from '#src/contracts/endpoint.js';
@@ -63,6 +71,7 @@ type DraftArguments = {
   department: DraftDepartment;
   weekStart: string;
   request: { instructions: string | null; retry?: boolean | undefined };
+  role: MemberRole;
 };
 
 export function createDraftService({
@@ -111,6 +120,7 @@ export function createDraftService({
     department,
     weekStart,
     request: { instructions, retry },
+    role,
   }: DraftArguments) {
     if (!answerModel || !isAvailableFor(venue)) {
       return refuse(apiErrorCode.draft_unavailable);
@@ -131,6 +141,7 @@ export function createDraftService({
       department,
       weekStart,
       instructions,
+      isForManager: role === memberRole.manager,
     });
     const started = await startRunWithinLimits({
       venue,

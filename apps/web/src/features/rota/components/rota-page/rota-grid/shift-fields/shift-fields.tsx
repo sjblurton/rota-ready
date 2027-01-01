@@ -1,3 +1,4 @@
+import { useIsManagerOf } from '@/features/venues/hooks/use-is-manager-of/use-is-manager-of';
 import { type shiftFormSchema, type StaffMemberRole } from '@rota-ready/shared';
 import { useId, type ReactNode } from 'react';
 import { useFormContext } from 'react-hook-form';
@@ -35,6 +36,7 @@ export function ShiftFields({
 }: ShiftFieldsProps) {
   const { t } = useTranslation();
   const id = useId();
+  const isManager = useIsManagerOf(rotaRef.venueId);
   const { register, formState } = useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
   const { errors } = formState;
   const {
@@ -83,7 +85,9 @@ export function ShiftFields({
               ))}
             </NativeSelectOptGroup>
           )}
-          {chosenStaffMember && <NativeSelectOption value={NEW_ROLE}>{t('rota.shift.newRole')}</NativeSelectOption>}
+          {chosenStaffMember && !isManager && (
+            <NativeSelectOption value={NEW_ROLE}>{t('rota.shift.newRole')}</NativeSelectOption>
+          )}
         </NativeSelect>
         {chosenStaffMember && hasNoRoleHere && (
           <NoRoleHereDescription

@@ -3,6 +3,7 @@ import type { Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse } from '#src/lib/service-result.js';
 import type { RotaDepartment } from '#src/modules/rotas/rota-data.js';
+import type { ManagerLimit } from '#src/modules/shifts/manager-limit.js';
 import { checkShift } from '#src/modules/shifts/shift-check.js';
 import { findShiftInWeek } from '#src/modules/shifts/shift-data.js';
 import { findShortRestBeforeSaving } from '#src/modules/shifts/rest-warnings.js';
@@ -28,6 +29,7 @@ type PreviewRestWarningsArguments = {
   weekStart: string;
   request: ShiftRequest;
   shiftId: string | undefined;
+  limit: ManagerLimit | null;
 };
 
 export function createPreviewRestWarningsService({ db }: CreatePreviewRestWarningsServiceArguments) {
@@ -37,6 +39,7 @@ export function createPreviewRestWarningsService({ db }: CreatePreviewRestWarnin
     weekStart,
     request,
     shiftId,
+    limit,
   }: PreviewRestWarningsArguments) {
     return db.$transaction(async (tx) => {
       const existing = shiftId
@@ -53,7 +56,7 @@ export function createPreviewRestWarningsService({ db }: CreatePreviewRestWarnin
         });
         return { ok: true as const, departmentId: existing.departmentId, shortRest: savedRest };
       }
-      const checked = await checkShift(tx, { venue, weekStart, request, ...(existing && { existing }) });
+      const checked = await checkShift(tx, { venue, weekStart, request, limit, ...(existing && { existing }) });
       if (
         !checked.ok &&
         (checked.code === apiErrorCode.shift_overlaps || checked.code === apiErrorCode.shift_overlaps_other_department)

@@ -1,3 +1,4 @@
+import { useIsManagerOf } from '@/features/venues/hooks/use-is-manager-of/use-is-manager-of';
 import { formatLocalDate } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { DialogCancel } from '@/components/dialog-cancel/dialog-cancel';
@@ -18,6 +19,7 @@ interface SendUpdatesDialogProps {
 
 export function SendUpdatesDialog({ rotaRef, today }: SendUpdatesDialogProps) {
   const { t } = useTranslation();
+  const isManager = useIsManagerOf(rotaRef.venueId);
   const { open, openOrClose, confirm, isPending, result, notified, hasUnsentChanges, staffNotifiedBy, timeZone, week } =
     useSendUpdatesDialog(rotaRef);
 
@@ -44,7 +46,7 @@ export function SendUpdatesDialog({ rotaRef, today }: SendUpdatesDialogProps) {
           description={
             notified.length === 0
               ? t(`rota.sendUpdates.nobodyToNotify.${result.notifiedBy}`)
-              : t(`rota.sendUpdates.notified.${result.notifiedBy}`)
+              : t(`rota.sendUpdates.notified.${isManager ? 'manager' : result.notifiedBy}`)
           }
           buttons={
             <DialogClose asChild>
@@ -60,7 +62,7 @@ export function SendUpdatesDialog({ rotaRef, today }: SendUpdatesDialogProps) {
           title={{ phone: t('rota.sendUpdates.phoneTitle'), computer: t('rota.sendUpdates.title', { date }) }}
           weekStart={rotaRef.weekStart}
           today={today}
-          description={t(`rota.sendUpdates.description.${staffNotifiedBy}`)}
+          description={t(`rota.sendUpdates.description.${isManager ? 'manager' : staffNotifiedBy}`)}
           isSending={isPending}
           buttons={
             <>

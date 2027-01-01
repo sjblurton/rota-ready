@@ -4,6 +4,7 @@ import {
   notifiedBy,
   sendUpdatesResultSchema,
   shiftUpdateKind,
+  type MemberRole,
   type ShiftUpdate as ShiftUpdateResponse,
 } from '@rota-ready/shared';
 import { handlerFor, reply } from '#src/contracts/endpoint.js';
@@ -20,7 +21,7 @@ function toShiftUpdate(update: ShiftUpdate): ShiftUpdateResponse {
   return { kind: update.kind, ...toShiftTimes(update.times) };
 }
 
-function toSendUpdatesResult(result: NotifyResult<StaffMemberToUpdate>) {
+function toSendUpdatesResult(result: NotifyResult<StaffMemberToUpdate>, role: MemberRole) {
   if (result.notifiedBy === notifiedBy.rota_ready) {
     const updatesOf = new Map(
       result.emails.map(({ staffMember, status, updates }) => [
@@ -30,7 +31,7 @@ function toSendUpdatesResult(result: NotifyResult<StaffMemberToUpdate>) {
     );
     return sendUpdatesResultSchema.parse({
       notifiedBy: result.notifiedBy,
-      emails: toEmails(result.emails).map((email) => ({ ...email, updates: updatesOf.get(email.staffMemberId) })),
+      emails: toEmails(result.emails, role).map((email) => ({ ...email, updates: updatesOf.get(email.staffMemberId) })),
     });
   }
   return sendUpdatesResultSchema.parse({
@@ -42,14 +43,14 @@ function toSendUpdatesResult(result: NotifyResult<StaffMemberToUpdate>) {
 }
 
 export function sendUpdatesController(sendUpdates: SendUpdatesService) {
-  async function sent(input: Parameters<SendUpdatesService>[0]) {
+  async function sent(input: Parameters<SendUpdatesService>[0], role: MemberRole) {
     const result = await sendUpdates(input);
-    return result.ok ? reply(toSendUpdatesResult(result)) : result;
+    return result.ok ? reply(toSendUpdatesResult(result, role)) : result;
   }
 
   return {
-    inDepartment: handlerFor(sendUpdatesContract, ({ venue, userId, department, params, body }) =>
-      sent({ venue, userId, department, weekStart: params.weekStart, seenShifts: body?.seenShifts }),
+    inDepartment: handlerFor(sendUpdatesContract, ({ venue, userId, role, department, params, body }) =>
+      sent({ venue, userId, department, weekStart: params.weekStart, seenShifts: body?.seenShifts }, role),
     ),
   };
 }

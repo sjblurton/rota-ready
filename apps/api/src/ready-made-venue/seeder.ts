@@ -257,7 +257,7 @@ export function createSeeder({ db, staffLinkKey }: CreateSeederArguments) {
     async addShift(venue: Venue, weekStart: string, request: ShiftRequest) {
       return succeeded(
         `add a Shift starting ${request.startsAt}`,
-        await addShiftService({ venue, userId: actingUserId, weekStart, request }),
+        await addShiftService({ venue, userId: actingUserId, weekStart, request, limit: null }),
       ).shift;
     },
 
@@ -272,6 +272,7 @@ export function createSeeder({ db, staffLinkKey }: CreateSeederArguments) {
           shiftId: shift.id,
           request,
           saveCheck: {},
+          limit: null,
         }),
       );
     },
@@ -300,7 +301,7 @@ export function createSeeder({ db, staffLinkKey }: CreateSeederArguments) {
     async addRow({ venue, department, weekStart, row }: AddRowArguments) {
       succeeded(
         `add a row to ${department.name}'s Week of ${weekStart}`,
-        await addRow({ venue, userId: actingUserId, department, weekStart, row }),
+        await addRow({ venue, userId: actingUserId, department, weekStart, row, limit: null }),
       );
     },
 

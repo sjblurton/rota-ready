@@ -1,3 +1,4 @@
+import { useIsManagerOf } from '@/features/venues/hooks/use-is-manager-of/use-is-manager-of';
 import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ItemGroup } from '@/components/item-group/item-group';
@@ -23,11 +24,12 @@ export function DaySheetBody({ rotaRef, today, date, headingRef }: DaySheetBodyP
   const { t } = useTranslation();
   const { working, notWorking, restWarnings } = useDayPeople({ rotaRef, today, date });
   const dialogs = useDaySheetDialogs({ rotaRef, date, headingRef });
+  const isManager = useIsManagerOf(rotaRef.venueId);
 
   return (
     <SheetHeadingContext value={headingRef}>
       <PanelBody>
-        <DaySpecialDayButton key={date} rotaRef={rotaRef} today={today} date={date} />
+        {!isManager && <DaySpecialDayButton key={date} rotaRef={rotaRef} today={today} date={date} />}
         <DayWorkingSection headingRef={headingRef} isNobodyWorking={working.length === 0}>
           {working.map((each) => (
             <WorkingRow

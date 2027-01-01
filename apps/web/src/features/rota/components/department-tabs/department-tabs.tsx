@@ -39,7 +39,7 @@ export function DepartmentTabs({ rotaRef, status, refreshing = false, children }
     refreshing ? refreshingRotaStatusesQuery({ venueId, weekStart }) : rotaStatusesQuery({ venueId, weekStart }),
   );
 
-  if (departments.length < 2) {
+  if (departments.every(({ id }) => id === departmentId)) {
     return (
       <div className="flex flex-col gap-4 max-lg:gap-2">
         {isPhone && <PhoneDepartmentLine rotaRef={rotaRef} status={status} />}
@@ -68,6 +68,11 @@ export function DepartmentTabs({ rotaRef, status, refreshing = false, children }
               })
             }
           >
+            {departments.every(({ id }) => id !== chosenId) && (
+              <NativeSelectOption value={chosenId} disabled>
+                {t('rota.chooseDepartment')}
+              </NativeSelectOption>
+            )}
             {departments.map((department) => (
               <NativeSelectOption key={department.id} value={department.id}>
                 {department.id === chosenId

@@ -22,12 +22,14 @@ import {
 } from '#src/modules/rotas/rota-data.js';
 import { findLiveShiftsOfStaffBetween, hasLiveShifts, type ShiftTimes } from '#src/modules/shifts/shift-data.js';
 import { closesOf, untilCloseEnd } from '#src/modules/until-close/until-close.js';
-import { lockActiveStaffMembersUntilCommit } from '#src/modules/staff-members/staff-member-data.js';
+import {
+  findStaffMemberIdsOfDepartment,
+  lockActiveStaffMembersUntilCommit,
+} from '#src/modules/staff-members/staff-member-data.js';
 import {
   createShifts,
   findLiveShiftsOfActiveStaffInWeek,
   findRowsOfWeek,
-  findStaffMemberIdsOfDepartment,
   type ShiftToCopy,
 } from './copy-last-week-data.js';
 

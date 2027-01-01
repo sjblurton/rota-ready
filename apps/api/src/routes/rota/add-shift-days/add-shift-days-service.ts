@@ -9,6 +9,7 @@ import type { Prisma, Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
+import type { ManagerLimit } from '#src/modules/shifts/manager-limit.js';
 import { addShiftsToRota, type NewShift } from '#src/modules/shifts/shift-addition.js';
 import { checkShift, type SavedShiftResult } from '#src/modules/shifts/shift-check.js';
 import type { ShiftWithRole } from '#src/modules/shifts/shift-data.js';
@@ -25,7 +26,7 @@ type AddShiftDaysResult =
   | Refused<'not_found' | 'invalid_request'>
   | { ok: true; added: SavedShift[]; refused: { startsAt: string; refusal: DayRefusal }[] };
 
-type CheckDayArguments = { venue: Venue; weekStart: string; request: ShiftRequest };
+type CheckDayArguments = { venue: Venue; weekStart: string; request: ShiftRequest; limit: ManagerLimit | null };
 
 async function findAlreadyAdded(tx: Prisma.TransactionClient, { venue, request }: CheckDayArguments) {
   const usualRole = request.roleId ? null : await findUsualRole(tx, request.staffMemberId);
@@ -65,6 +66,7 @@ type AddShiftDaysArguments = {
   userId: string;
   weekStart: string;
   shifts: ShiftDaysRequest['shifts'];
+  limit: ManagerLimit | null;
 };
 
 export function createAddShiftDaysService({ db, clock }: CreateAddShiftDaysServiceArguments) {
@@ -73,6 +75,7 @@ export function createAddShiftDaysService({ db, clock }: CreateAddShiftDaysServi
     userId,
     weekStart,
     shifts,
+    limit,
   }: AddShiftDaysArguments): Promise<AddShiftDaysResult> {
     if (shifts.some(({ startsAt }) => weekStartOf(new Date(startsAt), venue.timeZone) !== weekStart)) {
       return refuse(apiErrorCode.invalid_request);
@@ -80,7 +83,7 @@ export function createAddShiftDaysService({ db, clock }: CreateAddShiftDaysServi
     return db.$transaction(async (tx): Promise<AddShiftDaysResult> => {
       const days = [];
       for (const request of shifts) {
-        days.push(await checkDay(tx, { venue, weekStart, request }));
+        days.push(await checkDay(tx, { venue, weekStart, request, limit }));
       }
       const toAdd = [];
       const added: SavedShift[] = [];

@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const discardChangesContract = contract({
   method: 'post',
   path: '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/discard-changes',
-  access: 'venueOwner',
+  access: 'departmentEditor',
   summary: 'Put a published Rota back to what Staff Members were last told',
   description:
     'Puts changed and deleted Shifts back, deletes Shifts added since, and returns Staff Members removed from the Rota since. Nobody is notified. A Shift that has started, or that would go to an archived person or clash, stays as it is. Send the `seen` of the list the changes were read from: it refuses when the list is no longer the same.',

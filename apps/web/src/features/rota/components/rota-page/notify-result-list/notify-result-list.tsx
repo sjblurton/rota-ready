@@ -23,14 +23,17 @@ export function NotifyResultList({ timeZone, week, result }: NotifyResultListPro
     return null;
   }
 
+  const unsent = people.filter(({ status }) => status !== emailStatus.sent);
+  const isForOwnerToSend = unsent.every(({ staffLinkToken }) => staffLinkToken === null);
+
   return (
     <>
       <MessageGroupButton week={week} />
       <NotifyGroup
-        heading={t('rota.notify.sendYourself')}
+        heading={t(isForOwnerToSend ? 'rota.notify.askOwner' : 'rota.notify.sendYourself')}
         timeZone={timeZone}
         week={week}
-        people={people.filter(({ status }) => status !== emailStatus.sent)}
+        people={unsent}
       />
       <NotifyGroup
         heading={t('rota.notify.emailed')}

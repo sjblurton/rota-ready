@@ -3,6 +3,7 @@ import type { Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { addShiftsToRota } from '#src/modules/shifts/shift-addition.js';
+import type { ManagerLimit } from '#src/modules/shifts/manager-limit.js';
 import { checkShift, type SavedShiftResult } from '#src/modules/shifts/shift-check.js';
 
 type CreateAddShiftServiceArguments = { db: Db; clock: Clock };
@@ -12,12 +13,19 @@ type AddShiftArguments = {
   userId: string;
   weekStart: string;
   request: ShiftRequest;
+  limit: ManagerLimit | null;
 };
 
 export function createAddShiftService({ db, clock }: CreateAddShiftServiceArguments) {
-  return async function addShift({ venue, userId, weekStart, request }: AddShiftArguments): Promise<SavedShiftResult> {
+  return async function addShift({
+    venue,
+    userId,
+    weekStart,
+    request,
+    limit,
+  }: AddShiftArguments): Promise<SavedShiftResult> {
     return db.$transaction(async (tx): Promise<SavedShiftResult> => {
-      const checked = await checkShift(tx, { venue, weekStart, request });
+      const checked = await checkShift(tx, { venue, weekStart, request, limit });
       if (!checked.ok) {
         return checked;
       }

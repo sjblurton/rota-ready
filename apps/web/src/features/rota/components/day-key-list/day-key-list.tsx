@@ -5,7 +5,7 @@ import { markerIcon, todayClassName } from '@/features/rota/components/rota-day-
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { KeySwatch } from '@/features/rota/components/key-swatch/key-swatch';
 
-export function DayKeyList() {
+export function DayKeyList({ isForManager = false }: { isForManager?: boolean }) {
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
   return (
@@ -24,7 +24,7 @@ export function DayKeyList() {
       </li>
       <li className="flex items-center gap-2">
         <KeySwatch className="border-border" icon={Flag} />
-        {t('rota.dayKey.bankHoliday')}
+        {t(isForManager ? 'rota.dayKey.bankHolidayAsManager' : 'rota.dayKey.bankHoliday')}
       </li>
       <li className="flex items-center gap-2">
         <KeySwatch className="day-unavailable border-unavailable-border" icon={CalendarX} />

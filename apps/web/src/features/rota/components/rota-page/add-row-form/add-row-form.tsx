@@ -1,3 +1,4 @@
+import { useIsManagerOf } from '@/features/venues/hooks/use-is-manager-of/use-is-manager-of';
 import { useId, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
@@ -25,7 +26,8 @@ export function AddRowForm({ rotaRef, onAdded }: AddRowFormProps) {
   const canChoose = onlyRole && notOnRota.length > 0;
   const holdsOpenWhileAddingRef = useUnsavedChangesRef({ hasChanges: false, isSaving: isPending });
   const submit: ComponentProps<'form'>['onSubmit'] = (event) => void form.handleSubmit(onSubmit)(event);
-  const newStaffMember = <NewStaffMemberRowDialog rotaRef={rotaRef} onAdded={onAdded} />;
+  const isManager = useIsManagerOf(rotaRef.venueId);
+  const newStaffMember = !isManager && <NewStaffMemberRowDialog rotaRef={rotaRef} onAdded={onAdded} />;
   const addedRole = onlyRole && chosenFromElsewhere && (
     <FieldDescription>
       {asksForRole

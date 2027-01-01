@@ -1,5 +1,6 @@
 import type { Clock } from '#src/lib/clock.js';
 import { handlerFor, reply } from '#src/contracts/endpoint.js';
+import { managerLimitOf } from '#src/modules/shifts/manager-limit.js';
 import { shiftRefusal, toSavedShift } from '#src/modules/shifts/shift-response.js';
 import { editShiftContract } from './edit-shift-contract.js';
 import type { EditShiftService } from './edit-shift-service.js';
@@ -17,8 +18,9 @@ export function editShiftController(editShift: EditShiftService, clock: Clock) {
   }
 
   return {
-    inDepartment: handlerFor(editShiftContract, ({ venue, userId, department, params, body }) =>
+    inDepartment: handlerFor(editShiftContract, ({ venue, userId, role, department, params, body }) =>
       edited({
+        limit: managerLimitOf({ role, department }),
         venue,
         userId,
         department,

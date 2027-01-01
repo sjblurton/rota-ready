@@ -4,7 +4,7 @@ import { contract } from '#src/contracts/endpoint.js';
 export const copyLastWeekContract = contract({
   method: 'post',
   path: '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/copy-last-week',
-  access: 'venueOwner',
+  access: 'departmentEditor',
   summary: "Copy last Week's Shifts into an empty draft Rota",
   description:
     "Copies the Shifts of the Department's Rota one Week earlier, and the Staff Members on it, onto this Week, and lists every other Staff Member who works one of the Department's Roles. It skips the Shifts that no longer fit and reports how many.",

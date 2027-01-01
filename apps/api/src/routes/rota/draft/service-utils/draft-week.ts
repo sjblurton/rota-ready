@@ -37,7 +37,7 @@ import {
   findStaffWorkingDepartment,
 } from '#src/routes/rota/draft/draft-data.js';
 import type { DraftTimeBalance } from './draft-fairness.js';
-import { draftPrompt, DRAFT_PAST_WEEKS, type StaffMemberToDraft } from './draft-prompt.js';
+import { draftPrompt, DRAFT_PAST_WEEKS, type ShiftToDraftAround, type StaffMemberToDraft } from './draft-prompt.js';
 
 export interface DraftDepartment extends RotaDepartment {
   name: string;
@@ -187,9 +187,13 @@ type PromptForWeekArguments = {
   department: DraftDepartment;
   weekStart: string;
   instructions: string | null;
+  isForManager: boolean;
 };
 
-export async function promptForWeek(db: Db, { venue, department, weekStart, instructions }: PromptForWeekArguments) {
+export async function promptForWeek(
+  db: Db,
+  { venue, department, weekStart, instructions, isForManager }: PromptForWeekArguments,
+) {
   const [departments, staff, roles, shiftNeeds, departmentClose, specialDays, pastWeeks] = await Promise.all([
     findActiveDepartments(db, venue.id),
     staffToDraft(db, { venue, department, weekStart }),
@@ -218,11 +222,15 @@ export async function promptForWeek(db: Db, { venue, department, weekStart, inst
     departmentClose,
     specialDays,
     staff,
-    shifts,
+    shifts: isForManager ? withoutOtherDepartmentsRoles(shifts, department.id) : shifts,
     pastWeeks,
     instructions,
   });
   return { ...prompt, shiftNeeds };
+}
+
+function withoutOtherDepartmentsRoles(shifts: ShiftToDraftAround[], departmentId: string) {
+  return shifts.map((shift) => (shift.departmentId === departmentId ? shift : { ...shift, role: null }));
 }
 
 type StartOfDayArguments = { localDate: string; timeZone: string };

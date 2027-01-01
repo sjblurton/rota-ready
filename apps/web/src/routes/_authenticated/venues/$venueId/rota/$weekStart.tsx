@@ -1,11 +1,14 @@
 import { apiErrorCode, localDateOf, memberRole, weekStartOf } from '@rota-ready/shared';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { z } from 'zod';
-import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
+import {
+  departmentsQuery,
+  refreshingDepartmentsQuery,
+} from '@/features/departments/queries/department-queries/department-queries';
 import { rememberViewedWeek } from '@/features/rota/utils/last-viewed-week/last-viewed-week';
 import { RotaLoadError } from '@/features/rota/components/rota-load-error/rota-load-error';
 import { RotaPage } from '@/features/rota/components/rota-page/rota-page';
-import { ViewerRotaPage } from '@/features/rota/components/viewer-rota-page/viewer-rota-page';
+import { ManagerRotaPage } from '@/features/rota/components/manager-rota-page/manager-rota-page';
 import { publishedRotaQuery, rotaQuery, rotaStatusesQuery } from '@/features/rota/queries/rota-queries/rota-queries';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
@@ -28,28 +31,28 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$week
     const departmentId = deps.department ?? departments[0]?.id ?? '';
     const rotaRef = { venueId, departmentId, weekStart };
     const isManager = venue.memberRole === memberRole.manager;
-    if (isManager && !deps.department && departments.length === 0) {
+    const listed = isManager ? await context.queryClient.query(refreshingDepartmentsQuery(venueId)) : departments;
+    const isViewer = isManager && !listed.find(({ id }) => id === departmentId)?.canEdit;
+    if (isManager && !deps.department && listed.length === 0) {
       throw redirect({ to: '/ask-the-owner' });
     }
-    if (isManager) {
-      await Promise.all([
-        context.queryClient.query({ ...publishedRotaQuery(rotaRef), retry: false }),
-        context.queryClient.query(rotaStatusesQuery({ venueId, weekStart })),
-      ]).catch((error: unknown) => {
-        const canHaveLostIt = departments.length === 0 || departments.some(({ id }) => id === departmentId);
-        if (canHaveLostIt && hasErrorCode(error, apiErrorCode.not_found)) {
-          throw redirect({ to: '/ask-the-owner' });
-        }
-        throw error;
-      });
-    } else {
-      await Promise.all([
-        context.queryClient.query(rotaQuery(rotaRef)),
-        context.queryClient.query(rotaStatusesQuery({ venueId, weekStart })),
-        context.queryClient.query(staffMembersQuery(venueId)),
-        context.queryClient.query(rolesQuery(venueId)),
-      ]);
-    }
+    const loadingViewer = () => [
+      context.queryClient.query({ ...publishedRotaQuery(rotaRef), retry: false }),
+      context.queryClient.query(rotaStatusesQuery({ venueId, weekStart })),
+    ];
+    const loadingEditor = () => [
+      context.queryClient.query(rotaQuery(rotaRef)),
+      context.queryClient.query(rotaStatusesQuery({ venueId, weekStart })),
+      context.queryClient.query(staffMembersQuery(venueId)),
+      context.queryClient.query(rolesQuery(venueId)),
+    ];
+    await Promise.all<unknown>(isViewer ? loadingViewer() : loadingEditor()).catch((error: unknown) => {
+      const canHaveLostIt = departments.length === 0 || departments.some(({ id }) => id === departmentId);
+      if (isManager && canHaveLostIt && hasErrorCode(error, apiErrorCode.not_found)) {
+        throw redirect({ to: '/ask-the-owner' });
+      }
+      throw error;
+    });
     const now = new Date();
     const departmentShown = departments.find((department) => department.id === deps.department);
     rememberViewedWeek(venueId, { weekStart, departmentId: departmentShown?.id }, now);
@@ -67,8 +70,13 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$week
 function RotaRoute() {
   const { department } = Route.useSearch();
   const { thisWeekStart, today, rotaRef, isManager } = Route.useLoaderData();
-  if (isManager) {
-    return <ViewerRotaPage rotaRef={rotaRef} thisWeekStart={thisWeekStart} today={today} />;
+  const page = <RotaPage rotaRef={rotaRef} department={department} thisWeekStart={thisWeekStart} today={today} />;
+  if (!isManager) {
+    return page;
   }
-  return <RotaPage rotaRef={rotaRef} department={department} thisWeekStart={thisWeekStart} today={today} />;
+  return (
+    <ManagerRotaPage rotaRef={rotaRef} thisWeekStart={thisWeekStart} today={today}>
+      {page}
+    </ManagerRotaPage>
+  );
 }

@@ -1,3 +1,4 @@
+import { useIsManagerOf } from '@/features/venues/hooks/use-is-manager-of/use-is-manager-of';
 import { rotaStatus } from '@rota-ready/shared';
 import { useState } from 'react';
 import { WeekHeader } from '@/features/rota/components/week-header/week-header';
@@ -28,6 +29,7 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
   const { venueId, weekStart } = rotaRef;
   const rota = useRefreshingRota(rotaRef);
   const isPhone = usePhoneLayout();
+  const isManager = useIsManagerOf(venueId);
   const focusTargets = useElementReferences();
   const [opened, setOpened] = useState<OpenedShift | null>(null);
   const hasWeekStarted = weekStart <= thisWeekStart;
@@ -37,7 +39,9 @@ export function RotaPage({ rotaRef, department, thisWeekStart, today }: RotaPage
     <RotaFocusTargetsContext value={focusTargets}>
       <OpenedShiftContext value={{ opened, setOpened }}>
         <SwipeWeeks rotaRef={rotaRef}>
-          <PageHelpLink task={rota.status === rotaStatus.published ? 'see-whos-confirmed' : 'build-a-week'} />
+          {!isManager && (
+            <PageHelpLink task={rota.status === rotaStatus.published ? 'see-whos-confirmed' : 'build-a-week'} />
+          )}
           <WeekHeader
             venueId={venueId}
             weekStart={rota.weekStart}

@@ -5,6 +5,7 @@ import type { Db } from '#src/lib/db.js';
 import { refuse, type Refused } from '#src/lib/service-result.js';
 import { recordRotaHistory, shiftSnapshotOf } from '#src/modules/rota-history/rota-history.js';
 import { addRotaRows, findRotaOfWeek, lockRotaUntilCommit, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
+import type { ManagerLimit } from '#src/modules/shifts/manager-limit.js';
 import { checkShift, type SavedShiftResult } from '#src/modules/shifts/shift-check.js';
 import { findShiftInWeek } from '#src/modules/shifts/shift-data.js';
 import { wasChangedSinceSeen } from '#src/modules/shifts/shift-version.js';
@@ -22,6 +23,7 @@ type EditShiftArguments = {
   shiftId: string;
   request: ShiftRequest;
   saveCheck: ShiftSaveCheck;
+  limit: ManagerLimit | null;
 };
 
 export function createEditShiftService({ db, clock }: CreateEditShiftServiceArguments) {
@@ -33,6 +35,7 @@ export function createEditShiftService({ db, clock }: CreateEditShiftServiceArgu
     shiftId,
     request,
     saveCheck,
+    limit,
   }: EditShiftArguments): Promise<EditShiftResult> {
     const rota = await findRotaOfWeek(db, { departmentId: department.id, weekStart });
     if (!rota) {
@@ -47,7 +50,7 @@ export function createEditShiftService({ db, clock }: CreateEditShiftServiceArgu
       if (wasChangedSinceSeen(existing, saveCheck)) {
         return refuse(apiErrorCode.shift_out_of_date);
       }
-      const checked = await checkShift(tx, { venue, weekStart, request, existing });
+      const checked = await checkShift(tx, { venue, weekStart, request, existing, limit });
       if (!checked.ok) {
         return checked;
       }
