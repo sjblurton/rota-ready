@@ -1,4 +1,4 @@
-import { RotaStatus, ShiftResponse, type Prisma } from '#src/generated/prisma/client.js';
+import { Prisma, RotaStatus, ShiftResponse } from '#src/generated/prisma/client.js';
 import type { ShiftTimesResponse } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
 import { withShiftRole, type NotifiedShiftTimes } from '#src/modules/shifts/shift-data.js';
@@ -30,12 +30,12 @@ function publishedShiftNotShownTo(staffMemberId: string) {
   };
 }
 
-export function markShiftsOfRotaNotified(db: DbClient, rotaId: string) {
+export function markShiftsNotified(db: DbClient, shiftIds: string[]) {
   return db.$executeRaw`
     UPDATE shifts
     SET notified_staff_member_id = staff_member_id, notified_starts_at = starts_at, notified_ends_at = ends_at,
       notified_until_close = until_close
-    WHERE rota_id = ${rotaId}::uuid
+    WHERE id IN (${Prisma.join(shiftIds.map((id) => Prisma.sql`${id}::uuid`))})
   `;
 }
 

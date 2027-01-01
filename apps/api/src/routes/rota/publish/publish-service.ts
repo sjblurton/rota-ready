@@ -1,4 +1,4 @@
-import { apiErrorCode } from '@rota-ready/shared';
+import { apiErrorCode, type SeenShift } from '@rota-ready/shared';
 import type { Logger } from 'pino';
 import { RotaHistoryKind, RotaStatus, type Prisma, type Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
@@ -14,8 +14,9 @@ import {
 } from '#src/modules/notify-staff/notify-staff-service.js';
 import { recordRotaHistory } from '#src/modules/rota-history/rota-history.js';
 import { findOrStartRota, findRota, lockRotaUntilCommit, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
-import { markShiftsOfRotaNotified } from '#src/modules/shift-notifications/shift-notification-data.js';
-import { hasLiveShifts } from '#src/modules/shifts/shift-data.js';
+import { markShiftsNotified } from '#src/modules/shift-notifications/shift-notification-data.js';
+import { findLiveShiftVersions } from '#src/modules/shifts/shift-data.js';
+import { shareVenueUntilCommit } from '#src/modules/venues/venue-data.js';
 import { findActiveStaffMembersOnRota, markRotaPublished } from './publish-data.js';
 
 interface PublishDependencies {
@@ -27,15 +28,31 @@ interface PublishDependencies {
   logger: Logger;
 }
 
-async function refuseUnlessDraftWithShifts(tx: Prisma.TransactionClient, rotaId: string) {
+type HaveShiftsChangedSinceSeenArguments = { shifts: SeenShift[]; seenShifts: SeenShift[] };
+
+function haveShiftsChangedSinceSeen({ shifts, seenShifts }: HaveShiftsChangedSinceSeenArguments) {
+  const seenVersions = new Map(seenShifts.map(({ id, version }) => [id, version]));
+  return shifts.length !== seenVersions.size || shifts.some(({ id, version }) => seenVersions.get(id) !== version);
+}
+
+type ReadPublishableShiftsArguments = { rotaId: string; seenShifts: SeenShift[] | undefined };
+
+async function readPublishableShifts(
+  tx: Prisma.TransactionClient,
+  { rotaId, seenShifts }: ReadPublishableShiftsArguments,
+) {
   const rota = await findRota(tx, rotaId);
   if (rota.status !== RotaStatus.draft) {
     return refuse(apiErrorCode.rota_already_published);
   }
-  if (!(await hasLiveShifts(tx, rotaId))) {
+  const shifts = await findLiveShiftVersions(tx, rotaId);
+  if (shifts.length === 0) {
     return refuse(apiErrorCode.rota_has_no_shifts);
   }
-  return null;
+  if (seenShifts && haveShiftsChangedSinceSeen({ shifts, seenShifts })) {
+    return refuse(apiErrorCode.shift_out_of_date);
+  }
+  return { ok: true as const, shiftIds: shifts.map(({ id }) => id) };
 }
 
 type PublishArguments = {
@@ -43,6 +60,7 @@ type PublishArguments = {
   userId: string;
   department: RotaDepartment;
   weekStart: string;
+  seenShifts?: SeenShift[] | undefined;
 };
 
 export function createPublishService({ db, clock, staffLinkKey, emailSender, webUrl, logger }: PublishDependencies) {
@@ -53,19 +71,22 @@ export function createPublishService({ db, clock, staffLinkKey, emailSender, web
     userId,
     department,
     weekStart,
+    seenShifts,
   }: PublishArguments): Promise<
-    ({ ok: true } & NotifyResult<StaffMemberToNotify>) | Refused<'rota_already_published' | 'rota_has_no_shifts'>
+    | ({ ok: true } & NotifyResult<StaffMemberToNotify>)
+    | Refused<'rota_already_published' | 'rota_has_no_shifts' | 'shift_out_of_date'>
   > {
     const rota = await findOrStartRota(db, department, weekStart);
     const refused = await db.$transaction(async (tx) => {
       await lockRotaUntilCommit(tx, rota.id);
-      const notPublishable = await refuseUnlessDraftWithShifts(tx, rota.id);
-      if (notPublishable) {
-        return notPublishable;
+      await shareVenueUntilCommit(tx, venue.id);
+      const publishable = await readPublishableShifts(tx, { rotaId: rota.id, seenShifts });
+      if (!publishable.ok) {
+        return publishable;
       }
       const now = clock.now();
       await markRotaPublished(tx, rota.id, now);
-      await markShiftsOfRotaNotified(tx, rota.id);
+      await markShiftsNotified(tx, publishable.shiftIds);
       await recordRotaHistory(tx, now, {
         venueId: venue.id,
         rotaId: rota.id,
