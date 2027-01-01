@@ -6,7 +6,7 @@ import query from '@tanstack/eslint-plugin-query';
 import { ESLint, type Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { restrictedSyntaxCopy } from './configs/tests.ts';
+import { restrictedSyntaxCopy } from './configs/restricted-syntax-copy.ts';
 import { rotaReady } from './rota-ready.ts';
 
 const repositoryRoot = fileURLToPath(new URL('../../..', import.meta.url));

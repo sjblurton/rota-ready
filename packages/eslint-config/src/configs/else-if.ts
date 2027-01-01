@@ -1,5 +1,5 @@
 import { defineConfig } from 'eslint/config';
-import { restrictedSyntaxCopy } from './tests.ts';
+import { restrictedSyntaxCopy } from './restricted-syntax-copy.ts';
 
 const noElseIfSyntax = {
   selector: 'IfStatement > IfStatement.alternate',

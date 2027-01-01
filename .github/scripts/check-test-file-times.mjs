@@ -1,3 +1,6 @@
+// Fails when a test file that a pull request adds or changes is far slower than the rest, and warns about the others.
+// CI runs it after the tests (.github/workflows/ci.yml). To run it: `pnpm test:file-times <base>` after a test run,
+// which reads that run's reports. Without <base> it only warns.
 import process from 'node:process';
 import {
   FAIL_MULTIPLE,

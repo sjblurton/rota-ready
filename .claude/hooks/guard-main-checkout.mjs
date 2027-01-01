@@ -1,3 +1,7 @@
+// Stops an agent running a git command that would switch, merge into, reset or rebase the main checkout,
+// or that would write git config.
+// Claude Code runs it before each shell command (.claude/settings.json), so you don't run it yourself.
+// It reads the command as JSON on stdin. Exit code 2 blocks the command and says why.
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -35,6 +39,17 @@ const configWriteOptions = new Set([
 const configOptionsWithValue = new Set(['--file', '-f', '--blob', '--type', '--default', '--comment']);
 const unresolvable = Symbol('unresolvable');
 
+function readInsideQuotes({ command, index, quote }) {
+  const char = command[index];
+  if (char === quote) {
+    return { text: '', nextIndex: index, openQuote: null };
+  }
+  if (char === '\\' && quote === '"' && index + 1 < command.length) {
+    return { text: command[index + 1], nextIndex: index + 1, openQuote: quote };
+  }
+  return { text: char, nextIndex: index, openQuote: quote };
+}
+
 function tokenize(command) {
   const tokens = [];
   let word = null;
@@ -46,19 +61,14 @@ function tokenize(command) {
     word = null;
   };
   for (let index = 0; index < command.length; index += 1) {
-    const char = command[index];
     if (quote) {
-      if (char === quote) {
-        quote = null;
-        continue;
-      }
-      if (char === '\\' && quote === '"' && index + 1 < command.length) {
-        word += command[(index += 1)];
-        continue;
-      }
-      word += char;
+      const { text, nextIndex, openQuote } = readInsideQuotes({ command, index, quote });
+      word += text;
+      index = nextIndex;
+      quote = openQuote;
       continue;
     }
+    const char = command[index];
     if (char === "'" || char === '"') {
       quote = char;
       word ??= '';
