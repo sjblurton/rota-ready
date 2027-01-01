@@ -34,7 +34,7 @@ A `.tsx` file holds one component and no hooks. Each item has its own folder, in
 
 ```
 features/special-days/
-  components/                        also hooks/, queries/ (mutations too), utils/
+  components/                        also hooks/, queries/ (mutations too), utils/, schemas/
     edit-special-day-form/
       edit-special-day-form.tsx      public: two dialogs and the phone page use it
       use-edit-special-day-form.ts   private to edit-special-day-form

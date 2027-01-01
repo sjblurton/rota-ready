@@ -18,7 +18,7 @@ On a phone, use `ItemGroup`'s `layout="page-rows"` (`top-page-rows` at the top o
 
 `Accordion`, `AccordionItem`, `AccordionTrigger` and `AccordionContent` are bricks.
 
-`AccordionContent` always sets `h-auto`, so keep it. shadcn fixes the inner height, so content that grows is cut off, and Playwright still counts it as visible.
+If you change the `AccordionContent` brick, keep its `h-auto`. shadcn fixes the inner height, so content that grows is cut off, and Playwright still counts it as visible.
 
 ## Cards
 
@@ -32,7 +32,7 @@ A new button that archives, deletes or removes something is a `DestructiveButton
 
 A button that answers a whole page, such as Log in or Try again, is a `FullSizeButton` (`components/full-size-button/`).
 
-Inside a dialog, a side sheet or one section of a page, a button labelled **Try again** is a plain `Button`. So are the buttons in a dialog's footer.
+Inside a dialog or a side sheet, a button labelled **Try again** is a plain `Button`. So are the buttons in a dialog's footer.
 
 ## Fields
 
