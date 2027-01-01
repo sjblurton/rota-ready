@@ -948,6 +948,33 @@ describe('the shadcn accordion parts rotaReady forbids importing', () => {
   });
 });
 
+describe('the shadcn card parts rotaReady forbids importing', () => {
+  const brickNames = ['Card', 'CardAction', 'CardContent', 'CardDescription', 'CardFooter', 'CardHeader', 'CardTitle'];
+  let forbiddenNames: string[];
+
+  describe.each([
+    {
+      kind: 'a new feature file',
+      file: 'apps/web/src/features/rota/components/new-panel/new-panel.tsx',
+      names: brickNames,
+    },
+    { kind: 'the Card brick', file: 'apps/web/src/components/card/card.tsx', names: [] },
+    { kind: 'the CardTitle brick', file: 'apps/web/src/components/card-title/card-title.tsx', names: [] },
+  ])('when it lints $kind', ({ file, names }) => {
+    beforeEach(async () => {
+      const [, options] = (await rulesFor(file))['no-restricted-imports'] ?? [];
+      const paths = (options as { paths?: { name: string; importNames?: string[] }[] }).paths ?? [];
+      forbiddenNames = paths
+        .filter(({ name }) => name === '@/shadcn/components/ui/card')
+        .flatMap(({ importNames = [] }) => importNames);
+    });
+
+    it('forbids exactly the names a brick replaces', () => {
+      expect(forbiddenNames).toEqual(names);
+    });
+  });
+});
+
 describe('the shadcn native field parts rotaReady forbids importing', () => {
   let forbiddenNames: string[];
 

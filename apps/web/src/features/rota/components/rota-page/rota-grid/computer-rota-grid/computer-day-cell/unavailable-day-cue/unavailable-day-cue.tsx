@@ -2,6 +2,7 @@ import { CalendarX, Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shadcn/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shadcn/components/ui/tooltip';
+import { useTooltipAfterFocusScroll } from '@/lib/use-tooltip-after-focus-scroll/use-tooltip-after-focus-scroll';
 import { UnavailableDayLines } from '@/features/rota/components/rota-page/rota-grid/unavailable-day-lines/unavailable-day-lines';
 import { usePartDayTimes } from '@/features/rota/components/rota-page/use-part-day-times/use-part-day-times';
 import type { UnavailableDay } from '@/features/rota/components/rota-page/rota-grid/unavailable-on-rota/unavailable-on-rota';
@@ -17,12 +18,13 @@ type UnavailableDayCueProps = { venueId: string; unavailable: UnavailableDay; to
 export function UnavailableDayCue({ venueId, unavailable, tone }: UnavailableDayCueProps) {
   const { t } = useTranslation();
   const partDayTimes = usePartDayTimes();
+  const { tooltipProps, triggerProps } = useTooltipAfterFocusScroll();
   const times = partDayTimes(unavailable.everyWeek);
   const Icon = unavailable.allDay ? CalendarX : Clock;
   return (
     <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
+      <Tooltip {...tooltipProps}>
+        <TooltipTrigger asChild {...triggerProps}>
           <button
             type="button"
             className={cn(
