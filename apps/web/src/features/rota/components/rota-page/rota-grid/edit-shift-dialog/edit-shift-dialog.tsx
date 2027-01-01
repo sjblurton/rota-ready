@@ -1,13 +1,13 @@
 import type { Shift } from '@rota-ready/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DialogDescription } from '@/components/dialog-description/dialog-description';
 import { DialogHeader } from '@/components/dialog-header/dialog-header';
 import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { DialogTrigger } from '@/shadcn/components/ui/dialog';
 import { type ShiftSummary } from './delete-shift-dialog/delete-shift-dialog';
+import { EditShiftDescription } from './edit-shift-description/edit-shift-description';
 import { EditShiftForm } from './edit-shift-form/edit-shift-form';
 import { CoverRequestNote } from './cover-request-note/cover-request-note';
 import { PhoneShiftMarkList } from './phone-shift-mark-list/phone-shift-mark-list';
@@ -56,7 +56,7 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
       <DialogContent size="wide" onCloseAutoFocus={focus.onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>{t('rota.editShift.title')}</DialogTitle>
-          <DialogDescription>{t('rota.editShift.description', summary)}</DialogDescription>
+          <EditShiftDescription key={opening} summary={summary} />
         </DialogHeader>
         <LeaveGuardContext value={leaveGuard}>
           <EditShiftForm
@@ -82,8 +82,11 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
               />
             }
           >
-            {isPhone && <PhoneShiftMarkList rotaRef={rotaRef} shift={shift} />}
-            {!isPhone && shift.coverRequest && <CoverRequestNote reason={shift.coverRequest.reason} />}
+            {isPhone ? (
+              <PhoneShiftMarkList rotaRef={rotaRef} shift={shift} />
+            ) : (
+              <CoverRequestNote coverRequest={shift.coverRequest} />
+            )}
           </EditShiftForm>
         </LeaveGuardContext>
       </DialogContent>

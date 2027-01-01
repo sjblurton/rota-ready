@@ -20,11 +20,18 @@ import {
 } from '@tanstack/react-query';
 import { refreshDaysWorked } from '@/features/rota/queries/days-worked-queries/days-worked-queries';
 import { refreshRecentShiftTimes } from '@/features/rota/queries/recent-shift-times-queries/recent-shift-times-queries';
+import {
+  markShiftChangedHere,
+  markShiftDeletedHere,
+  rotaWithOpenFormsInPlace,
+  useHeldShiftForms,
+  withStaffMembersOfForms,
+} from '@/features/rota/hooks/shift-forms/shift-forms';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 import { apiGet, retryUnlessNotFound } from '@/lib/api/api';
 
-const PUBLISHED_ROTA_REFRESH_MS = 30_000;
+const ROTA_REFRESH_MS = 30_000;
 const JUST_FETCHED_MS = 2000;
 
 export interface RotaRef {
@@ -117,16 +124,8 @@ export function publishedRotaQuery({ venueId, departmentId, weekStart }: RotaRef
 export function refreshingPublishedRotaQuery(rotaRef: RotaRef) {
   return queryOptions({
     ...publishedRotaQuery(rotaRef),
-    refetchInterval: PUBLISHED_ROTA_REFRESH_MS,
+    refetchInterval: ROTA_REFRESH_MS,
     retry: retryUnlessNotFound,
-  });
-}
-
-export function refreshingRotaQuery(rotaRef: RotaRef) {
-  return queryOptions({
-    ...rotaQuery(rotaRef),
-    staleTime: (query) => (query.state.data?.status === rotaStatus.published ? JUST_FETCHED_MS : 'static'),
-    refetchInterval: (query) => (query.state.data?.status === rotaStatus.published ? PUBLISHED_ROTA_REFRESH_MS : false),
   });
 }
 
@@ -134,7 +133,7 @@ export function pollingRotaQuery(rotaRef: RotaRef) {
   return queryOptions({
     ...rotaQuery(rotaRef),
     staleTime: JUST_FETCHED_MS,
-    refetchInterval: PUBLISHED_ROTA_REFRESH_MS,
+    refetchInterval: ROTA_REFRESH_MS,
   });
 }
 
@@ -157,14 +156,20 @@ export function refreshingRotaStatusesQuery({ venueId, weekStart }: WeekRef) {
   return queryOptions({
     ...rotaStatusesQuery({ venueId, weekStart }),
     staleTime: JUST_FETCHED_MS,
-    refetchInterval: PUBLISHED_ROTA_REFRESH_MS,
+    refetchInterval: ROTA_REFRESH_MS,
     retry: retryUnlessNotFound,
   });
 }
 
-export function useRotaWeek(rotaRef: RotaRef) {
+export function useShownRota(rotaRef: RotaRef) {
   const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
-  const { data: staffMembers } = useSuspenseQuery(staffMembersQuery(rotaRef.venueId));
+  return rotaWithOpenFormsInPlace(rota, useHeldShiftForms(rotaRef));
+}
+
+export function useRotaWeek(rotaRef: RotaRef) {
+  const rota = useShownRota(rotaRef);
+  const { data: listed } = useSuspenseQuery(staffMembersQuery(rotaRef.venueId));
+  const staffMembers = withStaffMembersOfForms(listed, useHeldShiftForms(rotaRef));
   const { data: venue } = useSuspenseQuery(venueQuery(rotaRef.venueId));
   const onRota = new Set(rota.rows.map(({ staffMemberId }) => staffMemberId));
   const withRemovedShifts = new Set(rota.removedShifts.map(({ staffMemberId }) => staffMemberId));
@@ -291,6 +296,7 @@ export function shiftPath(rotaRef: RotaRef, shiftId: string) {
 }
 
 export function replaceShiftInRota(queryClient: QueryClient, rotaRef: RotaRef, shift: Shift) {
+  markShiftChangedHere(shift);
   setRota(queryClient, rotaRef, (rota) =>
     withShifts(
       withRow(rota, shift.staffMemberId),
@@ -306,11 +312,21 @@ export async function fetchShiftNow({ rotaRef, shiftId }: FetchShiftNowArguments
   return rota.shifts.find((shift) => shift.id === shiftId);
 }
 
-export function removeShiftFromRota(queryClient: QueryClient, rotaRef: RotaRef, shiftId: string) {
-  removeShiftsFromRota(queryClient, rotaRef, [shiftId]);
+export function removeShiftFromRota(queryClient: QueryClient, rotaRef: RotaRef, shift: Shift) {
+  markShiftDeletedHere(shift);
+  dropShifts(queryClient, rotaRef, [shift.id]);
 }
 
 export function removeShiftsFromRota(queryClient: QueryClient, rotaRef: RotaRef, shiftIds: string[]) {
+  const shown = queryClient.getQueryData(rotaQuery(rotaRef).queryKey)?.shifts ?? [];
+  const removed = shown.filter(({ id }) => shiftIds.includes(id));
+  for (const shift of removed) {
+    markShiftDeletedHere(shift);
+  }
+  dropShifts(queryClient, rotaRef, shiftIds);
+}
+
+function dropShifts(queryClient: QueryClient, rotaRef: RotaRef, shiftIds: string[]) {
   setRota(queryClient, rotaRef, (rota) =>
     withShifts(
       rota,
