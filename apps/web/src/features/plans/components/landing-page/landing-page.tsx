@@ -1,7 +1,12 @@
 import { Link } from '@tanstack/react-router';
 import rotaScreenshot from '../../../../../../../docs/images/rota-grid.webp';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
+import { Card } from '@/components/card/card';
+import { CardContent } from '@/components/card-content/card-content';
+import { CardDescription } from '@/components/card-description/card-description';
+import { CardFooter } from '@/components/card-footer/card-footer';
+import { CardHeader } from '@/components/card-header/card-header';
+import { CardTitle } from '@/components/card-title/card-title';
 import { PlanFeatureList } from '@/features/plans/components/plan-feature-list/plan-feature-list';
 import { ProPlanCard } from '@/features/plans/components/pro-plan-card/pro-plan-card';
 import { PublicHeader } from '@/features/users/components/public-header/public-header';
@@ -65,7 +70,7 @@ export function LandingPage() {
                 </CardTitle>
                 <CardDescription>{t('landing.plans.free.description')}</CardDescription>
               </CardHeader>
-              <CardContent className="flex-1">
+              <CardContent layout="fill">
                 <PlanFeatureList features={freeFeatures} />
               </CardContent>
               <CardFooter>

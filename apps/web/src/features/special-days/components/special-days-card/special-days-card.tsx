@@ -1,6 +1,10 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
+import { Card } from '@/components/card/card';
+import { CardContent } from '@/components/card-content/card-content';
+import { CardDescription } from '@/components/card-description/card-description';
+import { CardHeader } from '@/components/card-header/card-header';
+import { CardTitle } from '@/components/card-title/card-title';
 import { ItemGroup } from '@/components/item-group/item-group';
 import { Separator } from '@/shadcn/components/ui/separator';
 import { BankHolidaysSection } from '@/features/bank-holidays/components/bank-holidays-section/bank-holidays-section';
@@ -22,7 +26,7 @@ export function SpecialDaysCard({ venueId }: { venueId: string }) {
         </CardTitle>
         <CardDescription>{t('specialDays.description')}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent layout="stack">
         {specialDays.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('specialDays.empty')}</p>
         ) : (

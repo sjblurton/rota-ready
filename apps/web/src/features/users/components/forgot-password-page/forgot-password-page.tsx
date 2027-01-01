@@ -8,7 +8,10 @@ import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 import { Input } from '@/components/input/input';
 import { PageCardTitle } from '@/components/page-card-title/page-card-title';
 import { Alert, AlertDescription } from '@/shadcn/components/ui/alert';
-import { Card, CardContent, CardFooter, CardHeader } from '@/shadcn/components/ui/card';
+import { Card } from '@/components/card/card';
+import { CardContent } from '@/components/card-content/card-content';
+import { CardFooter } from '@/components/card-footer/card-footer';
+import { CardHeader } from '@/components/card-header/card-header';
 import { Field, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
 import { usePasswordResetRequest } from './use-password-reset-request/use-password-reset-request';
 
@@ -29,7 +32,7 @@ export function ForgotPasswordPage({ isAfterExpiredLink = false }: { isAfterExpi
             {isExpiredShown ? t('auth.resetPassword.expiredTitle') : t('auth.forgotPassword.title')}
           </PageCardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-6">
+        <CardContent layout="wide-stack">
           <p className="text-sm text-muted-foreground">
             {isExpiredShown ? t('auth.resetPassword.expiredDescription') : t('auth.forgotPassword.description')}
           </p>
@@ -62,7 +65,7 @@ export function ForgotPasswordPage({ isAfterExpiredLink = false }: { isAfterExpi
             </FullSizeButton>
           </form>
         </CardContent>
-        <CardFooter className="justify-center">
+        <CardFooter layout="centred">
           <FullSizeButton asChild variant="link">
             <Link to="/login">{t('auth.forgotPassword.backToLogIn')}</Link>
           </FullSizeButton>

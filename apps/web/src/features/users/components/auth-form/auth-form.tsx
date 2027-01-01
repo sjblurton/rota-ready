@@ -6,7 +6,10 @@ import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { Alert, AlertDescription } from '@/shadcn/components/ui/alert';
 import { Button } from '@/shadcn/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader } from '@/shadcn/components/ui/card';
+import { Card } from '@/components/card/card';
+import { CardContent } from '@/components/card-content/card-content';
+import { CardFooter } from '@/components/card-footer/card-footer';
+import { CardHeader } from '@/components/card-header/card-header';
 import { Field, FieldGroup, FieldLabel } from '@/shadcn/components/ui/field';
 import { Input } from '@/components/input/input';
 import { PasswordInput } from '@/features/users/components/password-input/password-input';
@@ -60,7 +63,7 @@ export function AuthForm({ mode, authenticate, sessionEnded = false }: AuthFormP
         <CardHeader>
           <PageCardTitle>{copy.title}</PageCardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-6">
+        <CardContent layout="wide-stack">
           {sessionEnded && (
             <Alert role="status">
               <AlertDescription>{t('errors.unauthorized')}</AlertDescription>
@@ -112,7 +115,7 @@ export function AuthForm({ mode, authenticate, sessionEnded = false }: AuthFormP
             )}
           </form>
         </CardContent>
-        <CardFooter className="flex-wrap justify-center gap-x-1 text-sm text-muted-foreground">
+        <CardFooter layout="wrapping-prompt">
           {copy.switchPrompt}
           <Button variant="link" asChild>
             <Link to={copy.switchTo}>{copy.switchLink}</Link>
