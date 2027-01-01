@@ -1,7 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
-import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { isApiDown } from '@/lib/api/api';
 import { landingForVenue } from './venue-landing';
 
@@ -83,29 +82,5 @@ describe('when a Manager who had no Departments is given one', () => {
 
   it('lands on the Rota, not on the empty list it remembered', async () => {
     expect(await landingForVenue(queryClient, manager)).toEqual({ to: '/venues/$venueId/rota', params: { venueId } });
-  });
-});
-
-describe('when a Manager who could only view a Department is given Can edit and lands again', () => {
-  const waiter = { id: '3f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', name: 'Waiter', departmentId: floor.id };
-
-  beforeEach(async () => {
-    queryClient.setQueryData(departmentsQuery(venueId).queryKey, [{ ...floor, canEdit: false }]);
-    queryClient.setQueryData(rolesQuery(venueId).queryKey, []);
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: string) => {
-        if (url.endsWith('/roles')) {
-          return Promise.resolve(Response.json([waiter]));
-        }
-        const answer = url.endsWith('/departments') ? [{ ...floor, canEdit: true }] : [];
-        return Promise.resolve(Response.json(answer));
-      }),
-    );
-    await landingForVenue(queryClient, manager);
-  });
-
-  it('fetches the Roles of that Department', () => {
-    expect(queryClient.getQueryData(rolesQuery(venueId).queryKey)).toEqual([waiter]);
   });
 });

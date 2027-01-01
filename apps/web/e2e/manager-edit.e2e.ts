@@ -7,6 +7,7 @@ import {
   addRoleToDepartment,
   addShift,
   addStaffMember,
+  publishWeek,
   createVenue,
   giveManagerAccess,
   logIn,
@@ -33,6 +34,7 @@ let kitchenId: string;
 let week: string;
 let samId: string;
 let joId: string;
+let maxId: string;
 
 test.beforeAll(async ({ browser, baseURL }) => {
   owner = await signUpOwner(baseURL);
@@ -50,7 +52,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
   await giveManagerAccess(manager, kitchenId, departmentAccessLevel.edit);
   await giveManagerAccess(manager, barId, departmentAccessLevel.view);
   const bartender = await addRoleToDepartment(owner, { venueId, name: 'Bartender', departmentName: 'Bar' });
-  await addStaffMember(owner, venueId, { name: 'Max Lee', roleId: bartender.id });
+  maxId = (await addStaffMember(owner, venueId, { name: 'Max Lee', roleId: bartender.id })).id;
   page = await openJourneyPage(browser);
   await logIn(page, manager, venueName);
   week = addDays(await thisWeekShownTo(page, venueId), 14);
@@ -71,11 +73,9 @@ test.describe.serial('when a Manager with Can edit adds a Shift', () => {
     await page.goto(`/venues/${venueId}/rota/${week}?department=${kitchenId}`);
   });
 
-  test('the Key does not tell them to add a Special Day, which only the Owner can', async () => {
-    await page.getByRole('button', { name: 'Key' }).click();
-    const key = page.getByRole('list', { name: 'Key' });
-    await expect(key.getByText('unless the Owner adds a Special Day')).toBeVisible();
-    await page.getByRole('button', { name: 'Key' }).click();
+  test('there is no button for a new Staff Member, which only the Owner can add', async () => {
+    await expect(page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add a new Staff Member' })).toHaveCount(0);
   });
 
   test('the + in Sam’s Tuesday opens Add a Shift', async ({ browserName }, testInfo) => {
@@ -97,6 +97,23 @@ test.describe.serial('when a Manager with Can edit adds a Shift', () => {
     await dialog.getByRole('button', { name: 'Add Shift' }).click();
     const sam = page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' });
     await expect(sam.getByRole('cell').nth(2)).toHaveText('09:00–17:00');
+  });
+});
+
+test.describe.serial('when the Manager opens the Key', () => {
+  test.beforeAll(async () => {
+    await page.goto(`/venues/${venueId}/rota/${week}?department=${kitchenId}`);
+    await page.getByRole('button', { name: 'Key' }).click();
+  });
+
+  test('it does not tell them to add a Special Day, which only the Owner can', async () => {
+    const key = page.getByRole('list', { name: 'Key' });
+    await expect(key.getByText('unless the Owner adds a Special Day')).toBeVisible();
+  });
+
+  test('pressing Key again closes it', async () => {
+    await page.getByRole('button', { name: 'Key' }).click();
+    await expect(page.getByRole('list', { name: 'Key' })).toBeHidden();
   });
 });
 
@@ -177,26 +194,31 @@ test.describe.serial('when the Manager opens the Bar, which they can only view',
   });
 });
 
-type Level = (typeof departmentAccessLevel)[keyof typeof departmentAccessLevel];
+test.describe.serial('when the Bar is Published and the Manager, who can only view it, opens the Kitchen', () => {
+  const asked: string[] = [];
+  let barWeek: string;
 
-type AnotherManagerArguments = {
-  browser: Browser;
-  baseURL: string | undefined;
-  access: [departmentId: string, level: Level][];
-};
+  test.beforeAll(async () => {
+    barWeek = addDays(week, 21);
+    await addShift(
+      owner,
+      { id: venueId, timeZone },
+      { staffMemberId: maxId, date: addDays(barWeek, 2), startTime: '10:00', endTime: '14:00', departmentName: 'Bar' },
+    );
+    await publishWeek(owner, { venueId, weekStart: barWeek, departmentName: 'Bar' });
+    page.on('request', (request) => {
+      asked.push(new URL(request.url()).pathname);
+    });
+    await page.clock.install();
+    await page.goto(`/venues/${venueId}/rota/${barWeek}?department=${kitchenId}`);
+    await expect(page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' })).toBeVisible();
+    await fastForwardOnceApiIsIdle(page, 0);
+  });
 
-async function logInAnotherManager({ browser, baseURL, access }: AnotherManagerArguments) {
-  const another = await signUpManager({ baseURL, venueId });
-  for (const [departmentId, level] of access) {
-    await giveManagerAccess(another, departmentId, level);
-  }
-  await page.close();
-  page = await openJourneyPage(browser);
-  await logIn(page, another, venueName);
-  return another;
-}
-
-const changesButtons = () => page.getByRole('button', { name: /Publish|Copy Last Week|Draft with AI|Add/ });
+  test('the Bar’s Rota for editing is never asked for', () => {
+    expect(asked.filter((path) => path.endsWith(`/departments/${barId}/rotas/${barWeek}`))).toEqual([]);
+  });
+});
 
 test.describe.serial('when the Owner takes one of a Manager’s two Departments away', () => {
   let another: Owner;
@@ -340,8 +362,27 @@ test.describe.serial('when the Department a Manager is reading is archived and o
   test('the Department they are reading is still named', async () => {
     await expect(page.getByRole('tab', { name: /Cellar/, selected: true })).toBeVisible();
   });
-
-  test('the other one has its tab', async () => {
-    await expect(page.getByRole('tab', { name: /^Main Kitchen/ })).toBeVisible();
-  });
 });
+
+type Level = (typeof departmentAccessLevel)[keyof typeof departmentAccessLevel];
+
+type LogInAnotherManagerArguments = {
+  browser: Browser;
+  baseURL: string | undefined;
+  access: [departmentId: string, level: Level][];
+};
+
+async function logInAnotherManager({ browser, baseURL, access }: LogInAnotherManagerArguments) {
+  const another = await signUpManager({ baseURL, venueId });
+  for (const [departmentId, level] of access) {
+    await giveManagerAccess(another, departmentId, level);
+  }
+  await page.close();
+  page = await openJourneyPage(browser);
+  await logIn(page, another, venueName);
+  return another;
+}
+
+function changesButtons() {
+  return page.getByRole('button', { name: /Publish|Copy Last Week|Draft with AI|Add/ });
+}

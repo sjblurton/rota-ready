@@ -18,7 +18,10 @@ function toPublishResult(result: NotifyResult<StaffMemberToNotify>, role: Member
 export function publishController(publish: PublishService) {
   async function published(input: Parameters<PublishService>[0], role: MemberRole) {
     const result = await publish(input);
-    return result.ok ? reply(toPublishResult(result, role)) : result;
+    if (!result.ok) {
+      return result;
+    }
+    return reply(toPublishResult(result, role));
   }
 
   return {

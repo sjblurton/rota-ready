@@ -21,8 +21,9 @@ export interface CoverRequestLine {
 function usePublishedDepartments({ venueId, weekStart }: RotaRef) {
   const { data: departments } = useSuspenseQuery(departmentsQuery(venueId));
   const { data: statuses } = useSuspenseQuery(refreshingRotaStatusesQuery({ venueId, weekStart }));
-  const published = departments.filter(({ id }) =>
-    statuses.some((each) => each.departmentId === id && each.status === rotaStatus.published),
+  const published = departments.filter(
+    ({ id, canEdit }) =>
+      canEdit !== false && statuses.some((each) => each.departmentId === id && each.status === rotaStatus.published),
   );
   const unknownDepartmentIds = statuses
     .filter(({ departmentId }) => departments.every(({ id }) => id !== departmentId))

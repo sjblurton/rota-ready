@@ -206,9 +206,9 @@ async function sendEvents({ res, schema, run, pingIntervalMs }: SendEventsArgume
   res.end();
 }
 
-type AnswerSchemas = { readonly schema: z.ZodType; readonly managerSchema?: z.ZodType };
+type AnswerSchemaForArguments = { readonly schema: z.ZodType; readonly managerSchema?: z.ZodType };
 
-export function answerSchemaFor({ schema, managerSchema }: AnswerSchemas, role: unknown) {
+export function answerSchemaFor({ schema, managerSchema }: AnswerSchemaForArguments, role: unknown) {
   return (role === memberRole.manager && managerSchema) || schema;
 }
 

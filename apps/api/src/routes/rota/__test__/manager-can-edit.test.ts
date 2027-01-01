@@ -33,6 +33,10 @@ function tuesdayFor({ staffMemberId, roleId }: TuesdayForArguments) {
   };
 }
 
+interface RotaDates {
+  unavailable: { dates: { firstDate: string; note: string | null }[] };
+}
+
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 describe('when a Manager can edit the Kitchen and view the Bar', () => {
@@ -61,6 +65,13 @@ describe('when a Manager can edit the Kitchen and view the Bar', () => {
       `${rotaPath(kitchen.id)}/shifts`,
       tuesdayFor({ staffMemberId: chef.id, roleId: chefRole.id }),
     );
+  }
+
+  function addChefsDayOff() {
+    const thursday = new Date('2026-01-15T00:00:00Z');
+    return app.db.unavailableDate.create({
+      data: { staffMemberId: chef.id, firstDate: thursday, lastDate: thursday, note: 'Hospital appointment' },
+    });
   }
 
   beforeEach(async () => {
@@ -119,8 +130,12 @@ describe('when a Manager can edit the Kitchen and view the Bar', () => {
       expect(published).toMatchObject({ emails: [{ staffMemberId: chef.id, name: 'Priya Shah', status: 'sent' }] });
     });
 
-    it('sends the Manager no Staff Link or phone number', () => {
-      expect(published).toMatchObject({ emails: [{ staffLinkToken: null, phone: null }] });
+    it('sends the Manager no Staff Link', () => {
+      expect(published).toMatchObject({ emails: [{ staffLinkToken: null }] });
+    });
+
+    it('sends the Manager no phone number', () => {
+      expect(published).toMatchObject({ emails: [{ phone: null }] });
     });
 
     it('records the Manager in the Rota History', async () => {
@@ -153,8 +168,12 @@ describe('when a Manager can edit the Kitchen and view the Bar', () => {
       expect(app.outbox.sent[0]?.text).toContain('09:00–18:00');
     });
 
-    it('sends the Manager no Staff Link or phone number', () => {
-      expect(sent).toMatchObject({ emails: [{ staffLinkToken: null, phone: null }] });
+    it('sends the Manager no Staff Link', () => {
+      expect(sent).toMatchObject({ emails: [{ staffLinkToken: null }] });
+    });
+
+    it('sends the Manager no phone number', () => {
+      expect(sent).toMatchObject({ emails: [{ phone: null }] });
     });
   });
 
@@ -304,6 +323,41 @@ describe('when a Manager can edit the Kitchen and view the Bar', () => {
     });
   });
 
+  describe('when the Manager reads the Rota of a Week with a noted day off for the Chef', () => {
+    let rota: RotaDates;
+
+    beforeEach(async () => {
+      await addChefsDayOff();
+      rota = await managerReads(rotaPath(kitchen.id));
+    });
+
+    it('sends the date without its note', () => {
+      expect(rota.unavailable.dates).toMatchObject([{ firstDate: '2026-01-15', note: null }]);
+    });
+  });
+
+  describe('when the Manager copies into a Week with a noted day off for the Chef', () => {
+    let copied: { rota: RotaDates };
+
+    beforeEach(async () => {
+      await addChefsDayOff();
+      const rota = await createRotaFor(app.db, { venueId, weekStart: '2026-01-05', departmentId: kitchen.id });
+      await createShift(app.db, {
+        rota,
+        staffMemberId: chef.id,
+        startsAt: '2026-01-06T09:00:00.000Z',
+        endsAt: '2026-01-06T17:00:00.000Z',
+        untilClose: false,
+        role: 'Chef',
+      });
+      copied = (await (await asManager('POST', `${rotaPath(kitchen.id)}/copy-last-week`)).json()) as typeof copied;
+    });
+
+    it('sends the date without its note', () => {
+      expect(copied.rota.unavailable.dates).toMatchObject([{ firstDate: '2026-01-15', note: null }]);
+    });
+  });
+
   describe('when the Manager reads the Staff Members', () => {
     let listed: unknown;
 
@@ -315,8 +369,16 @@ describe('when a Manager can edit the Kitchen and view the Bar', () => {
       expect(listed).toMatchObject([{ name: 'Priya Shah' }]);
     });
 
-    it('sends no email, phone number or note', () => {
-      expect(listed).toMatchObject([{ email: null, phone: null, note: null }]);
+    it('sends no email', () => {
+      expect(listed).toMatchObject([{ email: null }]);
+    });
+
+    it('sends no phone number', () => {
+      expect(listed).toMatchObject([{ phone: null }]);
+    });
+
+    it('sends no note', () => {
+      expect(listed).toMatchObject([{ note: null }]);
     });
   });
 

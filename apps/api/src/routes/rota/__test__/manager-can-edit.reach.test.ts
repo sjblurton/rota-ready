@@ -122,9 +122,16 @@ describe('when a Manager who can edit the Kitchen reaches from its Rota', () => 
       expect(response.status).toBe(404);
     });
 
-    it('saves no Shift, row or Role', async () => {
-      const saved = [await app.db.shift.count(), await app.db.rotaRow.count(), await app.db.staffMemberRole.count()];
-      expect(saved).toEqual([0, 0, 2]);
+    it('saves no Shift', async () => {
+      expect(await app.db.shift.count()).toBe(0);
+    });
+
+    it('saves no row', async () => {
+      expect(await app.db.rotaRow.count()).toBe(0);
+    });
+
+    it('gives nobody a Role', async () => {
+      expect(await app.db.staffMemberRole.count()).toBe(2);
     });
   });
 

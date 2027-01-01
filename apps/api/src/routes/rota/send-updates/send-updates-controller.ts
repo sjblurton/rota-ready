@@ -45,7 +45,10 @@ function toSendUpdatesResult(result: NotifyResult<StaffMemberToUpdate>, role: Me
 export function sendUpdatesController(sendUpdates: SendUpdatesService) {
   async function sent(input: Parameters<SendUpdatesService>[0], role: MemberRole) {
     const result = await sendUpdates(input);
-    return result.ok ? reply(toSendUpdatesResult(result, role)) : result;
+    if (!result.ok) {
+      return result;
+    }
+    return reply(toSendUpdatesResult(result, role));
   }
 
   return {

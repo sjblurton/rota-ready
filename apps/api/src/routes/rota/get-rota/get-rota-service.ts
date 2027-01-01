@@ -68,7 +68,8 @@ type UnavailableForManagerArguments = {
 async function unavailableForManager(db: DbClient, { department, rows, unavailable }: UnavailableForManagerArguments) {
   const shown = new Set([...rows, ...(await findStaffMemberIdsOfDepartment(db, department.id))]);
   const isOfShown = ({ staffMemberId }: { staffMemberId: string }) => shown.has(staffMemberId);
-  return { dates: unavailable.dates.filter(isOfShown), everyWeek: unavailable.everyWeek.filter(isOfShown) };
+  const dates = unavailable.dates.filter(isOfShown).map((date) => ({ ...date, note: null }));
+  return { dates, everyWeek: unavailable.everyWeek.filter(isOfShown) };
 }
 
 type GetRotaArguments = { weekStart: string; isForManager: boolean };

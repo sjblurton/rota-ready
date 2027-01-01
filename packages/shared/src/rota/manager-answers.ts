@@ -4,6 +4,8 @@ import { sendUpdatesResultSchema } from './notify-staff.js';
 import { rotaSchema } from './rota.js';
 import { refusedShiftDaySchema } from './shift-days.js';
 import { shiftSchema } from './shift.js';
+import { unavailableDateSchema } from '../staff/unavailable-date.js';
+import { weekUnavailableSchema } from '../staff/unavailable-clash.js';
 
 export const managerShiftSchema = shiftSchema.pick({
   id: true,
@@ -31,6 +33,12 @@ export const managerShiftDaysSchema = z.object({
   refused: z.array(refusedShiftDaySchema),
 });
 
+const managerUnavailableDateSchema = unavailableDateSchema.extend({ note: z.null() });
+
+const managerUnavailableSchema = weekUnavailableSchema.extend({
+  dates: z.array(managerUnavailableDateSchema),
+});
+
 export const managerRotaSchema = rotaSchema
   .pick({
     weekStart: true,
@@ -45,12 +53,11 @@ export const managerRotaSchema = rotaSchema
     maximumHoursWarnings: true,
     hours: true,
     unavailableWarnings: true,
-    unavailable: true,
     closes: true,
     hasEarlierShifts: true,
     archivedDepartment: true,
   })
-  .extend({ shifts: z.array(managerShiftSchema) });
+  .extend({ shifts: z.array(managerShiftSchema), unavailable: managerUnavailableSchema });
 
 export const managerCopyLastWeekResultSchema = z.object({
   rota: managerRotaSchema,
