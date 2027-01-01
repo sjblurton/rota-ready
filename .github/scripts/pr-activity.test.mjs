@@ -48,6 +48,7 @@ for argument; do
     */reviews/*/comments*) answer=inline-\${argument#*pulls/}; answer=\${answer%%/*} ;;
     */reviews/*) answer=review-\${argument#*pulls/}; answer=\${answer%%/*} ;;
     */reviews*) answer=reviews-\${argument#*pulls/}; answer=\${answer%%/*} ;;
+    */files*) answer=files-\${argument#*pulls/}; answer=\${answer%%/*} ;;
   esac
   previous=$argument
 done
@@ -134,6 +135,19 @@ describe('pr-activity', () => {
       status: 0,
       stdout: expect.stringMatching(/^MERGED #5 Merged one\nCLOSED #6 Closed one\nNEXT .*\n$/),
     });
+  });
+
+  it('names the skills a merged PR changed, to be read again', () => {
+    answer('closed', [{ number: 5, title: 'Merged one', closed_at: AFTER, merged_at: AFTER }]);
+    answer('files-5', [
+      { filename: '.claude/skills/go/SKILL.md' },
+      { filename: 'apps/api/src/rota.ts' },
+      { filename: '.claude/skills/tests-review/SKILL.md' },
+    ]);
+
+    expect(watch().stdout).toContain(
+      '\n#5 changed skills, so read again from origin/main any you are using: .claude/skills/go/SKILL.md .claude/skills/tests-review/SKILL.md\n',
+    );
   });
 
   it('prints only new comments the signed-in person wrote themselves', () => {
