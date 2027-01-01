@@ -36,6 +36,8 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run('no-brick-c
     [
       ['the Accordion brick', '@/components/accordion/accordion'],
       ['an Accordion part brick', '@/components/accordion-content/accordion-content'],
+      ['the Card brick', '@/components/card/card'],
+      ['a Card part brick', '@/components/card-content/card-content'],
       ['a dialog brick', '@/components/dialog-footer/dialog-footer'],
       ['the Dialog brick', '@/components/dialog/dialog'],
       ['a sheet brick', '@/components/sheet-header/sheet-header'],
