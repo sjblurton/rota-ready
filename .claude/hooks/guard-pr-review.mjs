@@ -3,6 +3,8 @@
 // or when app code changed after its code review, a test after its tests review or a page after its docs review.
 // On a PR the browser reviewer goes on, the last code review must also end by saying that none of the ticket's
 // acceptance criteria is not met, because nothing else says each one was checked.
+// A later round, asked with `since commit <sha>`, reads only what came after it, so it counts only on top of a
+// full run, and on a PR that needs care not at all.
 // A browser review counts whatever changed after it, while the commit it saw is still on the PR.
 // Claude Code runs it before each shell command (.claude/settings.json), so you don't run it yourself.
 // It reads the command as JSON on stdin. Exit code 2 blocks the command and says why.
@@ -56,9 +58,13 @@ const projectCommand = new RegExp(String.raw`${commandStart}gh[ \t]+project\b[^|
 // Other words can be why it stopped.
 const foregroundReviewFinished =
   /completed \(forked execution\)\.\s+Result:(?:\s+\(none\)|[\s\S]*(?:```json|[\w-]\.[a-z]+:\d+|Criteria of #\d+:))/;
+const laterRound = /\bsince\s+(?:commit\s+)?`?([0-9a-f]{7,40})\b/i;
 const reviewedAnotherBranch = /Could not read GitHub pull request/;
-const closedTicket = /^Closes #(\d+)/gim;
-const partlyDoneTicket = /^Part of #(\d+)/gim;
+// GitHub's closing words, wherever they stand outside code and comments.
+const closedTicket = /\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?):?[ \t]+#(\d+)/gi;
+const partlyDoneTicket = /\bpart of:?[ \t]+#(\d+)/gi;
+const codeOrComment =
+  /^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*$|(?![\s\S]))|<!--[\s\S]*?-->|(`+)[^\n]*?\2/gm;
 
 const codeReviewSkill = 'code-review';
 
@@ -115,12 +121,13 @@ function contentOf(line) {
   return Array.isArray(content) ? content : [];
 }
 
-function targetsOf(reviewArguments) {
+// Only the first number, because the findings a later round carries can name others.
+function targetOf(reviewArguments) {
   const words = reviewArguments.split(/\s+/);
   return words
     .filter((_word, index) => words[index - 1] !== '--max-findings')
     .map((word) => /^(?:#|https:\S*\/pull\/)?(\d+)$/.exec(word)?.[1])
-    .filter(Boolean);
+    .find(Boolean);
 }
 
 function textOf(content) {
@@ -146,20 +153,29 @@ function reviewThatSaw({ lines, reviews, commandLine }) {
   return { ...reviews.at(-1), seenCommits };
 }
 
+function fromLastFullRun(runs) {
+  const full = runs.findLastIndex(({ since }) => !since);
+  if (full === -1) {
+    return;
+  }
+  return { runs: runs.slice(full) };
+}
+
 function lastFinishedReview({ transcriptPath, pullRequest }, recogniser) {
   const { skill, isForegroundReport, isBackgroundReport, commandLine } = recogniser;
   const lines = readTranscript(transcriptPath);
-  const startsThisReview = ({ type, name, input }) =>
-    type === 'tool_use' &&
-    name === 'Skill' &&
-    input?.skill === skill &&
-    targetsOf(input.args ?? '').includes(pullRequest);
+  const isThisReview = ({ type, name, input }) =>
+    type === 'tool_use' && name === 'Skill' && input?.skill === skill && targetOf(input.args ?? '') === pullRequest;
   const reviews = lines
     .filter((line) => line.includes(`"${skill}"`))
     .flatMap((line) =>
       contentOf(line)
-        .filter(startsThisReview)
-        .map(({ id }) => ({ id, startedAt: JSON.parse(line).timestamp })),
+        .filter(isThisReview)
+        .map(({ id, input }) => ({
+          id,
+          startedAt: JSON.parse(line).timestamp,
+          since: laterRound.exec(input.args)?.[1],
+        })),
     )
     .filter(({ startedAt }) => startedAt);
   if (commandLine) {
@@ -182,7 +198,7 @@ function lastFinishedReview({ transcriptPath, pullRequest }, recogniser) {
           !reviewedAnotherBranch.test(notice) &&
           isBackgroundReport(notice),
       );
-  return reviews.findLast(({ id }) => finishedInTheForeground(id) || finishedInBackground(id));
+  return fromLastFullRun(reviews.filter(({ id }) => finishedInTheForeground(id) || finishedInBackground(id)));
 }
 
 // One line of the log can hold several runs' notices, so each is cut out from its own id to its own end.
@@ -214,10 +230,24 @@ function reportOf({ lines, id }) {
   return reports.at(-1) ?? '';
 }
 
-function ticketsOf(body) {
-  const ticketsNamed = (pattern) => [...body.matchAll(pattern)].map(([, ticket]) => ticket);
+function ticketsIn(text) {
+  const ticketsNamed = (pattern) => [...text.matchAll(pattern)].map(([, ticket]) => ticket);
   const closed = ticketsNamed(closedTicket);
   return closed.length > 0 ? closed : ticketsNamed(partlyDoneTicket);
+}
+
+// `codeOrComment` only comes close to how GitHub reads Markdown, and can take out more than GitHub would.
+// A body that names a ticket, with none left afterwards, is refused, so the check is never skipped in silence.
+function isTicketHidden(body) {
+  return ticketsIn(body).length > 0 && ticketsIn(body.replaceAll(codeOrComment, '')).length === 0;
+}
+
+function hiddenTicket(pullRequest) {
+  return [
+    `Blocked: the body of #${pullRequest} names a ticket only where it reads as code or a comment.`,
+    'Put `Closes #<n>` or `Part of #<n>` on a line of its own outside code, above any code block,',
+    'then run the command again.',
+  ];
 }
 
 function isConfirmed(report, ticket) {
@@ -230,8 +260,11 @@ function reasonInCriteria({ pullRequest, body, reviews, transcriptPath }) {
   if (!codeReviewRun || reviews.every(({ isReportedByCommand }) => !isReportedByCommand)) {
     return null;
   }
-  const report = reportOf({ lines: readTranscript(transcriptPath), id: codeReviewRun.finished.id });
-  const unconfirmed = ticketsOf(body).filter((ticket) => !isConfirmed(report, ticket));
+  if (isTicketHidden(body)) {
+    return hiddenTicket(pullRequest);
+  }
+  const report = reportOf({ lines: readTranscript(transcriptPath), id: codeReviewRun.finished.runs.at(-1).id });
+  const unconfirmed = ticketsIn(body.replaceAll(codeOrComment, '')).filter((ticket) => !isConfirmed(report, ticket));
   if (unconfirmed.length === 0) {
     return null;
   }
@@ -340,16 +373,30 @@ function isUpToDate({ droppedCommit, foreignCommit, commits }) {
 }
 
 function changesSinceRuns({ seenCommits, ...review }) {
-  const perRun = seenCommits.map((seenCommit) => commitsSinceReview({ ...review, seenCommit }));
+  const perRun = seenCommits.map((seenCommit) => commitsSinceReview({ ...review, runs: [{ seenCommit }] }));
   // A run of a commit since dropped can post last, so any run that still stands counts.
   return perRun.find(isUpToDate) ?? perRun.at(-1);
 }
 
-function reasonInCommits({ pullRequest, directory, skill, rereads, finished }) {
-  const { startedAt: reviewStartedAt, seenCommits = [undefined] } = finished;
+function changesSinceReview({ finished, isCareNeeded, ...review }) {
+  const { runs, seenCommits } = finished;
+  if (seenCommits) {
+    return changesSinceRuns({ seenCommits, ...review });
+  }
+  return commitsSinceReview({ ...review, runs: isCareNeeded ? runs.slice(0, 1) : runs });
+}
+
+function nextRound({ pullRequest, isCareNeeded, reviewedUpTo }) {
+  if (isCareNeeded) {
+    return `This PR needs care, so the run is a full one: ${pullRequest}, without \`since\`.`;
+  }
+  return `A later round reads on from there: ${pullRequest} since commit ${reviewedUpTo.slice(0, 9)}`;
+}
+
+function reasonInCommits({ pullRequest, directory, skill, rereads, finished, isCareNeeded }) {
   let changes;
   try {
-    changes = changesSinceRuns({ seenCommits, pullRequest, reviewStartedAt, directory, rereads });
+    changes = changesSinceReview({ finished, isCareNeeded, pullRequest, directory, rereads });
   } catch (error) {
     return [
       `Blocked: could not check what changed in #${pullRequest} after its ${skill}.`,
@@ -357,7 +404,7 @@ function reasonInCommits({ pullRequest, directory, skill, rereads, finished }) {
       `Make that work, then run \`gh pr ready ${pullRequest}\` again.`,
     ];
   }
-  const { droppedCommit, foreignCommit, commits } = changes;
+  const { droppedCommit, foreignCommit, commits, reviewedUpTo } = changes;
   const reviewAgain = [
     `Run the \`${skill}\` skill with ${pullRequest} as its target again, wait for its findings,`,
     `then run \`gh pr ready ${pullRequest}\`.`,
@@ -381,13 +428,14 @@ function reasonInCommits({ pullRequest, directory, skill, rereads, finished }) {
     `Blocked: ${rereadThings[skill]} in #${pullRequest} changed after its last ${skill} began, in:`,
     ...commits.map((commit) => `  ${commit}`),
     ...reviewAgain,
+    ...(finished.runs ? [nextRound({ pullRequest, isCareNeeded, reviewedUpTo })] : []),
   ];
 }
 
-function reasonsInCommits({ pullRequest, directory, reviews }) {
+function reasonsInCommits({ pullRequest, directory, reviews, isCareNeeded }) {
   const reasons = reviews
     .filter(({ rereads }) => rereads)
-    .flatMap((review) => reasonInCommits({ pullRequest, directory, ...review }));
+    .flatMap((review) => reasonInCommits({ pullRequest, directory, isCareNeeded, ...review }));
   if (reasons.length === 0) {
     return null;
   }
@@ -521,7 +569,7 @@ async function messageToBlock({ shellCommand, transcriptPath, directory }) {
     const isBrowserNeeded = reviews.some(({ isReportedByCommand }) => isReportedByCommand);
     const message =
       reasonInBody({ pullRequest, directory, isCareNeeded, isBrowserNeeded, reviews, transcriptPath }) ??
-      reasonsInCommits({ pullRequest, directory, reviews });
+      reasonsInCommits({ pullRequest, directory, reviews, isCareNeeded });
     if (message) {
       return message;
     }
