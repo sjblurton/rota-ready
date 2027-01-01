@@ -4,14 +4,12 @@ import { DialogCancel } from '@/components/dialog-cancel/dialog-cancel';
 import { Dialog } from '@/components/dialog/dialog';
 import { HelpLink } from '@/features/help/components/help-link/help-link';
 import { NotifyDialogContent } from '@/features/rota/components/rota-page/notify-dialog-content/notify-dialog-content';
-import { rotaNews, useNotifiedWeek } from '@/features/rota/components/rota-page/notified-week/notified-week';
 import { NotifyResultList } from '@/features/rota/components/rota-page/notify-result-list/notify-result-list';
-import { useSendUpdates } from '@/features/rota/components/rota-page/notify-staff-mutations/notify-staff-mutations';
 import { RotaActionButton } from '@/features/rota/components/rota-page/rota-action-button/rota-action-button';
-import { useNotifyDialog } from '@/features/rota/components/rota-page/use-notify-dialog/use-notify-dialog';
-import { useHasUnsentChanges, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogClose, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { useSendUpdatesDialog } from './use-send-updates-dialog/use-send-updates-dialog';
 
 interface SendUpdatesDialogProps {
   rotaRef: RotaRef;
@@ -20,14 +18,8 @@ interface SendUpdatesDialogProps {
 
 export function SendUpdatesDialog({ rotaRef, today }: SendUpdatesDialogProps) {
   const { t } = useTranslation();
-  const hasUnsentChanges = useHasUnsentChanges(rotaRef);
-  const { open, changeOpen, confirm, isPending, result, notified } = useNotifyDialog(
-    useSendUpdates,
-    rotaRef,
-    undefined,
-  );
-  const { staffNotifiedBy, timeZone } = useRotaWeek(rotaRef);
-  const week = useNotifiedWeek(rotaRef, rotaNews.updated);
+  const { open, openOrClose, confirm, isPending, result, notified, hasUnsentChanges, staffNotifiedBy, timeZone, week } =
+    useSendUpdatesDialog(rotaRef);
 
   if (!hasUnsentChanges && !open) {
     return null;
@@ -36,7 +28,7 @@ export function SendUpdatesDialog({ rotaRef, today }: SendUpdatesDialogProps) {
   const date = formatLocalDate(rotaRef.weekStart, { withYear: true });
 
   return (
-    <Dialog open={open} onOpenChange={changeOpen}>
+    <Dialog open={open} onOpenChange={openOrClose}>
       <DialogTrigger asChild>
         <RotaActionButton>{t('rota.sendUpdates.button')}</RotaActionButton>
       </DialogTrigger>

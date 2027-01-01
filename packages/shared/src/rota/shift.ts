@@ -31,11 +31,11 @@ export const shiftSchema = z.object({
 
 export type Shift = z.infer<typeof shiftSchema>;
 
-export const publishRequestSchema = z.object({
+export const seenShiftsRequestSchema = z.object({
   seenShifts: z.array(shiftSchema.pick({ id: true, version: true })),
 });
 
-export type SeenShift = z.infer<typeof publishRequestSchema>['seenShifts'][number];
+export type SeenShift = z.infer<typeof seenShiftsRequestSchema>['seenShifts'][number];
 
 export const shiftTimesResponseSchema = shiftSchema.pick({
   startsAt: true,
