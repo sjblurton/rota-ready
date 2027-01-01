@@ -8,7 +8,7 @@ import {
 } from '@/features/rota/queries/rota-queries/rota-queries';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
-import { useFetchUnknownAgain } from './use-fetch-unknown-again/use-fetch-unknown-again';
+import { useFetchUnknownAgain } from '../../use-fetch-unknown-again/use-fetch-unknown-again';
 
 export interface CoverRequestLine {
   departmentId: string;
