@@ -1,6 +1,6 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openJourneyPage, openSection, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openJourneyPage, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
 import {
   addDepartment,
   addRole,
@@ -408,7 +408,7 @@ test.describe.serial('Rest warnings on the Rota', () => {
     await departmentTab('Kitchen').click();
     const fourthDayDate = day(3);
     const thirdDayDate = day(2);
-    await openSection(page.getByRole('button', { name: /^\d+ warnings$/ }), page.locator('body'));
+    await page.getByRole('button', { name: /^\d+ warnings$/, expanded: false }).click();
     await expect(
       restWarningLine(
         `Sam Jones: only 7h between ${formatLocalDate(thirdDayDate)}, 18:00–02:00 (+1) in Bar and ${formatLocalDate(fourthDayDate)}, 09:00–17:00`,
