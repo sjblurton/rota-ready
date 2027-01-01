@@ -90,8 +90,12 @@ test.describe.serial('when someone else changes the Published Rota before the Ow
     );
   });
 
-  test('OK closes both boxes', async () => {
+  test('OK closes the message', async () => {
     await page.getByRole('alertdialog', { name: 'This Rota has changed' }).getByRole('button', { name: 'OK' }).click();
+    await expect(page.getByRole('alertdialog', { name: 'This Rota has changed' })).toBeHidden();
+  });
+
+  test('the Send Updates box closes with it', async () => {
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
   });
 
@@ -147,9 +151,10 @@ test.describe.serial('when the Rota fails to load again after it has changed', (
 
 test.describe.serial('when the Owner double-clicks Send Updates', () => {
   let sent = 0;
+  let weekStart: string;
 
   test.beforeAll(async () => {
-    const weekStart = addDays(thisWeek, 21);
+    weekStart = addDays(thisWeek, 21);
     await publishWithAnUnsentShift(weekStart);
     await openWeek(weekStart);
     await page.getByRole('button', { name: 'Send Updates', exact: true }).click();
@@ -165,7 +170,9 @@ test.describe.serial('when the Owner double-clicks Send Updates', () => {
       .getByRole('alertdialog', { name: /^Send updates for the Week of/ })
       .getByRole('button', { name: 'Send Updates' })
       .dblclick();
-    await expect(page.getByRole('alertdialog')).toContainText("Rota Ready hasn't messaged anyone");
+    await expect(page.getByRole('alertdialog').getByRole('listitem').filter({ hasText: 'Sam Jones' })).toContainText(
+      `${formatLocalDate(addDays(weekStart, 2))}, 12:00–16:00: new`,
+    );
   });
 
   test('the updates are sent once', () => {
