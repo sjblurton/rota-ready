@@ -209,7 +209,7 @@ function instructionsBox() {
 }
 
 function shortfalls() {
-  return panel().getByRole('list', { name: 'Shift Needs still short' }).getByRole('listitem');
+  return panel().getByRole('list', { name: 'Shift Needs still short' }).locator('summary');
 }
 
 async function openPanelOn(week: string) {

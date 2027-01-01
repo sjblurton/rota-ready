@@ -1,13 +1,10 @@
 import {
-  addDays,
-  brokenShiftRules,
   roleNameKey,
   shiftEndsAt,
   shiftNeedsOn,
   shiftProposalSchema,
   shiftSkipCode,
   shiftTimesIssue,
-  unavailableOfStaffMember,
   UNTIL_CLOSE_END,
   weekStartOf,
   zonedTimeToUtc,
@@ -25,11 +22,11 @@ import {
   addRotaRows,
   findOrStartRota,
   findRotaOfWeek,
-  findUnavailableOfVenueInWeek,
   lockRotaUntilCommit,
   type RotaDepartment,
 } from '#src/modules/rotas/rota-data.js';
-import { findLiveShiftsOfStaffBetween, type ShiftWithRole } from '#src/modules/shifts/shift-data.js';
+import { findShiftRuleCheck } from '#src/modules/shifts/shift-rule-check.js';
+import type { ShiftWithRole } from '#src/modules/shifts/shift-data.js';
 import { closesOf, untilCloseEnd } from '#src/modules/until-close/until-close.js';
 import { lockActiveStaffMemberUntilCommit } from '#src/modules/staff-members/staff-member-data.js';
 import { shareVenueUntilCommit } from '#src/modules/venues/venue-data.js';
@@ -44,9 +41,6 @@ import { skipReplies } from './draft-skip-reply.js';
 export type SavedProposal =
   | { ok: true; shift: ShiftWithRole; rotaStatus: RotaStatus; reply: string }
   | { ok: false; skipped: SkippedShift; reply: string };
-
-const REST_LOOKAROUND_DAYS = 2;
-const DAYS_IN_WEEK = 7;
 
 type IsFixedShiftNeedEndArguments = { needs: ShiftNeedOnDate[]; endsAt: Date };
 
@@ -127,37 +121,14 @@ async function checkRulesOf(
 ) {
   const { staffMemberId, startsAt, endsAt } = times;
   const staffMember = await findStaffMemberForRules(tx, { staffMemberId, roleId });
-  const unavailable = await findUnavailableOfVenueInWeek(tx, { venueId: venue.id, weekStart });
-  const around = await findLiveShiftsOfStaffBetween(tx, {
+  const ruleCheck = await findShiftRuleCheck(tx, {
+    venue,
+    departmentId: department.id,
+    weekStart,
     staffMemberIds: [staffMemberId],
-    from: zonedTimeToUtc({
-      localDate: addDays(weekStart, -REST_LOOKAROUND_DAYS),
-      time: '00:00',
-      timeZone: venue.timeZone,
-    }),
-    to: zonedTimeToUtc({
-      localDate: addDays(weekStart, DAYS_IN_WEEK + REST_LOOKAROUND_DAYS),
-      time: '00:00',
-      timeZone: venue.timeZone,
-    }),
   });
-  const departmentClose = await closesOf(tx, venue, department.id);
-  const reasons = brokenShiftRules({
-    shift: { startsAt, endsAt },
-    timeZone: venue.timeZone,
-    departmentClose,
-    staffMember: {
-      maximumMinutes: staffMember.maximumMinutes,
-      canWorkRole: staffMember.canWorkRole,
-      unavailable: unavailableOfStaffMember(staffMemberId, unavailable),
-    },
-    otherShifts: around.map(({ startsAt: from, endsAt: to, department: { name } }) => ({
-      startsAt: from,
-      endsAt: to,
-      department: name,
-    })),
-  });
-  const booked = shiftsOfWeek([...around, times], { weekStart, timeZone: venue.timeZone });
+  const reasons = ruleCheck.brokenRulesOf({ id: staffMemberId, ...staffMember }, { startsAt, endsAt });
+  const booked = shiftsOfWeek([...ruleCheck.shifts, times], { weekStart, timeZone: venue.timeZone });
   return { reasons, week: { shifts: booked, maximumMinutes: staffMember.maximumMinutes } };
 }
 
