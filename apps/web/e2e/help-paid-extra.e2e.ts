@@ -31,6 +31,12 @@ test.describe.serial('when nobody is logged in', () => {
     await page.goto('/help');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting started');
     await expect(
+      page
+        .getByRole('region', { name: 'Pick a task' })
+        .getByRole('link', { name: /Draft a week with AI/ })
+        .getByText('Paid extra', { exact: true }),
+    ).toHaveCount(1);
+    await expect(
       page.getByRole('region', { name: 'Pick a task' }).getByText('Paid extra', { exact: true }),
     ).toHaveCount(1);
   });
@@ -71,6 +77,12 @@ for (const [plan, shown] of [
       await page.goto('/help');
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting started');
       await expect(page.getByRole('region', { name: 'Pick a task' }).getByRole('link')).toHaveCount(9);
+      await expect(
+        page
+          .getByRole('region', { name: 'Pick a task' })
+          .getByRole('link', { name: /Draft a week with AI/ })
+          .getByText('Paid extra', { exact: true }),
+      ).toHaveCount(shown ? 1 : 0);
       await expect(
         page.getByRole('region', { name: 'Pick a task' }).getByText('Paid extra', { exact: true }),
       ).toHaveCount(shown ? 1 : 0);

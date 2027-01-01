@@ -49,6 +49,10 @@ async function readyForScreenshot(page: Page) {
   await page.evaluate(() => document.fonts.ready);
 }
 
+test.beforeAll(() => {
+  execFileSync('pnpm', ['--filter', '@rota-ready/api', 'db:seed'], { stdio: 'inherit' });
+});
+
 test.describe('when nobody is signed in', () => {
   let page: Page;
 
@@ -157,10 +161,6 @@ test.describe('when a new Owner has no Venue yet', () => {
     await readyForScreenshot(page);
     await expect(page).toHaveScreenshot('onboarding.png');
   });
-});
-
-test.beforeAll(() => {
-  execFileSync('pnpm', ['--filter', '@rota-ready/api', 'db:seed'], { stdio: 'inherit' });
 });
 
 type OpenWeekArguments = { weekStart: string; department?: string };

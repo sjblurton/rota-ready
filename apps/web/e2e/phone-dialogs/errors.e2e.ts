@@ -94,18 +94,19 @@ for (const width of phoneWidths) {
         expect(toastBox.y + toastBox.height).toBeLessThanOrEqual(phoneHeight);
       });
 
-      test('it is clear of the back arrow, the title and the button', async () => {
+      test('it is clear of the back arrow and the title', async () => {
         const backBox = await dialog().getByRole('button', { name: 'Back' }).boundingBox();
         const titleBox = await dialog().getByRole('heading', { name: 'Add a Shift' }).boundingBox();
-        const submitBox = await dialog().getByRole('button', { name: 'Add Shift' }).boundingBox();
         expect(backBox).not.toBeNull();
         expect(titleBox).not.toBeNull();
+        expect(toastBox.y).toBeGreaterThanOrEqual((backBox?.y ?? 0) + (backBox?.height ?? 0));
+        expect(toastBox.y).toBeGreaterThanOrEqual((titleBox?.y ?? 0) + (titleBox?.height ?? 0));
+      });
+
+      test('it is clear of the Add Shift button', async () => {
+        const submitBox = await dialog().getByRole('button', { name: 'Add Shift' }).boundingBox();
         expect(submitBox).not.toBeNull();
-        const toastTop = toastBox.y;
-        const toastBottom = toastBox.y + toastBox.height;
-        expect(toastTop).toBeGreaterThanOrEqual((backBox?.y ?? 0) + (backBox?.height ?? 0));
-        expect(toastTop).toBeGreaterThanOrEqual((titleBox?.y ?? 0) + (titleBox?.height ?? 0));
-        expect(toastBottom).toBeLessThanOrEqual(submitBox?.y ?? 0);
+        expect(toastBox.y + toastBox.height).toBeLessThanOrEqual(submitBox?.y ?? 0);
       });
     });
 
