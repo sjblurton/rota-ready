@@ -149,7 +149,7 @@ test.describe.serial('when Add someone to the Rota is opened from More', () => {
   });
 
   test('More is no longer there behind it', async () => {
-    await expect(moreScreen).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'More', includeHidden: true })).toHaveCount(0);
   });
 
   test('focus moves into the dialog', async () => {
