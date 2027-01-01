@@ -23,8 +23,9 @@ afterAll(() => {
 });
 
 const code = 'export const file = 1;\n';
-const NOT_IN_SUBJECT_FOLDER =
-  'packages/shared/src holds only index.ts. Move this file into the folder for its subject: rota/, time/, venue/ (ADR-0025).';
+const SUBJECT_FOLDERS = 'account/, rota/, staff/, system/, time/, venue/';
+const NOT_IN_SUBJECT_FOLDER = `packages/shared/src holds only index.ts. Move this file into the folder for its subject: ${SUBJECT_FOLDERS} (ADR-0025).`;
+const NOT_A_SUBJECT_FOLDER = `packages/shared/src has no folders but ${SUBJECT_FOLDERS}, and none inside them. Move this file straight into the one for its subject (ADR-0025).`;
 const notBesideItsFile = (destination: string) =>
   `A unit test sits beside the one file it is named for. Move this test to ${destination} (ADR-0025).`;
 const namedForNoFile = (name: string) =>
@@ -44,6 +45,7 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run(
       ['a code file with no code beside it yet', `${source}/rota/shift-form.ts`],
       ['a unit test beside its file', `${source}/time/week.test.ts`],
       ['a unit test split by situation beside its file', `${source}/rota/shift.until-close.test.ts`],
+      ['a code file in a subject folder with no file in it yet', `${source}/account/user.ts`],
       ['a file outside shared', 'packages/other/src/week.test.ts'],
     ].map(([name = '', file = '']) => ({ name, filename: inRoot(file), code })),
     invalid: [
@@ -56,6 +58,9 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run(
         notBesideItsFile('src/rota/shift.until-close.test.ts'),
       ],
       ['a test named for no file', `${source}/rota/until-close.test.ts`, namedForNoFile('until-close')],
+      ['a code file in a new folder', `${source}/billing/invoice.ts`, NOT_A_SUBJECT_FOLDER],
+      ['a code file in a folder inside a subject folder', `${source}/rota/forms/shift-form.ts`, NOT_A_SUBJECT_FOLDER],
+      ['a test in a __test__ folder', `${source}/time/__test__/week.test.ts`, NOT_A_SUBJECT_FOLDER],
     ].map(([name = '', file = '', message = '']) => ({
       name,
       filename: inRoot(file),

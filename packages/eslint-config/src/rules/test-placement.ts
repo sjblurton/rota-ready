@@ -34,9 +34,11 @@ export function testPlacement(root: string): Rule.RuleModule {
           }
           const folder = path.dirname(file);
           const name = testSubject(file);
-          const isInTestFolder = path.basename(folder) === TEST_FOLDER;
+          const foldersFromSource = inSource(folder).split(path.sep);
+          const testFolderDepth = foldersFromSource.indexOf(TEST_FOLDER);
+          const isInTestFolder = testFolderDepth !== -1;
           const isAreaRoot = (candidate: string) => path.dirname(candidate) === apiRoutes;
-          const testedFolder = path.dirname(folder);
+          const testedFolder = path.join(apiSrc, ...foldersFromSource.slice(0, testFolderDepth));
           const misplacedSubject =
             isInTestFolder && !isAreaRoot(testedFolder) ? findCodeFile({ codeFolder: testedFolder, name }) : null;
           if (misplacedSubject) {
@@ -55,10 +57,6 @@ export function testPlacement(root: string): Rule.RuleModule {
           }
           const isInUtilitiesFolder = utilitiesFolderNames.includes(path.basename(folder));
           const codeFolder = isInUtilitiesFolder ? path.dirname(folder) : folder;
-          const hasTestFolderAbove = path.relative(apiSrc, file).split(path.sep).includes(TEST_FOLDER);
-          if (hasTestFolderAbove) {
-            return;
-          }
           const destination = inSource(path.join(codeFolder, TEST_FOLDER, path.basename(file)));
           context.report({ node, messageId: 'notBesideItsFile', data: { destination } });
         },
