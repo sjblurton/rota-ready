@@ -6,29 +6,25 @@ ADR-0017 put a component's private parts in a **sibling folder** named after it:
 apps/web/src/features/special-days/
   components/
     special-days-card/
-      special-days-card.tsx          public: a route uses it
-      special-days-card.test.tsx
+      special-days-card.tsx            public: the venues feature uses it
       special-day-row/
-        special-day-row.tsx          private to special-days-card
-    add-special-day-dialog/
-      add-special-day-dialog.tsx     public: two items use it; a dialog is a component named …-dialog
-    special-day-form/
-      special-day-form.tsx           public: two dialogs use it
-      use-special-day-form.ts        private to special-day-form
-      date-field/
-        date-field.tsx               private to special-day-form
+        special-day-row.tsx            private to special-days-card
+    edit-special-day-form/
+      edit-special-day-form.tsx        public: two dialogs and the phone page use it
+      use-edit-special-day-form.ts     private to edit-special-day-form
+      year-field/
+        year-field.tsx                 private to edit-special-day-form
+    date-special-day-dialog/
+      date-special-day-dialog.tsx      public: other features use it; a dialog is a component named …-dialog
   hooks/
-    use-special-days-of-week/
-      use-special-days-of-week.ts    public: another feature uses it
+    use-special-day-form/
+      use-special-day-form.ts          public: two items use it
   queries/
     special-day-queries/
-      special-day-queries.ts         public: many items use it; mutations live in queries/ too
+      special-day-queries.ts           public: many items use it; mutations live in queries/ too
   utils/
-    special-day-text/
-      special-day-text.ts            public: two items use it
-  schemas/
-    special-day-schema/
-      special-day-schema.ts          public: two items use it
+    phone-tick/
+      phone-tick.ts                    public: another feature uses it
 ```
 
 ## The rules
@@ -36,7 +32,7 @@ apps/web/src/features/special-days/
 - **Kind folders.** A feature's files sit in `components/`, `hooks/`, `queries/` (mutations too), `utils/` or `schemas/`. A kind folder appears once the feature has an item of that kind. There's no `dialogs/` folder: a dialog is a component named `…-dialog`.
 - **One folder per item.** Every file sits in an item folder whose main file has the folder's name: `<kind>/<item>/<item>.ts(x)` in a feature, `components/<item>/<item>.tsx` and `lib/<item>/<item>.ts` app-wide. There's no `index.ts`: ADR-0008 bans barrels. `code-style/item-folders` checks this in web `features/`, `components/` and `lib/`.
 - **An item's main file in a kind folder is public.** The same feature and every other feature may import it, as ADR-0008 allows.
-- **Everything else in an item folder is private to its main file,** at every level. A file in `special-day-form/` may be imported only by the files in `special-day-form/`, and a folder inside it, such as `date-field/`, is an item of its own: its main file is open to `special-day-form/`, and the rest of `date-field/` only to `date-field/`. `code-style/private-children` checks `./`, `../` and `@/` imports, re-exports and `import()`.
+- **Everything else in an item folder is private to its main file,** at every level. A file in `edit-special-day-form/` may be imported only by the files in `edit-special-day-form/`, and a folder inside it, such as `year-field/`, is an item of its own: its main file is open to `edit-special-day-form/`, and the rest of `year-field/` only to `year-field/`. `code-style/private-children` checks `./`, `../` and `@/` imports, re-exports and `import()`.
 - **An item sits in its kind folder only while it's shared.** An item stays at `features/<feature>/<kind>/<item>/` (or app-wide `components/<item>/` and `lib/<item>/`) only when two or more items in its feature (or app-wide) use it, a route or `main.tsx` uses it, or another feature does. Otherwise it moves inside the folder of the one item that uses it, deep enough to hold every file that imports it, still in its own `<item>/<item>.ts(x)` folder and now private there. This applies all the way down: `skipped-shifts` sits inside `draft-with-ai-panel`, which sits inside `draft-with-ai`, which sits inside `rota-page`. Queries and mutations follow the same rule, so `delete-shift-mutation` lives inside `delete-shift-dialog`. `apps/web/__test__/item-placement.test.ts` reports an item in a kind folder that none of these keeps there.
 - **Tests sit next to the file they cover,** inside its item folder. Playwright's `e2e/` is unchanged.
 - **One component per `.tsx` file, and no hooks in `.tsx` files** (`code-style/one-component-per-file` and `code-style/no-hooks-in-tsx`), as ADR-0017 set them. A file of queries or mutations may still hold several hooks.

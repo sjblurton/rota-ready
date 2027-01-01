@@ -24,7 +24,7 @@ I used to be a head chef. The rota was a pain: keeping it fair and covered, with
 
 On a team, somebody usually knows the domain and writes the user stories. On my own, I needed a problem I understood. I know rotas from both sides: writing them and working to them. With AI, planning seems the most important stage.
 
-It's a fun problem too, and solving it gives people time back.
+It's fun too, and solving it gives people time back.
 
 ## What it does
 
@@ -32,7 +32,7 @@ It's a fun problem too, and solving it gives people time back.
 - Staff see their shifts on a private link.
 - Swapping is easier: they ask for cover, and you give someone else the shift.
 - See who has worked which weekends and bank holidays.
-- Claude can draft a week, and the app says why it skips shifts.
+- Claude can draft a week, with reasons for skipped shifts.
 
 ## Hard problems
 
@@ -44,13 +44,13 @@ Code now checks each shift for overlaps, days off, maximum hours, rest, closing 
 
 ### One contract per API endpoint
 
-My first attempt aimed for 100% coverage, but mocking the back end covered up errors. In the worst one, any signed-in user could read any pub's data.
+My first attempt aimed for 100% coverage, but mocking the back end covered up errors. In the worst, any signed-in user could read any pub's data.
 
 Now API and browser tests use a real back end. [Zod](https://zod.dev) schemas sit between the web app and the API, so both talk the same language, and each endpoint's [contract](docs/adr/0020-endpoint-contracts-drive-mounting-parsing-and-docs.md) checks input and writes the API docs.
 
 ### Folders, rethought
 
-As the app grew, flat folders got out of hand. Now the front end has feature folders and the back end modules, and lint rules keep each component's and endpoint's files private.
+As the app grew, flat folders got out of hand. Now the front end has feature folders and the back end modules, and lint keeps each component's and endpoint's files private.
 
 ## How I work with AI agents
 
@@ -72,6 +72,7 @@ TypeScript, React, Express, Prisma, Postgres, Zod, the Claude API, Vitest and Pl
 - [How the API is built](docs/how-its-built/how-the-api-is-built.md)
 - [Run it yourself](docs/developing/run-it-yourself.md)
 - [Where the code lives](docs/developing/code-layout.md)
+- [How the UI is built](docs/how-its-built/how-the-ui-is-built.md)
 - [Where a test goes](docs/developing/test-seams.md)
 - [How unfair a draft was](docs/draft-fairness/before/ordinary.md)
 - [What's planned](docs/developing/project-board.md)
