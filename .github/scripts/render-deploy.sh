@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Usage: render-deploy.sh <deploy-hook-url> <service-id>
+# Usage: render-deploy.sh <deploy-hook-url> <service-id> [keep-awake-url]
 # Triggers a Render deploy of $GITHUB_SHA and waits until it is live or has failed.
+# It requests the keep-awake URL while it waits, so a free service can't sleep part-way through a deploy.
 set -euo pipefail
 
 hook="$1"
 service="$2"
+keep_awake_url="${3:-}"
 sha="${GITHUB_SHA:?GITHUB_SHA is not set}"
 : "${RENDER_API_KEY:?RENDER_API_KEY is not set}"
 timeout_seconds="${DEPLOY_TIMEOUT_SECONDS:-1200}"
@@ -14,6 +16,13 @@ timeout_seconds="${DEPLOY_TIMEOUT_SECONDS:-1200}"
 since=$(date -u -d '-60 seconds' +%Y-%m-%dT%H:%M:%SZ)
 deadline=$(( $(date +%s) + timeout_seconds ))
 
+keep_awake() {
+  if [ -n "$keep_awake_url" ]; then
+    curl --silent --output /dev/null --max-time 10 "$keep_awake_url" || true
+  fi
+}
+
+keep_awake
 curl --fail-with-body --silent --show-error --output /dev/null --request POST "$hook&ref=$sha"
 echo "Triggered a deploy of $sha on $service"
 
@@ -41,5 +50,6 @@ while :; do
     exit 1
   fi
   echo "Waiting for $service: $status"
+  keep_awake
   sleep 15
 done

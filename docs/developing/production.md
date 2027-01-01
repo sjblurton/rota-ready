@@ -31,6 +31,20 @@ A merge that changes only documentation isn't deployed. CI compares `main` with 
 
 Each step finishes before the next starts. So every migration must work with the API that's already running, and every API change with the web app that's already running ([ADR-0006](../adr/0006-hosting-on-render-with-migrations-from-github-actions.md)).
 
+## When a deploy gets stuck
+
+A stuck deploy fails after about 19 minutes, and the live app keeps the old version of the code. Render's log for the API shows the start command, then no `API listening` line, then `Port scan timeout reached, no open ports detected`.
+
+The known cause is the API going to sleep part-way through a deploy. Render counts 15 minutes from the last outside request, and its own health checks don't count. If that time runs out during a deploy, the new copy is stopped before it can answer. The deploy job now requests the API's health check while it waits, so this shouldn't happen.
+
+If a deploy still gets stuck:
+
+1. Open https://rota-ready-api.onrender.com/api/health. If the API was asleep, this wakes it. It may also let the waiting deploy finish.
+2. In Render's log, look at the old copy's last health check. If it stopped about 15 minutes after the last outside request, it was sleep again. Check that the deploy job's request is reaching the API.
+3. If the deploy has already failed, the next merge that changes code deploys both.
+
+Don't re-run the job on `main` without the project owner's yes, because it deploys to production.
+
 ## Local and hosted Supabase
 
 [On your computer](run-it-yourself.md), Supabase runs in Docker and catches every email in a local inbox. The hosted Supabase project is only for the deployed app. Its values live in Render and in GitHub's `production` environment, never in `.env`.
