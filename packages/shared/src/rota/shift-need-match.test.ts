@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DepartmentClose } from './shift-times.js';
 import type { ShiftNeed } from './shift-need.js';
-import { matchShiftNeeds, shiftNeedsOn, type MatchedShiftNeed, type ShiftNeedOnDate } from './shift-need-match.js';
+import {
+  matchShiftNeeds,
+  shiftNeedsOn,
+  unmetShiftNeeds,
+  type MatchedShiftNeed,
+  type ShiftNeedOnDate,
+} from './shift-need-match.js';
 
 const LONDON = 'Europe/London';
 const FRIDAY = 5;
@@ -467,6 +473,50 @@ describe('shiftNeedsOn', () => {
         { id: 'evening', startsAt: '2026-07-17T17:00:00.000Z', endsAt: '2026-07-17T22:00:00.000Z' },
         { id: 'until-close', startsAt: '2026-07-17T17:00:00.000Z', endsAt: '2026-07-18T00:30:00.000Z' },
       ]);
+    });
+  });
+});
+
+describe('unmetShiftNeeds', () => {
+  let unmet: ReturnType<typeof unmetShiftNeeds>;
+
+  function shortBy() {
+    return unmet.map(({ shiftNeed, date, short }) => ({ shiftNeedId: shiftNeed.id, date, short }));
+  }
+
+  describe('when two Shift Needs on a Friday are partly filled', () => {
+    beforeEach(() => {
+      unmet = unmetShiftNeeds({
+        dates: [FRIDAY_DATE, SATURDAY_DATE],
+        shiftNeeds: [
+          shiftNeed({ id: 'evening', startTime: '18:00', endTime: '23:00', headcount: 3 }),
+          shiftNeed({ id: 'lunch', startTime: '12:00', endTime: '15:00' }),
+        ],
+        shifts: [shift({ id: 'a', startsAt: '2026-07-17T17:00:00.000Z', endsAt: '2026-07-17T22:00:00.000Z' })],
+        departmentClose: fridayOpenUntil23,
+      });
+    });
+
+    it('lists each with how many people short, in start order', () => {
+      expect(shortBy()).toEqual([
+        { shiftNeedId: 'lunch', date: FRIDAY_DATE, short: 1 },
+        { shiftNeedId: 'evening', date: FRIDAY_DATE, short: 2 },
+      ]);
+    });
+  });
+
+  describe('when every Shift Need is filled', () => {
+    beforeEach(() => {
+      unmet = unmetShiftNeeds({
+        dates: [FRIDAY_DATE],
+        shiftNeeds: [shiftNeed({ id: 'evening', startTime: '18:00', endTime: '23:00' })],
+        shifts: [shift({ id: 'a', startsAt: '2026-07-17T17:00:00.000Z', endsAt: '2026-07-17T22:00:00.000Z' })],
+        departmentClose: fridayOpenUntil23,
+      });
+    });
+
+    it('lists none', () => {
+      expect(unmet).toEqual([]);
     });
   });
 });

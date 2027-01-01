@@ -6,6 +6,7 @@ import {
   rotaViewSchema,
   rotaStatusesSchema,
   rotaStatus,
+  shiftNeedShortfallListSchema,
   type Rota,
   type Shift,
 } from '@rota-ready/shared';
@@ -40,10 +41,15 @@ export function allRestBeforeSavingKey(venueId: string) {
   return ['venues', venueId, 'rest-before-saving'] as const;
 }
 
+function allShortfallsKey(venueId: string) {
+  return ['venues', venueId, 'draft-shortfalls'] as const;
+}
+
 function refreshShiftHistory(queryClient: QueryClient, venueId: string) {
   refreshDaysWorked(queryClient, venueId);
   refreshRecentShiftTimes(queryClient, venueId);
   void queryClient.invalidateQueries({ queryKey: allRestBeforeSavingKey(venueId) });
+  void queryClient.invalidateQueries({ queryKey: allShortfallsKey(venueId) });
 }
 
 function refreshOrForgetQuery(cache: QueryCache, query: Query) {
@@ -381,6 +387,16 @@ export function draftAllowanceQuery({ venueId, departmentId, weekStart }: RotaRe
 
 export function refetchDraftAllowance(queryClient: QueryClient, rotaRef: RotaRef) {
   queryClient.query({ ...draftAllowanceQuery(rotaRef), staleTime: 0 }).catch(() => undefined);
+}
+
+export function draftShortfallsQuery({ venueId, departmentId, weekStart }: RotaRef) {
+  return queryOptions({
+    queryKey: [...allShortfallsKey(venueId), departmentId, weekStart],
+    queryFn: () =>
+      apiGet(`${rotaPath({ venueId, departmentId, weekStart })}/shift-need-shortfalls`, shiftNeedShortfallListSchema),
+    staleTime: 0,
+    networkMode: 'always',
+  });
 }
 
 export function sendUpdatesPath(rotaRef: RotaRef) {

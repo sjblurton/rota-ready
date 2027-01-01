@@ -7,6 +7,8 @@ import { ofActiveRoleIn } from '#src/modules/shift-needs/shift-need-data.js';
 
 const DAYS_TO_NEXT_MONTH = 31;
 
+export const DRAFT_IN_PROGRESS_FOR_MS = 10 * 60 * 1000;
+
 export function calendarMonthOf(now: Date, timeZone: string) {
   const firstDay = `${localDateOf(now, timeZone).slice(0, 7)}-01`;
   const nextFirstDay = `${addDays(firstDay, DAYS_TO_NEXT_MONTH).slice(0, 7)}-01`;
@@ -37,4 +39,16 @@ export async function hasDraftCover(db: DbClient, department: DepartmentKey, wee
     select: { id: true },
   });
   return publishedWeek !== null;
+}
+
+type FindDraftRunInProgressArguments = { departmentId: string; weekStart: string; startedAfter: Date };
+
+export function findDraftRunInProgress(
+  db: DbClient,
+  { departmentId, weekStart, startedAfter }: FindDraftRunInProgressArguments,
+) {
+  return db.draftRun.findFirst({
+    where: { departmentId, weekStart: localDateColumn(weekStart), outcome: null, startedAt: { gt: startedAfter } },
+    select: { id: true },
+  });
 }

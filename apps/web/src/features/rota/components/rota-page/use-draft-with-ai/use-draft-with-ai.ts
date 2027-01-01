@@ -1,5 +1,6 @@
 import {
   draftEventName,
+  apiErrorCode,
   draftEventSchema,
   type ApiErrorCode,
   type DraftBody,
@@ -7,10 +8,11 @@ import {
   type SkippedShift,
   usageEventName,
 } from '@rota-ready/shared';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useReducer, useRef } from 'react';
 import {
   draftPath,
+  draftShortfallsQuery,
   refetchDraftAllowance,
   refetchRotaAfterShiftsChange,
   refetchOrForgetRota,
@@ -38,23 +40,62 @@ interface DraftCounts {
 
 type DraftEventData<Name extends DraftEvent['event']> = Extract<DraftEvent, { event: Name }>['data'];
 
+export type UnmetCount = number | null | undefined;
+
+type Summary = { canReadShortfalls: boolean; spokenUnmet: UnmetCount };
+
 export type DraftState =
-  | ({ status: 'idle' | 'drafting' | 'stopped' } & DraftCounts)
-  | ({ status: 'finished' } & DraftCounts & DraftEventData<'done'>)
-  | ({ status: 'stoppedEarly' } & DraftCounts & DraftEventData<'stopped_early'>)
-  | ({ status: 'failed'; code: ApiErrorCode | undefined } & DraftCounts);
+  | ({ status: 'idle' | 'drafting' } & DraftCounts)
+  | ({ status: 'stopped' } & DraftCounts & Summary)
+  | ({ status: 'finished' } & DraftCounts & DraftEventData<'done'> & Summary)
+  | ({ status: 'stoppedEarly' } & DraftCounts & DraftEventData<'stopped_early'> & Summary)
+  | ({ status: 'failed'; code: ApiErrorCode | undefined } & DraftCounts & Summary);
 
-const draftActionName = { started: 'started', stopped: 'stopped', shiftsCleared: 'shiftsCleared' } as const;
+const draftActionName = {
+  started: 'started',
+  stopped: 'stopped',
+  shiftsCleared: 'shiftsCleared',
+  shortfallsRead: 'shortfallsRead',
+} as const;
 
-type DraftAction =
-  | DraftEvent
-  | { event: typeof draftActionName.started }
+type DraftEnd =
+  | Extract<DraftEvent, { event: 'done' | 'stopped_early' }>
   | { event: typeof draftActionName.stopped }
-  | { event: typeof draftActionName.shiftsCleared }
   | { event: 'error'; data: { code: ApiErrorCode | undefined } };
 
-function failedWith(code: ApiErrorCode | undefined): DraftAction {
+type DraftProgressEvent = Extract<DraftEvent, { event: 'shift' | 'skipped' }>;
+
+type DraftAction =
+  | DraftProgressEvent
+  | (DraftEnd & Summary)
+  | { event: typeof draftActionName.started }
+  | { event: typeof draftActionName.shiftsCleared }
+  | ({ event: typeof draftActionName.shortfallsRead } & Pick<Summary, 'spokenUnmet'>);
+
+function failedWith(code: ApiErrorCode | undefined): DraftEnd {
   return { event: draftEventName.error, data: { code } };
+}
+
+export function retryCanFix(code: ApiErrorCode | undefined) {
+  return code === undefined || code === apiErrorCode.draft_failed || code === apiErrorCode.internal_error;
+}
+
+function isDraftEnd(event: DraftEvent | DraftEnd): event is DraftEnd {
+  return event.event !== draftEventName.shift && event.event !== draftEventName.skipped;
+}
+
+function didDraftRun(end: DraftEnd) {
+  return end.event !== draftEventName.error || retryCanFix(end.data.code);
+}
+
+function mayStillBeSaving(end: DraftEnd) {
+  return end.event === draftActionName.stopped || (end.event === draftEventName.error && end.data.code === undefined);
+}
+
+async function readShortfalls(queryClient: QueryClient, rotaRef: RotaRef) {
+  const shortfallsQuery = draftShortfallsQuery(rotaRef);
+  await queryClient.cancelQueries({ queryKey: shortfallsQuery.queryKey });
+  return queryClient.query(shortfallsQuery).catch(() => null);
 }
 
 const idleDraft: DraftState = { status: draftStatus.idle, shiftsAdded: 0, skipped: [] };
@@ -65,13 +106,21 @@ function draftReducer(state: DraftState, action: DraftAction): DraftState {
       const canRetry = state.status === draftStatus.stopped || state.status === draftStatus.failed;
       return canRetry ? { ...state, shiftsAdded: 0, areShiftsCleared: true } : idleDraft;
     }
+    case draftActionName.shortfallsRead: {
+      const isWaiting = 'spokenUnmet' in state && state.spokenUnmet === undefined;
+      return isWaiting ? { ...state, spokenUnmet: action.spokenUnmet } : state;
+    }
     case draftActionName.started: {
       return { status: draftStatus.drafting, shiftsAdded: 0, skipped: [] };
     }
     case draftActionName.stopped: {
-      return state.status === draftStatus.drafting
-        ? { status: draftStatus.stopped, shiftsAdded: state.shiftsAdded, skipped: state.skipped }
-        : state;
+      return {
+        status: draftStatus.stopped,
+        shiftsAdded: state.shiftsAdded,
+        skipped: state.skipped,
+        canReadShortfalls: action.canReadShortfalls,
+        spokenUnmet: action.spokenUnmet,
+      };
     }
     case draftEventName.shift: {
       return { status: draftStatus.drafting, shiftsAdded: state.shiftsAdded + 1, skipped: state.skipped };
@@ -80,13 +129,22 @@ function draftReducer(state: DraftState, action: DraftAction): DraftState {
       return { status: draftStatus.drafting, shiftsAdded: state.shiftsAdded, skipped: [...state.skipped, action.data] };
     }
     case draftEventName.done: {
-      return { status: draftStatus.finished, shiftsAdded: state.shiftsAdded, skipped: state.skipped, ...action.data };
+      return {
+        status: draftStatus.finished,
+        shiftsAdded: state.shiftsAdded,
+        skipped: state.skipped,
+        canReadShortfalls: action.canReadShortfalls,
+        spokenUnmet: action.spokenUnmet,
+        ...action.data,
+      };
     }
     case draftEventName.stopped_early: {
       return {
         status: draftStatus.stoppedEarly,
         shiftsAdded: state.shiftsAdded,
         skipped: state.skipped,
+        canReadShortfalls: action.canReadShortfalls,
+        spokenUnmet: action.spokenUnmet,
         ...action.data,
       };
     }
@@ -96,6 +154,8 @@ function draftReducer(state: DraftState, action: DraftAction): DraftState {
         shiftsAdded: state.shiftsAdded,
         skipped: state.skipped,
         code: action.data.code,
+        canReadShortfalls: action.canReadShortfalls,
+        spokenUnmet: action.spokenUnmet,
       };
     }
   }
@@ -105,30 +165,22 @@ type StreamDraftArguments = {
   rotaRef: RotaRef;
   request: DraftBody;
   signal: AbortSignal;
-  onAction: (action: DraftAction) => void;
+  onEvent: (event: DraftEvent | DraftEnd) => void;
 };
 
-async function streamDraft({ rotaRef, request, signal, onAction }: StreamDraftArguments) {
+async function streamDraft({ rotaRef, request, signal, onEvent }: StreamDraftArguments) {
   const stream = await apiPostStream(draftPath(rotaRef), request, signal);
   const parser = createEventStreamParser();
   for await (const chunk of stream) {
     const draftEvents = typedEventsFrom(draftEventSchema, parser.push(chunk));
     for (const draftEvent of draftEvents) {
-      onAction(draftEvent);
-      if (draftEvent.event !== draftEventName.shift && draftEvent.event !== draftEventName.skipped) {
+      onEvent(draftEvent);
+      if (isDraftEnd(draftEvent)) {
         return;
       }
     }
   }
-  onAction(failedWith(undefined));
-}
-
-function isDraftEnd(action: DraftAction) {
-  return (
-    action.event === draftEventName.error ||
-    action.event === draftEventName.done ||
-    action.event === draftEventName.stopped_early
-  );
+  onEvent(failedWith(undefined));
 }
 
 export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) => void) {
@@ -142,6 +194,7 @@ export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) =
   const { venueId, departmentId, weekStart } = rotaRef;
   useEffect(
     () => () => {
+      draftsStarted.current += 1;
       if (!inFlight.current) {
         return;
       }
@@ -156,24 +209,51 @@ export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) =
     dispatch(action);
   }
 
-  function onAction(action: DraftAction) {
-    if (action.event === draftEventName.shift) {
-      addShiftToRota(queryClient, rotaRef, action.data);
-    }
-    if (isDraftEnd(action)) {
-      inFlight.current = null;
+  async function end(draftEnd: DraftEnd) {
+    const draftNumber = draftsStarted.current;
+    const didRun = didDraftRun(draftEnd);
+    inFlight.current = null;
+    const isStillSaving = mayStillBeSaving(draftEnd);
+    if (!isStillSaving) {
       refetchRotaAfterShiftsChange(queryClient, rotaRef);
     }
-    if (action.event !== draftEventName.shift) {
-      refetchDraftAllowance(queryClient, rotaRef);
-    }
-    if (action.event === draftEventName.done) {
+    refetchDraftAllowance(queryClient, rotaRef);
+    if (draftEnd.event === draftEventName.done) {
       recordUsageEvent(usageEventName.draft_finished, rotaRef.venueId);
     }
-    send(action);
-    if (isDraftEnd(action)) {
+    send({ ...draftEnd, canReadShortfalls: didRun, spokenUnmet: didRun ? undefined : 0 });
+    if (!didRun) {
+      tellEnded(draftEnd);
+      return;
+    }
+    const shortfalls = await readShortfalls(queryClient, rotaRef);
+    if (isStillSaving) {
+      refetchOrForgetRota(queryClient, rotaRef);
+    }
+    if (draftNumber !== draftsStarted.current) {
+      return;
+    }
+    send({ event: draftActionName.shortfallsRead, spokenUnmet: shortfalls === null ? null : shortfalls.length });
+    tellEnded(draftEnd);
+  }
+
+  function tellEnded(draftEnd: DraftEnd) {
+    if (draftEnd.event !== draftActionName.stopped) {
       onEnded?.(latestState.current);
     }
+  }
+
+  function onEvent(event: DraftEvent | DraftEnd) {
+    if (isDraftEnd(event)) {
+      void end(event);
+      return;
+    }
+    if (event.event === draftEventName.shift) {
+      addShiftToRota(queryClient, rotaRef, event.data);
+    } else {
+      refetchDraftAllowance(queryClient, rotaRef);
+    }
+    send(event);
   }
 
   function draft(request: DraftBody) {
@@ -183,12 +263,13 @@ export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) =
     draftsStarted.current += 1;
     lastRequest.current = request;
     recordUsageEvent(usageEventName.draft_started, rotaRef.venueId);
+    queryClient.removeQueries({ queryKey: draftShortfallsQuery(rotaRef).queryKey });
     send({ event: draftActionName.started });
-    streamDraft({ rotaRef, request, signal: controller.signal, onAction }).catch((error: unknown) => {
+    streamDraft({ rotaRef, request, signal: controller.signal, onEvent }).catch((error: unknown) => {
       if (controller.signal.aborted) {
         return;
       }
-      onAction(failedWith(error instanceof ApiError ? error.code : undefined));
+      void end(failedWith(error instanceof ApiError ? error.code : undefined));
     });
   }
 
@@ -197,10 +278,7 @@ export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) =
       return;
     }
     inFlight.current.abort();
-    inFlight.current = null;
-    refetchRotaAfterShiftsChange(queryClient, rotaRef);
-    refetchDraftAllowance(queryClient, rotaRef);
-    send({ event: draftActionName.stopped });
+    void end({ event: draftActionName.stopped });
   }
 
   function retry() {

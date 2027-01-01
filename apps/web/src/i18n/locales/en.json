@@ -1132,6 +1132,9 @@
       "notMet_one": "1 Shift Need not met",
       "notMet_other": "{{count}} Shift Needs not met",
       "notChecked": "your Shift Needs couldn't be checked",
+      "checking": "checking your Shift Needs",
+      "stillShort": "Shift Needs still short",
+      "shortfall": "{{role}}, {{day}}, {{start}}–{{end}}: {{count}} short",
       "noDraftsLeft": "No drafts left this month. They come back on the 1st.",
       "draftsLeft_one": "1 of {{total}} drafts left this month",
       "draftsLeft_other": "{{count}} of {{total}} drafts left this month",
@@ -1878,7 +1881,7 @@
         "publish": "Click **Publish** when the Week looks right."
       },
       "tips": {
-        "shiftNeeds": "Before you draft, add your Shift Needs in Settings. These are the Shifts you want filled every week. The AI treats them as the minimum. When it finishes, the panel says if any aren't met, so add those yourself. With none, it needs an earlier Published Week to learn from.",
+        "shiftNeeds": "Before you draft, add your Shift Needs in Settings. These are the Shifts you want filled every week. The AI treats them as the minimum. When it ends, the panel lists the ones still short, so add those yourself. With none, it needs an earlier Published Week to learn from.",
         "staff": "Set each Staff Member's Target Hours, Maximum Hours, Note and Unavailable days on the Staff tab. The AI reads them, and never goes over Maximum Hours or puts someone on a day they're Unavailable.",
         "instructions": "Use the Instructions box for what's different this Week, such as \"Friday will be about a third busier\".",
         "stop": "Click **Stop** to keep the Shifts already added, then **Retry** to carry on. The panel shows how many drafts are left this month.",
