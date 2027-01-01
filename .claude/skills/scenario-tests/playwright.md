@@ -38,40 +38,37 @@ test.describe.serial('when someone else changes the Shift before the Owner saves
 ## The journeys
 
 - One file per area in `apps/web/e2e/`. A ticket adds steps for the screens and messages it changes to that area's journey.
-- One topic per file: separate files run in parallel, and a failure in a `serial` `when` skips only its later tests. Start a new file for a new topic, and split one that passes the file budget. A journey file never fails CI for time, but past about 60 s there, look at splitting it by topic.
+- One topic per file: separate files run in parallel, and a failure in a `serial` `when` skips only its later tests. Start a new file for a new topic.
 - Each journey creates its own User and Venue in `test.beforeAll`, sets up what it isn't testing through the API with `e2e/seed.ts`, and logs in through the UI. Journeys share no data.
-- Change Week with `goToWeek` from `e2e/seed.ts`. It waits for the new Week's heading, because the address changes first, while the old Week's links are still on screen. Lint (`code-style/no-week-link-click`) reports a direct click on them. To act while the next Week is still loading, use `clickWeekLinkWithoutWaiting`.
+- Change Week with `goToWeek` from `e2e/seed.ts`, never by clicking a Week link: it waits for the new Week's heading, because the address changes first, while the old Week's links are still on screen. To act while the next Week is still loading, use `clickWeekLinkWithoutWaiting`.
 - Always run against the real stack (local Supabase), with no auth bypass.
 - Rule variants that show the same message belong in API tests.
-- The CI report's **Slowest web tests** table only informs: it shows which journey to split by area, or slim by moving rule variants to API tests.
 
-These are the only shared Playwright files:
+These are the only shared Playwright files, beside a `setup.ts` that a folder of journeys shares:
 
 - `e2e/seed.ts`
+- `e2e/resize-window.ts`, `e2e/open-settings.ts`, `e2e/swipe.ts` and `e2e/required.ts`
+- `e2e/mailpit.ts` (real email), and `e2e/anthropic-stub.ts` and `e2e/gov-uk-stub.ts` (outside services)
 - `e2e/journey-page.ts`: the page, the per-step screenshot and close-ups
 - `e2e/record-gif.ts` and `e2e/gif-of-shots.ts`: the GIF of chosen steps for a PR
 - `e2e/gif-pointer.ts`: the pointer drawn into a GIF
 - `e2e/help-screen.ts`: the rings and close-ups of the help screens
-- `e2e/phone-fit/check.ts`: the checks that a screen fits a phone
+- `e2e/phone-fit/check.ts` and `open-page.ts`: the checks that a screen fits a phone
+
+## Faking an answer
+
+A journey runs on our real API. Use `page.route` on it only to show how a screen copes with what the journey can't bring about on cue:
+
+- **A request that fails:** an error status with a `code` the API sends, or a dropped connection.
+- **One that is slow or never answers:** hold it, then let the real one through.
+- **An old answer:** one the server gave before a change, or one with that change taken out.
+
+Never make up a successful answer to set up data or to do the server's work: set data up through `e2e/seed.ts`. API tests prove what the server answers. A site that isn't ours, such as `wa.me`, can be stubbed.
 
 ## Time
 
-The journey runs on real time. It plans Shifts two Weeks ahead, so none starts during a run. A step that needs a started Shift uses last Week. Rules about the moment a Shift starts and clock changes belong in API, React or shared tests (`SKILL.md`).
+The journey runs on real time. It plans Shifts two Weeks ahead, so none starts during a run. A step that needs a started Shift uses last Week.
 
 ## Key screens
 
-`e2e/key-screens.screens.ts` isn't a journey. It holds one `toHaveScreenshot` step per curated screen, named after the screen, and grows only when a screen a reviewer should see is added (`docs/developing/key-screens.md`). The browser, API and dev seed all run at one fixed instant, so a PNG changes only when its screen does.
-
-## What lint checks
-
-Lint reports a nested `when` here, through `nested-when/no-restricted-syntax` (`packages/eslint-config/src/configs/tests.ts`). Review checks the rest of *Scenarios*.
-
-## `eslint-suppressions.json`
-
-Its `nested-when/no-restricted-syntax` counts are the nested `when`s each old file still has, Vitest's too. CI fails when the total rises.
-
-- One new nested `when` in a listed file reports all of them: move yours out.
-- After changing a listed file, run `pnpm lint:prune <file>` to save its lower count. Until you do, the commit hook, `pnpm lint:changed` and CI's check of changed files fail. A count left too high in a file you didn't change (two PRs tidied it) passes, and the next PR to change that file prunes it.
-- After splitting a file: `pnpm exec eslint <new files> --suppress-rule nested-when/no-restricted-syntax && pnpm lint:prune <original> <new files>`. After renaming one, leave out `<original>`.
-- On a merge conflict: `git checkout origin/main -- eslint-suppressions.json`, then `pnpm lint:prune <the files you tidied>`.
-- A PR that adds or widens a lint rule, so that a count rises, needs the `lint-rule-change` label, added before its last push.
+`e2e/key-screens.screens.ts` isn't a journey. It holds one `toHaveScreenshot` step per curated screen, named after the screen, and grows only when a screen a reviewer should see is added (`docs/developing/key-screens.md`).

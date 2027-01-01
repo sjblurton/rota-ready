@@ -8,8 +8,6 @@ Vitest against real Postgres. Files run in parallel with one database per worker
 
 - The outer `beforeEach` builds the app and seeds the scenario through HTTP or the database, nested `describe('when …')` blocks make the request, and `it` blocks assert the status, body, database row or outbox.
 - Prefer the response or a follow-up request. Check a row only when the API can't show the outcome (nothing was stored, say), so a schema change doesn't force test edits.
-- Global migrate and truncate setup lives in Vitest config, which doesn't count as a shared `testUtils` file.
-
 - Every venue-scoped route gets a `describe('when a member of another venue requests it')` that asserts 404.
 - For an email, check who received it and who did not, in separate `it` blocks.
 - Tests use the fixed default clock, and a time-dependent one sets its own in `beforeEach`.
@@ -21,8 +19,6 @@ Vitest against real Postgres. Files run in parallel with one database per worker
 - A unit test named for one code file sits beside that file instead. The match is on the name before the first dot: `draft-prompt.caps.test.ts` sits beside `draft-prompt.ts`.
 - Tests that span endpoints, and migration tests, go in the area's `__test__/`, named for the rule they cover.
 - `<endpoint>-service.test.ts` calls a service directly. Add one only when a rule has more combinations than HTTP tests cover comfortably. It uses real Postgres with the same seed and clock helpers, and fakes none of our code.
-
-Split an over-budget file by situation, each new file with its own setup: `rota.send-updates.emails.test.ts`, `rota.send-updates.tenancy.test.ts`.
 
 ## Shared test infrastructure
 
