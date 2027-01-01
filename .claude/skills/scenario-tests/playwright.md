@@ -54,7 +54,7 @@ These are the only shared Playwright files, beside a `setup.ts` that a folder of
 - `e2e/record-gif.ts` and `e2e/gif-of-shots.ts`: the GIF of chosen steps for a PR
 - `e2e/gif-pointer.ts`: the pointer drawn into a GIF
 - `e2e/help-screen.ts`: the rings and close-ups of the help screens
-- `e2e/phone-fit/check.ts`, `open-page.ts` and `open-settings.ts`: the checks that a screen fits a phone
+- `e2e/phone-fit/check.ts`, `open-page.ts`, `open-settings.ts` and `larger-text.ts`: the checks that a screen fits a phone
 
 ## Faking an answer
 
