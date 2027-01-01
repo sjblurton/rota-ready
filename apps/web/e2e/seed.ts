@@ -18,6 +18,7 @@ import {
   weekStartOf,
   type Plan,
   type Shift,
+  type SpecialDayDepartment,
   formatDayOfMonth,
 } from '@rota-ready/shared';
 import { createClient } from '@supabase/supabase-js';
@@ -214,7 +215,7 @@ export async function addDepartment(owner: Owner, venueId: string, details: AddD
 
 type DepartmentNamedArguments = { venueId: string; departmentName: string };
 
-async function departmentNamed(owner: Owner, { venueId, departmentName }: DepartmentNamedArguments) {
+export async function departmentNamed(owner: Owner, { venueId, departmentName }: DepartmentNamedArguments) {
   const departments = departmentListSchema.parse(await ok(await owner.api.get(`/api/venues/${venueId}/departments`)));
   const department = departments.find((candidate) => candidate.name === departmentName);
   if (!department) {
@@ -337,6 +338,7 @@ type AddSpecialDayArguments = AddClosedSpecialDayArguments & {
   note: string | null;
   periods: { opensAt: string; closesAt: string }[];
   repeatsEveryYear?: boolean;
+  departments?: SpecialDayDepartment[];
 };
 
 export async function addSpecialDay(owner: Owner, { venueId, ...specialDay }: AddSpecialDayArguments) {

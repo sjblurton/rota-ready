@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import {
   expectFullyShown,
@@ -14,6 +14,7 @@ import {
   addDepartment,
   addSpecialDay,
   createVenue,
+  departmentNamed,
   logIn,
   setDepartmentHours,
   signUpOwner,
@@ -99,24 +100,6 @@ test.describe.serial('Special Days on a phone', () => {
     await expect(editPage().getByRole('button', { name: 'Remove Special Day' })).toBeDisabled();
   }
 
-  async function addPeriod(number: number, [opensAt, closesAt]: [string, string]) {
-    const form = addPage();
-    await form.getByRole('button', { name: 'Add opening period' }).first().click();
-    const period = form.getByRole('group', { name: `Opening period ${number}` }).first();
-    await pickTime(period, 'Opens', opensAt);
-    await pickTime(period, 'Closes', closesAt);
-  }
-
-  async function expectBoxesApart(form: 'Special Day' | 'Add a Special Day') {
-    const opens = await dialog(form).getByLabel('Opens minutes').first().boundingBox();
-    const closes = await dialog(form).getByLabel('Closes hour').first().boundingBox();
-    expect(overlaps(opens as Box, closes as Box)).toBe(false);
-    const widest = await dialog(form)
-      .locator('[data-slot="dialog-body"]')
-      .evaluate((body) => body.scrollWidth - body.clientWidth);
-    expect(widest).toBe(0);
-  }
-
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
@@ -160,54 +143,17 @@ test.describe.serial('Special Days on a phone', () => {
     await expect(addPage().getByLabel('Note (optional)')).toHaveValue('Quiz night');
   });
 
-  test('saves two periods, one closing after midnight, with its own hours for the Kitchen', async ({
-    browserName,
-  }, testInfo) => {
-    await pickDate(addPage().getByLabel('Date', { exact: true }), date);
-    await addPage().getByRole('radio', { name: 'Open with its own hours' }).check();
-    await pickTime(addPage(), 'Opens', '12:00');
-    await pickTime(addPage(), 'Closes', '15:00');
-    await addPeriod(2, ['18:00', '01:00']);
-    await expect(addPage().getByText('next day', { exact: true })).toBeVisible();
-
-    await openSection(addPage().getByRole('button', { name: /^Kitchen:/ }), addPage());
-    await addPage().getByRole('combobox', { name: 'Kitchen' }).selectOption('open');
-    const kitchen = addPage().getByRole('group', { name: "Kitchen's hours" });
-    await pickTime(kitchen, 'Opens', '17:00');
-    await pickTime(kitchen, 'Closes', '23:00');
-    await expectFullyShown(kitchen.getByRole('button', { name: 'Add opening period' }));
-    await screenshotCloseUp(addPage(), { name: 'add-special-day', browserName, testInfo });
-
-    await addPage().getByRole('button', { name: 'Save' }).click();
-    await expect(addPage()).toHaveCount(0);
-    await expect(row()).toContainText('Quiz night. Open 12:00 to 15:00, 18:00 to 01:00. Kitchen open 17:00 to 23:00');
-  });
-
   test('opens the Special Day again with what was saved', async ({ browserName }, testInfo) => {
+    await addQuizNight(owner, { venueId, date });
+    await page.reload();
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await menuLine().click();
     await screenshotCloseUp(listPage(), { name: 'list', browserName, testInfo });
     await row().click();
     await expect(editPage().getByLabel('Note (optional)')).toHaveValue('Quiz night');
     await expect(editPage().getByRole('button', { name: 'Kitchen: Open 17:00 to 23:00' })).toBeVisible();
     await expect(editPage().getByRole('button', { name: /^Bar: Same as every Department/ })).toBeVisible();
     await screenshotCloseUp(editPage(), { name: 'edit-special-day', browserName, testInfo });
-  });
-
-  test('keeps the Opens and Closes boxes apart on the narrowest phones with larger text', async ({
-    browserName,
-  }, testInfo) => {
-    for (const width of [320, 360]) {
-      await resizeWindow(page, { width, height: phoneSize.height });
-      await expectBoxesApart('Special Day');
-      await page.evaluate(() => (document.documentElement.style.fontSize = '130%'));
-      await expectBoxesApart('Special Day');
-      await openSection(editPage().getByRole('button', { name: /^Kitchen:/ }), editPage());
-      await screenshotStep(page, { browserName, testInfo, name: `${width}-large-text` });
-      await editPage()
-        .getByRole('button', { name: /^Kitchen:/ })
-        .click();
-      await page.evaluate(() => (document.documentElement.style.fontSize = ''));
-    }
-    await resizeWindow(page, phoneSize);
   });
 
   test('closes an unchanged Special Day without asking, and asks after a change', async () => {
@@ -294,3 +240,162 @@ test.describe.serial('Special Days on a phone', () => {
     await expect(listPage()).toHaveCount(0);
   });
 });
+
+test.describe.serial('when a new Special Day gets two periods and its own Kitchen hours', () => {
+  let page: Page;
+  let owner: Owner;
+  let date: string;
+
+  function addPage() {
+    return page.getByRole('dialog', { name: 'Add a Special Day', exact: true });
+  }
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    const venue = await openVenue(baseURL);
+    owner = venue.owner;
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await logIn(page, owner, venueName);
+    date = addDays(await thisWeekShownTo(page, venue.venueId), 24);
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page
+      .getByRole('list', { name: 'Settings' })
+      .getByRole('button', { name: /^Special Days/ })
+      .click();
+    await page.getByRole('button', { name: 'Add a Special Day' }).click();
+    await addPage().getByLabel('Note (optional)').fill('Quiz night');
+    await pickDate(addPage().getByLabel('Date', { exact: true }), date);
+    await addPage().getByRole('radio', { name: 'Open with its own hours' }).check();
+    await pickTime(addPage(), 'Opens', '12:00');
+    await pickTime(addPage(), 'Closes', '15:00');
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test('says a dinner to 01:00 ends the next day', async () => {
+    await addPage().getByRole('button', { name: 'Add opening period' }).first().click();
+    const dinner = addPage().getByRole('group', { name: 'Opening period 2' }).first();
+    await pickTime(dinner, 'Opens', '18:00');
+    await pickTime(dinner, 'Closes', '01:00');
+    await expect(addPage().getByText('next day', { exact: true })).toBeVisible();
+  });
+
+  test("keeps Add opening period in sight under the Kitchen's hours", async ({ browserName }, testInfo) => {
+    await openSection(addPage().getByRole('button', { name: /^Kitchen:/ }), addPage());
+    await addPage().getByRole('combobox', { name: 'Kitchen' }).selectOption('open');
+    const kitchen = addPage().getByRole('group', { name: "Kitchen's hours" });
+    await pickTime(kitchen, 'Opens', '17:00');
+    await pickTime(kitchen, 'Closes', '23:00');
+    await expectFullyShown(kitchen.getByRole('button', { name: 'Add opening period' }));
+    await screenshotCloseUp(addPage(), { name: 'add-special-day', browserName, testInfo });
+  });
+
+  test('closes the new Special Day on Save', async () => {
+    await addPage().getByRole('button', { name: 'Save' }).click();
+    await expect(addPage()).toHaveCount(0);
+  });
+
+  test("lists both periods and the Kitchen's hours", async () => {
+    const row = page
+      .getByRole('list', { name: 'Special Days' })
+      .getByRole('button', { name: new RegExp(`^${formatLocalDate(date, { withYear: true })}`) });
+    await expect(row).toContainText('Quiz night. Open 12:00 to 15:00, 18:00 to 01:00. Kitchen open 17:00 to 23:00');
+  });
+});
+
+for (const width of [320, 360]) {
+  test.describe.serial(`when a saved Special Day is open on a ${width}px phone`, () => {
+    let page: Page;
+    let owner: Owner;
+
+    function editPage() {
+      return page.getByRole('dialog', { name: 'Special Day', exact: true });
+    }
+
+    test.beforeAll(async ({ browser, baseURL }) => {
+      const venue = await openVenue(baseURL);
+      owner = venue.owner;
+      page = await openJourneyPage(browser, phoneOptions(browser));
+      await logIn(page, owner, venueName);
+      const date = addDays(await thisWeekShownTo(page, venue.venueId), 24);
+      await addQuizNight(owner, { venueId: venue.venueId, date });
+      await page.reload();
+      await page.getByRole('tab', { name: 'Settings' }).click();
+      await page
+        .getByRole('list', { name: 'Settings' })
+        .getByRole('button', { name: /^Special Days/ })
+        .click();
+      await page
+        .getByRole('list', { name: 'Special Days' })
+        .getByRole('button', { name: new RegExp(`^${formatLocalDate(date, { withYear: true })}`) })
+        .click();
+      await expect(editPage()).toBeVisible();
+    });
+
+    test.afterEach(async ({ browserName }, testInfo) => {
+      await screenshotStep(page, { browserName, testInfo });
+    });
+
+    test.afterAll(async () => {
+      await page.close();
+      await owner.api.dispose();
+    });
+
+    test('keeps the Opens and Closes boxes apart', async () => {
+      await resizeWindow(page, { width, height: phoneSize.height });
+      await expectBoxesApart(editPage(), editPage());
+    });
+
+    test('keeps them apart with larger text', async () => {
+      await page.evaluate(() => (document.documentElement.style.fontSize = '130%'));
+      await expectBoxesApart(editPage(), editPage());
+    });
+
+    test("keeps the Kitchen's own boxes apart with larger text", async () => {
+      await openSection(editPage().getByRole('button', { name: /^Kitchen:/ }), editPage());
+      await expectBoxesApart(editPage().getByRole('group', { name: "Kitchen's hours" }), editPage());
+    });
+  });
+}
+
+async function openVenue(baseURL: string | undefined) {
+  const owner = await signUpOwner(baseURL);
+  const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+  await addDepartment(owner, venue.id, { name: 'Bar', currentDepartmentName: 'Kitchen' });
+  await setDepartmentHours(owner, {
+    venueId: venue.id,
+    departmentName: 'Kitchen',
+    hours: { ...usualHours, closeDownMinutes: 30 },
+  });
+  return { owner, venueId: venue.id };
+}
+
+async function addQuizNight(owner: Owner, { venueId, date }: { venueId: string; date: string }) {
+  const kitchen = await departmentNamed(owner, { venueId, departmentName: 'Kitchen' });
+  await addSpecialDay(owner, {
+    venueId,
+    date,
+    note: 'Quiz night',
+    periods: [
+      { opensAt: '12:00', closesAt: '15:00' },
+      { opensAt: '18:00', closesAt: '01:00' },
+    ],
+    departments: [{ departmentId: kitchen.id, hours: 'open', periods: [{ opensAt: '17:00', closesAt: '23:00' }] }],
+  });
+}
+
+async function expectBoxesApart(hours: Locator, dialog: Locator) {
+  const opens = await hours.getByLabel('Opens minutes').first().boundingBox();
+  const closes = await hours.getByLabel('Closes hour').first().boundingBox();
+  expect(overlaps(opens as Box, closes as Box)).toBe(false);
+  const widest = await dialog
+    .locator('[data-slot="dialog-body"]')
+    .evaluate((body) => body.scrollWidth - body.clientWidth);
+  expect(widest).toBe(0);
+}
