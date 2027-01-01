@@ -11,7 +11,7 @@ disallowed-tools: Agent, Edit, Write, NotebookEdit
 
 # Standards review of a PR
 
-The argument is `$ARGUMENTS`. `<n>` below is the PR number in it, digits only: `12` for `12`, `#12` or a PR URL.
+The argument is `$ARGUMENTS`. `<n>` below is the PR number in it, digits only: `12` for `12`, `#12` or a PR URL. With `since commit <sha>` after it, this is a later round: read `git show origin/main:.claude/skills/go/later-round.md` and follow **Running one**.
 
 Find where this PR's diff breaks a rule the repo has written down. `code-review` hunts bugs and checks the ticket, `tests-review` reads the tests and their helpers, and CI runs lint, types and tests, so those are theirs. One pass, done by you alone. Report only: the PR, its comments and the working tree stay as they are.
 
@@ -58,6 +58,6 @@ One entry per rule broken, listing every place. Line numbers are the file's at t
 
 When the PR could cause big problems or be hard to undo (saved data, who can see what, a package the live app runs on, messages to real people, or deploys) and `gh pr view <n> --json labels` shows no `merge with care`, add a line `Needs merge with care: <why>`.
 
-With nothing to report, write `No findings.` Name the rule files you read in one line. The last line, which the `gh pr ready` hook looks for, is exactly:
+With nothing to report, write `No findings.` Name the rule files you read in one line. Say what you covered in one line: `Covered <from>..<headRefOid>`, where `<from>` is `<baseRefOid>`, or `<sha>` in a later round. The last line, which the `gh pr ready` hook looks for, is exactly:
 
 `Standards review of #<n>: finished`

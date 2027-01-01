@@ -108,10 +108,21 @@ describe('POST send-updates with the Shifts the person saw', () => {
     it('records no sent updates', async () => {
       expect(await app.db.rotaHistoryEntry.count({ where: { kind: 'updates_sent' } })).toBe(0);
     });
+  });
 
-    it('keeps the change unsent', async () => {
-      await sendHavingSeen({ id: monday.id, version: monday.version + 1 }, tuesday);
+  describe('when the person sends again after being refused', () => {
+    beforeEach(async () => {
+      await editMonday();
+      await sendHavingSeen(monday, tuesday);
+      response = await sendHavingSeen({ id: monday.id, version: monday.version + 1 }, tuesday);
+    });
+
+    it('emails Sam the change', () => {
       expect(app.outbox.sent.map(({ to }) => to)).toEqual([SAM.email]);
+    });
+
+    it("puts Monday's new times in the email", () => {
+      expect(app.outbox.sent[0]?.text).toContain('10:00–17:00');
     });
   });
 
@@ -147,9 +158,10 @@ describe('POST send-updates with the Shifts the person saw', () => {
       response = await sendHavingSeen(monday, tuesday);
     });
 
-    it('has stored the answer', async () => {
-      const shift = await app.db.shift.findUniqueOrThrow({ where: { id: tuesday.id } });
-      expect(shift.response).toBe('confirmed');
+    it('shows the Owner the answer', async () => {
+      const rota = await app.request('GET', rotaPath, { as: OWNER });
+      const { shifts } = (await rota.json()) as { shifts: { id: string; response: string }[] };
+      expect(shifts.find(({ id }) => id === tuesday.id)?.response).toBe('confirmed');
     });
 
     it('responds with 200', () => {

@@ -137,17 +137,24 @@ describe('pr-activity', () => {
     });
   });
 
-  it('names the skills a merged PR changed, to be read again', () => {
-    answer('closed', [{ number: 5, title: 'Merged one', closed_at: AFTER, merged_at: AFTER }]);
-    answer('files-5', [
-      { filename: '.claude/skills/go/SKILL.md' },
-      { filename: 'apps/api/src/rota.ts' },
-      { filename: '.claude/skills/tests-review/SKILL.md' },
-    ]);
+  describe('when a merged PR changed skills', () => {
+    let result;
 
-    expect(watch().stdout).toContain(
-      '\n#5 changed skills, so read again from origin/main any you are using: .claude/skills/go/SKILL.md .claude/skills/tests-review/SKILL.md\n',
-    );
+    beforeEach(() => {
+      answer('closed', [{ number: 5, title: 'Merged one', closed_at: AFTER, merged_at: AFTER }]);
+      answer('files-5', [
+        { filename: '.claude/skills/go/SKILL.md' },
+        { filename: 'apps/api/src/rota.ts' },
+        { filename: '.claude/skills/tests-review/SKILL.md' },
+      ]);
+      result = watch();
+    });
+
+    it('names them, to be read again', () => {
+      expect(result.stdout).toContain(
+        '\n#5 changed skills, so read again from origin/main any you are using: .claude/skills/go/SKILL.md .claude/skills/tests-review/SKILL.md\n',
+      );
+    });
   });
 
   it('prints only new comments the signed-in person wrote themselves', () => {
