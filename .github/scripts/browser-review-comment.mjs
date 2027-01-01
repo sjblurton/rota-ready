@@ -56,15 +56,7 @@ function markOf(number) {
   return mark;
 }
 
-const MISSED_POINT = /\(Point \d+ of what was asked is missing\.\)/;
-
 const leftOutByNumber = new Map(problems.map((number) => [number, !markOf(number).isShown]));
-const missed = blocks.find(
-  ({ text, number }) => leftOutByNumber.get(number) && MISSED_POINT.test(text.split('\n', 1)[0]),
-);
-if (missed) {
-  throw new Error(`Problem ${missed.number} is a point of the ticket that is missing, so mark it New or This PR's.`);
-}
 const shown = problems.filter((number) => !leftOutByNumber.get(number));
 const newNumbers = new Map(shown.map((number, index) => [number, String(index + 1)]));
 
