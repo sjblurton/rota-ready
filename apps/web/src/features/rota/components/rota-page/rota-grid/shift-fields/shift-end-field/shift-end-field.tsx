@@ -50,7 +50,7 @@ export function ShiftEndField({ rotaRef, closeOfShiftDepartment, ignoredShiftId 
           )}
         </Field>
         <FieldError id={errorId} errors={[end.shownError]} />
-        {end.closeSentence && <FieldDescription>{end.closeSentence}</FieldDescription>}
+        {end.closeSentence && <FieldDescription className="min-h-[2lh]">{end.closeSentence}</FieldDescription>}
       </div>
     </>
   );

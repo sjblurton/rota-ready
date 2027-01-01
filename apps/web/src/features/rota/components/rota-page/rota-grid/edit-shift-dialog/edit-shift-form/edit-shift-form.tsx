@@ -14,6 +14,7 @@ import {
   DeleteShiftDialog,
   type ShiftSummary,
 } from '@/features/rota/components/rota-page/rota-grid/edit-shift-dialog/delete-shift-dialog/delete-shift-dialog';
+import { KeepsItsHeight } from '@/features/rota/components/rota-page/rota-grid/keeps-its-height/keeps-its-height';
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
 import { ShiftFormNotices } from '@/features/rota/components/rota-page/rota-grid/shift-form-notices/shift-form-notices';
 import { ShiftPersonAndDayFields } from './shift-person-and-day-fields/shift-person-and-day-fields';
@@ -53,24 +54,26 @@ export function EditShiftForm({
         onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
       >
         <DialogBody>
-          {children}
-          <FieldGroup>
-            <ShiftPersonAndDayFields rotaRef={rotaRef} />
-            <ShiftFields
-              rotaRef={rotaRef}
-              closeOfShiftDepartment={closeOfShiftDepartment}
-              currentRole={{ id: shift.roleId, name: shift.role }}
-              ignoredShiftId={shift.id}
-            >
-              {warnings}
-              <ShiftFormNotices
+          <KeepsItsHeight>
+            {children}
+            <FieldGroup>
+              <ShiftPersonAndDayFields rotaRef={rotaRef} />
+              <ShiftFields
                 rotaRef={rotaRef}
                 closeOfShiftDepartment={closeOfShiftDepartment}
+                currentRole={{ id: shift.roleId, name: shift.role }}
                 ignoredShiftId={shift.id}
-              />
-            </ShiftFields>
-            <FieldError errors={[form.formState.errors.root]} />
-          </FieldGroup>
+              >
+                {warnings}
+                <ShiftFormNotices
+                  rotaRef={rotaRef}
+                  closeOfShiftDepartment={closeOfShiftDepartment}
+                  ignoredShiftId={shift.id}
+                />
+              </ShiftFields>
+              <FieldError errors={[form.formState.errors.root]} />
+            </FieldGroup>
+          </KeepsItsHeight>
         </DialogBody>
         <DialogFooter pinned layout={onAddAnother ? 'first-on-own-row' : 'row'}>
           {onAddAnother && (

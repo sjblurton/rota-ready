@@ -10,6 +10,7 @@ import { DialogClose } from '@/shadcn/components/ui/dialog';
 import { FieldGroup } from '@/shadcn/components/ui/field';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { PickedDaysContext } from '@/features/rota/components/rota-page/rota-grid/picked-days/picked-days';
+import { KeepsItsHeight } from '@/features/rota/components/rota-page/rota-grid/keeps-its-height/keeps-its-height';
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
 import { ShiftFormNotices } from '@/features/rota/components/rota-page/rota-grid/shift-form-notices/shift-form-notices';
 import { AddShiftWarnings } from './add-shift-warnings/add-shift-warnings';
@@ -59,40 +60,42 @@ export function AddShiftForm({ rotaRef, staffMember, day, onDone }: AddShiftForm
           onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
         >
           <DialogBody>
-            <fieldset className="min-w-0" disabled={isLocked}>
-              <FieldGroup>
-                <RecentShiftTimes
-                  rotaRef={rotaRef}
-                  staffMember={staffMember}
-                  closeOfShiftDepartment={closeOfShiftDepartment}
-                />
-                <ShiftFields rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment}>
-                  <ShiftDays days={plan} timeZone={timeZone} isUntilClose={isUntilClose} onToggle={toggleDay}>
-                    {unconfirmedDays ? (
-                      <UnconfirmedShiftDays days={unconfirmedDays} onSendAgain={sendAgain} />
-                    ) : (
-                      <>
-                        {isSeveralDays ? (
-                          <ShiftDayNotices
-                            days={plan}
-                            staffMemberName={staffMemberName}
-                            departmentName={departmentName}
-                            timeZone={timeZone}
-                          />
-                        ) : (
-                          <>
-                            <AddShiftWarnings rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
-                            <ShiftFormNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
-                          </>
-                        )}
-                        <FieldError>{failure}</FieldError>
-                      </>
-                    )}
-                  </ShiftDays>
-                </ShiftFields>
-                <FieldError errors={[form.formState.errors.root]} />
-              </FieldGroup>
-            </fieldset>
+            <KeepsItsHeight>
+              <fieldset className="min-w-0" disabled={isLocked}>
+                <FieldGroup>
+                  <RecentShiftTimes
+                    rotaRef={rotaRef}
+                    staffMember={staffMember}
+                    closeOfShiftDepartment={closeOfShiftDepartment}
+                  />
+                  <ShiftFields rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment}>
+                    <ShiftDays days={plan} timeZone={timeZone} isUntilClose={isUntilClose} onToggle={toggleDay}>
+                      {unconfirmedDays ? (
+                        <UnconfirmedShiftDays days={unconfirmedDays} onSendAgain={sendAgain} />
+                      ) : (
+                        <>
+                          {isSeveralDays ? (
+                            <ShiftDayNotices
+                              days={plan}
+                              staffMemberName={staffMemberName}
+                              departmentName={departmentName}
+                              timeZone={timeZone}
+                            />
+                          ) : (
+                            <>
+                              <AddShiftWarnings rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
+                              <ShiftFormNotices rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment} />
+                            </>
+                          )}
+                          <FieldError>{failure}</FieldError>
+                        </>
+                      )}
+                    </ShiftDays>
+                  </ShiftFields>
+                  <FieldError errors={[form.formState.errors.root]} />
+                </FieldGroup>
+              </fieldset>
+            </KeepsItsHeight>
           </DialogBody>
           <DialogFooter pinned>
             <DialogClose asChild>
