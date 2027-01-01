@@ -18,7 +18,7 @@ I used to be a head chef. The rota was a pain: keeping it fair and covered, with
   <em>I think watching it fill in is pretty cool. A scripted stand-in here, not Claude.</em>
 </p>
 
-**[Open the app](https://rotaready.dev)** (without Draft with AI) · **[API docs](https://rotaready.dev/api/docs)** · **[How it's built](https://sjblurton.github.io/rota-ready/)**
+**[Open the app](https://rotaready.dev)** (without Draft with AI) · **[API docs](https://rotaready.dev/api/docs)** · **[How it's built](https://sjblurton.github.io/rota-ready/docs/how-its-built/how-i-work-with-ai-agents.html)**
 
 ## Why a rota app
 
