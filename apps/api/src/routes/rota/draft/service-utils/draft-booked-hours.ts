@@ -1,4 +1,4 @@
-import { localDateOf, MOST_DAYS_A_WEEK, minutesWorked, weekStartOf } from '@rota-ready/shared';
+import { MOST_DAYS_A_WEEK, minutesWorked, weekStartOf, weekStartOfDate } from '@rota-ready/shared';
 import { duration } from './draft-duration.js';
 
 interface BookedShift {
@@ -19,13 +19,14 @@ export function timeBooked(shifts: BookedShift[]) {
   return duration(minutesWorked(shifts));
 }
 
-type IsExtraDayArguments = { shifts: BookedShift[]; added: BookedShift; timeZone: string };
+type ExtraDayNumberArguments = { dates: string[]; date: string; weekStart: string };
 
-export function extraDayNumber({ shifts, added, timeZone }: IsExtraDayArguments) {
-  const dayOf = ({ startsAt }: BookedShift) => localDateOf(startsAt, timeZone);
-  const daysBefore = new Set(shifts.map(dayOf));
-  const isExtraDay = !daysBefore.has(dayOf(added)) && daysBefore.size >= MOST_DAYS_A_WEEK;
-  return isExtraDay ? daysBefore.size + 1 : null;
+export function extraDayNumber({ dates, date, weekStart }: ExtraDayNumberArguments) {
+  const daysBefore = new Set(dates.filter((worked) => weekStartOfDate(worked) === weekStart));
+  if (daysBefore.has(date) || daysBefore.size < MOST_DAYS_A_WEEK) {
+    return null;
+  }
+  return daysBefore.size + 1;
 }
 
 type AddedReplyArguments = {

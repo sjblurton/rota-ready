@@ -30,6 +30,7 @@ import {
   lockRotaUntilCommit,
   type RotaDepartment,
 } from '#src/modules/rotas/rota-data.js';
+import { findDatesWorked } from '#src/modules/draft/draft-worked-dates.js';
 import { findShiftRuleCheck } from '#src/modules/shifts/shift-rule-check.js';
 import type { ShiftWithRole } from '#src/modules/shifts/shift-data.js';
 import { closesOf, untilCloseEnd } from '#src/modules/until-close/until-close.js';
@@ -42,7 +43,6 @@ import {
 } from '#src/routes/rota/draft/draft-data.js';
 import { addedReply, extraDayNumber, shiftsOfWeek } from './draft-booked-hours.js';
 import { skipReplies } from './draft-skip-reply.js';
-import { findDatesWorked } from './draft-worked-dates.js';
 
 export type SavedProposal =
   | { ok: true; shift: ShiftWithRole; rotaStatus: RotaStatus; reply: string }
@@ -138,21 +138,17 @@ async function checkRulesOf(
   const booked = shiftsOfWeek([...ruleCheck.shifts, times], inWeek);
   const weeks = { from: addDays(weekStart, -7), to: addDays(weekStart, 7) };
   const datesWorked = await findDatesWorked(tx, { venue, staffMemberIds: [staffMemberId], weeks });
-  const isBarredDay = addsBarredDay({
+  const theirDay = {
     dates: datesWorked.get(staffMemberId) ?? [],
     date: localDateOf(startsAt, venue.timeZone),
     weekStart,
-  });
+  };
   return {
-    reasons: [...reasons, ...(isBarredDay ? [{ code: shiftSkipCode.sixth_day }] : [])],
+    reasons: [...reasons, ...(addsBarredDay(theirDay) ? [{ code: shiftSkipCode.sixth_day }] : [])],
     week: {
       shifts: booked,
       maximumMinutes: staffMember.maximumMinutes,
-      extraDay: extraDayNumber({
-        shifts: shiftsOfWeek(ruleCheck.shifts, inWeek),
-        added: times,
-        timeZone: venue.timeZone,
-      }),
+      extraDay: extraDayNumber(theirDay),
     },
   };
 }

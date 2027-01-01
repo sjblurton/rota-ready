@@ -152,7 +152,9 @@ describe('when the system prompt says what to do with instructions and the reply
   });
 
   it('allows a sixth day only for a Shift Need that would stay uncovered', () => {
-    expect(DRAFT_SYSTEM_PROMPT).toContain('a sixth day rather than leave it');
+    expect(DRAFT_SYSTEM_PROMPT).toContain(
+      'Where a Shift Need would otherwise stay uncovered, because nobody else who has its Role can take it, give somebody a sixth day rather than leave it',
+    );
   });
 
   it('asks the reply to name who was given a sixth day and why', () => {

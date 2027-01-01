@@ -107,6 +107,12 @@ function usualWeeksOf({ days, member: { countedWeeks, draftWeeks, unavailable } 
 
 const usualDaysOf = (weeks: WorkedDay[][]) => Math.round(medianOf(weeks.map((week) => minutesByDate(week).size)));
 
+type UsualDaysWorkedArguments = { member: StaffMemberTime; weekStart: string };
+
+export function usualDaysWorked({ member, weekStart }: UsualDaysWorkedArguments): number {
+  return usualDaysOf(usualWeeksOf({ days: recentDays({ days: member.days, weekStart }), member }));
+}
+
 function regularWeekdaysOf(weeks: WorkedDay[][]) {
   const weekdays = weeks.flatMap((week) => [...new Set(week.map(({ date }) => weekdayOf(date)))]);
   const timesWorked = [...Map.groupBy(weekdays, (weekday) => weekday)];

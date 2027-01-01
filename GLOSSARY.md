@@ -75,7 +75,7 @@ How far a Staff Member is over or short of their Target Hours across recent Week
 _Avoid_: Time in lieu, TOIL, flexitime, overtime
 
 **Anti-burnout**:
-Draft with AI's rule against two heavy Weeks in a row: when a Staff Member has six or more working days in the Week before or the Week after, a draft gives them at most five, even if a Shift stays unfilled. A working day is a day with a Shift starting on it, in any Department. It doesn't limit what the Owner or a Manager adds by hand.
+Draft with AI's rule against two heavy Weeks in a row: when a Staff Member has six or more working days in the Week before or the Week after, a draft gives them at most five, even if a Shift stays unfilled. For counting days in a Week, a working day is a day with a Shift starting on it, in any Department, leaving out Shifts asked for cover on ([ADR-0030](docs/adr/0030-fairness-the-server-does-the-sums.md)). It doesn't limit what the Owner or a Manager adds by hand.
 _Avoid_: Working time rule, burnout limit
 
 ## Scheduling

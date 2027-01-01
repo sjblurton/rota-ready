@@ -1,6 +1,7 @@
 import {
   addDays,
   BALANCE_HISTORY_WEEKS,
+  usualDaysWorked,
   workDaysOf,
   type WorkDays,
   fairSharesOf,
@@ -16,6 +17,7 @@ import {
 } from '@rota-ready/shared';
 import type { Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
+import { findDatesWorked } from '#src/modules/draft/draft-worked-dates.js';
 import { findActiveDepartments } from '#src/modules/departments/department-data.js';
 import {
   findComparedStaff,
@@ -39,7 +41,6 @@ import {
   findStaffWorkingDepartment,
 } from '#src/routes/rota/draft/draft-data.js';
 import type { DraftTimeBalance } from './draft-fairness.js';
-import { findDatesWorked } from './draft-worked-dates.js';
 import { draftPrompt, DRAFT_PAST_WEEKS, type StaffMemberToDraft } from './draft-prompt.js';
 
 export interface DraftDepartment extends RotaDepartment {
@@ -151,7 +152,7 @@ async function findTeamFairness(
       const isAcrossDepartments = (departmentsOf.get(member.id)?.size ?? 0) > 1;
       const timeBalance = balance && { ...balance, isAcrossDepartments, maximumMinutes: member.maximumMinutes };
       const dates = [...member.days.map(({ date }) => date), ...(datesFromThisWeek.get(member.id) ?? [])];
-      const workDays = workDaysOf({ dates, weekStart, usualDays: balance?.usualDays ?? 0 });
+      const workDays = workDaysOf({ dates, weekStart, usualDays: usualDaysWorked({ member, weekStart }) });
       return [member.id, { timeBalance, fairShares: fairShares.get(member.id) ?? [], workDays }];
     }),
   );

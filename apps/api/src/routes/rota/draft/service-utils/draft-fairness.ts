@@ -95,18 +95,19 @@ function sixthDayBarredText({ isSixthDayBarred, lastWeekDays, nextWeekDays }: Wo
   return `${heavy}: at most ${String(MOST_DAYS_A_WEEK)} days this Week. Rota Ready skips a sixth, so leave a Shift uncovered rather than give them one, and name that Shift in your reply.`;
 }
 
-type SixthDayOwedTextArguments = { sixthDaysOwed: number; timeBalance: DraftTimeBalance | null };
+type SixthDayOwedTextArguments = { workDays: WorkDays; timeBalance: DraftTimeBalance | null };
 
-function sixthDayOwedText({ sixthDaysOwed, timeBalance }: SixthDayOwedTextArguments) {
+function sixthDayOwedText({ workDays: { sixthDaysOwed, usualDays }, timeBalance }: SixthDayOwedTextArguments) {
   const isHoursLineEnough = Boolean(timeBalance?.change) || Boolean(timeBalance?.isAwayThisWeek);
   if (sixthDaysOwed === 0 || isHoursLineEnough) {
     return null;
   }
-  const usualDays = Math.min(MOST_DAYS_A_WEEK, timeBalance?.usualDays || MOST_DAYS_A_WEEK);
-  const days = usualDays - 1;
-  return days > 0
-    ? `Owed a day off for a sixth day worked: give them ${String(days)} ${days === 1 ? 'day' : 'days'} this Week rather than ${String(usualDays)}, where every Shift Need can still be covered.`
-    : null;
+  const usual = Math.min(MOST_DAYS_A_WEEK, usualDays || MOST_DAYS_A_WEEK);
+  const days = usual - 1;
+  if (days === 0) {
+    return null;
+  }
+  return `Owed a day off for a sixth day worked: give them ${String(days)} ${days === 1 ? 'day' : 'days'} this Week rather than ${String(usual)}, where every Shift Need can still be covered.`;
 }
 
 type WeekOfDraft = { weekStart: string; departmentClose: DepartmentClose };
@@ -139,7 +140,7 @@ type DayNotesOfArguments = WeekOfDraft & { workDays: WorkDays; timeBalance: Draf
 function dayNotesOf({ workDays, timeBalance, ...week }: DayNotesOfArguments) {
   return [
     sixthDayBarredText(workDays),
-    sixthDayOwedText({ sixthDaysOwed: workDays.sixthDaysOwed, timeBalance }),
+    sixthDayOwedText({ workDays, timeBalance }),
     runBeforeText(workDays, week),
     runAfterText(workDays, week),
   ].filter((line) => line !== null);

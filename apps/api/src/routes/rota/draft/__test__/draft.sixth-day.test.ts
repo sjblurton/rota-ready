@@ -147,8 +147,10 @@ describe('Draft with AI and a sixth working day', () => {
       await draft(MONDAY_TO_SATURDAY);
     });
 
-    it('adds the sixth day', () => {
-      expect(skippedCodesIn(body)).toEqual([]);
+    it("adds the sixth day's Shift", async () => {
+      const added = await app.db.shift.findMany({ where: { startsAt: new Date(`${SATURDAY}T12:00:00.000Z`) } });
+
+      expect(added).toHaveLength(1);
     });
 
     it('asks the model to name Sam for the sixth day', () => {
@@ -157,6 +159,22 @@ describe('Draft with AI and a sixth working day', () => {
 
     it('says nothing of a sixth day for the fifth', () => {
       expect(app.answerModel.toolCallReplies.at(-2)?.reply).not.toContain('name them');
+    });
+  });
+
+  describe('when Sam has asked for cover on one of the four days already on this Week', () => {
+    beforeEach(async () => {
+      await samWorks({ weekStart: NEXT_WEEK, days: [0, 1, 2, 3] });
+      const asked = new Date('2026-01-07T09:00:00.000Z');
+      await app.db.shift.updateMany({
+        where: { startsAt: new Date(`${NEXT_WEEK}T08:00:00.000Z`) },
+        data: { coverAskedAt: asked, respondedAt: asked },
+      });
+      await draft([4, 5]);
+    });
+
+    it('does not call the fifth day that Sam will work a sixth', () => {
+      expect(app.answerModel.toolCallReplies.at(-1)?.reply).not.toContain('name them');
     });
   });
 
@@ -186,6 +204,23 @@ describe('Draft with AI and a sixth working day', () => {
 
     it('owes Sam a day off for the sixth', () => {
       expect(fairness()).toContain('Owed a day off for a sixth day worked: give them 4 days this Week rather than 5');
+    });
+  });
+
+  describe.each([
+    { when: 'last Week', threeDayWeeks: [-3, -2], sixDayWeek: -1 },
+    { when: 'two Weeks ago, then three again', threeDayWeeks: [-4, -3, -1], sixDayWeek: -2 },
+  ])('when Sam, who usually works three days, worked six $when', ({ threeDayWeeks, sixDayWeek }) => {
+    beforeEach(async () => {
+      for (const weeks of threeDayWeeks) {
+        await samWorks({ weekStart: addDays(NEXT_WEEK, 7 * weeks), days: [0, 1, 2] });
+      }
+      await samWorks({ weekStart: addDays(NEXT_WEEK, 7 * sixDayWeek), days: MONDAY_TO_SATURDAY });
+      await draft([]);
+    });
+
+    it("gives back a day out of Sam's three", () => {
+      expect(fairness()).toContain('give them 2 days this Week rather than 3');
     });
   });
 

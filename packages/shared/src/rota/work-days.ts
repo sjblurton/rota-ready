@@ -66,6 +66,7 @@ export interface WorkDays {
   nextWeekDays: number;
   inARowBefore: number;
   inARowAfter: number;
+  usualDays: number;
   sixthDaysOwed: number;
   isSixthDayBarred: boolean;
 }
@@ -80,6 +81,7 @@ export function workDaysOf({ dates, weekStart, usualDays }: WorkDaysOfArguments)
     nextWeekDays: daysInWeek({ worked, weekStart: nextWeek }),
     inARowBefore: daysInARow({ worked, from: addDays(weekStart, -1), step: -1 }),
     inARowAfter: daysInARow({ worked, from: nextWeek, step: 1 }),
+    usualDays,
     sixthDaysOwed: sixthDaysOwed({ worked, weekStart, usualDays }),
     isSixthDayBarred: isSixthDayBarred({ dates: worked, weekStart }),
   };
