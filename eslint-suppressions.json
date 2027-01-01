@@ -134,11 +134,6 @@
       "count": 1
     }
   },
-  "apps/web/e2e/needs-cover-at-top.e2e.ts": {
-    "nested-when/no-restricted-syntax": {
-      "count": 4
-    }
-  },
   "packages/eslint-config/src/configs/restricted-syntax-copy.ts": {
     "@typescript-eslint/no-deprecated": {
       "count": 1
