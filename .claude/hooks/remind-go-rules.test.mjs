@@ -16,6 +16,11 @@ function typed(command) {
   };
 }
 
+const quotedInWords = {
+  type: 'user',
+  message: { role: 'user', content: `What does <command-name>/go</command-name> do?` },
+};
+
 const quotedInToolResult = {
   type: 'user',
   message: { role: 'user', content: [{ type: 'tool_result', content: typed('go').message.content }] },
@@ -48,17 +53,26 @@ describe('when a session starts', () => {
   });
 
   it('tells a condensed `/go` session which file to read again', () => {
-    expect(runHook([typed('go')]).stdout).toContain('git show origin/main:.claude/skills/go/SKILL.md');
+    const entries = [typed('ship-ticket'), typed('go'), quotedInToolResult];
+    expect(runHook(entries).stdout).toContain('git show origin/main:.claude/skills/go/SKILL.md');
   });
 
-  it.each([
+  describe.each([
     ['nobody typed `/go`', [typed('ship-ticket')], {}],
     ['`/go` only appears in a tool result', [quotedInToolResult], {}],
+    ['`/go` only appears after other words', [quotedInWords], {}],
     ['`/go` only appears in the summary', [{ ...typed('go'), isCompactSummary: true }], {}],
     ['it was resumed, not condensed', [typed('go')], { source: 'resume' }],
     ['it is a sub-agent that was condensed', [typed('go')], { agent_id: 'agent-1' }],
-  ])('says nothing when %s', (_when, entries, fields) => {
-    const { status, stdout } = runHook(entries, fields);
-    expect([status, stdout]).toEqual([0, '']);
+  ])('and %s', (_when, entries, fields) => {
+    let result;
+
+    beforeEach(() => {
+      result = runHook(entries, fields);
+    });
+
+    it('says nothing', () => {
+      expect([result.status, result.stdout]).toEqual([0, '']);
+    });
   });
 });
