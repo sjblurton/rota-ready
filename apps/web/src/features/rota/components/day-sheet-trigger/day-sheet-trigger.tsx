@@ -11,7 +11,9 @@ export interface DaySheetOpener {
 
 export const DaySheetOpenerContext = createContext<DaySheetOpener | null>(null);
 
-export function DaySheetTrigger({ date, children }: { date: string; children: ReactNode }) {
+type DaySheetTriggerProps = { date: string; children: ReactNode };
+
+export function DaySheetTrigger({ date, children }: DaySheetTriggerProps) {
   const opener = use(DaySheetOpenerContext);
   const Trigger = usePhoneLayout() ? DialogTrigger : SheetTrigger;
 

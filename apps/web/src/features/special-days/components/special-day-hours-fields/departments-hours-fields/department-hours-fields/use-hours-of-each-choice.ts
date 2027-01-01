@@ -28,7 +28,9 @@ function useWatchedHours(index: number) {
   return { date, everyDepartmentHours, everyDepartmentPeriods, ownPeriods };
 }
 
-function useUsualPeriods({ venueId, departmentId, date }: { venueId: string; departmentId: string; date: string }) {
+type UseUsualPeriodsArguments = { venueId: string; departmentId: string; date: string };
+
+function useUsualPeriods({ venueId, departmentId, date }: UseUsualPeriodsArguments) {
   const { data: openingHours } = useSuspenseQuery(openingHoursQuery({ venueId, departmentId }));
   return usualPeriodsOn(openingHours, date);
 }

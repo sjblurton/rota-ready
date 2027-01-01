@@ -105,7 +105,7 @@ When a diff adds a control to several screens, or to a screen whose siblings alr
 - **Two parameters of the same primitive type become one object.** Lint refuses this for named functions. Flag it in tests, `.mjs` scripts, object methods, function types, functions with no name and rest tuples. A database client or transaction stays first: `findRole(db, { venueId, id })`. A function whose parameters a library or the language sets, such as a sort's compare function, keeps them: write it where you pass it.
 - **Different types are a judgement call.** A string and a number, or a string and an object, can stay separate. Use an object when it makes the call easier to read.
 - **Pass an id as a string named for what it identifies.** `venueId: string`, not `venue: { id: string }`. A function that uses more of the record takes the record.
-- **Two or more fields get a type named `<FunctionName>Arguments`** (`CreateRoleArguments`), written above the function and exported only when another file needs it. Use an existing type when one fits, such as a Prisma or `packages/shared` type. React components keep their `Props` names.
+- **Name an argument type `<FunctionName>Arguments`** (`CreateRoleArguments`), written above the function and exported only when another file needs it. Use an existing type when one fits, such as a Prisma or `packages/shared` type. React components keep their `Props` names. Lint refuses two or more fields typed in the brackets. Flag them in tests, method signatures, function types and overloads.
 - **One field can stay inline:** `{ children }: { children: ReactNode }`.
 
 ## Many props: group what belongs together
