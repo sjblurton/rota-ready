@@ -66,6 +66,14 @@ export function formatShownShiftTimes(
   return untilClose ? formatUntilClose(formatTime(startsAt, options)) : formatShiftTimes(startsAt, endsAt, options);
 }
 
+export function shownShiftTimeParts(
+  { startsAt, endsAt, untilClose }: ShownShiftTimes,
+  { close, ...options }: DateTimeFormatOptions & { close: string },
+): Pick<ShiftTimeParts, 'start' | 'end'> {
+  const { start, end } = shiftTimeParts(startsAt, endsAt, options);
+  return { start, end: untilClose ? close : end };
+}
+
 export function formatPreviousShiftTimes(
   previous: ShownShiftTimes,
   currentStartsAt: Date,

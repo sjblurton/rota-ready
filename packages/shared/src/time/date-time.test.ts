@@ -12,6 +12,7 @@ import {
   formatWeekRange,
   formatTime,
   shiftTimeParts,
+  shownShiftTimeParts,
 } from './date-time.js';
 
 const london = { timeZone: 'Europe/London' };
@@ -387,6 +388,31 @@ describe('formatWeekRange', () => {
 
     it('names the month and year only where they are needed', () => {
       expect(formatted).toEqual(expected);
+    });
+  });
+});
+
+describe('shownShiftTimeParts', () => {
+  const overnight = { startsAt: new Date('2026-07-05T19:00:00Z'), endsAt: new Date('2026-07-06T01:00:00Z') };
+  let parts: ReturnType<typeof shownShiftTimeParts>;
+
+  describe('when the Shift ends the next day', () => {
+    beforeEach(() => {
+      parts = shownShiftTimeParts({ ...overnight, untilClose: false }, { ...london, close: 'close' });
+    });
+
+    it('gives the start and end times with no extra days', () => {
+      expect(parts).toEqual({ start: '20:00', end: '02:00' });
+    });
+  });
+
+  describe('when the Shift runs until close', () => {
+    beforeEach(() => {
+      parts = shownShiftTimeParts({ ...overnight, untilClose: true }, { ...london, close: 'close' });
+    });
+
+    it('gives the close word in place of the end time', () => {
+      expect(parts).toEqual({ start: '20:00', end: 'close' });
     });
   });
 });
