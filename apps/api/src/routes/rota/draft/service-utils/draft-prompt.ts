@@ -16,6 +16,7 @@ import {
   UNTIL_CLOSE_END,
   weekDays,
   type DepartmentClose,
+  type FairShare,
   type ShiftNeed,
   type ShiftNeedOnDate,
   type SpecialDayRule,
@@ -37,6 +38,7 @@ export interface StaffMemberToDraft {
   note: string | null;
   unavailable: StaffMemberUnavailable;
   timeBalance: DraftTimeBalance | null;
+  fairShares: FairShare[];
 }
 
 export interface ShiftToDraftAround {
@@ -108,11 +110,13 @@ const TARGET_HOURS_LINE =
   'Keep each Staff Member near their Target Hours. Where <fairness> gives an aim for this Week, use that in place of their Target Hours.';
 
 const FAIRNESS_LINES = [
-  "<fairness> is Rota Ready's own sum of who is over or short of hours from recent Weeks. Use its figures as they are, and never work out a balance yourself. It outranks who worked when in past Weeks.",
+  "<fairness> is Rota Ready's own sum of who is over or short of hours, and of Saturdays, Sundays and Late Shifts, from recent Weeks. Use its figures as they are, and never work out a balance or a share yourself. It outranks who worked when in past Weeks.",
   'A full day off owed is on top of their usual days off. Where <fairness> names a number of days, give them that many; where it names none, leave out one whole day past Weeks would give them, even the only day they work. Let somebody else take the Shifts they lose.',
   'Never leave a Shift Need uncovered to give time back. Where a full day off would, give a half day instead: one Shift about half as long. Where that would too, shorten Shifts.',
   'Give the hours that time off frees to the people <fairness> says are short, then to whoever has most room under their Target Hours, and never over Maximum Hours.',
-  'Somebody who is short keeps every Shift past Weeks would give them. Give them an extra Shift, or a later finish, only where a Shift Need is there to fill, such as one somebody else would otherwise work. With none, they stay short this Week.',
+  'Share out Saturdays, Sundays and Late Shifts as <fairness> says: give somebody due one a Shift that somebody over their share would otherwise work, and where that takes either well off their hours, pass a weekday Shift the other way. Only somebody who can work the Role can take it. Its times stay as they are.',
+  'Never leave a Shift Need uncovered to share them out: where only somebody over their share can cover it, they do. Where <staff_notes> or <instructions> say who works a day or Late Shifts, that wins.',
+  'Somebody who is short keeps as many Shifts as past Weeks would give them. Give them an extra Shift, or a later finish, only where a Shift Need is there to fill, such as one somebody else would otherwise work. With none, they stay short this Week.',
   `An aim never costs cover. A Shift that covers a Shift Need still starts and ends within ${SHIFT_NEED_MATCH_MINUTES} minutes of the Need's times, so finish a Shift later only inside that, and leave the aim unmet otherwise.`,
   'Change hours only by what <fairness> says: do not trim or stretch Shifts by an hour here and there to reach a figure.',
 ];
@@ -133,7 +137,7 @@ export const DRAFT_SYSTEM_PROMPT = [
   'You draft one Week of the Rota for one Department of a pub or restaurant, for its Owner.',
   `Add each Shift by calling the ${PROPOSE_SHIFT_TOOL.name} tool, once per Shift. Do not describe Shifts in text instead.`,
   'How to draft:',
-  "- Lean on <past_weeks>, the Department's most recent Published Weeks, most recent first. Follow their pattern: who works which days, in which Role, and their start and end times. Weigh the most recent Weeks most. Do not give everyone the same times.",
+  "- Lean on <past_weeks>, the Department's most recent Published Weeks, most recent first. Follow their pattern: who works which weekdays, in which Role, and their start and end times. Who worked Saturdays, Sundays and Late Shifts is not something to repeat where <fairness> shares them differently. Weigh the most recent Weeks most. Do not give everyone the same times.",
   "- Keep each Staff Member's usual start times from <past_weeks>, unless a Shift Need or <instructions> ask for something else. Being short of hours is never a reason to start somebody earlier.",
   '- Only add Shifts on days <week> lists as open. Fit each Shift to that day\'s Opening Hours as the past Weeks do: it may start before opening to set up, and may run past closing by up to the Close-down Time, or end with "close".',
   `- <shift_needs> lists, for each day of the Week, the minimum people wanted per Role and time. ${SHIFT_NEEDS_FLOOR_LINE}`,
@@ -379,8 +383,8 @@ export function draftPrompt(week: WeekToDraft): DraftPrompt {
     keyOf: new Map(keyed.map(({ key, staffMember }) => [staffMember.id, key])),
   };
   const notes = keyed.flatMap(({ key, staffMember: { note } }) => (note ? [`- ${key}: ${note}`] : []));
-  const fairness = keyed.flatMap(({ key, staffMember: { timeBalance } }) =>
-    fairnessNotesOf(timeBalance).map((note) => `- ${key}: ${note}`),
+  const fairness = keyed.flatMap(({ key, staffMember: { timeBalance, fairShares } }) =>
+    fairnessNotesOf({ timeBalance, shares: fairShares }).map((note) => `- ${key}: ${note}`),
   );
   const blocks = [
     block('week', weekBlock(week)),

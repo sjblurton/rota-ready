@@ -1,4 +1,4 @@
-import { timeChangeKind, type TimeBalance } from '@rota-ready/shared';
+import { SHARE_HISTORY_WEEKS, shareKind, timeChangeKind, type FairShare, type TimeBalance } from '@rota-ready/shared';
 import { duration } from './draft-duration.js';
 
 const ROUNDED_TO_MINUTES = 30;
@@ -47,10 +47,26 @@ function timeText(balance: DraftTimeBalance) {
   return `Unavailable on dates this Week: aim for ${aboutAim(balance)}.`;
 }
 
-export function fairnessNotesOf(balance: DraftTimeBalance | null): string[] {
-  const time = balance && timeText(balance);
-  if (!time) {
-    return [];
+const weekendDayNames = { [shareKind.saturday]: 'Saturday', [shareKind.sunday]: 'Sunday' };
+
+function shareText({ kind, isOver, worked, weeks, fairly }: FairShare) {
+  if (kind === shareKind.late) {
+    const done = `Worked ${String(worked)} Late Shifts in the last ${String(SHARE_HISTORY_WEEKS)} Weeks, where a fair share is about ${String(Math.round(fairly))}`;
+    return isOver
+      ? `${done}: give some of theirs this Week to somebody due one.`
+      : `${done}: due a Late Shift somebody over their share would otherwise work.`;
   }
-  return [balance.isAcrossDepartments ? `${time} Hours and days are across all their Departments.` : time];
+  const day = weekendDayNames[kind];
+  const done = `Worked ${String(worked)} of the last ${String(weeks)} ${day}s`;
+  return isOver
+    ? `${done}, more than their share: leave them off this ${day} where somebody else can do it.`
+    : `${done}, less than their share: due this ${day}.`;
+}
+
+type FairnessNotesOfArguments = { timeBalance: DraftTimeBalance | null; shares: FairShare[] };
+
+export function fairnessNotesOf({ timeBalance, shares }: FairnessNotesOfArguments): string[] {
+  const time = timeBalance && timeText(timeBalance);
+  const across = timeBalance?.isAcrossDepartments ? ' Hours and days are across all their Departments.' : '';
+  return [...(time ? [`${time}${across}`] : []), ...shares.map(shareText)];
 }
