@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate, weekStartOf } from '@rota-ready/shared';
-import { openJourneyPage, pickDate, screenshotCloseUp, screenshotStep, pickTime } from './journey-page';
+import { openJourneyPage, openSection, pickDate, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addDepartment,
   addRole,
@@ -127,8 +127,7 @@ test.describe.serial('Special Days with their own hours per Department', () => {
     await dialog().getByRole('radio', { name: 'Open with its own hours' }).click();
     await setPeriod(dialog(), { opensAt: '12:00', closesAt: '01:00' });
     await expect(departmentLine('Bar')).toHaveAccessibleName('Bar: Same as every Department · 12:00–01:00');
-    await departmentLine('Kitchen').click();
-    await expect(departmentLine('Kitchen')).toHaveAttribute('aria-expanded', 'true');
+    await openSection(departmentLine('Kitchen'), dialog());
     const kitchenHours = dialog().getByLabel('Kitchen', { exact: true });
     await expect(kitchenHours).toHaveValue('sameAsEveryDepartment');
     await expect(kitchenHours.getByRole('option')).toHaveText([
