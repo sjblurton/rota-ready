@@ -28,7 +28,7 @@ test.describe.serial('when the Owner removes a Staff Member from their panel on 
 
   test('Remove from this Week closes the panel', async () => {
     await page.getByRole('dialog', { name: 'Cai Cole' }).getByRole('button', { name: 'Remove from this Week' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('[role="dialog"]')).toHaveCount(0);
   });
 
   test('they leave the Rota', async () => {
@@ -104,7 +104,7 @@ test.describe.serial('when the Owner removes the only person on the Rota on a co
       .getByRole('dialog', { name: 'Ana Ash' })
       .getByRole('button', { name: 'Remove from this Week' })
       .click();
-    await expect(only.page.getByRole('dialog')).toHaveCount(0);
+    await expect(only.page.locator('[role="dialog"]')).toHaveCount(0);
   });
 
   test('focus lands on the Week heading', async () => {

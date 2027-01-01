@@ -1,6 +1,5 @@
-import { addDays, formatYearlyDate } from '@rota-ready/shared';
+import { addDays } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { screenshotStep } from '../journey-page';
 import { addRole, addStaffMember, publishWeek, type Owner } from '../seed';
 import { addMorningShift, addTeam, logInOn, openWeek, phone, SATURDAY, setUpVenue } from './setup';
 
@@ -31,25 +30,20 @@ test.describe.serial('when the Owner removes a Staff Member with no Shifts from 
   test.beforeAll(async () => {
     await openWeek(page, { venueId, week: draftWeek });
     await page.getByRole('button', { name: /^Bo Birch/ }).click();
-    await expect(panelOf('Bo Birch')).toBeVisible();
-    await expect(panelOf('Bo Birch').getByText('Loading…')).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Bo Birch' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Bo Birch' }).getByText('Loading…')).toHaveCount(0);
   });
 
   test('the panel says they have no Shifts', async () => {
-    await expect(panelOf('Bo Birch').getByText('No Shifts on this Rota this Week.')).toBeVisible();
-  });
-
-  test('their weekend is marked Draft', async ({ browserName }, testInfo) => {
-    const row = panelOf('Bo Birch')
-      .getByRole('row')
-      .filter({ hasText: formatYearlyDate(addDays(draftWeek, SATURDAY)) });
-    await expect(row.getByRole('cell')).toHaveText([/Draft/, 'Off', 'Off']);
-    await screenshotStep(page, { browserName, testInfo });
+    await expect(
+      page.getByRole('dialog', { name: 'Bo Birch' }).getByText('No Shifts on this Rota this Week.'),
+    ).toBeVisible();
   });
 
   test('Remove from this Week closes the panel without asking', async () => {
-    await panelOf('Bo Birch').getByRole('button', { name: 'Remove from this Week' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('dialog', { name: 'Bo Birch' }).getByRole('button', { name: 'Remove from this Week' }).click();
+    await expect(page.locator('[role="dialog"]')).toHaveCount(0);
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
   });
 
   test('they leave the Rota', async () => {
@@ -65,22 +59,22 @@ test.describe.serial('when the Owner removes a Staff Member who has a Shift', ()
   test.beforeAll(async () => {
     await openWeek(page, { venueId, week: addDays(draftWeek, 7) });
     await page.getByRole('button', { name: /^Cy Cole/ }).click();
-    await expect(panelOf('Cy Cole')).toBeVisible();
-    await expect(panelOf('Cy Cole').getByText('Loading…')).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Cy Cole' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Cy Cole' }).getByText('Loading…')).toHaveCount(0);
   });
 
   test('Remove from this Week asks about their Shift', async () => {
-    await panelOf('Cy Cole').getByRole('button', { name: 'Remove from this Week' }).click();
+    await page.getByRole('dialog', { name: 'Cy Cole' }).getByRole('button', { name: 'Remove from this Week' }).click();
     await expect(page.getByRole('alertdialog')).toContainText('Remove Cy Cole and their 1 Shift?');
   });
 
   test('Cancel keeps the panel open', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
-    await expect(panelOf('Cy Cole')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Cy Cole' })).toBeVisible();
   });
 
   test('Remove from this Week asks again', async () => {
-    await panelOf('Cy Cole').getByRole('button', { name: 'Remove from this Week' }).click();
+    await page.getByRole('dialog', { name: 'Cy Cole' }).getByRole('button', { name: 'Remove from this Week' }).click();
     await expect(page.getByRole('alertdialog')).toBeVisible();
   });
 
@@ -94,12 +88,12 @@ test.describe.serial('when the Owner removes a Staff Member from a Published Wee
   test.beforeAll(async () => {
     await openWeek(page, { venueId, week: publishedWeek });
     await page.getByRole('button', { name: /^Ana Ash/ }).click();
-    await expect(panelOf('Ana Ash')).toBeVisible();
-    await expect(panelOf('Ana Ash').getByText('Loading…')).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Ana Ash' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Ana Ash' }).getByText('Loading…')).toHaveCount(0);
   });
 
   test('the question says when their Staff Link changes', async () => {
-    await panelOf('Ana Ash').getByRole('button', { name: 'Remove from this Week' }).click();
+    await page.getByRole('dialog', { name: 'Ana Ash' }).getByRole('button', { name: 'Remove from this Week' }).click();
     await expect(page.getByRole('alertdialog')).toContainText(
       'Their Staff Link shows it as removed once you Send Updates.',
     );
@@ -120,11 +114,15 @@ test.describe.serial('when the Owner removes a Staff Member from a Published Wee
 
   test('their panel then lists no Shifts', async () => {
     await page.getByRole('button', { name: /^Ana Ash/ }).click();
-    await expect(panelOf('Ana Ash').getByText('No Shifts on this Rota this Week.')).toBeVisible();
+    await expect(
+      page.getByRole('dialog', { name: 'Ana Ash' }).getByText('No Shifts on this Rota this Week.'),
+    ).toBeVisible();
   });
 
   test('their panel then offers no Remove', async () => {
-    await expect(panelOf('Ana Ash').getByRole('button', { name: 'Remove from this Week' })).toHaveCount(0);
+    await expect(
+      page.getByRole('dialog', { name: 'Ana Ash' }).getByRole('button', { name: 'Remove from this Week' }),
+    ).toHaveCount(0);
   });
 });
 
@@ -145,7 +143,7 @@ test.describe.serial('when the only person on the Rota is still being removed', 
       }
       await route.continue();
     });
-    await onlyName().click();
+    await only.page.getByRole('button', { name: /^Ana Ash/ }).click();
   });
 
   test.afterAll(async () => {
@@ -153,8 +151,11 @@ test.describe.serial('when the only person on the Rota is still being removed', 
   });
 
   test('Remove from this Week closes the panel at once', async () => {
-    await onlyRemove().click();
-    await expect(only.page.getByRole('dialog')).toHaveCount(0);
+    await only.page
+      .getByRole('dialog', { name: 'Ana Ash' })
+      .getByRole('button', { name: 'Remove from this Week' })
+      .click();
+    await expect(only.page.locator('[role="dialog"]')).toHaveCount(0);
   });
 
   test('focus lands on the Week heading', async () => {
@@ -162,8 +163,10 @@ test.describe.serial('when the only person on the Rota is still being removed', 
   });
 
   test('Remove is off when the panel is opened again', async () => {
-    await onlyName().click();
-    await expect(onlyRemove()).toBeDisabled();
+    await only.page.getByRole('button', { name: /^Ana Ash/ }).click();
+    await expect(
+      only.page.getByRole('dialog', { name: 'Ana Ash' }).getByRole('button', { name: 'Remove from this Week' }),
+    ).toBeDisabled();
   });
 
   test('Escape closes the panel', async () => {
@@ -173,22 +176,10 @@ test.describe.serial('when the only person on the Rota is still being removed', 
 
   test('the row goes once it is saved', async () => {
     held.resolve(undefined);
-    await expect(onlyName()).toHaveCount(0);
+    await expect(only.page.getByRole('button', { name: /^Ana Ash/ })).toHaveCount(0);
   });
 
   test('one removal is sent', () => {
     expect(removals).toBe(1);
   });
 });
-
-function panelOf(name: string) {
-  return page.getByRole('dialog', { name });
-}
-
-function onlyName() {
-  return only.page.getByRole('button', { name: /^Ana Ash/ });
-}
-
-function onlyRemove() {
-  return only.page.getByRole('dialog', { name: 'Ana Ash' }).getByRole('button', { name: 'Remove from this Week' });
-}

@@ -22,6 +22,11 @@ test.beforeAll(async ({ browser, baseURL }) => {
     await addMorningShift(owner, { venueId, staffMemberId: ana.id, date: addDays(week, SATURDAY) });
   }
   await publishWeek(owner, { venueId, weekStart: publishedWeek });
+  await addShift(
+    owner,
+    { id: venueId, timeZone },
+    { staffMemberId: ana.id, date: addDays(draftWeek, 22), startTime: '18:00', endTime: '02:00' },
+  );
 });
 
 test.afterAll(async () => {
@@ -32,16 +37,29 @@ test.describe.serial('when the Owner opens a Shift from the panel', () => {
   test.beforeAll(async () => {
     await openWeek(page, { venueId, week: publishedWeek });
     await page.getByRole('button', { name: /^Ana Ash/ }).click();
-    await expect(panelOf('Ana Ash')).toBeVisible();
-    await expect(panelOf('Ana Ash').getByText('Loading…')).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Ana Ash' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Ana Ash' }).getByText('Loading…')).toHaveCount(0);
   });
 
   test('Edit is at least 44 px high', async () => {
-    await expect.poll(async () => (await edit().boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(minimumTapHeight);
+    await expect
+      .poll(
+        async () =>
+          (
+            await page
+              .getByRole('dialog', { name: 'Ana Ash' })
+              .getByRole('button', { name: /Ana Ash's Shift on .*09:00–13:00/ })
+              .boundingBox()
+          )?.height ?? 0,
+      )
+      .toBeGreaterThanOrEqual(minimumTapHeight);
   });
 
   test('Edit opens Edit Shift', async () => {
-    await edit().click();
+    await page
+      .getByRole('dialog', { name: 'Ana Ash' })
+      .getByRole('button', { name: /Ana Ash's Shift on .*09:00–13:00/ })
+      .click();
     await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeVisible();
   });
 
@@ -57,11 +75,14 @@ test.describe.serial('when the Owner opens a Shift from the panel', () => {
   });
 
   test('the panel is still open', async () => {
-    await expect(panelOf('Ana Ash')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Ana Ash' })).toBeVisible();
   });
 
   test('Edit opens Edit Shift a second time', async () => {
-    await edit().click();
+    await page
+      .getByRole('dialog', { name: 'Ana Ash' })
+      .getByRole('button', { name: /Ana Ash's Shift on .*09:00–13:00/ })
+      .click();
     await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeVisible();
   });
 
@@ -76,7 +97,27 @@ test.describe.serial('when the Owner opens a Shift from the panel', () => {
   });
 
   test('focus returns to Edit', async () => {
-    await expect(edit()).toBeFocused();
+    await expect(
+      page.getByRole('dialog', { name: 'Ana Ash' }).getByRole('button', { name: /Ana Ash's Shift on .*09:00–13:00/ }),
+    ).toBeFocused();
+  });
+});
+
+test.describe.serial('when the Owner looks at an overnight Shift in the Rota', () => {
+  test.beforeAll(async () => {
+    await openWeek(page, { venueId, week: addDays(draftWeek, 21) });
+  });
+
+  test('an overnight Shift box shows both times', async ({ browserName }, testInfo) => {
+    const overnight = page
+      .getByRole('table', { name: 'Rota' })
+      .getByRole('button', { name: /^Edit Ana Ash's Shift on .*18:00–02:00 \(\+1\)/ });
+    await expect(overnight).toHaveText('18:0002:00');
+    await screenshotCloseUp(page.getByRole('table', { name: 'Rota' }), {
+      name: 'overnight-box',
+      browserName,
+      testInfo,
+    });
   });
 });
 
@@ -102,21 +143,11 @@ test.describe.serial('when the Owner changes a Shift from the This Week list', (
     await openWeek(page, { venueId, week });
   });
 
-  test('an overnight Shift box shows both times', async ({ browserName }, testInfo) => {
-    const overnight = page
-      .getByRole('table', { name: 'Rota' })
-      .getByRole('button', { name: /^Edit Di Dunn's Shift on .*18:00–02:00 \(\+1\)/ });
-    await expect(overnight).toHaveText('18:0002:00');
-    await screenshotCloseUp(page.getByRole('table', { name: 'Rota' }), {
-      name: 'overnight-box',
-      browserName,
-      testInfo,
-    });
-  });
-
   test('the panel lists each Shift in order', async ({ browserName }, testInfo) => {
     await page.getByRole('button', { name: /^Di Dunn/ }).click();
-    await expect(lines()).toHaveText([
+    await expect(
+      page.getByRole('dialog', { name: 'Di Dunn' }).getByRole('list', { name: 'This Week' }).getByRole('listitem'),
+    ).toHaveText([
       /^Mon 09:00–12:30, 3h 30m/,
       /^Mon 17:00–21:00, 4h/,
       /^Tue 18:00–02:00 \(\+1\), 8h/,
@@ -124,19 +155,38 @@ test.describe.serial('when the Owner changes a Shift from the This Week list', (
       /^Thu 17:00–23:30, 6h 30m/,
       /^Fri 07:00–12:00, 5h/,
     ]);
-    await screenshotCloseUp(panelOf('Di Dunn'), { name: 'this-week', browserName, testInfo });
+    await screenshotCloseUp(page.getByRole('dialog', { name: 'Di Dunn' }), {
+      name: 'this-week',
+      browserName,
+      testInfo,
+    });
   });
 
   test('a Shift before opening is marked with a warning', async () => {
-    await expect(lines().filter({ hasText: 'Fri 07:00' })).toContainText('has a warning');
+    await expect(
+      page
+        .getByRole('dialog', { name: 'Di Dunn' })
+        .getByRole('list', { name: 'This Week' })
+        .getByRole('listitem')
+        .filter({ hasText: 'Fri 07:00' }),
+    ).toContainText('has a warning');
   });
 
   test('an overnight Shift has no warning', async () => {
-    await expect(lines().filter({ hasText: 'Tue 18:00' })).not.toContainText('has a warning');
+    await expect(
+      page
+        .getByRole('dialog', { name: 'Di Dunn' })
+        .getByRole('list', { name: 'This Week' })
+        .getByRole('listitem')
+        .filter({ hasText: 'Tue 18:00' }),
+    ).not.toContainText('has a warning');
   });
 
   test('Edit on a line opens Edit Shift', async () => {
-    await lines()
+    await page
+      .getByRole('dialog', { name: 'Di Dunn' })
+      .getByRole('list', { name: 'This Week' })
+      .getByRole('listitem')
       .first()
       .getByRole('button', { name: /^Edit Di Dunn's Shift on .*09:00–12:30/ })
       .click();
@@ -151,12 +201,31 @@ test.describe.serial('when the Owner changes a Shift from the This Week list', (
   });
 
   test('the line shows the new end', async () => {
-    await expect(lines().first()).toContainText('Mon 09:00–13:00, 4h');
+    await expect(
+      page
+        .getByRole('dialog', { name: 'Di Dunn' })
+        .getByRole('list', { name: 'This Week' })
+        .getByRole('listitem')
+        .first(),
+    ).toContainText('Mon 09:00–13:00');
+  });
+
+  test('the line shows the new length', async () => {
+    await expect(
+      page
+        .getByRole('dialog', { name: 'Di Dunn' })
+        .getByRole('list', { name: 'This Week' })
+        .getByRole('listitem')
+        .first(),
+    ).toContainText(', 4h');
   });
 
   test('focus returns to the line’s Edit', async () => {
     await expect(
-      lines()
+      page
+        .getByRole('dialog', { name: 'Di Dunn' })
+        .getByRole('list', { name: 'This Week' })
+        .getByRole('listitem')
         .first()
         .getByRole('button', { name: /^Edit / }),
     ).toBeFocused();
@@ -177,33 +246,28 @@ test.describe.serial('when a day with an until-close Shift has since been closed
     await setOpeningHours(owner, venueId, { weekdays: [3], periods: [] });
     await openWeek(page, { venueId, week });
     await page.getByRole('button', { name: /^Ed Eve/ }).click();
-    await expect(panelOf('Ed Eve')).toBeVisible();
-    await expect(panelOf('Ed Eve').getByText('Loading…')).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Ed Eve' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Ed Eve' }).getByText('Loading…')).toHaveCount(0);
   });
 
-  test('the Shift’s line says why it has a warning', async () => {
-    await expect(panelOf('Ed Eve').getByRole('list', { name: 'This Week' }).getByRole('listitem')).toContainText(
-      'has a warning, No close time, Venue closed',
-    );
+  test('the Shift’s line is marked with a warning', async () => {
+    await expect(
+      page.getByRole('dialog', { name: 'Ed Eve' }).getByRole('list', { name: 'This Week' }).getByRole('listitem'),
+    ).toContainText('has a warning');
+  });
+
+  test('the Shift’s line says why', async () => {
+    await expect(
+      page.getByRole('dialog', { name: 'Ed Eve' }).getByRole('list', { name: 'This Week' }).getByRole('listitem'),
+    ).toContainText('No close time, Venue closed');
   });
 
   test('the line’s Edit is described with the warning', async () => {
     await expect(
-      panelOf('Ed Eve')
+      page
+        .getByRole('dialog', { name: 'Ed Eve' })
         .getByRole('list', { name: 'This Week' })
         .getByRole('button', { name: /^Edit / }),
     ).toHaveAccessibleDescription(/No close time/);
   });
 });
-
-function panelOf(name: string) {
-  return page.getByRole('dialog', { name });
-}
-
-function edit() {
-  return panelOf('Ana Ash').getByRole('button', { name: /Ana Ash's Shift on .*09:00–13:00/ });
-}
-
-function lines() {
-  return panelOf('Di Dunn').getByRole('list', { name: 'This Week' }).getByRole('listitem');
-}

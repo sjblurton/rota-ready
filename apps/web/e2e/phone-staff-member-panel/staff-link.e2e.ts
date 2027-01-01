@@ -34,84 +34,99 @@ test.describe.serial('when the Owner shares a Staff Link from the panel', () => 
     await goToWeek(page, { link: 'Previous Week', weekStart: publishedWeek });
     rotaUrl = page.url();
     await page.getByRole('button', { name: /^Ana Ash/ }).click();
-    await expect(panelOf('Ana Ash')).toBeVisible();
-    await expect(panelOf('Ana Ash').getByText('Loading…')).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Ana Ash' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Ana Ash' }).getByText('Loading…')).toHaveCount(0);
   });
 
   test('the Staff Link button is wholly on screen', async ({ browserName }, testInfo) => {
-    await expect(opener()).toBeInViewport({ ratio: 1 });
-    await screenshotCloseUp(panelOf('Ana Ash'), { name: 'panel-with-staff-link', browserName, testInfo });
+    await expect(
+      page.getByRole('dialog', { name: 'Ana Ash' }).getByRole('button', { name: 'Staff Link for Ana Ash' }),
+    ).toBeInViewport({ ratio: 1 });
+    await screenshotCloseUp(page.getByRole('dialog', { name: 'Ana Ash' }), {
+      name: 'panel-with-staff-link',
+      browserName,
+      testInfo,
+    });
   });
 
   test('the button opens a Staff Link that can be opened', async ({ browserName }, testInfo) => {
-    await opener().click();
-    await expect(link().getByRole('link', { name: 'Open' })).toBeVisible();
+    await page.getByRole('dialog', { name: 'Ana Ash' }).getByRole('button', { name: 'Staff Link for Ana Ash' }).click();
+    await expect(
+      page.getByRole('dialog', { name: 'Staff Link', exact: true }).getByRole('link', { name: 'Open' }),
+    ).toBeVisible();
     await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
   });
 
+  test('Open points at the Staff Link', async () => {
+    await expect(
+      page.getByRole('dialog', { name: 'Staff Link', exact: true }).getByRole('link', { name: 'Open' }),
+    ).toHaveAttribute('href', /\/s\/[^/]+$/);
+  });
+
   test('the Staff Link can be sent by WhatsApp', async () => {
-    await expect(link().getByRole('link', { name: 'Choose in WhatsApp who gets Ana Ash' })).toBeVisible();
+    await expect(
+      page
+        .getByRole('dialog', { name: 'Staff Link', exact: true })
+        .getByRole('link', { name: 'Choose in WhatsApp who gets Ana Ash' }),
+    ).toHaveAttribute('href', /^https:\/\/wa\.me\/.*%2Fs%2F[^%]+/);
   });
 
   test('Copy link copies the Staff Link', async () => {
-    await link().getByRole('button', { name: 'Copy link' }).click();
+    await page
+      .getByRole('dialog', { name: 'Staff Link', exact: true })
+      .getByRole('button', { name: 'Copy link' })
+      .click();
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/s\/[^/]+$/);
   });
 
   test('Escape closes the Staff Link', async () => {
     await page.keyboard.press('Escape');
-    await expect(link()).toBeHidden();
+    await expect(page.getByRole('dialog', { name: 'Staff Link', exact: true })).toBeHidden();
   });
 
   test('focus returns to the button after Escape', async () => {
-    await expect(opener()).toBeFocused();
+    await expect(
+      page.getByRole('dialog', { name: 'Ana Ash' }).getByRole('button', { name: 'Staff Link for Ana Ash' }),
+    ).toBeFocused();
   });
 
   test('the button opens the Staff Link again', async () => {
-    await opener().click();
-    await expect(link()).toBeVisible();
+    await page.getByRole('dialog', { name: 'Ana Ash' }).getByRole('button', { name: 'Staff Link for Ana Ash' }).click();
+    await expect(page.getByRole('dialog', { name: 'Staff Link', exact: true })).toBeVisible();
   });
 
   test("the browser's Back closes the Staff Link", async () => {
     await page.goBack();
-    await expect(link()).toBeHidden();
+    await expect(page.getByRole('dialog', { name: 'Staff Link', exact: true })).toBeHidden();
   });
 
   test('the panel stays open', async () => {
-    await expect(panelOf('Ana Ash')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Ana Ash' })).toBeVisible();
   });
 
   test("focus returns to the button after the browser's Back", async () => {
-    await expect(opener()).toBeFocused();
+    await expect(
+      page.getByRole('dialog', { name: 'Ana Ash' }).getByRole('button', { name: 'Staff Link for Ana Ash' }),
+    ).toBeFocused();
   });
 
   test('the button opens the Staff Link a third time', async () => {
-    await opener().click();
-    await expect(link()).toBeVisible();
+    await page.getByRole('dialog', { name: 'Ana Ash' }).getByRole('button', { name: 'Staff Link for Ana Ash' }).click();
+    await expect(page.getByRole('dialog', { name: 'Staff Link', exact: true })).toBeVisible();
   });
 
   test('the back arrow closes the Staff Link', async () => {
-    await link().getByRole('button', { name: 'Back' }).click();
-    await expect(link()).toBeHidden();
+    await page.getByRole('dialog', { name: 'Staff Link', exact: true }).getByRole('button', { name: 'Back' }).click();
+    await expect(page.getByRole('dialog', { name: 'Staff Link', exact: true })).toBeHidden();
   });
 
   test('focus returns to the button after the back arrow', async () => {
-    await expect(opener()).toBeFocused();
+    await expect(
+      page.getByRole('dialog', { name: 'Ana Ash' }).getByRole('button', { name: 'Staff Link for Ana Ash' }),
+    ).toBeFocused();
   });
 
   test('the address is still the Week’s', () => {
     expect(page.url()).toBe(rotaUrl);
   });
 });
-
-function panelOf(name: string) {
-  return page.getByRole('dialog', { name });
-}
-
-function opener() {
-  return panelOf('Ana Ash').getByRole('button', { name: 'Staff Link for Ana Ash' });
-}
-
-function link() {
-  return page.getByRole('dialog', { name: 'Staff Link', exact: true });
-}

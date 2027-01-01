@@ -79,6 +79,7 @@ test.describe.serial('when the Rota is shown at each width and text size', () =>
 
       test(`no name runs into its hours at ${size.width} px and ${textSize}% text`, async () => {
         const rows = await hoursOfEachRow();
+        expect(rows.length).toBeGreaterThan(2);
         expect(rows.filter(({ clear }) => !clear)).toEqual([]);
       });
     }
@@ -89,13 +90,26 @@ async function hoursOfEachRow() {
   const rows = await page.getByRole('table', { name: 'Rota' }).evaluate((table) =>
     [...table.querySelectorAll('tbody')].map((row) => {
       const opener = row.querySelector(':scope th button[aria-describedby]');
-      const [left, hours] = [...(opener?.querySelector(':scope > span')?.children ?? [])].map((part) =>
-        part.getBoundingClientRect(),
-      );
+      const [left, hours] = [...(opener?.querySelector(':scope > span')?.children ?? [])];
       const box = opener?.getBoundingClientRect();
-      return left && hours && box
-        ? { right: Math.round(box.right - hours.right), clear: left.right <= hours.left }
-        : null;
+      if (!left || !hours || !box) {
+        return null;
+      }
+      let drawnRight = left.getBoundingClientRect().right;
+      const texts = document.createTreeWalker(left, NodeFilter.SHOW_TEXT);
+      for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        let textRight = range.getBoundingClientRect().right;
+        for (let parent = text.parentElement; parent && parent !== left; parent = parent.parentElement) {
+          if (getComputedStyle(parent).overflowX !== 'visible') {
+            textRight = Math.min(textRight, parent.getBoundingClientRect().right);
+          }
+        }
+        drawnRight = Math.max(drawnRight, textRight);
+      }
+      const hoursBox = hours.getBoundingClientRect();
+      return { right: Math.round(box.right - hoursBox.right), clear: drawnRight <= hoursBox.left };
     }),
   );
   return rows.filter((row) => row !== null);

@@ -49,8 +49,8 @@ for (const size of [phone360, { width: 384, height: 832 }]) {
     });
 
     test(`the long name keeps to one line at ${size.width} px`, async () => {
-      const short = await nameOf(page, 'Ana Ash').boundingBox();
-      const long = await nameOf(page, longName).boundingBox();
+      const short = await page.getByRole('table', { name: 'Rota' }).getByText('Ana Ash', { exact: true }).boundingBox();
+      const long = await page.getByRole('table', { name: 'Rota' }).getByText(longName, { exact: true }).boundingBox();
       expect(long?.height ?? 0).toBeLessThanOrEqual((short?.height ?? 0) + 2);
     });
 
@@ -81,9 +81,13 @@ for (const size of [phone360, { width: 384, height: 832 }]) {
         .poll(() =>
           page
             .getByRole('dialog', { name: 'Staff Link', exact: true })
-            .evaluate((dialog) => dialog.scrollWidth - dialog.clientWidth),
+            .evaluate((dialog) =>
+              [dialog, ...dialog.querySelectorAll('[data-slot="dialog-body"]')].map(
+                (box) => box.scrollWidth - box.clientWidth,
+              ),
+            ),
         )
-        .toBe(0);
+        .toEqual([0, 0]);
     });
   });
 }
@@ -101,16 +105,12 @@ test.describe.serial('when the Owner points a mouse at a name', () => {
   });
 
   test('a name shown whole gets no tooltip', async () => {
-    await nameOf(mouse.page, 'Ana Ash').hover();
+    await mouse.page.getByRole('table', { name: 'Rota' }).getByText('Ana Ash', { exact: true }).hover();
     await expect(mouse.page.getByRole('tooltip')).toHaveCount(0);
   });
 
   test('a cut name is shown whole in a tooltip', async () => {
-    await nameOf(mouse.page, longName).hover();
+    await mouse.page.getByRole('table', { name: 'Rota' }).getByText(longName, { exact: true }).hover();
     await expect(mouse.page.getByRole('tooltip')).toHaveText(longName);
   });
 });
-
-function nameOf(shown: Page, name: string) {
-  return shown.getByRole('table', { name: 'Rota' }).getByText(name, { exact: true });
-}

@@ -51,9 +51,9 @@ export async function logInOn(browser: Browser, owner: Owner, device: BrowserCon
   return { context, page, publishedWeek: nextWeek, draftWeek: addDays(nextWeek, 7) };
 }
 
-type ShiftOnArguments = { venueId: string; staffMemberId: string; date: string };
+type AddMorningShiftArguments = { venueId: string; staffMemberId: string; date: string };
 
-export async function addMorningShift(owner: Owner, { venueId, staffMemberId, date }: ShiftOnArguments) {
+export async function addMorningShift(owner: Owner, { venueId, staffMemberId, date }: AddMorningShiftArguments) {
   await addShift(owner, { id: venueId, timeZone }, { staffMemberId, date, startTime: '09:00', endTime: '13:00' });
 }
 
