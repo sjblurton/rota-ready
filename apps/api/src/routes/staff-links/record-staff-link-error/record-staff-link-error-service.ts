@@ -1,3 +1,4 @@
+import { ErrorSource } from '#src/generated/prisma/client.js';
 import { STAFF_LINK_SCREEN, type ReportStaffLinkError } from '@rota-ready/shared';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
@@ -41,7 +42,7 @@ export function createRecordStaffLinkErrorService({
         appVersion: report.appVersion,
         browser: report.browser,
         screen: STAFF_LINK_SCREEN,
-        source: 'staff_link',
+        source: ErrorSource.staff_link,
         venueId: staffMember.venueId,
         userId: null,
         occurredAt: clock.now(),

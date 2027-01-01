@@ -39,7 +39,9 @@ export function useCopyLastWeek(rotaRef: RotaRef) {
       forgetOtherRotas(queryClient, rotaRef);
       if (skippedShifts > 0) {
         toast(t('rota.copyLastWeek.skipped', { count: skippedShifts }));
-      } else if (rota.shifts.length === 0) {
+        return;
+      }
+      if (rota.shifts.length === 0) {
         toast(t('rota.copyLastWeek.nothingToCopy'));
       }
     },

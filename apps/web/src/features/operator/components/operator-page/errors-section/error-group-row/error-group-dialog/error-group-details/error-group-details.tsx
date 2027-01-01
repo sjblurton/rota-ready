@@ -6,6 +6,7 @@ import { seenAt } from '@/features/operator/components/operator-page/seen-at/see
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { Alert, AlertDescription } from '@/shadcn/components/ui/alert';
 import { Button } from '@/shadcn/components/ui/button';
+import { errorSource } from '@rota-ready/shared';
 
 export function ErrorGroupDetails({ groupId }: { groupId: string }) {
   const { t } = useTranslation();
@@ -46,7 +47,7 @@ export function ErrorGroupDetails({ groupId }: { groupId: string }) {
         <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 font-mono text-xs">
           {detail.stack || t('operator.errors.dialog.noStack')}
         </pre>
-        {detail.source === 'browser' && detail.stack !== '' && !detail.stackMapped && (
+        {detail.source === errorSource.browser && detail.stack !== '' && !detail.stackMapped && (
           <p className="text-xs text-muted-foreground">{t('operator.errors.dialog.minifiedStack')}</p>
         )}
       </section>

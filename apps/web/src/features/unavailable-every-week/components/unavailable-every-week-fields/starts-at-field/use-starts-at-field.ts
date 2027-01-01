@@ -1,4 +1,4 @@
-import type { UnavailableEveryWeekForm, UnavailableEveryWeekRequest } from '@rota-ready/shared';
+import { unavailableTime, type UnavailableEveryWeekForm, type UnavailableEveryWeekRequest } from '@rota-ready/shared';
 import { useController, type Control } from 'react-hook-form';
 
 export type StartsAtArguments = {
@@ -8,7 +8,7 @@ export type StartsAtArguments = {
 };
 
 function startsAtMarkOf(time: StartsAtArguments['time']) {
-  return (option: string) => (time === 'after' && option === '00:00' ? 'blocked' : 'free');
+  return (option: string) => (option === '00:00' && time === unavailableTime.after ? 'blocked' : 'free');
 }
 
 export function useStartsAtField({ time, control, onPick }: StartsAtArguments) {

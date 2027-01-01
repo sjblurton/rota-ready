@@ -1,4 +1,4 @@
-import { RotaStatus } from '#src/generated/prisma/client.js';
+import { RotaStatus, DepartmentAccessLevel } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 import { localDateColumn, localDateOfColumn } from '#src/lib/local-date-column.js';
 import { activeStaffMember, type StaffMemberKey } from '#src/modules/staff-members/staff-member-data.js';
@@ -12,7 +12,7 @@ type FindStaffMemberEditableByArguments = { key: StaffMemberKey; userId: string 
 
 const editableDepartment = (userId: string) => ({
   archivedAt: null,
-  access: { some: { userId, level: 'edit' as const } },
+  access: { some: { userId, level: DepartmentAccessLevel.edit } },
 });
 
 export function findStaffMemberEditableBy(db: DbClient, { key, userId }: FindStaffMemberEditableByArguments) {

@@ -4,6 +4,7 @@ import { apiLayers } from './configs/api-layers.ts';
 import { base } from './configs/base.ts';
 import { deepNesting } from './configs/deep-nesting.ts';
 import { domLookups } from './configs/dom-lookups.ts';
+import { elseIf } from './configs/else-if.ts';
 import { i18n } from './configs/i18n.ts';
 import { jsxA11y } from './configs/jsx-a11y.ts';
 import { maxParams } from './configs/max-params.ts';
@@ -24,6 +25,7 @@ export function rotaReady({ root }: { root: string }) {
     unicorn,
     namedValues,
     deepNesting,
+    elseIf,
     maxParams,
     tests,
     apiLayers,

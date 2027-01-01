@@ -8,6 +8,8 @@ export const staffMemberWeekPathSchema = staffMemberPathSchema.extend({ weekStar
 
 export const dayWorkedStateSchema = z.enum(['worked', 'working', 'off', 'no_record']);
 
+export const dayWorkedState = dayWorkedStateSchema.enum;
+
 export type DayWorkedState = z.infer<typeof dayWorkedStateSchema>;
 
 export const dayWorkedSchema = z.object({
@@ -25,6 +27,8 @@ export const weekendWorkedSchema = z.object({
 export type WeekendWorked = z.infer<typeof weekendWorkedSchema>;
 
 export const bigDayKindSchema = z.enum(['bank_holiday', 'christmas_eve', 'new_years_eve']);
+
+export const bigDayKind = bigDayKindSchema.enum;
 
 export type BigDayKind = z.infer<typeof bigDayKindSchema>;
 

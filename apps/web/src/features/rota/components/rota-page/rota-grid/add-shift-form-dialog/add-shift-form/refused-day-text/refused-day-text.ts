@@ -1,4 +1,4 @@
-import { firstNameOf, formatTime, weekdaySchema, type RefusedShiftDay } from '@rota-ready/shared';
+import { firstNameOf, formatTime, weekdaySchema, type RefusedShiftDay, closedBy } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import type { ShiftDay } from '@/features/rota/components/rota-page/rota-grid/add-shift-form-dialog/add-shift-form/shift-day-plan/shift-day-plan';
@@ -11,7 +11,7 @@ export function useRefusedDayText({ staffMemberName, departmentName, timeZone }:
   const name = firstNameOf(staffMemberName);
 
   function noCloseText({ closedDay }: ShiftDay) {
-    if (closedDay?.closedBy !== 'usualWeek') {
+    if (closedDay?.closedBy !== closedBy.usualWeek) {
       return closedDay ? t('rota.addDays.reason.closedSpecialDay') : t('rota.addDays.reason.noClose');
     }
     const weekdays = t(`rota.shiftNotice.weekdays.${weekdaySchema.parse(closedDay.weekday)}`);

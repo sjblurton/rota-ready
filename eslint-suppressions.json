@@ -144,7 +144,7 @@
       "count": 10
     }
   },
-  "packages/eslint-config/src/configs/tests.ts": {
+  "packages/eslint-config/src/configs/restricted-syntax-copy.ts": {
     "@typescript-eslint/no-deprecated": {
       "count": 1
     }

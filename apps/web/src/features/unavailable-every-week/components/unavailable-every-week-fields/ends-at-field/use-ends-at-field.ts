@@ -1,4 +1,4 @@
-import type { UnavailableEveryWeekForm, UnavailableEveryWeekRequest } from '@rota-ready/shared';
+import { unavailableTime, type UnavailableEveryWeekForm, type UnavailableEveryWeekRequest } from '@rota-ready/shared';
 import { useController, useWatch, type Control } from 'react-hook-form';
 
 export type EndsAtArguments = {
@@ -8,7 +8,7 @@ export type EndsAtArguments = {
 
 function endsAtMarkOf(time: EndsAtArguments['time'], startsAt: string) {
   return (option: string) => {
-    const isOffered = time === 'between' ? !startsAt || option > startsAt : option !== '00:00';
+    const isOffered = time === unavailableTime.between ? !startsAt || option > startsAt : option !== '00:00';
     return isOffered ? 'free' : 'blocked';
   };
 }

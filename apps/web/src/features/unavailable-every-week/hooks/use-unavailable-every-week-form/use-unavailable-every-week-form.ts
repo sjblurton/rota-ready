@@ -2,6 +2,7 @@ import {
   unavailableEveryWeekRequestSchema,
   type UnavailableEveryWeekForm,
   type UnavailableEveryWeekRequest,
+  unavailableTime,
 } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, type UseFormReturn } from 'react-hook-form';
@@ -15,7 +16,7 @@ export type UnavailableEveryWeekFormController = UseFormReturn<
 
 export const blankUnavailableEveryWeekForm: UnavailableEveryWeekForm = {
   days: '',
-  time: 'all_day',
+  time: unavailableTime.all_day,
   startsAt: '',
   endsAt: '',
 };

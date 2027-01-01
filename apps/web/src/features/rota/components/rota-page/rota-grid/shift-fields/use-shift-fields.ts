@@ -79,11 +79,13 @@ export function useShiftFields(rotaRef: RotaRef, currentRole: StaffMemberRole | 
     const roleToGive = rolesToGive.find(({ id: roleId }) => roleId === event.target.value);
     if (event.target.value === NEW_ROLE) {
       openNewRoleDialog();
-    } else if (roleToGive) {
-      giveRole(roleToGive);
-    } else {
-      role.field.onChange(event);
+      return;
     }
+    if (roleToGive) {
+      giveRole(roleToGive);
+      return;
+    }
+    role.field.onChange(event);
   }
 
   return {
