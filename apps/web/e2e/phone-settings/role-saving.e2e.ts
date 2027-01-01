@@ -300,7 +300,7 @@ test.describe.serial('when a Role is renamed but its move fails', () => {
     expect(writes()).toEqual([aRename, aMove]);
   });
 
-  test('a second Save moves the Role', async () => {
+  test('a second Save closes the Role page', async () => {
     await settings.page.unroute(moveRequest);
     await dialog('Head Cook').getByRole('button', { name: 'Save', exact: true }).click();
     await expect(dialog('Head Cook')).toBeHidden();
