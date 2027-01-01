@@ -13,7 +13,7 @@ import {
   type Owner,
 } from '../seed';
 
-export const venueName = 'The Bell';
+const venueName = 'The Bell';
 export const timeZone = 'Europe/London';
 export const phone360 = { width: 360, height: 740 };
 export const longName = 'Bartholomew Featherstonehaugh-Cholmondeley';
