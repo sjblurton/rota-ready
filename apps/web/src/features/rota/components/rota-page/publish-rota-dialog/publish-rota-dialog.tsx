@@ -5,20 +5,14 @@ import { DialogCancel } from '@/components/dialog-cancel/dialog-cancel';
 import { Dialog } from '@/components/dialog/dialog';
 import { HelpLink } from '@/features/help/components/help-link/help-link';
 import { NotifyDialogContent } from '@/features/rota/components/rota-page/notify-dialog-content/notify-dialog-content';
-import { rotaNews, useNotifiedWeek } from '@/features/rota/components/rota-page/notified-week/notified-week';
 import { NotifyResultList } from '@/features/rota/components/rota-page/notify-result-list/notify-result-list';
-import { usePublishRota } from '@/features/rota/components/rota-page/notify-staff-mutations/notify-staff-mutations';
 import { PublishWarnings } from '@/features/rota/components/rota-page/publish-warnings/publish-warnings';
 import { RotaActionButton } from '@/features/rota/components/rota-page/rota-action-button/rota-action-button';
-import { useNotifyDialog } from '@/features/rota/components/rota-page/use-notify-dialog/use-notify-dialog';
-import {
-  publishBlockNoteId,
-  usePublishBlock,
-} from '@/features/rota/components/rota-page/use-publish-block/use-publish-block';
-import { useRotaRefreshOnOpen } from '@/features/rota/components/rota-page/use-rota-refresh-on-open/use-rota-refresh-on-open';
-import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { publishBlockNoteId } from '@/features/rota/components/rota-page/use-publish-block/use-publish-block';
+import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogClose, DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { usePublishRotaDialog } from './use-publish-rota-dialog/use-publish-rota-dialog';
 
 interface PublishRotaDialogProps {
   rotaRef: RotaRef;
@@ -28,11 +22,21 @@ interface PublishRotaDialogProps {
 export function PublishRotaDialog({ rotaRef, today }: PublishRotaDialogProps) {
   const { t } = useTranslation();
   const confirmNoteId = useId();
-  const { isBlocked, noteKey } = usePublishBlock(rotaRef);
-  const { status, staffNotifiedBy, timeZone } = useRotaWeek(rotaRef);
-  const week = useNotifiedWeek(rotaRef, rotaNews.published);
-  const { open, changeOpen, confirm, isPending, result, notified } = useNotifyDialog(usePublishRota, rotaRef);
-  const { refreshOnOpen, rotaIsFresh } = useRotaRefreshOnOpen(rotaRef);
+  const {
+    open,
+    openOrClose,
+    confirm,
+    isPending,
+    result,
+    notified,
+    isBlocked,
+    noteKey,
+    rotaIsFresh,
+    status,
+    staffNotifiedBy,
+    timeZone,
+    week,
+  } = usePublishRotaDialog(rotaRef);
   const isPublished = status === rotaStatus.published;
 
   if (isPublished && !open) {
@@ -42,15 +46,7 @@ export function PublishRotaDialog({ rotaRef, today }: PublishRotaDialogProps) {
   const date = formatLocalDate(rotaRef.weekStart, { withYear: true });
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(nextOpen) => {
-        changeOpen(nextOpen);
-        if (!isPending) {
-          refreshOnOpen(nextOpen);
-        }
-      }}
-    >
+    <Dialog open={open} onOpenChange={openOrClose}>
       {!isPublished && (
         <DialogTrigger asChild>
           <RotaActionButton disabled={isBlocked} aria-describedby={isBlocked ? publishBlockNoteId : undefined}>

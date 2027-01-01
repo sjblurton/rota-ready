@@ -31,6 +31,22 @@ function reviewResult(content, id = 'review-1') {
   return { message: { content: [{ type: 'tool_result', tool_use_id: id, content }] } };
 }
 
+function foregroundResult(words) {
+  return reviewResult(`Skill "code-review" completed (forked execution).\n\nResult:\n${words}`);
+}
+
+function saidInTheSession(words) {
+  return { type: 'assistant', message: { content: [{ type: 'text', text: words }] } };
+}
+
+function notified(words) {
+  return {
+    message: {
+      content: `<tool-use-id>review-1</tool-use-id>\n<status>completed</status>\n<result>${words}</result>`,
+    },
+  };
+}
+
 function standardsReviewStarted(skillArguments) {
   return {
     timestamp: reviewBegan,
@@ -382,12 +398,22 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
     it('lets the PR out of draft after findings given in plain words', () => {
       const result = reviewResult(
-        'Skill "code-review" completed (forked execution).\n\nResult:\nOne finding: a round after a merge reads too much.',
+        'Skill "code-review" completed (forked execution).\n\nResult:\n`.github/scripts/browser-review-comment.mjs:24` — important — "problem 2 plus 3" still gets through.',
       );
       expect(runHook('gh pr ready 12', [reviewStarted('12'), result, ...standardsReviewed]).status).toBe(0);
     });
 
-    it.each([['API Error: 529 overloaded'], ['']])('blocks after a review that failed with `%s`', (words) => {
+    it.each([['(none)'], ['Criteria of #7: 1 not met']])('lets the PR out of draft after `%s`', (words) => {
+      const result = reviewResult(`Skill "code-review" completed (forked execution).\n\nResult:\n${words}`);
+      expect(runHook('gh pr ready 12', [reviewStarted('12'), result, ...standardsReviewed]).status).toBe(0);
+    });
+
+    it.each([
+      ['API Error: 529 overloaded'],
+      [''],
+      ["You've hit your usage limit. It resets at 5pm."],
+      ['There is no such pull request.'],
+    ])('blocks after a review that failed with `%s`', (words) => {
       const result = reviewResult(`Skill "code-review" completed (forked execution).\n\nResult:\n${words}`);
       expect(runHook('gh pr ready 12', [reviewStarted('12'), result, ...standardsReviewed]).status).toBe(2);
     });
@@ -1596,6 +1622,59 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
     it('answers by whether every criterion was confirmed', () => {
       expect(result.status).toBe(status);
+    });
+  });
+
+  const met = 'Criteria of #7: none not met';
+  const unmet = 'Criteria of #7: 1 not met';
+
+  describe.each([
+    ['came back in the foreground', 'Closes #7', [foregroundResult(met)], 0],
+    ['came back in the foreground with one not met', 'Closes #7', [foregroundResult(unmet)], 2],
+    ['notified none not met, then one not met', 'Closes #7', [notified(met), notified(unmet)], 2],
+    ['ends by correcting an earlier line', 'Closes #7', [notified(`${met}\n${unmet}`)], 2],
+    ['ran inside the session', 'Closes #7', [reviewResult('Launching skill: code-review'), saidInTheSession(met)], 0],
+    ['ran inside the session and said nothing of them', 'Closes #7', [reviewResult('Launching skill: code-review')], 2],
+    ['confirms the closed ticket and not its parent', 'Closes #7\nPart of #6', [notified(met)], 0],
+    ['confirms one ticket of a PR that closes another', 'Closes #8\nPart of #7', [notified(met)], 2],
+  ])('when the code review of a browser-reviewed PR %s', (_what, tickets, answers, status) => {
+    let result;
+
+    beforeEach(() => {
+      branchWasPushed([seenCommit, '2026-01-01T11:00:00Z']);
+      pullRequestChanges(['apps/web/src/rota.ts']);
+      pullRequestBodyIs(
+        `${tickets}\n\n## What the browser reviewer tried\n\nIt held up.\n\n## Left undone or unchecked\n\nNone\n`,
+      );
+      result = runHook('gh pr ready 12', [reviewStarted('12'), ...answers, ...standardsReviewed, ...browserReviewed]);
+    });
+
+    it('answers by what the last report says', () => {
+      expect(result.status).toBe(status);
+    });
+  });
+
+  describe('when a later round says one is not met after a full run said none', () => {
+    let result;
+
+    beforeEach(() => {
+      branchWasPushed([seenCommit, '2026-01-01T11:00:00Z']);
+      pullRequestChanges(['apps/web/src/rota.ts']);
+      pullRequestBodyIs(
+        'Closes #7\n\n## What the browser reviewer tried\n\nIt held up.\n\n## Left undone or unchecked\n\nNone\n',
+      );
+      result = runHook('gh pr ready 12', [
+        reviewStarted('12'),
+        notified(met),
+        ...codeReviewRound('later-1', `12 since commit ${seenCommit}`, '2026-01-01T14:00:00Z'),
+        { message: { content: `<tool-use-id>later-1</tool-use-id>\n<result>${unmet}</result>` } },
+        ...standardsReviewed,
+        ...browserReviewed,
+      ]);
+    });
+
+    it('refuses on what the later round said', () => {
+      expect(result.stderr).toContain("doesn't say that every acceptance criterion is met");
     });
   });
 

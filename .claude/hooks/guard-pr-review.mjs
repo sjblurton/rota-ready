@@ -54,12 +54,14 @@ const commandStart = /(?:^|[|;&(`\n])[ \t]*(?:(?:if|then|else|do|!|xargs)[ \t]+)
 const searchOptions = new RegExp(String.raw`(${commandStart}(?:[ef]?grep|rg))(?:[ \t]+-[\w=-]+)+`, 'g');
 const fileTest = new RegExp(String.raw`(${commandStart}(?:test|\[\[?)(?:[ \t]+!)?)[ \t]+-[a-z](?=[ \t])`, 'g');
 const projectCommand = new RegExp(String.raw`${commandStart}gh[ \t]+project\b[^|;&()<>\n\x60]*`, 'g');
-// A finished review answers in JSON or in plain words. One that stopped says so where its findings would be.
+// A finished review shows it: its JSON, `(none)`, a finding at a file and line, or a line about the criteria.
+// Other words can be why it stopped.
 const foregroundReviewFinished =
-  /completed \(forked execution\)\.\s+Result:\s+(?!API Error|Pull request \d+ was not reviewed)\S/;
+  /completed \(forked execution\)\.\s+Result:(?:\s+\(none\)|[\s\S]*(?:```json|[\w-]\.[a-z]+:\d+|Criteria of #\d+:))/;
 const laterRound = /\bsince\s+(?:commit\s+)?`?([0-9a-f]{7,40})\b/i;
 const reviewedAnotherBranch = /Could not read GitHub pull request/;
-const namedTicket = /^(?:Closes|Part of) #(\d+)/gim;
+const closedTicket = /^Closes #(\d+)/gim;
+const partlyDoneTicket = /^Part of #(\d+)/gim;
 
 const codeReviewSkill = 'code-review';
 
@@ -195,17 +197,42 @@ function lastFinishedReview({ transcriptPath, pullRequest }, recogniser) {
   return fromLastFullRun(reviews.filter(({ id }) => finishedInTheForeground(id) || finishedInBackground(id)));
 }
 
-// What the review said, without the words it was asked in.
+function roleTextsOf(line) {
+  const blocks = contentOf(line).filter(({ type }) => type === 'text');
+  return blocks.length > 0 && JSON.parse(line).type === 'assistant' ? blocks.map(({ text }) => text) : [];
+}
+
+// The last thing the review said, without the words it was asked in. One that ran inside the session
+// says it in the session's own words, after the launch.
 function reportOf({ lines, id }) {
-  const notices = lines
-    .filter((line) => line.includes(`<tool-use-id>${id}</tool-use-id>`) && line.includes('<result>'))
-    .map((line) => line.slice(line.indexOf('<result>')));
-  const results = lines
-    .filter((line) => line.includes(id))
-    .flatMap(contentOf)
-    .filter(({ type, tool_use_id }) => type === 'tool_result' && tool_use_id === id)
-    .map(({ content }) => textOf(content));
-  return [...notices, ...results].join('\n');
+  const resultsIn = (line) =>
+    contentOf(line)
+      .filter(({ type, tool_use_id }) => type === 'tool_result' && tool_use_id === id)
+      .map(({ content }) => textOf(content));
+  const launch = lines.findIndex(
+    (line) => line.includes(id) && resultsIn(line).some((result) => result.includes('Launching skill')),
+  );
+  const reports = lines.flatMap((line, index) => {
+    if (line.includes(`<tool-use-id>${id}</tool-use-id>`) && line.includes('<result>')) {
+      return [line.slice(line.indexOf('<result>'))];
+    }
+    if (launch !== -1 && index > launch) {
+      return roleTextsOf(line).filter((text) => text.includes('Criteria of #'));
+    }
+    return line.includes(id) ? resultsIn(line) : [];
+  });
+  return reports.at(-1) ?? '';
+}
+
+function ticketsOf(body) {
+  const ticketsNamed = (pattern) => [...body.matchAll(pattern)].map(([, ticket]) => ticket);
+  const closed = ticketsNamed(closedTicket);
+  return closed.length > 0 ? closed : ticketsNamed(partlyDoneTicket);
+}
+
+function isConfirmed(report, ticket) {
+  const [, ...lines] = report.split(`Criteria of #${ticket}:`);
+  return lines.at(-1)?.startsWith(' none not met') ?? false;
 }
 
 function reasonInCriteria({ pullRequest, body, reviews, transcriptPath }) {
@@ -214,9 +241,7 @@ function reasonInCriteria({ pullRequest, body, reviews, transcriptPath }) {
     return null;
   }
   const report = reportOf({ lines: readTranscript(transcriptPath), id: codeReviewRun.finished.runs.at(-1).id });
-  const unconfirmed = [...body.matchAll(namedTicket)]
-    .map(([, ticket]) => ticket)
-    .filter((ticket) => !report.includes(`Criteria of #${ticket}: none not met`));
+  const unconfirmed = ticketsOf(body).filter((ticket) => !isConfirmed(report, ticket));
   if (unconfirmed.length === 0) {
     return null;
   }

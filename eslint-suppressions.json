@@ -134,34 +134,14 @@
       "count": 1
     }
   },
-  "apps/web/e2e/help-paid-extra.e2e.ts": {
-    "nested-when/no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "apps/web/e2e/key-screens.screens.ts": {
-    "nested-when/no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "apps/web/e2e/needs-cover-at-top.e2e.ts": {
     "nested-when/no-restricted-syntax": {
       "count": 4
     }
   },
-  "apps/web/e2e/phone-dialogs/errors.e2e.ts": {
-    "nested-when/no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "apps/web/e2e/phone-rota-bar.e2e.ts": {
     "nested-when/no-restricted-syntax": {
       "count": 1
-    }
-  },
-  "apps/web/e2e/quick-week-presses.e2e.ts": {
-    "nested-when/no-restricted-syntax": {
-      "count": 3
     }
   },
   "apps/web/e2e/rest-warnings.e2e.ts": {
