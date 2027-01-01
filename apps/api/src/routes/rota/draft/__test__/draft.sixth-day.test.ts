@@ -21,6 +21,8 @@ const WEEK_AFTER = '2026-01-19';
 const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: null };
 const MONDAY_TO_FRIDAY = [0, 1, 2, 3, 4];
 const MONDAY_TO_SATURDAY = [0, 1, 2, 3, 4, 5];
+const TWO_WEEKS_AGO = '2025-12-29';
+const THREE_WEEKS_AGO = '2025-12-22';
 const SATURDAY = addDays(NEXT_WEEK, 5);
 
 const proposalOn = (day: number) => ({
@@ -32,6 +34,13 @@ const proposalOn = (day: number) => ({
 });
 
 const fairnessIn = (prompt = '') => /<fairness>\n([\s\S]*?)\n<\/fairness>/.exec(prompt)?.[1];
+
+function shiftStartsIn(body: string) {
+  return body
+    .split('\n\n')
+    .filter((frame) => frame.startsWith('event: shift'))
+    .map((frame) => (JSON.parse(frame.split('\ndata: ', 2)[1] ?? '{}') as { startsAt: string }).startsAt);
+}
 
 function skippedCodesIn(body: string) {
   return body
@@ -67,6 +76,14 @@ describe('Draft with AI and a sixth working day', () => {
         ...(role && { role }),
       });
     }
+  }
+
+  async function samWorkedPublished(week: SamWorksArguments) {
+    await samWorks(week);
+    await app.db.rota.updateMany({
+      where: { weekStart: new Date(`${week.weekStart}T00:00:00Z`) },
+      data: { status: 'published', publishedAt: new Date('2025-12-22T09:00:00.000Z') },
+    });
   }
 
   async function draft(days: number[]) {
@@ -147,10 +164,8 @@ describe('Draft with AI and a sixth working day', () => {
       await draft(MONDAY_TO_SATURDAY);
     });
 
-    it("adds the sixth day's Shift", async () => {
-      const added = await app.db.shift.findMany({ where: { startsAt: new Date(`${SATURDAY}T12:00:00.000Z`) } });
-
-      expect(added).toHaveLength(1);
+    it("adds the sixth day's Shift", () => {
+      expect(shiftStartsIn(body)).toContain(`${SATURDAY}T12:00:00.000Z`);
     });
 
     it('asks the model to name Sam for the sixth day', () => {
@@ -204,6 +219,50 @@ describe('Draft with AI and a sixth working day', () => {
 
     it('owes Sam a day off for the sixth', () => {
       expect(fairness()).toContain('Owed a day off for a sixth day worked: give them 4 days this Week rather than 5');
+    });
+  });
+
+  describe.each([
+    { when: "the Week after isn't built yet", lastWeek: [] },
+    { when: 'the Week after is a half-built Draft', lastWeek: [0] },
+  ])('when Sam worked six days and $when', ({ lastWeek }) => {
+    beforeEach(async () => {
+      await samWorkedPublished({ weekStart: TWO_WEEKS_AGO, days: MONDAY_TO_SATURDAY });
+      if (lastWeek.length > 0) {
+        await samWorks({ weekStart: LAST_WEEK, days: lastWeek });
+      }
+      await draft([]);
+    });
+
+    it('still owes Sam the day off', () => {
+      expect(fairness()).toContain('Owed a day off for a sixth day worked');
+    });
+  });
+
+  describe('when Sam worked six days and then four in a published Week', () => {
+    beforeEach(async () => {
+      await samWorkedPublished({ weekStart: THREE_WEEKS_AGO, days: MONDAY_TO_FRIDAY });
+      await samWorkedPublished({ weekStart: TWO_WEEKS_AGO, days: MONDAY_TO_SATURDAY });
+      await samWorkedPublished({ weekStart: LAST_WEEK, days: [0, 1, 2, 3] });
+      await draft([]);
+    });
+
+    it('owes Sam no day off', () => {
+      expect(fairness()).not.toContain('Owed a day off');
+    });
+  });
+
+  describe('when Sam worked six days and then three in a Week with a date off', () => {
+    beforeEach(async () => {
+      await samWorkedPublished({ weekStart: TWO_WEEKS_AGO, days: MONDAY_TO_SATURDAY });
+      await samWorkedPublished({ weekStart: LAST_WEEK, days: [0, 1, 2] });
+      const dateOff = new Date(`${addDays(LAST_WEEK, 4)}T00:00:00Z`);
+      await app.db.unavailableDate.create({ data: { staffMemberId: sam.id, firstDate: dateOff, lastDate: dateOff } });
+      await draft([]);
+    });
+
+    it('still owes Sam the day off', () => {
+      expect(fairness()).toContain('Owed a day off for a sixth day worked');
     });
   });
 

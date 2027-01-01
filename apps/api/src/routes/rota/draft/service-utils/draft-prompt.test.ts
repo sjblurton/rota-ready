@@ -157,6 +157,10 @@ describe('when the system prompt says what to do with instructions and the reply
     );
   });
 
+  it('never allows a sixth day for hours, shares or the instructions alone', () => {
+    expect(DRAFT_SYSTEM_PROMPT).toContain('A sixth day is never for hours, shares or <instructions> alone.');
+  });
+
   it('asks the reply to name who was given a sixth day and why', () => {
     expect(DRAFT_SYSTEM_PROMPT).toContain('day 6 for somebody, say who and why nobody else could take it');
   });

@@ -2,6 +2,7 @@ import {
   addDays,
   BALANCE_HISTORY_WEEKS,
   usualDaysWorked,
+  ordinaryWeeksOf,
   workDaysOf,
   type WorkDays,
   fairSharesOf,
@@ -152,7 +153,8 @@ async function findTeamFairness(
       const isAcrossDepartments = (departmentsOf.get(member.id)?.size ?? 0) > 1;
       const timeBalance = balance && { ...balance, isAcrossDepartments, maximumMinutes: member.maximumMinutes };
       const dates = [...member.days.map(({ date }) => date), ...(datesFromThisWeek.get(member.id) ?? [])];
-      const workDays = workDaysOf({ dates, weekStart, usualDays: usualDaysWorked({ member, weekStart }) });
+      const usualDays = usualDaysWorked({ member, weekStart });
+      const workDays = workDaysOf({ dates, weekStart, usualDays, ordinaryWeeks: ordinaryWeeksOf(member) });
       return [member.id, { timeBalance, fairShares: fairShares.get(member.id) ?? [], workDays }];
     }),
   );

@@ -5,6 +5,7 @@ import { addsBarredDay, workDaysOf, type WorkDays } from './work-days.js';
 const WEEK = '2027-03-15';
 const MONDAY_TO_FRIDAY = [0, 1, 2, 3, 4];
 const MONDAY_TO_SATURDAY = [0, 1, 2, 3, 4, 5];
+const EVERY_EARLIER_WEEK = Array.from({ length: 16 }, (_, index) => addDays(WEEK, -7 * (index + 1)));
 
 type WeekOfArguments = { weeks: number; days: number[] };
 
@@ -22,7 +23,7 @@ describe.each([
   let workDays: WorkDays;
 
   beforeEach(() => {
-    workDays = workDaysOf({ dates, weekStart: WEEK, usualDays: 5 });
+    workDays = workDaysOf({ dates, weekStart: WEEK, usualDays: 5, ordinaryWeeks: EVERY_EARLIER_WEEK });
   });
 
   it(`counts ${String(expected)} days in a row into the Week`, () => {
@@ -37,7 +38,7 @@ describe.each([
   let workDays: WorkDays;
 
   beforeEach(() => {
-    workDays = workDaysOf({ dates, weekStart: WEEK, usualDays: 5 });
+    workDays = workDaysOf({ dates, weekStart: WEEK, usualDays: 5, ordinaryWeeks: EVERY_EARLIER_WEEK });
   });
 
   it(`counts ${String(expected)} days in a row after the Week`, () => {
@@ -54,7 +55,7 @@ describe.each([
   let workDays: WorkDays;
 
   beforeEach(() => {
-    workDays = workDaysOf({ dates, weekStart: WEEK, usualDays: 5 });
+    workDays = workDaysOf({ dates, weekStart: WEEK, usualDays: 5, ordinaryWeeks: EVERY_EARLIER_WEEK });
   });
 
   it(`says whether a sixth day is barred: ${String(expected)}`, () => {
@@ -140,7 +141,7 @@ describe.each([
   let workDays: WorkDays;
 
   beforeEach(() => {
-    workDays = workDaysOf({ dates, weekStart: WEEK, usualDays });
+    workDays = workDaysOf({ dates, weekStart: WEEK, usualDays, ordinaryWeeks: EVERY_EARLIER_WEEK });
   });
 
   it(`owes them ${String(expected)} days off`, () => {

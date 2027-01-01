@@ -23,18 +23,19 @@ function daysInARow({ worked, from, step }: DaysInARowArguments) {
   return days;
 }
 
-type SixthDaysOwedArguments = { worked: Set<string>; weekStart: string; usualDays: number };
+type SixthDaysOwedArguments = { worked: Set<string>; weekStart: string; usualDays: number; ordinaryWeeks: string[] };
 
-function sixthDaysOwed({ worked, weekStart, usualDays }: SixthDaysOwedArguments) {
+function sixthDaysOwed({ worked, weekStart, usualDays, ordinaryWeeks }: SixthDaysOwedArguments) {
   const daysThatGiveOneBack = Math.min(MOST_DAYS_A_WEEK, usualDays || MOST_DAYS_A_WEEK);
   let owed = 0;
   for (let weeksAgo = WEEKS_A_SIXTH_DAY_STAYS_OWED; weeksAgo > 0; weeksAgo -= 1) {
-    const days = daysInWeek({ worked, weekStart: addDays(weekStart, -DAYS_IN_WEEK * weeksAgo) });
+    const earlierWeek = addDays(weekStart, -DAYS_IN_WEEK * weeksAgo);
+    const days = daysInWeek({ worked, weekStart: earlierWeek });
     if (days >= DAYS_IN_A_HEAVY_WEEK) {
       owed += days - MOST_DAYS_A_WEEK;
       continue;
     }
-    if (owed > 0 && days < daysThatGiveOneBack) {
+    if (owed > 0 && days < daysThatGiveOneBack && ordinaryWeeks.includes(earlierWeek)) {
       owed -= 1;
     }
   }
@@ -71,9 +72,9 @@ export interface WorkDays {
   isSixthDayBarred: boolean;
 }
 
-type WorkDaysOfArguments = { dates: Iterable<string>; weekStart: string; usualDays: number };
+type WorkDaysOfArguments = { dates: Iterable<string>; weekStart: string; usualDays: number; ordinaryWeeks: string[] };
 
-export function workDaysOf({ dates, weekStart, usualDays }: WorkDaysOfArguments): WorkDays {
+export function workDaysOf({ dates, weekStart, usualDays, ordinaryWeeks }: WorkDaysOfArguments): WorkDays {
   const worked = new Set(dates);
   const nextWeek = addDays(weekStart, DAYS_IN_WEEK);
   return {
@@ -82,7 +83,7 @@ export function workDaysOf({ dates, weekStart, usualDays }: WorkDaysOfArguments)
     inARowBefore: daysInARow({ worked, from: addDays(weekStart, -1), step: -1 }),
     inARowAfter: daysInARow({ worked, from: nextWeek, step: 1 }),
     usualDays,
-    sixthDaysOwed: sixthDaysOwed({ worked, weekStart, usualDays }),
+    sixthDaysOwed: sixthDaysOwed({ worked, weekStart, usualDays, ordinaryWeeks }),
     isSixthDayBarred: isSixthDayBarred({ dates: worked, weekStart }),
   };
 }
