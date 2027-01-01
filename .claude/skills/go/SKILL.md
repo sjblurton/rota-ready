@@ -18,7 +18,7 @@ The Owner is often on their phone, so PRs, the board and phone notifications car
 
 The goal comes first, but it isn't the only work: while its tickets are blocked, by a PR waiting for the Owner too, take the rest of Todo, and go back to it once a merge unblocks it. **"Then stop"** in a goal means only the goal: once it is done or blocked, start nothing else, big or small.
 
-The board (project 2) is the only queue, and `pnpm board` reads and edits it (`docs/agents/issue-tracker.md`, **Project board**). Read it whole once a session, here. After that, `pnpm board Todo` or `pnpm board <n>`. After moving a ticket, read Todo back.
+The board (project 2) is the only queue, and `pnpm board` reads and edits it (`docs/agents/issue-tracker.md`, **Project board**). Read it whole once a session, here. After that, `pnpm board Todo` or `pnpm board <n>`. After moving a ticket, read Todo back. After creating one, check it is on the board, and `pnpm board add <n>` when it isn't.
 
 Done when the top of Todo matches the goal.
 
@@ -106,6 +106,7 @@ Run `pnpm pr:activity <since>` in the background. It ends when the Owner does so
 
 - **Merged**: watch `pnpm ci:wait --main`, move the ticket to Done only if the PR closes it, clean up (below), and pick the next one unless you have stopped (step 7). A `Part of #<n>` PR leaves the ticket open; one whose mock-up has just merged, or that has a follow-up to build, goes back to the top of Todo. Merge `origin/main` into another open PR only when it conflicts. A re-run of main's failed jobs deploys, so ask before starting one.
 - **A comment asking for a change**: reply with what will change, put the PR back to draft, and send it to an agent. When it is ready again, notify.
+- **A question**: answer it on the PR.
 - **A `PENDING` line**: a line comment in a review the Owner hasn't sent. To them it is just a comment, often a question, so act on it now without waiting for the review. A pending comment can't be replied to in its thread, so answer with a normal comment on the PR that quotes it. Never submit, edit or delete their review.
 - **A review by the Owner** is not a request for changes unless its words ask for one.
 - **You disagree**, or it is a much bigger job than the PR: say why on the PR and wait for the answer. The Owner wants you to push back.
