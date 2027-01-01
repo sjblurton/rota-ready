@@ -208,7 +208,10 @@ export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) =
     const draftNumber = draftsStarted.current;
     const didRun = didDraftRun(draftEnd);
     inFlight.current = null;
-    refetchRotaAfterShiftsChange(queryClient, rotaRef);
+    const isStillSaving = mayStillBeSaving(draftEnd);
+    if (!isStillSaving) {
+      refetchRotaAfterShiftsChange(queryClient, rotaRef);
+    }
     refetchDraftAllowance(queryClient, rotaRef);
     if (draftEnd.event === draftEventName.done) {
       recordUsageEvent(usageEventName.draft_finished, rotaRef.venueId);
@@ -219,7 +222,7 @@ export function useDraftWithAi(rotaRef: RotaRef, onEnded?: (state: DraftState) =
       return;
     }
     const shortfalls = await readShortfalls(queryClient, rotaRef);
-    if (mayStillBeSaving(draftEnd)) {
+    if (isStillSaving) {
       refetchOrForgetRota(queryClient, rotaRef);
     }
     if (draftNumber !== draftsStarted.current) {

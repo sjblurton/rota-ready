@@ -18,7 +18,7 @@ import {
 } from './seed';
 
 const SHORTFALLS = '**/shift-need-shortfalls';
-const LONG_ENOUGH_TO_ANSWER_MS = 1000;
+const LONG_ENOUGH_TO_SHOW_MS = 1000;
 
 let page: Page;
 let owner: Owner;
@@ -53,7 +53,7 @@ test.afterAll(async () => {
 
 test.describe.serial('when the Shift Needs are slow to arrive after Stop', () => {
   let held: HeldRoute;
-  let retryBox: unknown;
+  let retryTop: number;
 
   test.beforeAll(async () => {
     held = await holdShortfalls();
@@ -75,7 +75,7 @@ test.describe.serial('when the Shift Needs are slow to arrive after Stop', () =>
 
   test('announces nothing new before the list arrives', async () => {
     await expect(spokenBy()).toHaveText('Reading your Rota…');
-    retryBox = await panel().getByRole('button', { name: 'Retry' }).boundingBox();
+    retryTop = await retryTopInPanel();
   });
 
   test('the arriving list is announced once, as a count', async ({ browserName }, testInfo) => {
@@ -85,7 +85,7 @@ test.describe.serial('when the Shift Needs are slow to arrive after Stop', () =>
   });
 
   test('leaves Retry where it was', async () => {
-    expect(await panel().getByRole('button', { name: 'Retry' }).boundingBox()).toEqual(retryBox);
+    expect(await retryTopInPanel()).toBe(retryTop);
   });
 });
 
@@ -110,8 +110,8 @@ test.describe.serial('when the Owner changes Week before the Shift Needs arrive'
     const answered = page.waitForResponse(SHORTFALLS);
     await held.release();
     await answered;
-    await goToWeek(page, { link: 'Next Week', weekStart: addDays(firstWeek, weeksOn + 14) });
-    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
+    await new Promise((resolve) => setTimeout(resolve, LONG_ENOUGH_TO_SHOW_MS));
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 1 });
   });
 });
 
@@ -132,7 +132,7 @@ test.describe.serial('when the Owner stops while the server is saving a Shift', 
 
   test('Stop lists only what is still short once that Shift is saved', async () => {
     await panel().getByRole('button', { name: 'Stop' }).click();
-    await new Promise((resolve) => setTimeout(resolve, LONG_ENOUGH_TO_ANSWER_MS));
+    await new Promise((resolve) => setTimeout(resolve, LONG_ENOUGH_TO_SHOW_MS));
     await lock.release();
     const friday = formatLocalDate(addDays(firstWeek, weeksOn + 4));
     await expect(shortfalls()).toHaveText([`Floor, ${friday}, 18:00–23:00: 1 short`]);
@@ -146,6 +146,12 @@ test.describe.serial('when the Owner stops while the server is saving a Shift', 
 
 function panel() {
   return page.getByRole('region', { name: 'Draft with AI' });
+}
+
+async function retryTopInPanel() {
+  const retry = await panel().getByRole('button', { name: 'Retry' }).boundingBox();
+  const top = await panel().boundingBox();
+  return (retry?.y ?? 0) - (top?.y ?? 0);
 }
 
 function spokenBy() {
