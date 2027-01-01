@@ -11,15 +11,44 @@ const computerSteps = [
   "Click Copy Last Week to fill it with last Week's Shifts, moved forward seven days.",
   'Check the Shifts it added, and click one to change it.',
 ];
-const buildAWeekSteps = [
-  "Click the + on the day, in the Staff Member's row.",
+const buildAWeekPhoneSteps = [
+  "If you have Departments, pick the right one from the list under the dates. Then tap the + on the day, under the Staff Member's name.",
   'Pick the Role for the Shift.',
   'Tap a recent time, or pick the Start and End times.',
+  'Tap Add Shift.',
+  'The Shift shows on the Rota. Tap it to change or delete it.',
+  'Tap a day at the top of the Rota to see who works that day and who could.',
+];
+const buildAWeekComputerSteps = [
+  "If you have Departments, pick the right tab first. Then click the + on the day, in the Staff Member's row.",
+  'Pick the Role for the Shift.',
+  'Click a recent time, or pick the Start and End times.',
   'Click Add Shift.',
   'The Shift shows on the Rota. Click it to change or delete it.',
-  "Tap a day's heading to see who works that day and who could.",
+  "Click a day's heading to see who works that day and who could.",
 ];
-
+const publishPhoneSteps = [
+  'If you have Departments, pick the one to publish from the list under the dates. Tap Publish once its Week has Shifts and looks right.',
+  "Tap Publish again to confirm. On Free, Rota Ready won't message anyone.",
+  'Tap Message the group to tell your staff group on WhatsApp that the Rota is out.',
+  'Send a Staff Link to anyone new, or who asks for theirs, with WhatsApp or Copy link. Without a mobile number, tap Choose in WhatsApp and pick their chat. Then tap Done.',
+  'To find a link again, tap their name on the Rota or the Staff tab, then Staff Link.',
+];
+const publishComputerSteps = [
+  'If you have Departments, pick the tab of the one to publish. Click Publish once its Week has Shifts and looks right.',
+  "Click Publish again to confirm. On Free, Rota Ready won't message anyone.",
+  'Click Message the group to tell your staff group on WhatsApp that the Rota is out.',
+  'Send a Staff Link to anyone new, or who asks for theirs, with WhatsApp or Copy link. Without a mobile number, use Choose in WhatsApp and pick their chat. Then click Done.',
+  "To find a link again, click their name on the Rota, then Staff Link. It's also on their row on the Staff tab.",
+];
+const installSteps = [
+  'Open the Staff Link your manager sent you, and tap Install my Shifts.',
+  "Android: go back to the tab with your Shifts. Tap Install if a box asks, or open your browser's menu (⋮ or ☰).",
+  'Android: in that menu, tap Add to Home screen or Install, then confirm.',
+  'iPhone: in Safari, go back to the tab with your Shifts. Tap ••• then Share, or the Share button if you see it.',
+  'iPhone: tap Add to Home Screen, leave Open as Web App on, then tap Add.',
+  "Tap the new icon on your phone's Home Screen to see your Shifts, without logging in.",
+];
 const venuePhoneSteps = [
   'On the Settings tab, tap Roles, then Add a Role for each job people do, such as Bar or Floor.',
   'If different people run different parts of your Venue, such as the kitchen and the bar, tap Departments, then Add a Department for each. Each Department has its own Opening Hours.',
@@ -225,21 +254,143 @@ test.describe.serial('Add your staff on a computer', () => {
   });
 });
 
-test.describe.serial('a help page with one set of steps, on a phone', () => {
+test.describe.serial('Build a week on a phone', () => {
   let page: Page;
 
   test.beforeAll(async ({ browser }) => {
     page = await openJourneyPage(browser, phoneOptions(browser));
     await page.goto('/help/build-a-week');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Build a week');
+    await expect(page.getByRole('main').locator('ol > li')).toHaveCount(6);
   });
 
   test.afterAll(async () => {
     await page.close();
   });
 
-  test('shows its computer steps', async () => {
-    await expect(page.getByRole('main').locator('ol > li')).toHaveText(buildAWeekSteps);
+  test('shows the phone steps', async ({ browserName }, testInfo) => {
+    await expect(page.getByRole('main').locator('ol > li')).toHaveText(buildAWeekPhoneSteps);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'page', browserName, testInfo });
+  });
+
+  test('shows the pictures taken on a phone', async () => {
+    expect(await loadedPictureNames(page.getByRole('main').getByRole('img'))).toEqual([
+      expect.stringContaining('build-a-week-phone-overview'),
+      expect.stringContaining('build-a-week-phone-step-1'),
+      expect.stringContaining('build-a-week-phone-step-2'),
+      expect.stringContaining('build-a-week-phone-step-3'),
+      expect.stringContaining('build-a-week-phone-step-4'),
+      expect.stringContaining('build-a-week-phone-step-5'),
+      expect.stringContaining('build-a-week-phone-step-6'),
+    ]);
+  });
+});
+
+test.describe.serial('Build a week on a computer', () => {
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await openJourneyPage(browser);
+    await page.goto('/help/build-a-week');
+    await expect(page.getByRole('main').locator('ol > li')).toHaveCount(6);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('shows the computer steps', async ({ browserName }, testInfo) => {
+    await expect(page.getByRole('main').locator('ol > li')).toHaveText(buildAWeekComputerSteps);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'page', browserName, testInfo });
+  });
+
+  test('shows the pictures taken on a computer', async () => {
+    expect(await loadedPictureNames(page.getByRole('main').getByRole('img'))).toEqual([
+      expect.stringContaining('build-a-week-overview'),
+      expect.stringContaining('build-a-week-step-1'),
+      expect.stringContaining('build-a-week-step-2'),
+      expect.stringContaining('build-a-week-step-3'),
+      expect.stringContaining('build-a-week-step-4'),
+      expect.stringContaining('build-a-week-step-5'),
+      expect.stringContaining('build-a-week-step-6'),
+    ]);
+  });
+});
+
+test.describe.serial('Publish and send Staff Links on a phone', () => {
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await page.goto('/help/publish-and-send-staff-links');
+    await expect(page.getByRole('main').locator('ol > li')).toHaveCount(5);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('shows the phone steps', async ({ browserName }, testInfo) => {
+    await expect(page.getByRole('main').locator('ol > li')).toHaveText(publishPhoneSteps);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'page', browserName, testInfo });
+  });
+
+  test('shows the pictures taken on a phone', async () => {
+    expect(await loadedPictureNames(page.getByRole('main').getByRole('img'))).toEqual([
+      expect.stringContaining('publish-and-send-staff-links-phone-overview'),
+      expect.stringContaining('publish-and-send-staff-links-phone-step-1'),
+      expect.stringContaining('publish-and-send-staff-links-phone-step-2'),
+      expect.stringContaining('publish-and-send-staff-links-phone-step-3'),
+      expect.stringContaining('publish-and-send-staff-links-phone-step-4'),
+      expect.stringContaining('publish-and-send-staff-links-phone-step-5'),
+    ]);
+  });
+});
+
+test.describe.serial('Publish and send Staff Links on a computer', () => {
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await openJourneyPage(browser);
+    await page.goto('/help/publish-and-send-staff-links');
+    await expect(page.getByRole('main').locator('ol > li')).toHaveCount(5);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('shows the computer steps', async ({ browserName }, testInfo) => {
+    await expect(page.getByRole('main').locator('ol > li')).toHaveText(publishComputerSteps);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'page', browserName, testInfo });
+  });
+
+  test('shows the pictures taken on a computer', async () => {
+    expect(await loadedPictureNames(page.getByRole('main').getByRole('img'))).toEqual([
+      expect.stringContaining('publish-and-send-staff-links-overview'),
+      expect.stringContaining('publish-and-send-staff-links-step-1'),
+      expect.stringContaining('publish-and-send-staff-links-step-2'),
+      expect.stringContaining('publish-and-send-staff-links-step-3'),
+      expect.stringContaining('publish-and-send-staff-links-step-4'),
+      expect.stringContaining('publish-and-send-staff-links-step-5'),
+    ]);
+  });
+});
+
+test.describe.serial('a help page with one set of steps, on a phone', () => {
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await page.goto('/help/put-your-shifts-on-your-phone');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Staff: put your Shifts on your phone');
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('shows that one set', async () => {
+    await expect(page.getByRole('main').locator('ol > li')).toHaveText(installSteps);
   });
 });
 

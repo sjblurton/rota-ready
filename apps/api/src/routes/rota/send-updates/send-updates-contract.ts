@@ -1,4 +1,4 @@
-import { departmentWeekPathSchema, sendUpdatesResultSchema } from '@rota-ready/shared';
+import { departmentWeekPathSchema, seenShiftsRequestSchema, sendUpdatesResultSchema } from '@rota-ready/shared';
 import { contract } from '#src/contracts/endpoint.js';
 
 export const sendUpdatesContract = contract({
@@ -7,9 +7,10 @@ export const sendUpdatesContract = contract({
   access: 'venueOwner',
   summary: 'Send the Staff Members the changes to a published Rota',
   description:
-    "Tells each Staff Member who was added to, changed on or removed from a Shift since the Rota was last published or updated. Rota Ready emails them when the Venue's plan allows it, otherwise the Owner tells them. The response lists each Staff Member with their Staff Link token, phone number and changes.",
+    "Tells each Staff Member who was added to, changed on or removed from a Shift since the Rota was last published or updated. Rota Ready emails them when the Venue's plan allows it, otherwise the Owner tells them. The response lists each Staff Member with their Staff Link token, phone number and changes. The body carries the Shifts the person saw: when a Shift has been added, changed or deleted since, nothing is sent and the refusal is shift_out_of_date. With no body nothing is checked.",
   params: departmentWeekPathSchema,
   records: ['activeDepartmentInPath'],
+  body: seenShiftsRequestSchema.optional(),
   response: { status: 200, schema: sendUpdatesResultSchema },
-  errors: { not_found: 404, rota_not_published: 409 },
+  errors: { not_found: 404, rota_not_published: 409, shift_out_of_date: 409 },
 });
