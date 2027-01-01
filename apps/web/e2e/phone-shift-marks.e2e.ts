@@ -1,6 +1,6 @@
 import { addDays, formatLocalDate } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { openPageIn, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openPageIn, openSection, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addClosedSpecialDay,
   addRole,
@@ -195,6 +195,7 @@ test.describe.serial('Shift marks on the phone Rota', () => {
   }, testInfo) => {
     await page.goto('/help/build-a-week');
     const key = page.getByRole('list', { name: 'Marks on Shift boxes' });
+    await openSection(page.getByRole('button', { name: 'Key', exact: true }), page.getByRole('main'));
     await expect(key.getByRole('listitem')).toHaveText([
       'Needs cover',
       'Not seen yet',
