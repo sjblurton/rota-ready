@@ -1,6 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays } from '@rota-ready/shared';
-import { openJourneyPage, phoneOptions, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
+import {
+  openJourneyPage,
+  openSection,
+  phoneOptions,
+  pickTime,
+  screenshotCloseUp,
+  screenshotStep,
+} from './journey-page';
 import { required } from './required';
 import {
   addDepartment,
@@ -256,7 +263,7 @@ test.describe.serial('Opening Hours on a phone', () => {
     await page.goBack();
     await page.getByRole('tab', { name: 'Rota' }).click();
 
-    await warnings.click();
+    await openSection(warnings, page.locator('body'));
     await expect(page.getByRole('list', { name: 'Other warnings' })).toContainText('but Kitchen is closed');
     await screenshotStep(page, { browserName, testInfo, name: 'rota-warning' });
   });
