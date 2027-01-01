@@ -385,6 +385,7 @@ test.describe.serial('when the Owner presses Retry before the Shift Needs arrive
     await expect(
       page.getByRole('region', { name: 'Draft with AI' }).locator('summary', { hasText: '1 skipped' }),
     ).toBeVisible();
+    isFailing = true;
   });
 
   test.afterAll(async () => {
@@ -392,7 +393,6 @@ test.describe.serial('when the Owner presses Retry before the Shift Needs arrive
   });
 
   test('the new draft shows no list from the one before', async () => {
-    isFailing = true;
     await page.getByRole('region', { name: 'Draft with AI' }).getByRole('button', { name: 'Stop' }).click();
     await expect(
       page
