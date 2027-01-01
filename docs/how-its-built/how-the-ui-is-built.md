@@ -53,7 +53,7 @@ const computerWidth: Record<DialogSize, string> = {
 };
 ```
 
-Recipes came out of a grilling, where the AI questions me until we agree. It suggested looking at [Chakra UI's](https://chakra-ui.com/docs/theming/recipes).
+Recipes came out of a grilling, where the AI questions me until we agree. We went back and forth on how to deal with the class names, and I suggested checking [Chakra UI's documentation on recipes](https://chakra-ui.com/docs/theming/recipes). I'd used it before and quite liked how it dealt with this. Component libraries are the only job they have, so they've probably spent a lot more time thinking about it than I ever have.
 
 Some things are worth closing right up, such as a [password input](../../apps/web/src/features/users/components/password-input/password-input.tsx). You tell it whether this is signing in or a new password, not how shadcn works. If I swapped the library underneath, I'd only change its insides.
 
