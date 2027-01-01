@@ -18,7 +18,6 @@ import { KeepsItsHeight } from '@/features/rota/components/rota-page/rota-grid/k
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
 import { ShiftFormNotices } from '@/features/rota/components/rota-page/rota-grid/shift-form-notices/shift-form-notices';
 import { ShiftRefusal } from '@/features/rota/components/rota-page/rota-grid/shift-refusal/shift-refusal';
-import { useIsDeleted } from '../use-is-deleted/use-is-deleted';
 import { ShiftPersonAndDayFields } from './shift-person-and-day-fields/shift-person-and-day-fields';
 import { useEditShiftForm } from './use-edit-shift-form';
 
@@ -47,8 +46,7 @@ export function EditShiftForm({
 }: EditShiftFormProps) {
   const { t } = useTranslation();
   const edit = useEditShiftForm({ rotaRef, seen, onTakeTheirs, isOpen, onDone, onAddAnother });
-  const { form, closeOfShiftDepartment, attachForm, isStillShown, isSaving } = edit;
-  const isDeleted = useIsDeleted(rotaRef, seen.id);
+  const { form, closeOfShiftDepartment, attachForm, isStillShown, isSaving, isDeleted } = edit;
 
   return (
     <FormProvider {...form}>

@@ -6,6 +6,7 @@ import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/
 import { useHoldForShiftForm } from '@/features/rota/hooks/shift-forms/shift-forms';
 import { useCloseOfRotaDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
+import { useIsDeleted } from '../use-is-deleted/use-is-deleted';
 import { useSaveEditedShift } from './use-save-edited-shift/use-save-edited-shift';
 
 type UseShiftBeingEditedArguments = { rotaRef: RotaRef; seen: Shift; onTakeTheirs: (theirs: Shift) => void };
@@ -69,6 +70,7 @@ export function useEditShiftForm({ isOpen, onDone, onAddAnother, ...editing }: U
     onDone,
     keepTyping,
   });
+  const isDeleted = useIsDeleted(rotaRef, seen.id);
   useHoldForShiftForm({
     departmentId: rotaRef.departmentId,
     weekStart: rotaRef.weekStart,
@@ -103,6 +105,7 @@ export function useEditShiftForm({ isOpen, onDone, onAddAnother, ...editing }: U
     attachForm,
     isStillShown,
     isSaving,
+    isDeleted,
     keepTyping,
     onSubmit,
     addAnother,

@@ -38,6 +38,12 @@ const noShadcnItemBricksImport = {
   message: 'Use our brick of the same name, from its own folder in @/components (ADR-0028).',
 };
 
+const noShadcnCardBricksImport = {
+  name: '@/shadcn/components/ui/card',
+  importNames: ['Card', 'CardAction', 'CardContent', 'CardDescription', 'CardFooter', 'CardHeader', 'CardTitle'],
+  message: 'Use our brick of the same name, from its own folder in @/components (ADR-0028).',
+};
+
 const noShadcnNativeFieldBricksImports = [
   { brick: 'Input', module: 'input' },
   { brick: 'Textarea', module: 'textarea' },
@@ -54,6 +60,7 @@ export const noShadcnBricksImports = [
   noShadcnSheetBricksImport,
   noShadcnItemBricksImport,
   noShadcnAccordionBricksImport,
+  noShadcnCardBricksImport,
   ...noShadcnNativeFieldBricksImports,
 ];
 
@@ -82,6 +89,13 @@ export const brickFiles = [
   'apps/web/src/components/item-group/**/*.{ts,tsx}',
   'apps/web/src/components/item-header/**/*.{ts,tsx}',
   'apps/web/src/components/item-title/**/*.{ts,tsx}',
+  'apps/web/src/components/card/**/*.{ts,tsx}',
+  'apps/web/src/components/card-action/**/*.{ts,tsx}',
+  'apps/web/src/components/card-content/**/*.{ts,tsx}',
+  'apps/web/src/components/card-description/**/*.{ts,tsx}',
+  'apps/web/src/components/card-footer/**/*.{ts,tsx}',
+  'apps/web/src/components/card-header/**/*.{ts,tsx}',
+  'apps/web/src/components/card-title/**/*.{ts,tsx}',
   'apps/web/src/components/input/**/*.{ts,tsx}',
   'apps/web/src/components/textarea/**/*.{ts,tsx}',
   'apps/web/src/components/native-select/**/*.{ts,tsx}',

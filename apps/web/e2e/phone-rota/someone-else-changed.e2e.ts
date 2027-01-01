@@ -58,20 +58,30 @@ test.describe.serial('when someone else changes a Shift open on a phone', () => 
       }),
     ).toBeVisible();
   });
+});
 
-  test('Delete says the Shift was already deleted', async () => {
-    await grid()
-      .getByRole('button', { name: new RegExp(`^Edit ${fifth}'s Shift on ${emptyDay}`) })
-      .click();
+test.describe.serial('when the Owner deletes a Shift someone else has just deleted on a phone', () => {
+  let tuesday: string;
+
+  test.beforeAll(async () => {
+    tuesday = formatLocalDate(day(draftWeek, 1));
+    const shift = await addShiftForFifth({ date: day(draftWeek, 1), startTime: '10:00', endTime: '14:00' });
+    await openShiftOfFifth(`${tuesday}, 10:00–14:00`);
     await deleteShift(owner, { venueId, shift });
     await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Delete Shift' }).click();
+  });
+
+  test('Delete says the Shift was already deleted', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
     await expect(page.getByText('This Shift has already been deleted. It is gone from the Rota.')).toBeVisible();
   });
 
-  test('the deleted Shift leaves the phone Rota', async () => {
+  test('the delete question closes', async () => {
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
-    await expect(grid().getByRole('button', { name: `Add Shift for ${fifth}, ${emptyDay}` })).toBeVisible();
+  });
+
+  test('the deleted Shift leaves the phone Rota', async () => {
+    await expect(grid().getByRole('button', { name: `Add Shift for ${fifth}, ${tuesday}` })).toBeVisible();
   });
 });
 
@@ -106,39 +116,39 @@ test.describe.serial('when the save from Add another Shift is refused on a phone
 });
 
 test.describe.serial('when the Shift changed on a phone has two 500-character notes', () => {
-  test('keeps OK on the screen at 390 px when the Shift has two 500-character notes', async () => {
-    const saturday = formatLocalDate(day(draftWeek, 5));
-    const shift = await addShift(
-      owner,
-      { id: venueId, timeZone },
-      {
-        staffMemberId: staffIds[4] ?? '',
-        date: day(draftWeek, 5),
-        startTime: '09:00',
-        endTime: '12:00',
-        notes: 'word '.repeat(100).trim().padEnd(500, 'x'),
-      },
-    );
-    await openWeek(draftWeek);
-    await grid()
-      .getByRole('button', { name: new RegExp(`^Edit ${fifth}'s Shift on ${saturday}, 09:00–12:00`) })
-      .click();
-    const edit = page.getByRole('dialog', { name: 'Edit Shift' });
-    await edit.getByLabel('Notes (optional)').fill('Mine');
-    await changeShift(owner, { venueId, shift, changes: { notes: 'x'.repeat(500) } });
-    await edit.getByRole('button', { name: 'Save changes' }).click();
-    const changed = page.getByRole('alertdialog', { name: 'Someone else changed this Shift' });
-    await expect(changed).toBeVisible();
-    await expect(changed.getByRole('button', { name: 'OK' })).toBeInViewport({ ratio: 1 });
-    expect(await changed.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
-    await changed.getByRole('button', { name: 'OK' }).click();
+  let shift: Shift;
+
+  test.beforeAll(async () => {
+    const times = { date: day(draftWeek, 5), startTime: '09:00', endTime: '12:00' };
+    const notes = 'word '.repeat(100).trim().padEnd(500, 'x');
+    shift = await addShiftForFifth({ ...times, notes });
+    await openShiftOfFifth(`${formatLocalDate(day(draftWeek, 5))}, 09:00–12:00`);
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)').fill('Mine');
+    shift = await changeShift(owner, { venueId, shift, changes: { notes: 'x'.repeat(500) } });
+  });
+
+  test.afterAll(async () => {
     await deleteShift(owner, { venueId, shift });
+  });
+
+  test('Save asks about the two long notes', async () => {
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByRole('alertdialog', { name: 'Someone else changed this Shift' })).toBeVisible();
+  });
+
+  test('OK is on the screen at 390 px', async () => {
+    await expect(page.getByRole('alertdialog').getByRole('button', { name: 'OK' })).toBeInViewport({ ratio: 1 });
+  });
+
+  test('the dialog has no sideways scroll', async () => {
+    const changed = page.getByRole('alertdialog');
+    expect(await changed.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
   });
 });
 
-type FifthShiftArguments = { date: string; startTime: string; endTime: string };
+type AddShiftForFifthArguments = { date: string; startTime: string; endTime: string; notes?: string };
 
-function addShiftForFifth(times: FifthShiftArguments) {
+function addShiftForFifth(times: AddShiftForFifthArguments) {
   return addShift(owner, { id: venueId, timeZone }, { staffMemberId: staffIds[4] ?? '', ...times });
 }
 

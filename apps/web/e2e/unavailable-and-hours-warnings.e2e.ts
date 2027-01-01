@@ -21,6 +21,7 @@ import {
 const venueName = 'The Lamb';
 const timeZone = 'Europe/London';
 const MONDAY = 0;
+const TUESDAY = 1;
 const WEDNESDAY = 2;
 const THURSDAY = 3;
 const FRIDAY = 4;
@@ -58,6 +59,10 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
 
   function tooltipBox() {
     return page.locator('[data-slot="tooltip-content"]');
+  }
+
+  function twoFrames() {
+    return page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   }
 
   test.beforeAll(async ({ browser, baseURL }) => {
@@ -133,11 +138,25 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     await screenshotCloseUp(key, { name: 'key', browserName, testInfo });
   });
 
-  test("shows the Holiday's date and note when its mark has focus", async ({ browserName }, testInfo) => {
-    await susansCell(WEDNESDAY).getByRole('button', { name: 'Unavailable', exact: true }).focus();
+  test("shows the Holiday's date and note when Tab reaches its mark below the window", async ({
+    browserName,
+  }, testInfo) => {
+    const mark = susansCell(WEDNESDAY).getByRole('button', { name: 'Unavailable', exact: true });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(mark).not.toBeInViewport();
+    await page
+      .getByRole('button', { name: `Add Shift for Susan Clarke, ${formatLocalDate(day(TUESDAY))}` })
+      .evaluate((button) => button.focus({ preventScroll: true }));
+    await page.keyboard.press('Tab');
+    await expect(mark).toBeInViewport();
+    await twoFrames();
+    await expect(mark).toHaveAttribute('data-state', 'instant-open');
     await expect(tooltipBox()).toHaveCSS('opacity', '1');
     await expect(page.getByRole('tooltip')).toHaveText(`${formatLocalDate(day(WEDNESDAY))} (Holiday)`);
     await screenshotCloseUp(tooltipBox(), { name: 'holiday-tooltip', browserName, testInfo });
+  });
+
+  test("closes the Holiday's tooltip on Escape", async () => {
     await page.keyboard.press('Escape');
     await expect(tooltipBox()).toHaveCount(0);
   });

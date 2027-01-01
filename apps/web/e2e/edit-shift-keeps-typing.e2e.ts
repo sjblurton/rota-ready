@@ -186,10 +186,16 @@ test.describe.serial('when someone else changes a Shift the Owner has typed in a
     await expect(page.getByRole('alertdialog', { name: 'Delete this Shift?' })).toBeVisible();
   });
 
-  test('confirming removes their version', async () => {
+  test('confirming closes Edit Shift', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeHidden();
+  });
+
+  test('no question is left', async () => {
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  });
+
+  test('the Shift leaves Sam Jones’s row', async () => {
     await expect(page.getByRole('table').getByRole('row', { name: /Sam Jones/ })).not.toContainText('12:00');
   });
 });
@@ -204,11 +210,33 @@ test.describe.serial('when the Owner’s change of Staff Member switches the Rol
     await page.getByRole('button', { name: 'Save changes' }).click();
   });
 
-  test('OK keeps the new Role', async () => {
+  test('OK shows their note', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
-    const box = page.getByRole('dialog', { name: 'Edit Shift' });
-    await expect(box.getByLabel('Notes (optional)')).toHaveValue('Theirs');
-    await expect(box.getByLabel('Role')).toHaveValue(barRoleId);
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)')).toHaveValue('Theirs');
+  });
+
+  test('the new Role is still picked', async () => {
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Role')).toHaveValue(barRoleId);
+  });
+});
+
+test.describe.serial('when a new Start has cleared the End and the delete is refused', () => {
+  test.beforeAll(async () => {
+    const weekStart = addDays(thisWeek, 84);
+    const shift = await addSamsShift(weekStart);
+    await openSamsShift(page, weekStart);
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Start hour').selectOption('16');
+    await changeShift(owner, { venueId, shift, changes: { notes: 'Theirs' } });
+    await page.getByRole('button', { name: 'Delete Shift' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  });
+
+  test('OK leaves the End empty', async () => {
+    await page
+      .getByRole('alertdialog', { name: 'Someone else changed this Shift' })
+      .getByRole('button', { name: 'OK' })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('End hour')).toHaveValue('');
   });
 });
 

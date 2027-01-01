@@ -152,7 +152,7 @@ export default defineConfig({
     ],
     sidebar: [
       { text: 'How it’s built', items: howItsBuilt },
-      { text: 'Developing', items: developing },
+      { text: 'Developing', collapsed: true, items: developing },
       { text: 'Decisions', collapsed: true, items: decisions },
     ],
     socialLinks: [{ icon: 'github', link: repository }],

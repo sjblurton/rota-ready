@@ -1,6 +1,7 @@
 import { localDateOf, type Shift } from '@rota-ready/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   cellAddButtonId,
   shiftButtonId,
@@ -9,6 +10,10 @@ import {
 import { hasLeftItsCell } from '@/features/rota/hooks/shift-forms/shift-forms';
 import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
 import { rotaQuery, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
+import { useShiftSummary } from '@/features/rota/components/rota-page/rota-grid/use-shift-summary/use-shift-summary';
+import { useShiftWarnings } from '@/features/rota/components/rota-page/rota-grid/use-shift-warnings/use-shift-warnings';
+import { useSeenShift } from './use-seen-shift/use-seen-shift';
 import { useSheetHeading } from '@/features/rota/components/rota-page/rota-grid/sheet-heading/sheet-heading';
 import { useLeaveGuard } from '@/lib/use-leave-guard/use-leave-guard';
 
@@ -122,8 +127,30 @@ function useFocusAfterClosing({ rotaRef, shift, onClosed }: UseFocusAfterClosing
 
 type UseEditShiftDialogArguments = UseFocusAfterClosingArguments & { isOpenOnMount: boolean };
 
+function useCloseSentences({ noCloseTime, notFollowingClose }: Shift) {
+  const { t } = useTranslation();
+  return [
+    ...(noCloseTime ? [{ id: 'no-close-time', text: t('rota.noCloseTime') }] : []),
+    ...(notFollowingClose ? [{ id: 'not-following-close', text: t('rota.notFollowingClose') }] : []),
+  ];
+}
+
+type UseSeenSummaryArguments = { rotaRef: RotaRef; shift: Shift; opening: number };
+
+function useSeenSummary({ rotaRef, shift, opening }: UseSeenSummaryArguments) {
+  const { seen, takeTheirs } = useSeenShift(shift, opening);
+  const { timeZone } = useRotaWeek(rotaRef);
+  const shiftTimes = useShiftTimesFormat(timeZone);
+  const summary = useShiftSummary({ rotaRef, shift: seen, times: shiftTimes.times(seen) });
+  return { seen, takeTheirs, summary };
+}
+
 export function useEditShiftDialog({ isOpenOnMount, ...closing }: UseEditShiftDialogArguments) {
+  const { rotaRef, shift } = closing;
   const opening = useOpening(isOpenOnMount);
   const focus = useFocusAfterClosing(closing);
-  return { ...opening, ...focus };
+  const seenSummary = useSeenSummary({ rotaRef, shift, opening: opening.opening });
+  const { maximumHoursSentences } = useShiftWarnings(rotaRef, shift);
+  const closeSentences = useCloseSentences(shift);
+  return { ...opening, ...focus, ...seenSummary, maximumHoursSentences, closeSentences };
 }
