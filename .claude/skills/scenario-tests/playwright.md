@@ -53,17 +53,17 @@ These are the only shared Playwright files, beside a `setup.ts` that a folder of
 - `e2e/record-gif.ts` and `e2e/gif-of-shots.ts`: the GIF of chosen steps for a PR
 - `e2e/gif-pointer.ts`: the pointer drawn into a GIF
 - `e2e/help-screen.ts`: the rings and close-ups of the help screens
-- `e2e/phone-fit/check.ts` and `open-page.ts`: the checks that a screen fits a phone
+- `e2e/phone-fit/check.ts`, `open-page.ts` and `open-settings.ts`: the checks that a screen fits a phone
 
 ## Faking an answer
 
-A journey runs on our real API. Use `page.route` on it only to show how a screen copes with what the journey can't bring about on cue:
+A journey runs on our real API and Supabase Auth. Use `page.route` on either only to show how a screen copes with what the journey can't bring about on cue:
 
-- **A request that fails:** an error status (with a `code` the API sends, when the screen reads it), or a dropped connection.
+- **A request that fails:** an error status (with a `code` the real one sends, when the screen reads it), or a dropped connection. An answer cut short, such as an empty event stream, is a dropped connection.
 - **One that is slow or never answers:** hold it, then let the real one through, or fail it.
 - **An old answer:** one the server gave before a change, or one with that change taken out.
 
-Never make up a successful answer to set up data or to do the server's work: set data up through `e2e/seed.ts`. API tests prove what the server answers. A site that isn't ours, such as `wa.me`, can be stubbed.
+Never make up a successful answer to set up data or to do the server's work: set data up through `e2e/seed.ts`. API tests prove what the server answers. A site that isn't ours, such as `wa.me`, can be stubbed. An old test that fakes more than this changes when a PR changes that test.
 
 ## Time
 
