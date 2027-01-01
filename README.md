@@ -40,7 +40,7 @@ It's a fun problem too, and solving it gives people time back.
 
 At first the AI copied previous weeks, ignored fairness and gave some people more than their maximum hours.
 
-Code now checks each shift for overlaps, days off, maximum hours, rest, closing times and roles, and skips any that break a rule. I'm still correcting fairness: the draft doesn't use weekend counts yet.
+Code now checks each shift for overlaps, days off, maximum hours, rest, closing times and roles, and skips any that break a rule. I'm still correcting fairness.
 
 ### One contract per API endpoint
 
@@ -68,6 +68,7 @@ TypeScript, React, Express, Prisma, Postgres, Zod, the Claude API, Vitest and Pl
 
 ## Where to look next
 
+- [How the AI drafts a Rota](docs/how-its-built/how-the-ai-drafts-a-rota.md)
 - [How the API is built](docs/how-its-built/how-the-api-is-built.md)
 - [Run it yourself](docs/developing/run-it-yourself.md)
 - [Where the code lives](docs/developing/code-layout.md)

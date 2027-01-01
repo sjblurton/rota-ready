@@ -17,7 +17,7 @@ packages/shared/src/
 
 ## The rules
 
-1. **Only `index.ts` sits directly in `src/`.** Every other file goes in the folder for its subject. `code-style/shared-source-layout` reports a file directly in `src/` and lists the folders.
+1. **Only `index.ts` sits directly in `src/`.** Every other file goes in the folder for its subject. `code-style/shared-source-layout` reports a file directly in `src/`, and one in a folder not listed above or in a folder inside a listed one. A new subject folder is added to the list in the rule too.
 2. **A unit test sits beside the file it is named for.** The name before the first dot says which file that is, so `shift.until-close.test.ts` tests `shift.ts`, and one code file can have several test files. The same rule reports a test beside the wrong file, and names the folder it belongs in, or says that no file has that name. This package has only unit tests, so it has no `__test__/` folders.
 3. **Files are grouped by subject, not by kind.** A change to one subject usually touches its schema and its rules, so they stay in one folder.
 4. **The package exports the same names.** `index.ts` re-exports from the folders, and no import in `apps/` changes. Files keep their names.
