@@ -922,7 +922,8 @@
       "thisWeek": {
         "heading": "This Week",
         "none": "No Shifts on this Rota this Week.",
-        "line": "{{times}}, {{duration}}"
+        "line": "{{times}}, {{duration}}",
+        "notListed": "{{others}}, not listed here"
       }
     },
     "removeRow": {
