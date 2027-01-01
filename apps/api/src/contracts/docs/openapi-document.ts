@@ -107,7 +107,7 @@ function operation(declared: AnyContract, tag: string) {
     ...(declared.params && { parameters: pathParameters(declared.params) }),
     ...(declared.body && {
       requestBody: {
-        required: true,
+        required: !declared.body.safeParse(undefined).success,
         content: { 'application/json': { schema: z.toJSONSchema(declared.body, { io: 'input' }) } },
       },
     }),

@@ -1,13 +1,8 @@
-import { formatLocalDate, shiftFormValues, type Shift } from '@rota-ready/shared';
+import type { Shift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { askToConfirm } from '@/components/confirm-dialog/confirm-dialog';
-import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
-import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import {
-  changedShiftFields,
-  onlyTheEndOfAnUntilCloseShiftDiffers,
-  type ChangedShiftField,
-} from './shift-changes/shift-changes';
+import { useShiftChangeLines } from '@/features/rota/components/rota-page/use-shift-change-lines/use-shift-change-lines';
+import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 
 export interface ShiftConflict {
   seen: Shift;
@@ -22,26 +17,10 @@ type TellShiftChangedArguments = {
 
 export function useTellShiftChanged(rotaRef: RotaRef) {
   const { t } = useTranslation();
-  const { staffMembers, timeZone } = useRotaWeek(rotaRef);
-  const shiftTimes = useShiftTimesFormat(timeZone);
+  const { changeLines } = useShiftChangeLines(rotaRef);
 
   return ({ conflict, action, onOk }: TellShiftChangedArguments) => {
-    const isEndShown = onlyTheEndOfAnUntilCloseShiftDiffers(conflict);
-    const textOf: Record<ChangedShiftField, (shift: Shift) => string> = {
-      staffMember: (shift) =>
-        staffMembers.find(({ id }) => id === shift.staffMemberId)?.name ?? t('rota.shiftChanged.unknownStaffMember'),
-      times: (shift) =>
-        `${formatLocalDate(shiftFormValues({ shift, timeZone }).date)}, ${shiftTimes.times(isEndShown ? { ...shift, untilClose: false } : shift)}`,
-      role: (shift) => shift.role,
-      notes: (shift) => shift.notes || t('rota.shiftChanged.noNotes'),
-    };
-    const changes = changedShiftFields(conflict).map((field) =>
-      t('rota.shiftChanged.line', {
-        field: t(`rota.shiftChanged.field.${field}`),
-        now: textOf[field](conflict.now),
-        was: textOf[field](conflict.seen),
-      }),
-    );
+    const changes = changeLines(conflict);
 
     askToConfirm({
       actionKey: `shift-changed:${conflict.now.id}`,

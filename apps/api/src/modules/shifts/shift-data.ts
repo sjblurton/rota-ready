@@ -12,6 +12,10 @@ export async function hasLiveShifts(db: DbClient, rotaId: string) {
   return (await db.shift.count({ where: { rotaId, deletedAt: null } })) > 0;
 }
 
+export function findLiveShiftVersions(db: DbClient, rotaId: string) {
+  return db.shift.findMany({ where: { rotaId, deletedAt: null }, select: { id: true, version: true } });
+}
+
 type HasShiftsBeforeWeekArguments = { departmentId: string; weekStart: string };
 
 export async function hasShiftsBeforeWeek(db: DbClient, { departmentId, weekStart }: HasShiftsBeforeWeekArguments) {

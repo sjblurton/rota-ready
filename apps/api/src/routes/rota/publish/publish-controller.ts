@@ -22,8 +22,8 @@ export function publishController(publish: PublishService) {
   }
 
   return {
-    inDepartment: handlerFor(publishContract, ({ venue, userId, department, params }) =>
-      published({ venue, userId, department, weekStart: params.weekStart }),
+    inDepartment: handlerFor(publishContract, ({ venue, userId, department, params, body }) =>
+      published({ venue, userId, department, weekStart: params.weekStart, seenShifts: body?.seenShifts }),
     ),
   };
 }
