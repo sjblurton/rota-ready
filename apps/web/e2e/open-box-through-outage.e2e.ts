@@ -113,9 +113,9 @@ test.describe.serial('when a phone loses signal before someone else moves the op
   });
 });
 
-type FourHoursArguments = { staffMemberId: string; date: string };
+type AddFourHoursArguments = { staffMemberId: string; date: string };
 
-function addFourHours({ staffMemberId, date }: FourHoursArguments) {
+function addFourHours({ staffMemberId, date }: AddFourHoursArguments) {
   return addShift(owner, { id: venueId, timeZone }, { staffMemberId, date, startTime: '12:00', endTime: '16:00' });
 }
 
@@ -134,9 +134,9 @@ async function dropAndRestoreTheSignal(shown: Page) {
   await expect(shown.getByText('Back online')).toBeVisible();
 }
 
-type MoveToJoArguments = { shift: Awaited<ReturnType<typeof addShift>>; weekStart: string };
+type MoveToJoAndMarkTuesdayArguments = { shift: Awaited<ReturnType<typeof addShift>>; weekStart: string };
 
-async function moveToJoAndMarkTuesday({ shift, weekStart }: MoveToJoArguments) {
+async function moveToJoAndMarkTuesday({ shift, weekStart }: MoveToJoAndMarkTuesdayArguments) {
   await changeShift(owner, { venueId, shift, changes: { staffMemberId: joId } });
   const tuesday = addDays(weekStart, 1);
   await addFourHours({ staffMemberId: joId, date: tuesday });

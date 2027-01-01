@@ -45,7 +45,7 @@ export const noBracketedPixelSize: Rule.RuleModule = {
     schema: [],
     messages: {
       bracketedSize:
-        "'{{found}}' sets a pixel size in brackets. Use the nearest normal size, {{normal}} (docs/building-ui.md, Sizes).",
+        "'{{found}}' sets a pixel size in brackets. Use the nearest normal size, {{normal}} (docs/building-ui/looks.md, Text size and sizes).",
     },
   },
   create(context) {

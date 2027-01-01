@@ -41,6 +41,44 @@ const publishComputerSteps = [
   'Send a Staff Link to anyone new, or who asks for theirs, with WhatsApp or Copy link. Without a mobile number, use Choose in WhatsApp and pick their chat. Then click Done.',
   "To find a link again, click their name on the Rota, then Staff Link. It's also on their row on the Staff tab.",
 ];
+const seenPhoneSteps = [
+  'Open a Published Week on the Rota.',
+  'Look at the mark on each Shift: a tick means Seen and a crossed-out speech bubble means Not seen. Tap the Shift to read it in words.',
+  'A purple Shift with a hand Needs cover. Tap it to read the reason, if they gave one.',
+  "On a Shift that has started, the crossed-out speech bubble means No reply: it isn't marked Seen.",
+];
+const seenComputerSteps = [
+  'Open a Published Week on the Rota.',
+  'Read the badge under each Shift: Not seen or Seen.',
+  'Click a Needs cover badge to read the reason, if they gave one.',
+  "No reply means the Shift has started and it isn't marked Seen.",
+];
+const seenPhoneTips = [
+  "Not seen means they haven't tapped Seen all yet. On Free, Rota Ready doesn't remind them, so message anyone still Not seen.",
+  'Change or add a Shift and it shows a pencil until you tap Send Updates, which puts it on their Staff Link. On Free, tell them yourself.',
+  'If you have Departments, pick each one from the list under the dates to check its Shifts and answers.',
+];
+const changePhoneSteps = [
+  'Tap a Shift on a Published Week.',
+  'Change its day, times or Staff Member, then tap Save changes.',
+  'The Shift shows a pencil (Changed) and a crossed-out speech bubble (Not seen). Staff still see the old Shift.',
+  'Tap Send Updates.',
+  "Tap Send Updates again to confirm. On Free, Rota Ready won't message anyone.",
+  'Tap Message the group to say the Rota has changed, and send a Staff Link with WhatsApp or Copy link to anyone who needs it.',
+];
+const changeComputerSteps = [
+  'Click a Shift on a Published Week.',
+  'Change its day, times or Staff Member, then click Save changes.',
+  'The Shift shows Changed and Not seen on your Rota. Staff still see the old Shift.',
+  'Click Send Updates.',
+  "Click Send Updates again to confirm. On Free, Rota Ready won't message anyone.",
+  'Click Message the group to say the Rota has changed, and send a Staff Link with WhatsApp or Copy link to anyone who needs it.',
+];
+const changePhoneTips = [
+  "Add or delete Shifts before you tap Send Updates too. Staff Links keep showing the old Rota until you do, so send once you've made all your changes.",
+  'Changed your mind? Before you send, tap More, then Discard changes to put the Week back to what Staff Links show.',
+  'If you have Departments, tap Send Updates for each one in the list under the dates.',
+];
 const installSteps = [
   'Open the Staff Link your manager sent you, and tap Install my Shifts.',
   "Android: go back to the tab with your Shifts. Tap Install if a box asks, or open your browser's menu (⋮ or ☰).",
@@ -372,6 +410,134 @@ test.describe.serial('Publish and send Staff Links on a computer', () => {
       expect.stringContaining('publish-and-send-staff-links-step-3'),
       expect.stringContaining('publish-and-send-staff-links-step-4'),
       expect.stringContaining('publish-and-send-staff-links-step-5'),
+    ]);
+  });
+});
+
+test.describe.serial("See who's seen their Shifts on a phone", () => {
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await page.goto('/help/see-whos-confirmed');
+    await expect(page.getByRole('main').locator('ol > li')).toHaveCount(4);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('shows the phone steps', async ({ browserName }, testInfo) => {
+    await expect(page.getByRole('main').locator('ol > li')).toHaveText(seenPhoneSteps);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'page', browserName, testInfo });
+  });
+
+  test('shows the pictures taken on a phone', async () => {
+    expect(await loadedPictureNames(page.getByRole('main').getByRole('img'))).toEqual([
+      expect.stringContaining('see-whos-confirmed-phone-overview'),
+      expect.stringContaining('see-whos-confirmed-phone-step-1'),
+      expect.stringContaining('see-whos-confirmed-phone-step-2'),
+      expect.stringContaining('see-whos-confirmed-phone-step-3'),
+      expect.stringContaining('see-whos-confirmed-phone-step-4'),
+    ]);
+  });
+
+  test('shows the phone tips', async () => {
+    await expect(page.getByRole('main').locator('ul > li')).toHaveText(seenPhoneTips);
+  });
+});
+
+test.describe.serial("See who's seen their Shifts on a computer", () => {
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await openJourneyPage(browser);
+    await page.goto('/help/see-whos-confirmed');
+    await expect(page.getByRole('main').locator('ol > li')).toHaveCount(4);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('shows the computer steps', async ({ browserName }, testInfo) => {
+    await expect(page.getByRole('main').locator('ol > li')).toHaveText(seenComputerSteps);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'page', browserName, testInfo });
+  });
+
+  test('shows the pictures taken on a computer', async () => {
+    expect(await loadedPictureNames(page.getByRole('main').getByRole('img'))).toEqual([
+      expect.stringContaining('see-whos-confirmed-overview'),
+      expect.stringContaining('see-whos-confirmed-step-1'),
+      expect.stringContaining('see-whos-confirmed-step-2'),
+      expect.stringContaining('see-whos-confirmed-step-3'),
+      expect.stringContaining('see-whos-confirmed-step-4'),
+    ]);
+  });
+});
+
+test.describe.serial('Change a published Week on a phone', () => {
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await page.goto('/help/change-a-published-week');
+    await expect(page.getByRole('main').locator('ol > li')).toHaveCount(6);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('shows the phone steps', async ({ browserName }, testInfo) => {
+    await expect(page.getByRole('main').locator('ol > li')).toHaveText(changePhoneSteps);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'page', browserName, testInfo });
+  });
+
+  test('shows the pictures taken on a phone', async () => {
+    expect(await loadedPictureNames(page.getByRole('main').getByRole('img'))).toEqual([
+      expect.stringContaining('change-a-published-week-phone-overview'),
+      expect.stringContaining('change-a-published-week-phone-step-1'),
+      expect.stringContaining('change-a-published-week-phone-step-2'),
+      expect.stringContaining('change-a-published-week-phone-step-3'),
+      expect.stringContaining('change-a-published-week-phone-step-4'),
+      expect.stringContaining('change-a-published-week-phone-step-5'),
+      expect.stringContaining('change-a-published-week-phone-step-6'),
+    ]);
+  });
+
+  test('shows the phone tips', async () => {
+    await expect(page.getByRole('main').locator('ul > li')).toHaveText(changePhoneTips);
+  });
+});
+
+test.describe.serial('Change a published Week on a computer', () => {
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await openJourneyPage(browser);
+    await page.goto('/help/change-a-published-week');
+    await expect(page.getByRole('main').locator('ol > li')).toHaveCount(6);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('shows the computer steps', async ({ browserName }, testInfo) => {
+    await expect(page.getByRole('main').locator('ol > li')).toHaveText(changeComputerSteps);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'page', browserName, testInfo });
+  });
+
+  test('shows the pictures taken on a computer', async () => {
+    expect(await loadedPictureNames(page.getByRole('main').getByRole('img'))).toEqual([
+      expect.stringContaining('change-a-published-week-overview'),
+      expect.stringContaining('change-a-published-week-step-1'),
+      expect.stringContaining('change-a-published-week-step-2'),
+      expect.stringContaining('change-a-published-week-step-3'),
+      expect.stringContaining('change-a-published-week-step-4'),
+      expect.stringContaining('change-a-published-week-step-5'),
+      expect.stringContaining('change-a-published-week-step-6'),
     ]);
   });
 });

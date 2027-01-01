@@ -167,12 +167,13 @@ type BigDaysOfArguments = {
   bigDays: BigDay[];
 };
 
+type IsOnArguments = { name: string; date: string | undefined };
+
 export function bigDaysOf({ people, shifts, weekStart, bigDays }: BigDaysOfArguments): BigDayFigures[] {
   const inOrder = bigDays.toSorted((a, b) => a.date.localeCompare(b.date));
   const week = new Set(weekDays(weekStart));
   const lastDay = inOrder.findLast(({ date }) => date < weekStart) ?? null;
-  const isOn = ({ name, date }: { name: string; date: string | undefined }) =>
-    shifts.some((shift) => shift.person === name && shift.date === date);
+  const isOn = ({ name, date }: IsOnArguments) => shifts.some((shift) => shift.person === name && shift.date === date);
   return inOrder
     .filter(({ date }) => week.has(date))
     .map((day) => ({

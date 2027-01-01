@@ -477,7 +477,9 @@ test.describe.serial('when a refresh lands while an added Shift that now overlap
 
   test('the refusal shows in the box', async () => {
     add.release();
-    await expect(page.getByRole('dialog', { name: 'Add a Shift' }).getByRole('alert')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' }).getByRole('alert')).toContainText(
+      'This Staff Member already has a Shift at that time.',
+    );
   });
 });
 

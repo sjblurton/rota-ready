@@ -4,6 +4,8 @@ export function findErrorGroup(db: DbClient, groupId: string) {
   return db.errorGroup.findUnique({ where: { id: groupId } });
 }
 
-export function setErrorGroupMutedAt(db: DbClient, { groupId, mutedAt }: { groupId: string; mutedAt: Date }) {
+type SetErrorGroupMutedAtArguments = { groupId: string; mutedAt: Date };
+
+export function setErrorGroupMutedAt(db: DbClient, { groupId, mutedAt }: SetErrorGroupMutedAtArguments) {
   return db.errorGroup.update({ where: { id: groupId }, data: { mutedAt } });
 }

@@ -85,7 +85,7 @@ export const oneClassCondition: Rule.RuleModule = {
     schema: [],
     messages: {
       secondCondition:
-        'This picks class names with {{count}} conditions, and one is the most. Name the states in one object, or give each fact a cva variant (docs/building-ui.md, Looks by state).',
+        'This picks class names with {{count}} conditions, and one is the most. Name the states in one object, or give each fact a cva variant (docs/building-ui/looks.md, Looks by state).',
     },
   },
   create(context) {

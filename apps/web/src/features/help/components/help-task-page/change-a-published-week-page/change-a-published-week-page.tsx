@@ -16,13 +16,25 @@ export function ChangeAPublishedWeekPage() {
         t('help.changeAPublishedWeek.steps.tell'),
       ]}
       tips={[
-        t('help.changeAPublishedWeek.tips.added'),
-        t('help.changeAPublishedWeek.tips.removed'),
-        t('help.changeAPublishedWeek.tips.notes'),
         t('help.changeAPublishedWeek.tips.live'),
         t('help.changeAPublishedWeek.tips.discard'),
         t('help.changeAPublishedWeek.tips.departments'),
       ]}
+      phone={{
+        steps: [
+          t('help.changeAPublishedWeek.phone.steps.open'),
+          t('help.changeAPublishedWeek.phone.steps.edit'),
+          t('help.changeAPublishedWeek.phone.steps.changed'),
+          t('help.changeAPublishedWeek.phone.steps.sendUpdates'),
+          t('help.changeAPublishedWeek.phone.steps.confirm'),
+          t('help.changeAPublishedWeek.phone.steps.tell'),
+        ],
+        tips: [
+          t('help.changeAPublishedWeek.phone.tips.live'),
+          t('help.changeAPublishedWeek.phone.tips.discard'),
+          t('help.changeAPublishedWeek.phone.tips.departments'),
+        ],
+      }}
     />
   );
 }

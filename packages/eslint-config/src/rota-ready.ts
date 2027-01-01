@@ -13,6 +13,7 @@ import { playwrightRules } from './configs/playwright.ts';
 import { prismaSets } from './configs/prisma-sets.ts';
 import { privateFolders } from './configs/private-folders.ts';
 import { sharedFolders } from './configs/shared-folders.ts';
+import { signatureTypes } from './configs/signature-types.ts';
 import { reactHooksRules } from './configs/react-hooks.ts';
 import { reactEffectsRules } from './configs/react-effects.ts';
 import { tanstackQueryRules } from './configs/tanstack-query.ts';
@@ -29,6 +30,7 @@ export function rotaReady({ root }: { root: string }) {
     deepNesting,
     elseIf,
     maxParams,
+    signatureTypes,
     tests,
     apiLayers,
     reactHooksRules,

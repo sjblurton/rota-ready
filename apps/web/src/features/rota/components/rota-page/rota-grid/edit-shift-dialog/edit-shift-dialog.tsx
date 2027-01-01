@@ -82,8 +82,11 @@ export function EditShiftDialog(props: EditShiftDialogProps) {
               />
             }
           >
-            {isPhone && <PhoneShiftMarkList rotaRef={rotaRef} shift={shift} />}
-            {!isPhone && <CoverRequestNote coverRequest={shift.coverRequest} />}
+            {isPhone ? (
+              <PhoneShiftMarkList rotaRef={rotaRef} shift={shift} />
+            ) : (
+              <CoverRequestNote coverRequest={shift.coverRequest} />
+            )}
           </EditShiftForm>
         </LeaveGuardContext>
       </DialogContent>

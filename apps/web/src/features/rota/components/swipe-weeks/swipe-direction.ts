@@ -16,7 +16,9 @@ interface SwipeInput {
   end: SwipePoint;
 }
 
-export function isAtScreenEdge({ x, screenWidth }: { x: number; screenWidth: number }) {
+type IsAtScreenEdgeArguments = { x: number; screenWidth: number };
+
+export function isAtScreenEdge({ x, screenWidth }: IsAtScreenEdgeArguments) {
   return x < SCREEN_EDGE_PX || x > screenWidth - SCREEN_EDGE_PX;
 }
 

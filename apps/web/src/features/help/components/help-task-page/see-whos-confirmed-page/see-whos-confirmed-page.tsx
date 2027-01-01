@@ -18,6 +18,19 @@ export function SeeWhosConfirmedPage() {
         t('help.seeWhosConfirmed.tips.changed'),
         t('help.seeWhosConfirmed.tips.departments'),
       ]}
+      phone={{
+        steps: [
+          t('help.seeWhosConfirmed.steps.open'),
+          t('help.seeWhosConfirmed.phone.steps.answer'),
+          t('help.seeWhosConfirmed.phone.steps.needsCover'),
+          t('help.seeWhosConfirmed.phone.steps.noReply'),
+        ],
+        tips: [
+          t('help.seeWhosConfirmed.tips.pending'),
+          t('help.seeWhosConfirmed.phone.tips.changed'),
+          t('help.seeWhosConfirmed.phone.tips.departments'),
+        ],
+      }}
     />
   );
 }
