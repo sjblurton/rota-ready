@@ -22,6 +22,7 @@ test.describe.serial('Change a published Week on a computer', () => {
     await putVenueOnPlan(venueId, 'free');
     await page.goto(`/venues/${venueId}/rota/${thisWeek}`);
     await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Needs cover' })).toBeVisible();
   });
 
   test.afterAll(async () => {
@@ -58,12 +59,6 @@ test.describe.serial('Change a published Week on a computer', () => {
       .first();
   }
 
-  function otherShift() {
-    return rota()
-      .getByRole('button', { name: new RegExp(`^Edit Tom Okafor's Shift on Sat `) })
-      .first();
-  }
-
   function sendUpdates() {
     return page.getByRole('button', { name: 'Send Updates' });
   }
@@ -72,14 +67,24 @@ test.describe.serial('Change a published Week on a computer', () => {
     return page.getByRole('alertdialog');
   }
 
+  test('the Rota with a Shift and Send Updates ringed', async () => {
+    await expectHelpOverview(page, {
+      task: TASK,
+      steps: [
+        { stepNumber: 1, target: shift() },
+        { stepNumber: 4, target: sendUpdates() },
+      ],
+    });
+  });
+
   test('1. click a Shift', async () => {
     await inMiddleOfScreen(shift());
     await expectHelpScreenshot(page, { task: TASK, stepNumber: 1, targets: [shift()], padding: { x: 300, y: 90 } });
+    await shift().click();
   });
 
   test('2. change the Shift and click Save changes', async () => {
     await resizeWindow(page, { width: 1280, height: 1200 });
-    await shift().click();
     await pickTime(dialog(), 'Start', '12:00');
     await expectHelpScreenshot(page, {
       task: TASK,
@@ -103,17 +108,6 @@ test.describe.serial('Change a published Week on a computer', () => {
       stepNumber: 3,
       targets: [changedShift(), changed()],
       padding: { x: 200, y: 90 },
-    });
-  });
-
-  test('the Rota with a Shift, a Changed badge and Send Updates ringed', async () => {
-    await expectHelpOverview(page, {
-      task: TASK,
-      steps: [
-        { stepNumber: 1, target: otherShift() },
-        { stepNumber: 3, target: changed().locator('xpath=ancestor::td[1]') },
-        { stepNumber: 4, target: sendUpdates() },
-      ],
     });
   });
 
@@ -191,10 +185,10 @@ test.describe.serial('Change a published Week on a phone', () => {
       targets: [danShift(page, '11:00–16:00')],
       padding: { x: 390, y: 70 },
     });
+    await danShift(page, '11:00–16:00').click();
   });
 
   test('2. change the Shift and tap Save changes', async () => {
-    await danShift(page, '11:00–16:00').click();
     await pickTime(page.getByRole('dialog'), 'Start', '12:00');
     const save = page.getByRole('dialog').getByRole('button', { name: 'Save changes' });
     await expectHelpScreenshot(page, {
