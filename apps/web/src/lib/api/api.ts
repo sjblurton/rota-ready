@@ -207,7 +207,9 @@ async function apiRequest<Schema extends z.ZodType>({
   schema,
   body,
 }: ApiRequestArguments<Schema>): Promise<z.infer<Schema>> {
-  const { signal, stopWaiting } = givingUp();
+  const controller = new AbortController();
+  const stopWaiting = givingUp(controller);
+  const { signal } = controller;
   const answer = apiFetch({ method, path, signal, body }).then((response) => answerOf(response, signal));
   const answered = await whileTrackingSlowRequest(answer).finally(stopWaiting);
   const parsed = schema.safeParse(answered);
@@ -218,20 +220,54 @@ async function apiRequest<Schema extends z.ZodType>({
   return parsed.data;
 }
 
-function givingUp() {
-  const controller = new AbortController();
+function givingUp(controller: AbortController) {
   const timer = setTimeout(() => controller.abort(gaveUpWaiting), API_GIVE_UP_AFTER_MS);
-  return { signal: controller.signal, stopWaiting: () => clearTimeout(timer) };
+  return () => clearTimeout(timer);
+}
+
+function forwardAbort(from: AbortSignal, to: AbortController) {
+  const forward = () => to.abort(from.reason);
+  if (from.aborted) {
+    forward();
+  }
+  from.addEventListener('abort', forward);
+  return () => from.removeEventListener('abort', forward);
+}
+
+async function* readToTheEnd(reader: ReadableStreamDefaultReader<string>) {
+  let read = await reader.read();
+  while (!read.done) {
+    yield read.value;
+    read = await reader.read();
+  }
+}
+
+async function* chunksOf(stream: ReadableStream<string>, whenDone: () => void) {
+  const reader = stream.getReader();
+  try {
+    yield* readToTheEnd(reader);
+  } finally {
+    whenDone();
+    await reader.cancel().catch(() => undefined);
+  }
 }
 
 export async function apiPostStream(path: string, body: unknown, signal: AbortSignal) {
-  const { signal: gaveUp, stopWaiting } = givingUp();
-  const request = apiFetch({ method: 'POST', path, signal: AbortSignal.any([signal, gaveUp]), body });
-  const response = await whileTrackingSlowRequest(request).finally(stopWaiting);
+  const controller = new AbortController();
+  const stopForwarding = forwardAbort(signal, controller);
+  const stopWaiting = givingUp(controller);
+  const request = apiFetch({ method: 'POST', path, signal: controller.signal, body });
+  const response = await whileTrackingSlowRequest(request)
+    .catch((error: unknown) => {
+      stopForwarding();
+      throw error;
+    })
+    .finally(stopWaiting);
   if (!response.body) {
+    stopForwarding();
     throw new ApiError(response.status, undefined);
   }
-  return response.body.pipeThrough(new TextDecoderStream());
+  return chunksOf(response.body.pipeThrough(new TextDecoderStream()), stopForwarding);
 }
 
 export function apiGet<Schema extends z.ZodType>(path: string, schema: Schema) {

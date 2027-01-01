@@ -1,4 +1,4 @@
-import { addDays, plan } from '@rota-ready/shared';
+import { addDays, apiErrorCode, plan } from '@rota-ready/shared';
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
 import { STUB_SKIP_THEN_FAIL_ONCE } from './anthropic-stub';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
@@ -30,42 +30,6 @@ let owner: Owner;
 let venueId: string;
 let firstWeek: string;
 
-function panel() {
-  return page.getByRole('region', { name: 'Draft with AI' }).or(page.getByRole('dialog', { name: 'Draft with AI' }));
-}
-
-function instructionsBox() {
-  return panel().getByLabel('Instructions for this Week (optional)');
-}
-
-function retryButton() {
-  return panel().getByRole('button', { name: 'Retry' });
-}
-
-function skippedLine() {
-  return panel().locator('summary', { hasText: '1 skipped' });
-}
-
-function checkAgain() {
-  return panel().getByRole('button', { name: 'Check Shift Needs again' });
-}
-
-async function openPanelOn(weeksOn: number) {
-  await page.goto(`/venues/${venueId}/rota/${addDays(firstWeek, weeksOn * 7)}`);
-  await page.getByRole('button', { name: 'Draft with AI' }).click();
-  await expect(panel()).toBeVisible();
-}
-
-async function draftWith(instructions: string) {
-  await instructionsBox().fill(instructions);
-  await panel().getByRole('button', { name: 'Draft', exact: true }).click();
-}
-
-async function topOf(locator: Locator) {
-  const box = await locator.boundingBox();
-  return box?.y;
-}
-
 test.beforeAll(async ({ browser, baseURL }) => {
   owner = await signUpOwner(baseURL);
   const venueName = 'The Second Go';
@@ -96,36 +60,63 @@ test.describe.serial('when a draft fails after skipping a Shift', () => {
   });
 
   test('the panel says it failed', async () => {
-    await expect(panel().getByRole('paragraph').filter({ hasText: failedMessage })).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: 'Draft with AI' }).getByRole('paragraph').filter({ hasText: failedMessage }),
+    ).toBeVisible();
   });
 
-  test('Retry carries on, adding what is left', async () => {
-    await retryButton().click();
-    await expect(panel().locator('[aria-live="polite"]')).toHaveText(
-      'Finished: 2 Shifts added, 1 Shift Need not met, 1 skipped',
+  test('Retry adds the Shifts left', async () => {
+    await page.getByRole('region', { name: 'Draft with AI' }).getByRole('button', { name: 'Retry' }).click();
+    await expect(page.getByRole('region', { name: 'Draft with AI' }).locator('[aria-live="polite"]')).toContainText(
+      'Finished: 2 Shifts added',
+    );
+  });
+
+  test('it counts the Shift Need not met', async () => {
+    await expect(page.getByRole('region', { name: 'Draft with AI' }).locator('[aria-live="polite"]')).toContainText(
+      '1 Shift Need not met',
+    );
+  });
+
+  test('it counts the skip from before Retry', async () => {
+    await expect(page.getByRole('region', { name: 'Draft with AI' }).locator('[aria-live="polite"]')).toContainText(
+      '1 skipped',
     );
   });
 
   test('the Shift skipped before Retry is still listed', async ({ browserName }, testInfo) => {
-    await expect(skippedLine()).toBeVisible();
-    await screenshotCloseUp(panel(), { name: 'kept-skip', browserName, testInfo });
+    await expect(
+      page.getByRole('region', { name: 'Draft with AI' }).locator('summary', { hasText: '1 skipped' }),
+    ).toBeVisible();
+    await screenshotCloseUp(page.getByRole('region', { name: 'Draft with AI' }), {
+      name: 'kept-skip',
+      browserName,
+      testInfo,
+    });
   });
 
   test('the cursor is back in the instructions box', async () => {
-    await expect(instructionsBox()).toBeFocused();
+    await expect(
+      page.getByRole('region', { name: 'Draft with AI' }).getByLabel('Instructions for this Week (optional)'),
+    ).toBeFocused();
   });
 });
 
 test.describe.serial('when a draft fails on a small phone', () => {
   let draftTop: number | undefined;
+  let gif: Awaited<ReturnType<typeof startGif>>;
 
   test.beforeAll(async () => {
     await resizeWindow(page, smallPhone);
     await page.goto(`/venues/${venueId}/rota/${addDays(firstWeek, 7)}`);
     await page.getByRole('main').getByRole('button', { name: 'Draft with AI' }).click();
-    draftTop = await topOf(panel().getByRole('button', { name: 'Draft', exact: true }));
+    draftTop = await topOf(
+      page.getByRole('dialog', { name: 'Draft with AI' }).getByRole('button', { name: 'Draft', exact: true }),
+    );
     await draftWith(`${STUB_SKIP_THEN_FAIL_ONCE} ${crypto.randomUUID()}`);
-    await expect(retryButton()).toBeVisible();
+    await expect(
+      page.getByRole('dialog', { name: 'Draft with AI' }).getByRole('button', { name: 'Retry' }),
+    ).toBeVisible();
   });
 
   test.afterAll(async () => {
@@ -133,30 +124,55 @@ test.describe.serial('when a draft fails on a small phone', () => {
   });
 
   test('the message is in view', async ({ browserName }, testInfo) => {
-    await screenshotCloseUp(panel(), { name: 'failed-small-phone', browserName, testInfo });
-    await expect(panel().getByRole('paragraph').filter({ hasText: failedMessage })).toBeInViewport({ ratio: 1 });
+    await screenshotCloseUp(page.getByRole('dialog', { name: 'Draft with AI' }), {
+      name: 'failed-small-phone',
+      browserName,
+      testInfo,
+    });
+    await expect(
+      page.getByRole('dialog', { name: 'Draft with AI' }).getByRole('paragraph').filter({ hasText: failedMessage }),
+    ).toBeInViewport({ ratio: 1 });
   });
 
   test('Retry is in view', async () => {
-    await expect(retryButton()).toBeInViewport({ ratio: 1 });
+    await expect(
+      page.getByRole('dialog', { name: 'Draft with AI' }).getByRole('button', { name: 'Retry' }),
+    ).toBeInViewport({ ratio: 1 });
   });
 
   test('Draft is where it was', async () => {
-    expect(await topOf(panel().getByRole('button', { name: 'Draft', exact: true }))).toBe(draftTop);
+    expect(
+      await topOf(
+        page.getByRole('dialog', { name: 'Draft with AI' }).getByRole('button', { name: 'Draft', exact: true }),
+      ),
+    ).toBe(draftTop);
   });
 
-  test('Retry keeps the Shift skipped before it listed', async () => {
-    const gif = await startGif(page.getByRole('dialog', { name: 'Draft with AI' }), { name: 'retry-keeps-skips' });
-    await gif.press(retryButton());
-    await gif.press(skippedLine());
-    await expect(panel().getByRole('listitem').filter({ hasText: 'already has a Shift' })).toBeVisible();
+  test('Retry keeps the skipped line', async () => {
+    gif = await startGif(page.getByRole('dialog', { name: 'Draft with AI' }), { name: 'retry-keeps-skips' });
+    await gif.press(page.getByRole('dialog', { name: 'Draft with AI' }).getByRole('button', { name: 'Retry' }));
+    await expect(
+      page.getByRole('dialog', { name: 'Draft with AI' }).locator('summary', { hasText: '1 skipped' }),
+    ).toBeVisible();
+  });
+
+  test('opening the skipped line shows why', async () => {
+    await gif.press(page.getByRole('dialog', { name: 'Draft with AI' }).locator('summary', { hasText: '1 skipped' }));
+    await expect(
+      page
+        .getByRole('dialog', { name: 'Draft with AI' })
+        .getByRole('listitem')
+        .filter({ hasText: 'already has a Shift' }),
+    ).toBeVisible();
     await gif.stop();
   });
 });
 
 test.describe.serial('when the Shift Needs cannot be checked', () => {
   test.beforeAll(async () => {
-    await page.route(SHORTFALLS, (route) => route.fulfill({ status: 500, json: { code: 'internal_error' } }));
+    await page.route(SHORTFALLS, (route) =>
+      route.fulfill({ status: 500, json: { code: apiErrorCode.internal_error } }),
+    );
     await openPanelOn(2);
     await draftWith('Three days.');
   });
@@ -166,18 +182,40 @@ test.describe.serial('when the Shift Needs cannot be checked', () => {
   });
 
   test('the panel offers to check them again', async ({ browserName }, testInfo) => {
-    await expect(checkAgain()).toBeVisible();
-    await screenshotCloseUp(panel(), { name: 'check-again', browserName, testInfo });
+    await expect(
+      page.getByRole('region', { name: 'Draft with AI' }).getByRole('button', { name: 'Check Shift Needs again' }),
+    ).toBeVisible();
+    await screenshotCloseUp(page.getByRole('region', { name: 'Draft with AI' }), {
+      name: 'check-again',
+      browserName,
+      testInfo,
+    });
   });
 
-  test('checking again lists what is short and announces the count', async () => {
+  test('checking again lists what is short', async () => {
     await page.unroute(SHORTFALLS);
-    await checkAgain().click();
-    await expect(panel().locator('[aria-live="polite"]')).toHaveText('Finished: 3 Shifts added, 1 Shift Need not met');
+    await page
+      .getByRole('region', { name: 'Draft with AI' })
+      .getByRole('button', { name: 'Check Shift Needs again' })
+      .click();
+    await expect(
+      page
+        .getByRole('region', { name: 'Draft with AI' })
+        .getByRole('list', { name: 'Shift Needs still short' })
+        .locator('summary'),
+    ).toHaveText([/: 1 short$/]);
+  });
+
+  test('it announces the count', async () => {
+    await expect(page.getByRole('region', { name: 'Draft with AI' }).locator('[aria-live="polite"]')).toHaveText(
+      'Finished: 3 Shifts added, 1 Shift Need not met',
+    );
   });
 
   test('the cursor goes to the instructions box as the button goes', async () => {
-    await expect(instructionsBox()).toBeFocused();
+    await expect(
+      page.getByRole('region', { name: 'Draft with AI' }).getByLabel('Instructions for this Week (optional)'),
+    ).toBeFocused();
   });
 });
 
@@ -201,7 +239,27 @@ test.describe.serial('when nothing answers', () => {
 
   test('the panel says it cannot reach Rota Ready after 90 seconds', async ({ browserName }, testInfo) => {
     await page.clock.fastForward(NINETY_SECONDS_MS);
-    await expect(panel().getByText(cantReach)).toBeVisible();
-    await screenshotCloseUp(panel(), { name: 'cant-reach', browserName, testInfo });
+    await expect(page.getByRole('region', { name: 'Draft with AI' }).getByText(cantReach)).toBeVisible();
+    await screenshotCloseUp(page.getByRole('region', { name: 'Draft with AI' }), {
+      name: 'cant-reach',
+      browserName,
+      testInfo,
+    });
   });
 });
+
+async function openPanelOn(weeksOn: number) {
+  await page.goto(`/venues/${venueId}/rota/${addDays(firstWeek, weeksOn * 7)}`);
+  await page.getByRole('button', { name: 'Draft with AI' }).click();
+  await expect(page.getByRole('region', { name: 'Draft with AI' })).toBeVisible();
+}
+
+async function draftWith(instructions: string) {
+  await page.getByLabel('Instructions for this Week (optional)').fill(instructions);
+  await page.getByRole('button', { name: 'Draft', exact: true }).click();
+}
+
+async function topOf(locator: Locator) {
+  const box = await locator.boundingBox();
+  return box?.y;
+}

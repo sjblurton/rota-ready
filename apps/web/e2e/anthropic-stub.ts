@@ -177,7 +177,9 @@ function instructionsOf(prompt: string) {
   return instructions;
 }
 
-function failsThisTime(prompt: string, marker: string) {
+type FailsThisTimeArguments = { prompt: string; marker: string };
+
+function failsThisTime({ prompt, marker }: FailsThisTimeArguments) {
   const instructions = instructionsOf(prompt);
   if (!instructions.includes(marker) || promptsAlreadyFailed.has(instructions)) {
     return false;
@@ -188,7 +190,7 @@ function failsThisTime(prompt: string, marker: string) {
 
 function proposalsToSkipThenFill(prompt: string, proposals: ReturnType<typeof shiftsToPropose>) {
   const [first, ...rest] = proposals;
-  const shouldFailAtEnd = failsThisTime(prompt, STUB_SKIP_THEN_FAIL_ONCE);
+  const shouldFailAtEnd = failsThisTime({ prompt, marker: STUB_SKIP_THEN_FAIL_ONCE });
   return { proposals: shouldFailAtEnd && first ? [first, first] : rest, shouldFailAtEnd };
 }
 
@@ -220,7 +222,7 @@ type StreamShiftProposalsArguments = {
 
 async function streamShiftProposals({ res, model, toolName, prompt }: StreamShiftProposalsArguments) {
   const { proposals, shouldFailAtEnd } = scriptOf(prompt);
-  const shouldFailAfterOne = failsThisTime(prompt, STUB_FAIL_ONCE_AFTER_ONE_SHIFT);
+  const shouldFailAfterOne = failsThisTime({ prompt, marker: STUB_FAIL_ONCE_AFTER_ONE_SHIFT });
   const shouldHoldAfterOne = holdsAfterOneShift(prompt);
   const holdToken = tokenToHoldFor(prompt);
   startMessage(res, model);

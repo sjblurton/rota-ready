@@ -15,7 +15,6 @@ import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const NEXT_WEEK = '2026-01-12';
-const DISCONNECT_REACHES_SERVER_MS = 100;
 const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam@example.com', phone: '07700 900123' };
 const TUESDAY_9_TO_5 = { staff_member: 's1', date: '2026-01-13', start: '09:00', end: '17:00', role: 'Chef' };
 const SAMS_WEDNESDAY_AT_THE_BAR = {
@@ -133,13 +132,14 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
       app.answerModel.callToolWith([[TUESDAY_9_TO_5]]);
       const venueLock = await app.holdVenueLock(venue.id);
       const disconnect = new AbortController();
+      const serverSawTheClose = app.nextResponseClose();
       const unanswered = app
         .request('POST', `${path}/rotas/${NEXT_WEEK}/draft`, { as: OWNER, body: {}, signal: disconnect.signal })
         .catch(() => undefined);
       await venueLock.waitForBlockedRequest();
       disconnect.abort();
       await unanswered;
-      await new Promise((resolve) => setTimeout(resolve, DISCONNECT_REACHES_SERVER_MS));
+      await serverSawTheClose;
       await venueLock.commitAfter(() => Promise.resolve());
       await expect.poll(async () => (await app.db.draftRun.findFirst())?.outcome).toBeTruthy();
     });
@@ -148,8 +148,12 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
       expect(await shiftsOfNextWeek()).toEqual([]);
     });
 
-    it('records the draft run as stopped, with no Shift added', async () => {
-      expect(await draftRun()).toMatchObject({ shiftsAdded: 0, outcome: 'stopped' });
+    it('records the draft run as stopped', async () => {
+      expect((await draftRun()).outcome).toBe('stopped');
+    });
+
+    it('records the draft run as adding no Shift', async () => {
+      expect((await draftRun()).shiftsAdded).toBe(0);
     });
   });
 

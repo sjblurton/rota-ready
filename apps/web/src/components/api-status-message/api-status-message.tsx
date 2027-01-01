@@ -10,13 +10,15 @@ const outageMessageKey = {
   [apiOutage.offline]: 'apiStatus.offline',
 } as const;
 
+const layoutName = { banner: 'banner', stacked: 'stacked', line: 'line' } as const;
+
 const layouts = {
-  banner: {
+  [layoutName.banner]: {
     alert: 'pointer-events-auto shadow-lg sm:max-w-md',
     text: 'max-sm:pr-28',
     action: '',
   },
-  stacked: {
+  [layoutName.stacked]: {
     alert: 'has-data-[slot=alert-action]:pr-2.5',
     text: '',
     action: 'static col-start-2 mt-2 justify-self-start',
@@ -24,15 +26,18 @@ const layouts = {
 } as const;
 
 interface ApiStatusMessageProps {
-  layout?: keyof typeof layouts | 'line';
+  layout?: (typeof layoutName)[keyof typeof layoutName];
 }
 
-export function ApiStatusMessage({ layout = 'banner' }: ApiStatusMessageProps) {
+export function ApiStatusMessage({ layout = layoutName.banner }: ApiStatusMessageProps) {
   const { t } = useTranslation();
   const { outage, slow, loadingPageShown } = useApiStatus();
 
-  if (layout === 'line') {
-    return outage ? <p className="text-sm text-destructive">{t(outageMessageKey[outage])}</p> : null;
+  if (outage && layout === layoutName.line) {
+    return <p className="text-sm text-destructive">{t(outageMessageKey[outage])}</p>;
+  }
+  if (layout === layoutName.line) {
+    return null;
   }
   const looks = layouts[layout];
   if (outage) {

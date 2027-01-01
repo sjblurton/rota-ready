@@ -289,6 +289,12 @@ export async function startTestApp({
     return fetch(`${baseUrl}${path}`, init);
   }
 
+  function nextResponseClose() {
+    return new Promise<void>((resolve) => {
+      server.once('request', (_req, res) => res.once('close', () => resolve()));
+    });
+  }
+
   async function holdRowLock(row: string, lockRow: (tx: Prisma.TransactionClient) => Promise<unknown>) {
     let lockTaken!: (holderPid: number) => void;
     const locked = new Promise<number>((resolve) => (lockTaken = resolve));
@@ -421,6 +427,7 @@ export async function startTestApp({
     logs,
     setClock,
     request,
+    nextResponseClose,
     holdStaffMemberLock,
     holdVenueLock,
     holdUserLock,
