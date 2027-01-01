@@ -2,6 +2,7 @@ import { plan } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
+  createRole,
   createRotaFor,
   createShift,
   createUser,
@@ -22,6 +23,7 @@ describe('POST publish with the Shifts the person saw', () => {
   let monday: { id: string; version: number };
   let tuesday: { id: string; version: number };
   let samId: string;
+  let venueId: string;
 
   beforeEach(async () => {
     app = await startTestApp();
@@ -32,6 +34,7 @@ describe('POST publish with the Shifts the person saw', () => {
       plan: plan.free,
     });
     await moveVenueToPro(app.db, venue.id);
+    venueId = venue.id;
     rotaPath = `${await firstDepartmentPath(app.db, venue.id)}/rotas/${WEEK_START}`;
     samId = (await createActiveStaffMember(app.db, venue.id, SAM)).id;
     const rota = await createRotaFor(app.db, { venueId: venue.id, weekStart: WEEK_START });
@@ -162,6 +165,28 @@ describe('POST publish with the Shifts the person saw', () => {
     });
 
     it('saves the edit and then refuses the Publish', () => {
+      expect(responses.map(({ status }) => status)).toEqual([200, 409]);
+    });
+  });
+
+  describe('when a Role merge and a Publish that has not seen it arrive together', () => {
+    let responses: Response[];
+
+    beforeEach(async () => {
+      const kitchen = await app.db.role.findFirstOrThrow({ where: { venueId, name: SAM.role } });
+      const chefs = await createRole(app.db, { venueId, name: 'Chefs' });
+      const lock = await app.holdVenueLock(venueId);
+      responses = await lock.releaseInOrder([
+        () =>
+          app.request('POST', `/api/venues/${venueId}/roles/${kitchen.id}/merge`, {
+            as: OWNER,
+            body: { intoRoleId: chefs.id },
+          }),
+        () => publishHavingSeen(monday, tuesday),
+      ]);
+    });
+
+    it('merges the Role and then refuses the Publish', () => {
       expect(responses.map(({ status }) => status)).toEqual([200, 409]);
     });
   });

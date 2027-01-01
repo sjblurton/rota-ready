@@ -16,7 +16,7 @@ import { recordRotaHistory } from '#src/modules/rota-history/rota-history.js';
 import { findOrStartRota, findRota, lockRotaUntilCommit, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { markShiftsNotified } from '#src/modules/shift-notifications/shift-notification-data.js';
 import { findLiveShiftVersions } from '#src/modules/shifts/shift-data.js';
-import { haveShiftsChangedSinceSeen } from '#src/modules/shifts/shift-version.js';
+import { shareVenueUntilCommit } from '#src/modules/venues/venue-data.js';
 import { findActiveStaffMembersOnRota, markRotaPublished } from './publish-data.js';
 
 interface PublishDependencies {
@@ -26,6 +26,13 @@ interface PublishDependencies {
   emailSender: EmailSender;
   webUrl: string;
   logger: Logger;
+}
+
+type HaveShiftsChangedSinceSeenArguments = { shifts: SeenShift[]; seenShifts: SeenShift[] };
+
+function haveShiftsChangedSinceSeen({ shifts, seenShifts }: HaveShiftsChangedSinceSeenArguments) {
+  const seenVersions = new Map(seenShifts.map(({ id, version }) => [id, version]));
+  return shifts.length !== seenVersions.size || shifts.some(({ id, version }) => seenVersions.get(id) !== version);
 }
 
 type ReadPublishableShiftsArguments = { rotaId: string; seenShifts: SeenShift[] | undefined };
@@ -72,6 +79,7 @@ export function createPublishService({ db, clock, staffLinkKey, emailSender, web
     const rota = await findOrStartRota(db, department, weekStart);
     const refused = await db.$transaction(async (tx) => {
       await lockRotaUntilCommit(tx, rota.id);
+      await shareVenueUntilCommit(tx, venue.id);
       const publishable = await readPublishableShifts(tx, { rotaId: rota.id, seenShifts });
       if (!publishable.ok) {
         return publishable;

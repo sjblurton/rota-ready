@@ -200,6 +200,13 @@ export async function archiveRole(owner: Owner, { venueId, roleId }: { venueId: 
 
 type AddDepartmentArguments = { name: string; currentDepartmentName?: string };
 
+export async function archiveStaffMember(
+  owner: Owner,
+  { venueId, staffMemberId }: { venueId: string; staffMemberId: string },
+) {
+  await ok(await owner.api.post(`/api/venues/${venueId}/staff-members/${staffMemberId}/archive`));
+}
+
 export async function addDepartment(owner: Owner, venueId: string, details: AddDepartmentArguments) {
   return departmentSchema.parse(
     await ok(await owner.api.post(`/api/venues/${venueId}/departments`, { data: details })),

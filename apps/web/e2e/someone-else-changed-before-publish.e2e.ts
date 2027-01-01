@@ -5,6 +5,7 @@ import {
   addRole,
   addShift,
   addStaffMember,
+  archiveStaffMember,
   changeShift,
   createVenue,
   deleteShift,
@@ -50,19 +51,25 @@ test.describe.serial('when someone else changes the Draft before the Owner Publi
   let tuesday: string;
   let wednesday: string;
   let thursday: string;
+  let friday: string;
 
   test.beforeAll(async () => {
     weekStart = addDays(thisWeek, 7);
     tuesday = addDays(weekStart, 1);
     wednesday = addDays(weekStart, 2);
     thursday = addDays(weekStart, 3);
+    friday = addDays(weekStart, 4);
     const venue = { id: venueId, timeZone };
     const sam = await addShift(owner, venue, shiftOn({ staffMemberId: samId, date: weekStart }));
     const jo = await addShift(owner, venue, shiftOn({ staffMemberId: joId, date: tuesday }));
+    const kim = await addStaffMember(owner, venueId, { name: 'Kim Lee', roleId });
+    const kimsShift = await addShift(owner, venue, shiftOn({ staffMemberId: kim.id, date: friday }));
     await openWeek(weekStart);
     const anHourLater = new Date(Date.parse(sam.endsAt) + 60 * 60 * 1000).toISOString();
     await changeShift(owner, { venueId, shift: sam, changes: { endsAt: anHourLater } });
     await deleteShift(owner, { venueId, shift: jo });
+    await deleteShift(owner, { venueId, shift: kimsShift });
+    await archiveStaffMember(owner, { venueId, staffMemberId: kim.id });
     await addShift(owner, venue, shiftOn({ staffMemberId: joId, date: wednesday }));
     const alex = await addStaffMember(owner, venueId, { name: 'Alex Reed', roleId });
     await addShift(owner, venue, shiftOn({ staffMemberId: alex.id, date: thursday }));
@@ -94,6 +101,12 @@ test.describe.serial('when someone else changes the Draft before the Owner Publi
   test('it shows the Shift they deleted', async () => {
     await expect(page.getByRole('alertdialog', { name: 'This Rota has changed' })).toContainText(
       `Deleted: Jo Patel, ${formatLocalDate(tuesday)}, 12:00–16:00`,
+    );
+  });
+
+  test('it names a Staff Member archived since', async () => {
+    await expect(page.getByRole('alertdialog', { name: 'This Rota has changed' })).toContainText(
+      `Deleted: Kim Lee, ${formatLocalDate(friday)}, 12:00–16:00`,
     );
   });
 

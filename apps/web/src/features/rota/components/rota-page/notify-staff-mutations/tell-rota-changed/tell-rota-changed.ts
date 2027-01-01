@@ -1,4 +1,4 @@
-import type { Shift } from '@rota-ready/shared';
+import type { Shift, StaffMember } from '@rota-ready/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -24,23 +24,23 @@ function useRotaChangeLine(rotaRef: RotaRef) {
   const { t } = useTranslation();
   const { nameOf, whenOf, changeLines } = useShiftChangeLines(rotaRef);
 
-  function shiftText(shift: Shift) {
-    return t('rota.rotaChanged.shift', { name: nameOf(shift), when: whenOf(shift) });
+  function shiftText(shift: Shift, staff?: StaffMember[]) {
+    return t('rota.rotaChanged.shift', { name: nameOf(shift, staff), when: whenOf(shift) });
   }
 
-  return (change: RotaChange) => {
+  return (change: RotaChange, staffWhenSeen: StaffMember[] | undefined) => {
     if (change.kind === rotaChangeKind.added) {
       return t('rota.rotaChanged.added', { shift: shiftText(change.now) });
     }
     if (change.kind === rotaChangeKind.deleted) {
-      return t('rota.rotaChanged.deleted', { shift: shiftText(change.seen) });
+      return t('rota.rotaChanged.deleted', { shift: shiftText(change.seen, staffWhenSeen) });
     }
-    const changes = changeLines(change);
+    const changes = changeLines(change, staffWhenSeen);
     if (changes.length === 0) {
-      return t('rota.rotaChanged.savedAgain', { shift: shiftText(change.seen) });
+      return t('rota.rotaChanged.savedAgain', { shift: shiftText(change.seen, staffWhenSeen) });
     }
     return t('rota.rotaChanged.changed', {
-      shift: hasMoved(change) ? nameOf(change.seen) : shiftText(change.seen),
+      shift: hasMoved(change) ? nameOf(change.seen, staffWhenSeen) : shiftText(change.seen, staffWhenSeen),
       changes: changes.join('; '),
     });
   };
@@ -51,8 +51,9 @@ export function useTellRotaChanged(rotaRef: RotaRef) {
   const queryClient = useQueryClient();
   const changeLine = useRotaChangeLine(rotaRef);
 
-  return ({ shifts: seen, see, focusAfter }: SeenRota) =>
-    Promise.all([
+  return ({ shifts: seen, see, focusAfter }: SeenRota) => {
+    const staffWhenSeen = queryClient.getQueryData(staffMembersQuery(rotaRef.venueId).queryKey);
+    return Promise.all([
       queryClient.query({ ...rotaQuery(rotaRef), staleTime: 0 }),
       queryClient.query({ ...staffMembersQuery(rotaRef.venueId), staleTime: 0 }),
     ])
@@ -63,7 +64,7 @@ export function useTellRotaChanged(rotaRef: RotaRef) {
           actionKey: `rota-changed:${rotaRef.departmentId}:${rotaRef.weekStart}`,
           title: t('rota.rotaChanged.title'),
           consequence: t('rota.rotaChanged.notPublished'),
-          lines: rotaChanges({ seen, now }).map(changeLine),
+          lines: rotaChanges({ seen, now }).map((change) => changeLine(change, staffWhenSeen)),
           confirmLabel: t('rota.rotaChanged.ok'),
           kind: 'notice',
           onOk: () => undefined,
@@ -73,4 +74,5 @@ export function useTellRotaChanged(rotaRef: RotaRef) {
       .catch(() => {
         toast.error(t('rota.rotaChanged.notLoaded'));
       });
+  };
 }

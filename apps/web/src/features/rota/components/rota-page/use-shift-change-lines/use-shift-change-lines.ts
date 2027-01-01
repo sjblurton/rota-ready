@@ -1,4 +1,4 @@
-import { formatLocalDate, shiftFormValues, type Shift } from '@rota-ready/shared';
+import { formatLocalDate, shiftFormValues, type Shift, type StaffMember } from '@rota-ready/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
@@ -18,18 +18,19 @@ export function useShiftChangeLines(rotaRef: RotaRef) {
   const { timeZone } = useRotaWeek(rotaRef);
   const shiftTimes = useShiftTimesFormat(timeZone);
 
-  function nameOf({ staffMemberId }: Shift) {
-    const loadedNow = queryClient.getQueryData(staffMembersQuery(rotaRef.venueId).queryKey);
-    return loadedNow?.find(({ id }) => id === staffMemberId)?.name ?? t('rota.shiftChanged.unknownStaffMember');
+  function nameOf({ staffMemberId }: Shift, staffWhenSeen: StaffMember[] = []) {
+    const loadedNow = queryClient.getQueryData(staffMembersQuery(rotaRef.venueId).queryKey) ?? [];
+    const staffMember = [...staffWhenSeen, ...loadedNow].find(({ id }) => id === staffMemberId);
+    return staffMember?.name ?? t('rota.shiftChanged.unknownStaffMember');
   }
 
   function whenOf(shift: Shift) {
     return `${formatLocalDate(shiftFormValues({ shift, timeZone }).date)}, ${shiftTimes.times(shift)}`;
   }
 
-  function changeLines(shifts: ChangeLinesArguments) {
+  function changeLines(shifts: ChangeLinesArguments, staffWhenSeen: StaffMember[] = []) {
     const isEndShown = onlyTheEndOfAnUntilCloseShiftDiffers(shifts);
-    const textOf: Record<ChangedShiftField, (shift: Shift) => string> = {
+    const textOf: Record<ChangedShiftField, (shift: Shift, staff?: StaffMember[]) => string> = {
       staffMember: nameOf,
       times: (shift) => whenOf(isEndShown ? { ...shift, untilClose: false } : shift),
       role: (shift) => shift.role,
@@ -39,7 +40,7 @@ export function useShiftChangeLines(rotaRef: RotaRef) {
       t('rota.shiftChanged.line', {
         field: t(`rota.shiftChanged.field.${field}`),
         now: textOf[field](shifts.now),
-        was: textOf[field](shifts.seen),
+        was: textOf[field](shifts.seen, staffWhenSeen),
       }),
     );
   }
