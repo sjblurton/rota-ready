@@ -1,5 +1,4 @@
-import type { ConfirmShownShiftsRequest } from '@rota-ready/shared';
-import { ShiftResponse } from '#src/generated/prisma/client.js';
+import { type ConfirmShownShiftsRequest, shiftResponse } from '@rota-ready/shared';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
 import { shareVenueUntilCommit } from '#src/modules/venues/venue-data.js';
@@ -39,7 +38,7 @@ export function createConfirmShownShiftsService({ db, clock }: CreateConfirmShow
         const confirmed = await answerShiftShownToStartingAfter(
           tx,
           { staffMemberId, shiftId, shown, instant: now, onlyPending: true },
-          { response: ShiftResponse.confirmed, respondedAt: now },
+          { response: shiftResponse.confirmed, respondedAt: now },
         );
         if (!confirmed) {
           continue;

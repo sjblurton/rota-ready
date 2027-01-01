@@ -1,4 +1,5 @@
-import { DraftOutcome, RotaStatus, type Prisma } from '#src/generated/prisma/client.js';
+import { rotaStatus } from '@rota-ready/shared';
+import { DraftOutcome, type Prisma } from '#src/generated/prisma/client.js';
 import type { DbClient } from '#src/lib/db.js';
 import { localDateColumn, localDateOfColumn } from '#src/lib/local-date-column.js';
 import type { DepartmentKey } from '#src/modules/departments/department-data.js';
@@ -94,7 +95,7 @@ export async function findRecentPublishedWeeksOfDepartment(
   const rotas = await db.rota.findMany({
     where: {
       departmentId,
-      status: RotaStatus.published,
+      status: rotaStatus.published,
       weekStart: { lt: localDateColumn(before) },
       shifts: { some: { deletedAt: null } },
     },

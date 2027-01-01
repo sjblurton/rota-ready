@@ -6,8 +6,8 @@ The judgement calls a reviewer checks in every diff. Each one comes from review 
 
 A value from a fixed set comes from the thing that defines the set:
 
-- **A Prisma enum:** `ShiftResponse.pending`, `RotaStatus.draft`.
-- **A shared zod enum:** `apiErrorCode.not_found`, which is `apiErrorCodeSchema.enum`.
+- **A shared zod enum,** API included: `rotaStatus.draft`.
+- **A Prisma enum** shared lacks: `DraftOutcome.done`.
 - **A `const` object** for a set that exists only in one place, such as the variants of a badge.
 
 A string literal is fine in a test assertion, which checks what goes over the wire, and in a type position such as `Refused<'not_found'>`.

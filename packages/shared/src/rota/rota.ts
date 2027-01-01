@@ -36,6 +36,8 @@ export const rotaStatusSchema = z.enum(['draft', 'published']);
 
 export const rotaStatus = rotaStatusSchema.enum;
 
+export type RotaStatus = z.infer<typeof rotaStatusSchema>;
+
 export const rotaRowSchema = z.object({ staffMemberId: z.uuid(validationMessage.required) });
 
 export type RotaRow = z.infer<typeof rotaRowSchema>;

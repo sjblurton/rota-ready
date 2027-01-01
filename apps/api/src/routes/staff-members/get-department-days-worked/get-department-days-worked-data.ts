@@ -1,4 +1,4 @@
-import { RotaStatus, DepartmentAccessLevel } from '#src/generated/prisma/client.js';
+import { rotaStatus, departmentAccessLevel } from '@rota-ready/shared';
 import type { DbClient } from '#src/lib/db.js';
 import { localDateColumn, localDateOfColumn } from '#src/lib/local-date-column.js';
 import { activeStaffMember, type StaffMemberKey } from '#src/modules/staff-members/staff-member-data.js';
@@ -12,7 +12,7 @@ type FindStaffMemberEditableByArguments = { key: StaffMemberKey; userId: string 
 
 const editableDepartment = (userId: string) => ({
   archivedAt: null,
-  access: { some: { userId, level: DepartmentAccessLevel.edit } },
+  access: { some: { userId, level: departmentAccessLevel.edit } },
 });
 
 export function findStaffMemberEditableBy(db: DbClient, { key, userId }: FindStaffMemberEditableByArguments) {
@@ -40,7 +40,7 @@ export async function findPublishedWeeksListing(db: DbClient, { key, weeks }: Fi
       staffMemberId: key.id,
       rota: {
         venueId: key.venueId,
-        status: RotaStatus.published,
+        status: rotaStatus.published,
         weekStart: { gte: localDateColumn(weeks.from), lte: localDateColumn(weeks.to) },
       },
     },
@@ -60,7 +60,7 @@ export async function findShiftsWorked(db: DbClient, { key, startingBetween }: F
       staffMemberId: key.id,
       venueId: key.venueId,
       deletedAt: null,
-      rota: { status: RotaStatus.published },
+      rota: { status: rotaStatus.published },
       startsAt: { gte: startingBetween.from, lt: startingBetween.to },
     },
     include: { rota: { select: { status: true } } },

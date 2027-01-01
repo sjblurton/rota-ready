@@ -1,5 +1,4 @@
-import { feature, planIncludes } from '@rota-ready/shared';
-import type { Plan } from '#src/generated/prisma/client.js';
+import { feature, planIncludes, type Plan } from '@rota-ready/shared';
 import type { AnswerModel } from '#src/lib/answer-model.js';
 
 export type DraftAvailability = (venue: { plan: Plan }) => boolean;

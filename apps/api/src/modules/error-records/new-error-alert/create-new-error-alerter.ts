@@ -1,9 +1,9 @@
+import { errorSource } from '@rota-ready/shared';
 import type { Logger } from 'pino';
 import type { Clock } from '#src/lib/clock.js';
 import type { EmailSender } from '#src/lib/email-sender.js';
 import { createHourlyAlertLimit } from './hourly-alert-limit.js';
 import { newErrorEmail, type NewErrorGroup } from './new-error-email.js';
-import { ErrorSource } from '#src/generated/prisma/client.js';
 
 export type AlertNewError = (group: NewErrorGroup | null) => void;
 
@@ -37,7 +37,7 @@ export function createNewErrorAlerter({
     if (group === null || operatorEmails.length === 0) {
       return;
     }
-    const askToAlert = group.source === ErrorSource.api ? askToAlertAboutApi : askToAlertAboutBrowser;
+    const askToAlert = group.source === errorSource.api ? askToAlertAboutApi : askToAlertAboutBrowser;
     const permission = askToAlert(clock.now());
     if (!permission.isAllowed) {
       return;

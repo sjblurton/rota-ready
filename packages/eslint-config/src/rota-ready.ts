@@ -10,6 +10,7 @@ import { jsxA11y } from './configs/jsx-a11y.ts';
 import { maxParams } from './configs/max-params.ts';
 import { namedValues } from './configs/named-values.ts';
 import { playwrightRules } from './configs/playwright.ts';
+import { prismaSets } from './configs/prisma-sets.ts';
 import { privateFolders } from './configs/private-folders.ts';
 import { sharedFolders } from './configs/shared-folders.ts';
 import { reactHooksRules } from './configs/react-hooks.ts';
@@ -24,6 +25,7 @@ export function rotaReady({ root }: { root: string }) {
     base(root, codeStylePlugin(root)),
     unicorn,
     namedValues,
+    prismaSets,
     deepNesting,
     elseIf,
     maxParams,
