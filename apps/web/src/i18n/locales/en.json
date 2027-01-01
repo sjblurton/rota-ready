@@ -1745,19 +1745,34 @@
     "buildAWeek": {
       "title": "Build a week",
       "steps": {
-        "day": "Click the **+** on the day, in the Staff Member's row.",
+        "day": "If you have Departments, pick the right tab first. Then click the **+** on the day, in the Staff Member's row.",
         "role": "Pick the **Role** for the Shift.",
-        "times": "Tap a recent time, or pick the **Start** and **End** times.",
+        "times": "Click a recent time, or pick the **Start** and **End** times.",
         "save": "Click **Add Shift**.",
         "result": "The Shift shows on the Rota. Click it to change or delete it.",
-        "daySheet": "Tap a day's heading to see who works that day and who could."
+        "daySheet": "Click a day's heading to see who works that day and who could."
       },
       "tips": {
-        "otherDays": "To give someone the same Shift on other days, tap those days under **Days** before you click **Add Shift**.",
+        "otherDays": "To give someone the same Shift on other days, click those days under **Days** before you click **Add Shift**.",
         "overnight": "A Shift that ends after midnight is an Overnight Shift. Pick an End hour marked **next day**, such as 02.",
-        "untilClose": "Tick **Until close**, or tap a time to close, to end the Shift when the Department closes. It moves with your Opening Hours.",
+        "untilClose": "Tick **Until close**, or click a time to close, to end the Shift when the Department closes. It moves with your Opening Hours.",
         "rest": "A **Rest** badge means less than {{dailyRestHours}} hours off between working days, or no {{weeklyRestHours}}-hour break in the Week. You can still save and Publish.",
-        "hours": "An **Unavailable** or **Max hours** badge is a warning, not a block. Click the Shift to see why, or read the warnings above the grid. Each Staff Member's hours for the Week show under their name."
+        "hours": "An **Unavailable** or **Max hours** badge is a warning, not a block. Click the Shift to see why, or open the warnings line above the grid. Each Staff Member's hours for the Week show under their name."
+      },
+      "phone": {
+        "steps": {
+          "day": "If you have Departments, pick the right one from the list under the dates. Then tap the **+** on the day, under the Staff Member's name.",
+          "times": "Tap a recent time, or pick the **Start** and **End** times.",
+          "save": "Tap **Add Shift**.",
+          "result": "The Shift shows on the Rota. Tap it to change or delete it.",
+          "daySheet": "Tap a day at the top of the Rota to see who works that day and who could."
+        },
+        "tips": {
+          "otherDays": "To give someone the same Shift on other days, tap those days under **Days** before you tap **Add Shift**.",
+          "untilClose": "Tick **Until close**, or tap a time to close, to end the Shift when the Department closes. It moves with your Opening Hours.",
+          "rest": "Check each Shift with an orange outline. It has a warning, such as less than {{dailyRestHours}} hours off between working days. A **Rest** badge by a name means no {{weeklyRestHours}}-hour break that Week. You can still save and Publish.",
+          "hours": "Tap the warnings line above the days to read them all. A person's hours turn orange once they're over their Maximum Hours."
+        }
       }
     },
     "copyLastWeek": {
@@ -1788,18 +1803,31 @@
     "publishAndSendStaffLinks": {
       "title": "Publish and send Staff Links",
       "steps": {
-        "publish": "Click **Publish**, once the Week has Shifts and looks right.",
+        "publish": "If you have Departments, pick the tab of the one to publish. Click **Publish** once its Week has Shifts and looks right.",
         "confirm": "Click **Publish** again to confirm. On Free, Rota Ready won't message anyone.",
         "copy": "Click **Message the group** to tell your staff group on WhatsApp that the Rota is out.",
-        "send": "Send a **Staff Link** to anyone new, or who asks for theirs, with **WhatsApp** or **Copy link**. Without a mobile number, use **Choose in WhatsApp** and pick their chat.",
-        "later": "To find a link again, click **Staff Link** on their row on the Staff tab, or click their name on the Rota."
+        "send": "Send a **Staff Link** to anyone new, or who asks for theirs, with **WhatsApp** or **Copy link**. Without a mobile number, use **Choose in WhatsApp** and pick their chat. Then click **Done**.",
+        "later": "To find a link again, click their name on the Rota, then **Staff Link**. It's also on their row on the Staff tab."
       },
       "tips": {
         "check": "You can't unpublish a Rota, so check the Week first. You can still change Shifts afterwards.",
-        "departments": "If you have Departments, each one is published on its own, so click **Publish** on each Department's tab.",
+        "departments": "If you have Departments, each one is published on its own, so do the same on every tab.",
         "private": "Anyone with a Staff Link can see that Staff Member's Shifts and their Department's Rota, so send it only to them.",
         "stable": "A Staff Link stays the same until you click **Make a new link** on it, so send it once and they can keep it for every Week.",
         "pro": "On Pro, coming soon, Rota Ready emails each Staff Member who has an email address their Staff Link when you Publish, so you only send links to the others."
+      },
+      "phone": {
+        "steps": {
+          "publish": "If you have Departments, pick the one to publish from the list under the dates. Tap **Publish** once its Week has Shifts and looks right.",
+          "confirm": "Tap **Publish** again to confirm. On Free, Rota Ready won't message anyone.",
+          "copy": "Tap **Message the group** to tell your staff group on WhatsApp that the Rota is out.",
+          "send": "Send a **Staff Link** to anyone new, or who asks for theirs, with **WhatsApp** or **Copy link**. Without a mobile number, tap **Choose in WhatsApp** and pick their chat. Then tap **Done**.",
+          "later": "To find a link again, tap their name on the Rota or the Staff tab, then **Staff Link**."
+        },
+        "tips": {
+          "departments": "If you have Departments, each one is published on its own, so do the same for every one in the list.",
+          "stable": "A Staff Link stays the same until you tap **Make a new link** on it, so send it once and they can keep it for every Week."
+        }
       }
     },
     "seeWhosConfirmed": {

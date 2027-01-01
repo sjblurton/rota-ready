@@ -43,19 +43,19 @@ const copyLastWeekSteps = [
   'Check the Shifts it added, and click one to change it.',
 ];
 const buildAWeekSteps = [
-  "Click the + on the day, in the Staff Member's row.",
+  "If you have Departments, pick the right tab first. Then click the + on the day, in the Staff Member's row.",
   'Pick the Role for the Shift.',
-  'Tap a recent time, or pick the Start and End times.',
+  'Click a recent time, or pick the Start and End times.',
   'Click Add Shift.',
   'The Shift shows on the Rota. Click it to change or delete it.',
-  "Tap a day's heading to see who works that day and who could.",
+  "Click a day's heading to see who works that day and who could.",
 ];
 const publishSteps = [
-  'Click Publish, once the Week has Shifts and looks right.',
+  'If you have Departments, pick the tab of the one to publish. Click Publish once its Week has Shifts and looks right.',
   "Click Publish again to confirm. On Free, Rota Ready won't message anyone.",
   'Click Message the group to tell your staff group on WhatsApp that the Rota is out.',
-  'Send a Staff Link to anyone new, or who asks for theirs, with WhatsApp or Copy link. Without a mobile number, use Choose in WhatsApp and pick their chat.',
-  'To find a link again, click Staff Link on their row on the Staff tab, or click their name on the Rota.',
+  'Send a Staff Link to anyone new, or who asks for theirs, with WhatsApp or Copy link. Without a mobile number, use Choose in WhatsApp and pick their chat. Then click Done.',
+  "To find a link again, click their name on the Rota, then Staff Link. It's also on their row on the Staff tab.",
 ];
 const changeSteps = [
   'Click a Shift on a Published Week.',
@@ -275,7 +275,7 @@ test.describe.serial('The Getting started page', () => {
     const tipItems = page.getByRole('main').locator('ul > li');
     await expect(tipItems).toHaveText([
       /can't unpublish a Rota/,
-      /each one is published on its own/,
+      /each one is published on its own, so do the same on every tab/,
       /send it only to them/,
       /stays the same until you click Make a new link/,
       /On Pro, coming soon, Rota Ready emails each Staff Member/,

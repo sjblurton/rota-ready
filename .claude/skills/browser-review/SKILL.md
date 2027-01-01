@@ -8,7 +8,7 @@ argument-hint: <PR number>
 
 You start the reviewer and post what it says. It is a separate Claude that sits in a new temporary folder, away from the repo, with tools for one hidden browser, so what it knows of the change is what you put in its brief.
 
-A PR gets one run, once the other reviewers' first findings are fixed.
+A PR gets one run, once the other reviewers' first findings are fixed and every acceptance criterion is met (`go`, **Reviews and findings**). Later commits don't ask for another: only a rewrite that drops the commit it saw does.
 
 ## 1. Check out the PR
 

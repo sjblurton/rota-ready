@@ -23,6 +23,7 @@ A change to a screen a help page shows can change either layout: check both sets
 - No page has sign-up steps: not creating the account, confirming the email, or naming the Venue on the screen straight after sign-up. A page covers one task on the screens an Owner already has.
 - A Tip must give the Owner something to do. Make a step of anything that is part of the task, and drop a tip that only warns or explains.
 - The page opens with one whole-screen picture, `<task>-overview.png`, with every step's number ringed on the screen where the task happens, then the per-step close-ups. The suite takes it once with `expectHelpOverview`; the test draws the rings, never the app. When a step's element only shows after an earlier step, such as a dialog, ring what is visible on the main screen and leave that step's ring off.
+- A step's computer picture shows the heading of the part it rings, and is narrow enough to read in the page's column, about 600px. Pass `expectHelpScreenshot` the heading in `alsoShow`, which widens the picture without ringing more.
 
 A page owns four things, so two page PRs never conflict:
 

@@ -3,6 +3,7 @@
 #        pr-activity.sh --unsent   prints every PENDING line comment at once, reported before or not, and exits.
 # Waits until, at or after <since>, a PR is merged or closed, or the person signed in to gh leaves a comment or a review,
 # or until they have saved a line comment in a review they have not sent (PENDING), then prints what happened.
+# A merged PR that changed a skill is followed by the files, so a running session knows to read them again.
 # The last line, "NEXT <time>", is the <since> for the next run, so nothing falls between two runs.
 # Line comments are noted in <git common dir>/pr-activity-reported, so sending the review does not print them again.
 # An edit to its text prints it again, as does a <since> earlier than the NEXT of the run that printed it.
@@ -88,6 +89,11 @@ add_sent() {
   open=$(gh api --paginate 'repos/{owner}/{repo}/pulls?state=open&per_page=100' --jq '.[].number' 2>"$errors") || return 1
   closed=$(gh api 'repos/{owner}/{repo}/pulls?state=closed&sort=updated&direction=desc&per_page=50' \
     --jq '.[] | select(.closed_at >= env.SINCE) | "\(if .merged_at then "MERGED" else "CLOSED" end) #\(.number) \(.title)"' 2>"$errors") || return 1
+  for pr in $(sed -nE 's/^MERGED #([0-9]+) .*/\1/p' <<<"$closed"); do
+    skills=$(gh api --paginate "repos/{owner}/{repo}/pulls/$pr/files?per_page=100" \
+      --jq '.[].filename | select(startswith(".claude/skills/"))' 2>"$errors") || return 1
+    [ -z "$skills" ] || closed+=$'\n'"#$pr changed skills, so read again from origin/main any you are using: ${skills//$'\n'/ }"
+  done
   comments=$(gh api --paginate "repos/{owner}/{repo}/issues/comments?since=$SINCE&per_page=100" \
     --jq ".[] | select(.created_at >= env.SINCE) | $theirs | \"COMMENT \(.html_url)\n\(.body)\"" 2>"$errors") || return 1
   for pr in $(printf '%s\n' "$open" "$(sed -nE 's/^(MERGED|CLOSED) #([0-9]+) .*/\2/p' <<<"$closed")" | sort -nu); do
