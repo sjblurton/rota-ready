@@ -6,7 +6,7 @@ import {
   type StaffMember,
   type NewStaffMember,
   type StaffMemberContact,
-  type StaffMemberHours,
+  type StaffMemberHoursRequest,
   type StaffMemberNote,
   type StaffMemberRoles,
 } from '@rota-ready/shared';
@@ -104,9 +104,11 @@ type UsePutStaffMemberPartArguments = {
   staffMemberId: string;
   part: StaffMemberPart;
   onSuccess: () => void;
+  onError?: (error: Error) => void | Promise<void>;
 };
 
-function usePutStaffMemberPart<Part>({ venueId, staffMemberId, part, onSuccess }: UsePutStaffMemberPartArguments) {
+function usePutStaffMemberPart<Part>(options: UsePutStaffMemberPartArguments) {
+  const { venueId, staffMemberId, part, onSuccess, onError } = options;
   const { t } = useTranslation();
   const replaceStaffMember = useReplaceStaffMember(venueId);
   return useMutation({
@@ -117,6 +119,9 @@ function usePutStaffMemberPart<Part>({ venueId, staffMemberId, part, onSuccess }
       onSuccess();
     },
     onError: (error) => {
+      if (onError) {
+        return onError(error);
+      }
       toastApiError(t, error);
     },
   });
@@ -135,12 +140,14 @@ export function useSetStaffMemberRoles({ venueId, staffMemberId }: StaffMemberRe
   });
 }
 
+type UseSetStaffMemberHoursOptions = { onSuccess: () => void; onError: (error: Error) => void | Promise<void> };
+
 export function useSetStaffMemberHours(
   { venueId, staffMemberId }: StaffMemberRef,
-  { onSuccess }: { onSuccess: () => void },
+  { onSuccess, onError }: UseSetStaffMemberHoursOptions,
 ) {
   const queryClient = useQueryClient();
-  return usePutStaffMemberPart<StaffMemberHours>({
+  return usePutStaffMemberPart<StaffMemberHoursRequest>({
     venueId,
     staffMemberId,
     part: staffMemberPart.hours,
@@ -148,6 +155,7 @@ export function useSetStaffMemberHours(
       forgetRotas(queryClient, venueId);
       onSuccess();
     },
+    onError,
   });
 }
 

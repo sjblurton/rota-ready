@@ -12,7 +12,10 @@ interface WeeklyHoursFieldProps {
 }
 
 function hoursOrNull(value: unknown) {
-  return value === '' || value === null ? null : Number(value);
+  if (value === null || (typeof value === 'string' && value.trim() === '')) {
+    return null;
+  }
+  return Number(value);
 }
 
 export function WeeklyHoursField({ name, label, description }: WeeklyHoursFieldProps) {
@@ -25,17 +28,16 @@ export function WeeklyHoursField({ name, label, description }: WeeklyHoursFieldP
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Input
         id={id}
-        type="number"
         inputMode="decimal"
-        min={0.25}
-        step={0.25}
         look="short-on-computer"
         aria-invalid={!!error}
         aria-describedby={`${id}-description ${id}-error`}
         {...register(name, { setValueAs: hoursOrNull })}
       />
       <FieldDescription id={`${id}-description`}>{description}</FieldDescription>
-      <FieldError id={`${id}-error`} errors={[error]} />
+      <div className="sm:-mb-5 sm:min-h-5">
+        <FieldError id={`${id}-error`} errors={[error]} />
+      </div>
     </Field>
   );
 }
