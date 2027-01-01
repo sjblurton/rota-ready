@@ -125,6 +125,7 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
     await expect(susansCell(WEDNESDAY).getByRole('button', { name: 'Unavailable', exact: true })).toBeVisible();
     await expect(susansCell(MONDAY).getByRole('button', { name: 'Unavailable before 12:00' })).toBeVisible();
     await expect(susansCell(THURSDAY).getByRole('button', { name: /^Unavailable/ })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Key' }).click();
     const key = page.getByRole('list', { name: 'Key' });
     await expect(key).toContainText('Unavailable all day');
     await expect(key).toContainText('Unavailable part of the day');
@@ -171,6 +172,7 @@ test.describe.serial('Unavailable days and Maximum Hours warnings on the Rota', 
   });
 
   test('lists the Maximum Hours and Unavailable warnings in the banner', async () => {
+    await page.getByRole('button', { name: /^\d+ warnings$/ }).click();
     const warnings = page.getByRole('list', { name: 'Other warnings' });
     await expect(warnings).toContainText('Susan Clarke: 24h this Week, over the Maximum of 20h');
     await expect(warnings).toContainText('Susan Clarke is Unavailable before 12:00');

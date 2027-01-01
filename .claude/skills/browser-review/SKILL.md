@@ -8,9 +8,11 @@ argument-hint: <PR number>
 
 You start the reviewer and post what it says. It is a separate Claude that sits in a new temporary folder, away from the repo, with tools for one hidden browser, so what it knows of the change is what you put in its brief.
 
+A PR gets one run, once the other reviewers' first findings are fixed.
+
 ## 1. Check out the PR
 
-In a worktree at the PR's head, or at its merge commit once merged (`pnpm wt <dir>`, then `git -C <dir> checkout --detach <commit>`). An open PR whose branch has no `apps/web/e2e/browser-review/finished-run.ts` needs `main` merged into it first, or the run won't count. A merged one that old is run from `main`: say in the comment which version it saw.
+In a worktree of its own (its seed restarts the API of a journey running in the same folder), at the PR's head, or at its merge commit once merged (`pnpm wt <dir>`, then `git -C <dir> checkout --detach <commit>`). An open PR whose branch has no `apps/web/e2e/browser-review/finished-run.ts` needs `main` merged into it first, or the run won't count. A merged one that old is run from `main`: say in the comment which version it saw.
 
 ## 2. Write the brief
 
@@ -46,7 +48,7 @@ The script refuses file names and code. In `title`, `screens` and `pictures`, le
 pnpm browser-review <folder>/brief.json <folder>/out
 ```
 
-The `out` folder must be new or empty. It counts as one of the two heavy agents, and only one runs at a time. Run it in the background: it waits for other heavy tests, takes up to 45 minutes for the reviewer, after its wait and setup, and stops everything it started. It needs local Supabase: start it as the `pnpm db:start` line in `.claude/skills/ship-ticket/SKILL.md` says. A failed run is a failed review: post the error on the PR with `gh pr comment`, then run it again.
+The `out` folder must be new or empty. Run it in the background: it waits for another browser review but runs beside heavy tests, takes up to 45 minutes for the reviewer, after its wait and setup, and stops everything it started. It needs local Supabase: start it as the `pnpm db:start` line in `.claude/skills/ship-ticket/SKILL.md` says. A failed run is a failed review: post the error on the PR with `gh pr comment`, then run it again.
 
 ## 4. Post the report
 

@@ -40,6 +40,7 @@ export function useRestWarningLines(rotaRef: RotaRef): WarningLine[] {
           targetId: rotaRowNameId(warning.staffMemberId),
           order: [rowOrder(warning.staffMemberId), 0] as const,
           ...personOf(warning.staffMemberId),
+          title: t('rota.warningTitle.weeklyRest', { name: nameOf(warning.staffMemberId) }),
           text: t('rota.restWarning.lineWeekly', {
             name: nameOf(warning.staffMemberId),
             rest: restDuration(warning.longestRestMinutes),
@@ -70,6 +71,10 @@ export function useRestWarningLines(rotaRef: RotaRef): WarningLine[] {
         targetId: shiftButtonId(warning.shiftId),
         order: [rowOrder(shift.staffMemberId), new Date(shift.startsAt).getTime()] as const,
         ...personOf(shift.staffMemberId),
+        title: t('rota.warningTitle.dailyRest', {
+          name: nameOf(shift.staffMemberId),
+          day: formatDate(new Date(shift.startsAt), { timeZone }),
+        }),
         text: t('rota.restWarning.lineDaily', { name: nameOf(shift.staffMemberId), ...between }),
         textWithoutName: t('rota.restWarning.lineDailyWithoutName', between),
       },

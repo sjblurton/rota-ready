@@ -60,7 +60,7 @@ Done when each free agent has a ticket, or you have checked all of Todo and Back
 
 ## 4. Launch sub-agents
 
-Run up to three builders at once, on tickets that change different files, whether or not the Owner is at the computer; they can ask for fewer. A builder is any agent that changes files, so one writing docs or mock-ups counts, and so does one woken for a fix. A browser review counts too (`browser-review`, **Run it**). No other reviewer does. The next starts as soon as one hands back, while its CI still runs. Run a ticket about flaky or slow tests alone, so another agent's load doesn't distort it.
+Run up to three builders at once, on tickets that change different files, whether or not the Owner is at the computer; they can ask for fewer. A builder is any agent that changes files, so one writing docs or mock-ups counts, and so does one woken for a fix. Reviewers don't count. The next starts as soon as one hands back, while its CI still runs. Run a ticket about flaky or slow tests alone, so another agent's load doesn't distort it.
 
 **Explore once** when three or more tickets coming up change the same kind of thing, such as a set of shadcn families. Before the first of them, one agent reads the code, changes nothing in the repo, and saves notes in the scratchpad: the commit it read, where things are, the pattern to follow and what surprised it. Each of those briefs points to the notes and says to check them against the code before relying on them, because earlier tickets in the group change it.
 
@@ -84,8 +84,8 @@ Done when the PR is out of draft, or you can name what it waits for.
 
 1. Run `node .claude/hooks/pr-reviewers.mjs <n>`, then every skill it names with the PR number except `browser-review`, all at once.
 2. Send the findings to the builder, who fixes the serious ones.
-3. Then run `browser-review`, when named, on the fixed version, and have its serious findings fixed.
-4. A later fix goes back only to the reviewers it concerns: `code-review` and `standards-review` for app code, and `blast-radius-review` too on a PR that needs care; `tests-review` for a test; `docs-review` for a page; and `browser-review` for the web app, `packages/shared` or a dependency of either, which tries just that part again, with a new GIF in the body. `gh pr ready` is refused until these have run, `standards-review` apart.
+3. Then run `browser-review`, when named, on the fixed version, and have its serious findings fixed. That is its one run on the PR, whatever changes afterwards.
+4. A later fix goes back only to the reviewers it concerns: `code-review` and `standards-review` for app code, and `blast-radius-review` too on a PR that needs care; `tests-review` for a test; and `docs-review` for a page. `gh pr ready` is refused until these have run, `standards-review` apart. A fix that changes what a GIF in the body shows gets a new GIF.
 
 - **Serious:** it loses data, breaks something that worked, shows somebody what they shouldn't see, or misses what the ticket asked for. In a browser report, that is each problem not marked small. It holds up the PR, however many rounds it takes.
 - **Small:** anything else. It goes in a follow-up PR on the same ticket: the first PR says `Part of #<n>`, the follow-up says `Closes #<n>`. A follow-up fixes its own small findings.

@@ -1,7 +1,7 @@
 // Stops Claude opening a PR that isn't a draft, or marking one ready before the reviewers that pr-reviewers.mjs names,
 // its list of gaps, what the browser reviewer tried and, on a PR that needs care, its box saying why are done,
-// or when app code changed after its code review, a test after its tests review, a page after its docs review,
-// or the web app after its browser review.
+// or when app code changed after its code review, a test after its tests review or a page after its docs review.
+// A browser review counts whatever changed after it, while the commit it saw is still on the PR.
 // Claude Code runs it before each shell command (.claude/settings.json), so you don't run it yourself.
 // It reads the command as JSON on stdin. Exit code 2 blocks the command and says why.
 import { spawnSync } from 'node:child_process';
@@ -264,7 +264,6 @@ const rereadThings = {
   'tests-review': 'tests',
   'docs-review': 'pages',
   'blast-radius-review': 'app code',
-  'browser-review': 'web app code',
 };
 
 function isUpToDate({ droppedCommit, foreignCommit, commits }) {
@@ -273,7 +272,7 @@ function isUpToDate({ droppedCommit, foreignCommit, commits }) {
 
 function changesSinceRuns({ seenCommits, ...review }) {
   const perRun = seenCommits.map((seenCommit) => commitsSinceReview({ ...review, seenCommit }));
-  // A slow run can post after a newer one, so any run that saw everything counts.
+  // A run of a commit since dropped can post last, so any run that still stands counts.
   return perRun.find(isUpToDate) ?? perRun.at(-1);
 }
 

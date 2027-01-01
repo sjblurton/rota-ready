@@ -38,6 +38,7 @@ export * from './rota/clear-drafted.js';
 export * from './venue/bank-holiday.js';
 export * from './rota/rest.js';
 export * from './rota/maximum-hours.js';
+export * from './rota/time-balance.js';
 export * from './rota/shift-rules.js';
 export * from './system/usage.js';
 export * from './account/manager.js';

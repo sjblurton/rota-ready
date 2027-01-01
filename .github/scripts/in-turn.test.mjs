@@ -126,6 +126,82 @@ describe('in-turn', () => {
     });
   });
 
+  describe('when a run of one kind is going', () => {
+    const browserReview = path.join(import.meta.dirname, 'browser-review.sh');
+    const untilToldToEnd = 'echo started; until [ -e "$GO" ]; do sleep 0.05; done';
+    let first;
+
+    async function startFirst(...queue) {
+      first = spawn(script, [...queue, 'sh', '-c', untilToldToEnd], { env });
+      await once(first.stdout, 'data');
+    }
+
+    beforeEach(() => {
+      writeFileSync(path.join(root, 'pnpm'), '#!/bin/sh\necho reviewed\n');
+      chmodSync(path.join(root, 'pnpm'), 0o755);
+      writeFileSync(path.join(root, 'brief.json'), '{}');
+      env.PATH = `${root}${path.delimiter}${env.PATH}`;
+    });
+
+    afterEach(() => {
+      first.kill();
+    });
+
+    it('starts a browser review while heavy tests run', async () => {
+      await startFirst();
+      const { stdout } = runToTheEnd('--browser-review', 'echo', 'reviewed');
+      expect(stdout).toBe('reviewed\n');
+    });
+
+    it('starts heavy tests while a browser review runs', async () => {
+      await startFirst('--browser-review');
+      expect(runToTheEnd('echo', 'tested').stdout).toBe('tested\n');
+    });
+
+    it('starts browser-review.sh while heavy tests run', async () => {
+      await startFirst();
+      const { stdout } = spawnSync(browserReview, ['brief.json', 'out'], {
+        cwd: root,
+        encoding: 'utf8',
+        env,
+        timeout: 5000,
+      });
+      expect(stdout).toBe('reviewed\n');
+    });
+
+    it.runIf(availableParallelism() > 2)('leaves two processor threads free in a browser review', () => {
+      expect(Number(runToTheEnd('--browser-review', 'nproc').stdout)).toBe(availableParallelism() - 2);
+    });
+  });
+
+  describe('when a browser review is going and another starts', () => {
+    let first;
+    let second;
+    let message;
+
+    beforeEach(async () => {
+      const untilToldToEnd = 'echo started; until [ -e "$GO" ]; do sleep 0.05; done; echo first ended >> $LOG';
+      first = spawn(script, ['--browser-review', 'sh', '-c', untilToldToEnd], { env });
+      await once(first.stdout, 'data');
+      second = spawn(script, ['--browser-review', 'sh', '-c', 'echo second ran >> $LOG'], { env });
+      [message] = await once(second.stderr, 'data');
+    });
+
+    afterEach(() => {
+      first.kill();
+      second.kill();
+    });
+
+    it('says it is waiting, and runs once the first ends', async () => {
+      writeFileSync(env.GO, '');
+      await once(second, 'close');
+      expect([String(message), readFileSync(env.LOG, 'utf8')]).toEqual([
+        'Waiting for another browser review to finish.\n',
+        'first ended\nsecond ran\n',
+      ]);
+    });
+  });
+
   describe('when another run is going', () => {
     let first;
     let second;
