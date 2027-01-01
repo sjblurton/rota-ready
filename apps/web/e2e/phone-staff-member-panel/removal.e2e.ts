@@ -40,9 +40,12 @@ test.describe.serial('when the Owner removes a Staff Member with no Shifts from 
     ).toBeVisible();
   });
 
-  test('Remove from this Week closes the panel without asking', async () => {
+  test('Remove from this Week closes the panel', async () => {
     await page.getByRole('dialog', { name: 'Bo Birch' }).getByRole('button', { name: 'Remove from this Week' }).click();
     await expect(page.locator('[role="dialog"]')).toHaveCount(0);
+  });
+
+  test('the Owner is not asked first', async () => {
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
   });
 

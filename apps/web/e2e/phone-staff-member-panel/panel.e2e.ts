@@ -180,7 +180,7 @@ test.describe.serial('when the Owner reads a Draft weekend of a Staff Member wit
     await screenshotStep(page, { browserName, testInfo });
   });
 
-  test('the weekend days are Off', async () => {
+  test('the Saturday is Off', async () => {
     await expect(
       page
         .getByRole('dialog', { name: 'Bo Birch' })
@@ -189,6 +189,9 @@ test.describe.serial('when the Owner reads a Draft weekend of a Staff Member wit
         .getByRole('cell')
         .nth(1),
     ).toHaveText('Off');
+  });
+
+  test('the Sunday is Off', async () => {
     await expect(
       page
         .getByRole('dialog', { name: 'Bo Birch' })

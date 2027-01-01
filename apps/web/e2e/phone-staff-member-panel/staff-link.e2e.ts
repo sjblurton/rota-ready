@@ -57,18 +57,18 @@ test.describe.serial('when the Owner shares a Staff Link from the panel', () => 
     await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
   });
 
-  test('Open points at the Staff Link', async () => {
-    await expect(
-      page.getByRole('dialog', { name: 'Staff Link', exact: true }).getByRole('link', { name: 'Open' }),
-    ).toHaveAttribute('href', /\/s\/[^/]+$/);
+  test('Open points at the Staff Link shown', async () => {
+    const link = page.getByRole('dialog', { name: 'Staff Link', exact: true });
+    const shown = await link.getByText(/\/s\/[^/]+$/).innerText();
+    await expect(link.getByRole('link', { name: 'Open' })).toHaveAttribute('href', shown);
   });
 
-  test('the Staff Link can be sent by WhatsApp', async () => {
-    await expect(
-      page
-        .getByRole('dialog', { name: 'Staff Link', exact: true })
-        .getByRole('link', { name: 'Choose in WhatsApp who gets Ana Ash' }),
-    ).toHaveAttribute('href', /^https:\/\/wa\.me\/.*%2Fs%2F[^%]+/);
+  test('WhatsApp is given the Staff Link shown', async () => {
+    const link = page.getByRole('dialog', { name: 'Staff Link', exact: true });
+    const shown = await link.getByText(/\/s\/[^/]+$/).innerText();
+    const whatsApp = link.getByRole('link', { name: 'Choose in WhatsApp who gets Ana Ash' });
+    await expect(whatsApp).toHaveAttribute('href', /^https:\/\/wa\.me\//);
+    expect(await whatsApp.getAttribute('href')).toContain(encodeURIComponent(shown));
   });
 
   test('Copy link copies the Staff Link', async () => {
