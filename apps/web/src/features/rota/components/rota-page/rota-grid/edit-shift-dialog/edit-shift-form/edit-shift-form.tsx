@@ -18,6 +18,7 @@ import { KeepsItsHeight } from '@/features/rota/components/rota-page/rota-grid/k
 import { ShiftFields } from '@/features/rota/components/rota-page/rota-grid/shift-fields/shift-fields';
 import { ShiftFormNotices } from '@/features/rota/components/rota-page/rota-grid/shift-form-notices/shift-form-notices';
 import { ShiftRefusal } from '@/features/rota/components/rota-page/rota-grid/shift-refusal/shift-refusal';
+import { DeletedShiftNote } from './deleted-shift-note/deleted-shift-note';
 import { ShiftPersonAndDayFields } from './shift-person-and-day-fields/shift-person-and-day-fields';
 import { useEditShiftForm } from './use-edit-shift-form';
 
@@ -43,8 +44,8 @@ export function EditShiftForm({
   warnings,
 }: EditShiftFormProps) {
   const { t } = useTranslation();
-  const { form, seen, closeOfShiftDepartment, attachForm, isStillShown, isSaving, onSubmit, addAnother } =
-    useEditShiftForm({ rotaRef, shift, isOpen, onDone, onAddAnother });
+  const edit = useEditShiftForm({ rotaRef, shift, isOpen, onDone, onAddAnother });
+  const { form, seen, closeOfShiftDepartment, attachForm, isStillShown, isSaving, isDeleted } = edit;
 
   return (
     <FormProvider {...form}>
@@ -52,7 +53,7 @@ export function EditShiftForm({
         ref={attachForm}
         noValidate
         className="flex flex-col gap-6"
-        onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
+        onSubmit={(event) => void form.handleSubmit(edit.onSubmit)(event)}
       >
         <DialogBody>
           <KeepsItsHeight>
@@ -77,9 +78,9 @@ export function EditShiftForm({
           </KeepsItsHeight>
         </DialogBody>
         <DialogFooter pinned layout={onAddAnother ? 'first-on-own-row' : 'row'}>
-          <DialogFooterLine>{warnings}</DialogFooterLine>
+          <DialogFooterLine>{isDeleted ? <DeletedShiftNote /> : warnings}</DialogFooterLine>
           {onAddAnother && (
-            <Button type="button" variant="outline" disabled={isSaving} onClick={addAnother}>
+            <Button type="button" variant="outline" disabled={isSaving || isDeleted} onClick={edit.addAnother}>
               {t('rota.editShift.addAnother')}
             </Button>
           )}
@@ -88,13 +89,14 @@ export function EditShiftForm({
             shift={seen}
             summary={summary}
             isOpen={isStillShown}
-            isDisabled={isSaving}
+            isDisabled={isSaving || isDeleted}
             onDone={onDone}
+            keepTyping={edit.keepTyping}
           />
           <DialogClose asChild>
             <DialogCancel>{t('rota.editShift.cancel')}</DialogCancel>
           </DialogClose>
-          <Button type="submit" disabled={isSaving}>
+          <Button type="submit" disabled={isSaving || isDeleted}>
             {t('rota.editShift.submit')}
           </Button>
         </DialogFooter>

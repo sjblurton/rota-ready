@@ -36,7 +36,6 @@ test.describe.serial('The phone Rota', () => {
       .getByRole('button', { name: new RegExp(`^Edit ${fifth}'s Shift on ${emptyDay}, 10:00–14:00`) })
       .click();
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });
-    await edit.getByLabel('Notes (optional)').fill('Mine');
     shift = await changeShift(owner, { venueId, shift, changes: { notes: 'Theirs' } });
     await edit.getByRole('button', { name: 'Save changes' }).click();
     const changed = page.getByRole('alertdialog', { name: 'Someone else changed this Shift' });
@@ -79,7 +78,8 @@ test.describe.serial('The phone Rota', () => {
     await edit.getByRole('button', { name: 'Add another Shift' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toHaveCount(0);
+    await expect(edit.getByLabel('Notes (optional)')).toHaveValue('Mine');
     await deleteShift(owner, { venueId, shift });
   });
 

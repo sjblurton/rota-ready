@@ -20,6 +20,7 @@ interface DeleteShiftDialogProps {
   isOpen: () => boolean;
   isDisabled: boolean;
   onDone: () => void;
+  keepTyping: ((theirs: Shift) => void) | undefined;
 }
 
 async function throwUnlessDealtWith(refusal: Promise<boolean>, error: unknown) {
@@ -28,9 +29,10 @@ async function throwUnlessDealtWith(refusal: Promise<boolean>, error: unknown) {
   }
 }
 
-export function DeleteShiftDialog({ rotaRef, shift, summary, isOpen, isDisabled, onDone }: DeleteShiftDialogProps) {
+export function DeleteShiftDialog(props: DeleteShiftDialogProps) {
+  const { rotaRef, shift, summary, isOpen, isDisabled, onDone, keepTyping } = props;
   const { t } = useTranslation();
-  const { onRefused } = useShiftConflict({ rotaRef, shift, action: 'delete', isOpen, onDone });
+  const { onRefused } = useShiftConflict({ rotaRef, shift, action: 'delete', isOpen, onDone, keepTyping });
   const remove = useDeleteShift({ rotaRef, shift });
 
   async function deleteShift() {

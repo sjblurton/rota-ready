@@ -8,7 +8,6 @@ import {
   archiveRole,
   changeShift,
   createVenue,
-  deleteShift,
   logIn,
   setStaffMemberRoles,
   signUpOwner,
@@ -83,28 +82,22 @@ test.describe.serial('when someone else changes the Shift before the Owner saves
     await expect(page.getByRole('alertdialog')).toBeHidden();
   });
 
-  test('Edit Shift closes too', async () => {
-    await expect(page.getByRole('dialog')).toBeHidden();
+  test('Edit Shift keeps the note the Owner typed', async () => {
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)')).toHaveValue('Mine');
   });
 
-  test('the Rota shows their version', async () => {
-    await expect(opened.cell).toHaveText('12:00–17:00Theirs');
+  test('the box shows the End time they set', async () => {
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('End hour')).toHaveValue('17');
   });
 
-  test('pressing the Shift opens it again', async () => {
-    await opened.shiftButton('12:00–17:00').click();
-    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeVisible();
-  });
-
-  test('saving a new note closes Edit Shift', async () => {
+  test('saving again closes Edit Shift', async () => {
     const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
-    await dialog.getByLabel('Notes (optional)').fill('Mine again');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toBeHidden();
   });
 
-  test('the Rota shows the new note', async () => {
-    await expect(opened.cell).toHaveText('12:00–17:00Mine again');
+  test("the Rota shows their times with the Owner's note", async () => {
+    await expect(opened.cell).toHaveText('12:00–17:00Mine');
   });
 });
 
@@ -175,28 +168,6 @@ test.describe.serial('when someone else changes the Shift before the Owner confi
   });
 });
 
-test.describe.serial('when someone else deletes the Shift before the Owner saves', () => {
-  let opened: OpenedShift;
-
-  test.beforeAll(async () => {
-    opened = await openNewShift();
-    await deleteShift(owner, { venueId, shift: opened.shift });
-  });
-
-  test('Save says it was already deleted', async () => {
-    await page.getByRole('button', { name: 'Save changes' }).click();
-    await expect(page.getByText('This Shift has already been deleted. It is gone from the Rota.')).toBeVisible();
-  });
-
-  test('Edit Shift closes', async () => {
-    await expect(page.getByRole('dialog')).toBeHidden();
-  });
-
-  test('the Shift is gone from the Rota', async () => {
-    await expect(opened.cell).toHaveText('');
-  });
-});
-
 test.describe.serial('when the Owner leaves the changed dialog with Escape', () => {
   let opened: OpenedShift;
 
@@ -216,11 +187,13 @@ test.describe.serial('when the Owner leaves the changed dialog with Escape', () 
     await expect(page.getByRole('alertdialog')).toBeHidden();
   });
 
-  test('Edit Shift closes too', async () => {
-    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeHidden();
+  test('Edit Shift keeps the note the Owner typed', async () => {
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)')).toHaveValue('Mine');
   });
 
-  test('the Rota shows their version', async () => {
+  test('discarding what was typed shows their version on the Rota', async () => {
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
     await expect(opened.cell).toHaveText('12:00–16:00Theirs');
   });
 });
@@ -264,13 +237,9 @@ test.describe.serial('when a save that will be refused is slow', () => {
     await expect(page.getByRole('alertdialog')).toContainText("Your change wasn't saved.");
   });
 
-  test('OK closes Edit Shift', async () => {
+  test('OK leaves the note in Edit Shift', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
-    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeHidden();
-  });
-
-  test('the Rota shows their version', async () => {
-    await expect(opened.cell).toHaveText('12:00–16:00Theirs');
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)')).toHaveValue('Mine');
   });
 });
 

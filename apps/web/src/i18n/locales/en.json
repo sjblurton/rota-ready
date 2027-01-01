@@ -885,6 +885,7 @@
       "taken": "Already working"
     },
     "editShift": {
+      "deleted": "This Shift has been deleted.",
       "needsCover": "Needs cover: “{{reason}}”",
       "label": "Edit {{name}}'s Shift on {{day}}, {{times}}",
       "title": "Edit Shift",

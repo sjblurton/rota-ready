@@ -175,6 +175,9 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
       'Notes: Theirs (was no notes)',
     );
     await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
+    await expect(dialog.getByLabel('Notes (optional)')).toHaveValue('Mine');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
     await expect(dialog).toBeHidden();
     await deleteShift(owner, { venueId, shift });
     await fastForwardOnceApiIsIdle(page, 5000);

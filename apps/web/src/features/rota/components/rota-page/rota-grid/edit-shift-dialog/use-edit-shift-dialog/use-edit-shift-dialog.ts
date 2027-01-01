@@ -6,6 +6,7 @@ import {
   shiftButtonId,
   weekHeadingId,
 } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
+import { hasLeftItsCell } from '@/features/rota/hooks/shift-forms/shift-forms';
 import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
 import { rotaQuery, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useSheetHeading } from '@/features/rota/components/rota-page/rota-grid/sheet-heading/sheet-heading';
@@ -45,37 +46,58 @@ function localDayOf({ startsAt }: Shift, timeZone: string) {
   return localDateOf(new Date(startsAt), timeZone);
 }
 
-function useCellOfDeletedShift({ rotaRef, shift }: UseFocusAfterClosingArguments) {
+function useCellOfShift({ rotaRef, shift }: UseFocusAfterClosingArguments) {
   const { timeZone } = useRotaWeek(rotaRef);
   const queryClient = useQueryClient();
   const focusTargets = useRotaFocusTargets();
 
-  return () => {
-    const shifts = queryClient.getQueryData(rotaQuery(rotaRef).queryKey)?.shifts ?? [];
-    if (shifts.some(({ id }) => id === shift.id)) {
-      return;
-    }
+  function savedShifts() {
+    return queryClient.getQueryData(rotaQuery(rotaRef).queryKey)?.shifts ?? [];
+  }
+
+  function savedShift() {
+    return savedShifts().find(({ id }) => id === shift.id);
+  }
+
+  function hasShiftLeft() {
+    return hasLeftItsCell({ shift, timeZone }, savedShift());
+  }
+
+  function isShiftSaved() {
+    return savedShift() !== undefined;
+  }
+
+  function leftBehind() {
     const { staffMemberId } = shift;
     const day = localDayOf(shift, timeZone);
-    const left = shifts.find((other) => other.staffMemberId === staffMemberId && localDayOf(other, timeZone) === day);
+    const left = savedShifts().find(
+      (other) => other.id !== shift.id && other.staffMemberId === staffMemberId && localDayOf(other, timeZone) === day,
+    );
     return (
       (left && focusTargets.find(shiftButtonId(left.id))) ??
       focusTargets.find(cellAddButtonId({ staffMemberId, day })) ??
       focusTargets.find(weekHeadingId)
     );
-  };
+  }
+
+  return { hasShiftLeft, isShiftSaved, leftBehind };
 }
 
 function useFocusAfterClosing({ rotaRef, shift, onClosed }: UseFocusAfterClosingArguments) {
   const trigger = useRef<HTMLButtonElement>(null);
   const sheetHeading = useSheetHeading();
-  const cellOfDeletedShift = useCellOfDeletedShift({ rotaRef, shift });
+  const cell = useCellOfShift({ rotaRef, shift });
 
-  function focusWhenTriggerIsGone(event: Event) {
-    if (trigger.current) {
+  function neighbourOfGoneTrigger() {
+    return cell.isShiftSaved() ? undefined : cell.leftBehind();
+  }
+
+  function focusWhenShiftHasLeft(event: Event) {
+    if (trigger.current && !cell.hasShiftLeft()) {
       return;
     }
-    const target = sheetHeading ? sheetHeading.current : cellOfDeletedShift();
+    const neighbour = trigger.current ? cell.leftBehind : neighbourOfGoneTrigger;
+    const target = sheetHeading ? sheetHeading.current : neighbour();
     if (!target) {
       return;
     }
@@ -85,7 +107,7 @@ function useFocusAfterClosing({ rotaRef, shift, onClosed }: UseFocusAfterClosing
 
   function onCloseAutoFocus(event: Event) {
     if (!onClosed) {
-      focusWhenTriggerIsGone(event);
+      focusWhenShiftHasLeft(event);
       return;
     }
     event.preventDefault();

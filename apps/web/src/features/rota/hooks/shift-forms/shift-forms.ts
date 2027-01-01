@@ -63,7 +63,7 @@ export function useHeldShiftForms({ departmentId, weekStart }: UseHeldShiftForms
   );
 }
 
-function hasLeftItsCell({ shift, timeZone }: NonNullable<ShiftForm['edited']>, now: Shift | undefined) {
+export function hasLeftItsCell({ shift, timeZone }: NonNullable<ShiftForm['edited']>, now: Shift | undefined) {
   const dayOf = ({ startsAt }: Shift) => localDateOf(new Date(startsAt), timeZone);
   return !now || now.staffMemberId !== shift.staffMemberId || dayOf(now) !== dayOf(shift);
 }

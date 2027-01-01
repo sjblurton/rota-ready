@@ -684,12 +684,13 @@ test.describe.serial('when the open Shift leaves the day while its save waits', 
     await expect(page.getByRole('alertdialog')).toContainText("Your change wasn't saved.");
   });
 
-  test('OK closes Edit Shift', async () => {
+  test('OK leaves the note in Edit Shift', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
-    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeHidden();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)')).toHaveValue('Mine');
   });
 
-  test('the Shift is gone from Thursday', async () => {
+  test('saving again takes the Shift off Thursday', async () => {
+    await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByRole('dialog').getByRole('button', { name: /^Edit Leo Grant/ })).toHaveCount(1);
     await expect(page.getByRole('dialog').getByRole('button', { name: /^Edit Kit Morgan/ })).toHaveCount(0);
   });
