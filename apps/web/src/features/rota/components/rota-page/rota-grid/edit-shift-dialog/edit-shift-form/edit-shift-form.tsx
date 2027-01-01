@@ -63,14 +63,17 @@ export function EditShiftForm({
                 closeOfShiftDepartment={closeOfShiftDepartment}
                 currentRole={{ id: shift.roleId, name: shift.role }}
                 ignoredShiftId={shift.id}
-              >
-                {warnings}
-                <ShiftFormNotices
-                  rotaRef={rotaRef}
-                  closeOfShiftDepartment={closeOfShiftDepartment}
-                  ignoredShiftId={shift.id}
-                />
-              </ShiftFields>
+                notices={
+                  <>
+                    {warnings}
+                    <ShiftFormNotices
+                      rotaRef={rotaRef}
+                      closeOfShiftDepartment={closeOfShiftDepartment}
+                      ignoredShiftId={shift.id}
+                    />
+                  </>
+                }
+              />
               <FieldError errors={[form.formState.errors.root]} />
             </FieldGroup>
           </KeepsItsHeight>

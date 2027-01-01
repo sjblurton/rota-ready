@@ -226,7 +226,9 @@ test.describe.serial('when a scrollbar appears on a computer that shows them', (
     await form.getByLabel('Start hour').selectOption('17');
     await form.getByRole('checkbox', { name: 'Until close' }).click();
     await resizeWindow(page, { width: 1280, height: 600 });
-    await expect.poll(() => form.evaluate((element) => element.offsetWidth - element.clientWidth)).toBeGreaterThan(0);
+    await expect
+      .poll(() => form.evaluate((element: HTMLElement) => element.offsetWidth - element.clientWidth))
+      .toBeGreaterThan(0);
     await scrollToEnd(form.getByLabel('Notes (optional)'));
     placeBefore = await form.getByRole('checkbox', { name: 'Until close' }).boundingBox();
   });
@@ -331,7 +333,7 @@ test.describe.serial('when a second day is chosen after Add Shift found no End t
   });
 });
 
-test.describe.serial('when a second day with a later close shortens a recent time', () => {
+test.describe.serial('when a second day with an earlier close shortens a recent time', () => {
   let ownVenue: Owner;
   let page: Page;
   let thursday: string;
@@ -394,6 +396,64 @@ test.describe.serial('when a second day with a later close shortens a recent tim
     await secondDay.click();
     await expect(secondDay).toHaveAttribute('aria-pressed', 'true');
     expect(await secondDay.boundingBox()).toEqual(placeBefore);
+  });
+});
+
+test.describe.serial('when the window gets wider with recent times on two rows', () => {
+  let ownVenue: Owner;
+  let page: Page;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    ownVenue = await signUpOwner(baseURL);
+    const venue = await createVenue(ownVenue, { name: venueName, timeZone });
+    const chef = await addRole(ownVenue, { venueId: venue.id, name: 'Chef' });
+    const jo = await addStaffMember(ownVenue, venue.id, { name: staffName, roleId: chef.id });
+    await setOpeningHours(ownVenue, venue.id, {
+      weekdays: everyDay,
+      periods: [{ opensAt: '12:00', closesAt: '23:00' }],
+    });
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await logIn(page, ownVenue, venueName);
+    const thisWeek = await thisWeekShownTo(page, venue.id);
+    const lastWeek = addDays(thisWeek, -7);
+    const shifts = [
+      { date: lastWeek, startTime: '12:00', endTime: '16:00' },
+      { date: addDays(lastWeek, 1), startTime: '17:00', endTime: '', untilClose: true },
+      { date: addDays(thisWeek, 14), startTime: '12:00', endTime: '16:00' },
+    ];
+    for (const shift of shifts) {
+      await addShift(ownVenue, { id: venue.id, timeZone }, { staffMemberId: jo.id, ...shift });
+    }
+    await page.goto(`/venues/${venue.id}/rota/${addDays(thisWeek, 14)}`);
+    await resizeWindow(page, { width: 320, height: 500 });
+    const nextDay = formatLocalDate(addDays(thisWeek, 15));
+    await page.getByRole('button', { name: new RegExp(`^Add Shift for ${staffName}, ${nextDay}`) }).click();
+    const form = page.getByRole('dialog', { name: 'Add a Shift' });
+    await expect(form.getByRole('button', { name: /^17:00 to close/ })).toBeVisible();
+    await waitForAnimations(form);
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await ownVenue.api.dispose();
+  });
+
+  test('leaves no blank space under Notes', async () => {
+    await resizeWindow(page, { width: 600, height: 500 });
+    const form = page.getByRole('dialog', { name: 'Add a Shift' });
+    const notes = form.getByLabel('Notes (optional)');
+    await scrollToEnd(notes);
+    await expect
+      .poll(async () => {
+        const field = await notes.boundingBox();
+        const footer = await form.locator('[data-dialog-footer]').boundingBox();
+        return (footer?.y ?? 0) - (field?.y ?? 0) - (field?.height ?? 0);
+      })
+      .toBeLessThan(40);
   });
 });
 

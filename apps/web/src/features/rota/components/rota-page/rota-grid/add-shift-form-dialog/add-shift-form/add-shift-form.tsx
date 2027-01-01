@@ -68,9 +68,11 @@ export function AddShiftForm({ rotaRef, staffMember, day, onDone }: AddShiftForm
                     staffMember={staffMember}
                     closeOfShiftDepartment={closeOfShiftDepartment}
                   />
-                  <ShiftFields rotaRef={rotaRef} closeOfShiftDepartment={closeOfShiftDepartment}>
-                    <ShiftDays days={plan} timeZone={timeZone} isUntilClose={isUntilClose} onToggle={toggleDay}>
-                      {unconfirmedDays ? (
+                  <ShiftFields
+                    rotaRef={rotaRef}
+                    closeOfShiftDepartment={closeOfShiftDepartment}
+                    notices={
+                      unconfirmedDays ? (
                         <UnconfirmedShiftDays days={unconfirmedDays} onSendAgain={sendAgain} />
                       ) : (
                         <>
@@ -89,8 +91,10 @@ export function AddShiftForm({ rotaRef, staffMember, day, onDone }: AddShiftForm
                           )}
                           <FieldError>{failure}</FieldError>
                         </>
-                      )}
-                    </ShiftDays>
+                      )
+                    }
+                  >
+                    <ShiftDays days={plan} timeZone={timeZone} isUntilClose={isUntilClose} onToggle={toggleDay} />
                   </ShiftFields>
                   <FieldError errors={[form.formState.errors.root]} />
                 </FieldGroup>

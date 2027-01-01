@@ -13,8 +13,14 @@ function holdTallestHeight(element: HTMLDivElement | null) {
   }
 
   function startAgain() {
-    element?.style.removeProperty('min-height');
-    hold(element ? Number(getComputedStyle(element).height.replace('px', '')) || 0 : 0);
+    if (!element) {
+      return;
+    }
+    const nested = element.querySelectorAll<HTMLElement>('[data-keeps-height]');
+    for (const holder of [element, ...nested]) {
+      holder.style.removeProperty('min-height');
+    }
+    hold(Number(getComputedStyle(element).height.replace('px', '')) || 0);
   }
 
   const observer = new ResizeObserver(([entry]) => {
