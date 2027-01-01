@@ -2,7 +2,7 @@ import { expect, test, type CDPSession, type Locator, type Page } from '@playwri
 import { openPageIn } from '../journey-page';
 import { createVenue, logIn, signUpOwner } from '../seed';
 import { resizeWindow } from '../resize-window';
-import { closeSettings, nextFrame, openSettingsTab, pressBack, setUpSettings, timeZone, type Settings } from './setup';
+import { addHoursAndDates, closeSettings, nextFrame, pressBack, setUpSettings, timeZone, type Settings } from './setup';
 
 const screens = [
   { label: '390 by 844', size: { width: 390, height: 844 } },
@@ -47,7 +47,7 @@ type DragUpArguments = ScreenSize;
 let settings: Settings;
 
 test.beforeAll(async ({ browser, baseURL }) => {
-  settings = await setUpSettings(browser, baseURL);
+  settings = await setUpSettings(browser, baseURL, addHoursAndDates);
 });
 
 test.afterAll(async () => {
@@ -55,52 +55,52 @@ test.afterAll(async () => {
 });
 
 for (const { label, size } of screens) {
-  for (const name of menuLines) {
-    test.describe.serial(`when ${name} is opened on a ${label} screen`, () => {
-      test.beforeAll(async () => {
-        await openSettingsOn(size);
-      });
+  test.describe.serial(`when the Owner opens each part on a ${label} screen`, () => {
+    test.beforeAll(async () => {
+      await resizeWindow(settings.page, size);
+    });
 
+    for (const name of menuLines) {
       test(`${name} fills the ${label} screen`, async () => {
         const { page } = settings;
         await line(page, name).click();
         await expectFills(dialog(page, name), size);
       });
 
-      test('Back closes it', async () => {
+      test(`Back closes ${name}`, async () => {
         await pressBack(settings.page);
         await expect(dialog(settings.page, name)).toBeHidden();
       });
+    }
+  });
+
+  test.describe.serial(`when the Owner opens a form on a ${label} screen`, () => {
+    test.beforeAll(async () => {
+      await resizeWindow(settings.page, size);
     });
-  }
 
-  for (const { what, part, open } of formsBehindALine) {
-    test.describe.serial(`when ${what} is opened on a ${label} screen`, () => {
-      test.beforeAll(async () => {
-        await openSettingsOn(size);
-        await line(settings.page, part).click();
-      });
-
+    for (const { what, part, open } of formsBehindALine) {
       test(`${what} fills the ${label} screen`, async () => {
+        await line(settings.page, part).click();
         await open(settings.page);
         await expectFills(settings.page.getByRole('dialog'), size);
       });
 
-      test(`Back returns to ${part}`, async () => {
+      test(`Back returns from ${what} to ${part}`, async () => {
         await pressBack(settings.page);
         await expect(dialog(settings.page, part)).toBeVisible();
       });
 
-      test('a second Back returns to the menu', async () => {
+      test(`a second Back after ${what} returns to the menu`, async () => {
         await pressBack(settings.page);
         await expect(settings.page.getByRole('list', { name: 'Settings' })).toBeVisible();
       });
-    });
-  }
+    }
+  });
 
   test.describe.serial(`when the Owner scrolls by touch on a ${label} screen`, () => {
     test.beforeAll(async () => {
-      await openSettingsOn(size);
+      await resizeWindow(settings.page, size);
     });
 
     test(`Opening Hours reaches its last day on ${label}`, async () => {
@@ -109,11 +109,11 @@ for (const { label, size } of screens) {
       const lastLine = dialog(page, 'Opening Hours').getByRole('button', { name: /^Close-down Time/ });
       await scrollByTouchUntilInView(lastLine, size.height);
       await expect(lastLine).toBeInViewport();
+      await pressBack(page);
     });
 
     test(`Special Days reaches its last item on ${label}`, async () => {
       const { page } = settings;
-      await openSettingsTab(page, settings.venueId);
       await line(page, 'Special Days').click();
       const lastItem = dialog(page, 'Special Days')
         .getByRole('list', { name: 'Special Days' })
@@ -122,6 +122,7 @@ for (const { label, size } of screens) {
       const footer = await dialog(page, 'Special Days').locator('[data-dialog-footer]').boundingBox();
       await scrollByTouchUntilInView(lastItem, footer?.y ?? size.height);
       await expect(lastItem).toBeInViewport();
+      await pressBack(page);
     });
   });
 }
@@ -155,11 +156,6 @@ function line(page: Page, name: string) {
 
 function dialog(page: Page, name: string) {
   return page.getByRole('dialog', { name, exact: true });
-}
-
-async function openSettingsOn(size: ScreenSize) {
-  await resizeWindow(settings.page, size);
-  await openSettingsTab(settings.page, settings.venueId);
 }
 
 async function expectFills(shown: Locator, size: ScreenSize) {

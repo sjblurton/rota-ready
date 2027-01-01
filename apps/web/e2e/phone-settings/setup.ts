@@ -1,4 +1,4 @@
-import { addDays } from '@rota-ready/shared';
+import { addDays, weekStartOfDate } from '@rota-ready/shared';
 import { expect, type Browser, type Page } from '@playwright/test';
 import { openPageIn } from '../journey-page';
 import {
@@ -12,7 +12,9 @@ import {
   publishWeek,
   setDepartmentHours,
   signUpOwner,
+  staffMemberNamed,
   thisWeekShownTo,
+  type Owner,
 } from '../seed';
 
 export const venueName = 'The Bell';
@@ -21,10 +23,29 @@ export const phone390 = { width: 390, height: 844 };
 
 export type Settings = Awaited<ReturnType<typeof setUpSettings>>;
 
-export async function setUpSettings(browser: Browser, baseURL: string | undefined) {
+type Seed = (owner: Owner, venueId: string) => Promise<unknown>;
+
+export async function setUpSettings(browser: Browser, baseURL: string | undefined, seedMore?: Seed) {
   const owner = await signUpOwner(baseURL);
   const venueId = (await createVenue(owner, { name: venueName, timeZone })).id;
   await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
+  const chef = await addRole(owner, { venueId, name: 'Chef' });
+  await addStaffMember(owner, venueId, { name: 'Sam', roleId: chef.id });
+  await seedMore?.(owner, venueId);
+  const context = await browser.newContext({
+    viewport: phone390,
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: 'reduce',
+  });
+  const page = await openPageIn(context);
+  await logIn(page, owner, venueName);
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  await expect(page.getByRole('list', { name: 'Settings' })).toBeVisible();
+  return { owner, venueId, context, page };
+}
+
+export async function addHoursAndDates(owner: Owner, venueId: string) {
   await setDepartmentHours(owner, {
     venueId,
     departmentName: 'Kitchen',
@@ -39,18 +60,8 @@ export async function setUpSettings(browser: Browser, baseURL: string | undefine
       closeDownMinutes: 30,
     },
   });
-  const chef = await addRole(owner, { venueId, name: 'Chef' });
-  const sam = await addStaffMember(owner, venueId, { name: 'Sam', roleId: chef.id });
-  const context = await browser.newContext({
-    viewport: phone390,
-    hasTouch: true,
-    isMobile: true,
-    reducedMotion: 'reduce',
-  });
-  const page = await openPageIn(context);
-  await logIn(page, owner, venueName);
-  const thisWeek = await thisWeekShownTo(page, venueId);
-  const publishedWeek = addDays(thisWeek, 35);
+  const publishedWeek = weekStartOfDate('2090-06-05');
+  const sam = await staffMemberNamed(owner, { venueId, name: 'Sam' });
   await addShift(
     owner,
     { id: venueId, timeZone },
@@ -64,10 +75,8 @@ export async function setUpSettings(browser: Browser, baseURL: string | undefine
   );
   await publishWeek(owner, { venueId, weekStart: publishedWeek, departmentName: 'Kitchen' });
   for (let month = 1; month <= 8; month += 1) {
-    await addClosedSpecialDay(owner, { venueId, date: addDays(thisWeek, month * 30) });
+    await addClosedSpecialDay(owner, { venueId, date: addDays(publishedWeek, month * 30) });
   }
-  await openSettingsTab(page, venueId);
-  return { owner, venueId, context, page };
 }
 
 export async function closeSettings({ context, owner }: Settings) {

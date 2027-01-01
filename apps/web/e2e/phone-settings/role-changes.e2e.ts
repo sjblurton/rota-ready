@@ -1,11 +1,10 @@
 import { ROLE_LIMIT } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
 import { openPageIn, screenshotCloseUp, screenshotStep } from '../journey-page';
-import { addRole, createVenue, logIn, moveRole, signUpOwner } from '../seed';
+import { addRole, createVenue, logIn, moveRole, signUpOwner, type Owner } from '../seed';
 import {
   closeSettings,
   openRole,
-  openSettingsTab,
   phone390,
   pressBack,
   setUpSettings,
@@ -132,9 +131,7 @@ test.describe.serial('when the Owner adds the last Role allowed', () => {
 
 test.describe.serial('when a Role is alone in its Department', () => {
   test.beforeAll(async ({ browser, baseURL }) => {
-    settings = await setUpSettings(browser, baseURL);
-    await addServerToBar();
-    await openSettingsTab(settings.page, settings.venueId);
+    settings = await setUpSettings(browser, baseURL, addServerToBar);
   });
 
   test.afterAll(async () => {
@@ -156,9 +153,7 @@ test.describe.serial('when the Owner chooses a Role to merge into', () => {
   let writes: () => string[];
 
   test.beforeAll(async ({ browser, baseURL }) => {
-    settings = await setUpSettings(browser, baseURL);
-    await addRole(settings.owner, { venueId: settings.venueId, name: 'Runner' });
-    await openSettingsTab(settings.page, settings.venueId);
+    settings = await setUpSettings(browser, baseURL, addRunner);
     await openRole(settings.page, 'Runner');
     writes = writesToRoles(settings.page);
   });
@@ -213,10 +208,10 @@ test.describe.serial('when a merge fails the first time', () => {
   const held = Promise.withResolvers<undefined>();
 
   test.beforeAll(async ({ browser, baseURL }) => {
-    settings = await setUpSettings(browser, baseURL);
-    await addRole(settings.owner, { venueId: settings.venueId, name: 'Runner' });
-    await addServerToBar();
-    await openSettingsTab(settings.page, settings.venueId);
+    settings = await setUpSettings(browser, baseURL, async (owner, venueId) => {
+      await addRunner(owner, venueId);
+      await addServerToBar(owner, venueId);
+    });
     await openRole(settings.page, 'Runner');
     await mergeButton('Runner').click();
     await dialog('Merge Runner').getByLabel('Merge Runner into').selectOption('Chef');
@@ -282,9 +277,7 @@ test.describe.serial('when a merge fails the first time', () => {
 
 test.describe.serial('when the Owner archives a Role', () => {
   test.beforeAll(async ({ browser, baseURL }) => {
-    settings = await setUpSettings(browser, baseURL);
-    await addServerToBar();
-    await openSettingsTab(settings.page, settings.venueId);
+    settings = await setUpSettings(browser, baseURL, addServerToBar);
     await openRole(settings.page, 'Server');
     await dialog('Server').getByRole('button', { name: 'Archive Server' }).click();
     await settings.page.route(
@@ -354,8 +347,11 @@ async function addRoleFromTheFooter(department: string, name: string) {
   await expect(dialog('Add a Role')).toBeHidden();
 }
 
-async function addServerToBar() {
-  const { owner, venueId } = settings;
+function addRunner(owner: Owner, venueId: string) {
+  return addRole(owner, { venueId, name: 'Runner' });
+}
+
+async function addServerToBar(owner: Owner, venueId: string) {
   const server = await addRole(owner, { venueId, name: 'Server' });
   await moveRole(owner, { venueId, roleId: server.id, departmentName: 'Bar' });
 }

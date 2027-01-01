@@ -1,16 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { screenshotCloseUp } from '../journey-page';
 import { addRole } from '../seed';
-import {
-  closeSettings,
-  nextFrame,
-  openRole,
-  openSettingsTab,
-  pressBack,
-  setUpSettings,
-  writesToRoles,
-  type Settings,
-} from './setup';
+import { closeSettings, nextFrame, openRole, pressBack, setUpSettings, writesToRoles, type Settings } from './setup';
 
 const aRename = expect.stringMatching(/^PATCH .*\/roles\/[^/]+$/) as unknown;
 const aMove = expect.stringMatching(/^POST .*\/roles\/[^/]+\/move$/) as unknown;
@@ -253,10 +244,10 @@ test.describe.serial('when a Role is opened while another is still closing', () 
   let slowClose: Awaited<ReturnType<Settings['page']['addStyleTag']>>;
 
   test.beforeAll(async ({ browser, baseURL }) => {
-    settings = await setUpSettings(browser, baseURL);
-    await addRole(settings.owner, { venueId: settings.venueId, name: 'Runner' });
-    await addRole(settings.owner, { venueId: settings.venueId, name: 'Server' });
-    await openSettingsTab(settings.page, settings.venueId);
+    settings = await setUpSettings(browser, baseURL, async (owner, venueId) => {
+      await addRole(owner, { venueId, name: 'Runner' });
+      await addRole(owner, { venueId, name: 'Server' });
+    });
     await openRole(settings.page, 'Runner');
     slowClose = await settings.page.addStyleTag({
       content:

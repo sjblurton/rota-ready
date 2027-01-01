@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { screenshotCloseUp, screenshotStep } from '../journey-page';
 import { addDepartment } from '../seed';
-import { closeSettings, openSettingsTab, phone390, pressBack, setUpSettings, type Settings } from './setup';
+import { closeSettings, phone390, pressBack, setUpSettings, type Settings } from './setup';
 
 let settings: Settings;
 
@@ -121,9 +121,9 @@ test.describe.serial('when the Owner adds a Department', () => {
 
 test.describe.serial('when the Owner archives a Department with no Roles', () => {
   test.beforeAll(async ({ browser, baseURL }) => {
-    settings = await setUpSettings(browser, baseURL);
-    await addDepartment(settings.owner, settings.venueId, { name: 'Cellar' });
-    await openSettingsTab(settings.page, settings.venueId);
+    settings = await setUpSettings(browser, baseURL, (owner, venueId) =>
+      addDepartment(owner, venueId, { name: 'Cellar' }),
+    );
     await line('Departments').click();
     await dialog('Departments').getByRole('button', { name: 'Cellar' }).click();
     await dialog('Cellar').getByRole('button', { name: 'Archive Cellar' }).click();

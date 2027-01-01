@@ -1,7 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openPageIn, screenshotCloseUp, screenshotStep } from '../journey-page';
 import { addDepartment, addRole, addStaffMember, createVenue, logIn, setStaffMemberRoles, signUpOwner } from '../seed';
-import { closeSettings, phone390, pressBack, setUpSettings, timeZone, venueName, type Settings } from './setup';
+import {
+  addHoursAndDates,
+  closeSettings,
+  phone390,
+  pressBack,
+  setUpSettings,
+  timeZone,
+  venueName,
+  type Settings,
+} from './setup';
 
 const menuLines = [
   'Venue name',
@@ -23,7 +32,7 @@ const otherParts = [
 let settings: Settings;
 
 test.beforeAll(async ({ browser, baseURL }) => {
-  settings = await setUpSettings(browser, baseURL);
+  settings = await setUpSettings(browser, baseURL, addHoursAndDates);
 });
 
 test.afterAll(async () => {
