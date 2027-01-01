@@ -90,12 +90,16 @@ test.describe.serial("when the Owner adds a Shift for Sam 10 hours after Monday'
     await expect(warningsStatus).toHaveCount(0);
   });
 
-  test('the added Shift is described by the short rest', async () => {
+  test('adding a Tuesday Shift closes the form', async () => {
     await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(tuesday)}` }).click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
     await pickTime(dialog, 'Start', '09:00');
     await pickTime(dialog, 'End', '17:00');
     await dialog.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test('the added Shift is described by the short rest', async () => {
     await expect(tuesdayShift).toHaveAccessibleDescription(
       `Only 10h rest since ${formatLocalDate(monday)}, 15:00–23:00`,
     );
@@ -164,14 +168,16 @@ test.describe.serial("when Sam's rest is short before and after the Bar Shift", 
     );
   });
 
-  test("a Wednesday lunch in Bar that leaves no 24-hour break puts a Rest badge by Sam's name", async ({
-    browserName,
-  }, testInfo) => {
+  test('adding a Wednesday lunch in Bar closes the form', async () => {
     await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(wednesday)}` }).click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
     await pickTime(dialog, 'Start', '13:00');
     await pickTime(dialog, 'End', '16:00');
     await dialog.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test("with no 24-hour break left, a Rest badge shows by Sam's name", async ({ browserName }, testInfo) => {
     await expect(weeklyBadge).toHaveAccessibleDescription('No 24-hour break this Week. Longest: 20h');
     await screenshotCloseUp(samsRow, { name: 'weekly-warning', browserName, testInfo });
   });

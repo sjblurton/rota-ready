@@ -76,13 +76,17 @@ test.describe.serial("when the Owner changes Sam's Tuesday Shift without saving"
 
   test('Edit Shift shows the saved rest warning in full', async ({ browserName }, testInfo) => {
     await tuesdayShift.click();
-    await expect(editShift).toContainText(`Only 10h rest since ${formatLocalDate(plannedWeek)}, 15:00–23:00`);
+    await expect(editShift.locator('[data-shift-warnings]')).toContainText(
+      `Only 10h rest since ${formatLocalDate(plannedWeek)}, 15:00–23:00`,
+    );
     await screenshotCloseUp(editShift, { name: 'edit-dialog-warning', browserName, testInfo });
   });
 
   test("Start at 08:00 warns of 9 hours' rest since Monday's Shift", async () => {
     await pickTime(editShift, 'Start', '08:00');
-    await expect(editShift).toContainText(`Only 9h rest since ${formatLocalDate(plannedWeek)}, 15:00–23:00`);
+    await expect(editShift.locator('[data-shift-warnings]')).toContainText(
+      `Only 9h rest since ${formatLocalDate(plannedWeek)}, 15:00–23:00`,
+    );
   });
 
   test("moving to Thursday announces 6 hours' rest since the Shift in Bar", async ({ browserName }, testInfo) => {
@@ -93,7 +97,9 @@ test.describe.serial("when the Owner changes Sam's Tuesday Shift without saving"
 
   test("moving back to Tuesday warns of Monday's Shift again", async () => {
     await editShift.getByLabel('Day').selectOption(addDays(plannedWeek, 1));
-    await expect(editShift).toContainText(`Only 9h rest since ${formatLocalDate(plannedWeek)}, 15:00–23:00`);
+    await expect(editShift.locator('[data-shift-warnings]')).toContainText(
+      `Only 9h rest since ${formatLocalDate(plannedWeek)}, 15:00–23:00`,
+    );
   });
 
   test('Start at 10:00 leaves no rest warning', async () => {
@@ -113,7 +119,7 @@ test.describe.serial("when the Owner changes Sam's Tuesday Shift without saving"
 
   test('opening the Shift again shows the saved rest warning', async () => {
     await tuesdayShift.click();
-    await expect(editShift).toContainText('Only 10h rest since');
+    await expect(editShift.locator('[data-shift-warnings]')).toContainText('Only 10h rest since');
   });
 
   test('Cancel closes the unchanged Shift', async () => {
@@ -137,7 +143,7 @@ test.describe.serial('when asking about a new time fails while a warning shows',
 
   test('the warning that was showing stays', async () => {
     await failedAfter(() => pickTime(editShift, 'Start', '07:00'));
-    await expect(editShift).toContainText(restSinceBar(plannedWeek, 6));
+    await expect(editShift.locator('[data-shift-warnings]')).toContainText(restSinceBar(plannedWeek, 6));
   });
 });
 
@@ -159,7 +165,7 @@ test.describe.serial('when asking about another Staff Member fails', () => {
 
   test("choosing Sam Jones again shows Sam's saved rest warning", async () => {
     await editShift.getByLabel('Staff Member').selectOption({ label: 'Sam Jones' });
-    await expect(editShift).toContainText('Only 10h rest since');
+    await expect(editShift.locator('[data-shift-warnings]')).toContainText('Only 10h rest since');
   });
 });
 
@@ -183,7 +189,7 @@ test.describe.serial("when the Owner's new times can't be saved after leaving en
   test('putting the saved times back shows the saved rest warning', async () => {
     await pickTime(editShift, 'Start', '09:00');
     await pickTime(editShift, 'End', '17:00');
-    await expect(editShift).toContainText('Only 10h rest since');
+    await expect(editShift.locator('[data-shift-warnings]')).toContainText('Only 10h rest since');
   });
 });
 
@@ -218,8 +224,12 @@ test.describe.serial('when the Owner fills in a Shift for Sam 7 hours after the 
     await expect(newShiftDialog.getByRole('status').filter({ hasText: restSinceBar(monday, 7) })).toBeVisible();
   });
 
-  test('the added Shift is described by the same warning', async () => {
+  test('Add Shift closes the form', async () => {
     await newShiftDialog.getByRole('button', { name: 'Add Shift' }).click();
+    await expect(newShiftDialog).toHaveCount(0);
+  });
+
+  test('the added Shift is described by the same warning', async () => {
     const added = samsRow.getByRole('button', {
       name: `Edit Sam Jones's Shift on ${formatLocalDate(thursday)}, 09:00–17:00`,
     });
@@ -253,8 +263,12 @@ test.describe.serial("when Monday's Shift ends early after the Owner looked at T
     await page.unroute('**/rest-warnings');
   });
 
-  test("saving Monday's early end takes the warning off Tuesday's Shift", async () => {
+  test("saving Monday's early end closes Edit Shift", async () => {
     await editShift.getByRole('button', { name: 'Save' }).click();
+    await expect(editShift).toHaveCount(0);
+  });
+
+  test("the warning comes off Tuesday's Shift", async () => {
     await expect(laterShift).not.toHaveAccessibleDescription(/rest since/);
   });
 
