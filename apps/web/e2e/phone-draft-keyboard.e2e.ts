@@ -1,4 +1,4 @@
-import { addDays } from '@rota-ready/shared';
+import { addDays, plan } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Page, type Route } from '@playwright/test';
 import { STUB_HOLD_UNTIL_RELEASED, releaseHeldStub } from './anthropic-stub';
 import { openPageIn, screenshotStep } from './journey-page';
@@ -27,7 +27,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
   owner = await signUpOwner(baseURL);
   const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
   venueId = venue.id;
-  await putVenueOnPlan(venueId, 'preview');
+  await putVenueOnPlan(venueId, plan.preview);
   const floor = await addRole(owner, { venueId, name: 'Floor' });
   await addStaffMember(owner, venueId, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
   await addShiftNeed(owner, venueId, {
