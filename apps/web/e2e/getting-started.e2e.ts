@@ -75,8 +75,8 @@ const draftSteps = [
 ];
 const confirmedSteps = [
   'Open a Published Week on the Rota.',
-  'Read the badge under each Shift: Not seen or Seen. On a phone, a tick means Seen and a crossed-out speech bubble means Not seen. Open the Shift to read it in words.',
-  'Click a Needs cover badge to read the reason, if they gave one. On a phone, or from the purple message at the top of the Week, open the Shift to read it.',
+  'Read the badge under each Shift: Not seen or Seen.',
+  'Click a Needs cover badge to read the reason, if they gave one.',
   "No reply means the Shift has started and it isn't marked Seen.",
 ];
 function overviewOf(steps: string[]) {
@@ -361,15 +361,12 @@ test.describe.serial('The Getting started page', () => {
     await screenshotCloseUp(steps.first(), { name: 'first-step', browserName, testInfo });
   });
 
-  test('ends Change a published Week with Tips on new and Removed Shifts, notes, Staff Links, Discard changes and Departments', async ({
+  test('ends Change a published Week with Tips on added and deleted Shifts, Discard changes and Departments', async ({
     browserName,
   }, testInfo) => {
     const tipItems = page.getByRole('main').locator('ul > li');
     await expect(tipItems).toHaveText([
-      /shows New until you click Send Updates/,
-      /and it shows Removed for the person who had it/,
-      /only a Shift's notes or Role/,
-      /Staff keep seeing the old Shift on their Staff Link until you click Send Updates/,
+      /Add or delete Shifts before you click Send Updates too/,
       /click Discard changes to put the Week back to what Staff Links show/,
       /click Send Updates on each Department's tab/,
     ]);
