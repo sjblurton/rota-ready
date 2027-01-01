@@ -60,6 +60,14 @@ for (const { device, options } of devices) {
       return page.getByRole('heading', { name: weekHeadingName(weekStart) });
     }
 
+    async function openStartWeekHoldingTheRest() {
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      await page.goto(`/venues/${venueId}/rota/${startWeek}?department=${barId}`);
+      await expect(heading(startWeek)).toBeVisible();
+      releaseWeeks = await holdEveryWeekBut(page, startWeek);
+      await pauseClockWhereItIs(page);
+    }
+
     async function letWeeksArrive() {
       await page.clock.resume();
       releaseWeeks();
@@ -79,100 +87,86 @@ for (const { device, options } of devices) {
       startWeek = addDays(thisWeek, 14);
     });
 
-    test.beforeEach(async () => {
-      await page.goto(`/venues/${venueId}/rota/${startWeek}?department=${barId}`);
-      await expect(heading(startWeek)).toBeVisible();
-      releaseWeeks = await holdEveryWeekBut(page, startWeek);
-      await pauseClockWhereItIs(page);
-    });
-
-    test.afterEach(async () => {
-      await page.clock.resume();
-      await page.unrouteAll({ behavior: 'ignoreErrors' });
-    });
-
     test.afterAll(async () => {
       await page.context().close();
       await owner.api.dispose();
     });
 
-    test.describe('when Next Week is pressed and that Week is still loading', () => {
-      test.beforeEach(async () => {
-        await clickWeekLinkWithoutWaiting(page, { link: 'Next Week' });
-      });
+    test.describe.serial('when Next Week is pressed twice before the next Week loads', () => {
+      test.beforeAll(openStartWeekHoldingTheRest);
 
-      test('gives Next Week the address of the Week after the one loading', async () => {
+      test('the first press gives Next Week the address of the Week after the one loading', async () => {
+        await clickWeekLinkWithoutWaiting(page, { link: 'Next Week' });
         await expect(page.getByRole('link', { name: 'Next Week' })).toHaveAttribute(
           'href',
           rotaAddress(addDays(startWeek, 14)),
         );
       });
 
-      test.describe('when Next Week is pressed again', () => {
-        test.beforeEach(async () => {
+      test('the second press moves two Weeks on, keeping the Department', async () => {
+        await clickWeekLinkWithoutWaiting(page, { link: 'Next Week' });
+        await letWeeksArrive();
+        await expect(heading(addDays(startWeek, 14))).toBeVisible();
+        await expect(page).toHaveURL(rotaAddress(addDays(startWeek, 14)));
+      });
+    });
+
+    test.describe.serial('when the next Week is still loading after a press of Next Week', () => {
+      test.beforeAll(async () => {
+        await openStartWeekHoldingTheRest();
+        await clickWeekLinkWithoutWaiting(page, { link: 'Next Week' });
+      });
+
+      test('Today goes to this Week, keeping the Department', async () => {
+        await page.getByRole('link', { name: /^Today$|Go to this Week$/ }).click();
+        await letWeeksArrive();
+        await expect(heading(thisWeek)).toBeVisible();
+        await expect(page).toHaveURL(rotaAddress(thisWeek));
+      });
+    });
+
+    if (options.viewport.width < 500) {
+      test.describe.serial('when a phone is still loading the next Week after a press of Next Week', () => {
+        test.beforeAll(async () => {
+          await openStartWeekHoldingTheRest();
           await clickWeekLinkWithoutWaiting(page, { link: 'Next Week' });
-          await letWeeksArrive();
         });
 
-        test('moves two Weeks on, keeping the Department', async () => {
+        test('a swipe to the next Week moves two Weeks on', async () => {
+          await swipeToNextWeek(page);
+          await letWeeksArrive();
           await expect(heading(addDays(startWeek, 14))).toBeVisible();
           await expect(page).toHaveURL(rotaAddress(addDays(startWeek, 14)));
         });
       });
 
-      test.describe('when Today is pressed', () => {
-        test.beforeEach(async () => {
-          await page.getByRole('link', { name: /^Today$|Go to this Week$/ }).click();
-          await letWeeksArrive();
-        });
-
-        test('goes to this Week, keeping the Department', async () => {
-          await expect(heading(thisWeek)).toBeVisible();
-          await expect(page).toHaveURL(rotaAddress(thisWeek));
-        });
-      });
-
-      if (options.viewport.width < 500) {
-        test.describe('when the page is then swiped to the next Week', () => {
-          test.beforeEach(async () => {
-            await swipeToNextWeek(page);
-            await letWeeksArrive();
-          });
-
-          test('moves two Weeks on', async () => {
-            await expect(heading(addDays(startWeek, 14))).toBeVisible();
-            await expect(page).toHaveURL(rotaAddress(addDays(startWeek, 14)));
-          });
-        });
-      }
-    });
-
-    test.describe('when Previous Week and then Next Week are pressed', () => {
-      test.beforeEach(async () => {
-        await clickWeekLinkWithoutWaiting(page, { link: 'Previous Week' });
-        await clickWeekLinkWithoutWaiting(page, { link: 'Next Week' });
-        await letWeeksArrive();
-      });
-
-      test('ends on the Week it started from', async () => {
-        await expect(page).toHaveURL(rotaAddress(startWeek));
-        await expect(heading(startWeek)).toBeVisible();
-      });
-    });
-
-    if (options.viewport.width < 500) {
-      test.describe('when the page is swiped to the next Week and then Next Week is pressed', () => {
-        test.beforeEach(async () => {
+      test.describe.serial('when a phone is still loading the next Week after a swipe', () => {
+        test.beforeAll(async () => {
+          await openStartWeekHoldingTheRest();
           await swipeToNextWeek(page);
+        });
+
+        test('Next Week moves two Weeks on', async () => {
           await clickWeekLinkWithoutWaiting(page, { link: 'Next Week' });
           await letWeeksArrive();
-        });
-
-        test('moves two Weeks on', async () => {
           await expect(heading(addDays(startWeek, 14))).toBeVisible();
           await expect(page).toHaveURL(rotaAddress(addDays(startWeek, 14)));
         });
       });
     }
+
+    test.describe.serial('when the Week before is still loading after a press of Previous Week', () => {
+      test.beforeAll(async () => {
+        await openStartWeekHoldingTheRest();
+        await clickWeekLinkWithoutWaiting(page, { link: 'Previous Week' });
+      });
+
+      test('Next Week ends on the Week it started from', async () => {
+        await clickWeekLinkWithoutWaiting(page, { link: 'Next Week' });
+        await letWeeksArrive();
+        await expect(page).toHaveURL(rotaAddress(startWeek));
+        await expect(heading(startWeek)).toBeVisible();
+      });
+    });
   });
 }

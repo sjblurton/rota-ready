@@ -159,12 +159,15 @@ test.describe('when a new Owner has no Venue yet', () => {
   });
 });
 
+test.beforeAll(() => {
+  execFileSync('pnpm', ['--filter', '@rota-ready/api', 'db:seed'], { stdio: 'inherit' });
+});
+
 type OpenWeekArguments = { weekStart: string; department?: string };
 
 test.describe.serial('when the Owner of the busy Venue is signed in', () => {
   let page: Page;
   let venueId: string;
-  let samsStaffLink: string;
 
   async function screenshotAndClose(dialog: Locator, screen: string, options: { mask?: Locator[] } = {}) {
     await readyForScreenshot(page);
@@ -185,7 +188,6 @@ test.describe.serial('when the Owner of the busy Venue is signed in', () => {
   }
 
   test.beforeAll(async ({ browser }) => {
-    execFileSync('pnpm', ['--filter', '@rota-ready/api', 'db:seed'], { stdio: 'inherit' });
     page = await openFixedClockPage(browser);
     await logInAs(page, SEEDED_OWNER);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(SEEDED_VENUE, { timeout: 15_000 });
@@ -300,7 +302,6 @@ test.describe.serial('when the Owner of the busy Venue is signed in', () => {
     await page.getByRole('button', { name: 'Staff Link for Sam Jones' }).click();
     const link = page.getByRole('dialog').getByLabel('Link', { exact: true });
     await expect(link).toHaveValue(/\/s\/[\w-]{43}$/);
-    samsStaffLink = await link.inputValue();
     await screenshotAndClose(page.getByRole('dialog'), 'staff-link-dialog.png', { mask: [link] });
   });
 
@@ -371,29 +372,43 @@ test.describe.serial('when the Owner of the busy Venue is signed in', () => {
     await expect(phonePage).toHaveScreenshot('phone-shift-needs.png');
     await phonePage.close();
   });
+});
 
-  test.describe('when Sam opens their Staff Link', () => {
-    for (const [device, screen, options] of [
-      ['on a desktop', 'staff-link.png', {}],
-      ['on a phone', 'staff-link-phone.png', PHONE],
-    ] as const) {
-      test(device, async ({ browser }) => {
-        const staffLinkPage = await openFixedClockPage(browser, options);
-        await staffLinkPage.goto(samsStaffLink);
-        await expect(staffLinkPage.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
-        await readyForScreenshot(staffLinkPage);
-        await expect(staffLinkPage).toHaveScreenshot(screen, { fullPage: true });
-        await staffLinkPage.close();
-      });
-    }
+test.describe.serial('when Sam opens their Staff Link', () => {
+  let samsStaffLink: string;
 
-    test('and then the whole Rota on a phone', async ({ browser }) => {
-      const staffLinkPage = await openFixedClockPage(browser, PHONE);
-      await staffLinkPage.goto(`${samsStaffLink}?rota=true`);
-      await expect(staffLinkPage.getByRole('table', { name: 'Rota' })).toBeVisible();
+  test.beforeAll(async ({ browser }) => {
+    const ownerPage = await openFixedClockPage(browser);
+    await logInAs(ownerPage, SEEDED_OWNER);
+    await expect(ownerPage.getByRole('heading', { level: 1 })).toHaveText(SEEDED_VENUE, { timeout: 15_000 });
+    await ownerPage.getByRole('tab', { name: 'Staff' }).click();
+    await ownerPage.getByRole('button', { name: 'Staff Link for Sam Jones' }).click();
+    const link = ownerPage.getByRole('dialog').getByLabel('Link', { exact: true });
+    await expect(link).toHaveValue(/\/s\/[\w-]{43}$/);
+    samsStaffLink = await link.inputValue();
+    await ownerPage.close();
+  });
+
+  for (const [device, screen, options] of [
+    ['on a desktop', 'staff-link.png', {}],
+    ['on a phone', 'staff-link-phone.png', PHONE],
+  ] as const) {
+    test(device, async ({ browser }) => {
+      const staffLinkPage = await openFixedClockPage(browser, options);
+      await staffLinkPage.goto(samsStaffLink);
+      await expect(staffLinkPage.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
       await readyForScreenshot(staffLinkPage);
-      await expect(staffLinkPage).toHaveScreenshot('staff-link-whole-rota-phone.png', { fullPage: true });
+      await expect(staffLinkPage).toHaveScreenshot(screen, { fullPage: true });
       await staffLinkPage.close();
     });
+  }
+
+  test('and then the whole Rota on a phone', async ({ browser }) => {
+    const staffLinkPage = await openFixedClockPage(browser, PHONE);
+    await staffLinkPage.goto(`${samsStaffLink}?rota=true`);
+    await expect(staffLinkPage.getByRole('table', { name: 'Rota' })).toBeVisible();
+    await readyForScreenshot(staffLinkPage);
+    await expect(staffLinkPage).toHaveScreenshot('staff-link-whole-rota-phone.png', { fullPage: true });
+    await staffLinkPage.close();
   });
 });
