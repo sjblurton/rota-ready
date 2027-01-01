@@ -1,4 +1,4 @@
-import { DAILY_REST_HOURS, formatLocalDate, shiftSkipCode, type ShiftSkip } from '@rota-ready/shared';
+import { DAILY_REST_HOURS, formatLocalDate, MOST_DAYS_A_WEEK, shiftSkipCode, type ShiftSkip } from '@rota-ready/shared';
 import { duration } from './draft-duration.js';
 
 export interface SkipSubject {
@@ -55,6 +55,9 @@ function skipReply({ code, minutes = 0, date, department }: ShiftSkip, { staffMe
       return minutes > 0
         ? `The Shift runs ${duration(minutes)} past closing plus Close-down Time on ${dateText(date)}.`
         : `The Department is closed on ${dateText(date)}. Only propose Shifts on days it is open.`;
+    }
+    case shiftSkipCode.sixth_day: {
+      return `${staffMember} works six days or more in the Week before or after, so a draft gives them at most ${MOST_DAYS_A_WEEK} days this Week. Give this Shift to someone else. If nobody can, leave it and name it in your reply.`;
     }
     case shiftSkipCode.role_not_worked: {
       return `${staffMember} cannot work the ${role} Role.`;

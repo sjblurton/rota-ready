@@ -97,15 +97,26 @@ function daysFreeIn(weekStart: string, unavailable: StaffMemberUnavailable) {
 
 type UsualWeeksOfArguments = { days: WorkedDay[]; member: StaffMemberTime };
 
-function usualWeeksOf({ days, member: { countedWeeks, draftWeeks, unavailable } }: UsualWeeksOfArguments) {
+type OrdinaryWeeksOfArguments = Pick<StaffMemberTime, 'countedWeeks' | 'draftWeeks' | 'unavailable'>;
+
+export function ordinaryWeeksOf({ countedWeeks, draftWeeks, unavailable }: OrdinaryWeeksOfArguments): string[] {
+  return countedWeeks.filter((week) => !draftWeeks.includes(week) && !hasDateAway(week, unavailable));
+}
+
+function usualWeeksOf({ days, member }: UsualWeeksOfArguments) {
   const weeks = [...Map.groupBy(days, ({ date }) => weekStartOfDate(date))];
-  const ordinary = weeks.filter(
-    ([week]) => countedWeeks.includes(week) && !draftWeeks.includes(week) && !hasDateAway(week, unavailable),
-  );
+  const ordinaryWeeks = new Set(ordinaryWeeksOf(member));
+  const ordinary = weeks.filter(([week]) => ordinaryWeeks.has(week));
   return (ordinary.length > 0 ? ordinary : weeks).map(([, worked]) => worked);
 }
 
 const usualDaysOf = (weeks: WorkedDay[][]) => Math.round(medianOf(weeks.map((week) => minutesByDate(week).size)));
+
+type UsualDaysWorkedArguments = { member: StaffMemberTime; weekStart: string };
+
+export function usualDaysWorked({ member, weekStart }: UsualDaysWorkedArguments): number {
+  return usualDaysOf(usualWeeksOf({ days: recentDays({ days: member.days, weekStart }), member }));
+}
 
 function regularWeekdaysOf(weeks: WorkedDay[][]) {
   const weekdays = weeks.flatMap((week) => [...new Set(week.map(({ date }) => weekdayOf(date)))]);
