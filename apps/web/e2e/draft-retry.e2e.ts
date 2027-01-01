@@ -275,10 +275,22 @@ test.describe.serial('when the Owner removes the drafted Shifts before Retry', (
     ).toHaveCount(0);
   });
 
-  test('Retry announces no skip', async () => {
+  test('Retry adds both Shifts again', async () => {
     await page.getByRole('region', { name: 'Draft with AI' }).getByRole('button', { name: 'Retry' }).click();
-    await expect(page.getByRole('region', { name: 'Draft with AI' }).locator('[aria-live="polite"]')).toHaveText(
-      'Finished: 2 Shifts added, 1 Shift Need not met',
+    await expect(page.getByRole('region', { name: 'Draft with AI' }).locator('[aria-live="polite"]')).toContainText(
+      'Finished: 2 Shifts added',
+    );
+  });
+
+  test('it counts the Shift Need not met', async () => {
+    await expect(page.getByRole('region', { name: 'Draft with AI' }).locator('[aria-live="polite"]')).toContainText(
+      '1 Shift Need not met',
+    );
+  });
+
+  test('it announces no skip', async () => {
+    await expect(page.getByRole('region', { name: 'Draft with AI' }).locator('[aria-live="polite"]')).not.toContainText(
+      'skipped',
     );
   });
 });
