@@ -281,7 +281,7 @@ const tools: Tool<ToolName>[] = [
   tool({
     name: 'click',
     description:
-      'Click or tap a point, in pixels from the top left of what you see. On a drop-down you are told its choices: pick one with choose. In the blind try of a full test, say in expecting where you expect the control to be and what you expect to happen.',
+      'Click or tap a point, in pixels from the top left of what you see. On a drop-down you are told its choices: pick one with choose. In a full test, until start_breaking, say in expecting where you expect the control to be and what you expect to happen.',
     input: clickInput,
     call: async ({ expecting, ...at }) => {
       checkExpectation({ brief, findings, expecting });

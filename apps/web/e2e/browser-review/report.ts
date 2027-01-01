@@ -1,4 +1,4 @@
-import type { Brief } from './brief.ts';
+import { LOOK, type Brief } from './brief.ts';
 
 export const VERDICT = { clear: 'clear', hardToUse: 'hard_to_use', notChecked: 'not_checked' } as const;
 
@@ -12,20 +12,9 @@ export const WHY = {
   lostData: 'lost_data',
   broken: 'broken',
   shownTooMuch: 'shown_too_much',
-  missedTicket: 'missed_ticket',
   neededHelp: 'needed_help',
   easeOfUse: 'ease_of_use',
 } as const;
-
-export const RESULT = { met: 'met', notMet: 'not_met', notChecked: 'not_checked' } as const;
-
-type Result = (typeof RESULT)[keyof typeof RESULT];
-
-const RESULT_MARKS: Record<Result, string> = {
-  [RESULT.met]: '✅',
-  [RESULT.notMet]: '⚠️',
-  [RESULT.notChecked]: '❔',
-};
 
 export const CHECK = {
   oldData: 'old_data',
@@ -59,7 +48,6 @@ const CHECK_MARKS: Record<CheckResult, string> = {
 
 export const TRIED = { fail: 'fail', hang: 'hang', secondTab: 'second_tab', focused: 'focused' } as const;
 
-const ASKED = '**What was asked';
 const BREAKING = '**Trying to break it';
 
 const SEVERITY_HEADINGS: Record<Severity, string> = {
@@ -96,7 +84,7 @@ export type PictureType = (typeof PICTURE_TYPE)[keyof typeof PICTURE_TYPE];
 
 type Picture = { file: string; size: ScreenSize; isCut?: boolean };
 
-type Problem = Picture & { severity: Severity; sentence: string; steps: string[]; criterion?: number | undefined };
+type Problem = Picture & { severity: Severity; sentence: string; steps: string[] };
 
 type PictureFinding = { shows: string; problem?: Omit<Problem, 'severity'> };
 
@@ -106,8 +94,6 @@ export type Findings = {
   problems: (Problem & { screen: number; number?: number; isFromBreaking?: boolean })[];
   lookedAt: Set<number>;
   kept: (Picture & { screen: number })[];
-  isTicketRead: boolean;
-  criteria: Map<number, { result: Result; saw: string }>;
   isBreaking: boolean;
   tried: Set<string>;
   checks: Map<string, { result: CheckResult; saw: string; problem?: number | undefined }>;
@@ -120,8 +106,6 @@ export function noFindings(): Findings {
     problems: [],
     lookedAt: new Set(),
     kept: [],
-    isTicketRead: false,
-    criteria: new Map(),
     isBreaking: false,
     tried: new Set(),
     checks: new Map(),
@@ -171,45 +155,8 @@ function countOf({ checked, noun, good, one, many }: CountOfArguments) {
   return `${total} ${counted === 1 ? one : many}`;
 }
 
-function answersTo({ criteria }: Brief, findings: Findings) {
-  return criteria.map((text, index) => {
-    const number = index + 1;
-    const unreported = { result: RESULT.notChecked, saw: NEVER_REPORTED };
-    return { number, text, ...(findings.criteria.get(number) ?? unreported) };
-  });
-}
-
-type Answer = ReturnType<typeof answersTo>[number];
-
-const missingIn = (answers: Answer[]) => answers.filter(({ result }) => result === RESULT.notMet).length;
-
-const uncheckedIn = (answers: Answer[]) => answers.filter(({ result }) => result === RESULT.notChecked);
-
-const points = (count: number) => (count === 1 ? 'point' : 'points');
-
-function askedSummary(answers: Answer[]) {
-  const total = answers.length;
-  const missing = missingIn(answers);
-  if (missing > 0) {
-    const verb = missing === 1 ? 'is' : 'are';
-    return [`⚠️ ${ASKED}:** ${missing} of ${total} ${points(total)} ${verb} missing`];
-  }
-  const met = total - uncheckedIn(answers).length;
-  if (met === 0) {
-    return [];
-  }
-  return [`✅ ${ASKED}:** ${met} of ${total} ${points(total)} ${met === 1 ? 'is' : 'are'} there`];
-}
-
-function askedLines(answers: Answer[]) {
-  const unchecked = uncheckedIn(answers).map(
-    ({ number, saw }) => `❔ ${ASKED}, point ${number}:** not checked. ${saw}`,
-  );
-  return [...askedSummary(answers), ...unchecked];
-}
-
-function attemptsAt({ screens, criteria }: Brief, findings: Findings) {
-  if (criteria.length === 0) {
+function attemptsAt({ screens, look }: Brief, findings: Findings) {
+  if (look !== LOOK.full) {
     return [];
   }
   return screens.flatMap(({ screen }, index) =>
@@ -247,11 +194,10 @@ type HeadlineArguments = {
   title: string;
   screens: Checked[];
   pictures: Checked[];
-  answers: Answer[];
   attempts: Attempt[];
 };
 
-function headline({ title, screens, pictures, answers, attempts }: HeadlineArguments) {
+function headline({ title, screens, pictures, attempts }: HeadlineArguments) {
   const isHard = screens.some(({ isChecked, isFine }) => isChecked && !isFine);
   const verdict = isHard
     ? { good: false, one: 'is hard to use', many: 'are hard to use' }
@@ -264,14 +210,12 @@ function headline({ title, screens, pictures, answers, attempts }: HeadlineArgum
     one: 'is wrong',
     many: 'are wrong',
   });
-  const unmet = missingIn(answers);
   const unchecked = [...screens, ...pictures].filter(({ isChecked }) => !isChecked).length;
-  const missed = unchecked + uncheckedIn(answers).length + notTriedIn(attempts).length;
+  const missed = unchecked + notTriedIn(attempts).length;
   const broke = brokeIn(attempts);
   const parts = [
     ...(screens.length > 0 ? [screenCount] : []),
     ...(pictures.length > 0 ? [pictureCount] : []),
-    ...(unmet > 0 ? [`${unmet} ${points(unmet)} asked for ${unmet === 1 ? 'is' : 'are'} missing`] : []),
     ...(broke > 0 ? [`${broke} ${broke === 1 ? 'attempt' : 'attempts'} to break it found a problem`] : []),
     ...(missed > 0 ? [`${missed} not checked`] : []),
   ];
@@ -294,7 +238,7 @@ function signInStep({ seed }: Brief) {
   return `Run \`${command}\` and sign in as \`${email}\` / \`seeded\`.`;
 }
 
-function problemItem(brief: Brief, { sentence, size, file, steps, isCut, criterion }: Problem, marker: string) {
+function problemItem(brief: Brief, { sentence, size, file, steps, isCut }: Problem, marker: string) {
   const all = [signInStep(brief), SIZE_STEPS[size], ...steps];
   const numbered = all.map((step, index) => `${index + 1}. ${step}`).join('\n');
   const body = [pictureTag({ file, size }), folded({ summary: 'Try it yourself', content: numbered })].join('\n\n');
@@ -304,8 +248,7 @@ function problemItem(brief: Brief, { sentence, size, file, steps, isCut, criteri
     .map((line) => (line ? `${indent}${line}` : line))
     .join('\n');
   const cut = isCut ? ' (The GIF is cut short.)' : '';
-  const missed = criterion === undefined ? '' : ` (Point ${criterion} of what was asked is missing.)`;
-  return `${marker} ${sentence}${missed}${cut}\n\n${indented}`;
+  return `${marker} ${sentence}${cut}\n\n${indented}`;
 }
 
 function problemsOf(findings: Findings): Problem[] {
@@ -345,13 +288,6 @@ function pictureNotes({ step }: Brief['pictures'][number], number: number, { pic
   return finding ? [`**Picture ${number}**\n\n- Step: ${step}\n- Shows: ${finding.shows}`] : [];
 }
 
-function askedNotes(answers: Answer[]) {
-  const lines = answers
-    .filter(({ saw }) => saw !== NEVER_REPORTED)
-    .map(({ text, result, saw }) => `- ${RESULT_MARKS[result]} ${text} Saw: ${saw}`);
-  return lines.length > 0 ? [`${ASKED}**\n\n${lines.join('\n')}`] : [];
-}
-
 function breakingNotes(attempts: Attempt[]) {
   const reported = attempts.filter(({ saw }) => saw !== NEVER_REPORTED);
   const byScreen = [...new Set(reported.map(({ screen }) => screen))].map((screen) => {
@@ -369,7 +305,6 @@ function everythingTried(brief: Brief, findings: Findings) {
   const content = [
     ...brief.screens.flatMap((screen, index) => screenNotes(screen, index + 1, findings)),
     ...brief.pictures.flatMap((picture, index) => pictureNotes(picture, index + 1, findings)),
-    ...askedNotes(answersTo(brief, findings)),
     ...breakingNotes(attemptsAt(brief, findings)),
     ...unused,
   ];
@@ -379,12 +314,10 @@ function everythingTried(brief: Brief, findings: Findings) {
 export function reportMarkdown(brief: Brief, findings: Findings) {
   const screens = checkedScreens(brief, findings);
   const pictures = checkedPictures(brief, findings);
-  const answers = answersTo(brief, findings);
   const attempts = attemptsAt(brief, findings);
   const statuses = [
     ...screens.map((checked) => statusLine({ checked, fine: 'clear', wrong: 'hard to use' })),
     ...pictures.map((checked) => statusLine({ checked, fine: 'shows its step', wrong: 'does not show its step' })),
-    ...askedLines(answers),
     ...breakingLines(attempts),
   ];
   const problems = problemSections(brief, findings);
@@ -392,7 +325,7 @@ export function reportMarkdown(brief: Brief, findings: Findings) {
   const nothingFound = isAnyChecked && problems.length === 0 ? ['No problems found.'] : [];
   return (
     [
-      headline({ title: brief.title, screens, pictures, answers, attempts }),
+      headline({ title: brief.title, screens, pictures, attempts }),
       statuses.join('\n'),
       ...problems,
       ...nothingFound,

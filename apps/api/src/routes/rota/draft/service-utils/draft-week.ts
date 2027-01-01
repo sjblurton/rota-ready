@@ -1,6 +1,7 @@
 import {
   addDays,
   BALANCE_HISTORY_WEEKS,
+  fairSharesOf,
   localDateOf,
   minutesWorked,
   recentDays,
@@ -8,7 +9,7 @@ import {
   unavailableOfStaffMember,
   weekStartOf,
   zonedTimeToUtc,
-  type StaffMemberTime,
+  type FairShare,
 } from '@rota-ready/shared';
 import { RotaStatus, type Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
@@ -18,6 +19,7 @@ import {
   findRowsOfStaffInWeeks,
   findShiftsOfStaffInWeeks,
 } from '#src/modules/comparisons/comparison-data.js';
+import { isLate } from '#src/modules/comparisons/comparison-of.js';
 import { isCoverStillAsked } from '#src/modules/shifts/cover-request.js';
 import { closesOf } from '#src/modules/until-close/until-close.js';
 import { findUnavailableOfVenueInWeek, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
@@ -43,21 +45,34 @@ export interface DraftDepartment extends RotaDepartment {
 interface StaffMemberToBalance {
   id: string;
   usualRole: string;
+  roles: string[];
   targetMinutes: number | null;
   maximumMinutes: number | null;
 }
 
-type FindTeamTimeBalancesArguments = {
+type FindTeamFairnessArguments = {
   venue: Venue;
   departmentId: string;
   weekStart: string;
   team: StaffMemberToBalance[];
 };
 
-async function findTeamTimeBalances(
+type ClosesByDepartmentArguments = { venue: Venue; departmentIds: string[] };
+
+async function closesByDepartment(db: Db, { venue, departmentIds }: ClosesByDepartmentArguments) {
+  const closeOf = async (id: string) => [id, await closesOf(db, venue, id)] as const;
+  return new Map(await Promise.all([...new Set(departmentIds)].map(closeOf)));
+}
+
+interface Fairness {
+  timeBalance: DraftTimeBalance | null;
+  fairShares: FairShare[];
+}
+
+async function findTeamFairness(
   db: Db,
-  { venue, departmentId, weekStart, team }: FindTeamTimeBalancesArguments,
-): Promise<Map<string, DraftTimeBalance | null>> {
+  { venue, departmentId, weekStart, team }: FindTeamFairnessArguments,
+): Promise<Map<string, Fairness>> {
   const weeks = { from: addDays(weekStart, -7 * BALANCE_HISTORY_WEEKS), to: addDays(weekStart, -7) };
   const staffMemberIds = team.map(({ id }) => id);
   const [rows, rotaRows, rotas, departmentsOf, firstShifts, staff] = await Promise.all([
@@ -72,6 +87,7 @@ async function findTeamTimeBalances(
       dates: { from: weeks.from, to: addDays(weekStart, 6) },
     }),
   ]);
+  const closes = await closesByDepartment(db, { venue, departmentIds: rows.map((shift) => shift.departmentId) });
   const shifts = rows
     .filter((shift) => !isCoverStillAsked(shift, shift.rota.status))
     .map((shift) => ({
@@ -80,6 +96,7 @@ async function findTeamTimeBalances(
       weekStart: weekStartOf(shift.startsAt, venue.timeZone),
       date: localDateOf(shift.startsAt, venue.timeZone),
       minutes: minutesWorked([shift]),
+      isLate: isLate(shift, closes.get(shift.departmentId)),
     }));
   const builtWeeks = rotas
     .filter((rota) => rota.departmentId === departmentId && rota.hasShifts)
@@ -88,7 +105,7 @@ async function findTeamTimeBalances(
     firstShifts.map(({ staffMemberId, startsAt }) => [staffMemberId, weekStartOf(startsAt, venue.timeZone)]),
   );
   const unavailableOfId = new Map(staff.map(({ id, unavailable }) => [id, unavailable]));
-  const members = team.map((member): StaffMemberTime => {
+  const members = team.map((member) => {
     const own = shifts.filter(({ staffMemberId }) => staffMemberId === member.id);
     const firstWeek = firstWeeksWorked.get(member.id);
     const theirRotas = rotas.filter((rota) => departmentsOf.get(member.id)?.has(rota.departmentId));
@@ -119,11 +136,14 @@ async function findTeamTimeBalances(
       unavailable: unavailableOfId.get(member.id) ?? { dates: [], everyWeek: [] },
     };
   });
+  const departmentClose = await closesOf(db, venue, departmentId);
+  const fairShares = fairSharesOf({ team: members, weekStart, departmentClose });
   return new Map(
     members.map((member) => {
       const balance = timeBalanceOf({ member, team: members, weekStart });
       const isAcrossDepartments = (departmentsOf.get(member.id)?.size ?? 0) > 1;
-      return [member.id, balance && { ...balance, isAcrossDepartments, maximumMinutes: member.maximumMinutes }];
+      const timeBalance = balance && { ...balance, isAcrossDepartments, maximumMinutes: member.maximumMinutes };
+      return [member.id, { timeBalance, fairShares: fairShares.get(member.id) ?? [] }];
     }),
   );
 }
@@ -135,12 +155,13 @@ async function staffToDraft(db: Db, { venue, department, weekStart }: StaffToDra
     findStaffWorkingDepartment(db, { venueId: venue.id, departmentId: department.id }),
     findUnavailableOfVenueInWeek(db, { venueId: venue.id, weekStart }),
   ]);
-  const timeBalances = await findTeamTimeBalances(db, {
+  const fairness = await findTeamFairness(db, {
     venue,
     departmentId: department.id,
     weekStart,
-    team: staff.map(({ id, usualRole, targetMinutes, maximumMinutes }) => ({
+    team: staff.map(({ id, roles, usualRole, targetMinutes, maximumMinutes }) => ({
       id,
+      roles: roles.map(({ role }) => role.name),
       usualRole: usualRole.name,
       targetMinutes,
       maximumMinutes,
@@ -155,7 +176,8 @@ async function staffToDraft(db: Db, { venue, department, weekStart }: StaffToDra
     maximumHours: hoursFromMinutes(maximumMinutes),
     note,
     unavailable: unavailableOfStaffMember(id, unavailable),
-    timeBalance: timeBalances.get(id) ?? null,
+    timeBalance: fairness.get(id)?.timeBalance ?? null,
+    fairShares: fairness.get(id)?.fairShares ?? [],
   }));
 }
 

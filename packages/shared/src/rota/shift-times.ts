@@ -82,6 +82,14 @@ export function firstOpeningTimeOn(localDate: string, departmentClose: Departmen
   return opensAt.toSorted()[0] ?? null;
 }
 
+export function lastClosingTimeOn(localDate: string, departmentClose: DepartmentClose): Date | null {
+  const { timeZone } = departmentClose;
+  const closingTimes = openingPeriodsOn(localDate, departmentClose).map(({ opensAt, closesAt }) =>
+    shiftEndsAt({ localDate, startTime: opensAt, endTime: closesAt, timeZone }),
+  );
+  return closingTimes.toSorted((a, b) => b.getTime() - a.getTime())[0] ?? null;
+}
+
 export const closedBy = { specialDay: 'specialDay', usualWeek: 'usualWeek' } as const;
 
 export type ClosedDay =

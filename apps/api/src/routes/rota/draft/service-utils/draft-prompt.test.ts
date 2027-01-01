@@ -34,6 +34,7 @@ const PRIYA: StaffMemberToDraft = {
   note: 'Prefers early starts',
   unavailable: { dates: [DENTIST], everyWeek: [] },
   timeBalance: null,
+  fairShares: [],
 };
 const TOM: StaffMemberToDraft = {
   id: 'd4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f7a',
@@ -45,6 +46,7 @@ const TOM: StaffMemberToDraft = {
   note: null,
   unavailable: { dates: [], everyWeek: [{ days: 'monday_to_friday', startsAt: null, endsAt: '12:00' }] },
   timeBalance: null,
+  fairShares: [],
 };
 const CHRISTMAS_WEEK = '2026-12-21';
 

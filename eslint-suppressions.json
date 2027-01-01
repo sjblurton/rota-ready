@@ -139,11 +139,6 @@
       "count": 4
     }
   },
-  "apps/web/e2e/phone-rota-bar.e2e.ts": {
-    "nested-when/no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "apps/web/e2e/rest-warnings.e2e.ts": {
     "nested-when/no-restricted-syntax": {
       "count": 10
