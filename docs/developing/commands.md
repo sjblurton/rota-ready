@@ -32,6 +32,7 @@ CI, the checks GitHub runs on a pull request (PR), runs [most of these](ci.md#th
 | `pnpm typecheck` | Checks the TypeScript types in every package |
 | `pnpm knip` | Finds unused files, exports and packages. Run `pnpm install` first |
 | `pnpm check:docs` | Finds [broken links and long pages](writing-pages.md#who-checks-what) |
+| `pnpm docs:build`, `pnpm docs:dev` | Builds [the docs site](ci.md#the-docs-site), or runs it while you write |
 | `pnpm check:base-web` | Type-checks `main`'s web app against your shared code |
 | `pnpm db:check-migrations`, `pnpm lint:migrations`, `pnpm test:migrations` | [Check your migrations](change-the-database.md#check-it) |
 
