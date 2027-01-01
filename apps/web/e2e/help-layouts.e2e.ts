@@ -79,6 +79,30 @@ const changePhoneTips = [
   'Changed your mind? Before you send, tap More, then Discard changes to put the Week back to what Staff Links show.',
   'If you have Departments, tap Send Updates for each one in the list under the dates.',
 ];
+const draftPhoneSteps = [
+  "Open a Week still marked Draft that hasn't started. A Published one can't be drafted.",
+  "Tap Draft with AI. If the Week already has Shifts, it's under More.",
+  'Tap Draft. When it finishes, tap Back (←) to see the Rota.',
+  'A dashed outline marks a Shift Drafted by AI. Check each one.',
+  'Tap a Shift to change or delete it.',
+  'Tap Publish when the Week looks right.',
+];
+const draftPhoneTips = [
+  'Before you draft, add your Shift Needs in Settings, or Publish a Week for the AI to learn from.',
+  'When it ends, open any Shift listed as short to see why, then add it yourself.',
+  "Before you draft, set each Staff Member's Target Hours, Maximum Hours, Note and Unavailable days on the Staff tab, as the AI reads them.",
+  'Use the Instructions box for what\'s different this Week, such as "Friday will be about a third busier".',
+  'Tap Stop to keep the Shifts already added, then Retry to carry on.',
+  'Would you rather build the Week yourself? Tap More, Draft with AI, then Clear Shifts drafted by AI. Shifts you have edited stay.',
+];
+const draftComputerSteps = [
+  "Open a Week still marked Draft that hasn't started. A Published one can't be drafted.",
+  'Click Draft with AI.',
+  'Click Draft, and watch the Shifts appear.',
+  'Check each Shift marked Drafted by AI.',
+  'Click a Shift to change or delete it.',
+  'Click Publish when the Week looks right.',
+];
 const installSteps = [
   'Open the Staff Link your manager sent you, and tap Install my Shifts.',
   "Android: go back to the tab with your Shifts. Tap Install if a box asks, or open your browser's menu (⋮ or ☰).",
@@ -542,7 +566,73 @@ test.describe.serial('Change a published Week on a computer', () => {
   });
 });
 
-test.describe.serial('a help page with one set of steps, on a phone', () => {
+test.describe.serial('Draft a week with AI on a phone', () => {
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    await page.goto('/help/draft-a-week-with-ai');
+    await expect(page.getByRole('main').locator('ol > li')).toHaveCount(6);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('shows the phone steps', async ({ browserName }, testInfo) => {
+    await expect(page.getByRole('main').locator('ol > li')).toHaveText(draftPhoneSteps);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'page', browserName, testInfo });
+  });
+
+  test('shows the pictures taken on a phone', async () => {
+    expect(await loadedPictureNames(page.getByRole('main').getByRole('img'))).toEqual([
+      expect.stringContaining('draft-a-week-with-ai-phone-overview'),
+      expect.stringContaining('draft-a-week-with-ai-phone-step-1'),
+      expect.stringContaining('draft-a-week-with-ai-phone-step-2'),
+      expect.stringContaining('draft-a-week-with-ai-phone-step-3'),
+      expect.stringContaining('draft-a-week-with-ai-phone-step-4'),
+      expect.stringContaining('draft-a-week-with-ai-phone-step-5'),
+      expect.stringContaining('draft-a-week-with-ai-phone-step-6'),
+    ]);
+  });
+
+  test('shows the phone tips', async () => {
+    await expect(page.getByRole('main').locator('ul > li')).toHaveText(draftPhoneTips);
+  });
+});
+
+test.describe.serial('Draft a week with AI on a computer', () => {
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await openJourneyPage(browser);
+    await page.goto('/help/draft-a-week-with-ai');
+    await expect(page.getByRole('main').locator('ol > li')).toHaveCount(6);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('shows the computer steps', async ({ browserName }, testInfo) => {
+    await expect(page.getByRole('main').locator('ol > li')).toHaveText(draftComputerSteps);
+    await screenshotCloseUp(page.getByRole('main'), { name: 'page', browserName, testInfo });
+  });
+
+  test('shows the pictures taken on a computer', async () => {
+    expect(await loadedPictureNames(page.getByRole('main').getByRole('img'))).toEqual([
+      expect.stringContaining('draft-a-week-with-ai-overview'),
+      expect.stringContaining('draft-a-week-with-ai-step-1'),
+      expect.stringContaining('draft-a-week-with-ai-step-2'),
+      expect.stringContaining('draft-a-week-with-ai-step-3'),
+      expect.stringContaining('draft-a-week-with-ai-step-4'),
+      expect.stringContaining('draft-a-week-with-ai-step-5'),
+      expect.stringContaining('draft-a-week-with-ai-step-6'),
+    ]);
+  });
+});
+
+test.describe.serial('the Staff help page, which has one version, on a phone', () => {
   let page: Page;
 
   test.beforeAll(async ({ browser }) => {

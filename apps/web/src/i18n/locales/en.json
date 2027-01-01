@@ -1941,7 +1941,7 @@
     "draftAWeekWithAi": {
       "title": "Draft a week with AI",
       "steps": {
-        "open": "Open a **Draft** Week that hasn't started.",
+        "open": "Open a Week still marked **Draft** that hasn't started. A Published one can't be drafted.",
         "start": "Click **Draft with AI**.",
         "draft": "Click **Draft**, and watch the Shifts appear.",
         "review": "Check each Shift marked **Drafted by AI**.",
@@ -1949,12 +1949,25 @@
         "publish": "Click **Publish** when the Week looks right."
       },
       "tips": {
-        "shiftNeeds": "Before you draft, add your Shift Needs in Settings. These are the Shifts you want filled every week. The AI treats them as the minimum. When it ends, the panel lists the ones still short. Open one to see what stops each person, then add those Shifts yourself. With none, it needs an earlier Published Week to learn from.",
-        "staff": "Set each Staff Member's Target Hours, Maximum Hours, Note and Unavailable days on the Staff tab. The AI reads them, and never goes over Maximum Hours or puts someone on a day they're Unavailable.",
+        "shiftNeeds": "Before you draft, add your Shift Needs in Settings, or Publish a Week for the AI to learn from.",
+        "short": "When it ends, open any Shift listed as short to see why, then add it yourself.",
+        "staff": "Before you draft, set each Staff Member's Target Hours, Maximum Hours, Note and Unavailable days on the Staff tab, as the AI reads them.",
         "instructions": "Use the Instructions box for what's different this Week, such as \"Friday will be about a third busier\".",
-        "stop": "Click **Stop** to keep the Shifts already added, then **Retry** to carry on. The panel shows how many drafts are left this month.",
-        "clear": "Would you rather build the Week yourself? Click **Clear Shifts drafted by AI**. Shifts you have edited stay.",
-        "badge": "The AI can be wrong, so check every Shift before you Publish. Staff never see **Drafted by AI**."
+        "stop": "Click **Stop** to keep the Shifts already added, then **Retry** to carry on.",
+        "clear": "Would you rather build the Week yourself? Click **Clear Shifts drafted by AI**. Shifts you have edited stay."
+      },
+      "phone": {
+        "steps": {
+          "start": "Tap **Draft with AI**. If the Week already has Shifts, it's under **More**.",
+          "draft": "Tap **Draft**. When it finishes, tap **Back** (←) to see the Rota.",
+          "review": "A dashed outline marks a Shift **Drafted by AI**. Check each one.",
+          "edit": "Tap a Shift to change or delete it.",
+          "publish": "Tap **Publish** when the Week looks right."
+        },
+        "tips": {
+          "stop": "Tap **Stop** to keep the Shifts already added, then **Retry** to carry on.",
+          "clear": "Would you rather build the Week yourself? Tap **More**, **Draft with AI**, then **Clear Shifts drafted by AI**. Shifts you have edited stay."
+        }
       }
     },
     "putYourShiftsOnYourPhone": {

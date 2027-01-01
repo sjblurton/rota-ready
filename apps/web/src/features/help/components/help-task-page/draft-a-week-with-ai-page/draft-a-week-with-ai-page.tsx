@@ -17,12 +17,30 @@ export function DraftAWeekWithAiPage() {
       ]}
       tips={[
         t('help.draftAWeekWithAi.tips.shiftNeeds'),
+        t('help.draftAWeekWithAi.tips.short'),
         t('help.draftAWeekWithAi.tips.staff'),
         t('help.draftAWeekWithAi.tips.instructions'),
         t('help.draftAWeekWithAi.tips.stop'),
         t('help.draftAWeekWithAi.tips.clear'),
-        t('help.draftAWeekWithAi.tips.badge'),
       ]}
+      phone={{
+        steps: [
+          t('help.draftAWeekWithAi.steps.open'),
+          t('help.draftAWeekWithAi.phone.steps.start'),
+          t('help.draftAWeekWithAi.phone.steps.draft'),
+          t('help.draftAWeekWithAi.phone.steps.review'),
+          t('help.draftAWeekWithAi.phone.steps.edit'),
+          t('help.draftAWeekWithAi.phone.steps.publish'),
+        ],
+        tips: [
+          t('help.draftAWeekWithAi.tips.shiftNeeds'),
+          t('help.draftAWeekWithAi.tips.short'),
+          t('help.draftAWeekWithAi.tips.staff'),
+          t('help.draftAWeekWithAi.tips.instructions'),
+          t('help.draftAWeekWithAi.phone.tips.stop'),
+          t('help.draftAWeekWithAi.phone.tips.clear'),
+        ],
+      }}
     />
   );
 }

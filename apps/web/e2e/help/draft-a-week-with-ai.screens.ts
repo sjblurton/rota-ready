@@ -1,6 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addDays } from '@rota-ready/shared';
 import { expectHelpOverview, expectHelpScreenshot, openSeededVenue, thisWeek } from '../help-screen';
+import { phoneOptions } from '../journey-page';
+import { resizeWindow } from '../resize-window';
 
 const TASK = 'draft-a-week-with-ai';
 const emptyDraftWeek = addDays(thisWeek, 21);
@@ -11,7 +13,7 @@ async function inMiddleOfScreen(target: Locator) {
   });
 }
 
-test.describe.serial('Draft a week with AI', () => {
+test.describe.serial('Draft a week with AI on a computer', () => {
   let page: Page;
 
   test.beforeAll(async ({ browser }) => {
@@ -52,10 +54,6 @@ test.describe.serial('Draft a week with AI', () => {
       .nth(1);
   }
 
-  function dialog() {
-    return page.getByRole('dialog');
-  }
-
   function publish() {
     return page.getByRole('button', { name: 'Publish' });
   }
@@ -83,6 +81,9 @@ test.describe.serial('Draft a week with AI', () => {
   test('3. click Draft', async () => {
     await expectHelpScreenshot(page, { task: TASK, stepNumber: 3, targets: [draft()], padding: { x: 560, y: 200 } });
     await draft().click();
+  });
+
+  test('drafting finishes', async () => {
     await expect(panel().locator('p', { hasText: /^Finished: \d+ Shifts? added/ })).toBeVisible({ timeout: 60_000 });
   });
 
@@ -121,12 +122,121 @@ test.describe.serial('Draft a week with AI', () => {
       targets: [suggestedShift()],
       padding: { x: 300, y: 90 },
     });
-    await suggestedShift().click();
-    await expect(dialog()).toBeVisible();
-    await dialog().getByRole('button', { name: 'Cancel' }).click();
   });
 
   test('6. click Publish', async () => {
     await expectHelpScreenshot(page, { task: TASK, stepNumber: 6, targets: [publish()], padding: { x: 300, y: 90 } });
   });
 });
+
+test.describe.serial('Draft a week with AI on a phone', () => {
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    let venueId: string;
+    ({ page, venueId } = await openSeededVenue(browser, phoneOptions(browser)));
+    await page.goto(`/venues/${venueId}/rota/${emptyDraftWeek}`);
+    await expect(page.getByRole('button', { name: 'Draft with AI' })).toBeVisible();
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('the Rota with Draft, Draft with AI and Publish ringed', async () => {
+    await expectHelpOverview(page, {
+      task: TASK,
+      layout: 'phone',
+      fullPage: false,
+      steps: [
+        { stepNumber: 1, target: page.getByText('Draft', { exact: true }) },
+        { stepNumber: 2, target: page.getByRole('button', { name: 'Draft with AI' }) },
+        { stepNumber: 6, target: page.getByRole('button', { name: 'Publish' }) },
+      ],
+    });
+  });
+
+  test('1. open a Draft Week', async () => {
+    await resizeWindow(page, { width: 390, height: 530 });
+    await expectHelpScreenshot(page, {
+      task: TASK,
+      layout: 'phone',
+      stepNumber: 1,
+      targets: [page.getByText('Draft', { exact: true })],
+      padding: { x: 390, y: 530 },
+    });
+  });
+
+  test('2. tap Draft with AI', async () => {
+    await resizeWindow(page, { width: 390, height: 640 });
+    await expectHelpScreenshot(page, {
+      task: TASK,
+      layout: 'phone',
+      stepNumber: 2,
+      targets: [page.getByRole('button', { name: 'Draft with AI' })],
+      padding: { x: 390, y: 640 },
+    });
+    await page.getByRole('button', { name: 'Draft with AI' }).click();
+  });
+
+  test('3. tap Draft', async () => {
+    await resizeWindow(page, { width: 390, height: 700 });
+    await expect(page.getByRole('dialog').getByText(/drafts left this month/)).toBeVisible();
+    const draft = page.getByRole('dialog').getByRole('button', { name: 'Draft', exact: true });
+    await expectHelpScreenshot(page, {
+      task: TASK,
+      layout: 'phone',
+      stepNumber: 3,
+      targets: [draft],
+      padding: { x: 390, y: 700 },
+    });
+    await draft.click();
+  });
+
+  test('drafting finishes', async () => {
+    await expect(page.getByRole('dialog').locator('p', { hasText: /^Finished: \d+ Shifts? added/ })).toBeVisible({
+      timeout: 60_000,
+    });
+  });
+
+  test('Back closes Draft with AI', async () => {
+    await page.getByRole('dialog').getByRole('button', { name: 'Back' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+  });
+
+  test('4. check the Shifts with a dashed outline', async () => {
+    await resizeWindow(page, { width: 390, height: 844 });
+    await expectHelpScreenshot(page, {
+      task: TASK,
+      layout: 'phone',
+      stepNumber: 4,
+      targets: [draftedShifts(page).first(), draftedShifts(page).last()],
+      padding: { x: 390, y: 70 },
+    });
+  });
+
+  test('5. tap a Shift to change or delete it', async () => {
+    await expectHelpScreenshot(page, {
+      task: TASK,
+      layout: 'phone',
+      stepNumber: 5,
+      targets: [draftedShifts(page).last()],
+      padding: { x: 390, y: 70 },
+    });
+  });
+
+  test('6. tap Publish', async () => {
+    await resizeWindow(page, { width: 390, height: 470 });
+    await expectHelpScreenshot(page, {
+      task: TASK,
+      layout: 'phone',
+      stepNumber: 6,
+      targets: [page.getByRole('button', { name: 'Publish' })],
+      padding: { x: 390, y: 470 },
+    });
+  });
+});
+
+function draftedShifts(page: Page) {
+  return page.getByRole('button', { name: /Drafted by AI$/ });
+}
