@@ -1,7 +1,7 @@
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccordionLine } from '@/features/rota/components/rota-page/accordion-line/accordion-line';
+import { AccordionLine } from '@/features/rota/components/accordion-line/accordion-line';
 import type { useWarningLines } from '@/features/rota/components/rota-page/use-warning-lines/use-warning-lines';
 import { WarningList } from '../../warning-list/warning-list';
 

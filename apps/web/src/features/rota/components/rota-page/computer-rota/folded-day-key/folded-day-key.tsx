@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { DayKeyList } from '@/features/rota/components/day-key-list/day-key-list';
-import { AccordionLine } from '@/features/rota/components/rota-page/accordion-line/accordion-line';
+import { AccordionLine } from '@/features/rota/components/accordion-line/accordion-line';
 
 export function FoldedDayKey() {
   const { t } = useTranslation();

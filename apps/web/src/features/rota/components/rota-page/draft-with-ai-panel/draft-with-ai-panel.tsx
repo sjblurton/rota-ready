@@ -1,10 +1,4 @@
-import {
-  apiErrorCode,
-  draftRequestSchema,
-  type ApiErrorCode,
-  type DraftAllowance,
-  type DraftRequest,
-} from '@rota-ready/shared';
+import { draftRequestSchema, type DraftAllowance, type DraftRequest } from '@rota-ready/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { TFunction } from 'i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -20,8 +14,10 @@ import { draftAllowanceQuery, type RotaRef } from '@/features/rota/queries/rota-
 import { apiErrorCodeMessage } from '@/i18n/api-error-message';
 import { draftProgress, draftSpoken } from '@/features/rota/components/rota-page/draft-announcement/draft-announcement';
 import { SkippedShifts } from './skipped-shifts/skipped-shifts';
+import { ShiftNeedShortfalls } from './shift-need-shortfalls/shift-need-shortfalls';
 import {
   draftStatus,
+  retryCanFix,
   type DraftWithAiControls,
 } from '@/features/rota/components/rota-page/use-draft-with-ai/use-draft-with-ai';
 import { FullSizeButton } from '@/components/full-size-button/full-size-button';
@@ -29,11 +25,8 @@ import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { ComputerDraftCard } from './computer-draft-card/computer-draft-card';
 import { PhoneDraftForm } from './phone-draft-form/phone-draft-form';
 import { draftFormId } from './draft-layout';
+import { useDraftShortfalls } from './use-draft-shortfalls/use-draft-shortfalls';
 import { useClearDraftedShifts } from './use-clear-drafted-shifts/use-clear-drafted-shifts';
-
-function retryCanFix(code: ApiErrorCode | undefined) {
-  return code === undefined || code === apiErrorCode.draft_failed || code === apiErrorCode.internal_error;
-}
 
 function keepFocusWhenButtonGoes(button: HTMLButtonElement) {
   const form = button.form;
@@ -73,7 +66,8 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
     beforeClearingShifts,
     focusWhenButtonGoes: () => form.setFocus('instructions'),
   });
-  const shown = draftProgress(t, state);
+  const shortfalls = useDraftShortfalls(rotaRef, state);
+  const shown = draftProgress(t, state, shortfalls === null ? null : shortfalls?.length);
   const { data: allowance } = useQuery(draftAllowanceQuery(rotaRef));
   const doesNeedCover = allowance?.needsCover === true;
   const hasNoDraftsLeft = allowance?.draftsLeft === 0;
@@ -125,18 +119,6 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
           {doesNeedCover ? t('errors.draftNeedsCover') : draftsLeft(t, allowance)}
         </p>
       )}
-      {shown && (
-        <p className="text-sm" aria-busy={isDrafting}>
-          {shown}
-        </p>
-      )}
-      <div role="status" className="empty:sr-only">
-        {state.status === draftStatus.finished && state.reply && (
-          <p className="text-sm wrap-break-word whitespace-pre-line">{state.reply}</p>
-        )}
-      </div>
-      {cleared.removedText && <p className="text-sm">{cleared.removedText}</p>}
-      <SkippedShifts skipped={state.skipped} />
       {(state.status === draftStatus.failed || state.status === draftStatus.stopped) && (
         <div className="flex flex-wrap items-center gap-3">
           {state.status === draftStatus.failed && (
@@ -149,6 +131,19 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
           )}
         </div>
       )}
+      {shown && (
+        <p className="text-sm" aria-busy={isDrafting}>
+          {shown}
+        </p>
+      )}
+      <div role="status" className="empty:sr-only">
+        {state.status === draftStatus.finished && state.reply && (
+          <p className="text-sm wrap-break-word whitespace-pre-line">{state.reply}</p>
+        )}
+      </div>
+      {cleared.removedText && <p className="text-sm">{cleared.removedText}</p>}
+      <ShiftNeedShortfalls shortfalls={shortfalls} />
+      <SkippedShifts skipped={state.skipped} />
       {cleared.canClear && !isDrafting && (
         <DestructiveButton
           ref={keepFocusWhenButtonGoes}

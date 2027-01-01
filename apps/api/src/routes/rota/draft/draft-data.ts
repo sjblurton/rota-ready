@@ -158,18 +158,6 @@ export async function findStaffMemberForRules(
   return { maximumMinutes: staffMember.maximumMinutes, canWorkRole: staffMember.roles.length > 0 };
 }
 
-type FindDraftRunInProgressArguments = { departmentId: string; weekStart: string; startedAfter: Date };
-
-export function findDraftRunInProgress(
-  db: DbClient,
-  { departmentId, weekStart, startedAfter }: FindDraftRunInProgressArguments,
-) {
-  return db.draftRun.findFirst({
-    where: { departmentId, weekStart: localDateColumn(weekStart), outcome: null, startedAt: { gt: startedAfter } },
-    select: { id: true },
-  });
-}
-
 type FindInterruptedDraftRunArguments = { departmentId: string; weekStart: string; userId: string };
 
 export async function findInterruptedDraftRun(
