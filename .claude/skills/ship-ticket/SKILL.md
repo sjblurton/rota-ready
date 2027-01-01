@@ -47,7 +47,7 @@ Done when `pnpm typecheck` passes in the worktree.
 
 Read the ticket, its parent spec (#1), and every ADR and glossary term it touches.
 
-One ticket ships as one PR the user can review in a sitting and check in the browser. When it is too big for that, read `split.md` and ship only the first sub-issue.
+One ticket ships as one PR the user can check in the browser. When you expect more than about 300 lines of app code, tests not counted, read `split.md` and look for a split.
 
 A `design-check` ticket with no mock-up, on it or its parent, gets one as its own PR (`Part of #<issue>`, never `Closes`), its link commented on the ticket. Hand back without building (`docs/mockups/README.md`).
 
