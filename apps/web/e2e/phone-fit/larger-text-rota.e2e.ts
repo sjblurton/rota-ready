@@ -64,7 +64,8 @@ test.beforeAll(async ({ browser, baseURL }) => {
 
   const ana = await addStaffMember(owner, venueId, { name: 'Ana Ash', roleId: chef.id, email: 'ana@example.com' });
   const ben = await addStaffMember(owner, venueId, { name: 'Ben Birch', roleId: chef.id, email: 'ben@example.com' });
-  function shiftFor(staffMemberId: string, shift: { day: number; startTime: string; endTime: string; notes?: string }) {
+  type ShiftForArguments = { day: number; startTime: string; endTime: string; notes?: string };
+  function shiftFor(staffMemberId: string, shift: ShiftForArguments) {
     const { day, ...details } = shift;
     return addShift(owner, venue, { staffMemberId, date: addDays(week, day), ...details });
   }

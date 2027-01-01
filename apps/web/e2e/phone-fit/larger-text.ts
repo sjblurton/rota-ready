@@ -20,13 +20,15 @@ export const headerRows = [
   { width: 390, height: 844, rows: 1 },
 ];
 
+type ExpectFitsAtEverySizeArguments = {
+  browserName: string;
+  testInfo: ReturnType<typeof test.info>;
+  sizes?: typeof smallAndLargerText;
+};
+
 export async function expectFitsAtEverySize(
   page: Page,
-  {
-    browserName,
-    testInfo,
-    sizes = smallAndLargerText,
-  }: { browserName: string; testInfo: ReturnType<typeof test.info>; sizes?: typeof smallAndLargerText },
+  { browserName, testInfo, sizes = smallAndLargerText }: ExpectFitsAtEverySizeArguments,
 ) {
   for (const { textSize, ...size } of sizes) {
     await test.step(`${size.width} px with ${textSize} text`, async () => {
