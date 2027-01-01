@@ -89,8 +89,11 @@ test.describe.serial('Change a published Week on a computer', () => {
       padding: { x: 16, y: 16 },
     });
     await save().click();
-    await expect(dialog()).toBeHidden();
     await resizeWindow(page, { width: 1280, height: 720 });
+  });
+
+  test('saving closes Edit Shift', async () => {
+    await expect(dialog()).toBeHidden();
   });
 
   test('3. see the Shift marked Changed', async () => {
@@ -122,10 +125,10 @@ test.describe.serial('Change a published Week on a computer', () => {
       targets: [sendUpdates()],
       padding: { x: 300, y: 90 },
     });
+    await sendUpdates().click();
   });
 
   test('5. click Send Updates to confirm', async () => {
-    await sendUpdates().click();
     const confirm = confirmDialog().getByRole('button', { name: 'Send Updates' });
     await expect(confirm).toBeVisible();
     await expectHelpScreenshot(page, {
@@ -168,37 +171,30 @@ test.describe.serial('Change a published Week on a phone', () => {
     await page.close();
   });
 
-  function danShift(times: string) {
-    return page
-      .getByRole('table', { name: 'Rota' })
-      .getByRole('button', { name: new RegExp(`^Edit ${STAFF_MEMBER}'s Shift on .*${times}`) })
-      .first();
-  }
-
-  function otherShift() {
-    return page.getByRole('table', { name: 'Rota' }).getByRole('button', { name: /^Edit Ellie Ward's Shift on Sun / });
-  }
-
-  function sendUpdates() {
-    return page.getByRole('button', { name: 'Send Updates' });
-  }
-
-  function confirmDialog() {
-    return page.getByRole('alertdialog');
-  }
+  test('the Rota with a Shift and Send Updates ringed', async () => {
+    await expectHelpOverview(page, {
+      task: TASK,
+      layout: 'phone',
+      fullPage: false,
+      steps: [
+        { stepNumber: 1, target: danShift(page, '11:00–16:00') },
+        { stepNumber: 4, target: page.getByRole('button', { name: 'Send Updates' }) },
+      ],
+    });
+  });
 
   test('1. tap a Shift', async () => {
     await expectHelpScreenshot(page, {
       task: TASK,
       layout: 'phone',
       stepNumber: 1,
-      targets: [danShift('11:00–16:00')],
+      targets: [danShift(page, '11:00–16:00')],
       padding: { x: 390, y: 70 },
     });
   });
 
   test('2. change the Shift and tap Save changes', async () => {
-    await danShift('11:00–16:00').click();
+    await danShift(page, '11:00–16:00').click();
     await pickTime(page.getByRole('dialog'), 'Start', '12:00');
     const save = page.getByRole('dialog').getByRole('button', { name: 'Save changes' });
     await expectHelpScreenshot(page, {
@@ -209,6 +205,9 @@ test.describe.serial('Change a published Week on a phone', () => {
       padding: { x: 390, y: 844 },
     });
     await save.click();
+  });
+
+  test('saving closes Edit Shift', async () => {
     await expect(page.getByRole('dialog')).toBeHidden();
   });
 
@@ -217,21 +216,8 @@ test.describe.serial('Change a published Week on a phone', () => {
       task: TASK,
       layout: 'phone',
       stepNumber: 3,
-      targets: [danShift('12:00–16:00')],
+      targets: [danShift(page, '12:00–16:00')],
       padding: { x: 390, y: 70 },
-    });
-  });
-
-  test('the Rota with a Shift, a Changed Shift and Send Updates ringed', async () => {
-    await expectHelpOverview(page, {
-      task: TASK,
-      layout: 'phone',
-      fullPage: false,
-      steps: [
-        { stepNumber: 1, target: otherShift() },
-        { stepNumber: 3, target: danShift('12:00–16:00') },
-        { stepNumber: 4, target: sendUpdates() },
-      ],
     });
   });
 
@@ -241,15 +227,15 @@ test.describe.serial('Change a published Week on a phone', () => {
       task: TASK,
       layout: 'phone',
       stepNumber: 4,
-      targets: [sendUpdates()],
+      targets: [page.getByRole('button', { name: 'Send Updates' })],
       padding: { x: 390, y: 470 },
     });
+    await page.getByRole('button', { name: 'Send Updates' }).click();
   });
 
   test('5. tap Send Updates to confirm', async () => {
-    await sendUpdates().click();
     await resizeWindow(page, { width: 390, height: 560 });
-    const confirm = confirmDialog().getByRole('button', { name: 'Send Updates' });
+    const confirm = page.getByRole('alertdialog').getByRole('button', { name: 'Send Updates' });
     await expect(confirm).toBeVisible();
     await expectHelpScreenshot(page, {
       task: TASK,
@@ -263,13 +249,19 @@ test.describe.serial('Change a published Week on a phone', () => {
 
   test('6. tap Message the group, or send a Staff Link', async () => {
     await resizeWindow(page, { width: 390, height: 700 });
-    await expect(confirmDialog().getByRole('button', { name: `Copy ${STAFF_MEMBER}'s Staff Link` })).toBeVisible();
+    await expect(
+      page.getByRole('alertdialog').getByRole('button', { name: `Copy ${STAFF_MEMBER}'s Staff Link` }),
+    ).toBeVisible();
     await expectHelpScreenshot(page, {
       task: TASK,
       layout: 'phone',
       stepNumber: 6,
-      targets: [confirmDialog().getByRole('link', { name: 'Message the group' })],
+      targets: [page.getByRole('alertdialog').getByRole('link', { name: 'Message the group' })],
       padding: { x: 390, y: 700 },
     });
   });
 });
+
+function danShift(page: Page, times: string) {
+  return page.getByRole('button', { name: new RegExp(`^Edit ${STAFF_MEMBER}'s Shift on .*${times}`) }).first();
+}

@@ -99,38 +99,16 @@ test.describe.serial("See who's seen their Shifts on a phone", () => {
     await page.close();
   });
 
-  function published() {
-    return page.getByText('Published', { exact: true }).last();
-  }
-
-  function ellieShift(times: string) {
-    return page
-      .getByRole('table', { name: 'Rota' })
-      .getByRole('button', { name: new RegExp(`^Edit Ellie Ward's Shift on .*${times}`) });
-  }
-
-  function seen() {
-    return ellieShift('11:00–19:00');
-  }
-
-  function needsCover() {
-    return ellieShift('11:00–17:00');
-  }
-
-  function noReply() {
-    return ellieShift('14:00–close');
-  }
-
   test('the Rota with the Published badge and each mark ringed', async () => {
     await expectHelpOverview(page, {
       task: TASK,
       layout: 'phone',
       fullPage: false,
       steps: [
-        { stepNumber: 1, target: published() },
-        { stepNumber: 2, target: seen() },
-        { stepNumber: 3, target: needsCover() },
-        { stepNumber: 4, target: noReply() },
+        { stepNumber: 1, target: page.getByText('Published', { exact: true }).last() },
+        { stepNumber: 2, target: ellieShift(page, '11:00–19:00') },
+        { stepNumber: 3, target: ellieShift(page, '11:00–17:00') },
+        { stepNumber: 4, target: ellieShift(page, '14:00–close') },
       ],
     });
   });
@@ -141,7 +119,7 @@ test.describe.serial("See who's seen their Shifts on a phone", () => {
       task: TASK,
       layout: 'phone',
       stepNumber: 1,
-      targets: [published()],
+      targets: [page.getByText('Published', { exact: true }).last()],
       padding: { x: 390, y: 470 },
     });
     await resizeWindow(page, { width: 390, height: 844 });
@@ -152,7 +130,7 @@ test.describe.serial("See who's seen their Shifts on a phone", () => {
       task: TASK,
       layout: 'phone',
       stepNumber: 2,
-      targets: [seen()],
+      targets: [ellieShift(page, '11:00–19:00')],
       padding: { x: 390, y: 70 },
     });
   });
@@ -162,7 +140,7 @@ test.describe.serial("See who's seen their Shifts on a phone", () => {
       task: TASK,
       layout: 'phone',
       stepNumber: 3,
-      targets: [needsCover()],
+      targets: [ellieShift(page, '11:00–17:00')],
       padding: { x: 390, y: 70 },
     });
   });
@@ -172,8 +150,12 @@ test.describe.serial("See who's seen their Shifts on a phone", () => {
       task: TASK,
       layout: 'phone',
       stepNumber: 4,
-      targets: [noReply()],
+      targets: [ellieShift(page, '14:00–close')],
       padding: { x: 390, y: 70 },
     });
   });
 });
+
+function ellieShift(page: Page, times: string) {
+  return page.getByRole('button', { name: new RegExp(`^Edit Ellie Ward's Shift on .*${times}`) });
+}
