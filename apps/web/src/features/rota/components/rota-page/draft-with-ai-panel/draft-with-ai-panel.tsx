@@ -68,6 +68,7 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
     shortfalls,
     allowance,
   } = useDraftPanel(rotaRef, controls);
+  const keepFocus = isPhone ? undefined : keepFocusWhenButtonGoes;
   const shown = draftProgress(t, state, shortfalls === null ? null : shortfalls?.length);
   const doesNeedCover = allowance?.needsCover === true;
   const hasNoDraftsLeft = allowance?.draftsLeft === 0;
@@ -91,7 +92,7 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
     </Button>
   );
   const stopButton = isDrafting && (
-    <Button ref={keepFocusWhenButtonGoes} type="button" variant="outline" onClick={onStop}>
+    <Button ref={keepFocus} type="button" variant="outline" onClick={onStop}>
       {t('rota.draft.stop')}
     </Button>
   );
@@ -129,7 +130,7 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
       <SkippedShifts skipped={state.skipped} />
       {cleared.canClear && !isDrafting && (
         <DestructiveButton
-          ref={keepFocusWhenButtonGoes}
+          ref={keepFocus}
           type="button"
           form={draftFormId}
           className={isPhone ? 'h-auto min-h-11 w-full shrink text-base whitespace-normal' : 'w-fit'}
@@ -141,7 +142,7 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
       )}
       {canCheckShortfallsAgain && (
         <FullSizeButton
-          ref={keepFocusWhenButtonGoes}
+          ref={keepFocus}
           type="button"
           form={draftFormId}
           variant="outline"
