@@ -231,7 +231,7 @@ function reportOf({ lines, id }) {
 }
 
 function ticketsOf(body) {
-  const prose = body.replaceAll('\r\n', '\n').replaceAll(codeOrComment, '');
+  const prose = body.replaceAll(codeOrComment, '');
   const ticketsNamed = (pattern) => [...prose.matchAll(pattern)].map(([, ticket]) => ticket);
   const closed = ticketsNamed(closedTicket);
   return closed.length > 0 ? closed : ticketsNamed(partlyDoneTicket);

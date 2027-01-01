@@ -1805,7 +1805,7 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       ({ seen }) => `low 12 Second round: review only the changes since commit ${seen}`,
       0,
     ],
-    ['leaves `commit` out of its words', ({ seen }) => `12 since ${seen}`, 0],
+    ['reads on from after the later change, without the word `commit`', ({ head }) => `12 since ${head}`, 2],
     ['reads on from after the later change', ({ head }) => `12 since commit ${head}`, 2],
     ['names a commit that is not on the PR', ({ offPullRequest }) => `12 since commit ${offPullRequest}`, 2],
   ])('when a later round %s', (_what, argumentsFor, status) => {
