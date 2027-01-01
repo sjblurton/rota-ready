@@ -43,7 +43,7 @@ Tests and the journey need local Supabase (`pnpm db:start`) on Docker Desktop. S
 
 ## 2. Read and size
 
-Read the ticket, its parent spec, and every ADR and glossary term it touches.
+Read the ticket with `gh issue view <n> --json title,body,comments` (`--comments` alone leaves out the ticket's own text), then its parent spec, and every ADR and glossary term they touch.
 
 One ticket ships as one PR the user can check in the browser. When you expect more than about 300 lines of app code, tests not counted, read `split.md` and look for a split.
 
@@ -55,9 +55,13 @@ For a `design-check` ticket with no mock-up on it or its parent, ship only the m
 
 A UI ticket builds towards the mock-up it or its parent links. When `docs/mockups/README.md`, **Design check**, covers the ticket, start the check before writing code.
 
-Also before writing code, settle where the tests go: follow the ticket's **Tests** section, or when it has none, choose by *Rota Ready specifics* in `.claude/skills/scenario-tests/SKILL.md`, read the files it names for that kind of test, and say which you chose in your report. Write each test so it fails without the change, and prove any that could pass by accident with `pnpm prove-red <file> <old> <new> -- <test command>`, paths from the repo root.
+Also before writing code, settle where the tests go: follow the ticket's **Tests** section, or when it has none, choose by *Rota Ready specifics* in `.claude/skills/scenario-tests/SKILL.md`, read the files it names for that kind of test, and say which you chose in your report.
 
 - **Only your tests here:** on this machine, run only the test files you add or change, Vitest and Playwright alike. CI runs the rest. Run others only for a screen you changed (`screens.md`) or a CI failure you are fixing.
+- **Check your tests before handing over:** read each `it`, `test` and journey `describe` you added or changed, whole, for the two rules `tests-review` finds broken most:
+  - **One action, one outcome,** whatever the name says: `playwright.md`, *Scenarios*, for a journey, and `SKILL.md`, *Rules for every test*, for the rest (both in `.claude/skills/scenario-tests/`). Two are two tests.
+  - **It fails when the behaviour it names breaks:** it fails without the change, and a wrong value, a removed condition or a dropped call can't leave it green. Prove any that could pass by accident with `pnpm prove-red <file> <old> <new> -- <test command>`, paths from the repo root.
+- **A file moved or added in `apps/web/src`:** run `pnpm check:structure` before pushing, for `item-placement.test.ts`. Neither `lint:changed` nor the commit hook runs it.
 - **Lint, then heavy tests in turn:** run `pnpm lint:changed` before the first heavy test and again after later edits. Put `pnpm in-turn`, run from the repo root, in front of every Playwright run and every Vitest run of a whole package or more (`pnpm test`, `pnpm test:coverage`, `pnpm test:migrations`). Typecheck and single Vitest files run directly.
 - **The journey:** `pnpm in-turn pnpm --filter @rota-ready/web e2e:isolated e2e/<file>.e2e.ts`. Never run `e2e:dev-servers`, which leaves Venues in the dev database. Leave `pnpm install` until the journey has finished: it regenerates Prisma, which kills the journey's API.
 - **The dev database:** never apply a branch's migrations to it, by hand or through `pnpm dev:seed` or `pnpm db:seed`. If you changed it, or anything else outside the worktree, say so in the report.
@@ -65,7 +69,7 @@ Also before writing code, settle where the tests go: follow the ticket's **Tests
 - **Formatting:** run `pnpm format` from the repo root. Inside a package, Prettier rewrites `src/shadcn/`.
 - **Docs only:** when every changed file is documentation (once committed, `.github/scripts/docs-only.sh origin/main` prints `docs_only=true`), the checks are `pnpm format:check`, `pnpm check:docs` and opening every link you added or changed.
 
-Done when every acceptance criterion is met, and `pnpm format`, `pnpm lint:changed`, typecheck, `pnpm knip`, build and every test file you added or changed pass, as do the checks in `screens.md` if it applied. For a docs-only change, the checks above replace these.
+Done when every acceptance criterion is met, your tests are checked as above, and `pnpm format`, `pnpm lint:changed`, typecheck, `pnpm knip`, build and every test file you added or changed pass, as do the checks in `screens.md` if it applied. For a docs-only change, the checks above replace these.
 
 ## 4. Commit, push, draft PR
 
@@ -80,9 +84,10 @@ Done when every acceptance criterion is met, and `pnpm format`, `pnpm lint:chang
 
 Don't wait for CI: the coordinator watches it, reviews the PR and takes it out of draft. Leave no background command running. Remove the worktree with `pnpm wt:done <path>`, so the user can check out the branch. It deletes untracked files. Then delete your `<scratchpad>/<issue>/` folder.
 
-Report in under 250 words, plus the last two lines:
+Report in under 250 words, plus the criteria list and the last two lines:
 
 - the PR link and "CI: running"
+- each acceptance criterion, those in the ticket's comments included, and what proves it
 - what was built, and any sub-issues you made
 - the tests: which kind you chose, how each was proved to fail without the change, and the screens you checked in screenshots
 - anything not run, and why
