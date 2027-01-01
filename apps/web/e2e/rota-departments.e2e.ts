@@ -340,7 +340,8 @@ test.describe.serial('A Rota for each Department', () => {
 
   test('names the Department in the closed-day warning, as the Venue has more than one', async () => {
     await openSamsDay(addDays(nextWeek, 6));
-    await expect(shiftDialog().getByRole('listitem')).toHaveText([
+    await shiftDialog().locator('[data-shift-warnings]').getByRole('button', { expanded: false }).click();
+    await expect(shiftDialog().locator('[data-shift-warnings]').getByRole('listitem')).toHaveText([
       'The Kitchen is closed on Sundays in the usual week. You can still save this Shift, but not Until close.',
     ]);
     await shiftDialog().getByRole('button', { name: 'Cancel' }).click();

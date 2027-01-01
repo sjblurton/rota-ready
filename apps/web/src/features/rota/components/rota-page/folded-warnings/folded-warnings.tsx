@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { AccordionLine } from '@/features/rota/components/accordion-line/accordion-line';
 import { useFitsOnOneLine } from './use-fits-on-one-line/use-fits-on-one-line';
+import { OpeningWarnings } from './opening-warnings/opening-warnings';
 import { WarningIcon } from './warning-icon/warning-icon';
 import { WarningRuler } from './warning-ruler/warning-ruler';
 
@@ -8,9 +8,10 @@ interface FoldedWarningsProps {
   label: string;
   only?: { words: string; line: ReactNode } | undefined;
   children: ReactNode;
+  opens?: 'below' | 'above';
 }
 
-export function FoldedWarnings({ label, only, children }: FoldedWarningsProps) {
+export function FoldedWarnings({ label, only, children, opens = 'below' }: FoldedWarningsProps) {
   const { measure, fits } = useFitsOnOneLine();
   return (
     <div className="relative">
@@ -21,9 +22,9 @@ export function FoldedWarnings({ label, only, children }: FoldedWarningsProps) {
           {only.line}
         </div>
       ) : (
-        <AccordionLine tone="warningBox" icon={<WarningIcon />} label={label}>
+        <OpeningWarnings opens={opens} label={label}>
           {children}
-        </AccordionLine>
+        </OpeningWarnings>
       )}
     </div>
   );

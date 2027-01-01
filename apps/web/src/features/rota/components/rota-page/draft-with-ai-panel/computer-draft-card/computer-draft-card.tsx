@@ -1,3 +1,4 @@
+import { ApiStatusMessage } from '@/components/api-status-message/api-status-message';
 import { HelpLink } from '@/features/help/components/help-link/help-link';
 import { Card, CardContent, CardHeader } from '@/shadcn/components/ui/card';
 import { draftFormId, type DraftLayoutProps } from '../draft-layout';
@@ -28,6 +29,7 @@ export function ComputerDraftCard({
           </div>
         </form>
         {results}
+        <ApiStatusMessage layout="line" />
       </CardContent>
     </Card>
   );

@@ -79,9 +79,16 @@ test.describe.serial('Add a Shift in a short computer window, on a closed day a 
       .getByRole('button', { name: new RegExp(`^Add Shift for ${staffName}, ${formatLocalDate(week)}`) })
       .click();
     await expect(dialog().getByRole('group', { name: "Jo's recent times" })).toBeVisible();
-    await expect(dialog().getByText(/closed on Mondays/)).toHaveText(
+    await dialog().locator('[data-shift-warnings]').getByRole('button', { expanded: false }).click();
+    await expect(dialog().locator('[data-shift-warnings]').getByRole('listitem')).toHaveText([
       'The Kitchen is closed on Mondays in the usual week. You can still save this Shift, but not Until close.',
-    );
+    ]);
+    await expect(
+      dialog()
+        .getByText('The Kitchen is closed on Mondays')
+        .and(dialog().locator(':not([role="status"])'))
+        .filter({ visible: true }),
+    ).toHaveCount(1);
     await expect(dialog()).toContainText('Unavailable after 22:00');
     await expect(dialog().getByRole('button', { name: 'Add Shift' })).toBeInViewport({ ratio: 1 });
   });

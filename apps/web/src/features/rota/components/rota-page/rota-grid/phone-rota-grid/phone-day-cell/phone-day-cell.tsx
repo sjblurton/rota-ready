@@ -49,7 +49,7 @@ export function PhoneDayCell({
         </EditShiftDialog>
       ))}
       {removedShifts.map(({ shift, times }) => (
-        <PhoneRemovedShift key={shift.id} times={times} />
+        <PhoneRemovedShift key={shift.id} rotaRef={rotaRef} shift={shift} times={times} />
       ))}
       {(shifts.length === 0 || adding) && canAdd && (
         <AddShiftDialog

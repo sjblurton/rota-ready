@@ -1,5 +1,5 @@
 import { formatDayOfMonth, formatShortWeekday, formatTime, localDateOf } from '@rota-ready/shared';
-import { useId, type ReactNode } from 'react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { ShiftDay } from '@/features/rota/components/rota-page/rota-grid/add-shift-form-dialog/add-shift-form/shift-day-plan/shift-day-plan';
@@ -28,10 +28,9 @@ type ShiftDaysProps = {
   timeZone: string;
   isUntilClose: boolean;
   onToggle: (date: string) => void;
-  children: ReactNode;
 };
 
-export function ShiftDays({ days, timeZone, isUntilClose, onToggle, children }: ShiftDaysProps) {
+export function ShiftDays({ days, timeZone, isUntilClose, onToggle }: ShiftDaysProps) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
   const picked = days.filter((day) => day.isPicked);
@@ -55,7 +54,6 @@ export function ShiftDays({ days, timeZone, isUntilClose, onToggle, children }: 
           {t('rota.addDays.ends', { ends: new Intl.ListFormat(i18n.language).format(ends) })}
         </p>
       )}
-      {children}
     </div>
   );
 }

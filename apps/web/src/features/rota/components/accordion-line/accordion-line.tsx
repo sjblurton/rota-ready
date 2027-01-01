@@ -7,10 +7,11 @@ import { AccordionTrigger } from '@/components/accordion-trigger/accordion-trigg
 const oneLine = 'min-w-0 truncate';
 
 const tones = {
-  warning: { item: 'warning-line', trigger: 'line', label: undefined },
-  needsCover: { item: 'needs-cover-line', trigger: 'line', label: undefined },
-  warningBox: { item: 'warning-box', trigger: 'box', label: oneLine },
-  plainBox: { item: 'box', trigger: 'box', label: oneLine },
+  warning: { item: 'warning-line', trigger: 'line', label: undefined, content: 'plain' },
+  needsCover: { item: 'needs-cover-line', trigger: 'line', label: undefined, content: 'plain' },
+  warningBox: { item: 'warning-box', trigger: 'box', label: oneLine, content: 'plain' },
+  warningBoxUnderList: { item: 'warning-box-under-list', trigger: 'box', label: oneLine, content: 'list-above' },
+  plainBox: { item: 'box', trigger: 'box', label: oneLine, content: 'plain' },
 } as const;
 
 interface AccordionLineProps {
@@ -36,7 +37,7 @@ export function AccordionLine({ tone, icon, label, isOpen, onOpenChange, childre
             <span className={tones[tone].label}>{label}</span>
           </span>
         </AccordionTrigger>
-        <AccordionContent>{children}</AccordionContent>
+        <AccordionContent look={tones[tone].content}>{children}</AccordionContent>
       </AccordionItem>
     </Accordion>
   );

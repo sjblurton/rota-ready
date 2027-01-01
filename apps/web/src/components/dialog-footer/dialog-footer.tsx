@@ -23,10 +23,13 @@ const phoneLayout = [
 ].join(' ');
 
 const phoneLayouts: Partial<Record<DialogFooterLayout, string>> = {
-  'first-on-own-row': '[&>button:first-child]:basis-full',
+  'first-on-own-row': '[&>button:first-of-type]:basis-full',
 };
 
-const pinnedToTheBottom = 'sticky -bottom-4 bg-[color-mix(in_oklab,var(--muted)_50%,var(--popover))]';
+const pinnedToTheBottom =
+  'sticky -bottom-4 bg-[color-mix(in_oklab,var(--muted)_50%,var(--popover))] [&_*]:-scroll-mb-36';
+
+const wrapsBelowALine = 'sm:has-[[data-dialog-footer-line]]:flex-wrap';
 
 interface DialogFooterProps extends Omit<ComponentProps<typeof ShadcnDialogFooter>, 'className'> {
   layout?: DialogFooterLayout;
@@ -42,7 +45,7 @@ export function DialogFooter({ layout = 'row', space = 'normal', pinned = false,
     <ShadcnDialogFooter
       data-dialog-footer
       data-pinned-footer={pin ? true : undefined}
-      className={`${layouts[layout]} ${phone} ${pin}`}
+      className={`${layouts[layout]} ${wrapsBelowALine} ${phone} ${pin}`}
       {...props}
     />
   );
