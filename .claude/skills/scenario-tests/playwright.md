@@ -59,7 +59,7 @@ These are the only shared Playwright files, beside a `setup.ts` that a folder of
 
 A journey runs on our real API and Supabase Auth. Use `page.route` on either only to show how a screen copes with what the journey can't bring about on cue:
 
-- **A request that fails:** an error status (with a `code` the real one sends, when the screen reads it), or a dropped connection. An answer cut short, such as an empty event stream, is a dropped connection.
+- **A request that fails:** an error status, or a dropped connection. Give it a `code` the real one sends when the test checks the words that code brings. An answer cut short, such as an empty event stream, is a dropped connection.
 - **One that is slow or never answers:** hold it, then let the real one through, or fail it.
 - **An old answer:** one the server gave before a change, or one with that change taken out.
 
