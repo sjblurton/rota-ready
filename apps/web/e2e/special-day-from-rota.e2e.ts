@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, formatLocalDate } from '@rota-ready/shared';
-import { openJourneyPage, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
+import { openJourneyPage, openSection, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
 import { resizeWindow } from './resize-window';
 import {
   addRole,
@@ -105,7 +105,7 @@ test.describe.serial('Make an ordinary Saturday a Special Day from the Rota', ()
     await expect(page.getByRole('button', { name: 'Publish' })).toBeEnabled();
     await screenshotStep(page, { browserName, testInfo, name: 'week-warning' });
     await resizeWindow(page, { width: 390, height: 844 });
-    await page.getByRole('button', { name: '1 warning. Tap to see.' }).click();
+    await openSection(page.getByRole('button', { name: '1 warning. Tap to see.' }), page.locator('body'));
     await screenshotStep(page, { browserName, testInfo, name: 'week-warning-phone', viewportOnly: true });
     await resizeWindow(page, { width: 1280, height: 720 });
   });
