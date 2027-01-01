@@ -1,5 +1,6 @@
 import { localDateOf, type Rota, type Shift, type StaffMember } from '@rota-ready/shared';
-import { queryOptions, skipToken, useQuery, type QueryClient } from '@tanstack/react-query';
+import { queryOptions, skipToken, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 
 export interface ShiftForm {
   departmentId: string;
@@ -27,12 +28,28 @@ function update(queryClient: QueryClient, change: (forms: ShiftForms) => ShiftFo
   queryClient.setQueryData(shiftFormsQuery.queryKey, (forms = noShiftForms) => change(forms));
 }
 
-export function holdForShiftForm(queryClient: QueryClient, form: ShiftForm) {
+function holdForShiftForm(queryClient: QueryClient, form: ShiftForm) {
   const id = (queryClient.getQueryData(shiftFormsQuery.queryKey) ?? noShiftForms).nextId;
   update(queryClient, (forms) => ({ ...forms, nextId: id + 1, open: [...forms.open, { ...form, id }] }));
   return () => {
     update(queryClient, (forms) => ({ ...forms, open: forms.open.filter((each) => each.id !== id) }));
   };
+}
+
+type UseHoldForShiftFormOptions = { isSaving: boolean; rotaKey: readonly unknown[] };
+
+export function useHoldForShiftForm(form: ShiftForm, { isSaving, rotaKey }: UseHoldForShiftFormOptions) {
+  const queryClient = useQueryClient();
+  const [opened] = useState({ form, rotaKey });
+  useEffect(() => {
+    const { edited } = opened.form;
+    const now = queryClient.getQueryData<Rota>(opened.rotaKey)?.shifts.find(({ id }) => id === edited?.shift.id);
+    const isStillInItsCell = edited !== undefined && !hasLeftItsCell(edited, now);
+    if (isSaving && isStillInItsCell) {
+      return;
+    }
+    return holdForShiftForm(queryClient, opened.form);
+  }, [queryClient, opened, isSaving]);
 }
 
 export function markShiftChangedHere(queryClient: QueryClient, { id, version }: Pick<Shift, 'id' | 'version'>) {

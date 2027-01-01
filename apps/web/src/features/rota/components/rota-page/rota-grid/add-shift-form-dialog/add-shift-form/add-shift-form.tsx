@@ -31,7 +31,7 @@ export function AddShiftForm({ rotaRef, staffMember, day, onDone }: AddShiftForm
   const {
     form,
     closeOfShiftDepartment,
-    attachForm,
+    unsavedChangesRef,
     pickedDays,
     plan,
     isUntilClose,
@@ -53,7 +53,7 @@ export function AddShiftForm({ rotaRef, staffMember, day, onDone }: AddShiftForm
     <PickedDaysContext value={pickedDays}>
       <FormProvider {...form}>
         <form
-          ref={attachForm}
+          ref={unsavedChangesRef}
           noValidate
           className="flex flex-col gap-6"
           onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
