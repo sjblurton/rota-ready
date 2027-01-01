@@ -218,6 +218,10 @@ test.describe.serial('when somebody also has a Shift in another Department', () 
     await addShift(owner, venue, shift);
     const barShift = { ...shift, date: addDays(week, 2), endTime: '19:00', roleId: barStaff.id, departmentName: 'Bar' };
     await addShift(owner, venue, barShift);
+    const bo = await addStaffMember(owner, venue.id, { name: 'Bo Birch', roleId: chef.id });
+    await setStaffMemberRoles(owner, { venueId: venue.id, staffMemberId: bo.id, roles });
+    await addShift(owner, venue, { ...shift, staffMemberId: bo.id });
+    await addShift(owner, venue, { ...barShift, staffMemberId: bo.id });
     await page.goto(`/venues/${venue.id}/rota/${week}`);
   });
 
