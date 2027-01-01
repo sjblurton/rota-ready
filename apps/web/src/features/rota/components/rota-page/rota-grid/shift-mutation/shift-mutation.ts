@@ -46,13 +46,17 @@ export function useShiftMutation({ form, send, onSuccess, onRefusedAsChanged, ti
             times: shiftTimes.times(clash),
           }),
         });
-      } else if (hasErrorCode(error, apiErrorCode.shift_overlaps)) {
-        form.setError('root', { message: validationMessage.shiftOverlaps });
-      } else if (hasErrorCode(error, apiErrorCode.shift_no_close)) {
-        form.setError('untilClose', { message: validationMessage.shiftNoClose });
-      } else {
-        toastApiError(t, error);
+        return;
       }
+      if (hasErrorCode(error, apiErrorCode.shift_overlaps)) {
+        form.setError('root', { message: validationMessage.shiftOverlaps });
+        return;
+      }
+      if (hasErrorCode(error, apiErrorCode.shift_no_close)) {
+        form.setError('untilClose', { message: validationMessage.shiftNoClose });
+        return;
+      }
+      toastApiError(t, error);
     },
   });
 }

@@ -56,8 +56,8 @@ const coreRestrictedSyntax = builtinRules.get('no-restricted-syntax');
 if (!coreRestrictedSyntax) {
   throw new Error('ESLint no longer exports no-restricted-syntax');
 }
-export const nestedWhenPlugin = { rules: { 'no-restricted-syntax': coreRestrictedSyntax } };
-const nestedWhenPlugins = { 'nested-when': nestedWhenPlugin };
+export const restrictedSyntaxCopy = { rules: { 'no-restricted-syntax': coreRestrictedSyntax } };
+const nestedWhenPlugins = { 'nested-when': restrictedSyntaxCopy };
 
 export const tests = defineConfig([
   {

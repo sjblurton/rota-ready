@@ -60,9 +60,13 @@ function refreshOrForgetQuery(cache: QueryCache, query: Query) {
       .catch(() => undefined)
       .then(() => query.fetch(undefined, { cancelRefetch: true }))
       .catch(() => undefined);
-  } else if (query.isActive()) {
+    return;
+  }
+  if (query.isActive()) {
     query.fetch(undefined, { cancelRefetch: true }).catch(() => undefined);
-  } else if (!isAnsweringNow) {
+    return;
+  }
+  if (!isAnsweringNow) {
     cache.remove(query);
   }
 }

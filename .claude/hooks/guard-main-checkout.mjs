@@ -50,11 +50,13 @@ function tokenize(command) {
     if (quote) {
       if (char === quote) {
         quote = null;
-      } else if (char === '\\' && quote === '"' && index + 1 < command.length) {
-        word += command[(index += 1)];
-      } else {
-        word += char;
+        continue;
       }
+      if (char === '\\' && quote === '"' && index + 1 < command.length) {
+        word += command[(index += 1)];
+        continue;
+      }
+      word += char;
       continue;
     }
     if (char === "'" || char === '"') {
@@ -185,7 +187,9 @@ function isConfigRead(configArguments) {
     const [option, inlineValue] = configArguments[index].split(/=(.*)/s, 2);
     if (inlineValue === undefined && configOptionsWithValue.has(option)) {
       index += 1;
-    } else if (!configArguments[index].startsWith('-')) {
+      continue;
+    }
+    if (!configArguments[index].startsWith('-')) {
       operands.push(configArguments[index]);
     }
   }
@@ -207,18 +211,18 @@ function parseGitInvocation(words, directory, variables, assignments) {
   while (index < words.length && words[index].startsWith('-')) {
     const [option, inlineValue] = words[index].split(/=(.*)/s, 2);
     const value = inlineValue ?? words[index + 1] ?? '.';
-    const step = inlineValue === undefined ? 2 : 1;
     if (option === '-C') {
       runsIn = resolvePath(runsIn, value, variables);
       index += 2;
-    } else if (Object.hasOwn(gitRepositoryOptions, option)) {
+      continue;
+    }
+    const step = inlineValue === undefined ? 2 : 1;
+    if (Object.hasOwn(gitRepositoryOptions, option)) {
       repositoryEnv[gitRepositoryOptions[option]] = resolvePath(runsIn, value, variables);
       index += step;
-    } else if (gitOptionsWithValue.has(option)) {
-      index += step;
-    } else {
-      index += 1;
+      continue;
     }
+    index += gitOptionsWithValue.has(option) ? step : 1;
   }
   return { runsIn, repositoryEnv, subcommand: words[index], args: words.slice(index + 1) };
 }
@@ -231,13 +235,17 @@ function takeAssignmentsAndPrefixes(words, variables) {
     if (assignment) {
       assignments.set(assignment[1], assignment[2]);
       index += 1;
-    } else if (commandPrefixes.has(words[index])) {
-      index += 1;
-    } else if (words[index] === 'timeout') {
-      index += 2;
-    } else {
-      break;
+      continue;
     }
+    if (commandPrefixes.has(words[index])) {
+      index += 1;
+      continue;
+    }
+    if (words[index] === 'timeout') {
+      index += 2;
+      continue;
+    }
+    break;
   }
   const command = words.slice(index);
   if (command.length === 0) {

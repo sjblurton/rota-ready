@@ -128,7 +128,7 @@ A piece of JSX that a component places in more than one branch becomes its own c
 
 - **Check, return early, return the result last.** A function checks each reason to stop with its own `if` and returns the refusal there, then returns its result last. A ternary chooses between two values. It doesn't return a refusal or a result.
 - **One level at a time.** In app code, lint refuses an `if` directly inside an `if`, and a function inside three others when all four have braces. Flag what it lets through there: an `if` in a loop inside an `if`, and callbacks stacked past one line each where some have no braces. Flag any nesting in a `.mjs` script or a program file in `apps/web/e2e/browser-review/`, which lint doesn't check. A one-line callback is fine.
-- **Separate `if`s with braces**, in place of `else if`. For one action per case, prefer a lookup of functions to a `switch`.
+- **Function lookups over `switch`** for one action per case. Flag an `if` further down an `else` block.
 
 ## Where code lives
 

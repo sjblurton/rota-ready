@@ -11,25 +11,24 @@ import { venueQuery } from '@/features/venues/queries/venue-queries/venue-querie
 
 type VenueLayoutProps = { venueId: string; children: ReactNode };
 
+type OpenTabArguments = { isOnRotaPage: boolean; isOnStaffPage: boolean };
+
+function openTab({ isOnRotaPage, isOnStaffPage }: OpenTabArguments) {
+  if (isOnRotaPage) {
+    return 'rota';
+  }
+  if (isOnStaffPage) {
+    return 'staff';
+  }
+  return 'settings';
+}
+
 export function VenueLayout({ venueId, children }: VenueLayoutProps) {
   const { t } = useTranslation();
   const { data: venue } = useSuspenseQuery(venueQuery(venueId));
   const matchRoute = useMatchRoute();
   const isPhone = usePhoneLayout();
   const heading = isPhone ? <WeekAnnouncement /> : <VenueHeading venueId={venueId} />;
-  const onRotaPage = matchRoute({
-    to: '/venues/$venueId/rota',
-    params: { venueId },
-    fuzzy: true,
-  });
-  const onStaffPage = matchRoute({ to: '/venues/$venueId/staff', params: { venueId } });
-  let tab = 'settings';
-  if (onRotaPage) {
-    tab = 'rota';
-  } else if (onStaffPage) {
-    tab = 'staff';
-  }
-
   if (venue.memberRole === memberRole.manager) {
     return (
       <main className="mx-auto flex max-w-app flex-col gap-6 p-4 [--page-gutter:--spacing(4)] sm:p-10 sm:[--page-gutter:--spacing(10)]">
@@ -38,6 +37,14 @@ export function VenueLayout({ venueId, children }: VenueLayoutProps) {
       </main>
     );
   }
+
+  const rotaPageMatch = matchRoute({
+    to: '/venues/$venueId/rota',
+    params: { venueId },
+    fuzzy: true,
+  });
+  const staffPageMatch = matchRoute({ to: '/venues/$venueId/staff', params: { venueId } });
+  const tab = openTab({ isOnRotaPage: Boolean(rotaPageMatch), isOnStaffPage: Boolean(staffPageMatch) });
 
   return (
     <main className="mx-auto flex max-w-app flex-col gap-1.5 p-6 pt-1.5 [--page-gutter:--spacing(6)] sm:p-10 sm:pt-1.5 sm:[--page-gutter:--spacing(10)] lg:gap-6 lg:pt-10">
