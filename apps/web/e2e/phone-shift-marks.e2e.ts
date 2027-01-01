@@ -19,7 +19,6 @@ import {
   type Owner,
 } from './seed';
 import { resizeWindow } from './resize-window';
-import { openShiftWarnings, shiftWarnings } from './shift-warnings';
 
 const venueName = 'The Crown';
 const timeZone = 'Europe/London';
@@ -163,8 +162,15 @@ test.describe.serial('Shift marks on the phone Rota', () => {
   }, testInfo) => {
     await shiftOf('Ivy Cole').click();
     await expect(listedMarks()).toHaveText(['Not seen yet', 'Not sent to staff yet', 'Has a note, under Notes below']);
-    await openShiftWarnings(editShift());
-    await expect(shiftWarnings(editShift()).getByText(/Ivy Cole is Unavailable/)).toHaveCount(1);
+    await editShift().locator('[data-shift-warnings]').getByRole('button', { expanded: false }).click();
+    await expect(
+      editShift()
+        .locator('[data-shift-warnings]')
+        .getByText(/Ivy Cole is Unavailable/),
+    ).toHaveCount(1);
+    const endField = await editShift().getByRole('group', { name: 'End' }).boundingBox();
+    const warningLine = await editShift().locator('[data-shift-warnings]').boundingBox();
+    expect(warningLine?.y).toBeGreaterThan((endField?.y ?? Infinity) + (endField?.height ?? 0));
     await screenshotStep(page, { browserName, testInfo, name: 'edit-warned', viewportOnly: true });
     await page.keyboard.press('Escape');
   });
@@ -187,8 +193,8 @@ test.describe.serial('Shift marks on the phone Rota', () => {
   test('says that the Venue is closed that day in Edit Shift', async () => {
     await shiftOf('Dan Price').click();
     await expect(listedMarks()).toHaveText(['Seen']);
-    await openShiftWarnings(editShift());
-    await expect(shiftWarnings(editShift())).toContainText(
+    await editShift().locator('[data-shift-warnings]').getByRole('button', { expanded: false }).click();
+    await expect(editShift().locator('[data-shift-warnings]')).toContainText(
       'Closed that day for a Special Day. You can still save this Shift, but not Until close.',
     );
     await expect(editShift()).toContainText(formatLocalDate(addDays(week, 2)));

@@ -105,3 +105,34 @@ test.describe.serial('The phone Rota', () => {
     await expect(warningList).toHaveCount(0);
   });
 });
+
+test.describe.serial('when the warnings are open and the Owner changes to a Department with none', () => {
+  let context: BrowserContext;
+  let page: Page;
+  let owner: Owner;
+
+  const warnings = () => page.getByRole('status').getByRole('button', { name: warningsButtonName });
+  const departments = () => page.getByRole('combobox', { name: 'Departments' });
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    const rota = await setUpPhoneRota(browser, baseURL);
+    ({ context, page, owner } = rota);
+    await rota.openWeek(rota.draftWeek);
+    await openSection(warnings(), page.locator('body'));
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+    await owner.api.dispose();
+  });
+
+  test('takes the warnings line away', async () => {
+    await departments().selectOption({ label: 'Pastry and bakery production (Draft)' });
+    await expect(warnings()).toHaveCount(0);
+  });
+
+  test('brings it back closed for the Department that has them', async () => {
+    await departments().selectOption({ label: 'Kitchen (Draft)' });
+    await expect(warnings()).toHaveAttribute('aria-expanded', 'false');
+  });
+});

@@ -14,7 +14,6 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
-import { shiftWarnings } from './shift-warnings';
 
 const venueName = 'The Plough';
 const staffName = 'Jo Bloggs';
@@ -71,7 +70,7 @@ test.describe.serial('when the Owner presses a recent time that brings a warning
     await gif.press(
       page.getByRole('dialog', { name: 'Add a Shift' }).getByRole('button', { name: '11:00 to 19:00', exact: true }),
     );
-    await expect(shiftWarnings(page.getByRole('dialog', { name: 'Add a Shift' }))).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' }).locator('[data-shift-warnings]')).toBeVisible();
   });
 
   test('the pressed time stays where it was', async () => {

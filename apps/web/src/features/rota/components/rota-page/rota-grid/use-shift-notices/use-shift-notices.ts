@@ -1,7 +1,8 @@
-import { formatLocalDate, weekdaySchema, type shiftFormSchema } from '@rota-ready/shared';
+import { formatLocalDate, type shiftFormSchema } from '@rota-ready/shared';
 import { useState } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { closedUsualWeekWarning } from '@/features/rota/components/rota-page/rota-grid/closed-usual-week-warning/closed-usual-week-warning';
 import type { z } from 'zod';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import type { CloseOfShiftDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
@@ -38,18 +39,7 @@ export function useShiftNotices(rotaRef: RotaRef, closeOfShiftDepartment: CloseO
   }).map((notice) => {
     switch (notice.kind) {
       case 'closedUsualWeek': {
-        const weekdays = t(`rota.shiftNotice.weekdays.${weekdaySchema.parse(notice.weekday)}`);
-        const { department } = notice;
-        if (department === null) {
-          return {
-            title: t('rota.shiftWarningTitle.closedUsualWeek', { weekdays }),
-            text: t('rota.shiftNotice.closedUsualWeek', { weekdays }),
-          };
-        }
-        return {
-          title: t('rota.shiftWarningTitle.departmentClosedUsualWeek', { weekdays, department }),
-          text: t('rota.shiftNotice.departmentClosedUsualWeek', { weekdays, department }),
-        };
+        return closedUsualWeekWarning(t, notice);
       }
       case 'closedSpecialDay': {
         return {

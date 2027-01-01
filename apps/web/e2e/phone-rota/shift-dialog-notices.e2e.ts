@@ -13,7 +13,6 @@ import {
   type Owner,
 } from '../seed';
 import { setUpPhoneRota, type PhoneRota, day, phone390, longNames, timeZone } from './setup';
-import { openShiftWarnings, shiftWarnings } from '../shift-warnings';
 
 test.describe.serial('The phone Rota', () => {
   let context: BrowserContext;
@@ -85,10 +84,14 @@ test.describe.serial('The phone Rota', () => {
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });
     await expect(edit).not.toContainText('Unavailable:');
     await edit.getByLabel('Staff Member').selectOption({ label: longNames[3] ?? '' });
-    await openShiftWarnings(edit);
+    await edit.locator('[data-shift-warnings]').getByRole('button', { expanded: false }).click();
     await expect(edit).toContainText(`${longNames[3] ?? ''} is Unavailable`);
+    await edit.getByLabel('Day').selectOption(day(draftWeek, 4));
+    await expect(edit.locator('[data-shift-warnings]')).toHaveCount(0);
+    await edit.getByLabel('Day').selectOption(day(draftWeek, 3));
+    await expect(edit.locator('[data-shift-warnings]')).toBeVisible();
     await edit.getByLabel('Staff Member').selectOption({ label: longNames[0] ?? '' });
-    await expect(shiftWarnings(edit)).toHaveCount(0);
+    await expect(edit.locator('[data-shift-warnings]')).toHaveCount(0);
     await page.keyboard.press('Escape');
   });
 
@@ -143,12 +146,16 @@ test.describe.serial('The phone Rota', () => {
       .getByRole('button', { name: new RegExp(`^Add Shift for ${fourth}, ${thursday}`) })
       .click();
     const add = page.getByRole('dialog', { name: 'Add a Shift' });
-    await openShiftWarnings(add);
-    await expect(add).toContainText(`${fourth} is Unavailable`);
+    await add.locator('[data-shift-warnings]').getByRole('button', { expanded: false }).click();
+    const sentences = add
+      .getByText(`${fourth} is Unavailable`)
+      .and(add.locator(':not([role="status"])'))
+      .filter({ visible: true });
+    await expect(sentences).toHaveCount(1);
     await expect(add).not.toContainText(`Unavailable: ${fourth}`);
     await pickTime(add, 'Start', '09:00');
     await pickTime(add, 'End', '12:00');
-    await expect(add).toContainText(`${fourth} is Unavailable`);
+    await expect(sentences).toHaveCount(1);
     await expect(add).not.toContainText(`Unavailable: ${fourth}`);
     await page.keyboard.press('Escape');
     await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
@@ -163,7 +170,7 @@ test.describe.serial('The phone Rota', () => {
       })
       .click();
     const edit = page.getByRole('dialog', { name: 'Edit Shift' });
-    await openShiftWarnings(edit);
+    await edit.locator('[data-shift-warnings]').getByRole('button', { expanded: false }).click();
     await expect(edit).toContainText('is Unavailable');
     await expect(edit).not.toContainText('Unavailable: ');
     await expect(edit).toContainText('Wedding');
@@ -202,8 +209,8 @@ test.describe.serial('The phone Rota', () => {
     await barPage.goto(`/venues/${lateBar.id}/rota/${roleWeek}`);
     await barPage.getByRole('button', { name: /^Edit Late Larry's Shift on .*No close time/ }).click();
     const lateShift = barPage.getByRole('dialog', { name: 'Edit Shift' });
-    await openShiftWarnings(lateShift);
-    await expect(shiftWarnings(lateShift).getByText('No close time', { exact: true })).toBeVisible();
+    await lateShift.locator('[data-shift-warnings]').getByRole('button', { expanded: false }).click();
+    await expect(lateShift.locator('[data-shift-warnings]').getByText('No close time', { exact: true })).toBeVisible();
     await barContext.close();
     await barOwner.api.dispose();
   });

@@ -1,5 +1,6 @@
-import { closedBy, formatLocalDate, weekdaySchema } from '@rota-ready/shared';
+import { closedBy, formatLocalDate } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import { closedUsualWeekWarning } from '@/features/rota/components/rota-page/rota-grid/closed-usual-week-warning/closed-usual-week-warning';
 import { useUnavailableClashText } from '@/features/rota/components/rota-page/unavailable-clash-text/unavailable-clash-text';
 import type { ShiftWarning } from '@/features/rota/components/rota-page/rota-grid/shift-warnings-line/shift-warnings-line';
 import { useRefusedDayText } from '@/features/rota/components/rota-page/rota-grid/add-shift-form-dialog/add-shift-form/refused-day-text/refused-day-text';
@@ -28,18 +29,7 @@ export function useShiftDayNotices({ days, staffMemberName, departmentName, time
       });
     }
     if (closedDay?.closedBy === closedBy.usualWeek) {
-      const weekdays = t(`rota.shiftNotice.weekdays.${weekdaySchema.parse(closedDay.weekday)}`);
-      warnings.push(
-        departmentName === null
-          ? {
-              title: t('rota.shiftWarningTitle.closedUsualWeek', { weekdays }),
-              text: t('rota.shiftNotice.closedUsualWeek', { weekdays }),
-            }
-          : {
-              title: t('rota.shiftWarningTitle.departmentClosedUsualWeek', { weekdays, department: departmentName }),
-              text: t('rota.shiftNotice.departmentClosedUsualWeek', { weekdays, department: departmentName }),
-            },
-      );
+      warnings.push(closedUsualWeekWarning(t, { weekday: closedDay.weekday, department: departmentName }));
     }
     if (closedDay?.closedBy === closedBy.specialDay) {
       warnings.push({

@@ -14,7 +14,6 @@ import {
   thisWeekShownTo,
   type Owner,
 } from './seed';
-import { shiftWarnings } from './shift-warnings';
 
 const venueName = 'The Rose & Crown';
 const timeZone = 'Europe/London';
@@ -351,7 +350,7 @@ test.describe.serial('Rest warnings on the Rota', () => {
     test.afterAll(closeEditShiftDialog);
 
     test("warns that the rest before Tuesday's Shift is short", async () => {
-      await expect(shiftWarnings(editShiftDialog())).toContainText(
+      await expect(editShiftDialog().locator('[data-shift-warnings]')).toContainText(
         `Only 10h rest before ${formatLocalDate(day(1))}, 09:00–17:00`,
       );
     });
