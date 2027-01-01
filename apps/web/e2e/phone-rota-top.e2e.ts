@@ -360,6 +360,7 @@ test.describe.serial('when a phone opens a help page with the Key', () => {
       '+1More marks: tap the Shift to see them all',
       'Has a warning',
       'Drafted by AI',
+      '9–5Removed: staff still see the Shift until you Send Updates',
     ]);
     await screenshotCloseUp(page.getByRole('main'), { name: 'help-open-key', browserName, testInfo });
   });

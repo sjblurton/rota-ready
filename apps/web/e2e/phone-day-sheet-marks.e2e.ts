@@ -131,25 +131,41 @@ test.describe.serial("when the Owner opens Saturday's list of a published Week o
     await expect(row.getByText('Rest', { exact: true })).toHaveCount(0);
   });
 
-  test('says that a removed Shift is removed and not sent yet', async ({ browserName }, testInfo) => {
+  test("shows a removed Shift's times as Removed", async ({ browserName }, testInfo) => {
     const row = opened.page
       .getByRole('list', { name: 'Not working', exact: true })
       .getByRole('listitem')
       .filter({ hasText: 'Noah Reed' });
-    await expect(row).toContainText('11:00–19:00RemovedNot sent to staff yet');
+    await expect(row).toContainText('11:00–19:00Removed');
     await screenshotCloseUp(row, { name: 'removed', browserName, testInfo });
+  });
+
+  test('says that a removed Shift is not sent to staff yet', async () => {
+    const row = opened.page
+      .getByRole('list', { name: 'Not working', exact: true })
+      .getByRole('listitem')
+      .filter({ hasText: 'Noah Reed' });
+    await expect(row.getByText('Not sent to staff yet')).toBeVisible();
   });
 
   test('does not count a removed Shift as working', async () => {
     await expect(opened.page.getByRole('dialog').getByText('3 working')).toBeVisible();
   });
 
-  test('lists someone removed from the Rota with their removed Shift', async () => {
+  test('says that someone is Removed from Rota', async () => {
     const row = opened.page
       .getByRole('list', { name: 'Not working', exact: true })
       .getByRole('listitem')
       .filter({ hasText: 'Omar Shah' });
     await expect(row).toContainText('Removed from Rota');
+  });
+
+  test('shows the removed Shift of someone removed from the Rota', async () => {
+    const row = opened.page
+      .getByRole('list', { name: 'Not working', exact: true })
+      .getByRole('listitem')
+      .filter({ hasText: 'Omar Shah' });
+    await expect(row).toContainText('11:00–19:00');
   });
 
   test('offers no Add for someone removed from the Rota', async () => {

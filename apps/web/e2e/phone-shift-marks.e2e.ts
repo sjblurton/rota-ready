@@ -217,6 +217,7 @@ test.describe.serial("when the Owner opens the Rota's help page on a phone", () 
       '+1More marks: tap the Shift to see them all',
       'Has a warning',
       'Drafted by AI',
+      '9–5Removed: staff still see the Shift until you Send Updates',
     ]);
     await screenshotStep(page, { browserName, testInfo, name: 'help-key' });
     await screenshotCloseUp(key, { name: 'mark-key', browserName, testInfo });
