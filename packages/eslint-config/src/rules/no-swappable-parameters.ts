@@ -75,7 +75,10 @@ export const noSwappableParameters: Rule.RuleModule = {
       }
       const declared = services.getTypeAtLocation(node);
       const type = checker.getNonNullableType(checker.getBaseConstraintOfType(declared) ?? declared);
-      return isPrimitive(type) ? [{ node, type }] : [];
+      if (!isPrimitive(type)) {
+        return [];
+      }
+      return [{ node, type }];
     }
 
     function hasSwapPartner(parameter: PrimitiveParameter, others: PrimitiveParameter[]) {

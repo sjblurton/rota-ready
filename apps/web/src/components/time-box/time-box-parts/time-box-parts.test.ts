@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import {
   hourOptions,
   isNextDayTime,
@@ -10,6 +10,7 @@ import {
   minutesToKeep,
   splitTime,
   type MarkOf,
+  type TimeMark,
 } from './time-box-parts';
 
 const nineToTenThirty: MarkOf = (time) => {
@@ -57,8 +58,20 @@ describe('markOfMinutes', () => {
 });
 
 describe('markOfMinutes when no hour is chosen', () => {
-  it('marks nothing, without asking for a time', () => {
-    expect(markOfMinutes({ hour: '', minutes: '00', markOf: () => 'working' })).toBe('free');
+  let markOf: Mock<MarkOf>;
+  let mark: TimeMark;
+
+  beforeEach(() => {
+    markOf = vi.fn((): TimeMark => 'working');
+    mark = markOfMinutes({ hour: '', minutes: '00', markOf });
+  });
+
+  it('marks nothing', () => {
+    expect(mark).toBe('free');
+  });
+
+  it('asks about no time', () => {
+    expect(markOf).not.toHaveBeenCalled();
   });
 });
 

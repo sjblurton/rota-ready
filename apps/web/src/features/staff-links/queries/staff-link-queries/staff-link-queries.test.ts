@@ -157,9 +157,12 @@ describe('when nothing is on its way as a Shift is answered', () => {
 });
 
 describe('when a Shift that moved since it was opened has started', () => {
-  it('marks the Shift as it is now, with its new times', async () => {
+  beforeEach(async () => {
     queryClient.setQueryData(queryKey, pageWith(first, secondMoved));
     await markStaffLinkShiftStarted(queryClient, { token: TOKEN, shiftId: second.id });
+  });
+
+  it('marks the Shift as it is now, with its new times', () => {
     expect(cachedShifts()?.[1]).toEqual({ ...secondMoved, started: true });
   });
 });

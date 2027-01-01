@@ -39,6 +39,7 @@ new RuleTester({
       'function at(a: string | number, b: string | boolean, c: string) {}',
     ],
     ['two unions with an object in them', 'function between(from: string | Date, to: string | Date) {}'],
+    ['two words of one each beside a string', "function at(a: 'mon', b: 'tue', c: string) {}"],
     ['a union beside one of its members', 'function at(value: string | number, name: string) {}'],
     ['two objects of one type', 'function between(from: Date, to: Date) {}'],
     ['two lists of one type', 'function both(first: string[], second: string[]) {}'],
