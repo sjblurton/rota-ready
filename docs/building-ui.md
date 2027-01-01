@@ -34,11 +34,11 @@ A `.tsx` file holds one component and no hooks. Each item has its own folder, in
 
 ```
 features/special-days/
-  components/                        also hooks/, queries/ (mutations too), utils/, schemas/
-    special-day-form/
-      special-day-form.tsx           public: two dialogs use it
-      use-special-day-form.ts        private to special-day-form
-      date-field/date-field.tsx      private to special-day-form
+  components/                        also hooks/, queries/ (mutations too), utils/
+    edit-special-day-form/
+      edit-special-day-form.tsx      public: two dialogs and the phone page use it
+      use-edit-special-day-form.ts   private to edit-special-day-form
+      year-field/year-field.tsx      private to edit-special-day-form
 ```
 
 - **An item's main file is public.** The rest of its folder is private to it.

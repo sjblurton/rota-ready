@@ -14,10 +14,9 @@ The exception is a list row handing its own object to a dialog or form for that 
 
 ## Showing errors
 
-Each mutation handles its own errors in `onError`. The rest is in [ADR-0009](../adr/0009-where-errors-show.md).
+Each mutation handles its own errors in `onError`. [ADR-0009](../adr/0009-where-errors-show.md) says why.
 
-- **The form can fix it:** put the code on its field or `root` with `setError`.
-- **It can't:** `toastApiError(t, error)`, never a catch-all error in the form.
-- **A route that loads data** needs an `errorComponent`, its own or a parent's, not a toast: `PageLoadError`, or `FullPageLoadError` if nothing wraps it in `<main>`.
-- **The API being down** is handled app-wide: show no message of your own, and keep the form open with what was typed.
-- **Success:** use `toast.success` only when nothing on the page shows the result.
+- **The form can fix it:** `setError`, on the field or `root`.
+- **It can't:** `toastApiError(t, error)`.
+- **A route that loads data:** an `errorComponent`, its own or a parent's.
+- **Success:** `toast.success`, only when nothing on the page shows the result.

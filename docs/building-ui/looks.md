@@ -24,7 +24,10 @@ Which tool names them depends on how the states relate.
 
 ## Text size and sizes
 
-Text, heights, widths, padding, gaps, borders and corners use Tailwind's named and normal sizes, never a size in brackets. Round a mock-up's size to the nearest one; a pixel or two of difference is expected. A `calc()`, `min()` or `max()` sum that needs the screen's size, the safe area or half a gap is fine, and so is a breakpoint such as `min-[390px]:`. `text-shift-box` is our own, only for the text inside a phone Shift box, and only works inside an `@container`.
+Use Tailwind's named and normal sizes, never one in brackets. Round a mock-up's size to the nearest: a pixel or two out is fine.
+
+- **Brackets are fine** for a breakpoint, or a `calc()`, `min()` or `max()` needing the screen's size, safe area or half a gap.
+- **`text-shift-box`** is our own, for text in a narrow Shift box. It needs an `@container`.
 
 ## Colour
 
@@ -42,9 +45,14 @@ The theme has nine state colours (ADR-0014). Each has three tokens: `--x` for th
 | `shift` | A Shift box on the phone Rota, pale enough for bold black times |
 | `info` | Something worth knowing that needs no action, such as the Bank Holidays in a Week |
 
-An unticked checkbox or radio button has a `control-border` edge, at 3:1 or more on the page, a card and every tint. `index.css` gives it to the two parts by their `data-slot`, because shadcn draws them with `border-input`, which the text fields keep: a field's label shows where it is.
+Outside the nine:
 
-Errors and destructive actions keep shadcn's `destructive` token. `add-mark` is the faint plus on an empty, past or closed box of the phone Rota, a single token at 3:1 or more. `needs-cover` is a Shift that needs cover on the phone Rota: a solid purple box, so it is never taken for Unavailable, with `needs-cover-foreground` on it and no border of its own (#1000).
+- **`destructive`:** errors and destructive actions.
+- **`add-mark`:** the faint plus on an empty, past or closed box of the phone Rota.
+- **`needs-cover`:** the solid purple box of a Shift needing cover on the phone Rota, with `needs-cover-foreground` on it.
+- **`control-border`:** the edge of an unticked checkbox or radio button, already set in `index.css`.
+
+For every state:
 
 - **Never colour alone.** Every state also shows a label or an icon. [ADR-0014](../adr/0014-colour-palette-a-with-aa-contrast-checked-by-machines.md) has the one exception.
 - **Tints are flat.** Use `bg-x`, never a hatch, stripes or a gradient. ADR-0014 has the exceptions.

@@ -26,13 +26,13 @@ On a phone, use `ItemGroup`'s `layout="page-rows"` (`top-page-rows` at the top o
 
 ## Red buttons
 
-A button that archives, deletes or removes something is a `DestructiveButton` (`components/destructive-button/`), so no caller writes the red classes.
+A new button that archives, deletes or removes something is a `DestructiveButton` (`components/destructive-button/`). Some older ones aren't yet, so don't copy them.
 
 ## Full-size buttons
 
 A button that answers a whole page, such as Log in or Try again, is a `FullSizeButton` (`components/full-size-button/`).
 
-A **Try again** inside a dialog, a side sheet or one section of a page is a plain `Button`. So are the buttons in a dialog's footer.
+Inside a dialog, a side sheet or one section of a page, a button labelled **Try again** is a plain `Button`. So are the buttons in a dialog's footer.
 
 ## Fields
 
