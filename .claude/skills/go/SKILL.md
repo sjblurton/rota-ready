@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Go
 
-You coordinate; each ticket ships in a fresh sub-agent that follows `.claude/skills/ship-ticket/SKILL.md`. You never build a ticket yourself. Three things stay true all session: **main is green**, every PR is **reviewed**, and every PR's CI is **watched to the end**. Only the Owner merges, and you never force push.
+You coordinate; each ticket ships in a fresh sub-agent that follows `.claude/skills/ship-ticket/SKILL.md`. You never build a ticket yourself. Three things stay true all session: **main is green**, every PR is **reviewed**, and every PR's CI is **watched to the end**. Only the Owner merges, and you never force push, unless the Owner asks for it.
 
 The Owner is often on their phone, so PRs, the board and phone notifications carry the conversation. Start every PR or issue comment you post with a line that holds only `> *Written by Claude Code.*`, then a blank line: the watcher skips those comments.
 
@@ -82,7 +82,7 @@ Done when the PR is out of draft, or you can name what it waits for.
 
 ### Reviews and findings
 
-1. Run `node .claude/hooks/pr-reviewers.mjs <n>`, then every skill it names with the PR number except `browser-review`, all at once. Each time you run `code-review`, add after the number: `Also list each acceptance criterion of #<ticket>, one line each: met, with the test or code that shows it; not met; only checkable by hand; or another PR's. List every one, even with no bugs. End with the line: Criteria of #<ticket>: <none, or how many> not met.` The tickets are those the PR `Closes`, or its `Part of` ones when it closes none: name them all, and ask for that line for each.
+1. Run `node .claude/hooks/pr-reviewers.mjs <n>`, then every skill it names with the PR number except `browser-review`, all at once. Each time you run `code-review`, add after the number: `Also list each acceptance criterion of #<ticket>, one line each: met, with the test or code that shows it; not met; only checkable by hand; or another PR's. List every one, even with no bugs. End with the line: Criteria of #<ticket>: <none, or how many> not met.` The tickets are those the PR `Closes`, or its `Part of` ones when it closes none: name them all, and ask for that line for each. `gh pr ready` is refused on a PR with a browser review until the last `code-review` ends `none not met`.
 2. Wait for all of them, then send the builder their findings in one message. It fixes the serious ones and pushes once. A later round is the same: one batch, one push.
 3. `browser-review` is there to break what works, so when named it starts only once the first findings are fixed and `code-review` has listed every criterion with none not met. A PR that `pr-reviewers.mjs` names no `code-review` for waits for no list, here or in step 1. Have its serious findings fixed. It runs once on a PR (`browser-review`). For each finding fixed on this PR, edit its line in the report comment to say so, with the commit.
 4. A later fix goes back only to the reviewers it concerns, as a later round (`later-round.md`): `code-review` and `standards-review` for app code, and `blast-radius-review` too on a PR that needs care; `tests-review` for a test; and `docs-review` for a page. A fix that changes what a GIF in the body shows gets a new GIF.
@@ -102,7 +102,7 @@ Swap only when the Owner merges that PR, asks for a change on it, or comments "l
 
 ## 6. Watch the PRs
 
-Run `pnpm pr:activity <since>` in the background. It ends when the Owner does something on a PR, an unsent review comment included. Start the next run at once, with the time on its last line (`NEXT <time>`) as `<since>`, then handle what it printed. The first `<since>` of a session is the time step 2 began reading. Comments come before new tickets.
+Run `pnpm pr:activity <since>` in the background. It ends at a merge or close, or at the Owner's comment or review, an unsent one included. A push, label or body edit doesn't end it. Start the next run at once, with the time on its last line (`NEXT <time>`) as `<since>`, then handle what it printed. The first `<since>` of a session is the time step 2 began reading. Comments come before new tickets.
 
 - **Merged**: watch `pnpm ci:wait --main`, move the ticket to Done only if the PR closes it, clean up (below), and pick the next one unless you have stopped (step 7). A `Part of #<n>` PR leaves the ticket open; one whose mock-up has just merged, or that has a follow-up to build, goes back to the top of Todo. Merge `origin/main` into another open PR only when it conflicts. A re-run of main's failed jobs deploys, so ask before starting one.
 - **A comment asking for a change**: reply with what will change, put the PR back to draft, and send it to an agent. When it is ready again, notify.

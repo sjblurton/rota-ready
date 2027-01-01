@@ -8,7 +8,7 @@ Give the reviewer, after the PR number, `since commit <sha>` and then its last f
 
 `code-review` isn't ours, so say it in words: `low <n> Second round: review only the changes since commit <sha>. Check these findings are fixed, and open other code only to check a finding: <findings>`, then the criteria line `go` gives.
 
-The `gh pr ready` hook takes `<sha>` from the words you gave, not from what the reviewer read, so copy it from the last report. It counts a later round only after a full run in the same session.
+The `gh pr ready` hook takes `<sha>` from the words you gave, not from what the reviewer read, so take it from where the first paragraph here says. It counts a later round only after a full run in the same session.
 
 On a PR that needs care the last run is a full one: leave `since` out.
 
