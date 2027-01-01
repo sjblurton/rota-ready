@@ -59,8 +59,8 @@ These are the only shared Playwright files, beside a `setup.ts` that a folder of
 
 A journey runs on our real API. Use `page.route` on it only to show how a screen copes with what the journey can't bring about on cue:
 
-- **A request that fails:** an error status with a `code` the API sends, or a dropped connection.
-- **One that is slow or never answers:** hold it, then let the real one through.
+- **A request that fails:** an error status (with a `code` the API sends, when the screen reads it), or a dropped connection.
+- **One that is slow or never answers:** hold it, then let the real one through, or fail it.
 - **An old answer:** one the server gave before a change, or one with that change taken out.
 
 Never make up a successful answer to set up data or to do the server's work: set data up through `e2e/seed.ts`. API tests prove what the server answers. A site that isn't ours, such as `wa.me`, can be stubbed.
