@@ -1,6 +1,6 @@
 # Dialogs and phones
 
-Part of [Building UI](../building-ui.md). ADR-0026 has the decisions.
+For anyone changing a dialog, side sheet, confirmation or warning, or a screen that differs on a phone: which parts to use and how they must behave. Part of [Building UI](../building-ui.md); ADR-0026 has the decisions.
 
 ## The parts
 
@@ -14,11 +14,11 @@ Parts we don't change, such as `DialogTrigger` and `DialogClose`, come from `@/s
 
 A message that appears shouldn't move what you just pressed, though a button at the bottom of a dialog can still move down. So a computer dialog opens at the top of the screen and grows down: `computerBox` (`lib/computer-box/`) does this, and a new kind of dialog takes it too. Inside a dialog or a page, put a message below the control that brings it. A dialog scrolled to its end is pulled back when a message goes, so Add a Shift and Edit Shift put their fields in `KeepsItsHeight` (`features/rota/components/rota-page/rota-grid/keeps-its-height/`).
 
-**Warnings take one line.** `FoldedWarnings` (`features/rota/components/rota-page/folded-warnings/`) shows one short warning as it is, and folds a longer one or several behind a title or a count, so another warning moves nothing. Give it the title or the count as `label`, what it opens to as `children`, and, when there is just one, `only`: its `words`, measured to see whether they fit, and the `line` to show when they do. The caller adds its own visually hidden `role="status"` that stays on the page. In Add a Shift and Edit Shift the line sits above the buttons (`DialogFooterLine`, first in `DialogFooter`), its room kept when there is no warning, and other notices go below **Notes**. The phone's Rota still folds a single warning.
+**Warnings take one line.** `FoldedWarnings` (`features/rota/components/rota-page/folded-warnings/`) shows one short warning as it is, and folds a longer one or several behind a title or a count, so another warning moves nothing. Give it the title or the count as `label`, what it opens to as `children`, and, when there is just one, `only`: its `words`, measured to see whether they fit, and the `line` to show when they do. The caller adds its own visually hidden `role="status"` that stays on the page, outside the line. In Add a Shift and Edit Shift (`ShiftWarningsLine`) the line sits above the buttons (`DialogFooterLine`, first in `DialogFooter`), its room kept when there is no warning, and other notices go below **Notes**. The phone's Rota still folds a single warning.
 
 ## Side sheets
 
-On a computer, a panel the Owner reads while still using the page, such as the Staff Member panel, is a side sheet (ADR-0026, decision 9), built from the `SideSheet` and `Sheet` bricks. `useSideSheet` (`lib/side-sheets/`) gives `SideSheet` its `sheetId`, `open` and `onOpenChange`, so only one sheet is open. In its content put `SheetHeader`, then `SideSheetBody`, then a `SideSheetFooter` if there are buttons, with `SheetTrigger` beside it. On a phone it is a `Dialog`, and the product component picks with `usePhoneLayout`. A question or a form to finish stays a `Dialog`.
+On a computer, a panel the Owner reads while still using the page, such as the Staff Member panel, is a side sheet (ADR-0026, decision 9), built from `SideSheet`, `SideSheetContent` and the other side sheet bricks; `SheetTitle` and `SheetTrigger` come from shadcn. `useSideSheet` (`lib/side-sheets/`) gives `SideSheet` its `sheetId`, `open` and `onOpenChange`, so only one sheet is open. In `SideSheetContent` put `SheetHeader`, then `SideSheetBody`, then a `SideSheetFooter` if there are buttons, with `SheetTrigger` beside it. `useSideSheet` holds the open state at every width. On a phone it is a `Dialog`, and the product component picks with `usePhoneLayout`. A question or a form to finish stays a `Dialog`.
 
 ## Saving
 
@@ -32,7 +32,7 @@ A dialog that is more than a question, such as Publish and Send Updates, is a pr
 
 ## Phones
 
-**Back button.** The phone's Back button closes the topmost open dialog, so a dialog needs no history code of its own. On the first page in the tab, as when a Staff Link is opened from a text, Back leaves the page.
+**Back button.** The phone's Back button closes the topmost open dialog, so a dialog needs no history code of its own. Only a root calls `useCloseOnBack`: `Dialog`, `SideSheet`, the confirm's `AlertDialog` and `BackClosingMenu`. On the first page in the tab, as when a Staff Link is opened from a text, Back leaves the page.
 
 **Focus on a phone.** A full-screen dialog opens with focus on its title, so no keyboard comes up until the person taps a field. `DialogContent` does this, and the ring shows only to someone using the keyboard. Don't focus a field as a form mounts: use `useFocusOnMount`, which does it on a computer only. The exception is a dialog that only asks for one new thing, such as Add a Role: its `onOpenAutoFocus` focuses the field on both layouts, so it is ready to type in. A yes-or-no question keeps its own focus.
 

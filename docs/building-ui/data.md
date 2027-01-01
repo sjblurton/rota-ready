@@ -1,6 +1,6 @@
 # Data
 
-Part of [Building UI](../building-ui.md): reading and changing data.
+For anyone changing a query, a mutation or what a route loads: where server data is read and changed. Part of [Building UI](../building-ui.md).
 
 Three rules keep server data in TanStack Query's cache and out of props and state. Where the calls sit follows `.claude/skills/writing-hooks/SKILL.md`: a single query or mutation call stays in the component, and a component with more, such as a mutation and the open state it closes, calls one exported hook.
 

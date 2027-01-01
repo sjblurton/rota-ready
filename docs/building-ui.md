@@ -1,6 +1,6 @@
 # Building UI
 
-The rules for every component in `apps/web`. Some subjects have their own page, so also read the ones your change touches:
+For anyone building or reviewing a component in `apps/web`: where its files go, how to compose and restyle it, and how errors show. Some subjects have their own page, so also read the ones your change touches:
 
 | Changing | Also read |
 |---|---|
@@ -15,12 +15,16 @@ Code is grouped by glossary term into feature folders, `apps/web/src/features/<f
 | Feature folder | Glossary terms and screens |
 |---|---|
 | `venues` | Venue, Venue Member, Owner, Member Role |
+| `managers` | Manager, Manager Invite, Department Access |
+| `operator` | Operator |
 | `departments` | Department, and its Roles |
 | `staff-members` | Staff Member, Role, Archive |
 | `opening-hours`, `special-days`, `bank-holidays` | Opening Hours, Special Day, Bank Holiday |
 | `unavailable-dates`, `unavailable-every-week` | Unavailable |
-| `rota` | Week, Rota, Shift, Publish, Copy Last Week, Send Updates |
-| `shift-needs`, `staff-links`, `plans` | Shift Need, the Staff Link page, Plan |
+| `rota` | Week, Rota, Shift, Overnight Shift, Draft, Published, Publish, Copy Last Week, Changed Shift, Removed Shift, Send Updates |
+| `shift-needs` | Shift Need |
+| `staff-links` | the Staff Link page, Shift Response, Cover Request |
+| `plans` | Plan, Free, Pro and the landing page that shows them |
 | `help`, `users` | help pages; logging in, signing up and the header |
 
 - **shadcn components** live in `src/shadcn/`, which belongs to the CLI: add them with `pnpm dlx shadcn@latest add <name>` from `apps/web`, never by hand. To make one behave differently, compose it in a product component, as `components/field-error/field-error.tsx` does.
@@ -41,9 +45,9 @@ features/special-days/
 ```
 
 - **Kind folders.** A dialog is a component, so there's no `dialogs/`. App-wide `components/` and `lib/` skip the kind folder: `components/page-loading/page-loading.tsx`.
-- **An item's main file is public; the rest of its folder is private to it.**
+- **An item's main file is public; the rest of its folder is private to it.** A feature imports another feature's item from its main file, with no barrel file.
 - **An item sits in its kind folder only while it's shared.** An item stays at `features/<feature>/<kind>/<item>/` only when two or more items in its feature use it, a route or `main.tsx` uses it, or another feature does. App-wide `components/<item>/` and `lib/<item>/` follow the same rule, counting users across the app in place of the feature. Otherwise it moves inside the folder of the one item that uses it, deep enough to hold every file that imports it, still in its own `<item>/<item>.ts(x)` folder and now private there. This applies all the way down: `skipped-shifts` sits inside `draft-with-ai-panel`, which sits inside `draft-with-ai`, which sits inside `rota-page`. Queries and mutations follow the same rule, so `delete-shift-mutation` lives inside `delete-shift-dialog`. `apps/web/__test__/item-placement.test.ts` reports an item in a kind folder that none of these keeps there.
-- **Tests go through the main file.** Give a private part its own test, next to it, only when its logic can't be reached sensibly from outside.
+- **Tests go through the main file.** A test sits next to the file it covers, in its item folder. Give a private part its own test, next to it, only when its logic can't be reached sensibly from outside.
 
 ## Product components
 
@@ -55,7 +59,9 @@ An atom is the exception. It is a styled element that is still that element, suc
 
 ## Composing instead of wrapping
 
-Don't wrap shadcn components only to save markup. In place of a `TextField` with `label`, `error` and `inputProps`, compose `Field`, `FieldLabel`, `Input` and `FieldError` where they are used, so every prop is available, including `ref`. If the same field is repeated across forms, wrap it so the wrapper makes the decisions, as a password field sets its show and hide button and its `autoComplete`.
+Don't wrap shadcn components only to save markup. In place of a `TextField` with `label`, `error` and `inputProps`, compose `Field`, `FieldLabel`, `Input` and `FieldError` where they are used, so every prop is available, including `ref`. If the same field is repeated across forms, wrap it so the wrapper makes the decisions, as a password field sets its show and hide button and its `autoComplete`. If one form needs a different label or a description, compose `Field` there instead of adding a prop.
+
+A field that can show an error sets `aria-invalid` and names the error's `id` in `aria-describedby`, and its `FieldError` takes that `id`.
 
 Validation belongs to the form's Zod schema through React Hook Form (ADR-0007), so a field never sets `required`, `maxLength` or its own checks.
 
@@ -65,13 +71,13 @@ To focus a field when a form opens, call `useFocusOnMount(form.setFocus, 'name')
 
 ## Bricks
 
-A brick is our own version of a shadcn part we restyle, in its own folder under `components/`, imported from there with no barrel file. It takes every prop of its part except `className`, so a second look is a named prop on the brick (ADR-0028). Lint fails an import from shadcn of a part that has a brick, except the `Field` parts until #1062.
+A brick is our own version of a shadcn part we restyle, in its own folder under `components/`, imported from there with no barrel file. It takes its part's props except `className` and any the brick decides itself, so a second look is a named prop on the brick (ADR-0028). Lint fails an import from shadcn of a part that has a brick, except the `Field` parts until #1062 and the `Card` parts until #1538.
 
 ## List rows
 
 A row with a title, details and an action uses the `Item` parts, not a hand-built `<li>` with flex classes. `ItemGroup` has `role="list"`, so give each `Item` `role="listitem"` and the group an `aria-label`. A list that is only text, such as a tick list, or a row that expands into a form, stays a plain list.
 
-A phone list is edge to edge with a line between rows: `ItemGroup`'s `layout="page-rows"` (`top-page-rows` when it starts the page), each row an `Item` with `layout="page-row"` holding a `PageRowButton`. `layout="ruled"`, on both, is a sheet's list.
+A phone list is edge to edge with a line between rows: `ItemGroup`'s `layout="page-rows"` (`top-page-rows` when it starts the page), each row an `Item` with `layout="page-row"` holding a `PageRowButton`. `layout="ruled"`, on both `ItemGroup` and `Item`, is a sheet's list.
 
 ## Accordions
 

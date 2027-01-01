@@ -60,7 +60,7 @@ A product component's props name the product concept, not a layout slot (`isBesi
 
 ## A dialog with one opener owns its open state
 
-Flag a component that exists only to hold a dialog's open state, and a parent passing `open` or `onOpenChange` to a dialog that has one opener (ADR-0026, `docs/building-ui/dialogs.md`).
+Flag a component that exists only to hold a dialog's open state, and a parent passing `open` or `onOpenChange` to a dialog that has one opener (ADR-0026).
 
 ## A render prop is named for its cell
 

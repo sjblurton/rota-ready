@@ -1,6 +1,6 @@
 # Looks
 
-Part of [Building UI](../building-ui.md).
+For anyone changing a `className`, colour or size: how to name looks, and which sizes and colours to use. Part of [Building UI](../building-ui.md).
 
 ## Looks by state
 
@@ -24,7 +24,7 @@ Which tool names them depends on how the states relate.
 
 ## Text size and sizes
 
-Text, heights, widths, padding, gaps, borders and corners use Tailwind's named and normal sizes, never a size in brackets. Round a mock-up's size to the nearest one; a pixel or two of difference is expected. A `calc()`, `min()` or `max()` sum that needs the screen's size is fine. `text-shift-box` is our own, only for the text inside a phone Shift box, and only works inside an `@container`.
+Text, heights, widths, padding, gaps, borders and corners use Tailwind's named and normal sizes, never a size in brackets. Round a mock-up's size to the nearest one; a pixel or two of difference is expected. A `calc()`, `min()` or `max()` sum that needs the screen's size, the safe area or half a gap is fine, and so is a breakpoint such as `min-[390px]:`. `text-shift-box` is our own, only for the text inside a phone Shift box, and only works inside an `@container`.
 
 ## Colour
 
