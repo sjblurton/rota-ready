@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Rota Ready mock-up: printed Rota</title>
+<meta name="claude:search" content="A mock-up of a weekly staff rota laid out on landscape A4 sheets to pin on the wall, and the screen it is printed from. Names down the left, days along the top, in black and white or colour. The pub, staff and shifts are made up.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
+<style>
+@page{size:A4 landscape;margin:0}
+:root{color-scheme:light;--ink:oklch(.145 0 0);--soft:oklch(.556 0 0);--line:oklch(.922 0 0);--fill:oklch(.97 0 0);--green:oklch(.4 .085 172);--on:oklch(.985 0 0);--shift:oklch(.935 .023 172);--today:oklch(.932 .032 255.585);--todayink:oklch(.379 .146 265.522);--shut:oklch(.923 .003 48.717);--away:oklch(.941 .03 12.58);--awayink:oklch(.41 .159 10.272)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif}
+h1,h2,p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:8px 16px}
+:focus-visible{outline:3px solid var(--green);outline-offset:1px}
+.soft{color:var(--soft)}
+.small{font-size:14px}
+
+/* The sheet. Sizes are in mm and pt because it is paper. */
+.sheet{width:297mm;height:209.5mm;padding:5mm 7mm;background:#fff;color:#000;overflow:hidden;font-variant-numeric:tabular-nums;line-height:1.15;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:8mm;height:11mm;padding-bottom:1.5mm}
+.head h1{font-size:20pt;line-height:1.1}
+.head h1 span{font-weight:500}
+.head .when{text-align:right;font-size:11pt;line-height:1.3;white-space:nowrap}
+.head .when b{font-size:13pt;display:block}
+table{width:283mm;table-layout:fixed;border-collapse:collapse}
+th,td{border:.3mm solid #000;padding:0 .5mm;text-align:center;vertical-align:middle;overflow:hidden}
+col.name{width:60mm}
+col.shut{width:12mm}
+thead th{height:8.6mm;font-size:13pt;font-weight:700;line-height:1.1;border-bottom-width:.8mm}
+thead th small{display:block;font-size:9pt;font-weight:600}
+th.who{text-align:left;padding:0 1.5mm}
+tbody th.who{height:7.6mm}
+th.who b{display:block;font-size:12pt;font-weight:700;line-height:1.05;overflow-wrap:anywhere}
+th.who span{display:block;font-size:8.5pt;font-weight:400;line-height:1.05}
+.t{display:block;font-size:15pt;font-weight:700;line-height:1.08;letter-spacing:-.02em;white-space:nowrap}
+.as{display:block;font-size:8.5pt;line-height:1.1}
+.off{font-size:10pt}
+.away{font-size:11pt;font-style:italic}
+.closed{writing-mode:vertical-rl;transform:rotate(180deg);font-size:13pt;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
+
+.colour th,.colour td{border-color:oklch(.72 0 0)}
+.colour .head h1{color:var(--green)}
+.colour thead th{background:var(--green);color:var(--on);border-color:var(--green);border-right-color:#fff}
+.colour thead th.bank{background:var(--todayink)}
+.colour thead th.shut{background:oklch(.4 .007 34)}
+.colour td.shift{background:var(--shift)}
+.colour td.unavailable{background:var(--away);color:var(--awayink)}
+.colour td.shutcell{background:var(--shut)}
+.colour .off{color:oklch(.45 0 0)}
+
+/* Screen only */
+.paper{overflow:hidden;box-shadow:0 1px 8px #0003;margin:0 auto 16px;border:1px solid var(--line)}
+.paper .sheet{transform-origin:0 0}
+.only{padding:16px}
+.top{display:flex;align-items:center;gap:8px;min-height:52px;padding:4px 8px;border-bottom:1px solid var(--line)}
+.top h1{font-size:16px}
+.back{width:44px;padding:0;border:0;font-size:24px;line-height:1}
+.screen{display:grid;gap:16px;padding:16px;max-width:1280px;margin:0 auto}
+.panel{display:flex;flex-direction:column;gap:16px}
+.panel h2{font-size:20px}
+.warn{border:1px solid oklch(.7 .15 75);background:oklch(.97 .04 85);border-radius:10px;padding:12px;display:grid;gap:8px;font-size:14px}
+.warn button{justify-self:start;font-size:14px}
+.tabs{display:flex;background:var(--fill);border-radius:10px;padding:3px}
+.tabs button{flex:1;border:0;background:none}
+.tabs [aria-pressed=true]{background:#fff;font-weight:600;box-shadow:0 1px 3px #0002}
+.main{background:var(--green);border-color:var(--green);color:var(--on);font-weight:550;min-height:48px}
+@media (min-width:800px){.screen{grid-template-columns:320px minmax(0,1fr);gap:32px;padding:24px}}
+.proto{border:2px dashed var(--line);border-radius:10px;padding:12px;max-width:800px;margin:32px auto 24px}
+.proto div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.proto button{font-size:14px}
+@media print{
+ .noprint{display:none!important}
+ .screen,.only{display:block;padding:0;margin:0;max-width:none}
+ .paper{width:auto!important;height:auto!important;margin:0;border:0;box-shadow:none;overflow:visible;break-after:page}
+ .paper:last-child{break-after:auto}
+ .paper .sheet{transform:none!important}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<aside class="proto noprint" aria-label="Mock-up states">
+<p class="small soft"><b>Mock-up only.</b> Today is Thu 18 March 2027. Jump to a case:</p>
+<div id="states"></div>
+</aside>
+<script>
+{
+const $=i=>document.getElementById(i);
+const DAYS=[['Mon 22','Closed','shut'],['Tue 23','',''],['Wed 24','',''],['Thu 25','',''],['Fri 26','Bank Holiday','bank'],['Sat 27','',''],['Sun 28','','']];
+const D='11:00-17:00',E='17:00-close',L='12:00-20:00',M='09:00-15:00',S='11:00-15:00+18:00-close',U='U';
+/* Tue to Sun. '' is a day off, U is Unavailable, + is a split Shift, =Role is a Shift in another Role. */
+const P=(name,role,...week)=>({name,role,week});
+const KITCHEN=[
+ P('Priya Shah','Head Chef',L,L,S,S,L,''),
+ P('Sam Reed','Sous Chef',S,'',L,E,S,D),
+ P('Ellie Ward','Chef de Partie',E,E,'',D,E,S),
+ P('Tom Okafor','Chef de Partie',D,D,E,'',E+'=Kitchen Porter',E),
+ P('Ivy Cole','Commis Chef',U,U,U,U,U,U),
+ P('Dan Price','Kitchen Porter','',E,E,E,E,''),
+ P('Maximiliana Featherstonehaugh-Oyelaran','Commis Chef',M,M,'',M,L,L),
+ P('Joe Finch','Kitchen Porter',E,'',D,D,'',D)];
+const TWENTY=[
+ P('Alexandra Montgomery-Fairweather','Front of House Supervisor',L,L,L,E,E,''),
+ P('Ana Costa','Bar Supervisor',L,'',E,E,S,''),
+ P('Bartholomew Featherstonehaugh','Waiting Staff','',E,E,E,D,D),
+ P('Chloe Dunn','Host','','',E,E,E,D),
+ P('Femi Lawal','Waiting Staff',M,'',S,L,E,''),
+ P('Grace Holloway','Runner','',E+'=Host','',E,E,''),
+ P('Harriet Vale','Waiting Staff',E,E,'','',D,D),
+ P('Jun Sato','Waiting Staff','','',D,D,L,L),
+ P('Kasia Wrona','Waiting Staff',D,D,D,'','',''),
+ P('Lewis Brand','Bar Staff',U,U,'',E,E,L),
+ P('Mina Park','Bar Staff',E,'','',D,E,E),
+ P('Nadia Haddad','Runner','','','',E,E,E),
+ P('Owen Pryce','Waiting Staff','','','','','',''),
+ P('Poppy Ashworth','Bar Staff',D,D,'','',L,D),
+ P('Rosa Lind','Host',E,'',E,'','',E),
+ P('Sam Reed','Waiting Staff',D,'',E,D,L,D),
+ P('Theo Marsh','Waiting Staff',L,'','',E,E,D),
+ P('Uma Nair','Bar Staff','',E,E,'',E,''),
+ P('Will Garner','Waiting Staff',E,D,'',L,'',E),
+ P('Zofia Kowal','Runner','','',L,'',D,L)];
+const EXTRA=['Aaron Blythe','Beth Carrow','Callum Dyer','Divya Rao','Ethan Moss','Freya Noon','Gabriel Stott','Holly Pardoe','Isaac Quill','Jade Rusk','Kofi Mensah','Lena Sorby','Marcus Tilley','Nia Upton','Oscar Vane','Rhea Whitlow','Sonny Yates','Tamsin Ackroyd','Victor Bell','Yasmin Crewe'];
+const FORTY=[...TWENTY,...EXTRA.map((n,i)=>{const t=TWENTY[(i*7+3)%20];return P(n,t.role,...t.week.slice((i%5)+1),...t.week.slice(0,(i%5)+1))})].sort((a,b)=>a.name.localeCompare(b.name));
+const TEAMS={kitchen:['Kitchen',[...KITCHEN].sort((a,b)=>a.name.localeCompare(b.name))],twenty:['Floor',TWENTY],forty:['Floor',FORTY]};
+
+const cell=v=>{
+ if(v===U)return '<td class="unavailable"><span class="away">Unavailable</span></td>';
+ if(!v)return '<td><span class="off">Off</span></td>';
+ return `<td class="shift">${v.split('+').map(x=>{const [t,role]=x.split('=');return `<span class="t">${t.replace('-','–')}</span>${role?`<span class="as">as ${role}</span>`:''}`}).join('')}</td>`;
+};
+const row=p=>`<tr><th scope="row" class="who"><b>${p.name}</b><span>${p.role}</span></th>${p.week.map(cell).join('')}</tr>`;
+
+function sheet(dept,colour,rows,n,of){
+ return `<section class="sheet${colour?' colour':''}" aria-label="Sheet ${n} of ${of}">
+ <header class="head"><h1>${dept} <span>· The Red Lion</span></h1><p class="when"><b>Week of Mon 22 to Sun 28 March 2027</b>Printed Thu 18 Mar 2027 at 15:40${of>1?` · <strong>Sheet ${n} of ${of}</strong>`:''}</p></header>
+ <table><colgroup><col class="name">${DAYS.map(d=>`<col class="${d[2]==='shut'?'shut':''}">`).join('')}</colgroup>
+ <thead><tr><th scope="col" class="who">Name</th>${DAYS.map(d=>`<th scope="col" class="${d[2]}">${d[2]==='shut'?d[0].replace(' ','<small>')+'</small>':d[0]+(d[1]?`<small>${d[1]}</small>`:'')}</th>`).join('')}</tr></thead>
+ <tbody>${rows.map((r,i)=>i?r:r.replace('</th>',`</th><td class="shutcell" rowspan="${rows.length}"><span class="closed">Closed</span></td>`)).join('')}</tbody></table></section>`;
+}
+
+/* Fills each sheet with whole rows until the next one would not fit. The build does the same. */
+function sheets(team,colour){
+ const [dept,people]=TEAMS[team];
+ const rows=people.map(row);
+ const probe=document.createElement('div');
+ probe.style.cssText='position:absolute;left:0;top:0;visibility:hidden';
+ probe.innerHTML=sheet(dept,colour,rows,1,2);
+ document.body.append(probe);
+ const page=probe.firstElementChild;
+ const bottom=page.getBoundingClientRect().bottom-parseFloat(getComputedStyle(page).paddingBottom)-2;
+ const start=page.querySelector('tbody').getBoundingClientRect().top;
+ const heights=[...page.querySelectorAll('tbody tr')].map(r=>r.getBoundingClientRect().height);
+ probe.remove();
+ const pages=[[]];let used=0;
+ heights.forEach((h,i)=>{if(used+h>bottom-start){pages.push([]);used=0}pages.at(-1).push(rows[i]);used+=h});
+ /* A team that fits one sheet with room to spare gets taller rows, up to 18mm. */
+ if(pages.length===1){
+  const spare=(bottom-start-used)/rows.length;
+  pages[0]=rows.map((r,i)=>r.replace('class="who"',`class="who" style="height:${Math.max(heights[i],Math.min(18*96/25.4,heights[i]+spare))}px"`));
+ }
+ return pages.map((p,i)=>`<div class="paper">${sheet(dept,colour,p,i+1,pages.length)}</div>`).join('');
+}
+
+const only=(team,colour)=>()=>`<main class="only">${sheets(team,colour)}</main>`;
+let colour=false;
+function printScreen(unsent){
+ const html=sheets('twenty',colour),count=(html.match(/class="paper"/g)||[]).length;
+ return `<div class="top noprint"><button class="back" aria-label="Back to the Rota">←</button><h1>Rota</h1></div>
+ <main class="screen"><div class="panel noprint">
+ <div><h2>Print the Rota</h2><p class="soft">Floor · 22 to 28 March</p></div>
+ ${unsent?'<div class="warn" role="status"><p><b>2 changes haven’t been sent.</b> The sheet shows what staff were last told.</p><button>Back to the Rota to send them</button></div>':''}
+ <div class="tabs" role="group" aria-label="Ink"><button data-ink="bw" aria-pressed="${!colour}">Black and white</button><button data-ink="colour" aria-pressed="${colour}">Colour</button></div>
+ <button class="main" data-print>Print</button>
+ <p class="small soft">${count} ${count>1?'sheets':'sheet'} of A4, landscape. Shift Responses, Cover Requests, notes and hours are left off.</p>
+ </div><div>${html}</div></main>`;
+}
+
+const STATES={
+ 'kitchen':['Kitchen of 8',only('kitchen',false)],
+ 'kitchen-colour':['Kitchen of 8, colour',only('kitchen',true)],
+ 'twenty':['Department of 20',only('twenty',false)],
+ 'twenty-colour':['Department of 20, colour',only('twenty',true)],
+ 'forty':['40 staff',only('forty',false)],
+ 'forty-colour':['40 staff, colour',only('forty',true)],
+ 'print':['Print screen',()=>printScreen(false)],
+ 'print-unsent':['Print screen, unsent changes',()=>printScreen(true)]};
+
+let current='print';
+function fit(){
+ for(const paper of document.querySelectorAll('#app .paper')){
+  const page=paper.firstElementChild,z=Math.min(1,paper.parentElement.clientWidth/page.offsetWidth-(paper.parentElement.className==='only'?32/page.offsetWidth:0));
+  page.style.transform=`scale(${z})`;
+  paper.style.width=`${page.offsetWidth*z+2}px`;paper.style.height=`${page.offsetHeight*z+2}px`;
+ }
+}
+function show(name){current=STATES[name]?name:'print';$('app').innerHTML=STATES[current][1]();fit()}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.state){location.hash=b.dataset.state;scrollTo(0,0)}
+ else if(b.dataset.ink){colour=b.dataset.ink==='colour';show(current)}
+ else if('print'in b.dataset)print();
+});
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+addEventListener('resize',fit);
+$('states').innerHTML=Object.entries(STATES).map(([k,[t]])=>`<button data-state="${k}">${t}</button>`).join('');
+/* Row heights depend on the font, so wait for it before filling sheets. */
+Promise.all(['400','700'].map(w=>document.fonts.load(`${w} 16px Geist`).catch(()=>{}))).then(()=>show(location.hash.slice(1)));
+}
+</script>
+</body>
+</html>
