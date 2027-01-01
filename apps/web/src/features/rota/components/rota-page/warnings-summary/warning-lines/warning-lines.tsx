@@ -5,12 +5,10 @@ import { WarningList } from '../warning-list/warning-list';
 
 interface WarningLinesProps {
   warnings: ReturnType<typeof useWarningLines>;
-  limit?: number;
 }
 
-export function WarningLines({ warnings: { rest, other, all }, limit = all.length }: WarningLinesProps) {
+export function WarningLines({ warnings: { rest, other } }: WarningLinesProps) {
   const { t } = useTranslation();
-  const shown = new Set(all.slice(0, limit).map(({ key }) => key));
   return (
     <>
       {rest.length > 0 && (
@@ -22,11 +20,11 @@ export function WarningLines({ warnings: { rest, other, all }, limit = all.lengt
           })}
         </p>
       )}
-      <WarningList label={t('rota.restWarning.listLabel')} lines={rest.filter(({ key }) => shown.has(key))} />
+      <WarningList label={t('rota.restWarning.listLabel')} lines={rest} />
       {rest.length > 0 && other.length > 0 && (
         <p className="pl-6 font-medium">{t('rota.warnings.otherHeading', { count: other.length })}</p>
       )}
-      <WarningList label={t('rota.warnings.otherListLabel')} lines={other.filter(({ key }) => shown.has(key))} />
+      <WarningList label={t('rota.warnings.otherListLabel')} lines={other} />
     </>
   );
 }
