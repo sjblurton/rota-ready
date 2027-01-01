@@ -109,6 +109,9 @@ function createScriptedAnswerModel() {
     draftModel: SCRIPTED_DRAFT_MODEL,
     async callTool(request) {
       toolCallRequests.push(request);
+      if (request.signal.aborted) {
+        return { ok: false, error: new Error('Request was aborted.'), usage: NO_TOKENS_USED };
+      }
       for (const turn of toolCallTurns.slice(0, request.maxTurns)) {
         let isStopping = false;
         for (const input of turn) {

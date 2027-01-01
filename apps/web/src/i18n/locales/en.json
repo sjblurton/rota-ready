@@ -1139,6 +1139,7 @@
       "notMet_one": "1 Shift Need not met",
       "notMet_other": "{{count}} Shift Needs not met",
       "notChecked": "your Shift Needs couldn't be checked",
+      "checkShortfalls": "Check Shift Needs again",
       "checking": "checking your Shift Needs",
       "stillShort": "Shift Needs still short",
       "couldTakeIt": "could take it",

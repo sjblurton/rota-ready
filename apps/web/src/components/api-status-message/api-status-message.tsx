@@ -24,14 +24,17 @@ const layouts = {
 } as const;
 
 interface ApiStatusMessageProps {
-  layout?: keyof typeof layouts;
+  layout?: keyof typeof layouts | 'line';
 }
 
 export function ApiStatusMessage({ layout = 'banner' }: ApiStatusMessageProps) {
-  const looks = layouts[layout];
   const { t } = useTranslation();
   const { outage, slow, loadingPageShown } = useApiStatus();
 
+  if (layout === 'line') {
+    return outage ? <p className="text-sm text-destructive">{t(outageMessageKey[outage])}</p> : null;
+  }
+  const looks = layouts[layout];
   if (outage) {
     return (
       <Alert variant="destructive" className={looks.alert}>
