@@ -29,7 +29,7 @@ In a worktree of its own (its seed restarts the API of a journey running in the 
 ```
 
 - **title**: what the screens have in common. It opens the report.
-- **screens**: each screen the PR changes, named in a few words as somebody using the app would name it, with what they came there to do. `wants` puts them in the situation the PR is about, in their own terms and without saying what changed, such as "send updates while somebody else is changing the same Week". Say how to reach it only as far as a person would already know.
+- **screens**: each screen the PR changes, named in a few words as somebody using the app would name it, with what they came there to do. `wants` puts them in the situation the PR is about, in their own terms and without saying what changed, such as "send updates while somebody else is changing the same Week". The second tab that somebody else needs only comes once the breaking starts, so the first try of a screen is without it, and a quick look never gets one. Say how to reach it only as far as a person would already know.
 - **pictures**: each committed picture the PR changes, with the step it belongs to.
 - **seed**: the ticket seed's number, only when the builder added one and the state needs it. The builder deletes it before the PR is ready: bring it back as [Add a Venue for one ticket](../../../docs/developing/reseed-the-venue.md#add-a-venue-for-one-ticket) says, and delete it again after the review.
 - **look**: `full test` or `quick look`, whichever `node .claude/hooks/pr-reviewers.mjs <pr>` says the PR needs.
@@ -40,7 +40,7 @@ For a package update, the screens are the ones that depend on the package: find 
 
 The reviewer reaches a state through the app, or through the seed. When a screen needs a state that is slow to set up and the builder added a ticket seed, use it.
 
-The script refuses file names and code. In `title`, `screens` and `pictures`, leave out what changed, the ticket's wording and where the controls are: those are what the reviewer is there to find out.
+In `title`, `screens` and `pictures`, leave out what changed, the ticket's wording and where the controls are: those are what the reviewer is there to find out.
 
 ## 3. Run it
 
@@ -48,7 +48,7 @@ The script refuses file names and code. In `title`, `screens` and `pictures`, le
 pnpm browser-review <folder>/brief.json <folder>/out
 ```
 
-The `out` folder must be new or empty. Run it in the background: it waits for another browser review but runs beside heavy tests, takes up to 45 minutes for the reviewer, after its wait and setup, and stops everything it started. It needs local Supabase: start it as the `pnpm db:start` line in `.claude/skills/ship-ticket/SKILL.md` says. A failed run is a failed review: post the error on the PR with `gh pr comment`, then run it again.
+Run it in the background: it waits for another browser review but runs beside heavy tests, takes up to 45 minutes for the reviewer, after its wait and setup, and stops everything it started. It needs local Supabase: start it as the `pnpm db:start` line in `.claude/skills/ship-ticket/SKILL.md` says. A failed run is a failed review: post the error on the PR with `gh pr comment`, then run it again.
 
 ## 4. Post the report
 
@@ -66,7 +66,7 @@ Look at every picture and GIF in `<folder>/out`. The report numbers its problems
 - **Known:** an open ticket covers it. Name the ticket. When the problem shows something the ticket doesn't say, comment that on the ticket, with its picture (`pnpm pr:shot <ticket> <file>`).
 - **Decided against:** somebody chose to leave it. Say where: the issue, PR, ADR or page.
 
-The comment shows the New and This PR's problems, numbered again from 1, and counts the others; `report.md` keeps all of them. Point at another shown problem as `problem <number>`, with its number in the report, one number each time: `problem 2 and problem 3`.
+The comment shows the New and This PR's problems, numbered again from 1, and counts the others; `report.md` keeps all of them.
 
 A report with no problems needs no `tickets.md`. Then upload the pictures and build the comment, which puts each shown line under its problem:
 
