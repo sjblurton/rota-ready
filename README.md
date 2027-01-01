@@ -28,7 +28,7 @@ It's a fun problem too, and solving it gives people time back.
 
 ## What it does
 
-- Build and publish on phone or computer.
+- Build and publish rotas on phone or computer.
 - Staff see their shifts on a private link.
 - Swapping is easier: they ask for cover, and you give someone else the shift.
 - See who has worked which weekends and bank holidays.

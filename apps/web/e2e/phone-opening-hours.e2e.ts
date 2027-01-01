@@ -295,8 +295,12 @@ test.describe.serial('when the phone closes a day that already has a Shift', () 
     await expect(page.getByRole('button', { name: /^Thursday/ })).toHaveText('ThursdayClosed');
   });
 
-  test('puts a warning on the Rota', async () => {
+  test('returns to the Settings menu on Back', async () => {
     await page.goBack();
+    await expect(page.getByRole('list', { name: 'Settings' })).toBeVisible();
+  });
+
+  test('puts a warning on the Rota', async () => {
     await page.getByRole('tab', { name: 'Rota' }).click();
     await expect(
       page.getByRole('status').getByRole('button', { name: /^\d+ warnings?\. Tap to (see|hide)\.$/ }),

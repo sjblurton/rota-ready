@@ -10,7 +10,7 @@ On many projects I've worked on, one side changed something and the other didn't
 
 Here, each endpoint declares [one contract](../adr/0020-endpoint-contracts-drive-mounting-parsing-and-docs.md): its address, who may use it, what it takes, what it returns and which errors it can give. The API uses it to set up the address, check the request and [write the API docs](../../apps/api/src/contracts/docs/openapi-document.ts). You can [read those docs](https://rotaready.dev/api/docs).
 
-The contract is built from Zod schemas, which describe the shape of data, and the web app uses the same schemas. If I rename a badly named field, the type errors lead me through everything to fix. The address itself isn't shared yet, so the web app [still writes it by hand](https://github.com/sjblurton/rota-ready/issues/1356).
+The contract is built from Zod schemas, which describe the shape of data, and the web app uses the same schemas. If I rename a badly named field, the type errors, places where the code no longer matches, lead me through everything to fix. The address itself isn't shared yet, so the web app [still writes it by hand](https://github.com/sjblurton/rota-ready/issues/1356).
 
 ## The way through a request
 
@@ -31,7 +31,7 @@ draft/
 
 A request is checked against the contract, then goes to the controller, which calls the service, which uses the data file.
 
-Keeping them apart makes each part easier to swap: the database code, the front end, or Express, the library that handles web requests. The business logic is the part to keep. The front end is React now, but the API is its own thing, so there may be a day for Flutter, Angular or plain JavaScript.
+Keeping them apart makes each part easier to swap: the database code, the front end, or Express, the library that handles web requests. The business logic is the part to keep. The front end is React now, but the API is its own thing. If there were performance problems, there might be a day for Flutter, Angular or plain JavaScript.
 
 Easier isn't free. No service queries the database or imports Express, but some still [import Prisma's types and open transactions through it](https://github.com/sjblurton/rota-ready/issues/1237). Prisma is the library the app uses to talk to the database.
 
@@ -49,7 +49,7 @@ It's like a family: the parent at the front, its [children in a folder below](..
 
 ## What my first attempt got wrong
 
-I aimed for 100% test coverage, where the tests run every line, with the back end faked. That covered up errors. Now API and browser tests use a real back end, with [a real database](../../apps/api/__test__/global-setup.ts) running in Docker, so I don't have those worries.
+I aimed for 100% test coverage, where the tests run every line, with the back end faked. That covered up errors. Now API and browser tests use a real back end, with [a real database](../../apps/api/__test__/global-setup.ts) running in Docker, a tool that runs programs in sealed-off boxes called containers.
 
 ## Mostly, it's for reviewing fast
 

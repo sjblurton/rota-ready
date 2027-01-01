@@ -1,10 +1,10 @@
 # How the AI drafts a Rota
 
-This page is for anyone curious about Draft with AI, where Claude fills in a week's Rota for one Department, such as the kitchen. You'll see why it adds one Shift at a time, what checks each Shift and how I've tried to make it fair.
+This page is for anyone curious about Draft with AI, where Claude, an AI model, fills in a week's Rota for one Department, such as the kitchen. You'll see why it adds one Shift at a time, what checks each Shift and how I've tried to make it fair.
 
 ## One Shift at a time
 
-I think the AI suggested this, while it was questioning me about my plan. My main reason is time. I don't want to sit with loading spinners while it decides the whole week. The loading state is the Rota itself: it adds a Shift, then another, like watching an AI think. And when it can't fill any more, what would it do if everything had been sent at once? It's just a better user experience.
+I think the AI suggested adding one Shift at a time, while it was questioning me about my plan. My main reason is time. I don't want to sit with loading spinners while it decides the whole week. The loading state is the Rota itself: it adds a Shift, then another, like watching an AI think. And when it can't fill any more, what would it do if everything had been sent at once? It's just a better user experience.
 
 The server [saves and sends each Shift as Claude proposes it](../adr/0015-draft-with-ai-saves-each-shift-from-a-tool-call.md), so pressing Stop keeps the ones already there.
 
@@ -34,7 +34,7 @@ Claude can't write to the database. It can only [propose a Shift](../../apps/api
 
 ## When it can't fill a Shift
 
-Sometimes you're understaffed. Somebody's on holiday, somebody's off sick, and somebody has to work more that week. So each person has Target Hours, the hours they want, and can have Maximum Hours, the most they can work. Target Hours can be passed. Maximum Hours can't, by the AI.
+Sometimes you're understaffed. Somebody's on holiday, somebody's off sick, and somebody has to work more that week. So each person can have Target Hours, the hours they want, and Maximum Hours, the most they can work. Target Hours can be passed. Maximum Hours can't, by the AI.
 
 Going over is for a human to decide. The manager goes round and asks, and usually takes one for the team. It shouldn't be a decision an AI makes, and the AI can't do the Shift.
 
@@ -52,7 +52,7 @@ Now [the server does the sums](../adr/0030-fairness-the-server-does-the-sums.md)
 
 - Somebody far enough over their Target Hours is [owed a half or full day off](../../packages/shared/src/rota/time-balance.ts).
 - Somebody far enough under gets more hours, if there's a Shift Need to fill.
-- [Saturdays, Sundays and late Shifts are shared](../../packages/shared/src/rota/fair-share.ts) in proportion to Target Hours, among people who can do the work. Somebody who can only work a day or two keeps those days.
+- [Saturdays, Sundays and late Shifts are shared](../../packages/shared/src/rota/fair-share.ts) in proportion to Target Hours, or recent hours where none are set, among people who can do the work. Somebody who can only work a day or two keeps those days.
 
 The six rules are enforced. Fairness isn't, because a person may want the extra hours. Claude is asked to follow it, and it might not.
 
@@ -64,4 +64,4 @@ For example, [when weekend sharing was added](https://github.com/sjblurton/rota-
 
 The real test will be people using it, and that hasn't happened yet.
 
-To try it yourself, [turn Draft with AI on](../developing/draft-with-ai.md) on your own computer. It's switched off on the live app.
+To try it yourself, [turn Draft with AI on](../developing/draft-with-ai.md) on your own computer.

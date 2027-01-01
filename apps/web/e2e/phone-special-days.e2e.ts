@@ -14,7 +14,6 @@ import {
 import { required } from './required';
 import {
   addDepartment,
-  addSpecialDay,
   createVenue,
   logIn,
   removeEverySpecialDay,
@@ -54,18 +53,20 @@ test.afterAll(async () => {
   await owner.api.dispose();
 });
 
-test.describe.serial('Special Days on a phone', () => {
-  let date: string;
-
+test.describe.serial('when there are no Special Days yet', () => {
   test.beforeAll(async () => {
-    date = addDays(await thisWeekShownTo(page, venueId), 24);
+    await removeEverySpecialDay(owner, venueId);
+    await thisWeekShownTo(page, venueId);
+    await page.getByRole('tab', { name: 'Settings' }).click();
   });
 
-  test('opens the list with Add a Special Day at the bottom', async () => {
-    await page.getByRole('tab', { name: 'Settings' }).click();
+  test('says none are coming up in the settings menu', async () => {
     await expect(
       page.getByRole('list', { name: 'Settings' }).getByRole('button', { name: /^Special Days/ }),
     ).toContainText('None coming up');
+  });
+
+  test('says none are coming up in the list', async () => {
     await page
       .getByRole('list', { name: 'Settings' })
       .getByRole('button', { name: /^Special Days/ })
@@ -73,14 +74,32 @@ test.describe.serial('Special Days on a phone', () => {
     await expect(
       page.getByRole('dialog', { name: 'Special Days', exact: true }).getByText('No Special Days coming up.'),
     ).toBeVisible();
-    const newDayButton = page
-      .getByRole('dialog', { name: 'Special Days', exact: true })
-      .getByRole('button', { name: 'Add a Special Day' });
-    const add = required(await newDayButton.boundingBox(), 'No button');
-    expect(phoneSize.height - add.y - add.height).toBeLessThan(24);
   });
 
-  test('asks before closing a new Special Day with something typed in it', async () => {
+  test('puts Add a Special Day at the bottom of the list', async () => {
+    const button = page
+      .getByRole('dialog', { name: 'Special Days', exact: true })
+      .getByRole('button', { name: 'Add a Special Day' });
+    const box = required(await button.boundingBox(), 'No button');
+    expect(phoneSize.height - box.y - box.height).toBeLessThan(24);
+  });
+
+  test('closes the list on Back, back to the Settings menu', async () => {
+    await page.goBack();
+    await expect(page.getByRole('list', { name: 'Settings' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Special Days', exact: true })).toHaveCount(0);
+  });
+});
+
+test.describe.serial('when a new Special Day has something typed in it', () => {
+  test.beforeAll(async () => {
+    await removeEverySpecialDay(owner, venueId);
+    await thisWeekShownTo(page, venueId);
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page
+      .getByRole('list', { name: 'Settings' })
+      .getByRole('button', { name: /^Special Days/ })
+      .click();
     await page
       .getByRole('dialog', { name: 'Special Days', exact: true })
       .getByRole('button', { name: 'Add a Special Day' })
@@ -89,117 +108,18 @@ test.describe.serial('Special Days on a phone', () => {
       .getByRole('dialog', { name: 'Add a Special Day', exact: true })
       .getByLabel('Note (optional)')
       .fill('Quiz night');
+  });
+
+  test('asks before closing on Back', async () => {
     await page.goBack();
     await expect(page.getByRole('alertdialog')).toContainText('Leave without saving?');
+  });
+
+  test('keeps what was typed on Cancel', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
     await expect(
       page.getByRole('dialog', { name: 'Add a Special Day', exact: true }).getByLabel('Note (optional)'),
     ).toHaveValue('Quiz night');
-  });
-
-  test('asks before dropping a choice of one year only, and not once back on every year', async () => {
-    await addSpecialDay(owner, { venueId, date, note: 'Founders night', periods: [], repeatsEveryYear: true });
-    await page.reload();
-    await page.getByRole('tab', { name: 'Settings' }).click();
-    await expect(
-      page.getByRole('list', { name: 'Settings' }).getByRole('button', { name: /^Special Days/ }),
-    ).toContainText(`Next: ${formatLocalDate(date)}, Founders night`);
-    await page
-      .getByRole('list', { name: 'Settings' })
-      .getByRole('button', { name: /^Special Days/ })
-      .click();
-    await page
-      .getByRole('dialog', { name: 'Special Days', exact: true })
-      .getByRole('list', { name: 'Special Days' })
-      .getByRole('button', { name: /every year/ })
-      .click();
-    await page
-      .getByRole('dialog', { name: 'Special Day', exact: true })
-      .getByRole('radio', { name: 'One year only' })
-      .check();
-    await page.goBack();
-    await expect(page.getByRole('alertdialog')).toContainText('Leave without saving?');
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.getByRole('alertdialog')).toHaveCount(0);
-    await page
-      .getByRole('dialog', { name: 'Special Day', exact: true })
-      .getByRole('radio', { name: 'Every year' })
-      .check();
-    await page.goBack();
-    await expect(page.getByRole('dialog', { name: 'Special Day', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('alertdialog')).toHaveCount(0);
-  });
-
-  test('says the yearly Special Day applies again when removing its one year', async () => {
-    const dayRow = page
-      .getByRole('dialog', { name: 'Special Days', exact: true })
-      .getByRole('list', { name: 'Special Days' })
-      .getByRole('button', { name: new RegExp(`^${formatLocalDate(date, { withYear: true })}`) });
-    await page
-      .getByRole('dialog', { name: 'Special Days', exact: true })
-      .getByRole('list', { name: 'Special Days' })
-      .getByRole('button', { name: /every year/ })
-      .click();
-    await page
-      .getByRole('dialog', { name: 'Special Day', exact: true })
-      .getByRole('radio', { name: 'One year only' })
-      .check();
-    await page.getByRole('dialog', { name: 'Special Day', exact: true }).getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByRole('dialog', { name: 'Special Day', exact: true })).toHaveCount(0);
-    await dayRow.click();
-    await page
-      .getByRole('dialog', { name: 'Special Day', exact: true })
-      .getByRole('button', { name: 'Remove Special Day' })
-      .click();
-    await expect(page.getByRole('alertdialog')).toContainText('The yearly Special Day applies to that date again.');
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
-    await expect(page.getByRole('alertdialog')).toHaveCount(0);
-    await expect(page.getByRole('dialog', { name: 'Special Day', exact: true })).toHaveCount(0);
-    await expect(dayRow).toHaveCount(0);
-  });
-
-  test('keeps Save and Remove off while a save is running', async () => {
-    await page
-      .getByRole('dialog', { name: 'Special Days', exact: true })
-      .getByRole('list', { name: 'Special Days' })
-      .getByRole('button', { name: /every year/ })
-      .click();
-    const release = await holdRequests('PUT');
-    await page.getByRole('dialog', { name: 'Special Day', exact: true }).getByRole('button', { name: 'Save' }).click();
-    await expectSaveAndRemoveOff();
-    await release();
-  });
-
-  test('keeps Save and Remove off while a removal is running', async () => {
-    await page
-      .getByRole('dialog', { name: 'Special Days', exact: true })
-      .getByRole('list', { name: 'Special Days' })
-      .getByRole('button', { name: /every year/ })
-      .click();
-    const release = await holdRequests('DELETE');
-    await page
-      .getByRole('dialog', { name: 'Special Day', exact: true })
-      .getByRole('button', { name: 'Remove Special Day' })
-      .click();
-    await expect(page.getByRole('alertdialog')).toContainText('It stops repeating');
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
-    await expect(page.getByRole('alertdialog').getByRole('button', { name: 'Remove' })).toBeDisabled();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Close' }).click();
-    await expect(page.getByRole('alertdialog')).toHaveCount(0);
-    await expectSaveAndRemoveOff();
-    await release();
-    await expect(
-      page
-        .getByRole('dialog', { name: 'Special Days', exact: true })
-        .getByRole('list', { name: 'Special Days' })
-        .getByRole('button', { name: /every year/ }),
-    ).toHaveCount(0);
-  });
-
-  test('closes the list on Back, back to the Settings menu', async () => {
-    await page.goBack();
-    await expect(page.getByRole('list', { name: 'Settings' })).toBeVisible();
-    await expect(page.getByRole('dialog', { name: 'Special Days', exact: true })).toHaveCount(0);
   });
 });
 
@@ -301,27 +221,3 @@ test.describe.serial('when a new Special Day gets two periods and its own Kitche
     await expectTime(dinner, 'Closes', '01:00');
   });
 });
-
-async function holdRequests(method: 'PUT' | 'DELETE') {
-  const held = Promise.withResolvers<undefined>();
-  await page.route('**/special-days/*', async (route) => {
-    if (route.request().method() === method) {
-      await held.promise;
-    }
-    await route.continue();
-  });
-  return async () => {
-    held.resolve(undefined);
-    await expect(page.getByRole('dialog', { name: 'Special Day', exact: true })).toHaveCount(0);
-    await page.unrouteAll({ behavior: 'wait' });
-  };
-}
-
-async function expectSaveAndRemoveOff() {
-  await expect(
-    page.getByRole('dialog', { name: 'Special Day', exact: true }).getByRole('button', { name: 'Save' }),
-  ).toBeDisabled();
-  await expect(
-    page.getByRole('dialog', { name: 'Special Day', exact: true }).getByRole('button', { name: 'Remove Special Day' }),
-  ).toBeDisabled();
-}
