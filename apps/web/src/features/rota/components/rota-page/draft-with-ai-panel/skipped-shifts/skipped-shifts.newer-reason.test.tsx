@@ -2,7 +2,7 @@ import { draftEventName } from '@rota-ready/shared';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import '@/i18n/i18n';
-import { draftEventsFrom } from '@/features/rota/utils/draft-events-from/draft-events-from';
+import { draftEventsFrom } from '@/features/rota/components/rota-page/draft-events-from/draft-events-from';
 import { SkippedShifts } from './skipped-shifts';
 
 describe.each([

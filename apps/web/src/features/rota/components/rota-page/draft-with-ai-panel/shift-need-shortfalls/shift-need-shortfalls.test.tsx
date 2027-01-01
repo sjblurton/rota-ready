@@ -1,22 +1,17 @@
 import { QueryClient } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { z } from 'zod';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { draftShortfallsQuery } from '@/features/rota/queries/rota-queries/rota-queries';
 import '@/i18n/i18n';
 import { ShiftNeedShortfalls } from './shift-need-shortfalls';
 
-const answer = vi.hoisted((): { body: unknown } => ({ body: undefined }));
-
-vi.mock('@/lib/api/api', () => ({
-  apiGet: (_path: string, schema: z.ZodType) => Promise.resolve(schema.parse(answer.body)),
-}));
+vi.mock('@/lib/supabase/supabase', () => ({ accessToken: () => Promise.resolve('token') }));
 
 describe('when a newer API gives somebody a reason this web app has no words for', () => {
   let html: string;
 
   beforeEach(async () => {
-    answer.body = [
+    const body = [
       {
         shiftNeedId: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a',
         date: '2027-03-13',
@@ -33,9 +28,14 @@ describe('when a newer API gives somebody a reason this web app has no words for
         ],
       },
     ];
+    vi.stubGlobal('fetch', () => Promise.resolve(Response.json(body)));
     const rotaRef = { venueId: 'venue', departmentId: 'kitchen', weekStart: '2027-03-08' };
     const shortfalls = await new QueryClient().query(draftShortfallsQuery(rotaRef));
     html = renderToStaticMarkup(<ShiftNeedShortfalls shortfalls={shortfalls} />);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('lists them with a general reason', () => {

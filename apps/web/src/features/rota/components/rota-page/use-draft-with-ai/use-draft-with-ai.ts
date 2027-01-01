@@ -21,7 +21,7 @@ import {
 import { ApiError, apiPostStream } from '@/lib/api/api';
 import { recordUsageEvent } from '@/lib/usage/usage';
 import { createEventStreamParser } from '@/lib/event-stream/event-stream';
-import { draftEventsFrom } from '@/features/rota/utils/draft-events-from/draft-events-from';
+import { draftEventsFrom } from '@/features/rota/components/rota-page/draft-events-from/draft-events-from';
 
 export const draftStatus = {
   idle: 'idle',
