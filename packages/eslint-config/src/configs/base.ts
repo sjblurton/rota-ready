@@ -5,7 +5,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import { shadcnFiles } from './shadcn-files.ts';
 
-const testFiles = ['**/*.test.{ts,tsx}', '**/__test__/**', 'apps/web/e2e/**'];
+export const testFiles = ['**/*.test.{ts,tsx}', '**/__test__/**', 'apps/web/e2e/**'];
 const typeErasedFiles = ['apps/api/src/contracts/endpoint.ts'];
 
 export function base(root: string, codeStyle: ESLint.Plugin) {

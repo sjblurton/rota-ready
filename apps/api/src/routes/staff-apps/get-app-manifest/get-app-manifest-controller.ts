@@ -3,7 +3,9 @@ import { handlerFor, reply } from '#src/contracts/endpoint.js';
 import { getAppManifestContract } from './get-app-manifest-contract.js';
 import type { GetAppManifestService } from './get-app-manifest-service.js';
 
-function manifestFor(staffMemberId: string, name: string) {
+type ManifestForArguments = { staffMemberId: string; name: string };
+
+function manifestFor({ staffMemberId, name }: ManifestForArguments) {
   const start = `/my-shifts/${staffMemberId}`;
   const icon = { src: `/api/staff-apps/${staffMemberId}/icon`, sizes: 'any', type: 'image/svg+xml' };
   return {
@@ -26,6 +28,9 @@ function manifestFor(staffMemberId: string, name: string) {
 export function getAppManifestController(getAppManifest: GetAppManifestService) {
   return handlerFor(getAppManifestContract, async ({ params }) => {
     const found = await getAppManifest(params.staffMemberId);
-    return found.ok ? reply(manifestFor(params.staffMemberId, found.app.name)) : found;
+    if (!found.ok) {
+      return found;
+    }
+    return reply(manifestFor({ staffMemberId: params.staffMemberId, name: found.app.name }));
   });
 }
