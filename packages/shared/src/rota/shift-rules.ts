@@ -47,6 +47,10 @@ export const shiftSkipSchema = z.object({
 
 export type ShiftSkip = z.infer<typeof shiftSkipSchema>;
 
+export const receivedShiftSkipSchema = shiftSkipSchema.extend({ code: z.string() });
+
+export type ReceivedShiftSkip = z.infer<typeof receivedShiftSkipSchema>;
+
 export interface ShiftRuleInput {
   shift: Interval;
   timeZone: string;

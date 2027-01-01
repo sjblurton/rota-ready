@@ -688,7 +688,7 @@ describe('when a Shift is edited, deleted or its row removed on a Rota that show
   });
 
   it('takes the hours off when the Shift is deleted', () => {
-    removeShiftFromRota(queryClient, rotaRef, first.id);
+    removeShiftFromRota(queryClient, rotaRef, first);
     expect(hoursOf(samId)).toBe(120 + 480);
   });
 

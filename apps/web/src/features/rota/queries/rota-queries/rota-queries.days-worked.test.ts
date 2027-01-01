@@ -64,7 +64,7 @@ describe('when the Owner changes the Rota while a Staff Member’s days worked a
   it.each([
     ['adds a Shift', () => addShiftToRota(queryClient, rotaRef, shift)],
     ['edits a Shift', () => replaceShiftInRota(queryClient, rotaRef, shift)],
-    ['deletes a Shift', () => removeShiftFromRota(queryClient, rotaRef, shift.id)],
+    ['deletes a Shift', () => removeShiftFromRota(queryClient, rotaRef, shift)],
     ['adds a row', () => addRowToRota(queryClient, rotaRef, samId)],
     ['removes a row', () => removeRowFromRota(queryClient, rotaRef, samId)],
   ])('marks them stale when the Owner %s', (_, change) => {

@@ -1183,6 +1183,7 @@
       "skipped_one": "1 skipped",
       "skipped_other": "{{count}} skipped",
       "skipClose": "close",
+      "skipUnknown": "a rule stops it",
       "skip": {
         "overlaps": "already has a Shift at that time in {{department}}",
         "unavailable": "Unavailable at that time",
@@ -1191,6 +1192,7 @@
         "venue_closed": "the Department is closed on {{date}}",
         "venue_closed_past": "runs {{duration}} past closing plus Close-down Time",
         "role_not_worked": "can't work that Role",
+        "sixth_day": "would work six days or more two Weeks in a row",
         "bad_proposal": "not in the shape the tool asks for",
         "unknown_staff_member": "not a Staff Member it can draft",
         "outside_week": "not in this Week",

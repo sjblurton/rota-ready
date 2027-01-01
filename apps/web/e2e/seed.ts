@@ -234,12 +234,12 @@ export async function moveRole(owner: Owner, { venueId, roleId, departmentName }
   );
 }
 
-type AddRotaRowArguments = { departmentName: string; weekStart: string; staffMemberId: string };
+type AddRotaRowArguments = { departmentName?: string; weekStart: string; staffMemberId: string };
 
 export async function addRotaRow(owner: Owner, venueId: string, row: AddRotaRowArguments) {
-  const department = await departmentNamed(owner, { venueId, departmentName: row.departmentName });
+  const departmentPath = await departmentPathOf(owner, { venueId, departmentName: row.departmentName });
   await ok(
-    await owner.api.post(`/api/venues/${venueId}/departments/${department.id}/rotas/${row.weekStart}/rows`, {
+    await owner.api.post(`${departmentPath}/rotas/${row.weekStart}/rows`, {
       data: { staffMemberId: row.staffMemberId },
     }),
   );
@@ -440,7 +440,7 @@ export async function addShift(owner: Owner, venue: AddShiftArguments, details: 
 type ChangeShiftArguments = {
   venueId: string;
   shift: Shift;
-  changes: { startsAt?: string; endsAt?: string; notes?: string };
+  changes: { staffMemberId?: string; startsAt?: string; endsAt?: string; notes?: string };
 };
 
 function shiftPathFor({ venueId, shift }: Pick<ChangeShiftArguments, 'venueId' | 'shift'>) {
