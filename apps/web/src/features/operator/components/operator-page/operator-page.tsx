@@ -4,7 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { ErrorsSection } from './errors-section/errors-section';
 import { UsageSection } from './usage-section/usage-section';
 import { VenuesSection } from './venues-section/venues-section';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shadcn/components/ui/card';
+import { Card } from '@/components/card/card';
+import { CardContent } from '@/components/card-content/card-content';
+import { CardHeader } from '@/components/card-header/card-header';
+import { CardTitle } from '@/components/card-title/card-title';
 
 export function OperatorPage() {
   const { t } = useTranslation();

@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, AlertDescription } from '@/shadcn/components/ui/alert';
 import { Button } from '@/shadcn/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader } from '@/shadcn/components/ui/card';
+import { Card } from '@/components/card/card';
+import { CardContent } from '@/components/card-content/card-content';
+import { CardFooter } from '@/components/card-footer/card-footer';
+import { CardHeader } from '@/components/card-header/card-header';
 import { formMessageOrToast } from '@/features/users/utils/auth-error-message/auth-error-message';
 import { resendConfirmationEmail } from '@/features/users/utils/confirmation-email/confirmation-email';
 import { PageCardTitle } from '@/components/page-card-title/page-card-title';
@@ -39,7 +42,7 @@ export function CheckYourEmail({ email, reason, onUseDifferentEmail }: CheckYour
             {reason === 'justSignedUp' ? t('auth.checkEmail.title') : t('auth.checkEmail.confirmFirstTitle')}
           </PageCardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+        <CardContent layout="stack">
           <p>
             {reason === 'justSignedUp'
               ? t('auth.checkEmail.sentTo', { email })
@@ -58,7 +61,7 @@ export function CheckYourEmail({ email, reason, onUseDifferentEmail }: CheckYour
             {t('auth.checkEmail.resend')}
           </FullSizeButton>
         </CardContent>
-        <CardFooter className="justify-center">
+        <CardFooter layout="centred">
           <Button variant="link" onClick={onUseDifferentEmail}>
             {t('auth.checkEmail.useDifferentEmail')}
           </Button>
