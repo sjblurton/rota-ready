@@ -301,6 +301,7 @@ test.describe.serial('Cover requests at the top of the Week', () => {
     await screenshotStep(page, { browserName, testInfo, name: 'folded-390' });
     await fold(3).click();
     await expect(fold(3)).toHaveAttribute('aria-expanded', 'true');
+    await expect(fold(3)).toHaveText(/Tap to hide\.$/);
     await expect(names()).toHaveCount(3);
     await expectFullyShown(
       names()

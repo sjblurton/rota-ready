@@ -94,6 +94,7 @@ test.describe.serial('The phone Rota', () => {
 
     await openSection(warnings, page.locator('body'));
 
+    await expect(warnings).toHaveText(/Tap to hide\.$/);
     await expect(page.getByText('You can still save and Publish.')).toBeVisible();
     await expect(warningList.first()).toBeVisible();
     expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
