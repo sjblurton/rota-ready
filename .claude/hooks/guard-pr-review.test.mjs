@@ -1214,8 +1214,12 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       expect(result.status).toBe(2);
     });
 
-    it('asks for a new browser review', () => {
+    it('names the commit the browser review saw', () => {
       expect(result.stderr).toContain(`the last browser-review of #12 saw ${reviewedHead}`);
+    });
+
+    it('asks for a new browser review', () => {
+      expect(result.stderr).toContain('Run the `browser-review` skill with 12 as its target again');
     });
   });
 
