@@ -1,6 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
-import { addRole, addStaffMember, createVenue, logIn, setStaffMemberHours, signUpOwner, type Owner } from './seed';
+import {
+  addRole,
+  addShift,
+  addStaffMember,
+  createVenue,
+  logIn,
+  setStaffMemberHours,
+  signUpOwner,
+  thisWeekShownTo,
+  type Owner,
+} from './seed';
 
 const venueName = 'The Ledger';
 
@@ -70,6 +80,10 @@ test.describe.serial('when somebody else changes the hours before the Owner save
     await screenshotCloseUp(page.getByRole('alertdialog'), { name: 'hours-changed', browserName, testInfo });
   });
 
+  test('the message leaves out the hours nobody changed', async () => {
+    await expect(page.getByRole('alertdialog')).not.toContainText('Target Hours');
+  });
+
   test('OK shows their maximum', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
     await expect(page.getByLabel('Maximum Hours (optional)')).toHaveValue('40');
@@ -98,6 +112,64 @@ test.describe.serial('when somebody else changes the hours while the Owner is on
     await expect(page.getByRole('button', { name: "edit Jo Marsh's hours" })).toHaveAccessibleName(
       "20 target · 25 max, edit Jo Marsh's hours",
     );
+  });
+});
+
+test.describe.serial('when the Owner saves before the Staff list has answered', () => {
+  let heldList: Awaited<ReturnType<typeof holdBackTheStaffList>>;
+
+  test.beforeAll(async () => {
+    await openHoursOf('Ava Reed');
+    await page.getByRole('tab', { name: 'Rota' }).click();
+    await expect(page).toHaveURL(/\/rota\//);
+    heldList = await holdBackTheStaffList();
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await page.getByLabel('Target Hours (optional)').fill('30');
+  });
+
+  test.afterAll(async () => {
+    await page.unroute('**/staff-members');
+  });
+
+  test('Save hours shows the new hours', async () => {
+    await page.getByRole('button', { name: 'Save hours' }).click();
+    await expect(page.getByRole('button', { name: /^Hours/ })).toHaveText('Hours30 target · 45 max');
+  });
+
+  test('the older answer leaves them', async () => {
+    await heldList.letGo();
+    await expect(page.getByRole('button', { name: /^Hours/ })).toHaveText('Hours30 target · 45 max');
+  });
+});
+
+test.describe.serial('when the Owner saves the maximum somebody else has just saved', () => {
+  test.beforeAll(async () => {
+    const { id } = await addStaffMember(owner, venueId, {
+      name: 'Max Byrne',
+      roleId: chefId,
+      email: 'max.byrne@example.com',
+    });
+    const hours = { targetHours: null, maximumHours: 45 };
+    await setStaffMemberHours(owner, { venueId, staffMemberId: id, hours });
+    const week = await thisWeekShownTo(page, venueId);
+    await addShift(
+      owner,
+      { id: venueId, timeZone: 'Europe/London' },
+      { staffMemberId: id, date: week, startTime: '09:00', endTime: '17:00', roleId: chefId },
+    );
+    await page.goto(`/venues/${venueId}/rota`);
+    await expect(page.getByRole('button', { name: /09:00/ }).first()).toBeVisible();
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await page.getByRole('button', { name: "edit Max Byrne's hours" }).click();
+    await setStaffMemberHours(owner, { venueId, staffMemberId: id, hours: { targetHours: null, maximumHours: 4 } });
+    await page.getByLabel('Maximum Hours (optional)').fill('4');
+    await page.getByRole('button', { name: 'Save hours' }).click();
+    await expect(page.getByRole('button', { name: /^Hours/ })).toHaveText('Hours4 max');
+  });
+
+  test('the Rota warns of the new maximum', async () => {
+    await page.getByRole('tab', { name: 'Rota' }).click();
+    await expect(page.getByText('Max hours', { exact: true }).first()).toBeVisible();
   });
 });
 
@@ -138,6 +210,29 @@ function saveHoursDownThePage() {
   return page
     .getByRole('button', { name: 'Save hours' })
     .evaluate((button) => Math.round(button.getBoundingClientRect().top + window.scrollY));
+}
+
+async function holdBackTheStaffList() {
+  const { promise: released, resolve: release } = Promise.withResolvers<boolean>();
+  let isHeld = false;
+  await page.route('**/staff-members', async (route) => {
+    if (isHeld || route.request().method() !== 'GET') {
+      await route.fallback();
+      return;
+    }
+    isHeld = true;
+    const response = await route.fetch();
+    await released;
+    await route.fulfill({ response });
+  });
+  return {
+    async letGo() {
+      const answered = page.waitForResponse('**/staff-members');
+      release(true);
+      await (await answered).finished();
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    },
+  };
 }
 
 async function openHoursOf(name: string) {

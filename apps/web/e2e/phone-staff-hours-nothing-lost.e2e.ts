@@ -1,3 +1,4 @@
+import { apiErrorCode } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { openPageIn, phoneOptions, screenshotStep } from './journey-page';
 import { addRole, addStaffMember, createVenue, logIn, setStaffMemberHours, signUpOwner, type Owner } from './seed';
@@ -50,6 +51,20 @@ test.describe.serial('when Maximum Hours has a letter in it', () => {
   });
 });
 
+test.describe.serial('when Maximum Hours is emptied', () => {
+  test.beforeAll(async () => {
+    await openHoursOf('Una Vale');
+    await page.getByLabel('Maximum Hours (optional)').clear();
+  });
+
+  test('Save keeps only the target', async () => {
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('dialog', { name: 'Una Vale' }).getByRole('button', { name: /^Hours/ })).toContainText(
+      '35 target hours',
+    );
+  });
+});
+
 test.describe.serial('when somebody else changes the hours before the Owner saves', () => {
   test.beforeAll(async () => {
     const staffMemberId = await openHoursOf('Kit Lane');
@@ -62,9 +77,16 @@ test.describe.serial('when somebody else changes the hours before the Owner save
     await expect(page.getByRole('alertdialog')).toContainText('Maximum Hours: 40 (was 45)');
   });
 
-  test('OK shows their maximum beside the typed target', async () => {
+  test('the message leaves out the hours nobody changed', async () => {
+    await expect(page.getByRole('alertdialog')).not.toContainText('Target Hours');
+  });
+
+  test('OK shows their maximum', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
     await expect(page.getByLabel('Maximum Hours (optional)')).toHaveValue('40');
+  });
+
+  test('keeps the typed target', async () => {
     await expect(page.getByLabel('Target Hours (optional)')).toHaveValue('30');
   });
 });
@@ -113,7 +135,9 @@ test.describe.serial('when the server fails to save the hours', () => {
     await openHoursOf('Ned Frost');
     await page.getByLabel('Target Hours (optional)').fill('30');
     buttonBefore = await page.getByRole('button', { name: 'Save' }).boundingBox();
-    await page.route('**/hours', (route) => route.fulfill({ status: 500, json: { code: 'internal_error' } }));
+    await page.route('**/hours', (route) =>
+      route.fulfill({ status: 500, json: { code: apiErrorCode.internal_error } }),
+    );
   });
 
   test.afterAll(async () => {

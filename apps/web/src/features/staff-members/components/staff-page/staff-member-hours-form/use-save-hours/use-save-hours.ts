@@ -3,11 +3,41 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { askToConfirm } from '@/components/confirm-dialog/confirm-dialog';
+import { forgetRotas } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useSetStaffMemberHours } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
-import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { hasErrorCode } from '@/lib/api/api';
-import { useTellHoursChanged } from './use-tell-hours-changed/use-tell-hours-changed';
+
+const hoursFields = [
+  { field: 'targetHours', label: 'staff.hours.changed.target' },
+  { field: 'maximumHours', label: 'staff.hours.changed.maximum' },
+] as const;
+
+type TellHoursChangedArguments = { seen: StaffMemberHours; now: StaffMemberHours; onOk: () => void };
+
+function useTellHoursChanged(staffMemberId: string) {
+  const { t } = useTranslation();
+
+  return ({ seen, now, onOk }: TellHoursChangedArguments) => {
+    const shown = (hours: number | null) => (hours === null ? t('staff.hours.changed.none') : String(hours));
+    const changes = hoursFields
+      .filter(({ field }) => seen[field] !== now[field])
+      .map(({ field, label }) =>
+        t('staff.hours.changed.line', { field: t(label), now: shown(now[field]), was: shown(seen[field]) }),
+      );
+
+    askToConfirm({
+      actionKey: `hours-changed:${staffMemberId}`,
+      title: t('staff.hours.changed.title'),
+      consequence: t('staff.hours.changed.description'),
+      lines: changes.length === 0 ? [t('staff.hours.changed.nothingShown')] : changes,
+      confirmLabel: t('staff.hours.changed.ok'),
+      kind: 'notice',
+      onOk,
+    });
+  };
+}
 
 type UseSaveHoursArguments = {
   venueId: string;
@@ -16,11 +46,9 @@ type UseSaveHoursArguments = {
   onDone: () => void;
 };
 
-export function useSaveHours({ venueId, staffMember, form, onDone }: UseSaveHoursArguments) {
-  const { t } = useTranslation();
+function useSeenHours({ venueId, staffMember, form, onDone }: UseSaveHoursArguments) {
   const queryClient = useQueryClient();
   const [seen, setSeen] = useState(staffMember);
-  const [isNotSaved, setIsNotSaved] = useState(false);
   const tellHoursChanged = useTellHoursChanged(staffMember.id);
 
   function takeTheirs(theirs: StaffMember) {
@@ -32,17 +60,24 @@ export function useSaveHours({ venueId, staffMember, form, onDone }: UseSaveHour
     const staffMembers = await queryClient.query({ ...staffMembersQuery(venueId), staleTime: 0 });
     const now = staffMembers.find(({ id }) => id === staffMember.id);
     if (!now) {
-      setIsNotSaved(true);
-      return;
+      throw new Error('The Staff Member has left the list');
     }
     const typed = form.getValues();
     if (now.targetHours === typed.targetHours && now.maximumHours === typed.maximumHours) {
+      forgetRotas(queryClient, venueId);
       onDone();
       return;
     }
     tellHoursChanged({ seen, now, onOk: () => takeTheirs(now) });
   }
 
+  return { hoursVersion: seen.hoursVersion, showTheirs };
+}
+
+export function useSaveHours(options: UseSaveHoursArguments) {
+  const { venueId, staffMember, onDone } = options;
+  const [isNotSaved, setIsNotSaved] = useState(false);
+  const { hoursVersion, showTheirs } = useSeenHours(options);
   const save = useSetStaffMemberHours(
     { venueId, staffMemberId: staffMember.id },
     {
@@ -52,14 +87,13 @@ export function useSaveHours({ venueId, staffMember, form, onDone }: UseSaveHour
           return showTheirs().catch(() => setIsNotSaved(true));
         }
         setIsNotSaved(true);
-        toastApiError(t, error);
       },
     },
   );
 
   function saveHours(hours: StaffMemberHours) {
     setIsNotSaved(false);
-    save.mutate({ ...hours, hoursVersion: seen.hoursVersion });
+    save.mutate({ ...hours, hoursVersion });
   }
 
   return { saveHours, isSaving: save.isPending, isNotSaved };

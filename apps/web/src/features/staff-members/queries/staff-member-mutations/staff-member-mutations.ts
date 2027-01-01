@@ -140,13 +140,14 @@ export function useSetStaffMemberRoles({ venueId, staffMemberId }: StaffMemberRe
   });
 }
 
-type UseSetStaffMemberHoursOptions = { onSuccess: () => void; onError: (error: Error) => void | Promise<void> };
+type UseSetStaffMemberHoursArguments = { onSuccess: () => void; onError: (error: Error) => void | Promise<void> };
 
 export function useSetStaffMemberHours(
   { venueId, staffMemberId }: StaffMemberRef,
-  { onSuccess, onError }: UseSetStaffMemberHoursOptions,
+  { onSuccess, onError }: UseSetStaffMemberHoursArguments,
 ) {
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   return usePutStaffMemberPart<StaffMemberHoursRequest>({
     venueId,
     staffMemberId,
@@ -155,7 +156,12 @@ export function useSetStaffMemberHours(
       forgetRotas(queryClient, venueId);
       onSuccess();
     },
-    onError,
+    onError: (error) => {
+      if (!hasErrorCode(error, apiErrorCode.staff_member_hours_out_of_date)) {
+        toastApiError(t, error);
+      }
+      return onError(error);
+    },
   });
 }
 
