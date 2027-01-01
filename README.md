@@ -58,7 +58,7 @@ Claude writes the code. I direct it, as reviewer and manager.
 
 I work in one-day sprints and spend heaps of time planning. Claude questions me until we know what done is, using [Matt Pocock's skills](https://github.com/mattpocock/skills). That becomes a spec and tickets.
 
-My [/go skill](.claude/skills/go/SKILL.md) runs agents while I sleep or eat: up to six big PRs, plus small fixes. Only one can be new. AI reviewers check code against the spec before I do.
+My [/go skill](.claude/skills/go/SKILL.md) runs agents while I sleep or eat. AI reviewers check code against the spec before I do.
 
 I usually run a daily retro. What slipped through becomes a lint rule, a hook or a reviewer.
 
