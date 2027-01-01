@@ -1,5 +1,12 @@
-import { apiErrorCode, publishResultSchema, sendUpdatesResultSchema, usageEventName } from '@rota-ready/shared';
+import {
+  apiErrorCode,
+  publishResultSchema,
+  sendUpdatesResultSchema,
+  usageEventName,
+  type Shift,
+} from '@rota-ready/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { SeenRota } from '@/features/rota/components/rota-page/use-seen-shifts/use-seen-shifts';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
@@ -14,15 +21,14 @@ import {
 import { apiPost, hasErrorCode } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { recordUsageEvent } from '@/lib/usage/usage';
-import type { SeenRota } from '../use-seen-shifts/use-seen-shifts';
 import { useTellRotaChanged } from './tell-rota-changed/tell-rota-changed';
 
 interface NotifyMutationOptions {
   closeDialog: () => void;
 }
 
-function seenShiftsBody({ shifts }: SeenRota) {
-  return { seenShifts: shifts.map(({ id, version }) => ({ id, version })) };
+function seenShiftsBody(seen: Shift[]) {
+  return { seenShifts: seen.map(({ id, version }) => ({ id, version })) };
 }
 
 export function usePublishRota(rotaRef: RotaRef, { closeDialog }: NotifyMutationOptions) {
@@ -30,7 +36,7 @@ export function usePublishRota(rotaRef: RotaRef, { closeDialog }: NotifyMutation
   const queryClient = useQueryClient();
   const tellRotaChanged = useTellRotaChanged(rotaRef, 'publish');
   return useMutation({
-    mutationFn: (seen: SeenRota) => apiPost(publishPath(rotaRef), seenShiftsBody(seen), publishResultSchema),
+    mutationFn: (seen: SeenRota) => apiPost(publishPath(rotaRef), seenShiftsBody(seen.shifts), publishResultSchema),
     onSuccess: async () => {
       await markRotaPublished(queryClient, rotaRef);
       forgetOtherRotas(queryClient, rotaRef);
@@ -63,7 +69,8 @@ export function useSendUpdates(rotaRef: RotaRef, { closeDialog }: NotifyMutation
   const queryClient = useQueryClient();
   const tellRotaChanged = useTellRotaChanged(rotaRef, 'sendUpdates');
   return useMutation({
-    mutationFn: (seen: SeenRota) => apiPost(sendUpdatesPath(rotaRef), seenShiftsBody(seen), sendUpdatesResultSchema),
+    mutationFn: (seen: SeenRota) =>
+      apiPost(sendUpdatesPath(rotaRef), seenShiftsBody(seen.shifts), sendUpdatesResultSchema),
     onSuccess: () => {
       refetchRota(queryClient, rotaRef);
     },
