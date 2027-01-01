@@ -52,16 +52,23 @@ The `out` folder must be new or empty. Run it in the background: it waits for an
 
 ## 4. Post the report
 
-Look at every picture and GIF in `<folder>/out`. The report numbers its problems in one run. Check each one in the app and among the open tickets (`gh issue list --search "<words>"`), then write `<folder>/out/tickets.md`: one line for each number. The reviewer can't see code or tickets, so these lines are yours. Say when a problem is wrong.
+Look at every picture and GIF in `<folder>/out`. The report numbers its problems in one run. Check each one in the app and among the open tickets (`gh issue list --search "<words>"`), then write `<folder>/out/tickets.md`: one line for each number, starting with its mark. The reviewer can't see code or tickets, so these lines are yours.
 
 ```md
-1. **Ticket:** #567 covers it.
-2. **Ticket:** none yet. I recommend a small one.
-3. **No ticket needed:** it's meant to be there, because it is harder to press by accident.
-4. **This PR's:** small, for the follow-up PR.
+1. **Known:** #567 covers it.
+2. **New:** I recommend a small ticket.
+3. **Decided against:** #612, where it was kept because it is harder to press by accident.
+4. **This PR's:** small, for the follow-up PR, with problem 2.
 ```
 
-A report with no problems needs no `tickets.md`. Then upload the pictures and build the comment, which puts each line under its number:
+- **New:** no open ticket covers it and nothing has decided it. A problem the reviewer got wrong is also New: say why it is wrong.
+- **This PR's:** a fault the PR brought in. A point of the ticket that is missing is this or New.
+- **Known:** an open ticket covers it. Name the ticket. When the problem shows something the ticket doesn't say, comment that on the ticket, with its picture (`pnpm pr:shot <ticket> <file>`).
+- **Decided against:** somebody chose to leave it. Say where: the issue, PR, ADR or page.
+
+The comment shows the New and This PR's problems, numbered again from 1, and counts the others; `report.md` keeps all of them. Point at another shown problem as `problem <number>`, with its number in the report, one number each time: `problem 2 and problem 3`.
+
+A report with no problems needs no `tickets.md`. Then upload the pictures and build the comment, which puts each shown line under its problem:
 
 ```bash
 pnpm browser-review:comment <pr> <folder>/out
