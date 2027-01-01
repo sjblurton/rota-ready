@@ -60,6 +60,11 @@ new RuleTester({ languageOptions: { parser: tseslint.parser } }).run(
       ['a test named for no file', `${source}/rota/until-close.test.ts`, namedForNoFile('until-close')],
       ['a code file in a new folder', `${source}/billing/invoice.ts`, NOT_A_SUBJECT_FOLDER],
       ['a code file in a folder inside a subject folder', `${source}/rota/forms/shift-form.ts`, NOT_A_SUBJECT_FOLDER],
+      [
+        'a code file in a subject name inside a subject folder',
+        `${source}/rota/time/shift-form.ts`,
+        NOT_A_SUBJECT_FOLDER,
+      ],
       ['a test in a __test__ folder', `${source}/time/__test__/week.test.ts`, NOT_A_SUBJECT_FOLDER],
     ].map(([name = '', file = '', message = '']) => ({
       name,
