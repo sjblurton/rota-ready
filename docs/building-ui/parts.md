@@ -6,7 +6,7 @@ For anyone changing a button, list, accordion, card or form field: which of our 
 
 A brick is our version of a shadcn part we restyle. Import it from its own folder in `components/`, with no barrel file.
 
-It takes its part's props except `className` and any the brick decides itself, so a second look is a named prop (ADR-0028). Lint fails the shadcn import, except for the `Field` parts until #1062 and the `Card` parts until #1538.
+It takes its part's props except `className` and any the brick decides itself, so a second look is a named prop (ADR-0028). Lint fails the shadcn import, except for the `Field` parts until #1062.
 
 ## List rows
 
@@ -22,7 +22,7 @@ If you change the `AccordionContent` brick, keep its `h-auto`. shadcn fixes the 
 
 ## Cards
 
-`Card` and its parts are bricks. The Draft with AI panel moves over in #1538.
+`Card` and its parts are bricks.
 
 ## Red buttons
 
