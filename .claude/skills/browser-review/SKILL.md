@@ -29,12 +29,12 @@ In a worktree of its own (its seed restarts the API of a journey running in the 
 ```
 
 - **title**: what the screens have in common. It opens the report.
-- **screens**: each screen the PR changes, named in a few words as somebody using the app would name it, with what they came there to do. `wants` puts them in the situation the PR is about, in their own terms and without saying what changed, such as "send updates while somebody else is changing the same Week". The second tab that somebody else needs only comes once the breaking starts, so the first try of a screen is without it, and a quick look never gets one. Say how to reach it only as far as a person would already know.
+- **screens**: each screen the PR changes, named in a few words as somebody using the app would name it, with what they came there to do. `wants` puts them in the situation the PR is about, in their own terms and without saying what changed, such as "send updates while somebody else is changing the same Week". Say how to reach it only as far as a person would already know.
 - **pictures**: each committed picture the PR changes, with the step it belongs to.
 - **seed**: the ticket seed's number, only when the builder added one and the state needs it. The builder deletes it before the PR is ready: bring it back as [Add a Venue for one ticket](../../../docs/developing/reseed-the-venue.md#add-a-venue-for-one-ticket) says, and delete it again after the review.
 - **look**: `full test` or `quick look`, whichever `node .claude/hooks/pr-reviewers.mjs <pr>` says the PR needs.
 
-In a full test the reviewer first tries each screen. The program unlocks the tools for breaking things only once every screen is reported, and then a screen's report can't change. The tools are awkward input, a second tab, and requests that fail or hang. It tries six things on each screen, old data, failure, focus and neighbours among them, so name only the screens the PR changes, except for a package update.
+In a full test the reviewer first tries each screen. The program unlocks the tools for breaking things only once every screen is reported, and then a screen's report can't change. The tools are awkward input, a second tab, and requests that fail or hang. A `wants` that needs somebody else changing something gets its second tab only then, and a quick look never gets one. It tries six things on each screen, old data, failure, focus and neighbours among them, so name only the screens the PR changes, except for a package update.
 
 For a package update, the screens are the ones that depend on the package: find them with `git grep "from '<package>"` and give those in the brief, with `wants` saying what a person does there.
 
@@ -66,7 +66,7 @@ Look at every picture and GIF in `<folder>/out`. The report numbers its problems
 - **Known:** an open ticket covers it. Name the ticket. When the problem shows something the ticket doesn't say, comment that on the ticket, with its picture (`pnpm pr:shot <ticket> <file>`).
 - **Decided against:** somebody chose to leave it. Say where: the issue, PR, ADR or page.
 
-The comment shows the New and This PR's problems, numbered again from 1, and counts the others; `report.md` keeps all of them.
+The comment shows the New and This PR's problems, numbered again from 1, and counts the others; `report.md` keeps all of them. Point at another shown problem as `problem <number>`, with its number in the report.
 
 A report with no problems needs no `tickets.md`. Then upload the pictures and build the comment, which puts each shown line under its problem:
 
