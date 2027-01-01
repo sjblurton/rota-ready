@@ -23,6 +23,7 @@ const cantReach = "Can't reach Rota Ready. Trying again…";
 const failedMessage = 'The draft stopped because something went wrong.';
 const smallPhone = { width: 320, height: 640 };
 const computer = { width: 1280, height: 720 };
+const tallComputer = { width: 1280, height: 1100 };
 
 let page: Page;
 let owner: Owner;
@@ -184,6 +185,7 @@ test.describe.serial('when nothing answers', () => {
   const held: Route[] = [];
 
   test.beforeAll(async () => {
+    await resizeWindow(page, tallComputer);
     await openPanelOn(3);
     await page.route(EVERY_API_REQUEST, (route) => {
       held.push(route);
@@ -194,6 +196,7 @@ test.describe.serial('when nothing answers', () => {
 
   test.afterAll(async () => {
     await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await resizeWindow(page, computer);
   });
 
   test('the panel says it cannot reach Rota Ready after 90 seconds', async ({ browserName }, testInfo) => {
