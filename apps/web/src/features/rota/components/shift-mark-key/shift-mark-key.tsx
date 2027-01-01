@@ -9,7 +9,6 @@ const box = 'border-transparent bg-shift text-shift-foreground';
 const swatches = {
   needsCover: 'border-transparent bg-needs-cover text-needs-cover-foreground',
   notSeen: box,
-  noReply: box,
   changed: box,
   note: box,
   seen: box,
@@ -22,8 +21,7 @@ type KeyedMark = keyof typeof swatches;
 
 const keyWords = {
   needsCover: shiftMarks.needsCover.words,
-  notSeen: shiftMarks.notSeen.words,
-  noReply: 'rota.shiftMarkKey.noReply',
+  notSeen: 'rota.shiftMarkKey.notSeen',
   changed: shiftMarks.changed.words,
   note: shiftMarks.note.words,
   seen: shiftMarks.seen.words,
@@ -35,7 +33,6 @@ const keyWords = {
 const keyedMarks = [
   'needsCover',
   'notSeen',
-  'noReply',
   'changed',
   'note',
   'seen',

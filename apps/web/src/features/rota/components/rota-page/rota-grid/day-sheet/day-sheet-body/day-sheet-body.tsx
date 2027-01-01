@@ -21,7 +21,7 @@ interface DaySheetBodyProps {
 
 export function DaySheetBody({ rotaRef, today, date, headingRef }: DaySheetBodyProps) {
   const { t } = useTranslation();
-  const { working, notWorking } = useDayPeople({ rotaRef, today, date });
+  const { working, notWorking, restWarnings } = useDayPeople({ rotaRef, today, date });
   const dialogs = useDaySheetDialogs({ rotaRef, date, headingRef });
 
   return (
@@ -35,6 +35,7 @@ export function DaySheetBody({ rotaRef, today, date, headingRef }: DaySheetBodyP
               rotaRef={rotaRef}
               person={each}
               date={date}
+              restWarnings={restWarnings}
               onAddAnother={dialogs.startAddingAnother}
             />
           ))}

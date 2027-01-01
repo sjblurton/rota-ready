@@ -1,4 +1,5 @@
-import { formatLocalDate, type Shift } from '@rota-ready/shared';
+import { formatLocalDate, type RestWarning, type Shift } from '@rota-ready/shared';
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { RowButton } from '../../../row-button/row-button';
@@ -14,12 +15,16 @@ import type { DayPerson } from '../../day-people/day-people';
 import { OtherDepartmentLines } from '../other-department-lines/other-department-lines';
 import { UnavailableDayLine } from '../unavailable-day-line/unavailable-day-line';
 import { useFocusHeadingWhenRowLeaves } from '../use-focus-heading-when-row-leaves/use-focus-heading-when-row-leaves';
+import { WeeklyRestBadge } from '../../../weekly-rest-badge/weekly-rest-badge';
+import { weeklyRestWarningsOf } from '../../../weekly-rest-warnings-of/weekly-rest-warnings-of';
+import { WorkingShiftMarks } from './working-shift-marks/working-shift-marks';
 import { useRotaFocusTargets } from '@/features/rota/components/rota-page/use-rota-focus-targets/use-rota-focus-targets';
 
 interface WorkingRowProps {
   rotaRef: RotaRef;
   person: DayPerson;
   date: string;
+  restWarnings: RestWarning[];
   onAddAnother: (saved: Shift) => void;
 }
 
@@ -27,6 +32,7 @@ export function WorkingRow({
   rotaRef,
   person: { staffMember, shifts, elsewhere, unavailable },
   date,
+  restWarnings,
   onAddAnother,
 }: WorkingRowProps) {
   const { t } = useTranslation();
@@ -37,10 +43,16 @@ export function WorkingRow({
     <Item ref={focusHeadingWhenRowLeaves} role="listitem" layout="ruled">
       <ItemContent>
         <ItemTitle look="name">{staffMember.name}</ItemTitle>
+        {weeklyRestWarningsOf(restWarnings, staffMember.id).map((warning) => (
+          <WeeklyRestBadge key={warning.rule} longestRestMinutes={warning.longestRestMinutes} />
+        ))}
         {shifts.map(({ shift, times }) => (
-          <ItemDescription key={shift.id}>
-            {shift.role}, {times}
-          </ItemDescription>
+          <Fragment key={shift.id}>
+            <ItemDescription>
+              {shift.role}, {times}
+            </ItemDescription>
+            {isPhone && <WorkingShiftMarks rotaRef={rotaRef} shift={shift} name={staffMember.name} times={times} />}
+          </Fragment>
         ))}
         <OtherDepartmentLines elsewhere={elsewhere} />
         {isPhone && unavailable && !unavailable.allDay && <UnavailableDayLine unavailable={unavailable} />}

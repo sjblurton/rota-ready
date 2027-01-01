@@ -198,8 +198,7 @@ test.describe.serial('Shift marks on the phone Rota', () => {
     await openSection(page.getByRole('button', { name: 'Key', exact: true }), page.getByRole('main'));
     await expect(key.getByRole('listitem')).toHaveText([
       'Needs cover',
-      'Not seen yet',
-      "No reply: the Shift has started and it isn't marked Seen",
+      "Not seen yet: it isn't marked Seen. Once the Shift has started it is No reply",
       'Not sent to staff yet',
       'Has a note',
       'Seen',
