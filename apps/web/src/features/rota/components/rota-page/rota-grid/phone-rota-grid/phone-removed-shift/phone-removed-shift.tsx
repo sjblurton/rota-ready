@@ -1,8 +1,17 @@
+import { shiftTimeParts, type Shift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 
-export function PhoneRemovedShift({ times }: { times: string }) {
+type PhoneRemovedShiftProps = {
+  rotaRef: RotaRef;
+  shift: Pick<Shift, 'startsAt' | 'endsAt' | 'untilClose'>;
+  times: string;
+};
+
+export function PhoneRemovedShift({ rotaRef, shift, times }: PhoneRemovedShiftProps) {
   const { t } = useTranslation();
-  const [start, end] = times.split('–', 2);
+  const { timeZone } = useRotaWeek(rotaRef);
+  const { start, end } = shiftTimeParts(new Date(shift.startsAt), new Date(shift.endsAt), { timeZone });
   return (
     <div
       role="img"
@@ -11,7 +20,7 @@ export function PhoneRemovedShift({ times }: { times: string }) {
     >
       <span className="flex flex-col items-center text-shift-box">
         <span>{start}</span>
-        <span>{end}</span>
+        <span>{shift.untilClose ? t('shiftTimes.close') : end}</span>
       </span>
     </div>
   );
