@@ -951,6 +951,10 @@
         "notDone": "Nothing was sent. This is what is different from the Rota you were looking at.",
         "notLoaded": "This Rota has changed, so nothing was sent. Check it and Send Updates again."
       },
+      "remove": {
+        "notDone": "Nothing was removed. This is what is different from the Rota you were looking at.",
+        "notLoaded": "This Rota has changed, so nothing was removed. Check it and remove again."
+      },
       "ok": "OK"
     },
     "shiftChanged": {

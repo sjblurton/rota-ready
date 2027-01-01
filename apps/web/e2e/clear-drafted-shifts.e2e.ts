@@ -1,18 +1,25 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { addDays, rotaSchema } from '@rota-ready/shared';
+import { addDays, formatLocalDate, rotaSchema } from '@rota-ready/shared';
 import { STUB_HOLD_AFTER_ONE_SHIFT } from './anthropic-stub';
 import { openJourneyPage, phoneOptions, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
+  addDepartment,
   addRole,
+  addRoleToDepartment,
   addShift,
   addShiftNeed,
   addStaffMember,
+  archiveStaffMember,
+  askForCoverAsStaffMember,
   changeShift,
+  deleteShift,
   createVenue,
   firstDepartmentPath,
   logIn,
+  publishWeek,
   putVenueOnPlan,
   signUpOwner,
+  staffLinkOf,
   thisWeekShownTo,
   type Owner,
 } from './seed';
@@ -116,7 +123,34 @@ test.describe.serial('when a drafted Shift is edited while the question is open'
     await changeShift(owner, { venueId, shift: first, changes: { notes: 'Keep me' } });
   });
 
-  test('Remove Shifts keeps the edited Shift', async () => {
+  test('Remove Shifts says nothing was removed', async ({ browserName }, testInfo) => {
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove Shifts' }).click();
+    const changed = page.getByRole('alertdialog', { name: 'This Rota has changed' });
+    await expect(changed).toContainText('Nothing was removed.');
+    await screenshotCloseUp(changed, { name: 'rota-changed-clear', browserName, testInfo });
+  });
+
+  test('it shows the edit', async () => {
+    await expect(page.getByRole('alertdialog', { name: 'This Rota has changed' })).toContainText(
+      'Notes: Keep me (was no notes)',
+    );
+  });
+
+  test('OK keeps every Shift', async () => {
+    await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
+    await expect(page.getByRole('table').getByRole('button', { name: /^Edit Sam Jones's Shift on / })).toHaveCount(4);
+  });
+
+  test('focus is on Clear Shifts drafted by AI', async () => {
+    await expect(page.getByRole('button', { name: 'Clear Shifts drafted by AI' })).toBeFocused();
+  });
+
+  test('Clear asks again without the edited Shift', async () => {
+    await page.getByRole('button', { name: 'Clear Shifts drafted by AI' }).click();
+    await expect(page.getByRole('alertdialog')).toContainText('Remove 2 Shifts drafted by AI?');
+  });
+
+  test('Remove Shifts then keeps the edited Shift', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Remove Shifts' }).click();
     await expect(page.getByRole('table').getByRole('button', { name: /^Edit Sam Jones's Shift on / })).toHaveCount(2);
     await expect(page.getByRole('table').getByText('Keep me')).toBeVisible();
@@ -176,7 +210,7 @@ test.describe.serial('when the Owner clears a stopped draft', () => {
   });
 });
 
-test.describe.serial('when every drafted Shift is edited while the question is open', () => {
+test.describe.serial('when every drafted Shift is deleted while the question is open', () => {
   test.beforeAll(async () => {
     const week = addDays(plannedWeek, 42);
     await page.goto(`/venues/${venueId}/rota/${week}`);
@@ -188,7 +222,7 @@ test.describe.serial('when every drafted Shift is edited while the question is o
     const response = await owner.api.get(`${departmentPath}/rotas/${week}`);
     const { shifts } = rotaSchema.parse(await response.json());
     for (const shift of shifts) {
-      await changeShift(owner, { venueId, shift, changes: { notes: 'Keep me' } });
+      await deleteShift(owner, { venueId, shift });
     }
   });
 
@@ -300,6 +334,65 @@ test.describe.serial('when the Owner is on a phone', () => {
       browserName,
       testInfo,
     });
+  });
+});
+
+test.describe.serial('when someone else archives a Staff Member while the Clear box is open', () => {
+  let week: string;
+  let second: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    week = addDays(plannedWeek, 63);
+    const venue = { id: venueId, timeZone };
+    await addDepartment(owner, venueId, { name: 'Bar', currentDepartmentName: 'Kitchen' });
+    await openDraftedWeek(week);
+    const runnerId = (await addRole(owner, { venueId, name: 'Runner' })).id;
+    const kimId = (await addStaffMember(owner, venueId, { name: 'Kim Lee', roleId: runnerId })).id;
+    const kim = await addShift(owner, venue, {
+      staffMemberId: kimId,
+      date: addDays(week, 5),
+      startTime: '12:00',
+      endTime: '16:00',
+    });
+    second = await openJourneyPage(browser);
+    await second.clock.install();
+    await logIn(second, owner, venueName);
+    await second.goto(`/venues/${venueId}/rota/${week}`);
+    await second.getByRole('button', { name: 'Draft with AI' }).click();
+    await second.getByRole('button', { name: 'Clear Shifts drafted by AI' }).click();
+    const response = await owner.api.get(`${departmentPath}/rotas/${week}`);
+    const first = rotaSchema.parse(await response.json()).shifts.find(({ drafted }) => drafted);
+    if (!first) {
+      throw new Error('The draft added no Shift');
+    }
+    await changeShift(owner, { venueId, shift: first, changes: { notes: 'Keep me' } });
+    await deleteShift(owner, { venueId, shift: kim });
+    await archiveStaffMember(owner, { venueId, staffMemberId: kimId });
+    const bar = await addRoleToDepartment(owner, { venueId, name: 'Bartender', departmentName: 'Bar' });
+    const patId = (await addStaffMember(owner, venueId, { name: 'Pat New', roleId: bar.id })).id;
+    const pat = await addShift(owner, venue, {
+      staffMemberId: patId,
+      date: addDays(week, 2),
+      startTime: '12:00',
+      endTime: '16:00',
+      departmentName: 'Bar',
+    });
+    await publishWeek(owner, { venueId, weekStart: week, departmentName: 'Bar' });
+    const staffLink = await staffLinkOf(owner, { venueId, staffMemberId: patId });
+    await askForCoverAsStaffMember(owner, { staffLink, shiftId: pat.id });
+    await second.clock.runFor('00:31');
+    await expect(second.getByText('Pat New').first()).toBeAttached();
+  });
+
+  test.afterAll(async () => {
+    await second.close();
+  });
+
+  test('Remove Shifts names the Staff Member archived since', async () => {
+    await second.getByRole('alertdialog').getByRole('button', { name: 'Remove Shifts' }).click();
+    await expect(second.getByRole('alertdialog', { name: 'This Rota has changed' })).toContainText(
+      `Deleted: Kim Lee, ${formatLocalDate(addDays(week, 5))}, 12:00–16:00`,
+    );
   });
 });
 
