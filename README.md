@@ -18,7 +18,7 @@ I used to be a head chef. The rota was a pain: keeping it fair and covered, with
   <em>I think watching it fill in is pretty cool. A scripted stand-in here, not Claude.</em>
 </p>
 
-**[Open the app](https://rotaready.dev)** (without Draft with AI) · **[API docs](https://rotaready.dev/api/docs)**
+**[Open the app](https://rotaready.dev)** (without Draft with AI) · **[API docs](https://rotaready.dev/api/docs)** · **[How it's built](https://sjblurton.github.io/rota-ready/docs/how-its-built/how-i-work-with-ai-agents.html)**
 
 ## Why a rota app
 
@@ -67,8 +67,6 @@ I usually run a daily retro. What slipped through becomes a lint rule, a hook or
 TypeScript, React, Express, Prisma, Postgres, Zod, the Claude API, Vitest and Playwright.
 
 ## Where to look next
-
-The how-it's-built and developer pages are also [a site](https://sjblurton.github.io/rota-ready/) you can search.
 
 - [How the AI drafts a Rota](docs/how-its-built/how-the-ai-drafts-a-rota.md)
 - [How the API is built](docs/how-its-built/how-the-api-is-built.md)
