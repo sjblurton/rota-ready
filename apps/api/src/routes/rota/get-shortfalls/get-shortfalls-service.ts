@@ -1,4 +1,12 @@
-import { formatTime, unmetShiftNeeds, weekDays, type ShiftNeedShortfall } from '@rota-ready/shared';
+import {
+  formatTime,
+  shiftSkipCode,
+  shiftTimesIssue,
+  unmetShiftNeeds,
+  weekDays,
+  type ShiftNeedShortfall,
+  type ShiftSkip,
+} from '@rota-ready/shared';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
@@ -6,8 +14,9 @@ import type { Db } from '#src/lib/db.js';
 import { reply } from '#src/contracts/endpoint.js';
 import { DRAFT_IN_PROGRESS_FOR_MS, findDraftRunInProgress } from '#src/modules/draft/draft-limits.js';
 import type { RotaDepartment } from '#src/modules/rotas/rota-data.js';
+import { findShiftRuleCheck } from '#src/modules/shifts/shift-rule-check.js';
 import { closesOf } from '#src/modules/until-close/until-close.js';
-import { findShiftNeedsWithRole, findShiftsOfDepartmentWeek } from './get-shortfalls-data.js';
+import { findShiftNeedsWithRole, findShiftsOfDepartmentWeek, findStaffWithRoles } from './get-shortfalls-data.js';
 
 const SAVING_CHECK_MS = 100;
 const SAVING_CHECKS = 100;
@@ -15,6 +24,41 @@ const SAVING_CHECKS = 100;
 type CreateGetShortfallsServiceArguments = { db: Db; clock: Clock };
 
 type WaitForDraftToSaveArguments = { departmentId: string; weekStart: string };
+
+type StaffMember = Awaited<ReturnType<typeof findStaffWithRoles>>[number];
+
+type ShiftRuleCheck = Awaited<ReturnType<typeof findShiftRuleCheck>>;
+
+type CandidatesForArguments = {
+  staff: StaffMember[];
+  roleId: string;
+  startsAt: Date;
+  endsAt: Date | null;
+  ruleCheck: ShiftRuleCheck;
+};
+
+type ReasonsAgainstArguments = Omit<CandidatesForArguments, 'staff' | 'roleId'> & { staffMember: StaffMember };
+
+function reasonsAgainst({ staffMember, startsAt, endsAt, ruleCheck }: ReasonsAgainstArguments): ShiftSkip[] {
+  if (!endsAt) {
+    return [{ code: shiftSkipCode.no_close }];
+  }
+  if (shiftTimesIssue(startsAt, endsAt)) {
+    return [{ code: shiftSkipCode.bad_times }];
+  }
+  return ruleCheck.brokenRulesOf({ ...staffMember, canWorkRole: true }, { startsAt, endsAt });
+}
+
+function candidatesFor({ staff, roleId, ...need }: CandidatesForArguments) {
+  return staff
+    .filter(({ roles }) => roles.some((role) => role.roleId === roleId))
+    .map((staffMember) => ({
+      staffMemberId: staffMember.id,
+      name: staffMember.name,
+      reasons: reasonsAgainst({ staffMember, ...need }),
+    }))
+    .toSorted((a, b) => Math.sign(a.reasons.length) - Math.sign(b.reasons.length));
+}
 
 export function createGetShortfallsService({ db, clock }: CreateGetShortfallsServiceArguments) {
   async function waitForDraftToSave({ departmentId, weekStart }: WaitForDraftToSaveArguments) {
@@ -45,13 +89,24 @@ export function createGetShortfallsService({ db, clock }: CreateGetShortfallsSer
         endsAt: endsAt.toISOString(),
       })),
     });
-    const shortfalls: ShiftNeedShortfall[] = unmet.map(({ shiftNeed, date, startsAt, short }) => ({
+    const staff = await findStaffWithRoles(db, {
+      venueId: venue.id,
+      roleIds: unmet.map(({ shiftNeed }) => shiftNeed.roleId),
+    });
+    const ruleCheck = await findShiftRuleCheck(db, {
+      venue,
+      departmentId: department.id,
+      weekStart,
+      staffMemberIds: staff.map(({ id }) => id),
+    });
+    const shortfalls: ShiftNeedShortfall[] = unmet.map(({ shiftNeed, date, startsAt, endsAt, short }) => ({
       shiftNeedId: shiftNeed.id,
       date,
       role: roleOf.get(shiftNeed.id) ?? '',
       startTime: formatTime(startsAt, { timeZone: venue.timeZone }),
       endTime: shiftNeed.endTime,
       short,
+      people: candidatesFor({ staff, roleId: shiftNeed.roleId, startsAt, endsAt, ruleCheck }),
     }));
     return reply(shortfalls);
   };
