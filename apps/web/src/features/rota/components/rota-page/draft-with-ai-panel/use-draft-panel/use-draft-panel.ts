@@ -12,7 +12,7 @@ import { useDraftShortfalls } from './use-draft-shortfalls/use-draft-shortfalls'
 
 export function useDraftPanel(
   rotaRef: RotaRef,
-  { state, draft, stop, retry, beforeClearingShifts }: DraftWithAiControls,
+  { state, draft, stop, retry, checkShortfalls, beforeClearingShifts }: DraftWithAiControls,
 ) {
   const form = useForm({ resolver: zodResolver(draftRequestSchema), defaultValues: { instructions: '' } });
   const focusInstructions = () => form.setFocus('instructions');
@@ -37,12 +37,20 @@ export function useDraftPanel(
     focusInstructions();
   }
 
+  function onCheckShortfalls() {
+    void checkShortfalls();
+  }
+
+  const hasReadEnded = 'spokenUnmet' in state && state.spokenUnmet !== undefined;
+
   return {
     register: form.register,
     error: form.formState.errors.instructions,
     handleSubmit: form.handleSubmit(onSubmit),
     onStop,
     onRetry,
+    onCheckShortfalls,
+    canCheckShortfallsAgain: shortfalls === null && hasReadEnded && !state.areShiftsCleared,
     isDrafting: state.status === draftStatus.drafting,
     cleared,
     shortfalls,

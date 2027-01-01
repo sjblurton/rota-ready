@@ -127,6 +127,36 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/d
     });
   });
 
+  describe('when the Owner stops before the answer begins', () => {
+    beforeEach(async () => {
+      app.answerModel.callToolWith([[TUESDAY_9_TO_5]]);
+      const venueLock = await app.holdVenueLock(venue.id);
+      const disconnect = new AbortController();
+      const serverSawTheClose = app.nextResponseClose();
+      const unanswered = app
+        .request('POST', `${path}/rotas/${NEXT_WEEK}/draft`, { as: OWNER, body: {}, signal: disconnect.signal })
+        .catch(() => undefined);
+      await venueLock.waitForBlockedRequest();
+      disconnect.abort();
+      await unanswered;
+      await serverSawTheClose;
+      await venueLock.commitAfter(() => Promise.resolve());
+      await expect.poll(async () => (await app.db.draftRun.findFirst())?.outcome).toBeTruthy();
+    });
+
+    it('saves no Shift', async () => {
+      expect(await shiftsOfNextWeek()).toEqual([]);
+    });
+
+    it('records the draft run as stopped', async () => {
+      expect((await draftRun()).outcome).toBe('stopped');
+    });
+
+    it('records the draft run as adding no Shift', async () => {
+      expect((await draftRun()).shiftsAdded).toBe(0);
+    });
+  });
+
   describe('when the Owner disconnects after the first Shift', () => {
     beforeEach(async () => {
       app.answerModel.callToolWith([[TUESDAY_9_TO_5]], 'wait-for-abort');

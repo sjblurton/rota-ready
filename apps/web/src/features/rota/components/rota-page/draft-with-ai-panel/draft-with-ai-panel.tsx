@@ -55,10 +55,19 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
   const { t } = useTranslation();
   const isPhone = usePhoneLayout();
   const { state } = controls;
-  const { register, error, handleSubmit, onStop, onRetry, isDrafting, cleared, shortfalls, allowance } = useDraftPanel(
-    rotaRef,
-    controls,
-  );
+  const {
+    register,
+    error,
+    handleSubmit,
+    onStop,
+    onRetry,
+    onCheckShortfalls,
+    canCheckShortfallsAgain,
+    isDrafting,
+    cleared,
+    shortfalls,
+    allowance,
+  } = useDraftPanel(rotaRef, controls);
   const shown = draftProgress(t, state, shortfalls === null ? null : shortfalls?.length);
   const doesNeedCover = allowance?.needsCover === true;
   const hasNoDraftsLeft = allowance?.draftsLeft === 0;
@@ -88,11 +97,6 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
   );
   const results = (
     <>
-      {allowance && (
-        <p className="text-sm text-muted-foreground" id="draft-allowance">
-          {doesNeedCover ? t('errors.draftNeedsCover') : draftsLeft(t, allowance)}
-        </p>
-      )}
       {(state.status === draftStatus.failed || state.status === draftStatus.stopped) && (
         <div className="flex flex-wrap items-center gap-3">
           {state.status === draftStatus.failed && (
@@ -104,6 +108,11 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
             </FullSizeButton>
           )}
         </div>
+      )}
+      {allowance && (
+        <p className="text-sm text-muted-foreground" id="draft-allowance">
+          {doesNeedCover ? t('errors.draftNeedsCover') : draftsLeft(t, allowance)}
+        </p>
       )}
       {shown && (
         <p className="text-sm" aria-busy={isDrafting}>
@@ -129,6 +138,19 @@ export function DraftWithAiPanel({ ref, rotaRef, controls, children }: DraftWith
         >
           {t('rota.draft.clear.button')}
         </DestructiveButton>
+      )}
+      {canCheckShortfallsAgain && (
+        <FullSizeButton
+          ref={keepFocusWhenButtonGoes}
+          type="button"
+          form={draftFormId}
+          variant="outline"
+          size="sm"
+          className="w-fit"
+          onClick={onCheckShortfalls}
+        >
+          {t('rota.draft.checkShortfalls')}
+        </FullSizeButton>
       )}
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         {cleared.removedText ?? draftSpoken(t, state)}
