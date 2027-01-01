@@ -87,8 +87,12 @@ describe('DELETE a Rota row with the Shifts the person saw', () => {
       expect(response.status).toBe(204);
     });
 
-    it('leaves Sam with no Shifts and no row', async () => {
-      expect(await samOnRota()).toEqual({ shifts: 0, rows: 0 });
+    it('leaves Sam with no Shifts', async () => {
+      expect((await samOnRota()).shifts).toBe(0);
+    });
+
+    it("takes Sam's row off the Rota", async () => {
+      expect((await samOnRota()).rows).toBe(0);
     });
   });
 
@@ -146,8 +150,12 @@ describe('DELETE a Rota row with the Shifts the person saw', () => {
       expect(response.status).toBe(204);
     });
 
-    it('leaves Sam with no Shifts and no row', async () => {
-      expect(await samOnRota()).toEqual({ shifts: 0, rows: 0 });
+    it('leaves Sam with no Shifts', async () => {
+      expect((await samOnRota()).shifts).toBe(0);
+    });
+
+    it("takes Sam's row off the Rota", async () => {
+      expect((await samOnRota()).rows).toBe(0);
     });
   });
 
@@ -161,8 +169,12 @@ describe('DELETE a Rota row with the Shifts the person saw', () => {
       expect(response.status).toBe(204);
     });
 
-    it('leaves Sam with no Shifts and no row', async () => {
-      expect(await samOnRota()).toEqual({ shifts: 0, rows: 0 });
+    it('leaves Sam with no Shifts', async () => {
+      expect((await samOnRota()).shifts).toBe(0);
+    });
+
+    it("takes Sam's row off the Rota", async () => {
+      expect((await samOnRota()).rows).toBe(0);
     });
   });
 

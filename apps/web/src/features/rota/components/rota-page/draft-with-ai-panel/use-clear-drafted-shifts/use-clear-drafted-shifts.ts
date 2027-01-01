@@ -3,7 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { askToConfirm } from '@/components/confirm-dialog/confirm-dialog';
 import { useTellRotaChanged } from '@/features/rota/components/rota-page/tell-rota-changed/tell-rota-changed';
-import { rotaQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { rotaQuery, useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { hasErrorCode } from '@/lib/api/api';
 import { useClearDraftedShiftsMutation } from './clear-drafted-shifts-mutation/clear-drafted-shifts-mutation';
 
@@ -18,6 +18,7 @@ export function useClearDraftedShifts(
 ) {
   const { t } = useTranslation();
   const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
+  const { staffMembers } = useRotaWeek(rotaRef);
   const clear = useClearDraftedShiftsMutation(rotaRef);
   const draftedIds = rota.shifts.filter(({ drafted }) => drafted).map(({ id }) => id);
   const tellRotaChanged = useTellRotaChanged(rotaRef, 'remove');
@@ -31,7 +32,11 @@ export function useClearDraftedShifts(
     if (!hasErrorCode(error, apiErrorCode.shift_out_of_date)) {
       throw error;
     }
-    await tellRotaChanged({ seen: rota.shifts, focusIfOpenerGone: focusIfButtonGone });
+    await tellRotaChanged({
+      seen: rota.shifts,
+      staffWhenSeen: staffMembers,
+      focusIfOpenerGone: focusIfButtonGone,
+    });
   }
 
   function ask() {
