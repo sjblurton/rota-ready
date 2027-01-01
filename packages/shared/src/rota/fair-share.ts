@@ -9,7 +9,8 @@ const SUNDAY = 6;
 const MOST_DAYS_THEY_KEEP = 2;
 const FEWEST_WEEKS_TO_HAVE_WORKED_EVERY_ONE = 2;
 const NEAR_ENOUGH = 0.25;
-const END_OF_A_LATE_SHIFT_MS = 60 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+const END_OF_A_LATE_SHIFT_MS = 60 * MINUTE_MS;
 
 export const SHARE_HISTORY_WEEKS = 3;
 
@@ -74,7 +75,10 @@ function canFinishAtClose({ date, member, departmentClose }: CanFinishAtCloseArg
   if (!closesAt) {
     return false;
   }
-  const end = { startsAt: new Date(closesAt.getTime() - END_OF_A_LATE_SHIFT_MS), endsAt: closesAt };
+  const end = {
+    startsAt: new Date(closesAt.getTime() - END_OF_A_LATE_SHIFT_MS),
+    endsAt: new Date(closesAt.getTime() + MINUTE_MS),
+  };
   return unavailableClashesOf(end, member.unavailable, departmentClose.timeZone).length === 0;
 }
 

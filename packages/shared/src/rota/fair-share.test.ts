@@ -223,7 +223,8 @@ describe('fairSharesOf', () => {
   describe.each([
     { window: '17:00 to 23:30', startsAt: '17:00', endsAt: '23:30', expected: [] },
     { window: '18:00 onwards', startsAt: '18:00', endsAt: null, expected: [] },
-    { window: '22:00, the closing time, onwards', startsAt: '22:00', endsAt: null, expected: ['sam', 'kim'] },
+    { window: '22:00, the closing time, onwards', startsAt: '22:00', endsAt: null, expected: [] },
+    { window: '22:30, after closing, onwards', startsAt: '22:30', endsAt: null, expected: ['sam', 'kim'] },
     { window: '09:00 to 17:00', startsAt: '09:00', endsAt: '17:00', expected: ['sam', 'kim'] },
   ])('when the only other Chef is Unavailable every day from $window', ({ startsAt, endsAt, expected }) => {
     let shares: Map<string, FairShare[]>;
