@@ -1746,9 +1746,12 @@ describe('when an agent opens a PR or takes one out of draft', () => {
     ['resolves it', 'This resolved: #7.', 2],
     ['fixes it after a code block with Windows line ends', '```\r\nx\r\n```\r\nFix #7', 2],
     ['is part of it, mid-sentence', 'This is part of #7.', 2],
-    ['only quotes the words in code', 'Never write `Closes #7` here.', 0],
-    ['only quotes them in a code block', '```md\nCloses #7\n```', 0],
-    ['only quotes them in a comment', '<!-- Closes #7 -->', 0],
+    ['names it only in inline code', 'Never write `Closes #7` here.', 2],
+    ['names it only in a code block', '```md\nCloses #7\n```', 2],
+    ['names it only in a comment', '<!-- Closes #7 -->', 2],
+    ['names it after a line that starts with inline code', '```inline``` text\n\nCloses #7', 2],
+    ['names it after a fence opened on a list item', '- ```bash\n  pnpm test\n  ```\n\nCloses #7', 2],
+    ['names no ticket beside a code block', '```bash\npnpm test\n```', 0],
   ])('when the body of a browser-reviewed PR %s', (_what, words, status) => {
     let result;
 
@@ -1766,8 +1769,30 @@ describe('when an agent opens a PR or takes one out of draft', () => {
       ]);
     });
 
-    it('answers by whether GitHub would read a ticket there', () => {
+    it('answers by whether a ticket there goes unconfirmed', () => {
       expect(result.status).toBe(status);
+    });
+  });
+
+  describe('when a browser-reviewed PR names its ticket only in code', () => {
+    let result;
+
+    beforeEach(() => {
+      branchWasPushed([seenCommit, '2026-01-01T11:00:00Z']);
+      pullRequestChanges(['apps/web/src/rota.ts']);
+      pullRequestBodyIs(
+        '`Closes #7`\n\n## What the browser reviewer tried\n\nIt held up.\n\n## Left undone or unchecked\n\nNone\n',
+      );
+      result = runHook('gh pr ready 12', [
+        reviewStarted('12'),
+        notified('Criteria of #7: none not met'),
+        ...standardsReviewed,
+        ...browserReviewed,
+      ]);
+    });
+
+    it('says to put the ticket on a line of its own', () => {
+      expect(result.stderr).toContain('on a line of its own outside code');
     });
   });
 

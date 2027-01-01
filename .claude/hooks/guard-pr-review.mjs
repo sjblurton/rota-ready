@@ -230,11 +230,24 @@ function reportOf({ lines, id }) {
   return reports.at(-1) ?? '';
 }
 
-function ticketsOf(body) {
-  const prose = body.replaceAll(codeOrComment, '');
-  const ticketsNamed = (pattern) => [...prose.matchAll(pattern)].map(([, ticket]) => ticket);
+function ticketsIn(text) {
+  const ticketsNamed = (pattern) => [...text.matchAll(pattern)].map(([, ticket]) => ticket);
   const closed = ticketsNamed(closedTicket);
   return closed.length > 0 ? closed : ticketsNamed(partlyDoneTicket);
+}
+
+// `codeOrComment` only comes close to how GitHub reads Markdown, and can take out more than GitHub would.
+// A body that names a ticket, with none left afterwards, is refused, so the check is never skipped in silence.
+function isTicketHidden(body) {
+  return ticketsIn(body).length > 0 && ticketsIn(body.replaceAll(codeOrComment, '')).length === 0;
+}
+
+function hiddenTicket(pullRequest) {
+  return [
+    `Blocked: the body of #${pullRequest} names a ticket only where it reads as code or a comment.`,
+    'Put `Closes #<n>` or `Part of #<n>` on a line of its own outside code, above any code block,',
+    'then run the command again.',
+  ];
 }
 
 function isConfirmed(report, ticket) {
@@ -247,8 +260,11 @@ function reasonInCriteria({ pullRequest, body, reviews, transcriptPath }) {
   if (!codeReviewRun || reviews.every(({ isReportedByCommand }) => !isReportedByCommand)) {
     return null;
   }
+  if (isTicketHidden(body)) {
+    return hiddenTicket(pullRequest);
+  }
   const report = reportOf({ lines: readTranscript(transcriptPath), id: codeReviewRun.finished.runs.at(-1).id });
-  const unconfirmed = ticketsOf(body).filter((ticket) => !isConfirmed(report, ticket));
+  const unconfirmed = ticketsIn(body.replaceAll(codeOrComment, '')).filter((ticket) => !isConfirmed(report, ticket));
   if (unconfirmed.length === 0) {
     return null;
   }
