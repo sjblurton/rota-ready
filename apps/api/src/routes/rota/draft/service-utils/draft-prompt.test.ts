@@ -156,7 +156,7 @@ describe('when the system prompt says what to do with instructions and the reply
   });
 
   it('asks the reply to name who was given a sixth day and why', () => {
-    expect(DRAFT_SYSTEM_PROMPT).toContain('any Staff Member you gave a sixth working day, by name, and why');
+    expect(DRAFT_SYSTEM_PROMPT).toContain('day 6 for somebody, say who and why nobody else could take it');
   });
 
   it('asks for at most four short lines', () => {
