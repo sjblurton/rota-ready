@@ -112,6 +112,8 @@ describe('when an agent asks which reviewers a PR needs', () => {
     ['only the lock file', ['pnpm-lock.yaml'], [bugs, standards, fullTest]],
     ["the API's packages", [dependencyChange('apps/api'), 'pnpm-lock.yaml'], [bugs, standards]],
     ['only a web test', ['apps/web/src/lib/dates.test.ts'], [bugs, tests]],
+    ["the browser reviewer's program", ['apps/web/e2e/browser-review/report.ts'], [bugs, standards, tests]],
+    ["the browser reviewer's tests", ['apps/web/e2e/browser-review/report.test.ts'], [bugs, tests]],
   ])('when the PR changes %s', (_what, files, lines) => {
     let answer;
 

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Brief } from './brief.ts';
+import { LOOK, type Brief } from './brief.ts';
 import { checkExpectation, checkPictureReport, checkScreenReport } from './report-rules.ts';
 import { noFindings, SCREEN_SIZE, SEVERITY, VERDICT, type Findings } from './report.ts';
 
@@ -79,8 +79,8 @@ describe('when a picture is reported after being looked at', () => {
   });
 });
 
-const quickLook: Brief = { title: 'Staff pages', screens: [], pictures: [], criteria: [] };
-const fullTest: Brief = { ...quickLook, criteria: ['An Owner can archive somebody.'] };
+const quickLook: Brief = { title: 'Staff pages', screens: [], pictures: [], look: LOOK.quick };
+const fullTest: Brief = { ...quickLook, look: LOOK.full };
 
 describe.each([
   { said: 'nothing', expecting: undefined },
@@ -101,16 +101,16 @@ describe.each([
   {
     when: 'a click in the blind try says what is expected',
     brief: fullTest,
-    isRead: false,
+    isBreaking: false,
     expecting: 'The Staff tab',
   },
-  { when: 'a click comes after the ticket is read', brief: fullTest, isRead: true, expecting: undefined },
-  { when: 'a click is part of a quick look', brief: quickLook, isRead: false, expecting: undefined },
-])('when $when', ({ brief, isRead, expecting }) => {
+  { when: 'a click comes after breaking starts', brief: fullTest, isBreaking: true, expecting: undefined },
+  { when: 'a click is part of a quick look', brief: quickLook, isBreaking: false, expecting: undefined },
+])('when $when', ({ brief, isBreaking, expecting }) => {
   let click: () => void;
 
   beforeEach(() => {
-    const findings = { ...noFindings(), isTicketRead: isRead };
+    const findings = { ...noFindings(), isBreaking };
     click = () => checkExpectation({ brief, findings, expecting });
   });
 

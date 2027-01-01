@@ -1744,7 +1744,6 @@ describe('when an agent opens a PR or takes one out of draft', () => {
   describe.each([
     ['closes it after other words', '**Fixes main.** Closes #7', 2],
     ['resolves it', 'This resolved: #7.', 2],
-    ['fixes it after a code block with Windows line ends', '```\r\nx\r\n```\r\nFix #7', 2],
     ['is part of it, mid-sentence', 'This is part of #7.', 2],
     ['names it only in inline code', 'Never write `Closes #7` here.', 2],
     ['names it only in a code block', '```md\nCloses #7\n```', 2],
@@ -1771,6 +1770,31 @@ describe('when an agent opens a PR or takes one out of draft', () => {
 
     it('answers by whether a ticket there goes unconfirmed', () => {
       expect(result.status).toBe(status);
+    });
+  });
+
+  describe.each([
+    ['fixes it after a code block with Windows line ends', '```\r\nx\r\n```\r\nFix #7'],
+    ['quotes another ticket beside the one it closes', 'Closes #7\n\nNever write `Closes #8` here.'],
+  ])('when a browser-reviewed PR that %s has that ticket confirmed', (_what, words) => {
+    let result;
+
+    beforeEach(() => {
+      branchWasPushed([seenCommit, '2026-01-01T11:00:00Z']);
+      pullRequestChanges(['apps/web/src/rota.ts']);
+      pullRequestBodyIs(
+        `${words}\n\n## What the browser reviewer tried\n\nIt held up.\n\n## Left undone or unchecked\n\nNone\n`,
+      );
+      result = runHook('gh pr ready 12', [
+        reviewStarted('12'),
+        notified('Criteria of #7: none not met'),
+        ...standardsReviewed,
+        ...browserReviewed,
+      ]);
+    });
+
+    it('lets it through', () => {
+      expect(result.status).toBe(0);
     });
   });
 

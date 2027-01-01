@@ -60,6 +60,12 @@ test.describe.serial('when a finished draft leaves Shift Needs short', () => {
     await screenshotCloseUp(panel(), { name: 'computer', browserName, testInfo });
   });
 
+  test('Enter on one says what stops each person with the Role', async ({ browserName }, testInfo) => {
+    await shortfalls().first().press('Enter');
+    await expect(panel().locator('details').first().getByRole('listitem')).toHaveText('Sam Jones: could take it');
+    await screenshotCloseUp(panel(), { name: 'reasons', browserName, testInfo });
+  });
+
   test('announces the outcome with the count, without naming them', async () => {
     await expect(spokenBy()).toHaveText('Finished: 3 Shifts added, 2 Shift Needs not met');
   });
@@ -154,13 +160,13 @@ test.describe.serial('when a draft skips a Shift and leaves Shift Needs short', 
   test('shows the Skipped list collapsed, under the Shift Needs', async () => {
     const listBox = await shortfalls().last().boundingBox();
     const toggleBox = await skippedToggle().boundingBox();
-    await expect(panel().locator('details')).not.toHaveAttribute('open');
+    await expect(panel().locator('details', { hasText: '1 skipped' })).not.toHaveAttribute('open');
     expect(toggleBox?.y).toBeGreaterThan(listBox?.y ?? Infinity);
   });
 
   test('Enter on the Skipped toggle opens it', async () => {
     await skippedToggle().press('Enter');
-    await expect(panel().locator('details')).toHaveAttribute('open');
+    await expect(panel().locator('details', { hasText: '1 skipped' })).toHaveAttribute('open');
   });
 });
 
@@ -177,8 +183,15 @@ test.describe.serial('when the Owner drafts on a phone', () => {
     const dialog = page.getByRole('dialog', { name: 'Draft with AI' });
     await dialog.getByRole('button', { name: 'Draft', exact: true }).click();
     const list = dialog.getByRole('list', { name: 'Shift Needs still short' });
-    await expect(list.getByRole('listitem')).toHaveText(shortIn(addDays(firstWeek, weeksOn)));
+    await expect(list.locator('summary')).toHaveText(shortIn(addDays(firstWeek, weeksOn)));
     await screenshotCloseUp(dialog, { name: 'phone', browserName, testInfo });
+  });
+
+  test('tapping one shows what stops each person', async ({ browserName }, testInfo) => {
+    const dialog = page.getByRole('dialog', { name: 'Draft with AI' });
+    await dialog.getByRole('list', { name: 'Shift Needs still short' }).locator('summary').first().click();
+    await expect(dialog.locator('details').first().getByRole('listitem')).toHaveText('Sam Jones: could take it');
+    await screenshotCloseUp(dialog, { name: 'phone-reasons', browserName, testInfo });
   });
 });
 
@@ -195,7 +208,7 @@ function instructionsBox() {
 }
 
 function shortfalls() {
-  return panel().getByRole('list', { name: 'Shift Needs still short' }).getByRole('listitem');
+  return panel().getByRole('list', { name: 'Shift Needs still short' }).locator('summary');
 }
 
 function skippedToggle() {

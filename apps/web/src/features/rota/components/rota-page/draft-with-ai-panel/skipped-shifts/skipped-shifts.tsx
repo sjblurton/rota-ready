@@ -1,18 +1,7 @@
-import { formatLocalDate, shiftSkipCode, UNTIL_CLOSE_END, type ShiftSkip, type SkippedShift } from '@rota-ready/shared';
+import { formatLocalDate, UNTIL_CLOSE_END, type SkippedShift } from '@rota-ready/shared';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { useDurationText } from '@/features/rota/hooks/duration-text/duration-text';
-
-type DurationText = (minutes: number) => string;
-
-function reasonText(t: TFunction, durationText: DurationText, { code, minutes = 0, date, department }: ShiftSkip) {
-  const when = date ? formatLocalDate(date) : '';
-  const duration = durationText(minutes);
-  if (code === shiftSkipCode.venue_closed && minutes > 0) {
-    return t('rota.draft.skip.venue_closed_past', { duration });
-  }
-  return t(`rota.draft.skip.${code}`, { date: when, duration, department });
-}
+import { useSkipReasonText } from '../use-skip-reason-text/use-skip-reason-text';
 
 function shiftText(t: TFunction, { staffMember, date, start, end }: SkippedShift) {
   const endText = end === UNTIL_CLOSE_END ? t('rota.draft.skipClose') : end;
@@ -26,7 +15,7 @@ interface SkippedShiftsProps {
 
 export function SkippedShifts({ skipped }: SkippedShiftsProps) {
   const { t } = useTranslation();
-  const durationText = useDurationText();
+  const reasonText = useSkipReasonText();
   if (skipped.length === 0) {
     return null;
   }
@@ -38,7 +27,7 @@ export function SkippedShifts({ skipped }: SkippedShiftsProps) {
           <li key={index}>
             {shiftText(t, shift)}
             {': '}
-            {shift.reasons.map((reason) => reasonText(t, durationText, reason)).join('; ')}
+            {reasonText(shift.reasons)}
           </li>
         ))}
       </ul>

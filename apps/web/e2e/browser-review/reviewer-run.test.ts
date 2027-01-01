@@ -1,12 +1,17 @@
+import { PassThrough } from 'node:stream';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TOOL_NAMES } from './tool-names.ts';
-import { toolConfig, toolsRefusal, reviewerArguments, reviewerEnvironment } from './reviewer-run.ts';
+import { converse, toolConfig, toolsRefusal, reviewerArguments, reviewerEnvironment } from './reviewer-run.ts';
 
 describe('when the reviewer is started', () => {
   let started: string[];
 
   beforeEach(() => {
     started = reviewerArguments({ instructions: 'Look.', toolConfigFile: '/tmp/tools.json' });
+  });
+
+  it('takes messages one at a time, so it can be answered when it stops', () => {
+    expect(started).toContain('--input-format=stream-json');
   });
 
   it('gets no built-in tool, so it cannot read a file or run a command', () => {
@@ -102,3 +107,85 @@ describe.each([{ type: 'system', subtype: 'thinking_tokens' }, { type: 'assistan
     });
   },
 );
+
+const done = JSON.stringify({ type: 'result', subtype: 'success', result: 'done' });
+const missed = '❔ **Staff:** not checked. The reviewer never reported on it.';
+
+describe('when the reviewer says it is done', () => {
+  let input: PassThrough;
+  let missing: string[];
+  let heard: (line: string) => void;
+
+  const said = () => String(input.read() ?? '');
+
+  beforeEach(() => {
+    input = new PassThrough();
+    missing = [];
+    heard = converse({ brief: 'Look at Staff.', input, unreported: () => missing });
+    said();
+  });
+
+  describe('with everything reported', () => {
+    beforeEach(() => {
+      heard(done);
+    });
+
+    it('is let go', () => {
+      expect(input.writableEnded).toBe(true);
+    });
+  });
+
+  describe('with a screen unreported', () => {
+    let reminder: string;
+
+    beforeEach(() => {
+      missing = [missed];
+      heard(done);
+      reminder = said();
+    });
+
+    it('is told which on a line of its own', () => {
+      const { message } = JSON.parse(reminder) as { message: { content: string } };
+
+      expect(message.content.split('\n')).toContain(missed);
+    });
+
+    it('is told to report each, then reply done', () => {
+      const content = ['You are not done. These are still unreported:', missed, 'Report each, then reply: done.'];
+      const message = { type: 'user', message: { role: 'user', content: content.join('\n') } };
+
+      expect(reminder).toBe(`${JSON.stringify(message)}\n`);
+    });
+
+    it('can carry on', () => {
+      expect(input.writableEnded).toBe(false);
+    });
+  });
+
+  describe('with a screen still unreported a second time', () => {
+    beforeEach(() => {
+      missing = [missed];
+      heard(done);
+      heard(done);
+    });
+
+    it('is let go', () => {
+      expect(input.writableEnded).toBe(true);
+    });
+  });
+});
+
+describe('when the reviewer is still working', () => {
+  let input: PassThrough;
+
+  beforeEach(() => {
+    input = new PassThrough();
+    const heard = converse({ brief: 'Look at Staff.', input, unreported: () => [missed] });
+    input.read();
+    heard(JSON.stringify({ type: 'assistant' }));
+  });
+
+  it('is not interrupted', () => {
+    expect(input.read()).toBeNull();
+  });
+});
