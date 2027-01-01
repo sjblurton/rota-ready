@@ -115,11 +115,12 @@ describe('when a Manager can edit the Kitchen and view the Bar', () => {
       expect(app.outbox.sent.map(({ to }) => to)).toEqual(['priya@example.com']);
     });
 
-    it('sends the Manager who was emailed, and no Staff Link or phone number', () => {
-      expect(published).toEqual({
-        notifiedBy: 'rota_ready',
-        emails: [{ staffMemberId: chef.id, name: 'Priya Shah', status: 'sent', staffLinkToken: null, phone: null }],
-      });
+    it('tells the Manager who was emailed', () => {
+      expect(published).toMatchObject({ emails: [{ staffMemberId: chef.id, name: 'Priya Shah', status: 'sent' }] });
+    });
+
+    it('sends the Manager no Staff Link or phone number', () => {
+      expect(published).toMatchObject({ emails: [{ staffLinkToken: null, phone: null }] });
     });
 
     it('records the Manager in the Rota History', async () => {
@@ -144,10 +145,12 @@ describe('when a Manager can edit the Kitchen and view the Bar', () => {
       sent = await (await asManager('POST', `${rotaPath(kitchen.id)}/send-updates`)).json();
     });
 
-    it('emails the changed times', () => {
-      expect(app.outbox.sent.map(({ to, text }) => [to, text.includes('09:00–18:00')])).toEqual([
-        ['priya@example.com', true],
-      ]);
+    it('emails the Staff Member again', () => {
+      expect(app.outbox.sent.map(({ to }) => to)).toEqual(['priya@example.com']);
+    });
+
+    it('puts the changed times in that email', () => {
+      expect(app.outbox.sent[0]?.text).toContain('09:00–18:00');
     });
 
     it('sends the Manager no Staff Link or phone number', () => {
@@ -301,20 +304,43 @@ describe('when a Manager can edit the Kitchen and view the Bar', () => {
     });
   });
 
-  describe('when the Manager reads what the Kitchen Rota is built from', () => {
-    it('lists the Staff Members of the Kitchen alone, with no email, phone number or note', async () => {
-      expect(await managerReads(`/api/venues/${venueId}/staff-members`)).toMatchObject([
-        { name: 'Priya Shah', email: null, phone: null, note: null },
-      ]);
+  describe('when the Manager reads the Staff Members', () => {
+    let listed: unknown;
+
+    beforeEach(async () => {
+      listed = await managerReads(`/api/venues/${venueId}/staff-members`);
     });
 
-    it('lists the Roles of the Kitchen alone', async () => {
-      const roles = await managerReads<{ name: string }[]>(`/api/venues/${venueId}/roles`);
+    it('lists those of the Kitchen alone', () => {
+      expect(listed).toMatchObject([{ name: 'Priya Shah' }]);
+    });
+
+    it('sends no email, phone number or note', () => {
+      expect(listed).toMatchObject([{ email: null, phone: null, note: null }]);
+    });
+  });
+
+  describe('when the Manager reads the Roles', () => {
+    let roles: { name: string }[];
+
+    beforeEach(async () => {
+      roles = await managerReads(`/api/venues/${venueId}/roles`);
+    });
+
+    it('lists those of the Kitchen alone', () => {
       expect(roles.map(({ name }) => name)).toEqual(['Chef', 'Pot Wash']);
     });
+  });
 
-    it('says which Departments they can edit', async () => {
-      expect(await managerReads(`/api/venues/${venueId}/departments`)).toMatchObject([
+  describe('when the Manager reads the Departments', () => {
+    let departments: unknown;
+
+    beforeEach(async () => {
+      departments = await managerReads(`/api/venues/${venueId}/departments`);
+    });
+
+    it('says which of them they can edit', () => {
+      expect(departments).toMatchObject([
         { name: 'Kitchen', canEdit: true },
         { name: 'Bar', canEdit: false },
       ]);

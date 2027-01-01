@@ -1,5 +1,4 @@
-import { rotaStatus, type Rota } from '@rota-ready/shared';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import type { Rota } from '@rota-ready/shared';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,16 +6,9 @@ import { NativeSelect } from '@/components/native-select/native-select';
 import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shadcn/components/ui/tabs';
-import {
-  departmentsQuery,
-  refreshingDepartmentsQuery,
-} from '@/features/departments/queries/department-queries/department-queries';
-import {
-  refreshingRotaStatusesQuery,
-  rotaStatusesQuery,
-  type RotaRef,
-} from '@/features/rota/queries/rota-queries/rota-queries';
+import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { PhoneDepartmentLine } from './phone-department-line/phone-department-line';
+import { useDepartmentTabs } from './use-department-tabs/use-department-tabs';
 import { RotaStatusBadge } from '@/features/rota/components/rota-status-badge/rota-status-badge';
 
 interface DepartmentTabsProps {
@@ -33,16 +25,7 @@ export function DepartmentTabs({ rotaRef, status, refreshing = false, archivedNa
   const isPhone = usePhoneLayout();
   const { venueId, departmentId, weekStart } = rotaRef;
   const requestedDepartment = useRouterState({ select: ({ location }) => location.search.department });
-  const { data: listed } = useSuspenseQuery(
-    refreshing ? refreshingDepartmentsQuery(venueId) : departmentsQuery(venueId),
-  );
-  const { data: statuses } = useSuspenseQuery(
-    refreshing ? refreshingRotaStatusesQuery({ venueId, weekStart }) : rotaStatusesQuery({ venueId, weekStart }),
-  );
-
-  const archived =
-    archivedName && listed.every(({ id }) => id !== departmentId) ? [{ id: departmentId, name: archivedName }] : [];
-  const departments = [...archived, ...listed];
+  const { departments, statusOf } = useDepartmentTabs({ rotaRef, status, refreshing, archivedName });
 
   if (departments.every(({ id }) => id === departmentId)) {
     return (
@@ -55,10 +38,6 @@ export function DepartmentTabs({ rotaRef, status, refreshing = false, archivedNa
   const chosenId = departments.some(({ id }) => id === requestedDepartment)
     ? String(requestedDepartment)
     : departmentId;
-  const statusOf = (id: string) =>
-    archived.some((each) => each.id === id)
-      ? status
-      : (statuses.find((each) => each.departmentId === id)?.status ?? rotaStatus.draft);
 
   return (
     <Tabs value={departmentId} activationMode="manual">

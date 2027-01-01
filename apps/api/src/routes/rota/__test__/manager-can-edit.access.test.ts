@@ -141,11 +141,18 @@ describe('when a Manager can edit the Kitchen and view the Bar, asking each rout
 
   afterEach(() => app.close());
 
-  it('finds the routes this test looks for', async () => {
-    const routes = await guardedRoutes();
-    expect(routes.map((served) => served.replace(/^\w+/, (method) => method.toUpperCase())).toSorted()).toEqual(
-      ROUTES_FOR_WHOEVER_MAY_EDIT,
-    );
+  describe('when the routes that ask for Can edit are looked up', () => {
+    let routes: string[];
+
+    beforeEach(async () => {
+      routes = await guardedRoutes();
+    });
+
+    it('finds the routes this test looks for', () => {
+      expect(routes.map((served) => served.replace(/^\w+/, (method) => method.toUpperCase())).toSorted()).toEqual(
+        ROUTES_FOR_WHOEVER_MAY_EDIT,
+      );
+    });
   });
 
   describe('when the Manager asks for the Bar, which they can only view', () => {

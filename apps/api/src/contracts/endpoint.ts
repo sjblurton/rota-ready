@@ -206,6 +206,12 @@ async function sendEvents({ res, schema, run, pingIntervalMs }: SendEventsArgume
   res.end();
 }
 
+type AnswerSchemas = { readonly schema: z.ZodType; readonly managerSchema?: z.ZodType };
+
+export function answerSchemaFor({ schema, managerSchema }: AnswerSchemas, role: unknown) {
+  return (role === memberRole.manager && managerSchema) || schema;
+}
+
 type HandleArguments = {
   endpoint: Endpoint;
   dependencies: Dependencies;
@@ -268,8 +274,7 @@ async function handle({
     res.status(204).end();
     return;
   }
-  const isForManager = 'role' in access.context && access.context.role === memberRole.manager;
-  const schema = (isForManager && response.managerSchema) || response.schema;
+  const schema = answerSchemaFor(response, 'role' in access.context ? access.context.role : undefined);
   res.status(response.status).json(schema.parse('body' in result ? result.body : undefined));
 }
 

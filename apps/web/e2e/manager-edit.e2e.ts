@@ -71,6 +71,13 @@ test.describe.serial('when a Manager with Can edit adds a Shift', () => {
     await page.goto(`/venues/${venueId}/rota/${week}?department=${kitchenId}`);
   });
 
+  test('the Key does not tell them to add a Special Day, which only the Owner can', async () => {
+    await page.getByRole('button', { name: 'Key' }).click();
+    const key = page.getByRole('list', { name: 'Key' });
+    await expect(key.getByText('unless the Owner adds a Special Day')).toBeVisible();
+    await page.getByRole('button', { name: 'Key' }).click();
+  });
+
   test('the + in Sam’s Tuesday opens Add a Shift', async ({ browserName }, testInfo) => {
     await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(addDays(week, 1))}` }).click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
@@ -321,7 +328,9 @@ test.describe.serial('when the Department a Manager is reading is archived and o
     await page.goto(`/venues/${venueId}/rota/${week}?department=${cellarId}`);
     await expect(page.getByRole('tab', { name: /Cellar/ })).toBeVisible();
     await owner.api.post(`/api/venues/${venueId}/departments/${cellarId}/archive`);
+    await owner.api.patch(`/api/venues/${venueId}/departments/${kitchenId}`, { data: { name: 'Main Kitchen' } });
     await fastForwardOnceApiIsIdle(page, 31_000);
+    await expect(page.getByRole('tab', { name: /^Main Kitchen/ })).toBeVisible();
   });
 
   test.afterAll(async () => {
@@ -333,6 +342,6 @@ test.describe.serial('when the Department a Manager is reading is archived and o
   });
 
   test('the other one has its tab', async () => {
-    await expect(page.getByRole('tab', { name: /Kitchen/ })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /^Main Kitchen/ })).toBeVisible();
   });
 });

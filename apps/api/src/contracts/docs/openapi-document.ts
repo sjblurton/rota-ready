@@ -74,9 +74,9 @@ function errorResponses(declared: AnyContract) {
   );
 }
 
-type SchemaResponse = { schema: z.ZodType; managerSchema?: z.ZodType };
+type AnswersOfArguments = { schema: z.ZodType; managerSchema?: z.ZodType };
 
-function answersOf({ schema, managerSchema }: SchemaResponse) {
+function answersOf({ schema, managerSchema }: AnswersOfArguments) {
   return managerSchema ? z.union([schema, managerSchema]) : schema;
 }
 

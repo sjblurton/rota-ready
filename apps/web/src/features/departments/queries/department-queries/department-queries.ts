@@ -8,18 +8,14 @@ export function departmentsPath(venueId: string) {
   return `/api/venues/${venueId}/departments`;
 }
 
+function departmentsKey(venueId: string) {
+  return ['venues', venueId, 'departments'] as const;
+}
+
 export type DepartmentRef = { venueId: string; departmentId: string };
 
 export function departmentPath({ venueId, departmentId }: DepartmentRef) {
   return `${departmentsPath(venueId)}/${departmentId}`;
-}
-
-export function departmentsQuery(venueId: string) {
-  return queryOptions({
-    queryKey: ['venues', venueId, 'departments'],
-    queryFn: () => apiGet(departmentsPath(venueId), departmentListSchema),
-    staleTime: 'static',
-  });
 }
 
 function editableIdsIn(departments: Department[]) {
@@ -32,7 +28,7 @@ function editableIdsIn(departments: Department[]) {
 type RefetchWhatDependsOnEditingArguments = { queryClient: QueryClient; venueId: string; listed: Department[] };
 
 async function refetchWhatDependsOnEditing({ queryClient, venueId, listed }: RefetchWhatDependsOnEditingArguments) {
-  const before = queryClient.getQueryData(departmentsQuery(venueId).queryKey);
+  const before = queryClient.getQueryData<Department[]>(departmentsKey(venueId));
   const editable = editableIdsIn(listed);
   if (!before || !editable || editableIdsIn(before) === editable) {
     return;
@@ -43,14 +39,21 @@ async function refetchWhatDependsOnEditing({ queryClient, venueId, listed }: Ref
   ]);
 }
 
-export function refreshingDepartmentsQuery(venueId: string) {
+export function departmentsQuery(venueId: string) {
   return queryOptions({
-    ...departmentsQuery(venueId),
+    queryKey: departmentsKey(venueId),
     queryFn: async ({ client }) => {
       const listed = await apiGet(departmentsPath(venueId), departmentListSchema);
       await refetchWhatDependsOnEditing({ queryClient: client, venueId, listed });
       return listed;
     },
+    staleTime: 'static',
+  });
+}
+
+export function refreshingDepartmentsQuery(venueId: string) {
+  return queryOptions({
+    ...departmentsQuery(venueId),
     staleTime: 2000,
     refetchInterval: 30_000,
     retry: retryUnlessNotFound,

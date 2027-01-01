@@ -1,7 +1,8 @@
 import { readdirSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import type { AnyContract } from '#src/contracts/endpoint.js';
+import { memberRole } from '@rota-ready/shared';
+import { answerSchemaFor, type AnyContract } from '#src/contracts/endpoint.js';
 
 const ROUTES = new URL('../../routes/', import.meta.url);
 
@@ -50,7 +51,7 @@ function managerAnswerOf({ response }: AnyContract): Field[] {
   if (!('schema' in response)) {
     return [];
   }
-  const schema = response.managerSchema ?? response.schema;
+  const schema = answerSchemaFor(response, memberRole.manager);
   return fieldsOf(z.toJSONSchema(schema, { io: 'output' }) as JsonSchema);
 }
 

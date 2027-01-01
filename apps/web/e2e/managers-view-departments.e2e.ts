@@ -142,9 +142,11 @@ test.describe.serial('when a Manager on the Bar is given the Kitchen too', () =>
 test.describe.serial('when the Owner archives a Department while a Manager is on its Rota', () => {
   let terraceId: string;
 
+  let manager: Owner;
+
   test.beforeAll(async () => {
     terraceId = (await addDepartment(owner, venueId, { name: 'Terrace' })).id;
-    const manager = await openPageForNewManagerOf([kitchenId, terraceId]);
+    manager = await openPageForNewManagerOf([kitchenId, terraceId]);
     await logIn(page, manager, venueName);
   });
 
@@ -155,7 +157,9 @@ test.describe.serial('when the Owner archives a Department while a Manager is on
 
   test('archiving it leaves it named within 30 seconds', async () => {
     expect((await owner.api.post(`/api/venues/${venueId}/departments/${terraceId}/archive`)).status()).toBe(204);
+    await giveManagerAccess(manager, barId, departmentAccessLevel.view);
     await fastForwardOnceApiIsIdle(page, 31_000);
+    await expect(page.getByRole('tab', { name: /^Bar/ })).toBeVisible();
     await expect(page.getByRole('tab', { name: /^Terrace/, selected: true })).toBeVisible();
   });
 
