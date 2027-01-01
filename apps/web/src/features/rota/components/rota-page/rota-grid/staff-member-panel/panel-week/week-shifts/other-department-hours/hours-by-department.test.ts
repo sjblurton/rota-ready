@@ -5,7 +5,9 @@ import { hoursByDepartment } from './hours-by-department';
 const ana = 'ana';
 const bo = 'bo';
 
-function shiftOf(staffMemberId: string, department: string, hours: number): RotaOtherDepartmentShift {
+type ShiftOfArguments = { staffMemberId: string; department: string; hours: number };
+
+function shiftOf({ staffMemberId, department, hours }: ShiftOfArguments): RotaOtherDepartmentShift {
   return {
     staffMemberId,
     department,
@@ -19,10 +21,23 @@ describe('when two people have Shifts in other Departments', () => {
   let shifts: RotaOtherDepartmentShift[];
 
   beforeEach(() => {
-    shifts = [shiftOf(ana, 'Bar', 4), shiftOf(bo, 'Bar', 8), shiftOf(ana, 'Floor', 3), shiftOf(ana, 'Bar', 6)];
+    shifts = [
+      shiftOf({ staffMemberId: ana, department: 'Bar', hours: 4 }),
+      shiftOf({ staffMemberId: bo, department: 'Cellar', hours: 8 }),
+      shiftOf({ staffMemberId: ana, department: 'Floor', hours: 3 }),
+      shiftOf({ staffMemberId: ana, department: 'Bar', hours: 6 }),
+    ];
   });
 
-  it('adds up only their own hours, one total for each Department', () => {
+  it("leaves out other people's hours", () => {
+    expect(hoursByDepartment(shifts, ana).map(({ department }) => department)).not.toContain('Cellar');
+  });
+
+  it('adds up their hours in one Department', () => {
+    expect(hoursByDepartment(shifts, ana)).toContainEqual({ department: 'Bar', minutes: 600 });
+  });
+
+  it('gives each Department its own total', () => {
     expect(hoursByDepartment(shifts, ana)).toEqual([
       { department: 'Bar', minutes: 600 },
       { department: 'Floor', minutes: 180 },
@@ -34,7 +49,7 @@ describe('when somebody has Shifts in one Department only', () => {
   let shifts: RotaOtherDepartmentShift[];
 
   beforeEach(() => {
-    shifts = [shiftOf(bo, 'Bar', 8)];
+    shifts = [shiftOf({ staffMemberId: bo, department: 'Bar', hours: 8 })];
   });
 
   it('gives no hours elsewhere', () => {

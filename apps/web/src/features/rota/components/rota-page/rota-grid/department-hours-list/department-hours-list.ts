@@ -1,11 +1,11 @@
 import type { MaximumHoursWarning } from '@rota-ready/shared';
 import type { TFunction } from 'i18next';
 
-type DepartmentHoursListOptions = { t: TFunction; language: string; duration: (minutes: number) => string };
+type DepartmentHoursListArguments = { t: TFunction; language: string; duration: (minutes: number) => string };
 
 export function departmentHoursList(
   departmentHours: MaximumHoursWarning['otherDepartments'],
-  { t, language, duration }: DepartmentHoursListOptions,
+  { t, language, duration }: DepartmentHoursListArguments,
 ) {
   return new Intl.ListFormat(language).format(
     departmentHours.map(({ department, minutes }) =>
