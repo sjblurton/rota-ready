@@ -1,4 +1,4 @@
-import { addDays, formatLocalDate } from '@rota-ready/shared';
+import { addDays, formatLocalDate, unavailableDaysSchema, unavailableTimeSchema } from '@rota-ready/shared';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openJourneyPage, openSection, pickTime, screenshotCloseUp, screenshotStep } from './journey-page';
 import { resizeWindow } from './resize-window';
@@ -50,7 +50,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
   await addUnavailableEveryWeek(owner, {
     venueId,
     staffMemberId: longId,
-    entry: { days: 'tuesday', time: 'before', endsAt: '12:00' },
+    entry: { days: unavailableDaysSchema.enum.tuesday, time: unavailableTimeSchema.enum.before, endsAt: '12:00' },
   });
   page = await openJourneyPage(browser);
   await logIn(page, owner, venueName);
@@ -66,23 +66,17 @@ test.afterAll(async () => {
   await owner.api.dispose();
 });
 
-test.describe.serial('when the Week has warnings above the grid', () => {
+test.describe.serial('when a Week with one warning gets a second', () => {
   let gridTop: number;
   let lineTop: number;
 
   test.beforeAll(async () => {
     await shift({ staffMemberId: alexId, date: week });
-    await shift({ staffMemberId: longId, date: addDays(week, 7) });
-    await shift({ staffMemberId: alexId, date: addDays(week, 14) });
-    await shift({ staffMemberId: longId, date: addDays(week, 14) });
-    await shift({ staffMemberId: longId, date: addDays(week, 21), startTime: '22:00', endTime: '02:00' });
-    await shift({ staffMemberId: longId, date: addDays(week, 35), endTime: '13:00' });
-    await addClosedSpecialDay(owner, { venueId, date: addDays(week, 35) });
     await resizeWindow(page, { width: 1280, height: 720 });
+    await page.goto(`/venues/${venueId}/rota/${week}`);
   });
 
   test('shows the only warning in its own words', async ({ browserName }, testInfo) => {
-    await page.goto(`/venues/${venueId}/rota/${week}`);
     const list = page.getByRole('list', { name: 'Other warnings' });
     await expect(list).toHaveText('Alex Smith: 8h this Week, over the Maximum of 4h');
     await screenshotCloseUp(list.locator('../..'), { name: 'one-warning', browserName, testInfo });
@@ -129,9 +123,16 @@ test.describe.serial('when the Week has warnings above the grid', () => {
   test('keeps the pressed line where it was', async () => {
     expect(await topOf(page.getByRole('button', { name: '2 warnings' }))).toBe(lineTop);
   });
+});
+
+test.describe.serial('when the window is a pixel too narrow for the only warning', () => {
+  test.beforeAll(async () => {
+    await shift({ staffMemberId: longId, date: addDays(week, 7) });
+    await resizeWindow(page, { width: 1280, height: 720 });
+    await page.goto(`/venues/${venueId}/rota/${addDays(week, 7)}`);
+  });
 
   test('shows a short title once the window leaves the only warning a pixel short', async () => {
-    await page.goto(`/venues/${venueId}/rota/${addDays(week, 7)}`);
     const words = page.getByRole('list', { name: 'Other warnings' }).getByRole('button');
     const spare = await words.evaluate((button) => {
       const line = button.closest('ul')?.parentElement;
@@ -145,9 +146,16 @@ test.describe.serial('when the Week has warnings above the grid', () => {
     await resizeWindow(page, { width: 1280 - Math.floor(spare) - 2, height: 720 });
     await expect(page.getByRole('button', { name: longTitle, expanded: false })).toBeVisible();
   });
+});
+
+test.describe.serial('when the only warning is far too long for the line', () => {
+  test.beforeAll(async () => {
+    await shift({ staffMemberId: longId, date: addDays(week, 49) });
+    await resizeWindow(page, { width: 1024, height: 720 });
+    await page.goto(`/venues/${venueId}/rota/${addDays(week, 49)}`);
+  });
 
   test('shows a short title for one warning far too long for the line', async ({ browserName }, testInfo) => {
-    await resizeWindow(page, { width: 1024, height: 720 });
     const line = page.getByRole('button', { name: longTitle, expanded: false });
     await expect(line).toBeVisible();
     await screenshotCloseUp(line, { name: 'long-warning', browserName, testInfo });
@@ -165,9 +173,21 @@ test.describe.serial('when the Week has warnings above the grid', () => {
     const title = page.getByRole('button', { name: longTitle }).getByText(longTitle);
     expect((await title.boundingBox())?.height).toBeLessThan(30);
   });
+});
+
+test.describe.serial('when the long warning shares the line with another', () => {
+  test.beforeAll(async () => {
+    await shift({ staffMemberId: alexId, date: addDays(week, 14) });
+    await shift({ staffMemberId: longId, date: addDays(week, 14) });
+    await resizeWindow(page, { width: 1024, height: 720 });
+    await page.goto(`/venues/${venueId}/rota/${addDays(week, 14)}`);
+  });
+
+  test("shows that Week's two warnings", async () => {
+    await expect(page.getByRole('button', { name: '2 warnings', expanded: false })).toBeVisible();
+  });
 
   test('opens the Shift behind the other warning', async () => {
-    await page.goto(`/venues/${venueId}/rota/${addDays(week, 14)}`);
     await page
       .getByRole('table', { name: 'Rota' })
       .getByRole('button', { name: /^Edit Alex Smith's Shift/ })
@@ -184,17 +204,30 @@ test.describe.serial('when the Week has warnings above the grid', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
     await expect(page.getByRole('button', { name: longTitle, expanded: false })).toBeVisible();
   });
+});
 
-  test("titles an Overnight Shift's clash with the day Unavailable", async () => {
+test.describe.serial('when an Overnight Shift runs into a day Unavailable', () => {
+  test.beforeAll(async () => {
+    await shift({ staffMemberId: longId, date: addDays(week, 21), startTime: '22:00', endTime: '02:00' });
     await resizeWindow(page, { width: 1024, height: 720 });
     await page.goto(`/venues/${venueId}/rota/${addDays(week, 21)}`);
+  });
+
+  test("titles an Overnight Shift's clash with the day Unavailable", async () => {
     const tuesday = formatLocalDate(addDays(week, 22));
     await expect(page.getByRole('button', { name: `${longName}: Unavailable on ${tuesday}` })).toBeVisible();
   });
+});
 
-  test('keeps a title wider than the line inside it', async ({ browserName }, testInfo) => {
+test.describe.serial("when a warning's title is wider than the line", () => {
+  test.beforeAll(async () => {
+    await shift({ staffMemberId: longId, date: addDays(week, 35), endTime: '13:00' });
+    await addClosedSpecialDay(owner, { venueId, date: addDays(week, 35) });
     await resizeWindow(page, { width: 1024, height: 720 });
     await page.goto(`/venues/${venueId}/rota/${addDays(week, 35)}`);
+  });
+
+  test('keeps a title wider than the line inside it', async ({ browserName }, testInfo) => {
     const line = page.getByRole('button', { name: `${longName}: Shift on a closed day` });
     await expect(line).toBeVisible();
     await screenshotCloseUp(line.locator('../..'), { name: 'title-wider-than-line', browserName, testInfo });
@@ -207,6 +240,7 @@ test.describe.serial('when the Week has warnings above the grid', () => {
 
 test.describe.serial('when the Owner wants the key', () => {
   test.beforeAll(async () => {
+    await resizeWindow(page, { width: 1024, height: 720 });
     await page.goto(`/venues/${venueId}/rota/${addDays(week, 42)}`);
   });
 
@@ -220,8 +254,6 @@ test.describe.serial('when the Owner wants the key', () => {
 
 test.describe.serial('when the Owner is far down a long Rota', () => {
   test.beforeAll(async () => {
-    await shift({ staffMemberId: alexId, date: addDays(week, 28) });
-    await shift({ staffMemberId: boId, date: addDays(week, 28) });
     await resizeWindow(page, { width: 1024, height: 720 });
     await page.goto(`/venues/${venueId}/rota/${addDays(week, 28)}`);
   });
@@ -239,9 +271,17 @@ test.describe.serial('when the Owner is far down a long Rota', () => {
   test('has left the key off the screen', async () => {
     await expect(page.getByRole('button', { name: 'Key' })).not.toBeInViewport();
   });
+});
 
-  test('opens the warnings back at the top', async () => {
-    await page.evaluate(() => window.scrollTo(0, 0));
+test.describe.serial("when the Owner presses a Staff Member's warning", () => {
+  test.beforeAll(async () => {
+    await shift({ staffMemberId: alexId, date: addDays(week, 56) });
+    await shift({ staffMemberId: boId, date: addDays(week, 56) });
+    await resizeWindow(page, { width: 1024, height: 720 });
+    await page.goto(`/venues/${venueId}/rota/${addDays(week, 56)}`);
+  });
+
+  test('opens the warnings from their line', async () => {
     const list = page.getByRole('list', { name: 'Other warnings' });
     await openSection(page.getByRole('button', { name: '2 warnings' }), list);
     await expect(list.getByRole('listitem')).toHaveCount(2);
@@ -289,6 +329,7 @@ test.describe.serial("when the Owner's browser uses Large text", () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(sideways).toBe(0);
+    await expect(rota.getByRole('columnheader').last()).toBeInViewport({ ratio: 1 });
   });
 });
 
