@@ -105,6 +105,7 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
   });
 
   test('explains the markers in a key above the Rota', async () => {
+    await page.getByRole('button', { name: 'Key' }).click();
     await expect(page.getByRole('list', { name: 'Key' }).getByRole('listitem')).toHaveText([
       'Today',
       'Past day: Shifts can still be added and edited',
@@ -113,6 +114,9 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
       'Unavailable all day: dates off, or all day every week',
       'Unavailable part of the day: the times show in the cell',
     ]);
+    const key = page.getByRole('button', { name: 'Key' });
+    const [keyBox, gridBox] = await Promise.all([key.boundingBox(), rotaGrid().boundingBox()]);
+    expect((keyBox?.y ?? 0) + (keyBox?.height ?? 0)).toBeLessThanOrEqual(gridBox?.y ?? 0);
   });
 
   test('marks Sunday Closed, from the Opening Hours, and every day of last Week as Past', async () => {
