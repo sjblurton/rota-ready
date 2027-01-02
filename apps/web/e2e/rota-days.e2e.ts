@@ -21,90 +21,50 @@ type AddSamsShiftArguments = { day: string; startTime: string; endTime: string }
 
 type RotaCellArguments = { day: string; weekStart: string };
 
-test.describe.serial('Today, past days and closed days on the Rota', () => {
-  let page: Page;
-  let owner: Owner;
-  let venue: Venue;
-  let thisWeek: string;
-  let lastWeek: string;
-  let plannedWeek: string;
+let page: Page;
+let owner: Owner;
+let venue: Venue;
+let thisWeek: string;
+let lastWeek: string;
+let plannedWeek: string;
+let sam: Awaited<ReturnType<typeof addStaffMember>>;
 
-  function rotaGrid() {
-    return page.getByRole('table', { name: 'Rota' });
-  }
-
-  function dayHeaders() {
-    return rotaGrid().getByRole('columnheader').filter({ hasNotText: 'Staff Member' });
-  }
-
-  function rotaCell({ day, weekStart }: RotaCellArguments) {
-    return rotaGrid()
-      .getByRole('row', { name: 'Sam Jones' })
-      .getByRole('cell')
-      .nth(1 + daysBetween({ from: weekStart, to: day }));
-  }
-
-  function addShiftDialog() {
-    return page.getByRole('dialog', { name: 'Add a Shift' });
-  }
-
-  function editShiftDialog() {
-    return page.getByRole('dialog', { name: 'Edit Shift' });
-  }
-
-  async function openWeek(weekStart: string) {
-    await page.goto(`/venues/${venue.id}/rota/${weekStart}`);
-    await expect(page.getByRole('heading', { name: weekHeadingName(weekStart) })).toBeVisible();
-  }
-
-  async function addSamsShift({ day, startTime, endTime }: AddSamsShiftArguments) {
-    await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(day)}` }).click();
-    await pickTime(addShiftDialog(), 'Start', startTime);
-    await pickTime(addShiftDialog(), 'End', endTime);
-  }
-
-  test.beforeAll(async ({ browser, baseURL }) => {
-    owner = await signUpOwner(baseURL);
-    venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
-    await setOpeningHours(owner, venue.id, {
-      weekdays: [1, 2, 3, 4, 5, 6],
-      periods: [{ opensAt: '11:00', closesAt: '23:00' }],
-    });
-    const floor = await addRole(owner, { venueId: venue.id, name: 'Floor' });
-    const sam = await addStaffMember(owner, venue.id, {
-      name: 'Sam Jones',
-      roleId: floor.id,
-      email: 'sam@example.com',
-    });
-    page = await openJourneyPage(browser);
-    await logIn(page, owner, venueName);
-    thisWeek = await thisWeekShownTo(page, venue.id);
-    lastWeek = addDays(thisWeek, -7);
-    plannedWeek = addDays(thisWeek, 14);
-    await addShift(owner, venue, {
-      staffMemberId: sam.id,
-      date: addDays(plannedWeek, 1),
-      startTime: '12:00',
-      endTime: '18:00',
-    });
-    await addClosedSpecialDay(owner, { venueId: venue.id, date: addDays(plannedWeek, 2) });
+test.beforeAll(async ({ browser, baseURL }) => {
+  owner = await signUpOwner(baseURL);
+  venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
+  await setOpeningHours(owner, venue.id, {
+    weekdays: [1, 2, 3, 4, 5, 6],
+    periods: [{ opensAt: '11:00', closesAt: '23:00' }],
   });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
+  const floor = await addRole(owner, { venueId: venue.id, name: 'Floor' });
+  sam = await addStaffMember(owner, venue.id, {
+    name: 'Sam Jones',
+    roleId: floor.id,
+    email: 'sam@example.com',
   });
+  page = await openJourneyPage(browser);
+  await logIn(page, owner, venueName);
+  thisWeek = await thisWeekShownTo(page, venue.id);
+  lastWeek = addDays(thisWeek, -7);
+  plannedWeek = addDays(thisWeek, 14);
+});
 
-  test.afterAll(async () => {
-    await page.close();
-    await owner.api.dispose();
-  });
+test.afterEach(async ({ browserName }, testInfo) => {
+  await screenshotStep(page, { browserName, testInfo });
+});
 
+test.afterAll(async () => {
+  await page.close();
+  await owner.api.dispose();
+});
+
+test.describe.serial('when the Rota shows this Week', () => {
   test('marks one day of this Week as Today', async () => {
     await openWeek(thisWeek);
     await expect(dayHeaders().filter({ hasText: 'Today' })).toHaveCount(1);
   });
 
-  test('explains the markers in a key above the Rota', async () => {
+  test('explains the markers when the Key is opened', async () => {
     await openSection(page.getByRole('button', { name: 'Key' }), page.locator('body'));
     await expect(page.getByRole('list', { name: 'Key' }).getByRole('listitem')).toHaveText([
       'Today',
@@ -114,11 +74,16 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
       'Unavailable all day: dates off, or all day every week',
       'Unavailable part of the day: the times show in the cell',
     ]);
+  });
+
+  test('puts the Key above the Rota', async () => {
     const key = page.getByRole('button', { name: 'Key' });
     const [keyBox, gridBox] = await Promise.all([key.boundingBox(), rotaGrid().boundingBox()]);
     expect((keyBox?.y ?? 0) + (keyBox?.height ?? 0)).toBeLessThanOrEqual(gridBox?.y ?? 0);
   });
+});
 
+test.describe.serial('when the Rota shows last Week', () => {
   test('marks Sunday Closed, from the Opening Hours, and every day of last Week as Past', async () => {
     await openWeek(lastWeek);
     await expect(dayHeaders()).toHaveText(
@@ -153,6 +118,18 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
     await editShiftDialog().getByRole('button', { name: 'Save changes' }).click();
     await expect(editShiftDialog()).toBeHidden();
     await expect(rotaCell({ day: lastWeek, weekStart: lastWeek })).toHaveText('09:00–18:00');
+  });
+});
+
+test.describe.serial('when the Rota shows a Week two Weeks ahead', () => {
+  test.beforeAll(async () => {
+    await addShift(owner, venue, {
+      staffMemberId: sam.id,
+      date: addDays(plannedWeek, 1),
+      startTime: '12:00',
+      endTime: '18:00',
+    });
+    await addClosedSpecialDay(owner, { venueId: venue.id, date: addDays(plannedWeek, 2) });
   });
 
   test('marks no day Today or Past two Weeks ahead, and marks Closed the closed Special Day and Sunday', async ({
@@ -198,3 +175,37 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
   });
 });
+
+function rotaGrid() {
+  return page.getByRole('table', { name: 'Rota' });
+}
+
+function dayHeaders() {
+  return rotaGrid().getByRole('columnheader').filter({ hasNotText: 'Staff Member' });
+}
+
+function rotaCell({ day, weekStart }: RotaCellArguments) {
+  return rotaGrid()
+    .getByRole('row', { name: 'Sam Jones' })
+    .getByRole('cell')
+    .nth(1 + daysBetween({ from: weekStart, to: day }));
+}
+
+function addShiftDialog() {
+  return page.getByRole('dialog', { name: 'Add a Shift' });
+}
+
+function editShiftDialog() {
+  return page.getByRole('dialog', { name: 'Edit Shift' });
+}
+
+async function openWeek(weekStart: string) {
+  await page.goto(`/venues/${venue.id}/rota/${weekStart}`);
+  await expect(page.getByRole('heading', { name: weekHeadingName(weekStart) })).toBeVisible();
+}
+
+async function addSamsShift({ day, startTime, endTime }: AddSamsShiftArguments) {
+  await page.getByRole('button', { name: `Add Shift for Sam Jones, ${formatLocalDate(day)}` }).click();
+  await pickTime(addShiftDialog(), 'Start', startTime);
+  await pickTime(addShiftDialog(), 'End', endTime);
+}
