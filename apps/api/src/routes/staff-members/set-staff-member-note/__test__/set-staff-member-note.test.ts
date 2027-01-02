@@ -203,4 +203,33 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/note', () => {
       expect(await notesAsListed(ownVenue.id, OWNER)).toEqual([null]);
     });
   });
+
+  describe('when the Owner saves a note with a version older than the saved one', () => {
+    beforeEach(async () => {
+      const path = notePath({ venueId: ownVenue.id, staffMemberId: alexId });
+      await app.request('PUT', path, { as: OWNER, body: { note: 'Theirs', version: 1 } });
+      response = await app.request('PUT', path, { as: OWNER, body: { note: NOTE, version: 1 } });
+    });
+
+    it('responds with 409 and the staff_member_out_of_date code', async () => {
+      expect([response.status, await response.json()]).toEqual([409, { code: 'staff_member_out_of_date' }]);
+    });
+
+    it('keeps the saved note', async () => {
+      expect(await notesAsListed(ownVenue.id, OWNER)).toEqual(['Theirs']);
+    });
+  });
+
+  describe('when the Owner saves a note with the version they saw', () => {
+    beforeEach(async () => {
+      response = await app.request('PUT', notePath({ venueId: ownVenue.id, staffMemberId: alexId }), {
+        as: OWNER,
+        body: { note: NOTE, version: 1 },
+      });
+    });
+
+    it('saves the note', async () => {
+      expect(await notesAsListed(ownVenue.id, OWNER)).toEqual([NOTE]);
+    });
+  });
 });

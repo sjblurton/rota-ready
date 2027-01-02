@@ -300,6 +300,16 @@ export async function setStaffMemberNote(owner: Owner, { venueId, staffMemberId,
   await ok(await owner.api.put(`/api/venues/${venueId}/staff-members/${staffMemberId}/note`, { data: { note } }));
 }
 
+type EditStaffMemberArguments = {
+  venueId: string;
+  staffMemberId: string;
+  contact: { name: string; email: string; phone: string | null };
+};
+
+export async function editStaffMember(owner: Owner, { venueId, staffMemberId, contact }: EditStaffMemberArguments) {
+  await ok(await owner.api.patch(`/api/venues/${venueId}/staff-members/${staffMemberId}`, { data: contact }));
+}
+
 export async function firstDepartmentPath(owner: Owner, venueId: string) {
   const [first] = departmentListSchema.parse(await ok(await owner.api.get(`/api/venues/${venueId}/departments`)));
   if (!first) {

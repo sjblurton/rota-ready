@@ -5,10 +5,6 @@ import {
   validationMessage,
   type StaffMember,
   type NewStaffMember,
-  type StaffMemberContact,
-  type StaffMemberHoursRequest,
-  type StaffMemberNote,
-  type StaffMemberRoles,
 } from '@rota-ready/shared';
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UseFormReturn } from 'react-hook-form';
@@ -17,25 +13,22 @@ import { z } from 'zod';
 import {
   staffMemberPath,
   staffMembersPath,
+  staffMembersQuery,
   updateStaffMembers,
   type StaffMemberRef,
 } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { forgetRotas } from '@/features/rota/queries/rota-queries/rota-queries';
+import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { apiPatch, apiPost, apiPut, hasErrorCode } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { recordUsageEvent } from '@/lib/usage/usage';
 
-type FormWithEmail = Pick<UseFormReturn<{ email: string }>, 'setError'>;
+export type FormWithEmail = Pick<UseFormReturn<{ email: string }>, 'setError'>;
 
-interface UseStaffMemberFormMutationOptions {
-  form: FormWithEmail;
-  onSuccess: () => void;
-}
-
-function useShowStaffMemberError(form: FormWithEmail) {
+function useShowStaffMemberError(form?: FormWithEmail) {
   const { t } = useTranslation();
   return (error: Error) => {
-    if (hasErrorCode(error, apiErrorCode.staff_member_email_taken)) {
+    if (form && hasErrorCode(error, apiErrorCode.staff_member_email_taken)) {
       form.setError('email', { message: validationMessage.staffMemberEmailTaken });
     } else {
       toastApiError(t, error);
@@ -78,103 +71,73 @@ function useReplaceStaffMember(venueId: string) {
     );
 }
 
-export function useEditStaffMemberContact(
-  { venueId, staffMemberId }: StaffMemberRef,
-  { form, onSuccess }: UseStaffMemberFormMutationOptions,
-) {
-  const replaceStaffMember = useReplaceStaffMember(venueId);
-  const showError = useShowStaffMemberError(form);
-  return useMutation({
-    mutationFn: (contact: StaffMemberContact) =>
-      apiPatch(staffMemberPath({ venueId, staffMemberId }), contact, staffMemberSchema),
-    onSuccess: (edited) => {
-      replaceStaffMember(edited);
-      onSuccess();
-    },
-    onError: showError,
-  });
-}
+export const staffMemberPartName = {
+  details: 'details',
+  roles: 'roles',
+  hours: 'hours',
+  note: 'note',
+} as const;
 
-const staffMemberPart = { roles: 'roles', hours: 'hours', note: 'note' } as const;
+export type StaffMemberPartName = keyof typeof staffMemberPartName;
 
-type StaffMemberPart = (typeof staffMemberPart)[keyof typeof staffMemberPart];
+const staffMemberParts = {
+  [staffMemberPartName.details]: { send: apiPatch, path: '', changesRotas: false },
+  [staffMemberPartName.roles]: { send: apiPut, path: '/roles', changesRotas: true },
+  [staffMemberPartName.hours]: { send: apiPut, path: '/hours', changesRotas: true },
+  [staffMemberPartName.note]: { send: apiPut, path: '/note', changesRotas: false },
+} as const;
 
-type UsePutStaffMemberPartArguments<Part> = {
-  venueId: string;
-  staffMemberId: string;
-  part: StaffMemberPart;
-  onSuccess: (edited: StaffMember) => void;
-  onError?: (error: Error, sent: Part) => void | Promise<void>;
-};
-
-function usePutStaffMemberPart<Part>(options: UsePutStaffMemberPartArguments<Part>) {
-  const { venueId, staffMemberId, part, onSuccess, onError } = options;
-  const { t } = useTranslation();
-  const replaceStaffMember = useReplaceStaffMember(venueId);
-  return useMutation({
-    mutationFn: (body: Part) =>
-      apiPut(`${staffMemberPath({ venueId, staffMemberId })}/${part}`, body, staffMemberSchema),
-    onSuccess: (edited) => {
-      replaceStaffMember(edited);
-      onSuccess(edited);
-    },
-    onError: (error, sent) => {
-      if (onError) {
-        return onError(error, sent);
-      }
-      toastApiError(t, error);
-    },
-  });
-}
-
-export function useSetStaffMemberRoles({ venueId, staffMemberId }: StaffMemberRef, options: { onSuccess: () => void }) {
-  const queryClient = useQueryClient();
-  return usePutStaffMemberPart<StaffMemberRoles>({
-    venueId,
-    staffMemberId,
-    part: staffMemberPart.roles,
-    onSuccess: () => {
-      forgetRotas(queryClient, venueId);
-      options.onSuccess();
-    },
-  });
-}
-
-type UseSetStaffMemberHoursArguments = {
+type UseStaffMemberPartMutationArguments<Body> = StaffMemberRef & {
+  part: StaffMemberPartName;
+  form: FormWithEmail | undefined;
   onSuccess: (saved: StaffMember) => void;
-  onError: (error: Error, sent: StaffMemberHoursRequest) => void | Promise<void>;
+  onError: (error: Error, sent: Body, showError: (shown: Error) => void) => void | Promise<void>;
 };
 
-export function useSetStaffMemberHours(
-  { venueId, staffMemberId }: StaffMemberRef,
-  { onSuccess, onError }: UseSetStaffMemberHoursArguments,
-) {
+export function useStaffMemberPartMutation<Body extends object>(options: UseStaffMemberPartMutationArguments<Body>) {
+  const { venueId, staffMemberId, part, form, onSuccess, onError } = options;
   const queryClient = useQueryClient();
-  const { t } = useTranslation();
-  return usePutStaffMemberPart<StaffMemberHoursRequest>({
-    venueId,
-    staffMemberId,
-    part: staffMemberPart.hours,
+  const replaceStaffMember = useReplaceStaffMember(venueId);
+  const { send, path, changesRotas } = staffMemberParts[part];
+  const showStaffMemberError = useShowStaffMemberError(form);
+
+  function showError(error: Error) {
+    const isSaidUnderTheButton =
+      part === staffMemberPartName.hours && hasErrorCode(error, apiErrorCode.staff_member_out_of_date);
+    if (!isSaidUnderTheButton) {
+      showStaffMemberError(error);
+    }
+  }
+
+  return useMutation({
+    mutationFn: (body: Body) => send(`${staffMemberPath({ venueId, staffMemberId })}${path}`, body, staffMemberSchema),
     onSuccess: (saved) => {
-      forgetRotas(queryClient, venueId);
+      replaceStaffMember(saved);
+      if (changesRotas) {
+        forgetRotas(queryClient, venueId);
+      }
       onSuccess(saved);
     },
-    onError: (error, sent) => {
-      if (!hasErrorCode(error, apiErrorCode.staff_member_out_of_date)) {
-        toastApiError(t, error);
-      }
-      return onError(error, sent);
-    },
+    onError: (error, sent: Body) => onError(error, sent, showError),
   });
 }
 
-export function useSetStaffMemberNote({ venueId, staffMemberId }: StaffMemberRef, options: { onSuccess: () => void }) {
-  return usePutStaffMemberPart<StaffMemberNote>({
-    venueId,
-    staffMemberId,
-    part: staffMemberPart.note,
-    onSuccess: options.onSuccess,
-  });
+export function useFetchTheirStaffMember({ venueId, staffMemberId }: StaffMemberRef, part: StaffMemberPartName) {
+  const queryClient = useQueryClient();
+  return async () => {
+    const [staffMembers] = await Promise.all([
+      queryClient.query({ ...staffMembersQuery(venueId), staleTime: 0 }),
+      part === staffMemberPartName.roles ? queryClient.query({ ...rolesQuery(venueId), staleTime: 0 }) : null,
+    ]);
+    const theirs = staffMembers.find(({ id }) => id === staffMemberId);
+    if (!theirs) {
+      throw new Error('The Staff Member has left the list');
+    }
+    if (staffMemberParts[part].changesRotas) {
+      forgetRotas(queryClient, venueId);
+    }
+    return theirs;
+  };
 }
 
 interface UseArchiveStaffMemberOptions {

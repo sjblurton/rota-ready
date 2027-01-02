@@ -1,17 +1,14 @@
-import { staffMemberContactSchema, type StaffMember, type StaffMemberContact } from '@rota-ready/shared';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { FormProvider, useForm } from 'react-hook-form';
+import type { StaffMember } from '@rota-ready/shared';
+import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldGroup } from '@/shadcn/components/ui/field';
 import { StaffMemberContactFields } from '@/features/staff-members/components/staff-member-contact-fields/staff-member-contact-fields';
-import { useEditStaffMemberContact } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
 import { StaffMemberFormBody } from '../staff-member-form-body/staff-member-form-body';
 import {
   StaffMemberFormButtons,
   type StaffMemberFormLayout,
 } from '../staff-member-form-buttons/staff-member-form-buttons';
-import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
-import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
+import { useStaffMemberDetailsForm } from './use-staff-member-details-form';
 
 interface StaffMemberDetailsFormProps {
   venueId: string;
@@ -22,22 +19,11 @@ interface StaffMemberDetailsFormProps {
 
 export function StaffMemberDetailsForm({ venueId, staffMember, layout, onDone }: StaffMemberDetailsFormProps) {
   const { t } = useTranslation();
-  const form = useForm({
-    resolver: zodResolver(staffMemberContactSchema),
-    defaultValues: {
-      name: staffMember.name,
-      email: staffMember.email ?? '',
-      phone: staffMember.phone ?? '',
-    },
+  const { form, saveDetails, isSaving, unsavedChangesRef } = useStaffMemberDetailsForm({
+    venueId,
+    staffMember,
+    onDone,
   });
-  const edit = useEditStaffMemberContact({ venueId, staffMemberId: staffMember.id }, { form, onSuccess: onDone });
-  const unsavedChangesRef = useUnsavedChangesRef({ hasChanges: form.formState.isDirty, isSaving: edit.isPending });
-
-  useFocusOnMount(form.setFocus, 'name');
-
-  function onSubmit(contact: StaffMemberContact) {
-    edit.mutate(contact);
-  }
 
   return (
     <FormProvider {...form}>
@@ -45,7 +31,7 @@ export function StaffMemberDetailsForm({ venueId, staffMember, layout, onDone }:
         ref={unsavedChangesRef}
         noValidate
         className="flex flex-col gap-6"
-        onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
+        onSubmit={(event) => void form.handleSubmit(saveDetails)(event)}
       >
         <StaffMemberFormBody layout={layout}>
           <FieldGroup>
@@ -57,7 +43,7 @@ export function StaffMemberDetailsForm({ venueId, staffMember, layout, onDone }:
         <StaffMemberFormButtons
           layout={layout}
           submitLabel={t('staff.details.submit')}
-          isSaving={edit.isPending}
+          isSaving={isSaving}
           onCancel={onDone}
         />
       </form>

@@ -351,6 +351,37 @@ describe('/api/venues/:venueId/staff-members', () => {
       });
     });
 
+    describe('when the Owner saves details with a version older than the saved one', () => {
+      beforeEach(async () => {
+        const path = `${staffMembersPath(ownVenue.id)}/${staffMemberId}`;
+        const theirs = { ...asContact(ALEX), name: 'Alex Theirs', version: 1 };
+        await app.request('PATCH', path, { as: OWNER, body: theirs });
+        response = await app.request('PATCH', path, { as: OWNER, body: { ...asContact(ALEX), version: 1 } });
+      });
+
+      it('responds with 409 and the staff_member_out_of_date code', async () => {
+        expect([response.status, await response.json()]).toEqual([409, { code: 'staff_member_out_of_date' }]);
+      });
+
+      it('keeps the saved name', async () => {
+        const list = await app.request('GET', staffMembersPath(ownVenue.id), { as: OWNER });
+        expect(await list.json()).toMatchObject([{ name: 'Alex Theirs' }]);
+      });
+    });
+
+    describe('when the Owner saves details with the version they saw', () => {
+      beforeEach(async () => {
+        response = await app.request('PATCH', `${staffMembersPath(ownVenue.id)}/${staffMemberId}`, {
+          as: OWNER,
+          body: { ...asContact(ALEX), name: 'Alex Brown', version: 1 },
+        });
+      });
+
+      it('saves the name', async () => {
+        expect(await response.json()).toMatchObject({ name: 'Alex Brown' });
+      });
+    });
+
     describe('when the Owner removes the email', () => {
       beforeEach(async () => {
         response = await app.request('PATCH', `${staffMembersPath(ownVenue.id)}/${staffMemberId}`, {

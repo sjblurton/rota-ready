@@ -4,17 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
 import { Checkbox } from '@/shadcn/components/ui/checkbox';
 import { Field, FieldDescription, FieldLabel, FieldSet } from '@/shadcn/components/ui/field';
-import { useSetStaffMemberRoles } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
 import { StaffMemberFormBody } from '../staff-member-form-body/staff-member-form-body';
 import {
   StaffMemberFormButtons,
   type StaffMemberFormLayout,
 } from '../staff-member-form-buttons/staff-member-form-buttons';
-import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 import { RoleTickList } from '../role-tick-list/role-tick-list';
 import { UsualRoleField } from '../usual-role-field/usual-role-field';
-import { useRoleChoice } from './use-role-choice';
-import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
+import { useStaffMemberRolesForm } from './use-staff-member-roles-form';
 import { FieldLegend } from '@/components/field-legend/field-legend';
 
 interface StaffMemberRolesFormProps {
@@ -27,26 +24,16 @@ interface StaffMemberRolesFormProps {
 export function StaffMemberRolesForm({ venueId, staffMember, layout, onDone }: StaffMemberRolesFormProps) {
   const { t } = useTranslation();
   const id = useId();
-  const { form, roles, ticked, isTicked, tick, roleIdsRef, usualRole } = useRoleChoice(venueId, staffMember);
+  const { form, roles, ticked, isTicked, tick, roleIdsRef, usualRole, saveRoles, isSaving, unsavedChangesRef } =
+    useStaffMemberRolesForm({ venueId, staffMember, onDone });
   const { errors } = form.formState;
-  const rolesMutation = useSetStaffMemberRoles({ venueId, staffMemberId: staffMember.id }, { onSuccess: onDone });
-  const unsavedChangesRef = useUnsavedChangesRef({
-    hasChanges: form.formState.isDirty,
-    isSaving: rolesMutation.isPending,
-  });
-
-  useFocusOnMount(form.setFocus, 'roleIds');
 
   return (
     <form
       ref={unsavedChangesRef}
       noValidate
       className="flex flex-col gap-6"
-      onSubmit={(event) =>
-        void form.handleSubmit((chosen) =>
-          rolesMutation.mutate({ ...chosen, shownRoleIds: roles.map((role) => role.id) }),
-        )(event)
-      }
+      onSubmit={(event) => void form.handleSubmit(saveRoles)(event)}
     >
       <StaffMemberFormBody layout={layout}>
         <FieldSet className="gap-3" data-invalid={!!errors.roleIds}>
@@ -95,7 +82,7 @@ export function StaffMemberRolesForm({ venueId, staffMember, layout, onDone }: S
       <StaffMemberFormButtons
         layout={layout}
         submitLabel={t('staff.roles.submit')}
-        isSaving={rolesMutation.isPending}
+        isSaving={isSaving}
         onCancel={onDone}
       />
     </form>

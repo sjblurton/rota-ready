@@ -1253,6 +1253,35 @@
     }
   },
   "staff": {
+    "changed": {
+      "details": {
+        "title": "Someone else changed these details",
+        "description": "They saved them while you had this open. Your change wasn't saved.",
+        "name": "Name",
+        "email": "Email",
+        "phone": "Phone"
+      },
+      "roles": {
+        "title": "Someone else changed these Roles",
+        "description": "They saved them while you had this open. Your change wasn't saved.",
+        "roles": "Roles",
+        "usualRole": "Usual Role"
+      },
+      "hours": {
+        "title": "Someone else changed these hours",
+        "description": "They saved them while you had this open. Your change wasn't saved.",
+        "target": "Target Hours",
+        "maximum": "Maximum Hours"
+      },
+      "note": {
+        "title": "Someone else changed this note",
+        "description": "They saved it while you had this open. Your change wasn't saved.",
+        "note": "Note"
+      },
+      "line": "{{field}}: {{now}} (was {{was}})",
+      "none": "none",
+      "ok": "OK"
+    },
     "title": "Staff",
     "empty": "No Staff Members yet. Add the first one below.",
     "name": "Name",
@@ -1340,16 +1369,7 @@
       "targetDescriptionWithoutAi": "Your own guide to how many hours to give them. Rota Ready doesn't check it.",
       "maximumDescriptionWithoutAi": "Their Shifts show a Max hours warning once they go over this in a Week. You can still save them.",
       "submit": "Save hours",
-      "notSaved": "These hours weren't saved. What you typed is still here, so try again.",
-      "changed": {
-        "title": "Someone else changed these hours",
-        "description": "They saved them while you had this open. Your change wasn't saved.",
-        "line": "{{field}}: {{now}} (was {{was}})",
-        "target": "Target Hours",
-        "maximum": "Maximum Hours",
-        "none": "none",
-        "ok": "OK"
-      }
+      "notSaved": "These hours weren't saved. What you typed is still here, so try again."
     },
     "note": {
       "none": "No note",
