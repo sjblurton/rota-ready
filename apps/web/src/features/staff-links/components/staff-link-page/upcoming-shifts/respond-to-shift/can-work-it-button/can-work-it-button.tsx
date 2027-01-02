@@ -10,11 +10,12 @@ interface CanWorkItButtonProps {
   day: string;
   buttonRef: Ref<HTMLButtonElement>;
   onAnswered: () => void;
+  onShiftRemoved: () => void;
 }
 
-export function CanWorkItButton({ token, shift, day, buttonRef, onAnswered }: CanWorkItButtonProps) {
+export function CanWorkItButton({ token, shift, day, buttonRef, onAnswered, onShiftRemoved }: CanWorkItButtonProps) {
   const { t } = useTranslation();
-  const takeBack = useSetCoverRequest(token, shift, { onAnswered });
+  const takeBack = useSetCoverRequest(token, shift, { onAnswered, onShiftRemoved });
 
   return (
     <FullSizeButton

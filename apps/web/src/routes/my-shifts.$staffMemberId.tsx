@@ -18,7 +18,7 @@ export const Route = createFileRoute('/my-shifts/$staffMemberId')({
     }
     const loading = deps.isWholeRota
       ? loadWholeRota(context.queryClient, { token, search: wholeRotaSearchSchema.parse(location.search) })
-      : context.queryClient.query(staffLinkPageQuery(token));
+      : context.queryClient.query({ ...staffLinkPageQuery(token), staleTime: 'static' });
     await loading.catch(() => undefined);
   },
   errorComponent: StaffLinkPageError,

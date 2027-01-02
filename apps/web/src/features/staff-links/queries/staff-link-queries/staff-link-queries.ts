@@ -30,14 +30,18 @@ export function staffLinkQuery({ venueId, staffMemberId }: StaffMemberRef) {
   return queryOptions({
     queryKey: ['venues', venueId, 'staff-members', staffMemberId, 'staff-link'],
     queryFn: () => apiGet(staffLinkPath({ venueId, staffMemberId }), staffLinkSchema),
-    staleTime: 'static',
   });
 }
 
 type SetStaffLinkArguments = { venueId: string; staffMemberId: string; staffLink: StaffLink };
 
-export function setStaffLink(queryClient: QueryClient, { venueId, staffMemberId, staffLink }: SetStaffLinkArguments) {
-  queryClient.setQueryData(staffLinkQuery({ venueId, staffMemberId }).queryKey, staffLink);
+export async function setStaffLink(
+  queryClient: QueryClient,
+  { venueId, staffMemberId, staffLink }: SetStaffLinkArguments,
+) {
+  const { queryKey } = staffLinkQuery({ venueId, staffMemberId });
+  await queryClient.cancelQueries({ queryKey });
+  queryClient.setQueryData(queryKey, staffLink);
 }
 
 export function staffLinkUrl(token: string) {
@@ -51,6 +55,8 @@ function staffLinkPagePath(token: string) {
 function retryStaffLink(failureCount: number, error: Error) {
   return !hasErrorCode(error, apiErrorCode.not_found) && !isApiDown(error) && failureCount < MAX_RETRIES;
 }
+
+export const HELD_PAGE_FRESH_FOR_MS = 1000;
 
 export function staffLinkPageQuery(token: string) {
   return queryOptions({

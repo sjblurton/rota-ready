@@ -12,13 +12,17 @@ export const Route = createFileRoute('/s/$token')({
   validateSearch: wholeRotaSearchSchema,
   loaderDeps: ({ search }) => ({ isWholeRota: search.rota === true }),
   loader: async ({ context, params, deps, location }) => {
+    const { queryKey } = staffLinkPageQuery(params.token);
+    const isHeld = !deps.isWholeRota && context.queryClient.getQueryData(queryKey) !== undefined;
     const page = deps.isWholeRota
       ? await loadWholeRota(context.queryClient, {
           token: params.token,
           search: wholeRotaSearchSchema.parse(location.search),
         })
-      : await context.queryClient.query(staffLinkPageQuery(params.token));
-    rememberStaffAppToken({ staffMemberId: page.app.id, token: params.token });
+      : await context.queryClient.query({ ...staffLinkPageQuery(params.token), staleTime: 'static' });
+    if (!isHeld) {
+      rememberStaffAppToken({ staffMemberId: page.app.id, token: params.token });
+    }
   },
   errorComponent: StaffLinkPageError,
   component: StaffLinkRoute,

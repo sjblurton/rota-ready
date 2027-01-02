@@ -49,6 +49,7 @@
     "shiftChanged": "This Shift was just updated. The page now shows the new version, so please answer again.",
     "shiftOutOfDate": "Someone else changed this Shift while you had it open.",
     "shiftChangedReload": "This Shift was just updated, but the new version didn't load. Reload the page to see it.",
+    "shiftRemoved": "That Shift has been removed, so your answer wasn't saved.",
     "shiftStarted": "This Shift has already started, so you can't change your answer.",
     "staffMemberHasUpcomingShifts": "They still have upcoming Shifts. Delete those Shifts from the Rota first, then archive them.",
     "rotaNotPublished": "Publish this Week's Rota before sending updates.",
@@ -1390,6 +1391,7 @@
     "title": "{{name}}'s Staff Link",
     "description": "Anyone with this link can see {{firstName}}'s Shifts and Department's Rota, so send it only to {{firstName}}.",
     "url": "Link",
+    "asking": "Getting the current link…",
     "copy": "Copy link",
     "copied": "{{name}}'s link copied",
     "copyFailed": "Couldn't copy the link. Select it and copy it yourself.",
@@ -1418,7 +1420,8 @@
     },
     "page": {
       "greeting": "Hi {{firstName}}",
-      "description": "This is your Staff Link for {{venueName}}. Keep it to yourself: anyone with it can see your Shifts and your Department's Rota.",
+      "description_one": "This is your Staff Link for {{venueName}}. Keep it to yourself: anyone with it can see your Shifts and your Department's Rota.",
+      "description_other": "This is your Staff Link for {{venueName}}. Keep it to yourself: anyone with it can see your Shifts and your Departments' Rotas.",
       "shifts": "Your upcoming Shifts",
       "noShifts": "You have no upcoming Shifts.",
       "askForCover": "Ask for cover",
@@ -1429,6 +1432,7 @@
       "coverReasonHint": "Leave out health details.",
       "coverSubmit": "Ask for cover",
       "coverCancel": "Cancel",
+      "coverShiftRemoved": "This Shift has been removed, so you don't need to ask for cover.",
       "askedForCover": "Asked for cover",
       "stillYours": "It's still your Shift. If you can't come in at all, ring your manager.",
       "canWorkIt": "I can work it",
@@ -2002,12 +2006,13 @@
   },
   "privacy": {
     "link": "Privacy",
+    "back": "Back",
     "signUpLink": "How Rota Ready handles your data",
     "title": "Privacy",
     "intro": "This page says what Rota Ready stores about you, why, who handles it, how long it is kept, and what you can ask for.",
     "controller": {
       "title": "Who runs Rota Ready",
-      "body": "Rota Ready is run by Simon Blurton, an individual in the UK, who decides how your data is used. For any question about your data, or to use your rights below, email privacy@rotaready.dev."
+      "body": "Rota Ready is run by Simon Blurton, an individual in the UK, who decides how your data is used. For any question about your data, or to use your rights below, email <email>privacy@rotaready.dev</email>."
     },
     "stored": {
       "title": "What you put into Rota Ready",
@@ -2076,13 +2081,13 @@
     },
     "kept": {
       "title": "How long we keep it",
-      "records": "Records older than {{days}} days are deleted as new ones are saved.",
+      "records": "Usage and error records older than {{days}} days are deleted as new ones are saved.",
       "history": "Records of changes to your Rotas older than {{months}} months are deleted as new ones are saved. They are also deleted with your Venue.",
       "account": "Your account, Venues, Staff Members and Rotas are kept until you ask us to delete them."
     },
     "rights": {
       "title": "Your rights",
-      "body": "You can ask for a copy of your data, ask us to correct or delete it, or object to how we use it. Email privacy@rotaready.dev and we will reply within a month.",
+      "body": "You can ask for a copy of your data, ask us to correct or delete it, or object to how we use it. Email <email>privacy@rotaready.dev</email> and we will reply within a month.",
       "staff": "If a Venue added you as a Staff Member, you can ask the Venue, or email us.",
       "complain": "If you're unhappy with our answer, you can complain to the Information Commissioner's Office at ico.org.uk."
     }

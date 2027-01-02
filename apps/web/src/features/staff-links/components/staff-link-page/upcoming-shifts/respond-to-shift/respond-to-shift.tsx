@@ -12,9 +12,10 @@ interface RespondToShiftProps {
   day: string;
   times: string;
   onAsk: (about: AskedAbout) => void;
+  focusIfShiftGone: () => void;
 }
 
-export function RespondToShift({ token, shift, day, times, onAsk }: RespondToShiftProps) {
+export function RespondToShift({ token, shift, day, times, onAsk, focusIfShiftGone }: RespondToShiftProps) {
   const { t } = useTranslation();
   const isMarkingSeen = useIsMarkingSeen(token);
   const { focusWhatComesNext, takeFocus, takeFocusOnCard } = useFocusAfterAnswer();
@@ -30,12 +31,28 @@ export function RespondToShift({ token, shift, day, times, onAsk }: RespondToShi
   return (
     <fieldset disabled={isMarkingSeen} className="m-0 flex min-w-0 gap-2 border-0 p-0">
       {shift.coverRequest ? (
-        <CanWorkItButton token={token} shift={shift} day={day} buttonRef={takeFocus} onAnswered={focusWhatComesNext} />
+        <CanWorkItButton
+          token={token}
+          shift={shift}
+          day={day}
+          buttonRef={takeFocus}
+          onAnswered={focusWhatComesNext}
+          onShiftRemoved={focusIfShiftGone}
+        />
       ) : (
         <AskForCoverButton
           day={day}
           buttonRef={takeFocus}
-          onAsk={(openedBy) => onAsk({ shift, day, times, openedBy, onAnswered: focusWhatComesNext })}
+          onAsk={(openedBy) =>
+            onAsk({
+              shift,
+              day,
+              times,
+              openedBy,
+              card: openedBy.closest<HTMLElement>('[role="listitem"]'),
+              onAnswered: focusWhatComesNext,
+            })
+          }
         />
       )}
     </fieldset>
