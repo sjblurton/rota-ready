@@ -1,7 +1,7 @@
 import { formatLocalDate, weekDays, type shiftFormSchema } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId, type ChangeEvent } from 'react';
-import { useFormContext } from 'react-hook-form';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 import { FieldError } from '@/components/field-error/field-error';
@@ -20,9 +20,10 @@ export function ShiftPersonAndDayFields({ rotaRef }: ShiftPersonAndDayFieldsProp
   const { staffMembers } = useRotaWeek(rotaRef);
   const id = useId();
   const { data: venueRoles } = useSuspenseQuery(rolesQuery(rotaRef.venueId));
-  const { register, formState, clearErrors, getValues, setValue } =
+  const { register, control, formState, clearErrors, getValues, setValue } =
     useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
   const { errors } = formState;
+  const staffMemberId = useWatch({ control, name: 'staffMemberId' });
 
   function clearFormError() {
     clearErrors('root');
@@ -52,6 +53,7 @@ export function ShiftPersonAndDayFields({ rotaRef }: ShiftPersonAndDayFieldsProp
           aria-invalid={!!errors.staffMemberId}
           aria-describedby={`${id}-staffMember-error`}
           {...register('staffMemberId', { onChange: onStaffMemberChange })}
+          value={staffMemberId}
         >
           <NativeSelectOption value="">{t('rota.shift.chooseStaffMember')}</NativeSelectOption>
           {staffMembers.map((staffMember) => (

@@ -220,6 +220,25 @@ test.describe.serial('when the Shift the Owner keeps typing in has moved to Jo P
   });
 });
 
+test.describe.serial('when someone else gives the Shift to a Staff Member this page has not loaded', () => {
+  let newId: string;
+
+  test.beforeAll(async () => {
+    const weekStart = addDays(thisWeek, 70);
+    const shift = await addSamsShift(weekStart);
+    await typeANoteOnSamsShift(page, weekStart);
+    const newcomer = { name: 'Alex Reed', roleId: shift.roleId };
+    newId = (await addStaffMember(owner, venueId, newcomer)).id;
+    await changeShift(owner, { venueId, shift, changes: { staffMemberId: newId } });
+    await page.getByRole('button', { name: 'Save changes' }).click();
+  });
+
+  test('OK shows that Staff Member in the box', async () => {
+    await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Staff Member')).toHaveValue(newId);
+  });
+});
+
 test.describe.serial('when Escape closes a Shift someone else has deleted', () => {
   let weekStart: string;
 

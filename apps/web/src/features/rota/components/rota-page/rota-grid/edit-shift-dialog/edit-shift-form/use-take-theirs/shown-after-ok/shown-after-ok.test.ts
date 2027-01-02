@@ -112,6 +112,13 @@ describe('what Edit Shift shows after OK', () => {
     expect(shownAfter(mine, theirs)).toMatchObject({ staffMemberId: who, roleId: role });
   });
 
+  it('shows the Role that goes with the person I picked when that is the one the Shift had', () => {
+    expect(shownAfter({ staffMemberId: 'jo' }, { roleId: 'host' })).toMatchObject({
+      staffMemberId: 'jo',
+      roleId: 'floor',
+    });
+  });
+
   it('keeps my Role when the person they moved the Shift to works it', () => {
     expect(shownAfter({ roleId: 'host' }, theirStaff)).toMatchObject({ staffMemberId: 'jo', roleId: 'host' });
   });
