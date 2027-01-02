@@ -31,4 +31,5 @@ A low-priority ticket goes to the backlog. It gets one `future:` label for its t
 
 - When triage decides a ticket is low priority, remove `needs-triage`, add the matching `future:` label, and set its board Status to Backlog.
 - Never add `ready-for-agent` to a ticket that has a `future:` label. To move a ticket out of the backlog, the maintainer removes the `future:` label and triages it again.
+- A `Small fixes:` list is the exception to needing the maintainer: once it has enough lines, whoever added the last one takes its `future:` label off, then adds `ready-for-agent` (`.claude/skills/browser-review/SKILL.md`, **Small-fix lists**).
 - `future: paid` tickets stay in the backlog until the maintainer agrees to the cost.

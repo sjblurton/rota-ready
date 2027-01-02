@@ -229,12 +229,12 @@ async function api(directory, ...programArguments) {
   return stdout;
 }
 
-export async function readPullRequest({ pullRequest, directory }) {
+export async function readPullRequest({ pullRequest, directory, unpublishedBody }) {
   const [details, listed] = await Promise.all([
     api(directory, `${repository}pulls/${pullRequest}`),
     api(directory, '--paginate', '--slurp', `${repository}pulls/${pullRequest}/files`),
   ]);
-  const { base, head, user, body = '', labels = [] } = JSON.parse(details);
+  const { base, head, user, body: published = '', labels = [] } = JSON.parse(details);
   const files = JSON.parse(listed)
     .flat()
     .map(({ filename, previous_filename: previousPath, status, patch, changes }) => ({
@@ -245,7 +245,7 @@ export async function readPullRequest({ pullRequest, directory }) {
       changes,
     }));
   const isOwners = user !== undefined && user.login === base?.repo?.owner.login;
-  const waived = isOwners ? waivedIn(String(body)) : [];
+  const waived = isOwners ? waivedIn(String(unpublishedBody ?? published)) : [];
   return {
     files,
     labels: labels.map(({ name }) => name),

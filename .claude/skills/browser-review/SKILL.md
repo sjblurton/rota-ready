@@ -56,14 +56,14 @@ Look at every picture and GIF in `<folder>/out`. The report numbers its problems
 
 ```md
 1. **Known:** #567 covers it.
-2. **New:** I recommend a small ticket.
+2. **New:** Small. I recommend a line on the list Small fixes: Settings.
 3. **Decided against:** #612, where it was kept because it is harder to press by accident.
 4. **This PR's:** small, for the follow-up PR, with problem 2.
 ```
 
-- **New:** no open ticket covers it and nothing has decided it. A problem the reviewer got wrong is also New: say why it is wrong.
+- **New:** no open ticket or list line covers it and nothing has decided it. Say where it goes (**Tickets from the report**): its own ticket, or which list. A problem the reviewer got wrong is also New: say why it is wrong.
 - **This PR's:** a fault the PR brought in.
-- **Known:** an open ticket covers it. Name the ticket. When the problem shows something the ticket doesn't say, comment that on the ticket, with its picture (`pnpm pr:shot <ticket> <file>`).
+- **Known:** an open ticket or list line covers it. Name the ticket or list. When the problem shows something it doesn't say, comment that on it, with its picture (`pnpm pr:shot <ticket> <file>`).
 - **Decided against:** somebody chose to leave it. Say where: the issue, PR, ADR or page.
 
 The comment shows the New and This PR's problems, numbered again from 1, and counts the others; `report.md` keeps all of them. Point at another shown problem as `problem <number>`, with its number in the report.
@@ -88,4 +88,17 @@ Done when the comment is on the PR, with every screen and picture in the brief l
 
 ## Tickets from the report
 
-Merging a PR is a yes to each new ticket its report recommends, unless the Owner says otherwise. Make them in Backlog. Each carries the reviewer's **Try it yourself** steps, its GIF or picture and a link to the report comment. A bug's ticket also asks for a test that fails before the fix and passes after it, merged with the fix. Then edit the report comment to put each ticket's number on its line.
+Merging a PR is a yes to each ticket and list line its report recommends, unless the Owner says otherwise. After the merge, make them, then edit the report comment to put the ticket's or list's number on its line.
+
+- **Its own ticket, in Backlog:** a serious problem (`go`, **Reviews and findings**), or a small one that needs a choice about how the product works. It carries the reviewer's **Try it yourself** steps, its GIF or picture and a link to the report comment. A bug's ticket also asks for a test that fails before the fix and passes after it, merged with the fix.
+- **A line on a screen's list:** every other small problem.
+
+## Small-fix lists
+
+A list is one open ticket holding a screen's small problems, so that they are built together. A screen is a page, or a large box on it such as Add a Shift.
+
+- **Find it:** `gh issue list --state open --search '"Small fixes" in:title'` shows every list. When none is for the screen, make one: `Small fixes: <the screen, as the app names it>`, labelled `future: product`, on the board as Backlog, Theme Product. Its body starts by pointing to this section.
+- **Add a line** to its body: `- [ ] <the problem>`, with the steps, picture and report link indented under it. Say when it is a bug: its fix has a test that failed before it.
+- **One ticket, not a parent:** a tick list with no sub-issues, and it needn't be one PR. A builder takes the lines that sit close together and leaves the rest unticked.
+- **Build it** once it has five unticked lines: whoever adds the fifth takes off `future: product`, adds `ready-for-agent` and moves it to Todo. Before then, a ticket that is changing that screen anyway takes the lines that fit.
+- **A PR that fixes lines**, a follow-up too, says `Part of #<list>` and names them. Never `Closes`: a line added while the PR waits would go with the list. Once it merges, tick each: `- [x] … (#<PR>)`. When every line is ticked, close the list and move it to Done. One left open with five or more unticked goes back to Todo, keeping `ready-for-agent`. One left open with fewer than five unticked goes back to Backlog, with `future: product` in place of `ready-for-agent`.
