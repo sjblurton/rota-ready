@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { addDays, daysBetween, formatLocalDate } from '@rota-ready/shared';
+import { addDays, daysBetween, formatLocalDate, type Shift } from '@rota-ready/shared';
 import { fastForwardOnceApiIsIdle, openJourneyPage, screenshotStep } from './journey-page';
 import {
   addRole,
@@ -13,7 +13,6 @@ import {
   markSeenAsStaffMember,
   signUpOwner,
   staffLinkOf,
-  staffMemberNamed,
   thisWeekShownTo,
   type Owner,
 } from './seed';
@@ -24,16 +23,37 @@ function isRotaRequest(url: URL) {
   return /\/departments\/[^/]+\/rotas\/\d{4}-\d{2}-\d{2}$/.test(url.pathname);
 }
 
+let page: Page;
+let owner: Owner;
+let venue: Awaited<ReturnType<typeof createVenue>>;
+let samId: string;
+let thisWeek: string;
+
+test.beforeAll(async ({ browser, baseURL }) => {
+  owner = await signUpOwner(baseURL);
+  venue = await createVenue(owner, { name: 'The Rose & Crown', timeZone: 'Europe/London' });
+  page = await openJourneyPage(browser);
+  await logIn(page, owner, 'The Rose & Crown');
+  thisWeek = await thisWeekShownTo(page, venue.id);
+  const floor = await addRole(owner, { venueId: venue.id, name: 'Floor' });
+  const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: floor.id, email: 'sam@example.com' });
+  samId = sam.id;
+});
+
+test.afterEach(async ({ browserName }, testInfo) => {
+  await screenshotStep(page, { browserName, testInfo });
+});
+
+test.afterAll(async () => {
+  await page.close();
+  await owner.api.dispose();
+});
+
 test.describe.serial('Refreshing a Published Rota when the Owner comes back to it', () => {
-  let page: Page;
-  let owner: Owner;
   let week: string;
   let samsLink: string;
   let tuesdayShiftId: string;
   let wednesdayShiftId: string;
-  let thursdayShiftId: string;
-  let venueId: string;
-
   function rotaCell(day: string) {
     return page
       .getByRole('table', { name: 'Rota' })
@@ -42,55 +62,32 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
       .nth(1 + daysBetween({ from: week, to: day }));
   }
 
-  async function setTabVisibility(state: 'hidden' | 'visible') {
-    await page.evaluate((visibility) => {
-      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
-      document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
-    }, state);
-  }
-
-  test.beforeAll(async ({ browser, baseURL }) => {
-    owner = await signUpOwner(baseURL);
-    const venue = await createVenue(owner, { name: 'The Rose & Crown', timeZone: 'Europe/London' });
-    venueId = venue.id;
-    page = await openJourneyPage(browser);
-    await logIn(page, owner, 'The Rose & Crown');
-    week = addDays(await thisWeekShownTo(page, venue.id), 14);
-    const floor = await addRole(owner, { venueId: venue.id, name: 'Floor' });
-    const sam = await addStaffMember(owner, venue.id, {
-      name: 'Sam Jones',
-      roleId: floor.id,
-      email: 'sam@example.com',
-    });
+  test.beforeAll(async () => {
+    week = addDays(thisWeek, 14);
     const shiftOn = (date: string) =>
-      addShift(owner, venue, { staffMemberId: sam.id, date, startTime: '10:00', endTime: '16:00' });
+      addShift(owner, venue, { staffMemberId: samId, date, startTime: '10:00', endTime: '16:00' });
     tuesdayShiftId = (await shiftOn(addDays(week, 1))).id;
     wednesdayShiftId = (await shiftOn(addDays(week, 2))).id;
-    thursdayShiftId = (await shiftOn(addDays(week, 3))).id;
     await publishWeek(owner, { venueId: venue.id, weekStart: week });
-    samsLink = await staffLinkOf(owner, { venueId: venue.id, staffMemberId: sam.id });
+    samsLink = await staffLinkOf(owner, { venueId: venue.id, staffMemberId: samId });
     await page.goto(`/venues/${venue.id}/rota/${week}`);
     await expect(rotaCell(addDays(week, 1))).toContainText('10:00–16:00');
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo });
-  });
-
-  test.afterAll(async () => {
-    await page.close();
-    await owner.api.dispose();
+    await page
+      .getByRole('button', { name: /^Edit Sam Jones's Shift/ })
+      .first()
+      .click();
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Cancel' }).click();
   });
 
   test('shows an answer given while the tab was hidden as soon as the Owner returns, without the 30-second timer', async () => {
     await fastForwardOnceApiIsIdle(page, 5000);
-    await setTabVisibility('hidden');
+    await setTabVisibility(page, 'hidden');
     await markSeenAsStaffMember(owner, {
       staffLink: samsLink,
       shiftId: tuesdayShiftId,
     });
     await expect(rotaCell(addDays(week, 1))).not.toContainText('Seen');
-    await setTabVisibility('visible');
+    await setTabVisibility(page, 'visible');
     await expect(rotaCell(addDays(week, 1))).toContainText('Seen');
   });
 
@@ -123,66 +120,6 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 
-  test('keeps an open dialog and what the Owner typed in it when the Rota refreshes', async () => {
-    const fourthDayOfWeek = addDays(week, 3);
-    await page
-      .getByRole('button', { name: new RegExp(`^Edit Sam Jones's Shift on ${formatLocalDate(fourthDayOfWeek)}`) })
-      .click();
-    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
-    await dialog.getByLabel('Notes (optional)').fill('Bring the keys');
-    await fastForwardOnceApiIsIdle(page, 5000);
-    await setTabVisibility('hidden');
-    await markSeenAsStaffMember(owner, {
-      staffLink: samsLink,
-      shiftId: thursdayShiftId,
-    });
-    const refreshed = page.waitForResponse((response) => isRotaRequest(new URL(response.url())));
-    await setTabVisibility('visible');
-    await refreshed;
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByLabel('Notes (optional)')).toHaveValue('Bring the keys');
-    await dialog.getByRole('button', { name: 'Cancel' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
-    await expect(dialog).toBeHidden();
-    await expect(rotaCell(addDays(week, 3))).toContainText('Seen');
-  });
-
-  test('still refuses a save from a dialog opened before another person changed the Shift, after the Rota refreshed under it', async () => {
-    const saturday = addDays(week, 5);
-    const sam = await staffMemberNamed(owner, { venueId, name: 'Sam Jones' });
-    let shift = await addShift(
-      owner,
-      { id: venueId, timeZone: 'Europe/London' },
-      { staffMemberId: sam.id, date: saturday, startTime: '10:00', endTime: '16:00' },
-    );
-    await fastForwardOnceApiIsIdle(page, 5000);
-    await setTabVisibility('hidden');
-    await setTabVisibility('visible');
-    const saturdayButton = page.getByRole('button', {
-      name: new RegExp(`^Edit Sam Jones's Shift on ${formatLocalDate(saturday)}`),
-    });
-    await saturdayButton.click();
-    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
-    await dialog.getByLabel('Notes (optional)').fill('Mine');
-    shift = await changeShift(owner, { venueId, shift, changes: { notes: 'Theirs' } });
-    await fastForwardOnceApiIsIdle(page, 5000);
-    await setTabVisibility('hidden');
-    const refreshed = page.waitForResponse((response) => isRotaRequest(new URL(response.url())));
-    await setTabVisibility('visible');
-    await refreshed;
-    await dialog.getByRole('button', { name: 'Save changes' }).click();
-    await expect(page.getByRole('alertdialog', { name: 'Someone else changed this Shift' })).toContainText(
-      'Notes: Theirs (was no notes)',
-    );
-    await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
-    await expect(dialog).toBeHidden();
-    await deleteShift(owner, { venueId, shift });
-    await fastForwardOnceApiIsIdle(page, 5000);
-    await setTabVisibility('hidden');
-    await setTabVisibility('visible');
-    await expect(saturdayButton).toHaveCount(0);
-  });
-
   test('sends no Rota request when the Owner opens an Add or Edit Shift dialog', async () => {
     await fastForwardOnceApiIsIdle(page, 5000);
     const rotaRequests: string[] = [];
@@ -208,3 +145,107 @@ test.describe.serial('Refreshing a Published Rota when the Owner comes back to i
     expect(rotaRequests).toEqual([]);
   });
 });
+
+test.describe.serial('when a Published Shift is answered while the Owner types in it', () => {
+  let week: string;
+  let shift: Shift;
+
+  test.beforeAll(async () => {
+    week = addDays(thisWeek, 21);
+    shift = await openPublishedShift(week);
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)').fill('Bring the keys');
+    await fastForwardOnceApiIsIdle(page, 5000);
+    await setTabVisibility(page, 'hidden');
+    const staffLink = await staffLinkOf(owner, { venueId: venue.id, staffMemberId: samId });
+    await markSeenAsStaffMember(owner, { staffLink, shiftId: shift.id });
+  });
+
+  test('a refresh keeps Edit Shift open with the note', async () => {
+    const refreshed = page.waitForResponse((response) => isRotaRequest(new URL(response.url())));
+    await setTabVisibility(page, 'visible');
+    await refreshed;
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(dialog.getByLabel('Notes (optional)')).toHaveValue('Bring the keys');
+  });
+
+  test('Cancel asks about the unsaved note', async () => {
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Cancel' }).click();
+    const discard = page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' });
+    await expect(discard).toBeVisible();
+  });
+
+  test('Discard changes closes Edit Shift', async () => {
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeHidden();
+  });
+
+  test('the Rota shows Seen', async () => {
+    await expect(page.getByRole('table', { name: 'Rota' })).toContainText('Seen');
+  });
+});
+
+test.describe.serial('when a Published Shift changes while the Owner types in it and the Rota refreshes', () => {
+  let week: string;
+  let shift: Shift;
+
+  test.beforeAll(async () => {
+    week = addDays(thisWeek, 28);
+    shift = await openPublishedShift(week);
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)').fill('Mine');
+    await changeShift(owner, { venueId: venue.id, shift, changes: { notes: 'Theirs' } });
+    await fastForwardOnceApiIsIdle(page, 5000);
+    await setTabVisibility(page, 'hidden');
+    const refreshed = page.waitForResponse((response) => isRotaRequest(new URL(response.url())));
+    await setTabVisibility(page, 'visible');
+    await refreshed;
+  });
+
+  test('Save after a refresh says what they changed', async () => {
+    await page.getByRole('dialog', { name: 'Edit Shift' }).getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByRole('alertdialog', { name: 'Someone else changed this Shift' })).toContainText(
+      'Notes: Theirs (was no notes)',
+    );
+  });
+
+  test('OK leaves the note in Edit Shift', async () => {
+    await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Shift' });
+    await expect(dialog.getByLabel('Notes (optional)')).toHaveValue('Mine');
+  });
+});
+
+test.describe.serial('when a Published Shift is deleted elsewhere', () => {
+  let week: string;
+  let shift: Shift;
+
+  test.beforeAll(async () => {
+    week = addDays(thisWeek, 35);
+    shift = await openPublishedShift(week);
+    await page.keyboard.press('Escape');
+    await deleteShift(owner, { venueId: venue.id, shift });
+    await fastForwardOnceApiIsIdle(page, 5000);
+    await setTabVisibility(page, 'hidden');
+  });
+
+  test('a refresh removes the deleted Shift', async () => {
+    await setTabVisibility(page, 'visible');
+    await expect(page.getByRole('button', { name: /^Edit Sam Jones's Shift/ })).toHaveCount(0);
+  });
+});
+
+async function openPublishedShift(week: string) {
+  const times = { date: week, startTime: '10:00', endTime: '16:00' };
+  const shift = await addShift(owner, venue, { staffMemberId: samId, ...times });
+  await publishWeek(owner, { venueId: venue.id, weekStart: week });
+  await page.goto(`/venues/${venue.id}/rota/${week}`);
+  await page.getByRole('button', { name: new RegExp(`^Edit Sam Jones's Shift on ${formatLocalDate(week)}`) }).click();
+  await expect(page.getByRole('dialog', { name: 'Edit Shift' })).toBeVisible();
+  return shift;
+}
+
+async function setTabVisibility(page: Page, state: 'hidden' | 'visible') {
+  await page.evaluate((visibility) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+  }, state);
+}

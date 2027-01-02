@@ -88,9 +88,9 @@ test.describe.serial('when someone else changes the Shift before the Owner saves
     await expect(daySheet.page.getByRole('alertdialog')).toContainText("Your change wasn't saved.");
   });
 
-  test('OK closes Edit Shift', async () => {
+  test('OK leaves the note in Edit Shift', async () => {
     await daySheet.page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
-    await expect(daySheet.page.locator('[role="dialog"]')).toHaveCount(1);
+    await expect(edit.getByLabel('Notes (optional)')).toHaveValue('Mine');
   });
 });
 
@@ -154,8 +154,13 @@ test.describe.serial('when the open Shift leaves the day while its save waits', 
     await expect(page.getByRole('alertdialog')).toContainText("Your change wasn't saved.");
   });
 
-  test('OK closes Edit Shift', async () => {
+  test('OK leaves the note in Edit Shift', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
+    await expect(page.getByRole('dialog', { name: 'Edit Shift' }).getByLabel('Notes (optional)')).toHaveValue('Mine');
+  });
+
+  test('saving again closes Edit Shift', async () => {
+    await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.locator('[role="dialog"]')).toHaveCount(1);
   });
 

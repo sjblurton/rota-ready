@@ -48,7 +48,7 @@ export function WeekShiftLine({ rotaRef, shift, times, editRef, onAddAnother }: 
         </ItemTitle>
       </ItemContent>
       <ItemActions>
-        <EditShiftDialog rotaRef={rotaRef} shift={shift} times={times} onAddAnother={onAddAnother}>
+        <EditShiftDialog rotaRef={rotaRef} shift={shift} onAddAnother={onAddAnother}>
           <RowButton
             ref={editRef}
             aria-label={t('rota.editShift.label', summary)}

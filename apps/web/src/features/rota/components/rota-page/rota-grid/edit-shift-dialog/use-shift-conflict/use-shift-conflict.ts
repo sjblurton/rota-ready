@@ -21,6 +21,7 @@ type UseShiftConflictArguments = {
   isOpen: () => boolean;
   onDone: () => void;
   onAlreadySaved?: (saved: Shift) => void;
+  keepTyping: ((theirs: Shift) => void) | undefined;
 };
 
 export function useShiftConflict({
@@ -30,6 +31,7 @@ export function useShiftConflict({
   isOpen,
   onDone,
   onAlreadySaved,
+  keepTyping,
 }: UseShiftConflictArguments) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -44,6 +46,11 @@ export function useShiftConflict({
   }
 
   function showTheirs({ now }: ShiftConflict) {
+    if (keepTyping) {
+      refetchRotaAfterShiftsChange(queryClient, rotaRef);
+      keepTyping(now);
+      return;
+    }
     replaceShiftInRota(queryClient, rotaRef, now);
     refetchRotaAfterShiftsChange(queryClient, rotaRef);
     onDone();
@@ -52,6 +59,10 @@ export function useShiftConflict({
   function onRefused(error: unknown, request?: ShiftRequest) {
     return fetchShiftNow({ rotaRef, shiftId: shift.id })
       .then((now) => {
+        if (!now && action === 'save' && isOpen()) {
+          refetchRotaAfterShiftsChange(queryClient, rotaRef);
+          return true;
+        }
         if (!now) {
           sayGone();
           return true;
