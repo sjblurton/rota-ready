@@ -1,5 +1,6 @@
 import type { staffMemberContactSchema, StaffMemberContact } from '@rota-ready/shared';
 import type { z } from 'zod';
+import { staffMemberPartName } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
 import type { StaffMemberPart } from '@/features/staff-members/components/staff-page/use-save-staff-member-part/use-save-staff-member-part';
 
 const contactFields = [
@@ -11,7 +12,7 @@ const contactFields = [
 type ContactValues = z.input<typeof staffMemberContactSchema>;
 
 export const detailsPart: StaffMemberPart<ContactValues, StaffMemberContact> = {
-  name: 'details',
+  name: staffMemberPartName.details,
   values: ({ name, email, phone }) => ({ name, email: email ?? '', phone: phone ?? '' }),
   fields: contactFields.map(({ field, label }) => ({
     label,

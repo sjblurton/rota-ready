@@ -23,12 +23,12 @@ import { apiPatch, apiPost, apiPut, hasErrorCode } from '@/lib/api/api';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { recordUsageEvent } from '@/lib/usage/usage';
 
-type FormWithEmail = Pick<UseFormReturn<{ email: string }>, 'setError'>;
+export type FormWithEmail = Pick<UseFormReturn<{ email: string }>, 'setError'>;
 
-function useShowStaffMemberError(form: FormWithEmail) {
+function useShowStaffMemberError(form?: FormWithEmail) {
   const { t } = useTranslation();
   return (error: Error) => {
-    if (hasErrorCode(error, apiErrorCode.staff_member_email_taken)) {
+    if (form && hasErrorCode(error, apiErrorCode.staff_member_email_taken)) {
       form.setError('email', { message: validationMessage.staffMemberEmailTaken });
     } else {
       toastApiError(t, error);
@@ -71,26 +71,44 @@ function useReplaceStaffMember(venueId: string) {
     );
 }
 
-const staffMemberParts = {
-  details: { send: apiPatch, path: '', changesRotas: false },
-  roles: { send: apiPut, path: '/roles', changesRotas: true },
-  hours: { send: apiPut, path: '/hours', changesRotas: true },
-  note: { send: apiPut, path: '/note', changesRotas: false },
+export const staffMemberPartName = {
+  details: 'details',
+  roles: 'roles',
+  hours: 'hours',
+  note: 'note',
 } as const;
 
-export type StaffMemberPartName = keyof typeof staffMemberParts;
+export type StaffMemberPartName = keyof typeof staffMemberPartName;
+
+const staffMemberParts = {
+  [staffMemberPartName.details]: { send: apiPatch, path: '', changesRotas: false },
+  [staffMemberPartName.roles]: { send: apiPut, path: '/roles', changesRotas: true },
+  [staffMemberPartName.hours]: { send: apiPut, path: '/hours', changesRotas: true },
+  [staffMemberPartName.note]: { send: apiPut, path: '/note', changesRotas: false },
+} as const;
 
 type UseStaffMemberPartMutationArguments<Body> = StaffMemberRef & {
   part: StaffMemberPartName;
+  form: FormWithEmail | undefined;
   onSuccess: (saved: StaffMember) => void;
-  onError: (error: Error, sent: Body) => void | Promise<void>;
+  onError: (error: Error, sent: Body, showError: (shown: Error) => void) => void | Promise<void>;
 };
 
 export function useStaffMemberPartMutation<Body extends object>(options: UseStaffMemberPartMutationArguments<Body>) {
-  const { venueId, staffMemberId, part, onSuccess, onError } = options;
+  const { venueId, staffMemberId, part, form, onSuccess, onError } = options;
   const queryClient = useQueryClient();
   const replaceStaffMember = useReplaceStaffMember(venueId);
   const { send, path, changesRotas } = staffMemberParts[part];
+  const showStaffMemberError = useShowStaffMemberError(form);
+
+  function showError(error: Error) {
+    const isSaidUnderTheButton =
+      part === staffMemberPartName.hours && hasErrorCode(error, apiErrorCode.staff_member_out_of_date);
+    if (!isSaidUnderTheButton) {
+      showStaffMemberError(error);
+    }
+  }
+
   return useMutation({
     mutationFn: (body: Body) => send(`${staffMemberPath({ venueId, staffMemberId })}${path}`, body, staffMemberSchema),
     onSuccess: (saved) => {
@@ -100,7 +118,7 @@ export function useStaffMemberPartMutation<Body extends object>(options: UseStaf
       }
       onSuccess(saved);
     },
-    onError,
+    onError: (error, sent: Body) => onError(error, sent, showError),
   });
 }
 
@@ -109,7 +127,7 @@ export function useFetchTheirStaffMember({ venueId, staffMemberId }: StaffMember
   return async () => {
     const [staffMembers] = await Promise.all([
       queryClient.query({ ...staffMembersQuery(venueId), staleTime: 0 }),
-      part === 'roles' ? queryClient.query({ ...rolesQuery(venueId), staleTime: 0 }) : null,
+      part === staffMemberPartName.roles ? queryClient.query({ ...rolesQuery(venueId), staleTime: 0 }) : null,
     ]);
     const theirs = staffMembers.find(({ id }) => id === staffMemberId);
     if (!theirs) {

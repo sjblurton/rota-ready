@@ -7,6 +7,7 @@ import { askToConfirm } from '@/components/confirm-dialog/confirm-dialog';
 import {
   useFetchTheirStaffMember,
   useStaffMemberPartMutation,
+  type FormWithEmail,
   type StaffMemberPartName,
 } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
 import { hasErrorCode } from '@/lib/api/api';
@@ -18,10 +19,12 @@ interface StaffMemberPartField<Body> {
   text: (staffMember: StaffMember, t: TFunction) => string;
 }
 
+export type PartEdit<Values> = { before: Values; typed: Values; theirs: Values };
+
 export interface StaffMemberPart<Values extends FieldValues, Body> {
   name: StaffMemberPartName;
   values: (staffMember: StaffMember) => Values;
-  settle?: (values: Values) => Values;
+  keep?: (edit: PartEdit<Values>) => Values;
   fields: StaffMemberPartField<Body>[];
 }
 
@@ -31,19 +34,21 @@ function comparable(value: unknown) {
   return JSON.stringify(Array.isArray(value) ? value.map(String).toSorted((a, b) => a.localeCompare(b)) : value);
 }
 
+function keepChangedFields<Values extends FieldValues>({ before, typed, theirs }: PartEdit<Values>): Values {
+  const changed = Object.entries(typed).filter(([name, value]) => comparable(value) !== comparable(before[name]));
+  return { ...theirs, ...Object.fromEntries(changed) };
+}
+
 type KeepTypedArguments<Values extends FieldValues> = {
   form: Form<Values>;
   before: Values;
   theirs: Values;
-  settle: (values: Values) => Values;
+  keep: (edit: PartEdit<Values>) => Values;
 };
 
-function keepTyped<Values extends FieldValues>({ form, before, theirs, settle }: KeepTypedArguments<Values>) {
-  const typed = Object.entries(form.getValues()).filter(
-    ([name, value]) => comparable(value) !== comparable(before[name]),
-  );
+function keepTyped<Values extends FieldValues>({ form, before, theirs, keep }: KeepTypedArguments<Values>) {
+  const kept = keep({ before, typed: form.getValues(), theirs });
   form.reset(theirs, { keepFieldsRef: true });
-  const kept = settle({ ...theirs, ...Object.fromEntries(typed) });
   form.reset(kept, { keepFieldsRef: true, keepDefaultValues: true });
 }
 
@@ -76,50 +81,37 @@ function useTellPartChanged(staffMemberId: string, part: StaffMemberPartName) {
   };
 }
 
-type UseSaveStaffMemberPartArguments<Values extends FieldValues, Body> = {
+type UseSeenStaffMemberArguments<Values extends FieldValues, Body> = {
   venueId: string;
   staffMember: StaffMember;
   part: StaffMemberPart<Values, Body>;
   form: Form<Values>;
-  onDone: () => void;
-  onFailure: (error: Error) => void;
 };
 
-export function useSaveStaffMemberPart<Values extends FieldValues, Body extends object>(
-  options: UseSaveStaffMemberPartArguments<Values, Body>,
-) {
-  const { venueId, staffMember, part, form, onDone, onFailure } = options;
-  const ref = { venueId, staffMemberId: staffMember.id };
+type CompareWithTheirsArguments<Body> = {
+  sent: Body & { version: number };
+  onSaved: () => void;
+  onSaveAgain: (body: Body & { version: number }) => void;
+  onRefused: () => void;
+};
+
+function useSeenStaffMember<Values extends FieldValues, Body>(options: UseSeenStaffMemberArguments<Values, Body>) {
+  const { venueId, staffMember, part, form } = options;
   const [seen, setSeen] = useState(staffMember);
-  const fetchTheirs = useFetchTheirStaffMember(ref, part.name);
+  const fetchTheirs = useFetchTheirStaffMember({ venueId, staffMemberId: staffMember.id }, part.name);
   const tellPartChanged = useTellPartChanged(staffMember.id, part.name);
-  const mutation = useStaffMemberPartMutation<Body & { version: number }>({
-    ...ref,
-    part: part.name,
-    onSuccess: (saved) => {
-      hold(saved);
-      onDone();
-    },
-    onError: (error, sent) => {
-      if (!hasErrorCode(error, apiErrorCode.staff_member_out_of_date)) {
-        onFailure(error);
-        return;
-      }
-      return compareWithTheirs(error, sent).catch(() => onFailure(error));
-    },
-  });
 
   function hold(theirs: StaffMember) {
     setSeen(theirs);
-    const settle = part.settle ?? ((values: Values) => values);
-    keepTyped({ form, before: part.values(seen), theirs: part.values(theirs), settle });
+    const keep = part.keep ?? keepChangedFields<Values>;
+    keepTyped({ form, before: part.values(seen), theirs: part.values(theirs), keep });
   }
 
-  async function compareWithTheirs(refusal: Error, sent: Body & { version: number }) {
+  async function compareWithTheirs({ sent, onSaved, onSaveAgain, onRefused }: CompareWithTheirsArguments<Body>) {
     const theirs = await fetchTheirs();
     if (part.fields.every((field) => field.sent(sent) === field.of(theirs))) {
       hold(theirs);
-      onDone();
+      onSaved();
       return;
     }
     const changed = part.fields.filter((field) => field.of(seen) !== field.of(theirs));
@@ -129,14 +121,55 @@ export function useSaveStaffMemberPart<Values extends FieldValues, Body extends 
     }
     const isSecondRefusal = sent.version !== seen.version;
     if (isSecondRefusal) {
-      onFailure(refusal);
+      onRefused();
       return;
     }
-    mutation.mutate({ ...sent, version: theirs.version });
+    onSaveAgain({ ...sent, version: theirs.version });
   }
 
+  return { seenVersion: seen.version, hold, compareWithTheirs };
+}
+
+type UseSaveStaffMemberPartArguments<Values extends FieldValues, Body> = UseSeenStaffMemberArguments<Values, Body> & {
+  errorForm?: FormWithEmail;
+  onDone: () => void;
+  onFailure?: () => void;
+};
+
+export function useSaveStaffMemberPart<Values extends FieldValues, Body extends object>(
+  options: UseSaveStaffMemberPartArguments<Values, Body>,
+) {
+  const { venueId, staffMember, part, errorForm, onDone, onFailure } = options;
+  const { seenVersion, hold, compareWithTheirs } = useSeenStaffMember(options);
+  const mutation = useStaffMemberPartMutation<Body & { version: number }>({
+    venueId,
+    staffMemberId: staffMember.id,
+    part: part.name,
+    form: errorForm,
+    onSuccess: (saved) => {
+      hold(saved);
+      onDone();
+    },
+    onError: (error, sent, showError) => {
+      function fail() {
+        showError(error);
+        onFailure?.();
+      }
+      if (!hasErrorCode(error, apiErrorCode.staff_member_out_of_date)) {
+        fail();
+        return;
+      }
+      return compareWithTheirs({
+        sent,
+        onSaved: onDone,
+        onSaveAgain: (body) => mutation.mutate(body),
+        onRefused: () => fail(),
+      }).catch(() => fail());
+    },
+  });
+
   function save(body: Body) {
-    mutation.mutate({ ...body, version: seen.version });
+    mutation.mutate({ ...body, version: seenVersion });
   }
 
   return { save, isSaving: mutation.isPending };

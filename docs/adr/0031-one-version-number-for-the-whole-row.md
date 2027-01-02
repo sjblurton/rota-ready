@@ -1,8 +1,8 @@
 # One version number for the whole row
 
-Each thing people edit in a form has one `version` number on its row, never one per field. A Shift and a Staff Member have one. A table gets it when a ticket first needs it, and a table nobody edits in a form doesn't get one.
+Each thing people edit in a form gets at most one `version` number, on its row, never one per field. A Shift and a Staff Member have one. A table gets it when a ticket first needs it, and a table nobody edits in a form doesn't get one.
 
-Every change to what a form shows raises the number. A form sends the number it opened with, and the API refuses the save when the row has moved on. The web app then reads the row again:
+Every change to what a form saves raises the number. A form sends the number it opened with, and the API refuses the save when the row has moved on. A Shift form says the Shift has changed and doesn't save again. The Staff Member forms read the row again:
 
 - The part this form edits has changed: it says what is different now and keeps what was typed.
 - Only another part changed: it saves again with the new number and says nothing, because nothing is lost. It does this once, and says the save failed if that is refused too.

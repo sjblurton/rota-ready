@@ -3,6 +3,7 @@ import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-pa
 import {
   addRole,
   addStaffMember,
+  archiveRole,
   createVenue,
   editStaffMember,
   logIn,
@@ -45,7 +46,11 @@ test.describe.serial('when somebody else changes the name before the Owner saves
     const staffMemberId = await openSectionOf('Kit Lane', 'Details');
     const contact = { name: 'Kit Lane-Webb', email: 'Kit.Lane@example.com', phone: null };
     await editStaffMember(owner, { venueId, staffMemberId, contact });
-    await detailsForm().getByLabel('Phone (optional)').fill('07700 900123');
+    await page
+      .locator('form')
+      .filter({ has: page.getByRole('button', { name: 'Save details' }) })
+      .getByLabel('Phone (optional)')
+      .fill('07700 900123');
   });
 
   test('Save details says what they changed', async ({ browserName }, testInfo) => {
@@ -54,20 +59,36 @@ test.describe.serial('when somebody else changes the name before the Owner saves
     await screenshotCloseUp(page.getByRole('alertdialog'), { name: 'details-changed', browserName, testInfo });
   });
 
+  test('leaves out what they did not change', async () => {
+    await expect(page.getByRole('alertdialog')).not.toContainText('Email:');
+  });
+
   test('OK shows their name', async () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
-    await expect(detailsForm().getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Kit Lane-Webb');
+    await expect(
+      page
+        .locator('form')
+        .filter({ has: page.getByRole('button', { name: 'Save details' }) })
+        .getByRole('textbox', { name: 'Name', exact: true }),
+    ).toHaveValue('Kit Lane-Webb');
   });
 
   test('keeps the typed phone number', async () => {
-    await expect(detailsForm().getByLabel('Phone (optional)')).toHaveValue('07700 900123');
+    await expect(
+      page
+        .locator('form')
+        .filter({ has: page.getByRole('button', { name: 'Save details' }) })
+        .getByLabel('Phone (optional)'),
+    ).toHaveValue('07700 900123');
   });
 
-  test('Save details then saves both', async () => {
+  test('Save details then saves the typed phone number', async () => {
     await page.getByRole('button', { name: 'Save details' }).click();
-    await expect(
-      page.getByRole('region', { name: 'Kit Lane-Webb' }).getByRole('button', { name: /^Details/ }),
-    ).toContainText('07700 900123');
+    await expect(page.getByRole('button', { name: /^Details/ })).toContainText('07700 900123');
+  });
+
+  test('keeps their name once saved', async () => {
+    await expect(page.getByRole('region', { name: 'Kit Lane-Webb' })).toBeVisible();
   });
 });
 
@@ -93,6 +114,31 @@ test.describe.serial('when somebody else changes the Roles before the Owner save
 
   test('offers the Role they made', async () => {
     await expect(page.getByRole('checkbox', { name: 'Porter' })).toBeVisible();
+  });
+
+  test('Save Roles then saves the ticked Role', async () => {
+    await page.getByRole('button', { name: 'Save Roles' }).click();
+    await expect(page.getByRole('button', { name: /^Roles/ })).toContainText('Cellar');
+  });
+
+  test('keeps the Role they added once saved', async () => {
+    await expect(page.getByRole('button', { name: /^Roles/ })).toContainText('Porter');
+  });
+});
+
+test.describe.serial('when somebody else archives a held Role before the Owner saves the Roles', () => {
+  test.beforeAll(async () => {
+    const doorId = (await addRole(owner, { venueId, name: 'Door' })).id;
+    await openSectionOf('Sol Ekberg', 'Roles', [chefId, doorId]);
+    await archiveRole(owner, { venueId, roleId: doorId });
+    await page.getByRole('checkbox', { name: 'Cellar' }).check();
+    await page.getByRole('button', { name: 'Save Roles' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'OK' }).click();
+  });
+
+  test('Save Roles then saves the ticked Role', async () => {
+    await page.getByRole('button', { name: 'Save Roles' }).click();
+    await expect(page.getByRole('button', { name: /^Roles/ })).toContainText('Cellar');
   });
 });
 
@@ -124,7 +170,11 @@ test.describe.serial('when somebody else changes only the note before the Owner 
   test.beforeAll(async () => {
     const staffMemberId = await openSectionOf('Lee Park', 'Details');
     await setStaffMemberNote(owner, { venueId, staffMemberId, note: 'No closes.' });
-    await detailsForm().getByRole('textbox', { name: 'Name', exact: true }).fill('Lee Parker');
+    await page
+      .locator('form')
+      .filter({ has: page.getByRole('button', { name: 'Save details' }) })
+      .getByRole('textbox', { name: 'Name', exact: true })
+      .fill('Lee Parker');
   });
 
   test('Save details saves the name', async () => {
@@ -185,16 +235,35 @@ test.describe.serial('when somebody else changes only the Roles before the Owner
   });
 });
 
-function detailsForm() {
-  return page.locator('form').filter({ has: page.getByRole('button', { name: 'Save details' }) });
-}
+test.describe.serial("when the Owner types another Staff Member's email into Details", () => {
+  test.beforeAll(async () => {
+    await addStaffMember(owner, venueId, { name: 'Mo Reyes', roleId: chefId, email: 'mo@example.com' });
+    await openSectionOf('Di Falk', 'Details');
+    await page
+      .locator('form')
+      .filter({ has: page.getByRole('button', { name: 'Save details' }) })
+      .getByLabel('Email')
+      .fill('mo@example.com');
+  });
 
-async function openSectionOf(name: string, section: 'Details' | 'Roles' | 'Note') {
+  test('Save details says so under the email', async () => {
+    await page.getByRole('button', { name: 'Save details' }).click();
+    await expect(
+      page
+        .locator('form')
+        .filter({ has: page.getByRole('button', { name: 'Save details' }) })
+        .getByLabel('Email'),
+    ).toHaveAccessibleDescription('Another Staff Member already uses this email.');
+  });
+});
+
+async function openSectionOf(name: string, section: 'Details' | 'Roles' | 'Note', roleIds = [chefId]) {
   const { id } = await addStaffMember(owner, venueId, {
     name,
     roleId: chefId,
     email: `${name.replaceAll(' ', '.')}@example.com`,
   });
+  await setStaffMemberRoles(owner, { venueId, staffMemberId: id, roles: { roleIds, usualRoleId: chefId } });
   await page.goto(`/venues/${venueId}/staff`);
   await page.getByRole('button', { name: `edit ${name}'s hours` }).click();
   await page.getByRole('button', { name: new RegExp(`^${section}`) }).click();

@@ -1,4 +1,5 @@
 import type { StaffMemberHours } from '@rota-ready/shared';
+import { staffMemberPartName } from '@/features/staff-members/queries/staff-member-mutations/staff-member-mutations';
 import type { StaffMemberPart } from '@/features/staff-members/components/staff-page/use-save-staff-member-part/use-save-staff-member-part';
 
 const hoursFields = [
@@ -7,7 +8,7 @@ const hoursFields = [
 ] as const;
 
 export const hoursPart: StaffMemberPart<StaffMemberHours, StaffMemberHours> = {
-  name: 'hours',
+  name: staffMemberPartName.hours,
   values: ({ targetHours, maximumHours }) => ({ targetHours, maximumHours }),
   fields: hoursFields.map(({ field, label }) => ({
     label,

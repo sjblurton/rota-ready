@@ -32,11 +32,11 @@ export function newStaffLinkColumns(staffLinkKey: Buffer) {
   };
 }
 
-type LockedStaffMember = StaffMemberKey & { seenVersion: number | undefined };
+type WithStaffMemberLockedArguments = StaffMemberKey & { seenVersion: number | undefined };
 
 export function withStaffMemberLocked<Code extends ApiErrorCode = never>(
   db: Db,
-  { seenVersion, ...key }: LockedStaffMember,
+  { seenVersion, ...key }: WithStaffMemberLockedArguments,
   work: (tx: Prisma.TransactionClient) => Promise<StaffMemberResult<Code>>,
 ): Promise<StaffMemberResult<Code | 'not_found' | 'staff_member_out_of_date'>> {
   return db.$transaction(async (tx) => {
