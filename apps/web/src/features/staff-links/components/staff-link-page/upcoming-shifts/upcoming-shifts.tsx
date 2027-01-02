@@ -21,7 +21,12 @@ import { useSeenAll } from './use-seen-all/use-seen-all';
 import { ShiftResponseBadge } from '@/features/staff-links/components/shift-response-badge/shift-response-badge';
 import { staffLinkPageQuery } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 
-export function UpcomingShifts({ token }: { token: string }) {
+interface UpcomingShiftsProps {
+  token: string;
+  focusIfOpenerGone: () => void;
+}
+
+export function UpcomingShifts({ token, focusIfOpenerGone }: UpcomingShiftsProps) {
   const { t } = useTranslation();
   const {
     data: { shifts, timeZone, showsDepartments, today },
@@ -97,7 +102,13 @@ export function UpcomingShifts({ token }: { token: string }) {
           )}
         </SeenAllFooter>
       )}
-      <AskForCoverDialog token={token} asked={askForCover.asked} open={askForCover.open} onClose={askForCover.close} />
+      <AskForCoverDialog
+        token={token}
+        asked={askForCover.asked}
+        open={askForCover.open}
+        onClose={askForCover.close}
+        focusIfOpenerGone={focusIfOpenerGone}
+      />
     </div>
   );
 }

@@ -72,7 +72,7 @@ export function StaffLinkPage({ token, search }: StaffLinkPageProps) {
         <h2 id="upcoming-shifts" className="font-semibold">
           {t('staffLink.page.shifts')}
         </h2>
-        <UpcomingShifts token={token} />
+        <UpcomingShifts token={token} focusIfOpenerGone={() => headingRef.current?.focus()} />
       </section>
       {install.offer === installOffer.link && <InstallButton look="link" />}
     </main>

@@ -2003,6 +2003,7 @@
   },
   "privacy": {
     "link": "Privacy",
+    "back": "Back",
     "signUpLink": "How Rota Ready handles your data",
     "title": "Privacy",
     "intro": "This page says what Rota Ready stores about you, why, who handles it, how long it is kept, and what you can ask for.",

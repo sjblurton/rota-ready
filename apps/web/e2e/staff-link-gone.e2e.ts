@@ -1,6 +1,6 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { addDays } from '@rota-ready/shared';
-import { openJourneyPage, phoneOptions, screenshotStep } from './journey-page';
+import { openJourneyPage, phoneOptions, screenshotStep, waitForAnimations } from './journey-page';
 import { startGif } from './record-gif';
 import {
   addRole,
@@ -28,6 +28,8 @@ let firstWeek: string;
 let weeksUsed = 0;
 let page: Page;
 
+type Box = Awaited<ReturnType<Locator['boundingBox']>>;
+
 test.beforeAll(async ({ browser, baseURL }) => {
   owner = await signUpOwner(baseURL);
   venue = await createVenue(owner, { name: venueName, timeZone });
@@ -48,6 +50,7 @@ test.afterAll(async () => {
 
 test.describe.serial('when a Shift is removed while the Ask for cover box is open', () => {
   let gif: Awaited<ReturnType<typeof startGif>>;
+  let reasonBox: Box;
 
   test.beforeAll(async ({ browser }) => {
     const sam = await publishedShiftFor('Sam Jones');
@@ -56,6 +59,7 @@ test.describe.serial('when a Shift is removed while the Ask for cover box is ope
     await page.getByLabel('Reason (optional)').fill('Dentist');
     await removeAndSend(sam);
     gif = await startGif(page.getByRole('dialog'), { name: 'removed-shift' });
+    reasonBox = await page.getByLabel('Reason (optional)').boundingBox();
   });
 
   test.afterAll(async () => {
@@ -74,6 +78,10 @@ test.describe.serial('when a Shift is removed while the Ask for cover box is ope
     await expect(page.getByLabel('Reason (optional)')).toHaveValue('Dentist');
   });
 
+  test('leaves the Reason box where it was', async () => {
+    expect(await page.getByLabel('Reason (optional)').boundingBox()).toEqual(reasonBox);
+  });
+
   test('stops the request being sent again', async () => {
     await expect(page.getByRole('dialog').getByRole('button', { name: 'Ask for cover' })).toBeDisabled();
   });
@@ -81,6 +89,40 @@ test.describe.serial('when a Shift is removed while the Ask for cover box is ope
   test('Back shows the Shift under Removed Shifts', async () => {
     await gif.press(page.getByRole('dialog').getByRole('button', { name: 'Back' }));
     await expect(page.getByRole('list', { name: 'Removed Shifts' }).getByRole('listitem')).toHaveCount(1);
+  });
+});
+
+test.describe.serial('when a Shift is removed while the box is open on a computer', () => {
+  let askButton: Box;
+
+  test.beforeAll(async ({ browser }) => {
+    const mia = await publishedShiftFor('Mia Novak');
+    page = await openJourneyPage(browser);
+    await page.goto(mia.link);
+    await page.getByRole('button', { name: /^Ask for cover for your Shift/ }).click();
+    await waitForAnimations(page.getByRole('dialog'));
+    askButton = await page.getByRole('dialog').getByRole('button', { name: 'Ask for cover' }).boundingBox();
+    await removeAndSend(mia);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('Ask for cover says the Shift has been removed', async () => {
+    await page.getByRole('dialog').getByRole('button', { name: 'Ask for cover' }).click();
+    await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible();
+  });
+
+  test('leaves the button where it was', async () => {
+    expect(await page.getByRole('dialog').getByRole('button', { name: 'Ask for cover' }).boundingBox()).toEqual(
+      askButton,
+    );
+  });
+
+  test('Cancel puts keyboard focus on the greeting', async () => {
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('heading', { name: 'Hi Mia' })).toBeFocused();
   });
 });
 
@@ -148,6 +190,25 @@ test.describe.serial('when the link is replaced before Seen all is pressed', () 
   });
 });
 
+test.describe.serial('when Seen all finds no link and the page then fails to load', () => {
+  test.beforeAll(async ({ browser }) => {
+    const noa = await publishedShiftFor('Noa Berg');
+    await openStaffPage(browser, noa.link);
+    await expect(page.getByRole('button', { name: 'Seen all' })).toBeVisible();
+    await replaceLink(noa.staffMemberId);
+    await page.route(/\/api\/staff-links\/[^/]+$/, (route) => route.fulfill({ status: 500, json: {} }));
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('Seen all says something went wrong', async () => {
+    await page.getByRole('button', { name: 'Seen all' }).click();
+    await expect(page.getByText("We couldn't find what you were looking for.")).toBeVisible();
+  });
+});
+
 test.describe.serial('when the link is replaced while its page is in the background', () => {
   test.beforeAll(async ({ browser }) => {
     const eve = await publishedShiftFor('Eve Ward');
@@ -175,9 +236,13 @@ test.describe.serial('when a link never existed', () => {
     await page.close();
   });
 
-  test('opening it gets the same answer as a replaced one', async () => {
+  test("opening it says the link isn't valid", async () => {
     await page.goto('/s/no-such-link');
-    await expect(page.getByRole('main')).toHaveText("This link isn't validAsk your manager for a new link.");
+    await expect(page.getByRole('heading', { name: "This link isn't valid" })).toBeVisible();
+  });
+
+  test('says to ask for a new link', async () => {
+    await expect(page.getByText('Ask your manager for a new link.')).toBeVisible();
   });
 });
 

@@ -79,8 +79,8 @@ test.describe.serial('when a Staff Member opens Privacy from their Staff Link', 
     ).toHaveAttribute('href', 'mailto:privacy@rotaready.dev');
   });
 
-  test('Back to my Shifts opens their Shifts', async () => {
-    await page.getByRole('button', { name: 'Back to my Shifts' }).click();
+  test('Back opens their Shifts', async () => {
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
   });
 });
@@ -98,8 +98,8 @@ test.describe.serial('when a Staff Member opens Privacy from the installed app',
     await page.close();
   });
 
-  test('Back to my Shifts returns to the app', async () => {
-    await page.getByRole('button', { name: 'Back to my Shifts' }).click();
+  test('Back returns to the app', async () => {
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/my-shifts/${samId}$`));
   });
 });
@@ -114,10 +114,10 @@ test.describe.serial('when a visitor opens Privacy from the sign-up page', () =>
     await page.close();
   });
 
-  test('Privacy offers no way back to any Shifts', async () => {
+  test('Privacy offers no Back', async () => {
     await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Privacy' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Back to my Shifts' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Back', exact: true })).toHaveCount(0);
   });
 });
 
