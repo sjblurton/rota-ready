@@ -112,6 +112,17 @@ describe('when an agent asks which reviewers a PR needs', () => {
     ['only the lock file', ['pnpm-lock.yaml'], [bugs, standards, fullTest]],
     ["the API's packages", [dependencyChange('apps/api'), 'pnpm-lock.yaml'], [bugs, standards]],
     ['only a web test', ['apps/web/src/lib/dates.test.ts'], [bugs, tests]],
+    ["the journey's config", ['apps/web/playwright.config.ts'], [bugs, standards]],
+    ["the browser reviewer's config", ['apps/web/playwright.browser-review.config.ts'], [bugs, standards]],
+    ["the key screens' config", ['apps/web/playwright.screens.config.ts'], [bugs, standards]],
+    ["the README pictures' config", ['apps/web/playwright.screenshots.config.ts'], [bugs, standards]],
+    ["the shared package's test config", ['packages/shared/vitest.config.ts'], [bugs, standards]],
+    [
+      'a test config and a web file',
+      ['apps/web/playwright.config.ts', 'apps/web/src/main.ts'],
+      [bugs, standards, fullTest],
+    ],
+    ["the web app's build config", ['apps/web/vite.config.ts'], [bugs, standards, fullTest, blastRadius]],
     ["the browser reviewer's program", ['apps/web/e2e/browser-review/report.ts'], [bugs, standards, tests]],
     ["the browser reviewer's tests", ['apps/web/e2e/browser-review/report.test.ts'], [bugs, tests]],
   ])('when the PR changes %s', (_what, files, lines) => {
