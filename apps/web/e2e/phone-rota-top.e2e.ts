@@ -75,6 +75,28 @@ test.describe.serial('The top of the phone Rota', () => {
     return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   }
 
+  async function setTextSize({ percent, pixels }: { percent: number; pixels: string }) {
+    await page.addStyleTag({ content: `html { font-size: ${percent}%; }` });
+    await expect(page.locator('html')).toHaveCSS('font-size', pixels);
+    await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+  }
+
+  async function headingRow(week: string) {
+    const elements = {
+      previous: await page.getByRole('link', { name: 'Previous Week' }).elementHandle(),
+      title: await heading(week).elementHandle(),
+      next: await page.getByRole('link', { name: 'Next Week' }).elementHandle(),
+    };
+    return page.evaluate(
+      ({ previous, title, next }) => ({
+        previous: previous.getBoundingClientRect().toJSON() as DOMRect,
+        title: title.getBoundingClientRect().toJSON() as DOMRect,
+        next: next.getBoundingClientRect().toJSON() as DOMRect,
+      }),
+      elements,
+    );
+  }
+
   async function openWeek(week: string) {
     await page.goto(`/venues/${venueId}/rota/${week}`);
     await expect(grid()).toBeVisible();
@@ -195,10 +217,8 @@ test.describe.serial('The top of the phone Rota', () => {
     await resizeWindow(page, phone360);
     const week = nextWeekCrossingAYear(thisWeek);
     await openWeek(week);
-    await page.addStyleTag({ content: 'html { font-size: 130%; }' });
-    const title = await boxOf(heading(week));
-    const previous = await boxOf(page.getByRole('link', { name: 'Previous Week' }));
-    const next = await boxOf(page.getByRole('link', { name: 'Next Week' }));
+    await setTextSize({ percent: 130, pixels: '20.8px' });
+    const { previous, title, next } = await headingRow(week);
     expect(previous.x).toBeGreaterThanOrEqual(0);
     expect(title.x).toBeGreaterThanOrEqual(previous.x + previous.width);
     expect(title.x + title.width).toBeLessThanOrEqual(next.x);
@@ -211,10 +231,8 @@ test.describe.serial('The top of the phone Rota', () => {
     await resizeWindow(page, phone320);
     const week = nextWeekCrossingAYear(thisWeek);
     await openWeek(week);
-    await page.addStyleTag({ content: 'html { font-size: 200%; }' });
-    const title = await boxOf(heading(week));
-    const previous = await boxOf(page.getByRole('link', { name: 'Previous Week' }));
-    const next = await boxOf(page.getByRole('link', { name: 'Next Week' }));
+    await setTextSize({ percent: 200, pixels: '32px' });
+    const { previous, title, next } = await headingRow(week);
     expect(previous.x).toBeGreaterThanOrEqual(0);
     expect(title.x).toBeGreaterThanOrEqual(previous.x + previous.width);
     expect(title.x + title.width).toBeLessThanOrEqual(next.x);
