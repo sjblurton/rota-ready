@@ -43,7 +43,9 @@ describe("GET /api/venues/:venueId/staff-members after a change, on the Staff Me
     return send('POST', path, { staffMemberId: alexId, roleId });
   }
 
-  function mergeRole(roleId: string, intoRoleId: string) {
+  type MergeRoleArguments = { roleId: string; intoRoleId: string };
+
+  function mergeRole({ roleId, intoRoleId }: MergeRoleArguments) {
     return send('POST', `/api/venues/${venue.id}/roles/${roleId}/merge`, { intoRoleId });
   }
 
@@ -73,8 +75,14 @@ describe("GET /api/venues/:venueId/staff-members after a change, on the Staff Me
     { change: "writes Alex's note", make: () => send('PUT', `${alexPath()}/note`, { note: 'No closes.' }) },
     { change: "regenerates Alex's Staff Link", make: () => send('POST', `${alexPath()}/staff-link/regenerate`) },
     { change: 'adds Alex to a Week in a Role they do not have', make: () => addAlexToTheWeek(cellar.id) },
-    { change: "merges Alex's usual Role into another", make: () => mergeRole(bar.id, cellar.id) },
-    { change: 'merges another Role Alex has into one they do not', make: () => mergeRole(floor.id, cellar.id) },
+    {
+      change: "merges Alex's usual Role into another",
+      make: () => mergeRole({ roleId: bar.id, intoRoleId: cellar.id }),
+    },
+    {
+      change: 'merges another Role Alex has into one they do not',
+      make: () => mergeRole({ roleId: floor.id, intoRoleId: cellar.id }),
+    },
     { change: 'archives a Role Alex has', make: () => archiveRole(floor.id) },
   ])('when the Owner $change', ({ make }) => {
     beforeEach(async () => {
@@ -89,7 +97,7 @@ describe("GET /api/venues/:venueId/staff-members after a change, on the Staff Me
   describe.each([
     { change: "opens Alex's Staff Link, which is made then", make: () => send('GET', `${alexPath()}/staff-link`) },
     { change: 'adds Alex to a Week in a Role they already have', make: () => addAlexToTheWeek(floor.id) },
-    { change: 'merges a Role Alex does not have', make: () => mergeRole(cellar.id, floor.id) },
+    { change: 'merges a Role Alex does not have', make: () => mergeRole({ roleId: cellar.id, intoRoleId: floor.id }) },
     { change: 'archives a Role Alex does not have', make: () => archiveRole(cellar.id) },
   ])('when the Owner $change', ({ make }) => {
     beforeEach(async () => {
