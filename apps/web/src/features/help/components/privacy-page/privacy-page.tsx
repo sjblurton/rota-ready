@@ -1,5 +1,7 @@
 import { DATA_RETENTION_DAYS, ROTA_HISTORY_RETENTION_MONTHS } from '@rota-ready/shared';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
+import { BackToShifts } from './back-to-shifts/back-to-shifts';
+import { PrivacyEmail } from './privacy-email/privacy-email';
 import { RecordedEvents } from './recorded-events/recorded-events';
 import { PublicHeader } from '@/features/users/components/public-header/public-header';
 
@@ -11,6 +13,7 @@ export function PrivacyPage({ loggedIn }: { loggedIn: boolean }) {
       <PublicHeader loggedIn={loggedIn} />
       <main className="mx-auto flex max-w-2xl flex-col gap-10 px-6 py-10 sm:px-10 sm:py-16">
         <div className="flex flex-col gap-3">
+          <BackToShifts />
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t('privacy.title')}</h1>
           <p className="text-lg text-muted-foreground">{t('privacy.intro')}</p>
         </div>
@@ -18,7 +21,9 @@ export function PrivacyPage({ loggedIn }: { loggedIn: boolean }) {
           <h2 id="privacy-controller" className="text-xl font-semibold">
             {t('privacy.controller.title')}
           </h2>
-          <p className="text-muted-foreground">{t('privacy.controller.body')}</p>
+          <p className="text-muted-foreground">
+            <Trans i18nKey="privacy.controller.body" components={{ email: <PrivacyEmail /> }} />
+          </p>
         </section>
         <section aria-labelledby="privacy-stored" className="flex flex-col gap-3">
           <h2 id="privacy-stored" className="text-xl font-semibold">
@@ -139,7 +144,9 @@ export function PrivacyPage({ loggedIn }: { loggedIn: boolean }) {
             {t('privacy.rights.title')}
           </h2>
           <div className="flex flex-col gap-3 text-muted-foreground">
-            <p>{t('privacy.rights.body')}</p>
+            <p>
+              <Trans i18nKey="privacy.rights.body" components={{ email: <PrivacyEmail /> }} />
+            </p>
             <p>{t('privacy.rights.staff')}</p>
             <p>{t('privacy.rights.complain')}</p>
           </div>

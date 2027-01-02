@@ -18,11 +18,12 @@ import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-
 interface AskForCoverFormProps {
   token: string;
   shift: StaffLinkShift;
+  isShiftRemoved: boolean;
   onDone: () => void;
   onAnswered: () => void;
 }
 
-export function AskForCoverForm({ token, shift, onDone, onAnswered }: AskForCoverFormProps) {
+export function AskForCoverForm({ token, shift, isShiftRemoved, onDone, onAnswered }: AskForCoverFormProps) {
   const { t } = useTranslation();
   const id = useId();
   const form = useForm({ resolver: zodResolver(coverFormSchema), defaultValues: { reason: '' } });
@@ -60,7 +61,7 @@ export function AskForCoverForm({ token, shift, onDone, onAnswered }: AskForCove
         <DialogClose asChild>
           <DialogCancel>{t('staffLink.page.coverCancel')}</DialogCancel>
         </DialogClose>
-        <Button type="submit" disabled={ask.isPending}>
+        <Button type="submit" disabled={ask.isPending || isShiftRemoved}>
           {t('staffLink.page.coverSubmit')}
         </Button>
       </DialogFooter>

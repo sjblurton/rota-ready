@@ -18,6 +18,7 @@ import {
   refetchStaffLinkPage,
   refetchStaffLinkPageInTime,
   resetStaffLinkPage,
+  staffLinkPageQuery,
   coverRequestPath,
   staffLinkPath,
 } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
@@ -46,15 +47,34 @@ export function useIsAnsweringShift(token: string) {
 interface UseSetCoverRequestOptions {
   onSuccess?: () => void;
   onAnswered?: () => void;
+  onShiftRemoved?: () => void;
 }
 
 export function useSetCoverRequest(
   token: string,
   shift: StaffLinkShift,
-  { onSuccess, onAnswered }: UseSetCoverRequestOptions = {},
+  { onSuccess, onAnswered, onShiftRemoved }: UseSetCoverRequestOptions = {},
 ) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+
+  async function explainNotFound(notFound: Error) {
+    try {
+      await refetchStaffLinkPage(queryClient, token);
+    } catch (refetchError) {
+      if (!hasErrorCode(refetchError, apiErrorCode.not_found)) {
+        toastApiError(t, notFound);
+      }
+      return;
+    }
+    const page = queryClient.getQueryData(staffLinkPageQuery(token).queryKey);
+    if (page?.removedShifts.some(({ id }) => id === shift.id)) {
+      onShiftRemoved?.();
+      return;
+    }
+    toastApiError(t, notFound);
+  }
+
   return useMutation({
     mutationKey: answerShiftMutationKey(token),
     mutationFn: (answer: CoverAnswer) =>
@@ -82,6 +102,10 @@ export function useSetCoverRequest(
           toast.error(t('errors.shiftChangedReload'));
         }
         onSuccess?.();
+        return;
+      }
+      if (hasErrorCode(error, apiErrorCode.not_found)) {
+        await explainNotFound(error);
         return;
       }
       toastApiError(t, error);
@@ -131,7 +155,11 @@ export function useMarkShiftsSeen(token: string) {
       }
       return { seenShiftIds, refreshed };
     },
-    onError: (error) => {
+    onError: async (error) => {
+      if (hasErrorCode(error, apiErrorCode.not_found)) {
+        await refetchStaffLinkPage(queryClient, token).catch(() => undefined);
+        return;
+      }
       toastApiError(t, error);
     },
   });
