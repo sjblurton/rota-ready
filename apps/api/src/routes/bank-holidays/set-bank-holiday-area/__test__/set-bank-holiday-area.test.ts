@@ -81,7 +81,7 @@ describe('PUT /api/venues/:venueId/bank-holidays', () => {
     it("responds with 200 and Scotland's upcoming Bank Holidays", async () => {
       expect([response.status, await response.json()]).toEqual([
         200,
-        { area: 'scotland', upcoming: [ST_ANDREWS_DAY, CHRISTMAS, BOXING_DAY] },
+        { area: 'scotland', upcoming: [ST_ANDREWS_DAY, CHRISTMAS, BOXING_DAY], later: [NEW_YEARS_DAY] },
       ]);
     });
 
@@ -91,7 +91,11 @@ describe('PUT /api/venues/:venueId/bank-holidays', () => {
       });
 
       it('keeps Scotland', async () => {
-        expect(await response.json()).toEqual({ area: 'scotland', upcoming: [ST_ANDREWS_DAY, CHRISTMAS, BOXING_DAY] });
+        expect(await response.json()).toEqual({
+          area: 'scotland',
+          upcoming: [ST_ANDREWS_DAY, CHRISTMAS, BOXING_DAY],
+          later: [NEW_YEARS_DAY],
+        });
       });
     });
   });
@@ -106,6 +110,7 @@ describe('PUT /api/venues/:venueId/bank-holidays', () => {
       expect(await response.json()).toEqual({
         area: 'northern_ireland',
         upcoming: [NEW_YEARS_DAY, ST_PATRICKS_DAY],
+        later: [],
       });
     });
   });

@@ -17,6 +17,12 @@ const NEW_YEARS_DAY = { title: 'New Year’s Day', date: '2027-01-01' };
 const SECOND_JANUARY = { title: '2nd January', date: '2027-01-04' };
 const GOOD_FRIDAY_2027 = { title: 'Good Friday', date: '2027-03-26' };
 
+const threeSoonerThanThat = [
+  { title: 'Day 1', date: '2026-01-06' },
+  { title: 'Day 2', date: '2026-01-07' },
+  { title: 'Day 3', date: '2026-01-08' },
+];
+
 const division = (name: string, events: { title: string; date: string }[]) => ({
   division: name,
   events: events.map((event) => ({ ...event, notes: '', bunting: true })),
@@ -81,10 +87,10 @@ describe('GET /api/venues/:venueId/bank-holidays', () => {
       response = await bankHolidaysOf(ownVenue.id);
     });
 
-    it('responds with England and Wales and the next 3 Bank Holidays in date order', async () => {
+    it('responds with England and Wales, the next 3 Bank Holidays in date order, then the rest', async () => {
       expect([response.status, await response.json()]).toEqual([
         200,
-        { area: 'england_and_wales', upcoming: [GOOD_FRIDAY, EASTER_MONDAY, EARLY_MAY] },
+        { area: 'england_and_wales', upcoming: [GOOD_FRIDAY, EASTER_MONDAY, EARLY_MAY], later: [SPRING] },
       ]);
     });
 
@@ -98,7 +104,7 @@ describe('GET /api/venues/:venueId/bank-holidays', () => {
       it('answers from the copy without asking gov.uk again', async () => {
         expect([app.govUk.fetches(), await response.json()]).toEqual([
           1,
-          { area: 'england_and_wales', upcoming: [GOOD_FRIDAY, EASTER_MONDAY, EARLY_MAY] },
+          { area: 'england_and_wales', upcoming: [GOOD_FRIDAY, EASTER_MONDAY, EARLY_MAY], later: [SPRING] },
         ]);
       });
     });
@@ -111,7 +117,7 @@ describe('GET /api/venues/:venueId/bank-holidays', () => {
       });
 
       it("answers with gov.uk's new list", async () => {
-        expect(await response.json()).toEqual({ area: 'england_and_wales', upcoming: [SUMMER] });
+        expect(await response.json()).toEqual({ area: 'england_and_wales', upcoming: [SUMMER], later: [] });
       });
     });
 
@@ -125,7 +131,7 @@ describe('GET /api/venues/:venueId/bank-holidays', () => {
       it('responds with 200 and the last copy', async () => {
         expect([response.status, await response.json()]).toEqual([
           200,
-          { area: 'england_and_wales', upcoming: [GOOD_FRIDAY, EASTER_MONDAY, EARLY_MAY] },
+          { area: 'england_and_wales', upcoming: [GOOD_FRIDAY, EASTER_MONDAY, EARLY_MAY], later: [SPRING] },
         ]);
       });
 
@@ -148,7 +154,7 @@ describe('GET /api/venues/:venueId/bank-holidays', () => {
         });
 
         it("answers with gov.uk's new list", async () => {
-          expect(await response.json()).toEqual({ area: 'england_and_wales', upcoming: [SUMMER] });
+          expect(await response.json()).toEqual({ area: 'england_and_wales', upcoming: [SUMMER], later: [] });
         });
       });
     });
@@ -163,7 +169,7 @@ describe('GET /api/venues/:venueId/bank-holidays', () => {
       it('responds with 200 and the last copy', async () => {
         expect([response.status, await response.json()]).toEqual([
           200,
-          { area: 'england_and_wales', upcoming: [GOOD_FRIDAY, EASTER_MONDAY, EARLY_MAY] },
+          { area: 'england_and_wales', upcoming: [GOOD_FRIDAY, EASTER_MONDAY, EARLY_MAY], later: [SPRING] },
         ]);
       });
     });
@@ -179,10 +185,29 @@ describe('GET /api/venues/:venueId/bank-holidays', () => {
       response = await bankHolidaysOf(ownVenue.id);
     });
 
-    it("lists Scotland's from today until 30 days ahead, and no later ones", async () => {
+    it("starts Scotland's list from today until 30 days ahead, and leaves the rest for later", async () => {
       expect(await response.json()).toEqual({
         area: 'scotland',
         upcoming: [CHRISTMAS, BOXING_DAY_SUBSTITUTE, NEW_YEARS_DAY, SECOND_JANUARY],
+        later: [GOOD_FRIDAY_2027],
+      });
+    });
+  });
+
+  describe('when a 4th Bank Holiday is 29 days ahead and a 5th is 30 days ahead', () => {
+    const onDay29 = { title: 'Day 29', date: '2026-02-03' };
+    const onDay30 = { title: 'Day 30', date: '2026-02-04' };
+
+    beforeEach(async () => {
+      app.govUk.answerWith(govUkWith([GOOD_FRIDAY, onDay30, onDay29, ...threeSoonerThanThat]));
+      response = await bankHolidaysOf(ownVenue.id);
+    });
+
+    it('ends the list at 29 days ahead', async () => {
+      expect(await response.json()).toEqual({
+        area: 'england_and_wales',
+        upcoming: [...threeSoonerThanThat, onDay29],
+        later: [onDay30, GOOD_FRIDAY],
       });
     });
   });
@@ -194,7 +219,10 @@ describe('GET /api/venues/:venueId/bank-holidays', () => {
     });
 
     it('responds with 200 and no Bank Holidays', async () => {
-      expect([response.status, await response.json()]).toEqual([200, { area: 'england_and_wales', upcoming: [] }]);
+      expect([response.status, await response.json()]).toEqual([
+        200,
+        { area: 'england_and_wales', upcoming: [], later: [] },
+      ]);
     });
   });
 });

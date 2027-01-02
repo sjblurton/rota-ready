@@ -20,6 +20,7 @@ export type BankHoliday = z.infer<typeof bankHolidaySchema>;
 export const bankHolidaysSchema = z.object({
   area: bankHolidayAreaSchema,
   upcoming: z.array(bankHolidaySchema),
+  later: z.array(bankHolidaySchema),
 });
 
 export type BankHolidays = z.infer<typeof bankHolidaysSchema>;

@@ -21,6 +21,7 @@ import {
   type Shift,
   type SpecialDayDepartment,
   formatDayOfMonth,
+  type BankHolidayArea,
 } from '@rota-ready/shared';
 import { createClient } from '@supabase/supabase-js';
 import pg from 'pg';
@@ -384,6 +385,10 @@ type SetDepartmentHoursArguments = {
   departmentName: string;
   hours: { weekdays: number[]; periods: { opensAt: string; closesAt: string }[]; closeDownMinutes: number };
 };
+
+export async function setBankHolidayArea(owner: Owner, venueId: string, area: BankHolidayArea) {
+  await ok(await owner.api.put(`/api/venues/${venueId}/bank-holidays`, { data: { area } }));
+}
 
 export async function setDepartmentHours(
   owner: Owner,
