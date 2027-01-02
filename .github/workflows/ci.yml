@@ -632,7 +632,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
       - name: Deploy the API and wait until it is live
-        run: .github/scripts/render-deploy.sh "$DEPLOY_HOOK" "$SERVICE_ID"
+        run: .github/scripts/render-deploy.sh "$DEPLOY_HOOK" "$SERVICE_ID" https://rota-ready-api.onrender.com/api/health
         env:
           DEPLOY_HOOK: ${{ secrets.RENDER_API_DEPLOY_HOOK }}
           SERVICE_ID: ${{ vars.RENDER_API_SERVICE_ID }}
