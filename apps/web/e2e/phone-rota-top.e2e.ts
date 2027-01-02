@@ -344,7 +344,7 @@ for (const { size, percent, pixels, weekStart, label, shown } of [
       const heading = page.getByRole('heading', { level: 2, name: weekHeadingName(weekStart) });
       await expect(heading).toHaveText(label);
       const cutOff = await heading.evaluate((element) =>
-        [element, ...element.querySelectorAll('span')].map((part) => ({
+        [element, ...element.querySelectorAll('a, span')].map((part) => ({
           across: part.scrollWidth - part.clientWidth,
           down: part.scrollHeight - part.clientHeight,
         })),
