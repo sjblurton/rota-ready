@@ -15,7 +15,7 @@ interval="${CI_WAIT_INTERVAL:-20}"
 no_run_limit="${CI_WAIT_NO_RUN_LIMIT:-600}"
 timeout=5400
 ci_workflow=.github/workflows/ci.yml
-history_limit="${CI_WAIT_HISTORY_LIMIT:-20}"
+history_limit=20
 failed_conclusions='"failure", "timed_out"'
 
 usage() {
