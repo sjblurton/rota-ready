@@ -156,7 +156,7 @@ export type BigDay = {
 
 export interface BigDayFigures {
   day: BigDay;
-  lastDay: BigDay | null;
+  lastTime: BigDay | null;
   people: { name: string; works: boolean; workedLast: boolean }[];
 }
 
@@ -169,20 +169,26 @@ type BigDaysOfArguments = {
 
 type IsOnArguments = { name: string; date: string | undefined };
 
+const yearBefore = (date: string) => String(Number(date.slice(0, 4)) - 1);
+
 export function bigDaysOf({ people, shifts, weekStart, bigDays }: BigDaysOfArguments): BigDayFigures[] {
   const inOrder = bigDays.toSorted((a, b) => a.date.localeCompare(b.date));
   const week = new Set(weekDays(weekStart));
-  const lastDay = inOrder.findLast(({ date }) => date < weekStart) ?? null;
+  const lastTimeOf = ({ date, title }: BigDay) =>
+    inOrder.find((each) => each.title === title && each.date.startsWith(yearBefore(date))) ?? null;
   const isOn = ({ name, date }: IsOnArguments) => shifts.some((shift) => shift.person === name && shift.date === date);
   return inOrder
     .filter(({ date }) => week.has(date))
-    .map((day) => ({
-      day,
-      lastDay,
-      people: people.map(({ name }) => ({
-        name,
-        works: isOn({ name, date: day.date }),
-        workedLast: isOn({ name, date: lastDay?.date }),
-      })),
-    }));
+    .map((day) => {
+      const lastTime = lastTimeOf(day);
+      return {
+        day,
+        lastTime,
+        people: people.map(({ name }) => ({
+          name,
+          works: isOn({ name, date: day.date }),
+          workedLast: isOn({ name, date: lastTime?.date }),
+        })),
+      };
+    });
 }

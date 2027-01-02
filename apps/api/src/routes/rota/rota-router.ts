@@ -137,7 +137,15 @@ export function rotaEndpoints(dependencies: RotaEndpointsDependencies): Endpoint
   const discardChanges = discardChangesController(createDiscardChangesService({ db, clock }));
   const copyLastWeek = copyLastWeekController(createCopyLastWeekService({ db, clock }), rotaView.rotaOf);
   const draft = draftController(
-    createDraftService({ db, clock, logger, answerModel, isAvailableFor: isDraftAvailableFor, draftSettings }),
+    createDraftService({
+      db,
+      clock,
+      logger,
+      answerModel,
+      isAvailableFor: isDraftAvailableFor,
+      draftSettings,
+      bankHolidays,
+    }),
   );
   const clearDrafted = clearDraftedShiftsController(createClearDraftedShiftsService({ db, clock }));
   const shortfalls = getShortfallsController(createGetShortfallsService({ db, clock }));

@@ -1,4 +1,4 @@
-import { apiErrorCode, memberRole, type MemberRole, localDateOf, type DepartmentDaysWorked } from '@rota-ready/shared';
+import { apiErrorCode, memberRole, type DepartmentDaysWorked } from '@rota-ready/shared';
 import type { Venue } from '#src/generated/prisma/client.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
@@ -8,28 +8,17 @@ import type { BankHolidayService } from '#src/modules/bank-holidays/bank-holiday
 import { compareDepartment } from '#src/modules/comparisons/compare-department.js';
 import { canEditDepartment } from '#src/modules/department-access/can-edit-department.js';
 import type { RotaDepartment } from '#src/modules/rotas/rota-data.js';
-import {
-  countDepartmentsWithoutAccess,
-  findActiveStaffMember,
-  findPublishedWeeksListing,
-  findStaffMemberEditableBy,
-  findShiftsWorked,
-} from './get-department-days-worked-data.js';
-import {
-  chooseDays,
-  bigDaysOf,
-  weekendsOf,
-  rangeToLookUp,
-  whatWeKnowOf,
-} from '#src/routes/staff-members/get-department-days-worked/service-utils/department-days-worked.js';
+import { chooseDays } from '#src/modules/big-days/big-days.js';
+import { findBigDaysOfStaff } from '#src/modules/big-days/find-big-days.js';
+import { seesEveryDepartment, type Asked } from '#src/modules/department-access/sees-every-department.js';
+import { findActiveStaffMember, findStaffMemberEditableBy } from './get-department-days-worked-data.js';
+import { weekendsOf } from '#src/routes/staff-members/get-department-days-worked/service-utils/department-days-worked.js';
 
 interface GetDepartmentDaysWorkedServiceDependencies {
   db: Db;
   clock: Clock;
   bankHolidays: BankHolidayService;
 }
-
-type Asked = { role: MemberRole; userId: string };
 
 type GetDepartmentDaysWorkedArguments = {
   department: RotaDepartment;
@@ -46,10 +35,6 @@ async function findAskedFor(db: Db, { key, department, asked }: FindAskedForArgu
   }
   const mayAsk = await canEditDepartment(db, { userId: asked.userId, departmentId: department.id });
   return mayAsk ? findStaffMemberEditableBy(db, { key, userId: asked.userId }) : null;
-}
-
-async function seesEveryDepartment(db: Db, venueId: string, { role, userId }: Asked) {
-  return role === memberRole.owner || (await countDepartmentsWithoutAccess(db, { venueId, userId })) === 0;
 }
 
 export function createGetDepartmentDaysWorkedService({
@@ -75,18 +60,8 @@ export function createGetDepartmentDaysWorkedService({
       return { ok: true, daysWorked: { weekends, bigDays: [] } };
     }
     const chosen = chooseDays({ weekStart, bankHolidays: await bankHolidays.allOf(venue) });
-    const { weeks, startingBetween } = rangeToLookUp({ chosen, timeZone: venue.timeZone });
-    const [publishedWeeksListing, shifts] = await Promise.all([
-      findPublishedWeeksListing(db, { key, weeks }),
-      findShiftsWorked(db, { key, startingBetween }),
-    ]);
-    const dayWorked = whatWeKnowOf({
-      timeZone: venue.timeZone,
-      today: localDateOf(clock.now(), venue.timeZone),
-      shiftStarts: shifts.map(({ startsAt }) => startsAt),
-      publishedWeeksListing,
-    });
-    return { ok: true, daysWorked: { weekends, bigDays: bigDaysOf({ chosen, dayWorked }) } };
+    const bigDaysOfThem = await findBigDaysOfStaff({ db, clock }, { venue, staffMemberIds: [staffMemberId], chosen });
+    return { ok: true, daysWorked: { weekends, bigDays: bigDaysOfThem.get(staffMemberId) ?? [] } };
   };
 }
 

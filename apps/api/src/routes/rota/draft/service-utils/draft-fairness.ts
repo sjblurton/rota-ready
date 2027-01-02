@@ -17,6 +17,15 @@ import { duration } from './draft-duration.js';
 const ROUNDED_TO_MINUTES = 30;
 const FEWEST_DAYS_IN_A_ROW_TO_MENTION = 3;
 
+export interface BigDayTurn {
+  name: string;
+  date: string;
+  lastDate: string;
+}
+
+const bigDayText = ({ name, date, lastDate }: BigDayTurn) =>
+  `Worked ${name} last time (${formatLocalDate(lastDate, { withYear: true })}): ask them last for ${formatLocalDate(date)}.`;
+
 export type DraftTimeBalance = TimeBalance & { isAcrossDepartments: boolean; maximumMinutes: number | null };
 
 const toNearestStep = (minutes: number) => Math.round(minutes / ROUNDED_TO_MINUTES) * ROUNDED_TO_MINUTES;
@@ -150,16 +159,19 @@ type FairnessNotesOfArguments = WeekOfDraft & {
   timeBalance: DraftTimeBalance | null;
   workDays: WorkDays | null;
   shares: FairShare[];
+  bigDayTurns: BigDayTurn[];
   note: string | null;
 };
 
-export function fairnessNotesOf({ timeBalance, workDays, shares, note, ...week }: FairnessNotesOfArguments): string[] {
+export function fairnessNotesOf(staffMember: FairnessNotesOfArguments): string[] {
+  const { timeBalance, workDays, shares, bigDayTurns, note, ...week } = staffMember;
   const time = timeBalance && timeText(timeBalance);
   const across = timeBalance?.isAcrossDepartments ? ' Hours and days are across all their Departments.' : '';
   const context = { isOwedTimeOff: (timeBalance?.change?.minutes ?? 0) < 0, hasNote: note !== null };
   return [
     ...(time ? [`${time}${across}`] : []),
     ...(workDays ? dayNotesOf({ workDays, timeBalance, ...week }) : []),
+    ...bigDayTurns.map(bigDayText),
     ...shares.map((share) => shareText({ share, ...context })),
   ];
 }

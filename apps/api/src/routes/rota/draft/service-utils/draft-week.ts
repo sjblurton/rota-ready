@@ -5,6 +5,9 @@ import {
   ordinaryWeeksOf,
   workDaysOf,
   type WorkDays,
+  bigDayKind,
+  closedDayOn,
+  dayWorkedState,
   fairSharesOf,
   localDateOf,
   minutesWorked,
@@ -13,11 +16,18 @@ import {
   unavailableOfStaffMember,
   weekStartOf,
   zonedTimeToUtc,
+  memberRole,
   type FairShare,
+  type DepartmentClose,
   rotaStatus,
 } from '@rota-ready/shared';
 import type { Venue } from '#src/generated/prisma/client.js';
 import type { Db } from '#src/lib/db.js';
+import type { Clock } from '#src/lib/clock.js';
+import type { BankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
+import { chooseDays } from '#src/modules/big-days/big-days.js';
+import { findBigDaysOfStaff } from '#src/modules/big-days/find-big-days.js';
+import { seesEveryDepartment, type Asked } from '#src/modules/department-access/sees-every-department.js';
 import { findDatesWorked } from '#src/modules/draft/draft-worked-dates.js';
 import { findActiveDepartments } from '#src/modules/departments/department-data.js';
 import {
@@ -41,7 +51,7 @@ import {
   findShiftNeedsOfDepartment,
   findStaffWorkingDepartment,
 } from '#src/routes/rota/draft/draft-data.js';
-import type { DraftTimeBalance } from './draft-fairness.js';
+import type { BigDayTurn, DraftTimeBalance } from './draft-fairness.js';
 import { draftPrompt, DRAFT_PAST_WEEKS, type ShiftToDraftAround, type StaffMemberToDraft } from './draft-prompt.js';
 
 export interface DraftDepartment extends RotaDepartment {
@@ -160,9 +170,65 @@ async function findTeamFairness(
   );
 }
 
-type StaffToDraftArguments = { venue: Venue; department: DraftDepartment; weekStart: string; isForManager: boolean };
+const BIG_DAY_NAMES = {
+  [bigDayKind.christmas_eve]: 'Christmas Eve',
+  [bigDayKind.new_years_eve]: "New Year's Eve",
+  [bigDayKind.bank_holiday]: 'Bank Holiday',
+};
 
-async function staffToDraft(db: Db, { venue, department, weekStart, isForManager }: StaffToDraftArguments) {
+interface DraftWeekDependencies {
+  db: Db;
+  clock: Clock;
+  bankHolidays: BankHolidayService;
+}
+
+type FindBigDayTurnsArguments = {
+  venue: Venue;
+  weekStart: string;
+  departmentClose: DepartmentClose;
+  staffMemberIds: string[];
+  asked: Asked;
+};
+
+async function findBigDayTurns(
+  { db, clock, bankHolidays }: DraftWeekDependencies,
+  { venue, weekStart, departmentClose, staffMemberIds, asked }: FindBigDayTurnsArguments,
+): Promise<Map<string, BigDayTurn[]>> {
+  if (!(await seesEveryDepartment(db, venue.id, asked))) {
+    return new Map();
+  }
+  const { bigDays } = chooseDays({ weekStart, bankHolidays: await bankHolidays.allOf(venue) });
+  const openInThisWeek = bigDays.filter(({ date, inThisWeek }) => inThisWeek && !closedDayOn(date, departmentClose));
+  const ofStaff = await findBigDaysOfStaff(
+    { db, clock },
+    { venue, staffMemberIds, chosen: { bigDays: openInThisWeek } },
+  );
+  return new Map(
+    [...ofStaff].map(([id, theirs]) => [
+      id,
+      theirs
+        .filter(({ lastTime }) => lastTime.state === dayWorkedState.worked)
+        .map(({ kind, title, date, lastTime }) => ({
+          name: title ?? BIG_DAY_NAMES[kind],
+          date,
+          lastDate: lastTime.date,
+        })),
+    ]),
+  );
+}
+
+type StaffToDraftArguments = {
+  venue: Venue;
+  department: DraftDepartment;
+  weekStart: string;
+  departmentClose: DepartmentClose;
+  asked: Asked;
+};
+
+async function staffToDraft(
+  { db, clock, bankHolidays }: DraftWeekDependencies,
+  { venue, department, weekStart, departmentClose, asked }: StaffToDraftArguments,
+) {
   const [staff, unavailable] = await Promise.all([
     findStaffWorkingDepartment(db, { venueId: venue.id, departmentId: department.id }),
     findUnavailableOfVenueInWeek(db, { venueId: venue.id, weekStart }),
@@ -179,6 +245,10 @@ async function staffToDraft(db: Db, { venue, department, weekStart, isForManager
       maximumMinutes,
     })),
   });
+  const bigDayTurns = await findBigDayTurns(
+    { db, clock, bankHolidays },
+    { venue, weekStart, departmentClose, staffMemberIds: staff.map(({ id }) => id), asked },
+  );
   return staff.map(({ id, name, roles, usualRole, targetMinutes, maximumMinutes, note }): StaffMemberToDraft => ({
     id,
     name,
@@ -186,11 +256,12 @@ async function staffToDraft(db: Db, { venue, department, weekStart, isForManager
     usualRole: usualRole.name,
     targetHours: hoursFromMinutes(targetMinutes),
     maximumHours: hoursFromMinutes(maximumMinutes),
-    note: isForManager ? null : note,
+    note: asked.role === memberRole.manager ? null : note,
     unavailable: unavailableOfStaffMember(id, unavailable),
     timeBalance: fairness.get(id)?.timeBalance ?? null,
     fairShares: fairness.get(id)?.fairShares ?? [],
     workDays: fairness.get(id)?.workDays ?? null,
+    bigDayTurns: bigDayTurns.get(id) ?? [],
   }));
 }
 
@@ -199,19 +270,19 @@ type PromptForWeekArguments = {
   department: DraftDepartment;
   weekStart: string;
   instructions: string | null;
-  isForManager: boolean;
+  asked: Asked;
 };
 
 export async function promptForWeek(
-  db: Db,
-  { venue, department, weekStart, instructions, isForManager }: PromptForWeekArguments,
+  { db, clock, bankHolidays }: DraftWeekDependencies,
+  { venue, department, weekStart, instructions, asked }: PromptForWeekArguments,
 ) {
-  const [departments, staff, roles, shiftNeeds, departmentClose, specialDays, pastWeeks] = await Promise.all([
+  const departmentClose = await closesOf(db, venue, department.id);
+  const [departments, staff, roles, shiftNeeds, specialDays, pastWeeks] = await Promise.all([
     findActiveDepartments(db, venue.id),
-    staffToDraft(db, { venue, department, weekStart, isForManager }),
+    staffToDraft({ db, clock, bankHolidays }, { venue, department, weekStart, departmentClose, asked }),
     findActiveRolesOfDepartment(db, department.id),
     findShiftNeedsOfDepartment(db, department),
-    closesOf(db, venue, department.id),
     findSpecialDaysFrom(db, venue, weekStart),
     findRecentPublishedWeeksOfDepartment(db, {
       departmentId: department.id,
@@ -234,7 +305,7 @@ export async function promptForWeek(
     departmentClose,
     specialDays,
     staff,
-    shifts: isForManager ? withoutOtherDepartmentsRoles(shifts, department.id) : shifts,
+    shifts: asked.role === memberRole.manager ? withoutOtherDepartmentsRoles(shifts, department.id) : shifts,
     pastWeeks,
     instructions,
   });

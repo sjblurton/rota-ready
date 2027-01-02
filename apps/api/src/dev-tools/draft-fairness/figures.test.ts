@@ -137,24 +137,24 @@ describe.each([
 
 describe('when the Week has a big day', () => {
   const goodFriday = { date: '2027-03-26', title: 'Good Friday' };
+  const lastGoodFriday = { date: '2026-04-03', title: 'Good Friday' };
   const newYearsDay = { date: '2027-01-01', title: "New Year's Day" };
-  const newYearsEve = { date: '2026-12-31', title: "New Year's Eve" };
   let figures: BigDayFigures[];
 
   beforeEach(() => {
     figures = bigDaysOf({
       people: [JOHN, { name: 'Jane', targetHours: null }],
-      shifts: [shiftOn({ date: newYearsDay.date }), shiftOn({ date: goodFriday.date })],
+      shifts: [shiftOn({ date: lastGoodFriday.date }), shiftOn({ date: goodFriday.date })],
       weekStart: '2027-03-22',
-      bigDays: [goodFriday, newYearsDay, newYearsEve],
+      bigDays: [goodFriday, newYearsDay, lastGoodFriday],
     });
   });
 
-  it('says who works it and who worked the last one', () => {
+  it('says who works it and who worked it the time before', () => {
     expect(figures).toEqual([
       {
         day: goodFriday,
-        lastDay: newYearsDay,
+        lastTime: lastGoodFriday,
         people: [
           { name: 'John', works: true, workedLast: true },
           { name: 'Jane', works: false, workedLast: false },
