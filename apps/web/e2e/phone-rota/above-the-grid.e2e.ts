@@ -96,11 +96,14 @@ test.describe.serial('when a week with warnings is opened on a phone', () => {
     await openWeek(draftWeek);
   });
 
+  test('makes the warnings line tall enough to tap', async () => {
+    const warnings = page.getByRole('status').getByRole('button', { name: warningsButtonName });
+    expect((await warnings.boundingBox())?.height).toBeGreaterThanOrEqual(minimumTapHeight);
+  });
+
   test('keeps the warnings to one line', async ({ browserName }, testInfo) => {
     const warnings = page.getByRole('status').getByRole('button', { name: warningsButtonName });
-    const height = (await warnings.boundingBox())?.height;
-    expect(height).toBeGreaterThanOrEqual(minimumTapHeight);
-    expect(height).toBeLessThan(minimumTapHeight * 1.5);
+    expect((await warnings.boundingBox())?.height).toBeLessThan(minimumTapHeight * 1.5);
     await screenshotStep(page, { browserName, testInfo, name: 'warnings-closed' });
   });
 
@@ -121,8 +124,11 @@ test.describe.serial('when a week with warnings is opened on a phone', () => {
     const warnings = page.getByRole('status').getByRole('button', { name: warningsButtonName });
     await openSection(warnings, page.locator('body'));
     await expect(warnings).toHaveText(/Tap to hide\.$/);
-    await expect(page.getByRole('list', { name: /warnings/i }).first()).toBeVisible();
     await screenshotStep(page, { browserName, testInfo, name: 'warnings-open' });
+  });
+
+  test('lists the warnings once open', async () => {
+    await expect(page.getByRole('list', { name: /warnings/i }).first()).toBeVisible();
   });
 
   test('says in the open warnings that saving and Publish still work', async () => {

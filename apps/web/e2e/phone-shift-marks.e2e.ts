@@ -157,23 +157,31 @@ test.describe.serial('Shift marks on the phone Rota', () => {
     await expect(closed.locator('svg')).toHaveCount(1);
   });
 
-  test('lists every mark in words in Edit Shift, and the warning in words above the buttons', async ({
-    browserName,
-  }, testInfo) => {
+  test('lists every mark in words in Edit Shift', async () => {
     await shiftOf('Ivy Cole').click();
     await expect(listedMarks()).toHaveText(['Not seen yet', 'Not sent to staff yet', 'Has a note, under Notes below']);
+  });
+
+  test('says the warning in words when its line is opened', async () => {
     await editShift().locator('[data-shift-warnings]').getByRole('button', { expanded: false }).click();
     await expect(
       editShift()
         .locator('[data-shift-warnings]')
         .getByText(/Ivy Cole is Unavailable/),
     ).toHaveCount(1);
+  });
+
+  test('keeps the warning above the buttons', async ({ browserName }, testInfo) => {
     await expect(editShift().locator('[data-dialog-footer] [data-shift-warnings]')).toBeVisible();
     const warningLine = await editShift().locator('[data-shift-warnings]').boundingBox();
     const saveButton = await editShift().getByRole('button', { name: 'Save changes' }).boundingBox();
     expect((warningLine?.y ?? 0) + (warningLine?.height ?? 0)).toBeLessThanOrEqual(saveButton?.y ?? 0);
     await screenshotStep(page, { browserName, testInfo, name: 'edit-warned', viewportOnly: true });
+  });
+
+  test('closes Edit Shift on Escape', async () => {
     await page.keyboard.press('Escape');
+    await expect(editShift()).toBeHidden();
   });
 
   test('says Needs cover once, with the reason', async ({ browserName }, testInfo) => {

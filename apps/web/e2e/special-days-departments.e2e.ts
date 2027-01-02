@@ -137,7 +137,7 @@ test.describe.serial('when a private party closes the Kitchen for the day', () =
 
   test('opens Add a Shift for Alex', async () => {
     await page.getByRole('button', { name: `Add Shift for Alex Smith, ${formatLocalDate(partyDate)}` }).click();
-    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toContainText('Alex Smith');
   });
 
   test('ends Until close at the late close', async () => {
