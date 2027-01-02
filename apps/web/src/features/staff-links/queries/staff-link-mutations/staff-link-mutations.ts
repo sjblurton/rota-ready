@@ -57,13 +57,13 @@ async function isStaffLinkGone(queryClient: QueryClient, token: string) {
 interface UseSetCoverRequestOptions {
   onSuccess?: () => void;
   onAnswered?: () => void;
-  onShiftRemoved?: () => void;
+  saysShiftRemovedItself?: boolean;
 }
 
 export function useSetCoverRequest(
   token: string,
   shift: StaffLinkShift,
-  { onSuccess, onAnswered, onShiftRemoved }: UseSetCoverRequestOptions = {},
+  { onSuccess, onAnswered, saysShiftRemovedItself = false }: UseSetCoverRequestOptions = {},
 ) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -75,11 +75,14 @@ export function useSetCoverRequest(
     const { queryKey } = staffLinkPageQuery(token);
     const page = queryClient.getQueryData(queryKey);
     const fetchedAt = queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0;
-    if (page && isShiftRemoved({ page, shift, fetchedAt })) {
-      onShiftRemoved?.();
+    const isRemoved = page && isShiftRemoved({ page, shift, fetchedAt });
+    if (!isRemoved) {
+      toastApiError(t, notFound);
       return;
     }
-    toastApiError(t, notFound);
+    if (!saysShiftRemovedItself) {
+      toast(t('errors.shiftRemoved'));
+    }
   }
 
   return useMutation({

@@ -1,7 +1,6 @@
 import type { StaffLinkShift } from '@rota-ready/shared';
 import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { useSetCoverRequest } from '@/features/staff-links/queries/staff-link-mutations/staff-link-mutations';
 import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 
@@ -15,10 +14,7 @@ interface CanWorkItButtonProps {
 
 export function CanWorkItButton({ token, shift, day, buttonRef, onAnswered }: CanWorkItButtonProps) {
   const { t } = useTranslation();
-  const takeBack = useSetCoverRequest(token, shift, {
-    onAnswered,
-    onShiftRemoved: () => toast(t('errors.shiftRemoved')),
-  });
+  const takeBack = useSetCoverRequest(token, shift, { onAnswered });
 
   return (
     <FullSizeButton

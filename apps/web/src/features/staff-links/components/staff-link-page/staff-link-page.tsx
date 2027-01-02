@@ -8,7 +8,10 @@ import { InstallButton } from './install-button/install-button';
 import { InstallCard } from './install-card/install-card';
 import { InvalidStaffLink } from '@/features/staff-links/components/invalid-staff-link/invalid-staff-link';
 import { RemovedShifts } from './removed-shifts/removed-shifts';
-import { staffLinkPageQuery } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
+import {
+  HELD_PAGE_FRESH_FOR_MS,
+  staffLinkPageQuery,
+} from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 import type { WholeRotaSearch } from '@/features/staff-links/schemas/whole-rota-search-schema/whole-rota-search-schema';
 import { StaffAppHead } from './staff-app-head/staff-app-head';
 import { UpcomingShifts } from './upcoming-shifts/upcoming-shifts';
@@ -23,7 +26,10 @@ interface StaffLinkPageProps {
 
 export function StaffLinkPage({ token, search }: StaffLinkPageProps) {
   const { t } = useTranslation();
-  const { data: page, error } = useSuspenseQuery(staffLinkPageQuery(token));
+  const { data: page, error } = useSuspenseQuery({
+    ...staffLinkPageQuery(token),
+    staleTime: HELD_PAGE_FRESH_FOR_MS,
+  });
   const install = useInstallOffer(page.app.id);
   const headingRef = useRef<HTMLHeadingElement>(null);
 

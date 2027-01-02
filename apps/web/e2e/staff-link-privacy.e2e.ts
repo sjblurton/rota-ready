@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import { openJourneyPage, phoneOptions, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addDepartment,
@@ -19,6 +19,8 @@ let venueId: string;
 let samId: string;
 let samsLink: string;
 let page: Page;
+
+const staffPageRequest = /\/api\/staff-links\/[^/]+$/;
 
 test.beforeAll(async ({ baseURL }) => {
   owner = await signUpOwner(baseURL);
@@ -117,6 +119,7 @@ for (const { way } of [{ way: 'their Staff Link' }, { way: 'the installed app' }
       const role = await addRole(owner, { venueId, name: `Runner for ${way}` });
       staffMemberId = (await addStaffMember(owner, venueId, { name: 'Lou Hart', roleId: role.id })).id;
       page = await openJourneyPage(browser, phoneOptions(browser));
+      await page.clock.install();
       await page.goto(await staffLinkOf(owner, { venueId, staffMemberId }));
       await expect(page.getByRole('heading', { name: 'Hi Lou' })).toBeVisible();
       if (way === 'the installed app') {
@@ -132,11 +135,79 @@ for (const { way } of [{ way: 'their Staff Link' }, { way: 'the installed app' }
     });
 
     test('Back says the link no longer works', async () => {
+      await page.clock.fastForward(2000);
       await page.getByRole('main').getByRole('button', { name: 'Back', exact: true }).click();
       await expect(page.getByRole('heading', { name: "This link isn't valid" })).toBeVisible();
     });
   });
 }
+
+test.describe.serial('when asking for the page fails once on each Back from Privacy', () => {
+  test.beforeAll(async ({ browser }) => {
+    await openSamsPage(browser);
+    await openPrivacyLater();
+    await failTheNextAsk();
+    const failed = page.waitForResponse((response) => response.status() === 429);
+    await page.getByRole('main').getByRole('button', { name: 'Back', exact: true }).click();
+    await failed;
+    await openPrivacyLater();
+    await failTheNextAsk();
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('the second Back still shows the page', async () => {
+    await page.getByRole('main').getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
+  });
+});
+
+test.describe.serial('when Back from Privacy is pressed twice with no connection', () => {
+  test.beforeAll(async ({ browser }) => {
+    await openSamsPage(browser);
+    await openPrivacyLater();
+    await page.route(staffPageRequest, (route) => route.abort());
+    const failed = page.waitForEvent('requestfailed');
+    await page.getByRole('main').getByRole('button', { name: 'Back', exact: true }).click();
+    await failed;
+    await openPrivacyLater();
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('the second Back still shows the page', async () => {
+    await page.getByRole('main').getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
+  });
+});
+
+test.describe.serial('when a Staff Link is opened for the first time', () => {
+  const asks: string[] = [];
+
+  test.beforeAll(async ({ browser }) => {
+    page = await openJourneyPage(browser, phoneOptions(browser));
+    page.on('request', (request) => {
+      if (staffPageRequest.test(request.url())) {
+        asks.push(request.url());
+      }
+    });
+    await page.goto(samsLink);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('the page is asked for once', async () => {
+    await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(asks).toHaveLength(1);
+  });
+});
 
 test.describe.serial('when a visitor opens Privacy from the sign-up page', () => {
   test.beforeAll(async ({ browser }) => {
@@ -181,3 +252,20 @@ test.describe.serial('when a Staff Member works in two Departments', () => {
     await expect(page.getByText("anyone with it can see your Shifts and your Departments' Rotas.")).toBeVisible();
   });
 });
+
+async function openSamsPage(browser: Browser) {
+  page = await openJourneyPage(browser, phoneOptions(browser));
+  await page.clock.install();
+  await page.goto(samsLink);
+  await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
+}
+
+async function openPrivacyLater() {
+  await page.clock.fastForward(2000);
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click();
+  await expect(page.getByRole('main').getByRole('button', { name: 'Back', exact: true })).toBeVisible();
+}
+
+async function failTheNextAsk() {
+  await page.route(staffPageRequest, (route) => route.fulfill({ status: 429, json: {} }), { times: 1 });
+}

@@ -335,19 +335,23 @@ for (const { width, options } of [
 ]) {
   test.describe.serial(`when the open box is still asking for the link on a ${width}`, () => {
     let copyBox: Box;
+    let regenerateBox: Box;
+    let address: string;
 
     test.beforeAll(async ({ browser }) => {
       const name = `Max ${width}`;
-      await addStaffMember(owner, venue.id, { name, roleId });
+      const { id: staffMemberId } = await addStaffMember(owner, venue.id, { name, roleId });
       page = await openJourneyPage(browser, {
         ...options(browser),
         permissions: ['clipboard-read', 'clipboard-write'],
       });
-      await openStaffLinkBox(name, width);
+      await openStaffLinkBox({ name, width });
       await page.evaluate(() => navigator.clipboard.writeText('nothing yet'));
       await page.getByRole('button', { name: 'Copy link' }).focus();
       await waitForAnimations(page.getByRole('dialog'));
       copyBox = await page.getByRole('button', { name: 'Copy link' }).boundingBox();
+      regenerateBox = await page.getByRole('button', { name: 'Make a new link' }).boundingBox();
+      address = await staffLinkOf(owner, { venueId: venue.id, staffMemberId });
       await page.route(/\/staff-link$/, () => undefined);
     });
 
@@ -362,6 +366,21 @@ for (const { width, options } of [
 
     test('Copy link stays where it was', async () => {
       expect(await page.getByRole('button', { name: 'Copy link' }).boundingBox()).toEqual(copyBox);
+    });
+
+    test('Make a new link stays where it was', async () => {
+      expect(await page.getByRole('button', { name: 'Make a new link' }).boundingBox()).toEqual(regenerateBox);
+    });
+
+    test('the box says it is getting the link', async () => {
+      await expect(page.getByRole('dialog')).toContainText(width === 'phone' ? 'Getting the current link…' : 'Link');
+      await expect(
+        width === 'phone' ? page.getByRole('dialog') : page.getByPlaceholder('Getting the current link…'),
+      ).toBeVisible();
+    });
+
+    test('the address is nowhere on the page', async () => {
+      expect(await page.content()).not.toContain(address.slice(address.lastIndexOf('/') + 1));
     });
 
     test('keyboard focus stays on Copy link', async () => {
@@ -383,7 +402,7 @@ test.describe.serial('when the tab is left and come back to with the new link qu
   test.beforeAll(async ({ browser }) => {
     await addStaffMember(owner, venue.id, { name: 'Ren Ito', roleId });
     page = await openJourneyPage(browser);
-    await openStaffLinkBox('Ren Ito', 'computer');
+    await openStaffLinkBox({ name: 'Ren Ito', width: 'computer' });
     await page.getByRole('button', { name: 'Make a new link' }).press('Enter');
     await expect(page.getByRole('alertdialog')).toBeVisible();
     await page.route(/\/staff-link$/, () => undefined);
@@ -407,7 +426,7 @@ test.describe.serial('when an old answer arrives after a new link was made', () 
   test.beforeAll(async ({ browser }) => {
     const { id: staffMemberId } = await addStaffMember(owner, venue.id, { name: 'Bo Reyes', roleId });
     page = await openJourneyPage(browser, { permissions: ['clipboard-read', 'clipboard-write'] });
-    await openStaffLinkBox('Bo Reyes', 'computer');
+    await openStaffLinkBox({ name: 'Bo Reyes', width: 'computer' });
     const held = Promise.withResolvers<string>();
     letTheOldAnswerGo = () => held.resolve('go');
     let isAnswered = false;
@@ -444,37 +463,6 @@ test.describe.serial('when an old answer arrives after a new link was made', () 
   });
 });
 
-test.describe.serial('when the refresh on Back has already failed once', () => {
-  const staffPage = /\/api\/staff-links\/[^/]+$/;
-
-  async function failTheNextAsk() {
-    await page.route(staffPage, (route) => route.fulfill({ status: 429, json: {} }), { times: 1 });
-  }
-
-  test.beforeAll(async ({ browser }) => {
-    const kai = await publishedShiftFor('Kai Webb');
-    await openStaffPage(browser, kai.link);
-    await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click();
-    await failTheNextAsk();
-    const failed = page.waitForResponse((response) => response.status() === 429);
-    await page.getByRole('main').getByRole('button', { name: 'Back' }).click();
-    await failed;
-    await expect(page.getByRole('heading', { name: 'Hi Kai' })).toBeVisible();
-    await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click();
-    await failTheNextAsk();
-  });
-
-  test.afterAll(async () => {
-    await page.close();
-  });
-
-  test('Back still shows the Shifts when asking fails once more', async () => {
-    await page.getByRole('main').getByRole('button', { name: 'Back' }).click();
-    await expect(page.getByRole('heading', { name: 'Hi Kai' })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Ask for cover for your Shift/ })).toBeVisible();
-  });
-});
-
 async function publishedShiftFor(name: string) {
   const weekStart = addDays(firstWeek, 7 * weeksUsed++);
   const { id: staffMemberId } = await addStaffMember(owner, venue.id, { name, roleId });
@@ -507,7 +495,7 @@ async function replaceLink(staffMemberId: string) {
   expect((await owner.api.post(path)).ok()).toBe(true);
 }
 
-async function openStaffLinkBox(name: string, width: string) {
+async function openStaffLinkBox({ name, width }: { name: string; width: string }) {
   await logIn(page, owner, venueName);
   await page.goto(`/venues/${venue.id}/staff`);
   if (width === 'phone') {

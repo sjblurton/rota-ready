@@ -56,6 +56,8 @@ function retryStaffLink(failureCount: number, error: Error) {
   return !hasErrorCode(error, apiErrorCode.not_found) && !isApiDown(error) && failureCount < MAX_RETRIES;
 }
 
+export const HELD_PAGE_FRESH_FOR_MS = 1000;
+
 export function staffLinkPageQuery(token: string) {
   return queryOptions({
     queryKey: ['staff-links', token],
@@ -159,13 +161,6 @@ export function refetchStaffLinkPage(queryClient: QueryClient, token: string) {
   }
   const options = queryClient.defaultQueryOptions({ queryKey, queryFn, retry: false });
   return queryClient.getQueryCache().build(queryClient, options).fetch(options, { cancelRefetch: true });
-}
-
-export function refreshHeldStaffLinkPage(queryClient: QueryClient, token: string) {
-  const held = queryClient.getQueryState(staffLinkPageQuery(token).queryKey);
-  if (held?.data && !held.isInvalidated) {
-    void refetchStaffLinkPage(queryClient, token).catch(() => undefined);
-  }
 }
 
 export async function refetchStaffLinkPageInTime(queryClient: QueryClient, token: string) {

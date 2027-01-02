@@ -23,28 +23,30 @@ interface PhoneStaffLinkProps {
 export function PhoneStaffLink({ venueId, staffMember, staffLink }: PhoneStaffLinkProps) {
   const { t } = useTranslation();
   const copyStaffLink = useCopyStaffLink();
-  const token = staffLink.isError ? undefined : staffLink.data?.token;
-  const isAsking = staffLink.isFetching;
+  const held = staffLink.isError ? undefined : staffLink.data?.token;
+  const token = staffLink.isFetching ? undefined : held;
 
   function renderLink() {
-    if (!token) {
+    if (!held) {
       return <StaffLinkUnloaded staffLink={staffLink} />;
     }
-    const url = staffLinkUrl(token);
+    const url = token && staffLinkUrl(token);
     return (
       <>
-        <p
-          className={`rounded-lg bg-muted p-3 wrap-anywhere select-all ${isAsking ? 'text-muted-foreground opacity-50' : ''}`}
-        >
-          {url}
+        <p className="min-h-24 rounded-lg bg-muted p-3 wrap-anywhere">
+          {url ? (
+            <span className="select-all">{url}</span>
+          ) : (
+            <span className="text-muted-foreground">{t('staffLink.asking')}</span>
+          )}
         </p>
         <div className="flex flex-col gap-2.5 [&>*]:h-11 [&>*]:text-base [&>*]:font-semibold">
           <Button variant="outline" className="aria-disabled:opacity-50" asChild>
-            <HeldBackAnchor isHeldBack={isAsking} href={url} target="_blank" rel="noreferrer">
+            <HeldBackAnchor href={url} target="_blank" rel="noreferrer">
               {t('staffLink.open')}
             </HeldBackAnchor>
           </Button>
-          <WhatsAppButton venueId={venueId} staffMember={staffMember} token={token} isHeldBack={isAsking} />
+          <WhatsAppButton venueId={venueId} staffMember={staffMember} token={token} />
           <RegenerateStaffLinkDialog venueId={venueId} staffMember={staffMember} />
         </div>
       </>
@@ -64,12 +66,12 @@ export function PhoneStaffLink({ venueId, staffMember, staffLink }: PhoneStaffLi
         </div>
         {renderLink()}
       </DialogBody>
-      {token && (
+      {held && (
         <DialogFooter>
           <Button
             className="aria-disabled:opacity-50"
-            aria-disabled={isAsking}
-            onClick={() => !isAsking && void copyStaffLink({ token, name: staffMember.name })}
+            aria-disabled={!token}
+            onClick={() => token && void copyStaffLink({ token, name: staffMember.name })}
           >
             {t('staffLink.copy')}
           </Button>

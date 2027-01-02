@@ -3,7 +3,6 @@ import { StaffAppPage } from '@/features/staff-links/components/staff-app-page/s
 import { StaffLinkPageError } from '@/features/staff-links/components/staff-link-page-error/staff-link-page-error';
 import {
   loadWholeRota,
-  refreshHeldStaffLinkPage,
   staffAppTokenQuery,
   staffLinkPageQuery,
 } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
@@ -12,17 +11,14 @@ import { wholeRotaSearchSchema } from '@/features/staff-links/schemas/whole-rota
 export const Route = createFileRoute('/my-shifts/$staffMemberId')({
   validateSearch: wholeRotaSearchSchema,
   loaderDeps: ({ search }) => ({ isWholeRota: search.rota === true }),
-  loader: async ({ context, params, deps, location, cause }) => {
+  loader: async ({ context, params, deps, location }) => {
     const token = await context.queryClient.query(staffAppTokenQuery(params.staffMemberId));
     if (!token) {
       return;
     }
-    if (cause === 'enter' && !deps.isWholeRota) {
-      refreshHeldStaffLinkPage(context.queryClient, token);
-    }
     const loading = deps.isWholeRota
       ? loadWholeRota(context.queryClient, { token, search: wholeRotaSearchSchema.parse(location.search) })
-      : context.queryClient.query(staffLinkPageQuery(token));
+      : context.queryClient.query({ ...staffLinkPageQuery(token), staleTime: 'static' });
     await loading.catch(() => undefined);
   },
   errorComponent: StaffLinkPageError,

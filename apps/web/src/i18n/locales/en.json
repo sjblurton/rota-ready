@@ -1390,6 +1390,7 @@
     "title": "{{name}}'s Staff Link",
     "description": "Anyone with this link can see {{firstName}}'s Shifts and Department's Rota, so send it only to {{firstName}}.",
     "url": "Link",
+    "asking": "Getting the current link…",
     "copy": "Copy link",
     "copied": "{{name}}'s link copied",
     "copyFailed": "Couldn't copy the link. Select it and copy it yourself.",

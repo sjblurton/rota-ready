@@ -36,33 +36,36 @@ export function ComputerStaffLink({ venueId, staffMember, staffLink }: ComputerS
         </DialogBody>
       );
     }
-    const { token } = staffLink.data;
-    const url = staffLinkUrl(token);
-    const isAsking = staffLink.isFetching;
+    const token = staffLink.isFetching ? undefined : staffLink.data.token;
+    const url = token && staffLinkUrl(token);
     return (
       <>
         <DialogBody>
           <Field>
             <FieldLabel htmlFor={`${id}-url`}>{t('staffLink.url')}</FieldLabel>
-            <div className={isAsking ? 'opacity-50' : ''}>
-              <Input id={`${id}-url`} readOnly value={url} onFocus={(event) => event.currentTarget.select()} />
-            </div>
+            <Input
+              id={`${id}-url`}
+              readOnly
+              value={url ?? ''}
+              placeholder={t('staffLink.asking')}
+              onFocus={(event) => event.currentTarget.select()}
+            />
           </Field>
           <div className="flex gap-2">
             <Button variant="outline" className="aria-disabled:opacity-50" asChild>
-              <HeldBackAnchor isHeldBack={isAsking} href={url} target="_blank" rel="noreferrer">
+              <HeldBackAnchor href={url} target="_blank" rel="noreferrer">
                 {t('staffLink.open')}
               </HeldBackAnchor>
             </Button>
-            <WhatsAppButton venueId={venueId} staffMember={staffMember} token={token} isHeldBack={isAsking} />
+            <WhatsAppButton venueId={venueId} staffMember={staffMember} token={token} />
           </div>
         </DialogBody>
         <DialogFooter>
           <RegenerateStaffLinkDialog venueId={venueId} staffMember={staffMember} />
           <Button
             className="aria-disabled:opacity-50"
-            aria-disabled={isAsking}
-            onClick={() => !isAsking && void copyStaffLink({ token, name: staffMember.name })}
+            aria-disabled={!token}
+            onClick={() => token && void copyStaffLink({ token, name: staffMember.name })}
           >
             {t('staffLink.copy')}
           </Button>

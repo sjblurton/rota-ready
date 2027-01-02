@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { addDays } from '@rota-ready/shared';
+import { addDays, apiErrorCode } from '@rota-ready/shared';
 import { openJourneyPage, screenshotStep } from './journey-page';
 import {
   addRole,
@@ -75,7 +75,9 @@ test.describe.serial('when a cover request is sent from the Reason box by keyboa
 test.describe.serial('when the Shift has started by the time the request is sent', () => {
   test.beforeAll(async ({ browser }) => {
     await openBox(browser, 'Ola Dunn');
-    await page.route(/\/cover-request$/, (route) => route.fulfill({ status: 409, json: { code: 'shift_started' } }));
+    await page.route(/\/cover-request$/, (route) =>
+      route.fulfill({ status: 409, json: { code: apiErrorCode.shift_started } }),
+    );
   });
 
   test.afterAll(async () => {

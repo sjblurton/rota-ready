@@ -31,12 +31,14 @@ function pageWith(...shifts: StaffLinkShift[]) {
   });
 }
 
+const otherShift: StaffLinkShift = { ...shift, id: '00000000-0000-4000-8000-000000000002' };
+
 const duringTheShift = Date.parse('2030-06-03T18:00:00.000Z');
 const afterTheShift = Date.parse('2030-06-03T23:00:00.000Z');
 
 describe('when a Shift is no longer on the page before it would have ended', () => {
   it('has been removed, even once it would have started', () => {
-    expect(isShiftRemoved({ page: pageWith(), shift, fetchedAt: duringTheShift })).toBe(true);
+    expect(isShiftRemoved({ page: pageWith(otherShift), shift, fetchedAt: duringTheShift })).toBe(true);
   });
 });
 
