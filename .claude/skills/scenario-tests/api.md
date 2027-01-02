@@ -22,7 +22,7 @@ Vitest against real Postgres. Files run in parallel with one database per worker
 
 ## Shared test infrastructure
 
-API tests share these files in `apps/api/__test__/`:
+API tests share files in `apps/api/__test__/`, among them:
 
 - `test-app.ts` starts the app with the outside fakes (test signing key, random Staff Link key, a logger that records to memory so a test can check it), signs tokens and sends requests. It holds the `clock`, fixed at `DEFAULT_NOW` unless a test calls `app.setClock(...)`. Later fakes belong here.
 - `seed.ts` holds seed factories (`createUser`, `createVenueFor`, `createActiveStaffMember`) with defaults a test can override.

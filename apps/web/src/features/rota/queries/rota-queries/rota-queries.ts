@@ -174,13 +174,13 @@ interface StaffOfDepartmentArguments {
   staffMembers: StaffMember[];
   roles: Role[];
   departmentId: string;
-  listedIds: Set<string>;
+  onRota: Set<string>;
 }
 
-function staffOfDepartment({ staffMembers, roles, departmentId, listedIds }: StaffOfDepartmentArguments) {
+function staffOfDepartment({ staffMembers, roles, departmentId, onRota }: StaffOfDepartmentArguments) {
   const ofDepartment = new Set(roles.filter((role) => role.departmentId === departmentId).map(({ id }) => id));
   return staffMembers.filter(
-    ({ id, roles: theirs }) => listedIds.has(id) || theirs.some((role) => ofDepartment.has(role.id)),
+    ({ id, roles: theirs }) => onRota.has(id) || theirs.some((role) => ofDepartment.has(role.id)),
   );
 }
 
@@ -193,16 +193,15 @@ export function useRotaWeek(rotaRef: RotaRef) {
   const withRemovedShifts = new Set(rota.removedShifts.map(({ staffMemberId }) => staffMemberId));
   const usable =
     venue.memberRole === memberRole.manager
-      ? staffOfDepartment({
-          staffMembers: listed,
-          roles,
-          departmentId: rotaRef.departmentId,
-          listedIds: new Set([...onRota, ...withRemovedShifts]),
-        })
+      ? staffOfDepartment({ staffMembers: listed, roles, departmentId: rotaRef.departmentId, onRota })
       : listed;
-  const staffMembers = withStaffMembersOfForms(usable, useHeldShiftForms(rotaRef));
+  const heldForms = useHeldShiftForms(rotaRef);
+  const staffMembers = withStaffMembersOfForms(usable, heldForms);
+  const knownStaffMembers = withStaffMembersOfForms(listed, heldForms);
   const staffMembersOnRota = staffMembers.filter(({ id }) => onRota.has(id));
-  const staffMembersRemovedFromRota = staffMembers.filter(({ id }) => !onRota.has(id) && withRemovedShifts.has(id));
+  const staffMembersRemovedFromRota = knownStaffMembers.filter(
+    ({ id }) => !onRota.has(id) && withRemovedShifts.has(id),
+  );
   return {
     status: rota.status,
     rows: [...staffMembersOnRota, ...staffMembersRemovedFromRota],
@@ -221,6 +220,7 @@ export function useRotaWeek(rotaRef: RotaRef) {
     unavailable: rota.unavailable,
     closes: rota.closes,
     staffMembers,
+    knownStaffMembers,
     timeZone: venue.timeZone,
     staffNotifiedBy: planAllows[venue.plan].staffNotifiedBy,
   };

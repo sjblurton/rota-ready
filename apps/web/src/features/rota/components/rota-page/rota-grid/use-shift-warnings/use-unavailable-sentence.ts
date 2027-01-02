@@ -5,7 +5,7 @@ import { useUnavailableClashText } from '@/features/rota/components/rota-page/un
 
 export function useUnavailableSentence(rotaRef: RotaRef, shift: Shift): string | null {
   const { t } = useTranslation();
-  const { staffMembers, unavailableWarnings } = useRotaWeek(rotaRef);
+  const { knownStaffMembers: staffMembers, unavailableWarnings } = useRotaWeek(rotaRef);
   const clashText = useUnavailableClashText();
   const warning = unavailableWarnings.find(({ shiftId }) => shiftId === shift.id);
   if (!warning) {

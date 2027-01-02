@@ -22,7 +22,7 @@ export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
     closedDates,
     closes,
     specialDays,
-    staffMembers,
+    knownStaffMembers: staffMembers,
     staffMembersOnRota,
     staffMembersRemovedFromRota,
     timeZone,

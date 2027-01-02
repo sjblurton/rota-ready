@@ -18,7 +18,7 @@ export function useClearDraftedShifts(
 ) {
   const { t } = useTranslation();
   const { data: rota } = useSuspenseQuery(rotaQuery(rotaRef));
-  const { staffMembers } = useRotaWeek(rotaRef);
+  const { knownStaffMembers: staffMembers } = useRotaWeek(rotaRef);
   const clear = useClearDraftedShiftsMutation(rotaRef);
   const draftedIds = rota.shifts.filter(({ drafted }) => drafted).map(({ id }) => id);
   const tellRotaChanged = useTellRotaChanged(rotaRef, 'remove');

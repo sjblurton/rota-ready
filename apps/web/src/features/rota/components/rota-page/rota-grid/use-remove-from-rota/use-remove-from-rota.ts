@@ -13,7 +13,7 @@ export function useRemoveFromRota(
   beforeRemoving?: () => HTMLElement | null,
 ) {
   const { t } = useTranslation();
-  const { status, shifts, staffMembers } = useRotaWeek(rotaRef);
+  const { status, shifts, knownStaffMembers: staffMembers } = useRotaWeek(rotaRef);
   const { remove, isRemoving } = useRemoveRow(rotaRef, staffMember.id);
   const shiftCount = shifts.filter(({ staffMemberId }) => staffMemberId === staffMember.id).length;
   const tellRotaChanged = useTellRotaChanged(rotaRef, 'remove');

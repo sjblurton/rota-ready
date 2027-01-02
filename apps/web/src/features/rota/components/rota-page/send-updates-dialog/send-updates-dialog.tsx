@@ -1,4 +1,3 @@
-import { useIsManagerOf } from '@/features/venues/hooks/use-is-manager-of/use-is-manager-of';
 import { formatLocalDate } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { DialogCancel } from '@/components/dialog-cancel/dialog-cancel';
@@ -19,9 +18,19 @@ interface SendUpdatesDialogProps {
 
 export function SendUpdatesDialog({ rotaRef, today }: SendUpdatesDialogProps) {
   const { t } = useTranslation();
-  const isManager = useIsManagerOf(rotaRef.venueId);
-  const { open, openOrClose, confirm, isPending, result, notified, hasUnsentChanges, staffNotifiedBy, timeZone, week } =
-    useSendUpdatesDialog(rotaRef);
+  const {
+    open,
+    openOrClose,
+    confirm,
+    isPending,
+    result,
+    notified,
+    hasUnsentChanges,
+    staffNotifiedBy,
+    timeZone,
+    week,
+    isManager,
+  } = useSendUpdatesDialog(rotaRef);
 
   if (!hasUnsentChanges && !open) {
     return null;

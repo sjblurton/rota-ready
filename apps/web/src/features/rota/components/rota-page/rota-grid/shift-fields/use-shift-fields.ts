@@ -1,4 +1,5 @@
 import { type shiftFormSchema, type Role, type StaffMemberRole } from '@rota-ready/shared';
+import { useIsManagerOf } from '@/features/venues/hooks/use-is-manager-of/use-is-manager-of';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useState, type ChangeEvent } from 'react';
 import { useController, useFormContext, useWatch } from 'react-hook-form';
@@ -16,7 +17,7 @@ type ShiftFormInput = z.input<ReturnType<typeof shiftFormSchema>>;
 
 function useRoleChoices(rotaRef: RotaRef, currentRole: StaffMemberRole | undefined) {
   const { venueId, departmentId } = rotaRef;
-  const { staffMembers } = useRotaWeek(rotaRef);
+  const { knownStaffMembers: staffMembers } = useRotaWeek(rotaRef);
   const { data: venueRoles } = useSuspenseQuery(rolesQuery(venueId));
   const { formState, control } = useFormContext<ShiftFormInput>();
   const staffMemberId = useWatch({ control, name: 'staffMemberId' });
@@ -64,6 +65,7 @@ export function useShiftFields(rotaRef: RotaRef, currentRole: StaffMemberRole | 
   const { t } = useTranslation();
   const { control } = useFormContext<ShiftFormInput>();
   const role = useController({ control, name: 'roleId' });
+  const isManager = useIsManagerOf(rotaRef.venueId);
   const { staffMemberId, chosenStaffMember, roles, rolesToGive, isOneOfTheirRoles, hasNoRoleHere } = useRoleChoices(
     rotaRef,
     currentRole,
@@ -101,5 +103,6 @@ export function useShiftFields(rotaRef: RotaRef, currentRole: StaffMemberRole | 
     nameOf,
     onRoleChange,
     onRoleAdded,
+    offersNewRole: !isManager,
   };
 }

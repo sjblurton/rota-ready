@@ -72,7 +72,7 @@ function pathsOf(declared: AnyContract) {
   return [...new Set(managerAnswerOf(declared).map(({ path }) => path))].join(' ');
 }
 
-describe('the answers a Manager who can edit is sent', () => {
+describe('when a Manager who can edit is answered', () => {
   let contracts: AnyContract[];
 
   beforeAll(async () => {

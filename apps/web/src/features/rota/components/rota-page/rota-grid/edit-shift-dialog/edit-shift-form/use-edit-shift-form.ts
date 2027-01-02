@@ -1,4 +1,5 @@
-import { shiftFormSchema, shiftFormValues, shiftSchema, type Shift, type ShiftRequest } from '@rota-ready/shared';
+import { shiftFormValues, shiftSchema, type Shift, type ShiftRequest } from '@rota-ready/shared';
+import { useShiftFormSchema } from '@/features/rota/components/rota-page/rota-grid/use-shift-form-schema/use-shift-form-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
@@ -21,12 +22,13 @@ import { useShiftConflict } from '../use-shift-conflict/use-shift-conflict';
 
 function useShiftBeingEdited(rotaRef: RotaRef, shift: Shift) {
   const [seen] = useState(shift);
-  const { shifts, timeZone, staffMembers } = useRotaWeek(rotaRef);
+  const { shifts, timeZone, knownStaffMembers: staffMembers } = useRotaWeek(rotaRef);
   const seenStaffMember = staffMembers.find(({ id }) => id === seen.staffMemberId);
   const closeOfShiftDepartment = useCloseOfRotaDepartment(rotaRef);
   const otherShifts = shifts.filter((other) => other.id !== shift.id);
+  const schemaOfForm = useShiftFormSchema(rotaRef.venueId);
   const form = useForm({
-    resolver: zodResolver(shiftFormSchema(closeOfShiftDepartment, otherShifts)),
+    resolver: zodResolver(schemaOfForm(closeOfShiftDepartment, otherShifts)),
     defaultValues: shiftFormValues({ shift, timeZone }),
   });
   return { seen, seenStaffMember, form, timeZone, closeOfShiftDepartment };

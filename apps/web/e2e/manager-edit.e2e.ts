@@ -270,7 +270,7 @@ test.describe.serial('when the Owner changes a Manager to Can view while they ar
     await giveManagerAccess(another, kitchenId, departmentAccessLevel.view);
     await fastForwardOnceApiIsIdle(page, 31_000);
     await expect(page.getByText('Not published yet', { exact: true }).first()).toBeVisible();
-    await expect(changesButtons()).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Publish|Copy Last Week|Draft with AI|Add/ })).toHaveCount(0);
   });
 });
 
@@ -381,8 +381,4 @@ async function logInAnotherManager({ browser, baseURL, access }: LogInAnotherMan
   page = await openJourneyPage(browser);
   await logIn(page, another, venueName);
   return another;
-}
-
-function changesButtons() {
-  return page.getByRole('button', { name: /Publish|Copy Last Week|Draft with AI|Add/ });
 }

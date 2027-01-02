@@ -7,7 +7,7 @@ type UsePhoneShiftMarksArguments = { rotaRef: RotaRef; shift: Shift; warned: boo
 
 export function usePhoneShiftMarks({ rotaRef, shift, warned }: UsePhoneShiftMarksArguments) {
   const { t } = useTranslation();
-  const { status, closedDates, timeZone, staffMembers } = useRotaWeek(rotaRef);
+  const { status, closedDates, timeZone, knownStaffMembers: staffMembers } = useRotaWeek(rotaRef);
   const isUnusualRole = shift.roleId !== staffMembers.find(({ id }) => id === shift.staffMemberId)?.usualRole.id;
   const isPublished = status === rotaStatus.published;
   const hasWarning = Boolean(warned || shift.noCloseTime || shift.notFollowingClose);

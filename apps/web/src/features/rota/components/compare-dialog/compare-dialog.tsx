@@ -1,23 +1,18 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { ChartNoAxesColumn } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
-import { useIsManagerOf } from '@/features/venues/hooks/use-is-manager-of/use-is-manager-of';
-import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { useCompareDialog } from './use-compare-dialog';
 import { ComparisonView } from './comparison-view/comparison-view';
 
 export function CompareDialog({ rotaRef }: { rotaRef: RotaRef }) {
   const { t } = useTranslation();
-  const isPhone = usePhoneLayout();
-  const isManager = useIsManagerOf(rotaRef.venueId);
-  const { data: departments } = useSuspenseQuery(departmentsQuery(rotaRef.venueId));
+  const { isPhone, isOffered } = useCompareDialog(rotaRef);
 
-  if (isManager && !departments.find(({ id }) => id === rotaRef.departmentId)?.canEdit) {
+  if (!isOffered) {
     return null;
   }
 

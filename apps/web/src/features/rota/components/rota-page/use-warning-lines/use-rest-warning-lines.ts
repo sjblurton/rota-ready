@@ -11,8 +11,14 @@ type ShiftOnArguments = { startsAt: string; endsAt: string; untilClose: boolean;
 
 export function useRestWarningLines(rotaRef: RotaRef): WarningLine[] {
   const { t } = useTranslation();
-  const { restWarnings, shifts, staffMembers, staffMembersOnRota, staffMembersRemovedFromRota, timeZone } =
-    useRotaWeek(rotaRef);
+  const {
+    restWarnings,
+    shifts,
+    knownStaffMembers: staffMembers,
+    staffMembersOnRota,
+    staffMembersRemovedFromRota,
+    timeZone,
+  } = useRotaWeek(rotaRef);
   const onGrid = new Set([...staffMembersOnRota, ...staffMembersRemovedFromRota].map(({ id }) => id));
   const restDuration = useDurationText();
   const shiftTimes = useShiftTimesFormat(timeZone);

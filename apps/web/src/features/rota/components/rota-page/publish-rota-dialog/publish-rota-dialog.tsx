@@ -1,4 +1,3 @@
-import { useIsManagerOf } from '@/features/venues/hooks/use-is-manager-of/use-is-manager-of';
 import { formatLocalDate, rotaStatus } from '@rota-ready/shared';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +22,6 @@ interface PublishRotaDialogProps {
 export function PublishRotaDialog({ rotaRef, today }: PublishRotaDialogProps) {
   const { t } = useTranslation();
   const confirmNoteId = useId();
-  const isManager = useIsManagerOf(rotaRef.venueId);
   const {
     open,
     openOrClose,
@@ -38,6 +36,7 @@ export function PublishRotaDialog({ rotaRef, today }: PublishRotaDialogProps) {
     staffNotifiedBy,
     timeZone,
     week,
+    isManager,
   } = usePublishRotaDialog(rotaRef);
   const isPublished = status === rotaStatus.published;
 

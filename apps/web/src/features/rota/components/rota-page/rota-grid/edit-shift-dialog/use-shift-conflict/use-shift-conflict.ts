@@ -33,7 +33,7 @@ export function useShiftConflict({
 }: UseShiftConflictArguments) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const { staffMembers } = useRotaWeek(rotaRef);
+  const { knownStaffMembers: staffMembers } = useRotaWeek(rotaRef);
   const tellShiftChanged = useTellShiftChanged(rotaRef);
 
   function sayGone() {

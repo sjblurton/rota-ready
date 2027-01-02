@@ -245,6 +245,11 @@ export async function addRotaRow(owner: Owner, venueId: string, row: AddRotaRowA
   );
 }
 
+export async function removeRotaRow(owner: Owner, venueId: string, row: AddRotaRowArguments) {
+  const departmentPath = await departmentPathOf(owner, { venueId, departmentName: row.departmentName });
+  await ok(await owner.api.delete(`${departmentPath}/rotas/${row.weekStart}/rows/${row.staffMemberId}`));
+}
+
 type AddRoleToDepartmentArguments = { venueId: string; name: string; departmentName: string };
 
 export async function addRoleToDepartment(
