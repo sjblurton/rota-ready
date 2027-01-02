@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { createServer, type Server } from 'node:net';
 import { defineConfig, devices } from '@playwright/test';
+import { interruptWhenStopped } from './e2e/interrupt-when-stopped';
 import { newRunDatabaseName } from './e2e/run-database';
 
 const envFile = new URL('../../.env', import.meta.url);
@@ -55,6 +56,7 @@ function runDatabaseEnv() {
 
 const isWorkerInheritingRunnerEnv = process.env.E2E_RUN_CONFIGURED === 'true';
 if (!isWorkerInheritingRunnerEnv) {
+  interruptWhenStopped();
   Object.assign(process.env, isIsolated ? await pickFreePorts() : {});
   Object.assign(process.env, shouldReuseExistingServer ? {} : runDatabaseEnv());
   process.env.E2E_OPERATOR_EMAIL = `e2e-operator-${randomUUID()}@example.com`;

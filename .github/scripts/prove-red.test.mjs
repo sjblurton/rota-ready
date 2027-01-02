@@ -73,6 +73,25 @@ describe('prove-red', () => {
   });
 
   describe.each([
+    ['ran out of time', 124],
+    ['was killed', 137],
+  ])('when the test command %s', (_situation, exitCode) => {
+    let result;
+
+    beforeEach(() => {
+      result = proveRed([target, 'limit = 5', 'limit = 6', '--', 'sh', '-c', `exit ${exitCode}`]);
+    });
+
+    it('says it was cut short, not red', () => {
+      expect(result.stderr).toContain(`prove-red: the command was cut short (exit ${exitCode})`);
+    });
+
+    it('exits 2', () => {
+      expect(result.status).toBe(2);
+    });
+  });
+
+  describe.each([
     ['occurs twice', 'export const'],
     ['is missing', 'limit = 7'],
   ])('when <old> %s', (_situation, old) => {
