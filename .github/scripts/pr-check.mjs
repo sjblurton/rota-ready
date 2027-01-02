@@ -27,7 +27,7 @@ function newPullRequest(body) {
 }
 
 async function openPullRequest(number, body) {
-  const details = execFileSync('gh', ['api', `${pullRequests}${number}`], { encoding: 'utf8' });
+  const details = execFileSync('gh', ['api', `${pullRequests}${number}`], { encoding: 'utf8', stdio: 'pipe' });
   const needed = await reviewersOfPullRequest({ pullRequest: number, directory: process.cwd(), body });
   return {
     pullRequest: { ...JSON.parse(details), body },
