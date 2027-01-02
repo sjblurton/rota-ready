@@ -8,7 +8,7 @@ import process from 'node:process';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const playwright = createRequire(import.meta.url).resolve('@playwright/test/cli');
-const helper = path.join(import.meta.dirname, 'interrupt-when-stopped.ts');
+const realConfig = path.join(import.meta.dirname, '..', 'playwright.config.ts');
 
 const server = `
 require('node:http').createServer().listen(0, () => {
@@ -19,11 +19,8 @@ require('node:http').createServer().listen(0, () => {
 
 const config = `
 import { defineConfig } from '@playwright/test';
-import { interruptWhenStopped } from ${JSON.stringify(helper)};
-
-if (!process.env.TEST_WORKER_INDEX) {
-  interruptWhenStopped();
-}
+// Loaded only for what it does on the way in: the journey's own servers aren't used.
+import ${JSON.stringify(realConfig)};
 
 export default defineConfig({
   testDir: '.',
@@ -68,12 +65,17 @@ describe.each(['SIGTERM', 'SIGHUP'] as const)('a Playwright run stopped by %s', 
   beforeEach(async () => {
     folder = mkdtempSync(path.join(tmpdir(), 'stopped-run-'));
     symlinkSync(path.join(import.meta.dirname, '..', 'node_modules'), path.join(folder, 'node_modules'));
+    // The real config awaits as it loads, which only an ES module may import.
+    writeFileSync(path.join(folder, 'package.json'), '{ "type": "module" }');
     writeFileSync(path.join(folder, 'server.cjs'), server);
     writeFileSync(path.join(folder, 'playwright.config.ts'), config);
     writeFileSync(path.join(folder, 'hangs.e2e.ts'), hangingTest);
     someoneElses = spawn('node', ['server.cjs', 'someone-elses'], { cwd: folder });
     await printed(someoneElses, 'listening');
-    run = spawn('node', [playwright, 'test'], { cwd: folder });
+    const { E2E_RUN_CONFIGURED: _notYet, ...ownEnv } = process.env;
+    // The real config refuses to load without a database address, and nothing here connects to it.
+    const env = { ...ownEnv, DATABASE_URL: 'postgresql://nobody@127.0.0.1:1/none' };
+    run = spawn('node', [playwright, 'test'], { cwd: folder, env });
     await printed(run, 'test started');
     startedByTheRun = Number(readFileSync(path.join(folder, 'started-by-the-run'), 'utf8'));
     run.kill(signal);

@@ -4,7 +4,8 @@
 #   runs <command>, then puts <file> back byte for byte, even on Ctrl-C or a crashing command.
 #   Paths are relative to where it runs (the repo root under `pnpm prove-red`).
 # Exits 0 when the command went red, 1 when it stayed green (the test missed the break),
-#   2 when the arguments are wrong, <old> isn't there exactly once, or the command couldn't start.
+#   2 when the arguments are wrong, <old> isn't there exactly once, or the command couldn't start or was cut short
+#   (exit 124 from timeout, 137 from a kill), because a test that didn't finish proves nothing.
 set -euo pipefail
 
 usage() {
@@ -72,6 +73,10 @@ restore
 
 if [[ "$status" -eq 126 || "$status" -eq 127 ]]; then
   echo "prove-red: the command couldn't run (exit $status); $file restored." >&2
+  exit 2
+fi
+if [[ "$status" -eq 124 || "$status" -eq 137 ]]; then
+  echo "prove-red: the command was cut short (exit $status), which proves nothing; $file restored." >&2
   exit 2
 fi
 if [[ "$status" -ne 0 ]]; then

@@ -42,6 +42,16 @@ done
 
 [ $# -gt 0 ] || usage
 
+# Asks timeout itself, which exits 125 for a duration it can't read, so a typo is refused before the wait and not after.
+if [ -n "$time_limit" ]; then
+  timeout_status=0
+  timeout "$time_limit" true 2>/dev/null || timeout_status=$?
+  if [ "$timeout_status" -eq 125 ]; then
+    echo "in-turn: --timeout can't read '$time_limit'. Give seconds, such as 90, or minutes as 10m." >&2
+    exit 126
+  fi
+fi
+
 # --foreground keeps the command in the terminal's process group, so Ctrl-C still reaches it.
 limit_time() {
   if [ -n "$time_limit" ]; then

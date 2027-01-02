@@ -60,11 +60,19 @@ describe('in-turn', () => {
   });
 
   it('refuses to run without a command', () => {
-    const { status, stderr } = runToTheEnd();
-    expect([status, stderr]).toEqual([
-      2,
+    expect(runToTheEnd().status).toBe(2);
+  });
+
+  it('says how to use it when it has no command', () => {
+    expect(runToTheEnd().stderr).toBe(
       'Usage: pnpm in-turn [--full] [--timeout <duration>] <command> [<argument>...]\n',
-    ]);
+    );
+  });
+
+  it("says which time limit it can't read", () => {
+    expect(runToTheEnd('--timeout', '10min', 'true').stderr).toBe(
+      "in-turn: --timeout can't read '10min'. Give seconds, such as 90, or minutes as 10m.\n",
+    );
   });
 
   it('refuses a time limit without a command', () => {
@@ -174,6 +182,10 @@ describe('in-turn', () => {
 
     afterEach(() => {
       first.kill();
+    });
+
+    it("refuses a time limit it can't read without waiting its turn", () => {
+      expect(runToTheEnd('--timeout', '10min', 'true').status).toBe(126);
     });
 
     it('starts a browser review', () => {
@@ -296,53 +308,66 @@ describe('in-turn', () => {
       beforeEach(async () => {
         first = spawn(script, ['sh', 'hold.sh'], { cwd: folder, env });
         await once(first.stdout, 'data');
+        writeFileSync(path.join(root, 'rota-ready-heavy-tests.lock.since'), `${first.pid} 01:02:03\n`);
         second = spawn(script, ['true'], { env });
         message = await waitingMessage(second);
       });
 
-      it('says which folder and command hold it, and since when it has been running', () => {
-        const [, held, command] = message.split('\n', 3);
-        expect([held.replace(/\d\d:\d\d:\d\d/, '<time>'), command]).toEqual([
-          `Held by ${folder}, running since <time>:`,
-          '  sh hold.sh',
-        ]);
+      it('names the folder that holds it', () => {
+        expect(message).toContain(`\nHeld by ${folder}, `);
+      });
+
+      it('says which command holds it', () => {
+        expect(message).toContain('\n  sh hold.sh\n');
+      });
+
+      it('says when the holder started running', () => {
+        expect(message).toContain(', running since 01:02:03:\n');
       });
     });
 
     describe('when an older copy of the script holds the queue', () => {
+      let holderStarted;
+
       beforeEach(async () => {
         writeFileSync(path.join(root, 'rota-ready-heavy-tests.lock.since'), '1 00:00:00\n');
         const asItWas = 'exec {lock}>"$XDG_RUNTIME_DIR/rota-ready-heavy-tests.lock"; flock "$lock"; exec sh hold.sh';
         first = spawn('bash', ['-c', asItWas], { cwd: folder, env });
         await once(first.stdout, 'data');
+        const startOfHolder = 'date -d "$(ps -o lstart= -p "$0")" +%H:%M:%S';
+        holderStarted = spawnSync('sh', ['-c', startOfHolder, String(first.pid)], { encoding: 'utf8' }).stdout.trim();
+        // Long enough that the holder's start can't be mistaken for the time now.
+        await new Promise((resolve) => setTimeout(resolve, 2000));
         second = spawn(script, ['true'], { env });
         message = await waitingMessage(second);
       });
 
-      it('says which folder and command hold it, and since when it has been queued', () => {
-        const [, held, command] = message.split('\n', 3);
-        expect([held.replace(/\d\d:\d\d:\d\d/, '<time>'), command]).toEqual([
-          `Held by ${folder}, in the queue since <time>:`,
-          '  sh hold.sh',
-        ]);
+      it('names the folder that holds it', () => {
+        expect(message).toContain(`\nHeld by ${folder}, `);
+      });
+
+      it('says which command holds it', () => {
+        expect(message).toContain('\n  sh hold.sh\n');
+      });
+
+      it('says when the holder joined the queue', () => {
+        expect(message).toContain(`, in the queue since ${holderStarted}:\n`);
       });
     });
 
     describe('when the wait is longer than its time limit', () => {
-      let exitCode;
-
       beforeEach(async () => {
         first = spawn(script, ['sh', 'hold.sh'], { cwd: folder, env });
         await once(first.stdout, 'data');
-        second = spawn(script, ['--timeout', '0.5', 'true'], { env });
+        second = spawn(script, ['--timeout', '0.5', 'sh', '-c', 'echo second ran > $LOG'], { env });
         await waitingMessage(second);
         await new Promise((resolve) => setTimeout(resolve, 1000));
         writeFileSync(env.GO, '');
-        [exitCode] = await once(second, 'close');
+        await once(second, 'close');
       });
 
-      it('still runs its command to the end', () => {
-        expect(exitCode).toBe(0);
+      it('still runs its command', () => {
+        expect(readFileSync(env.LOG, 'utf8')).toBe('second ran\n');
       });
     });
   });
