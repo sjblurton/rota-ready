@@ -49,11 +49,11 @@ type BankHolidaysByArea = z.infer<typeof bankHolidayCopySchema>;
 
 export type BankHolidayVenue = Pick<Venue, 'id' | 'timeZone' | 'bankHolidayArea'>;
 
-function upcomingFrom(today: string, bankHolidays: BankHoliday[]): BankHoliday[] {
+function splitUpcoming(today: string, bankHolidays: BankHoliday[]): Pick<BankHolidays, 'upcoming' | 'later'> {
   const end = addDays(today, UPCOMING_DAYS);
-  return bankHolidays
-    .filter(({ date }) => date >= today)
-    .filter(({ date }, index) => index < UPCOMING_AT_LEAST || date < end);
+  const fromToday = bankHolidays.filter(({ date }) => date >= today);
+  const upcomingCount = Math.max(UPCOMING_AT_LEAST, fromToday.filter(({ date }) => date < end).length);
+  return { upcoming: fromToday.slice(0, upcomingCount), later: fromToday.slice(upcomingCount) };
 }
 
 type CreateBankHolidayServiceArguments = {
@@ -105,7 +105,7 @@ export function createBankHolidayService({ db, clock, source, logger }: CreateBa
 
   async function shownTo(venue: BankHolidayVenue): Promise<BankHolidays> {
     const today = localDateOf(clock.now(), venue.timeZone);
-    return { area: venue.bankHolidayArea, upcoming: upcomingFrom(today, await bankHolidaysIn(venue.bankHolidayArea)) };
+    return { area: venue.bankHolidayArea, ...splitUpcoming(today, await bankHolidaysIn(venue.bankHolidayArea)) };
   }
 
   return {

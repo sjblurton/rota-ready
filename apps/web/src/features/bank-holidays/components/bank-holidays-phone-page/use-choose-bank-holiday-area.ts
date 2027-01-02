@@ -12,7 +12,7 @@ export function useChooseBankHolidayArea(venueId: string) {
   }
 
   return {
-    upcoming: bankHolidays.upcoming,
+    bankHolidays,
     area: save.isPending ? save.variables.area : bankHolidays.area,
     isSaving: save.isPending,
     chooseArea,

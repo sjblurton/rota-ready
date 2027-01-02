@@ -4,8 +4,10 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
 import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
+import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 import { ItemGroup } from '@/components/item-group/item-group';
 import { NativeSelect } from '@/components/native-select/native-select';
+import { useShowMoreBankHolidays } from '@/features/bank-holidays/hooks/use-show-more-bank-holidays/use-show-more-bank-holidays';
 import { specialDaysQuery } from '@/features/special-days/queries/special-day-queries/special-day-queries';
 import { Button } from '@/shadcn/components/ui/button';
 import { Field } from '@/components/field/field';
@@ -22,7 +24,8 @@ type BankHolidaysPhonePageProps = {
 export function BankHolidaysPhonePage({ venueId, onDone }: BankHolidaysPhonePageProps) {
   const { t } = useTranslation();
   const id = useId();
-  const { upcoming, area, isSaving, chooseArea } = useChooseBankHolidayArea(venueId);
+  const { bankHolidays, area, isSaving, chooseArea } = useChooseBankHolidayArea(venueId);
+  const { shown, hasMore, listRef, showMore } = useShowMoreBankHolidays<HTMLDivElement>(bankHolidays);
   const { data: specialDays } = useSuspenseQuery(specialDaysQuery(venueId));
 
   return (
@@ -47,11 +50,11 @@ export function BankHolidaysPhonePage({ venueId, onDone }: BankHolidaysPhonePage
         <p id={`${id}-description`} className="text-sm text-muted-foreground">
           {t('bankHolidays.onPhone.description')}
         </p>
-        {upcoming.length === 0 ? (
+        {shown.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('bankHolidays.unavailable')}</p>
         ) : (
-          <ItemGroup aria-label={t('bankHolidays.upcoming')} layout="page-rows">
-            {upcoming.map((bankHoliday) => (
+          <ItemGroup ref={listRef} aria-label={t('bankHolidays.upcoming')} layout="page-rows">
+            {shown.map((bankHoliday) => (
               <BankHolidayPhoneRow
                 key={bankHoliday.date}
                 venueId={venueId}
@@ -61,6 +64,11 @@ export function BankHolidaysPhonePage({ venueId, onDone }: BankHolidaysPhonePage
               />
             ))}
           </ItemGroup>
+        )}
+        {hasMore && (
+          <FullSizeButton type="button" variant="outline" onClick={showMore}>
+            {t('bankHolidays.showMore')}
+          </FullSizeButton>
         )}
       </DialogBody>
       <DialogFooter>

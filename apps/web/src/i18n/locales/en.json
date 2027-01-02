@@ -447,6 +447,7 @@
       "done": "Done"
     },
     "upcoming": "Upcoming Bank Holidays",
+    "showMore": "Show more",
     "unavailable": "Bank Holidays can't be loaded from gov.uk right now. Rota Ready will try again later.",
     "thisWeek": {
       "title_one": "{{count}} Bank Holiday this week",
