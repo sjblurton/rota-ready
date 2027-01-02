@@ -51,9 +51,9 @@ function useSeenHours({ venueId, staffMember, form, onDone }: UseSaveHoursArgume
   const [seen, setSeen] = useState(staffMember);
   const tellHoursChanged = useTellHoursChanged(staffMember.id);
 
-  function takeTheirs(theirs: StaffMember) {
-    setSeen(theirs);
-    form.reset({ targetHours: theirs.targetHours, maximumHours: theirs.maximumHours }, { keepDirtyValues: true });
+  function holdSaved(saved: StaffMember) {
+    setSeen(saved);
+    form.reset({ targetHours: saved.targetHours, maximumHours: saved.maximumHours }, { keepDirtyValues: true });
   }
 
   async function showTheirs() {
@@ -65,23 +65,27 @@ function useSeenHours({ venueId, staffMember, form, onDone }: UseSaveHoursArgume
     const typed = form.getValues();
     if (now.targetHours === typed.targetHours && now.maximumHours === typed.maximumHours) {
       forgetRotas(queryClient, venueId);
+      holdSaved(now);
       onDone();
       return;
     }
-    tellHoursChanged({ seen, now, onOk: () => takeTheirs(now) });
+    tellHoursChanged({ seen, now, onOk: () => holdSaved(now) });
   }
 
-  return { hoursVersion: seen.hoursVersion, showTheirs };
+  return { hoursVersion: seen.hoursVersion, holdSaved, showTheirs };
 }
 
 export function useSaveHours(options: UseSaveHoursArguments) {
   const { venueId, staffMember, onDone } = options;
   const [isNotSaved, setIsNotSaved] = useState(false);
-  const { hoursVersion, showTheirs } = useSeenHours(options);
+  const { hoursVersion, holdSaved, showTheirs } = useSeenHours(options);
   const save = useSetStaffMemberHours(
     { venueId, staffMemberId: staffMember.id },
     {
-      onSuccess: onDone,
+      onSuccess: (saved) => {
+        holdSaved(saved);
+        onDone();
+      },
       onError: (error) => {
         if (hasErrorCode(error, apiErrorCode.staff_member_hours_out_of_date)) {
           return showTheirs().catch(() => setIsNotSaved(true));

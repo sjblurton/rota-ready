@@ -71,7 +71,15 @@ describe('/api/venues/:venueId/staff-members', () => {
 
   function asResponse({ role, ...details }: AsResponseArguments) {
     const usualRole = { id: roleNamed(role).id, name: role };
-    return { ...details, usualRole, roles: [usualRole], targetHours: null, maximumHours: null, note: null };
+    return {
+      ...details,
+      usualRole,
+      roles: [usualRole],
+      targetHours: null,
+      maximumHours: null,
+      hoursVersion: 1,
+      note: null,
+    };
   }
 
   describe.each([{ method: 'PATCH', route: '/staff-members/:staffMemberId' }] as const)(

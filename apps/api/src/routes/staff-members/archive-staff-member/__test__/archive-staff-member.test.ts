@@ -225,6 +225,7 @@ describe('/api/venues/:venueId/staff-members', () => {
               phone: SAM.phone,
               targetHours: null,
               maximumHours: null,
+              hoursVersion: 1,
               note: null,
               usualRole: { id: expect.any(String), name: SAM.role },
               roles: [{ id: expect.any(String), name: SAM.role }],

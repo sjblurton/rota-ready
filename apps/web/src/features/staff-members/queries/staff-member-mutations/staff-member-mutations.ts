@@ -103,7 +103,7 @@ type UsePutStaffMemberPartArguments = {
   venueId: string;
   staffMemberId: string;
   part: StaffMemberPart;
-  onSuccess: () => void;
+  onSuccess: (edited: StaffMember) => void;
   onError?: (error: Error) => void | Promise<void>;
 };
 
@@ -116,7 +116,7 @@ function usePutStaffMemberPart<Part>(options: UsePutStaffMemberPartArguments) {
       apiPut(`${staffMemberPath({ venueId, staffMemberId })}/${part}`, body, staffMemberSchema),
     onSuccess: (edited) => {
       replaceStaffMember(edited);
-      onSuccess();
+      onSuccess(edited);
     },
     onError: (error) => {
       if (onError) {
@@ -140,7 +140,10 @@ export function useSetStaffMemberRoles({ venueId, staffMemberId }: StaffMemberRe
   });
 }
 
-type UseSetStaffMemberHoursArguments = { onSuccess: () => void; onError: (error: Error) => void | Promise<void> };
+type UseSetStaffMemberHoursArguments = {
+  onSuccess: (saved: StaffMember) => void;
+  onError: (error: Error) => void | Promise<void>;
+};
 
 export function useSetStaffMemberHours(
   { venueId, staffMemberId }: StaffMemberRef,
@@ -152,9 +155,9 @@ export function useSetStaffMemberHours(
     venueId,
     staffMemberId,
     part: staffMemberPart.hours,
-    onSuccess: () => {
+    onSuccess: (saved) => {
       forgetRotas(queryClient, venueId);
-      onSuccess();
+      onSuccess(saved);
     },
     onError: (error) => {
       if (!hasErrorCode(error, apiErrorCode.staff_member_hours_out_of_date)) {

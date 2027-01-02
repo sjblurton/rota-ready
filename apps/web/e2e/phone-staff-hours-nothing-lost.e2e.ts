@@ -97,7 +97,7 @@ test.describe.serial('when somebody else changes the hours while the Owner is on
     await page.goto(`/venues/${venueId}/staff`);
     await expect(page.getByRole('button', { name: /Jo Marsh/ })).toContainText('35 target, 45 max hours');
     await page.getByRole('tab', { name: 'Rota' }).click();
-    await expect(page).toHaveURL(/\/rota\//);
+    await expect(page.getByRole('list', { name: 'Staff' })).toHaveCount(0);
     await setStaffMemberHours(owner, { venueId, staffMemberId, hours: { targetHours: 20, maximumHours: 25 } });
   });
 

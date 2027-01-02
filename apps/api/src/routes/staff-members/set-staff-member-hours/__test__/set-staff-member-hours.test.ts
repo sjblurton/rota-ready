@@ -223,11 +223,15 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/hours', () => {
       });
     });
 
-    it('returns Alex at the next version', async () => {
+    it('returns Alex with the saved hours', async () => {
       expect([response.status, await response.json()]).toEqual([
         200,
-        expect.objectContaining({ targetHours: 30, maximumHours: 40, hoursVersion: 2 }),
+        expect.objectContaining({ targetHours: 30, maximumHours: 40 }),
       ]);
+    });
+
+    it('returns Alex at the next version', async () => {
+      expect(await response.json()).toMatchObject({ hoursVersion: 2 });
     });
   });
 

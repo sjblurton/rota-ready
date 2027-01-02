@@ -1,6 +1,5 @@
-import { staffMemberHoursSchema, type StaffMember, type StaffMemberHours } from '@rota-ready/shared';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { FormProvider, useForm } from 'react-hook-form';
+import type { StaffMember } from '@rota-ready/shared';
+import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldGroup } from '@/shadcn/components/ui/field';
 import { StaffMemberFormBody } from '../staff-member-form-body/staff-member-form-body';
@@ -8,11 +7,9 @@ import {
   StaffMemberFormButtons,
   type StaffMemberFormLayout,
 } from '../staff-member-form-buttons/staff-member-form-buttons';
-import { useFocusOnMount } from '@/lib/use-focus-on-mount/use-focus-on-mount';
 import { HoursNotSaved } from './hours-not-saved/hours-not-saved';
-import { useSaveHours } from './use-save-hours/use-save-hours';
+import { useStaffMemberHoursForm } from './use-staff-member-hours-form/use-staff-member-hours-form';
 import { WeeklyHoursField } from './weekly-hours-field/weekly-hours-field';
-import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
 
 interface StaffMemberHoursFormProps {
   venueId: string;
@@ -30,14 +27,11 @@ export function StaffMemberHoursForm({
   onDone,
 }: StaffMemberHoursFormProps) {
   const { t } = useTranslation();
-  const form = useForm<StaffMemberHours>({
-    resolver: zodResolver(staffMemberHoursSchema),
-    defaultValues: { targetHours: staffMember.targetHours, maximumHours: staffMember.maximumHours },
+  const { form, saveHours, isSaving, isNotSaved, unsavedChangesRef } = useStaffMemberHoursForm({
+    venueId,
+    staffMember,
+    onDone,
   });
-  const { saveHours, isSaving, isNotSaved } = useSaveHours({ venueId, staffMember, form, onDone });
-  const unsavedChangesRef = useUnsavedChangesRef({ hasChanges: form.formState.isDirty, isSaving });
-
-  useFocusOnMount(form.setFocus, 'targetHours');
 
   return (
     <FormProvider {...form}>

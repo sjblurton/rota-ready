@@ -14,7 +14,15 @@ const SAM = { name: 'Sam Jones', role: 'Kitchen', email: 'sam@example.com', phon
 
 function withUsualRole({ role, ...details }: typeof ALEX | typeof SAM) {
   const usualRole = { id: expect.any(String), name: role };
-  return { ...details, usualRole, roles: [usualRole], targetHours: null, maximumHours: null, note: null };
+  return {
+    ...details,
+    usualRole,
+    roles: [usualRole],
+    targetHours: null,
+    maximumHours: null,
+    hoursVersion: 1,
+    note: null,
+  };
 }
 
 function staffMembersPath(venueId: string) {

@@ -1,3 +1,4 @@
+import { addDays } from '@rota-ready/shared';
 import { expect, test, type Page } from '@playwright/test';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
@@ -103,7 +104,7 @@ test.describe.serial('when somebody else changes the hours while the Owner is on
   test.beforeAll(async () => {
     const staffMemberId = await openHoursOf('Jo Marsh');
     await page.getByRole('tab', { name: 'Rota' }).click();
-    await expect(page).toHaveURL(/\/rota\//);
+    await expect(page.getByRole('table', { name: 'Staff' })).toHaveCount(0);
     await setStaffMemberHours(owner, { venueId, staffMemberId, hours: { targetHours: 20, maximumHours: 25 } });
   });
 
@@ -121,9 +122,10 @@ test.describe.serial('when the Owner saves before the Staff list has answered', 
   test.beforeAll(async () => {
     await openHoursOf('Ava Reed');
     await page.getByRole('tab', { name: 'Rota' }).click();
-    await expect(page).toHaveURL(/\/rota\//);
+    await expect(page.getByRole('table', { name: 'Staff' })).toHaveCount(0);
     heldList = await holdBackTheStaffList();
     await page.getByRole('tab', { name: 'Staff' }).click();
+    await page.getByRole('button', { name: "edit Ava Reed's hours" }).click();
     await page.getByLabel('Target Hours (optional)').fill('30');
   });
 
@@ -151,13 +153,13 @@ test.describe.serial('when the Owner saves the maximum somebody else has just sa
     });
     const hours = { targetHours: null, maximumHours: 45 };
     await setStaffMemberHours(owner, { venueId, staffMemberId: id, hours });
-    const week = await thisWeekShownTo(page, venueId);
+    const inTwoWeeks = addDays(await thisWeekShownTo(page, venueId), 14);
     await addShift(
       owner,
       { id: venueId, timeZone: 'Europe/London' },
-      { staffMemberId: id, date: week, startTime: '09:00', endTime: '17:00', roleId: chefId },
+      { staffMemberId: id, date: inTwoWeeks, startTime: '09:00', endTime: '17:00', roleId: chefId },
     );
-    await page.goto(`/venues/${venueId}/rota`);
+    await page.goto(`/venues/${venueId}/rota/${inTwoWeeks}`);
     await expect(page.getByRole('button', { name: /09:00/ }).first()).toBeVisible();
     await page.getByRole('tab', { name: 'Staff' }).click();
     await page.getByRole('button', { name: "edit Max Byrne's hours" }).click();
@@ -167,9 +169,26 @@ test.describe.serial('when the Owner saves the maximum somebody else has just sa
     await expect(page.getByRole('button', { name: /^Hours/ })).toHaveText('Hours4 max');
   });
 
-  test('the Rota warns of the new maximum', async () => {
-    await page.getByRole('tab', { name: 'Rota' }).click();
+  test("that Week's Rota warns of the new maximum", async () => {
+    await page.goBack();
     await expect(page.getByText('Max hours', { exact: true }).first()).toBeVisible();
+  });
+});
+
+test.describe.serial('when the Owner opens Hours again while it is still closing', () => {
+  test.beforeAll(async () => {
+    await openHoursOf('Noor Vance');
+    await page.addStyleTag({ content: '[data-slot="accordion-content"] { animation-duration: 3s !important; }' });
+    await page.getByLabel('Target Hours (optional)').fill('30');
+    await page.getByRole('button', { name: 'Save hours' }).click();
+    await expect(page.getByRole('button', { name: /^Hours/ })).toHaveAttribute('aria-expanded', 'false');
+    await page.getByRole('button', { name: /^Hours/ }).click();
+    await page.getByLabel('Target Hours (optional)').fill('25');
+  });
+
+  test('Save hours saves again', async () => {
+    await page.getByRole('button', { name: 'Save hours' }).click();
+    await expect(page.getByRole('button', { name: /^Hours/ })).toHaveText('Hours25 target · 45 max');
   });
 });
 
