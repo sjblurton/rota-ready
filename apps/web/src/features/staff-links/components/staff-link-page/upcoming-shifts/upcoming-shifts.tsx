@@ -23,10 +23,10 @@ import { staffLinkPageQuery } from '@/features/staff-links/queries/staff-link-qu
 
 interface UpcomingShiftsProps {
   token: string;
-  focusIfOpenerGone: () => void;
+  focusIfShiftRemoved: () => void;
 }
 
-export function UpcomingShifts({ token, focusIfOpenerGone }: UpcomingShiftsProps) {
+export function UpcomingShifts({ token, focusIfShiftRemoved }: UpcomingShiftsProps) {
   const { t } = useTranslation();
   const {
     data: { shifts, timeZone, showsDepartments, today },
@@ -107,7 +107,7 @@ export function UpcomingShifts({ token, focusIfOpenerGone }: UpcomingShiftsProps
         asked={askForCover.asked}
         open={askForCover.open}
         onClose={askForCover.close}
-        focusIfOpenerGone={focusIfOpenerGone}
+        focusIfShiftRemoved={focusIfShiftRemoved}
       />
     </div>
   );

@@ -173,7 +173,8 @@ test.describe.serial('Staff Link responses', () => {
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
     await dialog.getByLabel('Reason (optional)').fill('Family wedding');
     await dialog.getByRole('button', { name: 'Ask for cover' }).press('Enter');
-    await expect(dialog).toBeHidden();
+    await expect(dialog).toHaveCount(0);
+    await staffLinkPage.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
     await expect(staffLinkPage.getByRole('button', { name: `I can work it: your Shift on ${day}` })).toBeFocused();
     await expect(staffLinkShift(wednesday)).toContainText('Asked for cover');
     await expect(staffLinkShift(wednesday)).toContainText('Family wedding');

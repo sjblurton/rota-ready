@@ -111,7 +111,9 @@ test.describe.serial('when a Shift is removed while the box is open on a compute
 
   test('Ask for cover says the Shift has been removed', async () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Ask for cover' }).click();
-    await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible();
+    await expect(page.getByRole('dialog').getByRole('alert')).toHaveText(
+      "This Shift has been removed, so you don't need to ask for cover.",
+    );
   });
 
   test('leaves the button where it was', async () => {
@@ -123,6 +125,55 @@ test.describe.serial('when a Shift is removed while the box is open on a compute
   test('Cancel puts keyboard focus on the greeting', async () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByRole('heading', { name: 'Hi Mia' })).toBeFocused();
+  });
+});
+
+test.describe.serial('when a cover request is sent from the box', () => {
+  test.beforeAll(async ({ browser }) => {
+    await openBoxOnComputer(browser, await publishedShiftFor('Lea Fox'));
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('keyboard focus stays on the card', async () => {
+    await page.getByRole('dialog').getByRole('button', { name: 'Ask for cover' }).press('Enter');
+    await boxGoneAndFocusHandedBack();
+    await expect(page.getByRole('button', { name: /^I can work it/ })).toBeFocused();
+  });
+});
+
+test.describe.serial('when the Shift has started by the time the request is sent', () => {
+  test.beforeAll(async ({ browser }) => {
+    await openBoxOnComputer(browser, await publishedShiftFor('Ola Dunn'));
+    await page.route(/\/cover-request$/, (route) => route.fulfill({ status: 409, json: { code: 'shift_started' } }));
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('keyboard focus goes to the card', async () => {
+    await page.getByRole('dialog').getByRole('button', { name: 'Ask for cover' }).press('Enter');
+    await boxGoneAndFocusHandedBack();
+    await expect(page.getByRole('listitem').filter({ hasText: 'This Shift has started.' })).toBeFocused();
+  });
+});
+
+test.describe.serial('when the box is closed with nothing sent', () => {
+  test.beforeAll(async ({ browser }) => {
+    await openBoxOnComputer(browser, await publishedShiftFor('Rui Costa'));
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('keyboard focus goes back to Ask for cover', async () => {
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).press('Enter');
+    await boxGoneAndFocusHandedBack();
+    await expect(page.getByRole('button', { name: /^Ask for cover for your Shift/ })).toBeFocused();
   });
 });
 
@@ -302,6 +353,17 @@ async function removeAndSend({ shift, weekStart }: RemoveAndSendArguments) {
 async function replaceLink(staffMemberId: string) {
   const path = `/api/venues/${venue.id}/staff-members/${staffMemberId}/staff-link/regenerate`;
   expect((await owner.api.post(path)).ok()).toBe(true);
+}
+
+async function openBoxOnComputer(browser: Browser, { link }: { link: string }) {
+  page = await openJourneyPage(browser);
+  await page.goto(link);
+  await page.getByRole('button', { name: /^Ask for cover for your Shift/ }).click();
+}
+
+async function boxGoneAndFocusHandedBack() {
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
 }
 
 async function openStaffPage(browser: Browser, link: string) {

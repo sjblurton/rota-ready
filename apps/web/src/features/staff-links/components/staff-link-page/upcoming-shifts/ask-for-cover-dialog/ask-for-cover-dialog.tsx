@@ -6,7 +6,7 @@ import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import { AskForCoverForm } from './ask-for-cover-form/ask-for-cover-form';
-import { useIsShiftRemoved } from './use-is-shift-removed/use-is-shift-removed';
+import { useAskForCoverDialog } from './use-ask-for-cover-dialog/use-ask-for-cover-dialog';
 
 export interface AskedAbout {
   shift: StaffLinkShift;
@@ -21,26 +21,17 @@ interface AskForCoverDialogProps {
   asked: AskedAbout | null;
   open: boolean;
   onClose: () => void;
-  focusIfOpenerGone: () => void;
+  focusIfShiftRemoved: () => void;
 }
 
-export function AskForCoverDialog({ token, asked, open, onClose, focusIfOpenerGone }: AskForCoverDialogProps) {
+export function AskForCoverDialog({ token, asked, open, onClose, focusIfShiftRemoved }: AskForCoverDialogProps) {
   const { t } = useTranslation();
-  const isShiftRemoved = useIsShiftRemoved({ token, shiftId: asked?.shift.id });
-
-  function focusWhatOpenedIt(event: Event) {
-    event.preventDefault();
-    if (asked?.openedBy.isConnected) {
-      asked.openedBy.focus();
-      return;
-    }
-    focusIfOpenerGone();
-  }
+  const { isShiftRemoved, focusAfterClose } = useAskForCoverDialog({ token, asked, focusIfShiftRemoved });
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       {asked && (
-        <DialogContent onCloseAutoFocus={focusWhatOpenedIt}>
+        <DialogContent onCloseAutoFocus={focusAfterClose}>
           <DialogHeader>
             <DialogTitle>{t('staffLink.page.askForCoverTitle', { day: asked.day })}</DialogTitle>
             <DialogDescription>{t('staffLink.page.askForCoverDescription', { times: asked.times })}</DialogDescription>
