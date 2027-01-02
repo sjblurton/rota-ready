@@ -116,7 +116,11 @@ describe('what Draft with AI is told about who worked a big day last time', () =
     });
 
     it('says that instructions and notes win over taking turns', () => {
-      expect(system).toContain('or where <staff_notes> or <instructions> say they want that day.');
+      expect(system).toContain('Where <staff_notes> or <instructions> say they want that day, they keep it.');
+    });
+
+    it('says that Shift Needs come before taking turns', () => {
+      expect(system).toContain('Shift Needs come before taking turns.');
     });
   });
 

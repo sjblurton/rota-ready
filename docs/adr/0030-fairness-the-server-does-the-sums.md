@@ -72,3 +72,4 @@ The sums are a function that only does arithmetic on what it is given, in `packa
 - A day the drafted Department is closed gets no line.
 - A Manager without access to every Department gets no lines, because who worked a big day comes from every Department, and the panel shows them none either.
 - It is in the prompt only, like the shares: Rota Ready doesn't skip a Shift for it.
+- Shift Needs come before taking turns. A stronger rule got the day off more often, but some drafts left a Shift Need uncovered, so the turn is what gives way.
