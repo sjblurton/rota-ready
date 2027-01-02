@@ -32,7 +32,13 @@ To run the unit and API tests in every package:
 pnpm in-turn pnpm test
 ```
 
-On Linux, `pnpm in-turn` makes a heavy run wait while another copy of the repo on your computer is running one.
+On Linux, `pnpm in-turn` makes a heavy run wait while another copy of the repo on your computer is running one. While it waits, it says which folder and command hold the queue, and since when.
+
+To give a run a time limit that doesn't count the wait, put `--timeout` before the command. It takes seconds, or minutes as `10m`, and needs the `timeout` command, which Linux has:
+
+```sh
+pnpm in-turn --timeout 10m pnpm test
+```
 
 To see coverage too, which is how much of the code the tests ran:
 
