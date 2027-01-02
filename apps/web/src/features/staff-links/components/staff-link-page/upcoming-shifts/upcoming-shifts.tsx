@@ -75,7 +75,14 @@ export function UpcomingShifts({ token, focusIfShiftGone }: UpcomingShiftsProps)
                   )}
                   <ItemFooter>
                     <ShiftResponseBadge shift={shift} isOwnShift />
-                    <RespondToShift token={token} shift={shift} day={day} times={times} onAsk={askForCover.ask} />
+                    <RespondToShift
+                      token={token}
+                      shift={shift}
+                      day={day}
+                      times={times}
+                      onAsk={askForCover.ask}
+                      focusIfShiftGone={focusIfShiftGone}
+                    />
                   </ItemFooter>
                   {shift.coverRequest?.reason && (
                     <ItemDescription look="own-line">{shift.coverRequest.reason}</ItemDescription>

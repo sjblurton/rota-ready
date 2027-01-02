@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { openJourneyPage, phoneOptions, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addDepartment,
@@ -141,6 +141,39 @@ for (const { way } of [{ way: 'their Staff Link' }, { way: 'the installed app' }
     });
   });
 }
+
+test.describe.serial('when a new link is opened in another tab while Privacy is open', () => {
+  let staffMemberId: string;
+  let phone: BrowserContext;
+  let newTab: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    const role = await addRole(owner, { venueId, name: 'Host' });
+    staffMemberId = (await addStaffMember(owner, venueId, { name: 'Max Bell', roleId: role.id })).id;
+    phone = await browser.newContext(phoneOptions(browser));
+    page = await phone.newPage();
+    await page.clock.install();
+    await page.goto(await staffLinkOf(owner, { venueId, staffMemberId }));
+    await expect(page.getByRole('heading', { name: 'Hi Max' })).toBeVisible();
+    await openPrivacyLater();
+    const path = `/api/venues/${venueId}/staff-members/${staffMemberId}/staff-link/regenerate`;
+    expect((await owner.api.post(path)).ok()).toBe(true);
+    newTab = await phone.newPage();
+    await newTab.goto(await staffLinkOf(owner, { venueId, staffMemberId }));
+    await expect(newTab.getByRole('heading', { name: 'Hi Max' })).toBeVisible();
+    await page.getByRole('main').getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(page.getByRole('heading', { name: "This link isn't valid" })).toBeVisible();
+  });
+
+  test.afterAll(async () => {
+    await phone.close();
+  });
+
+  test('the installed app still shows their Shifts after Back in the old tab', async () => {
+    await newTab.goto(`/my-shifts/${staffMemberId}`);
+    await expect(newTab.getByRole('heading', { name: 'Hi Max' })).toBeVisible();
+  });
+});
 
 test.describe.serial('when asking for the page fails once on each Back from Privacy', () => {
   test.beforeAll(async ({ browser }) => {

@@ -163,7 +163,8 @@ test.describe.serial('when a Shift is removed before I can work it is pressed', 
   test.beforeAll(async ({ browser }) => {
     const kit = await publishedShiftFor('Kit Morgan');
     await askForCoverAsStaffMember(owner, { staffLink: kit.link, shiftId: kit.shift.id, reason: '' });
-    await openStaffPage(browser, kit.link);
+    page = await openJourneyPage(browser);
+    await page.goto(kit.link);
     await expect(page.getByRole('button', { name: /^I can work it/ })).toBeVisible();
     await removeAndSend(kit);
   });
@@ -173,8 +174,12 @@ test.describe.serial('when a Shift is removed before I can work it is pressed', 
   });
 
   test('I can work it says the Shift has been removed', async () => {
-    await page.getByRole('button', { name: /^I can work it/ }).click();
+    await page.getByRole('button', { name: /^I can work it/ }).press('Enter');
     await expect(page.getByText("That Shift has been removed, so your answer wasn't saved.")).toBeVisible();
+  });
+
+  test('keyboard focus is on the greeting', async () => {
+    await expect(page.getByRole('heading', { name: 'Hi Kit' })).toBeFocused();
   });
 
   test('shows the Shift under Removed Shifts', async () => {
@@ -329,9 +334,9 @@ test.describe.serial('when a new link is made while the Staff Link box is left o
   });
 });
 
-for (const { width, options } of [
-  { width: 'computer', options: () => ({}) },
-  { width: 'phone', options: phoneOptions },
+for (const { width, options, fieldValues } of [
+  { width: 'computer', options: () => ({}), fieldValues: [''] },
+  { width: 'phone', options: phoneOptions, fieldValues: [] },
 ]) {
   test.describe.serial(`when the open box is still asking for the link on a ${width}`, () => {
     let copyBox: Box;
@@ -377,6 +382,11 @@ for (const { width, options } of [
       await expect(
         width === 'phone' ? page.getByRole('dialog') : page.getByPlaceholder('Getting the current link…'),
       ).toBeVisible();
+    });
+
+    test('no field holds a value', async () => {
+      const fields = await page.getByRole('textbox').all();
+      expect(await Promise.all(fields.map((field) => field.inputValue()))).toEqual(fieldValues);
     });
 
     test('the address is nowhere on the page', async () => {
@@ -495,7 +505,9 @@ async function replaceLink(staffMemberId: string) {
   expect((await owner.api.post(path)).ok()).toBe(true);
 }
 
-async function openStaffLinkBox({ name, width }: { name: string; width: string }) {
+type OpenStaffLinkBoxArguments = { name: string; width: string };
+
+async function openStaffLinkBox({ name, width }: OpenStaffLinkBoxArguments) {
   await logIn(page, owner, venueName);
   await page.goto(`/venues/${venue.id}/staff`);
   if (width === 'phone') {

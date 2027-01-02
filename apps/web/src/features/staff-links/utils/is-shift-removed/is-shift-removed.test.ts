@@ -50,6 +50,6 @@ describe('when a Shift is no longer on the page after it would have ended', () =
 
 describe('when a Shift is still on the page', () => {
   it('has not been removed', () => {
-    expect(isShiftRemoved({ page: pageWith(shift), shift, fetchedAt: duringTheShift })).toBe(false);
+    expect(isShiftRemoved({ page: pageWith(otherShift, shift), shift, fetchedAt: duringTheShift })).toBe(false);
   });
 });

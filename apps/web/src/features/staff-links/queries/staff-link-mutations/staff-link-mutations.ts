@@ -58,12 +58,13 @@ interface UseSetCoverRequestOptions {
   onSuccess?: () => void;
   onAnswered?: () => void;
   saysShiftRemovedItself?: boolean;
+  onShiftRemoved?: () => void;
 }
 
 export function useSetCoverRequest(
   token: string,
   shift: StaffLinkShift,
-  { onSuccess, onAnswered, saysShiftRemovedItself = false }: UseSetCoverRequestOptions = {},
+  { onSuccess, onAnswered, onShiftRemoved, saysShiftRemovedItself = false }: UseSetCoverRequestOptions = {},
 ) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -80,6 +81,7 @@ export function useSetCoverRequest(
       toastApiError(t, notFound);
       return;
     }
+    onShiftRemoved?.();
     if (!saysShiftRemovedItself) {
       toast(t('errors.shiftRemoved'));
     }

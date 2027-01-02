@@ -454,6 +454,7 @@ test.describe.serial('Changing a Published Rota and Sending Updates', () => {
     await page.getByRole('button', { name: 'Staff Link for Jo Bloggs' }).click();
     const dialog = page.getByRole('dialog');
     const choose = dialog.getByRole('link', { name: "Choose in WhatsApp who gets Jo Bloggs's Staff Link" });
+    await expect(choose).toHaveAttribute('href', /^https:\/\/wa\.me\//);
     const message = new URL((await choose.getAttribute('href')) ?? '');
     expect(message.pathname).toBe('/');
     expect(message.searchParams.get('text')).toContain(josLink);
