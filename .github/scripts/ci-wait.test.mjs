@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -14,6 +14,8 @@ if [ "$2" = -i ]; then printf 'X-Ratelimit-Remaining: 0\r\nX-Ratelimit-Reset: 17
 for argument; do
   case $previous in --jq) filter=$argument ;; esac
   case $argument in
+    */jobs\?*) name=jobs-$(basename "$(dirname "$argument")") ;;
+    */workflows/ci.yml/runs*) name=history ;;
     */commits/main) name=main ;;
     */pulls/*) name=pull ;;
     */actions/runs*) name=runs ;;
@@ -26,6 +28,7 @@ call=$(($(cat "$ANSWERS/$name.calls" 2>/dev/null || echo 0) + 1))
 echo "$call" > "$ANSWERS/$name.calls"
 answer="$ANSWERS/$name.$call.json"
 [ -f "$answer" ] || answer="$ANSWERS/$name.json"
+if grep -qx '"no answer"' "$answer"; then sleep 5; exit 1; fi
 if grep -qx '"rate limited"' "$answer"; then echo "gh: API rate limit exceeded for user ID 1. (HTTP 403)" >&2; exit 1; fi
 jq -r "$filter" "$answer"
 `;
@@ -40,6 +43,26 @@ const careRun = run(12, { workflow: 3, path: '.github/workflows/merge-with-care.
 
 function checkRun(name, conclusion, { suite = 10, at = '2026-12-24T00:00:00Z' } = {}) {
   return { name, status: 'completed', conclusion, check_suite: { id: suite }, started_at: at };
+}
+
+function failedJob(run, name, day, { attempt = 1, conclusion = 'failure' } = {}) {
+  return {
+    run_id: run,
+    run_attempt: attempt,
+    name,
+    conclusion,
+    started_at: `${day}T10:00:00Z`,
+    completed_at: `${day}T10:19:00Z`,
+    head_sha: String(run).repeat(20),
+  };
+}
+
+function failedRuns(...ids) {
+  return { workflow_runs: ids.map((id) => ({ id, conclusion: 'failure', run_attempt: 1 })) };
+}
+
+function countsIn(stdout) {
+  return stdout.slice(stdout.indexOf('How often'), stdout.indexOf('CI failed on main.'));
 }
 
 describe('ci-wait', () => {
@@ -317,6 +340,130 @@ describe('ci-wait', () => {
 
     it('exits 2 rather than passing without a CI run', () => {
       expect([result.status, result.stdout]).toEqual([2, expect.not.stringContaining('CI passed')]);
+    });
+  });
+
+  describe('when a run on main fails', () => {
+    const deploy = 'Migrate and deploy to production';
+
+    beforeEach(() => {
+      answer('main', { sha: 'abc' });
+      answer('view', {
+        workflowName: 'CI',
+        conclusion: 'failure',
+        url: 'https://example.test/run',
+        jobs: [
+          { name: deploy, conclusion: 'failure' },
+          { name: 'Formatting', conclusion: 'success' },
+        ],
+      });
+      answer('history', failedRuns(10, 8, 7));
+      answer('jobs-10', { jobs: [failedJob(10, deploy, '2027-01-03')] });
+      answer('jobs-8', { jobs: [failedJob(8, deploy, '2027-01-02'), failedJob(8, 'Key screens', '2027-01-02')] });
+      answer('jobs-7', { jobs: [failedJob(7, deploy, '2027-01-01', { conclusion: 'timed_out' })] });
+    });
+
+    describe('when its job failed on earlier commits too', () => {
+      beforeEach(() => {
+        result = wait({ target: '--main' });
+      });
+
+      it('counts them with the time and commit of each, newest first', () => {
+        expect(countsIn(result.stdout)).toBe(
+          'How often each failed job has failed on main:\n' +
+            `  ${deploy}: 3rd failure in 7 days\n` +
+            '    2027-01-02 10:19 UTC  888888888\n' +
+            '    2027-01-01 10:19 UTC  777777777\n',
+        );
+      });
+    });
+
+    describe('when the job has not failed before', () => {
+      beforeEach(() => {
+        answer('history', failedRuns(10));
+        result = wait({ target: '--main' });
+      });
+
+      it('calls it the 1st failure', () => {
+        expect(countsIn(result.stdout)).toBe(
+          `How often each failed job has failed on main:\n  ${deploy}: 1st failure in 7 days\n`,
+        );
+      });
+    });
+
+    describe('when the job has failed ten times before', () => {
+      beforeEach(() => {
+        const earlier = [21, 22, 23, 24, 25, 26, 27, 28, 29, 30];
+        answer('history', failedRuns(10, ...earlier));
+        for (const id of earlier) {
+          answer(`jobs-${id}`, { jobs: [failedJob(id, deploy, '2027-01-01')] });
+        }
+        result = wait({ target: '--main' });
+      });
+
+      it('calls it the 11th failure', () => {
+        expect(countsIn(result.stdout)).toContain('11th failure in 7 days');
+      });
+    });
+
+    describe('when an earlier attempt of the same run failed', () => {
+      beforeEach(() => {
+        answer('history', failedRuns(10));
+        answer('jobs-10', {
+          jobs: [failedJob(10, deploy, '2027-01-02'), failedJob(10, deploy, '2027-01-03', { attempt: 2 })],
+        });
+        result = wait({ target: '--main' });
+      });
+
+      it('counts that attempt', () => {
+        expect(countsIn(result.stdout)).toContain('2nd failure in 7 days\n    2027-01-02 10:19 UTC');
+      });
+    });
+
+    describe('when a new attempt carried an earlier failure over', () => {
+      beforeEach(() => {
+        answer('jobs-8', {
+          jobs: [failedJob(8, deploy, '2027-01-02'), failedJob(8, deploy, '2027-01-02', { attempt: 2 })],
+        });
+        result = wait({ target: '--main' });
+      });
+
+      it('counts it once', () => {
+        expect(countsIn(result.stdout)).toContain('3rd failure in 7 days');
+      });
+    });
+
+    describe.each([
+      ['the list of runs is refused', 'history', 'rate limited'],
+      ["one run's jobs are refused", 'jobs-8', 'rate limited'],
+      ['the list of runs never answers', 'history', 'no answer'],
+      ["one run's jobs never answer", 'jobs-8', 'no answer'],
+    ])('when %s', (_, name, reply) => {
+      beforeEach(() => {
+        answer(name, reply);
+        result = wait({ target: '--main', env: { CI_WAIT_HISTORY_LIMIT: '1' } });
+      });
+
+      it('still reports the failure', () => {
+        expect([result.status, result.stdout]).toEqual([
+          1,
+          expect.stringMatching(
+            /failure Migrate and deploy[^]*Could not read how often these jobs have failed on main\.\nCI failed on main\.\n$/,
+          ),
+        ]);
+      });
+    });
+  });
+
+  describe('when a run on main passes', () => {
+    beforeEach(() => {
+      answer('main', { sha: 'abc' });
+      answer('view', { workflowName: 'CI', conclusion: 'success', url: 'https://example.test/ci', jobs: [] });
+      result = wait({ target: '--main' });
+    });
+
+    it('does not read how often jobs have failed', () => {
+      expect(existsSync(path.join(root, 'answers', 'history.calls'))).toBe(false);
     });
   });
 });

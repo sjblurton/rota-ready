@@ -70,7 +70,7 @@ AI agents use most of these. Apart from the phone test's, the script behind each
 | `pnpm browser-review <brief.json> <folder>` | Has an [AI reviewer use the app](../../.claude/skills/browser-review/SKILL.md) |
 | `pnpm pr:shot <pr> <png\|gif\|jpg\|webp>...` | Uploads pictures for a PR description |
 | `pnpm pr:gif <dir> <journey file>` | [Records a GIF](run-the-journey.md#record-a-gif) |
-| `pnpm ci:wait <pr>` | Waits for CI, then prints each check. `--main` does the same for `main` |
+| `pnpm ci:wait <pr>` | Waits for CI, then prints each check. `--main` does the same for `main`, and on a failure says how often each failed job failed there in 7 days |
 | `pnpm pr:wait [<pr>]` | Waits for a merge |
 | `pnpm pr:activity <since>` | Waits for a merge, a close, or your comment or review |
 | `pnpm board` | [Reads and edits the project board](project-board.md) |

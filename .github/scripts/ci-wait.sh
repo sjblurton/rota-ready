@@ -6,6 +6,7 @@
 # Exits 1 when CI failed, 2 when no run starts within 10 minutes of the head commit, and 3 when CI is still running after 90.
 # It reads GitHub over REST only, so it keeps working when the account's GraphQL limit is used up.
 # gh's stderr is kept out of the output, along with its "gh event listen" hint.
+# A failure on main also says how often each failed job has failed there in the last 7 days.
 set -euo pipefail
 
 . "$(dirname -- "${BASH_SOURCE[0]}")/gh-limit.sh"
@@ -14,6 +15,8 @@ interval="${CI_WAIT_INTERVAL:-20}"
 no_run_limit="${CI_WAIT_NO_RUN_LIMIT:-600}"
 timeout=5400
 ci_workflow=.github/workflows/ci.yml
+history_limit="${CI_WAIT_HISTORY_LIMIT:-20}"
+failed_conclusions='"failure", "timed_out"'
 
 usage() {
   echo "Usage: pnpm ci:wait <pr> | pnpm ci:wait --main" >&2
@@ -21,7 +24,8 @@ usage() {
 }
 
 errors=$(mktemp)
-trap 'rm -f -- "$errors"' EXIT
+history=$(mktemp -d)
+trap 'rm -rf -- "$errors" "$history"' EXIT
 
 quiet_gh() {
   gh "$@" 2>"$errors"
@@ -97,6 +101,43 @@ view_runs() {
   done
 }
 
+# Writes one JSON file of failed jobs for each run on main that failed, or was run again, in the last 7 days.
+read_failed_jobs() {
+  local since ids
+  since=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+  ids=$(timeout "$history_limit" gh api --paginate \
+    "repos/{owner}/{repo}/actions/workflows/ci.yml/runs?branch=main&event=push&status=completed&created=>=$since&per_page=100" \
+    --jq ".workflow_runs[] | select((.conclusion | IN($failed_conclusions)) or .run_attempt > 1) | .id" 2>"$errors") || return 1
+  # shellcheck disable=SC2016
+  xargs -r -P 8 -I{} timeout "$history_limit" sh -c \
+    'gh api --paginate "repos/{owner}/{repo}/actions/runs/$1/jobs?filter=all&per_page=100" --jq "$2" >"$3/$1"' \
+    sh {} ".jobs[] | select(.conclusion | IN($failed_conclusions))" "$history" <<<"$ids" 2>"$errors"
+}
+
+print_failure_counts() {
+  local names
+  names=$(jq -s "[.[].jobs[] | select(.conclusion | IN($failed_conclusions)) | .name] | unique" <<<"$1")
+  [ "$names" != "[]" ] || return 0
+  if ! read_failed_jobs; then
+    limit_notice core "$errors" || true
+    echo "Could not read how often these jobs have failed on main."
+    return 0
+  fi
+  echo "How often each failed job has failed on main:"
+  find "$history" -type f -exec cat {} + | jq -rs --argjson names "$names" --arg current "$(cut -f1 <<<"$runs")" '
+    def ordinal: "\(.)\(if . % 100 | IN(11, 12, 13) then "th" else {"1": "st", "2": "nd", "3": "rd"}[. % 10 | tostring] // "th" end)";
+    ($current | split("\n") | map(tonumber)) as $ids
+    # Running one job again copies the other failures into the new attempt, with the same start time.
+    | (group_by([.run_id, .name, .started_at]) | map(max_by(.run_attempt))) as $failures
+    | (reduce $failures[] as $job ({}; .[$job.run_id | tostring] |= ([., $job.run_attempt] | max))) as $latest
+    | $names[] as $name
+    | ($failures
+        | map(select(.name == $name and ((.run_id | IN($ids[])) and .run_attempt == $latest[.run_id | tostring] | not)))
+        | sort_by(.completed_at) | reverse) as $earlier
+    | "  \($name): \($earlier | length + 1 | ordinal) failure in 7 days",
+      ($earlier[] | "    \(.completed_at[0:16] | sub("T"; " ")) UTC  \(.head_sha[0:9])")'
+}
+
 print_main_result() {
   echo "Runs on main ($sha):"
   jq -r '"  \(.workflowName): \(.conclusion) \(.url)",
@@ -104,6 +145,7 @@ print_main_result() {
     "  Deploy jobs:",
     (.jobs[] | select(.name | test("deploy"; "i")) | "    \(.conclusion // .status) \(.name)")' <<<"$1"
   if jq -es 'any(.conclusion != "success")' <<<"$1" >/dev/null; then
+    print_failure_counts "$1"
     echo "CI failed on main."
     return 1
   fi
