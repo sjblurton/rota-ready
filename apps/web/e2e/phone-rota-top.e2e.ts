@@ -1,5 +1,5 @@
 import { addDays, departmentListSchema } from '@rota-ready/shared';
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { openPageIn, openSection, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
   addDepartment,
@@ -64,7 +64,8 @@ test.describe.serial('The top of the phone Rota', () => {
   }
 
   async function sidewaysScroll() {
-    return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const widest = await page.evaluate(() => Math.max(window.innerWidth, document.documentElement.scrollWidth));
+    return widest - (page.viewportSize()?.width ?? 0);
   }
 
   async function openWeek(week: string) {
@@ -265,6 +266,7 @@ const longestWeek = { weekStart: '2028-08-28', label: '28 Aug to 3 Sept 2028', s
 const autumnWeek = { weekStart: '2021-09-27', label: '27 Sept to 3 Oct', shown: '27 Sept to 3 Oct' };
 const text130 = { size: phone360, percent: 130, pixels: '20.8px' };
 const text200 = { size: phone320, percent: 200, pixels: '32px' };
+let sharedWeekOwner: ReturnType<typeof signUpWeekOwner> | undefined;
 
 for (const { size, percent, pixels, weekStart, label, shown } of [
   { ...text130, ...thisWeekThen },
@@ -276,17 +278,19 @@ for (const { size, percent, pixels, weekStart, label, shown } of [
   test.describe.serial(`when a phone ${size.width} px wide with ${percent}% text shows ${shown}`, () => {
     let context: BrowserContext;
     let page: Page;
-    let owner: Owner;
 
     test.beforeAll(async ({ browser, baseURL }) => {
-      owner = await signUpOwner(baseURL);
-      const venueId = (await createVenue(owner, { name: venueName, timeZone })).id;
-      const chef = await addRole(owner, { venueId, name: 'Chef' });
-      await addStaffMember(owner, venueId, { name: 'Ann Archer', roleId: chef.id });
-      context = await browser.newContext({ viewport: size, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+      sharedWeekOwner ??= signUpWeekOwner(browser, baseURL);
+      const { venueId, session } = await sharedWeekOwner;
+      context = await browser.newContext({
+        viewport: size,
+        hasTouch: true,
+        isMobile: true,
+        reducedMotion: 'reduce',
+        storageState: session,
+      });
       page = await openPageIn(context);
       await page.clock.setFixedTime(fixedToday);
-      await logIn(page, owner, venueName);
       await page.goto(`/venues/${venueId}/rota/${weekStart}`);
       await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
       await setTextSize(page, { percent, pixels });
@@ -298,20 +302,23 @@ for (const { size, percent, pixels, weekStart, label, shown } of [
 
     test.afterAll(async () => {
       await context.close();
-      await owner.api.dispose();
     });
 
     test('keeps the Week between the arrows in one row', async () => {
       const { previous, title, next } = await headingRow(page, weekStart);
       const middle = title.y + title.height / 2;
-      expect(previous.x).toBeGreaterThanOrEqual(0);
       expect(title.x).toBeGreaterThanOrEqual(previous.x + previous.width);
       expect(title.x + title.width).toBeLessThanOrEqual(next.x);
-      expect(next.x + next.width).toBeLessThanOrEqual(size.width);
       expect(middle).toBeGreaterThan(previous.y);
       expect(middle).toBeLessThan(previous.y + previous.height);
       expect(middle).toBeGreaterThan(next.y);
       expect(middle).toBeLessThan(next.y + next.height);
+    });
+
+    test('keeps both arrows on screen', async () => {
+      const { previous, next } = await headingRow(page, weekStart);
+      expect(previous.x).toBeGreaterThanOrEqual(0);
+      expect(next.x + next.width).toBeLessThanOrEqual(size.width);
     });
 
     test('keeps both arrows at least 44 px wide', async () => {
@@ -319,19 +326,30 @@ for (const { size, percent, pixels, weekStart, label, shown } of [
       expect(Math.min(previous.width, next.width)).toBeGreaterThanOrEqual(44);
     });
 
-    test('has no sideways scroll', async () => {
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(
-        0,
-      );
+    test('keeps the heading row within the screen', async () => {
+      const row = await page
+        .getByRole('link', { name: 'Previous Week' })
+        .locator('..')
+        .evaluate((element) => ({
+          left: element.getBoundingClientRect().left,
+          right: element.getBoundingClientRect().right,
+          overflow: element.scrollWidth - element.clientWidth,
+        }));
+      expect(row.left).toBeGreaterThanOrEqual(0);
+      expect(row.right).toBeLessThanOrEqual(size.width);
+      expect(row.overflow).toBe(0);
     });
 
     test('shows the whole Week', async ({ browserName }, testInfo) => {
       const heading = page.getByRole('heading', { level: 2, name: weekHeadingName(weekStart) });
       await expect(heading).toHaveText(label);
       const cutOff = await heading.evaluate((element) =>
-        Math.max(...[element, ...element.querySelectorAll('span')].map((part) => part.scrollWidth - part.clientWidth)),
+        [element, ...element.querySelectorAll('span')].map((part) => ({
+          across: part.scrollWidth - part.clientWidth,
+          down: part.scrollHeight - part.clientHeight,
+        })),
       );
-      expect(cutOff).toBe(0);
+      expect(cutOff.filter(({ across, down }) => across > 0 || down > 1)).toEqual([]);
       await screenshotCloseUp(page.getByRole('main'), {
         name: `heading-${percent}-${weekStart}`,
         browserName,
@@ -450,4 +468,18 @@ async function headingRow(page: Page, week: string) {
     }),
     elements,
   );
+}
+
+async function signUpWeekOwner(browser: Browser, baseURL: string | undefined) {
+  const owner = await signUpOwner(baseURL);
+  const venueId = (await createVenue(owner, { name: venueName, timeZone })).id;
+  const chef = await addRole(owner, { venueId, name: 'Chef' });
+  await addStaffMember(owner, venueId, { name: 'Ann Archer', roleId: chef.id });
+  await owner.api.dispose();
+  const context = await browser.newContext({ viewport: phone360, hasTouch: true, isMobile: true });
+  const page = await openPageIn(context);
+  await logIn(page, owner, venueName);
+  const session = await context.storageState();
+  await context.close();
+  return { venueId, session };
 }

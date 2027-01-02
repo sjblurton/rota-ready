@@ -70,6 +70,8 @@ Never make up a successful answer to set up data or to do the server's work: set
 
 The journey runs on real time. It plans Shifts two Weeks ahead, so none starts during a run. A step that needs a started Shift uses last Week.
 
+The one exception: a test whose labels depend on the day, such as a Week's heading, fixes the browser's clock with `page.clock.setFixedTime`, at a past date so the login stays valid.
+
 ## Key screens
 
 `e2e/key-screens.screens.ts` isn't a journey. It holds one `toHaveScreenshot` step per curated screen, named after the screen, and grows only when a screen a reviewer should see is added (`docs/developing/key-screens.md`).
