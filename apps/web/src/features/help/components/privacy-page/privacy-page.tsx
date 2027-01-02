@@ -1,19 +1,21 @@
 import { DATA_RETENTION_DAYS, ROTA_HISTORY_RETENTION_MONTHS } from '@rota-ready/shared';
 import { Trans, useTranslation } from 'react-i18next';
-import { BackButton } from './back-button/back-button';
+import { BackButton } from '@/components/back-button/back-button';
+import { useIsFromStaffPage } from '@/lib/use-is-from-staff-page/use-is-from-staff-page';
 import { PrivacyEmail } from './privacy-email/privacy-email';
 import { RecordedEvents } from './recorded-events/recorded-events';
 import { PublicHeader } from '@/features/users/components/public-header/public-header';
 
 export function PrivacyPage({ loggedIn }: { loggedIn: boolean }) {
   const { t } = useTranslation();
+  const isFromStaffPage = useIsFromStaffPage();
 
   return (
     <>
       <PublicHeader loggedIn={loggedIn} />
       <main className="mx-auto flex max-w-2xl flex-col gap-10 px-6 py-10 sm:px-10 sm:py-16">
         <div className="flex flex-col gap-3">
-          <BackButton />
+          {isFromStaffPage && <BackButton />}
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t('privacy.title')}</h1>
           <p className="text-lg text-muted-foreground">{t('privacy.intro')}</p>
         </div>

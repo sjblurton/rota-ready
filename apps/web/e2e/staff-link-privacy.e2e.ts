@@ -79,8 +79,12 @@ test.describe.serial('when a Staff Member opens Privacy from their Staff Link', 
     ).toHaveAttribute('href', 'mailto:privacy@rotaready.dev');
   });
 
-  test('Back opens their Shifts', async () => {
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
+  test('the foot has Back in place of the Privacy link', async () => {
+    await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' })).toHaveCount(0);
+  });
+
+  test('Back at the foot opens their Shifts', async () => {
+    await page.getByRole('contentinfo').getByRole('button', { name: 'Back', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible();
   });
 });
@@ -99,10 +103,39 @@ test.describe.serial('when a Staff Member opens Privacy from the installed app',
   });
 
   test('Back returns to the app', async () => {
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.getByRole('main').getByRole('button', { name: 'Back', exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/my-shifts/${samId}$`));
   });
 });
+
+for (const { way } of [{ way: 'their Staff Link' }, { way: 'the installed app' }]) {
+  test.describe.serial(`when a new link is made while Privacy is open from ${way}`, () => {
+    let staffMemberId: string;
+
+    test.beforeAll(async ({ browser }) => {
+      const role = await addRole(owner, { venueId, name: `Runner for ${way}` });
+      staffMemberId = (await addStaffMember(owner, venueId, { name: 'Lou Hart', roleId: role.id })).id;
+      page = await openJourneyPage(browser, phoneOptions(browser));
+      await page.goto(await staffLinkOf(owner, { venueId, staffMemberId }));
+      await expect(page.getByRole('heading', { name: 'Hi Lou' })).toBeVisible();
+      if (way === 'the installed app') {
+        await page.goto(`/my-shifts/${staffMemberId}`);
+      }
+      await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click();
+      const path = `/api/venues/${venueId}/staff-members/${staffMemberId}/staff-link/regenerate`;
+      expect((await owner.api.post(path)).ok()).toBe(true);
+    });
+
+    test.afterAll(async () => {
+      await page.close();
+    });
+
+    test('Back says the link no longer works', async () => {
+      await page.getByRole('main').getByRole('button', { name: 'Back', exact: true }).click();
+      await expect(page.getByRole('heading', { name: "This link isn't valid" })).toBeVisible();
+    });
+  });
+}
 
 test.describe.serial('when a visitor opens Privacy from the sign-up page', () => {
   test.beforeAll(async ({ browser }) => {

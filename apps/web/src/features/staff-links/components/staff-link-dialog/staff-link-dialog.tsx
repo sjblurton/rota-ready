@@ -16,12 +16,12 @@ interface StaffLinkDialogProps {
 
 export function StaffLinkDialog({ venueId, staffMember }: StaffLinkDialogProps) {
   const { t } = useTranslation();
-  const { open, onOpenChange, staffLink } = useStaffLinkDialog({ venueId, staffMemberId: staffMember.id });
+  const { open, setOpen, staffLink } = useStaffLinkDialog({ venueId, staffMemberId: staffMember.id });
   const isPhone = usePhoneLayout();
   const StaffLinkContent = isPhone ? PhoneStaffLink : ComputerStaffLink;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button
           variant={isPhone ? 'default' : 'outline'}

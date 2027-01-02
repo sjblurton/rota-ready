@@ -13,6 +13,7 @@ export interface AskedAbout {
   day: string;
   times: string;
   openedBy: HTMLElement;
+  card: HTMLElement | null;
   onAnswered: () => void;
 }
 
@@ -21,12 +22,12 @@ interface AskForCoverDialogProps {
   asked: AskedAbout | null;
   open: boolean;
   onClose: () => void;
-  focusIfShiftRemoved: () => void;
+  focusIfShiftGone: () => void;
 }
 
-export function AskForCoverDialog({ token, asked, open, onClose, focusIfShiftRemoved }: AskForCoverDialogProps) {
+export function AskForCoverDialog({ token, asked, open, onClose, focusIfShiftGone }: AskForCoverDialogProps) {
   const { t } = useTranslation();
-  const { isShiftRemoved, focusAfterClose } = useAskForCoverDialog({ token, asked, focusIfShiftRemoved });
+  const { isShiftRemoved, focusAfterClose } = useAskForCoverDialog({ token, asked, focusIfShiftGone });
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>

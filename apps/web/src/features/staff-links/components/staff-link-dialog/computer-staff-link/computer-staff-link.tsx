@@ -28,7 +28,7 @@ export function ComputerStaffLink({ venueId, staffMember, staffLink }: ComputerS
   const copyStaffLink = useCopyStaffLink();
 
   function renderLink() {
-    if (staffLink.isError || !staffLink.data) {
+    if (staffLink.isError || staffLink.isFetching || !staffLink.data) {
       return (
         <DialogBody align="start">
           <StaffLinkUnloaded staffLink={staffLink} />

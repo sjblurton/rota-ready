@@ -1,5 +1,7 @@
-import type { StaffLinkPage } from '@rota-ready/shared';
+import type { StaffLinkPage, StaffLinkShift } from '@rota-ready/shared';
 
-export function isShiftRemoved({ removedShifts }: StaffLinkPage, shiftId: string | undefined) {
-  return removedShifts.some(({ id }) => id === shiftId);
+type IsShiftRemovedArguments = { page: StaffLinkPage; shift: StaffLinkShift; fetchedAt: number };
+
+export function isShiftRemoved({ page, shift, fetchedAt }: IsShiftRemovedArguments) {
+  return page.shifts.every(({ id }) => id !== shift.id) && Date.parse(shift.endsAt) > fetchedAt;
 }

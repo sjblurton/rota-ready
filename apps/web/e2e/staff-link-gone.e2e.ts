@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
-import { addDays } from '@rota-ready/shared';
+import { addDays, staffLinkPageSchema } from '@rota-ready/shared';
 import { openJourneyPage, phoneOptions, screenshotStep, waitForAnimations } from './journey-page';
 import { startGif } from './record-gif';
 import {
@@ -128,52 +128,34 @@ test.describe.serial('when a Shift is removed while the box is open on a compute
   });
 });
 
-test.describe.serial('when a cover request is sent from the box', () => {
+test.describe.serial('when a removed Shift would have started by the time it is asked about', () => {
   test.beforeAll(async ({ browser }) => {
-    await openBoxOnComputer(browser, await publishedShiftFor('Lea Fox'));
+    const ivy = await publishedShiftFor('Ivy Lane');
+    page = await openJourneyPage(browser);
+    await page.goto(ivy.link);
+    await page.getByRole('button', { name: /^Ask for cover for your Shift/ }).click();
+    await removeAndSend(ivy);
+    await page.route(/\/api\/staff-links\/[^/]+$/, async (route) => {
+      const response = await route.fetch();
+      const answer = staffLinkPageSchema.parse(await response.json());
+      await route.fulfill({ response, json: { ...answer, removedShifts: [] } });
+    });
   });
 
   test.afterAll(async () => {
     await page.close();
   });
 
-  test('keyboard focus stays on the card', async () => {
-    await page.getByRole('dialog').getByRole('button', { name: 'Ask for cover' }).press('Enter');
-    await boxGoneAndFocusHandedBack();
-    await expect(page.getByRole('button', { name: /^I can work it/ })).toBeFocused();
-  });
-});
-
-test.describe.serial('when the Shift has started by the time the request is sent', () => {
-  test.beforeAll(async ({ browser }) => {
-    await openBoxOnComputer(browser, await publishedShiftFor('Ola Dunn'));
-    await page.route(/\/cover-request$/, (route) => route.fulfill({ status: 409, json: { code: 'shift_started' } }));
+  test('Ask for cover says the Shift has been removed', async () => {
+    await page.getByRole('dialog').getByRole('button', { name: 'Ask for cover' }).click();
+    await expect(page.getByRole('dialog').getByRole('alert')).toHaveText(
+      "This Shift has been removed, so you don't need to ask for cover.",
+    );
   });
 
-  test.afterAll(async () => {
-    await page.close();
-  });
-
-  test('keyboard focus goes to the card', async () => {
-    await page.getByRole('dialog').getByRole('button', { name: 'Ask for cover' }).press('Enter');
-    await boxGoneAndFocusHandedBack();
-    await expect(page.getByRole('listitem').filter({ hasText: 'This Shift has started.' })).toBeFocused();
-  });
-});
-
-test.describe.serial('when the box is closed with nothing sent', () => {
-  test.beforeAll(async ({ browser }) => {
-    await openBoxOnComputer(browser, await publishedShiftFor('Rui Costa'));
-  });
-
-  test.afterAll(async () => {
-    await page.close();
-  });
-
-  test('keyboard focus goes back to Ask for cover', async () => {
+  test('Cancel puts keyboard focus on the greeting', async () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).press('Enter');
-    await boxGoneAndFocusHandedBack();
-    await expect(page.getByRole('button', { name: /^Ask for cover for your Shift/ })).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Hi Ivy' })).toBeFocused();
   });
 });
 
@@ -323,6 +305,60 @@ test.describe.serial('when a new link is made in another tab', () => {
   });
 });
 
+test.describe.serial('when a new link is made while the Staff Link box is left open', () => {
+  let newLink: string;
+
+  test.beforeAll(async ({ browser }) => {
+    const { id: staffMemberId } = await addStaffMember(owner, venue.id, { name: 'Jo Park', roleId });
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+    await page.getByRole('tab', { name: 'Staff' }).click();
+    await page.getByRole('button', { name: 'Staff Link for Jo Park' }).click();
+    await expect(page.getByRole('textbox', { name: 'Link' })).toHaveValue(/\/s\//);
+    await replaceLink(staffMemberId);
+    newLink = await staffLinkOf(owner, { venueId: venue.id, staffMemberId });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('coming back to the tab shows the link that works now', async () => {
+    await page.evaluate(() => dispatchEvent(new Event('visibilitychange')));
+    await expect(page.getByRole('textbox', { name: 'Link' })).toHaveValue(newLink);
+  });
+});
+
+for (const { width, options } of [
+  { width: 'computer', options: () => ({}) },
+  { width: 'phone', options: phoneOptions },
+]) {
+  test.describe.serial(`when the open box is still asking for the link on a ${width}`, () => {
+    test.beforeAll(async ({ browser }) => {
+      const name = `Max ${width}`;
+      await addStaffMember(owner, venue.id, { name, roleId });
+      page = await openJourneyPage(browser, options(browser));
+      await logIn(page, owner, venueName);
+      await page.goto(`/venues/${venue.id}/staff`);
+      if (width === 'phone') {
+        await page.getByRole('button', { name }).click();
+      }
+      await page.getByRole('button', { name: `Staff Link for ${name}` }).click();
+      await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible();
+      await page.route(/\/staff-link$/, () => undefined);
+    });
+
+    test.afterAll(async () => {
+      await page.close();
+    });
+
+    test('coming back to the tab takes Copy link away', async () => {
+      await page.evaluate(() => dispatchEvent(new Event('visibilitychange')));
+      await expect(page.getByRole('button', { name: 'Copy link' })).toHaveCount(0);
+    });
+  });
+}
+
 async function publishedShiftFor(name: string) {
   const weekStart = addDays(firstWeek, 7 * weeksUsed++);
   const { id: staffMemberId } = await addStaffMember(owner, venue.id, { name, roleId });
@@ -353,17 +389,6 @@ async function removeAndSend({ shift, weekStart }: RemoveAndSendArguments) {
 async function replaceLink(staffMemberId: string) {
   const path = `/api/venues/${venue.id}/staff-members/${staffMemberId}/staff-link/regenerate`;
   expect((await owner.api.post(path)).ok()).toBe(true);
-}
-
-async function openBoxOnComputer(browser: Browser, { link }: { link: string }) {
-  page = await openJourneyPage(browser);
-  await page.goto(link);
-  await page.getByRole('button', { name: /^Ask for cover for your Shift/ }).click();
-}
-
-async function boxGoneAndFocusHandedBack() {
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
 }
 
 async function openStaffPage(browser: Browser, link: string) {

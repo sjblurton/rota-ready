@@ -30,7 +30,6 @@ export function staffLinkQuery({ venueId, staffMemberId }: StaffMemberRef) {
   return queryOptions({
     queryKey: ['venues', venueId, 'staff-members', staffMemberId, 'staff-link'],
     queryFn: () => apiGet(staffLinkPath({ venueId, staffMemberId }), staffLinkSchema),
-    staleTime: 'static',
   });
 }
 
@@ -155,6 +154,12 @@ export function refetchStaffLinkPage(queryClient: QueryClient, token: string) {
   }
   const options = queryClient.defaultQueryOptions({ queryKey, queryFn, retry: false });
   return queryClient.getQueryCache().build(queryClient, options).fetch(options, { cancelRefetch: true });
+}
+
+export function refreshHeldStaffLinkPage(queryClient: QueryClient, token: string) {
+  if (queryClient.getQueryData(staffLinkPageQuery(token).queryKey)) {
+    void refetchStaffLinkPage(queryClient, token).catch(() => undefined);
+  }
 }
 
 export async function refetchStaffLinkPageInTime(queryClient: QueryClient, token: string) {

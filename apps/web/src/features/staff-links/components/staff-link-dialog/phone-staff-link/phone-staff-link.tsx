@@ -22,7 +22,7 @@ interface PhoneStaffLinkProps {
 export function PhoneStaffLink({ venueId, staffMember, staffLink }: PhoneStaffLinkProps) {
   const { t } = useTranslation();
   const copyStaffLink = useCopyStaffLink();
-  const token = staffLink.isError ? undefined : staffLink.data?.token;
+  const token = staffLink.isError || staffLink.isFetching ? undefined : staffLink.data?.token;
 
   function renderLink() {
     if (!token) {

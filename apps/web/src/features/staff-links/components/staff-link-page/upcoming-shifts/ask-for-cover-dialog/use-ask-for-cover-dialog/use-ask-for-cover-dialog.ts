@@ -3,27 +3,36 @@ import { staffLinkPageQuery } from '@/features/staff-links/queries/staff-link-qu
 import { isShiftRemoved } from '@/features/staff-links/utils/is-shift-removed/is-shift-removed';
 import type { AskedAbout } from '../ask-for-cover-dialog';
 
-type UseIsShiftRemovedArguments = { token: string; shiftId: string | undefined };
+type UseIsShiftRemovedArguments = { token: string; asked: AskedAbout | null };
 
-function useIsShiftRemoved({ token, shiftId }: UseIsShiftRemovedArguments) {
-  const { data: page } = useSuspenseQuery(staffLinkPageQuery(token));
-  return isShiftRemoved(page, shiftId);
+function useIsShiftRemoved({ token, asked }: UseIsShiftRemovedArguments) {
+  const { data: page, dataUpdatedAt } = useSuspenseQuery(staffLinkPageQuery(token));
+  return asked !== null && isShiftRemoved({ page, shift: asked.shift, fetchedAt: dataUpdatedAt });
 }
 
-type UseAskForCoverDialogArguments = { token: string; asked: AskedAbout | null; focusIfShiftRemoved: () => void };
+function whatTakesFocus({ openedBy, card }: AskedAbout) {
+  if (openedBy.isConnected) {
+    return openedBy;
+  }
+  if (card?.isConnected) {
+    return card.querySelector('button') ?? card;
+  }
+  return null;
+}
 
-export function useAskForCoverDialog({ token, asked, focusIfShiftRemoved }: UseAskForCoverDialogArguments) {
-  const isRemoved = useIsShiftRemoved({ token, shiftId: asked?.shift.id });
+type UseAskForCoverDialogArguments = { token: string; asked: AskedAbout | null; focusIfShiftGone: () => void };
+
+export function useAskForCoverDialog({ token, asked, focusIfShiftGone }: UseAskForCoverDialogArguments) {
+  const isRemoved = useIsShiftRemoved({ token, asked });
 
   function focusAfterClose(event: Event) {
     event.preventDefault();
-    if (asked?.openedBy.isConnected) {
-      asked.openedBy.focus();
+    const target = asked && whatTakesFocus(asked);
+    if (target) {
+      target.focus();
       return;
     }
-    if (isRemoved) {
-      focusIfShiftRemoved();
-    }
+    focusIfShiftGone();
   }
 
   return { isShiftRemoved: isRemoved, focusAfterClose };

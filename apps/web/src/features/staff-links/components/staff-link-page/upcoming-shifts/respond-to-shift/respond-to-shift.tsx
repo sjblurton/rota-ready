@@ -35,7 +35,16 @@ export function RespondToShift({ token, shift, day, times, onAsk }: RespondToShi
         <AskForCoverButton
           day={day}
           buttonRef={takeFocus}
-          onAsk={(openedBy) => onAsk({ shift, day, times, openedBy, onAnswered: focusWhatComesNext })}
+          onAsk={(openedBy) =>
+            onAsk({
+              shift,
+              day,
+              times,
+              openedBy,
+              card: openedBy.closest<HTMLElement>('[role="listitem"]'),
+              onAnswered: focusWhatComesNext,
+            })
+          }
         />
       )}
     </fieldset>

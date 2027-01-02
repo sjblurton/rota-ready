@@ -72,8 +72,10 @@ export function useSetCoverRequest(
     if (await isStaffLinkGone(queryClient, token)) {
       return;
     }
-    const page = queryClient.getQueryData(staffLinkPageQuery(token).queryKey);
-    if (page && isShiftRemoved(page, shift.id)) {
+    const { queryKey } = staffLinkPageQuery(token);
+    const page = queryClient.getQueryData(queryKey);
+    const fetchedAt = queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0;
+    if (page && isShiftRemoved({ page, shift, fetchedAt })) {
       onShiftRemoved?.();
       return;
     }
