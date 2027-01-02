@@ -1,5 +1,5 @@
 // Says which reviewers a PR needs, from the files it changes and its `merge with care` label.
-// guard-pr-review.mjs imports it for `gh pr ready`,
+// guard-pr-review.mjs imports it for `gh pr ready`, `pnpm pr:check` for a body not yet published,
 // and `/go` and `ship-ticket` run it: node .claude/hooks/pr-reviewers.mjs <PR number>
 // `rereads` picks the files that, committed after a review began, ask for that reviewer again.
 // `report` starts the line that says a review finished. `code-review` has none, so the hook reads its own result.
@@ -126,8 +126,8 @@ function reviewersForFiles(changedFiles) {
     .map((reviewer) => ({ ...reviewer, ...(reviewer === browser && { look }) }));
 }
 
-export async function reviewersOfPullRequest({ pullRequest, directory }) {
-  const details = await readPullRequest({ pullRequest, directory });
+export async function reviewersOfPullRequest({ pullRequest, directory, unpublishedBody }) {
+  const details = await readPullRequest({ pullRequest, directory, unpublishedBody });
   const needed = reviewersForFiles(details.files);
   const reasons = await careReasons(details, directory);
   const isCareNeeded = details.labels.includes(careLabel) || unwaivedReasons(details, reasons).length > 0;
