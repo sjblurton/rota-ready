@@ -50,7 +50,8 @@ export function RolePicker({
     matching,
     canAdd,
     departments,
-    roleMutation,
+    addRole,
+    isAddingRole,
     nameOf,
     choose,
   } = useRolePicker({ venueId, roleId, onChange, staffMember, currentRole, departmentInView, onlyDepartment });
@@ -95,8 +96,8 @@ export function RolePicker({
               {canAdd && onlyDepartment && (
                 <CommandItem
                   value={`add ${typed} to ${onlyDepartment}`}
-                  disabled={roleMutation.isPending}
-                  onSelect={() => roleMutation.mutate({ name: typed, departmentId: onlyDepartment })}
+                  disabled={isAddingRole}
+                  onSelect={() => addRole({ name: typed, departmentId: onlyDepartment })}
                 >
                   <Plus aria-hidden="true" />
                   {departments.length > 1
@@ -114,19 +115,15 @@ export function RolePicker({
                   <CommandItem
                     key={department.id}
                     value={`add ${typed} to ${department.id}`}
-                    disabled={roleMutation.isPending}
-                    onSelect={() => roleMutation.mutate({ name: typed, departmentId: department.id })}
+                    disabled={isAddingRole}
+                    onSelect={() => addRole({ name: typed, departmentId: department.id })}
                   >
                     <Plus aria-hidden="true" />
                     {t('staff.rolePicker.addToDepartment', { name: typed, department: department.name })}
                   </CommandItem>
                 ))}
               {canAdd && !onlyDepartment && departments.length <= 1 && (
-                <CommandItem
-                  value={`add ${typed}`}
-                  disabled={roleMutation.isPending}
-                  onSelect={() => roleMutation.mutate({ name: typed })}
-                >
+                <CommandItem value={`add ${typed}`} disabled={isAddingRole} onSelect={() => addRole({ name: typed })}>
                   <Plus aria-hidden="true" />
                   {t('staff.rolePicker.add', { name: typed })}
                 </CommandItem>
