@@ -1,10 +1,9 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ESLint, Linter } from 'eslint';
-import jsxA11yX from 'eslint-plugin-jsx-a11y-x';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { rotaReady } from '../rota-ready.ts';
-import { jsxA11yRules, jsxA11ySettings, shadcnElements } from './jsx-a11y.ts';
+import { jsxA11y } from './jsx-a11y.ts';
 
 const repositoryRoot = fileURLToPath(new URL('../../../..', import.meta.url));
 const webComponent = 'apps/web/src/features/special-days/components/note-dialog/note-dialog.tsx';
@@ -20,19 +19,15 @@ async function rulesFor(file: string) {
   return config?.rules ?? {};
 }
 
-function reportedRules({ code, settings = jsxA11ySettings }: { code: string; settings?: Linter.Config['settings'] }) {
+function reportedRules({ code, overrides = [] }: { code: string; overrides?: Linter.Config[] }) {
   const messages = new Linter().verify(
     code,
     [
-      {
-        files: ['**/*.tsx'],
-        plugins: { 'jsx-a11y-x': jsxA11yX },
-        languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
-        rules: jsxA11yRules,
-        settings,
-      },
+      { files: ['**/*.tsx'], languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } } },
+      ...jsxA11y,
+      ...overrides,
     ],
-    'snippet.tsx',
+    'apps/web/snippet.tsx',
   );
   return messages.map((message) => message.ruleId);
 }
@@ -100,11 +95,10 @@ describe('when our Button has no text', () => {
     expect(reportedRules({ code })).toContain('jsx-a11y-x/control-has-associated-label');
   });
 
-  describe('when Button is left out of the mapping', () => {
+  describe('when Button is not mapped to a button', () => {
     it('reports nothing, so the mapping is what finds it', () => {
-      const withoutButton = Object.fromEntries(Object.entries(shadcnElements).filter(([name]) => name !== 'Button'));
-      const settings = { 'jsx-a11y-x': { components: withoutButton } };
-      expect(reportedRules({ code, settings })).toEqual([]);
+      const overrides = [{ files: ['**/*.tsx'], settings: { 'jsx-a11y-x': { components: { Button: 'Button' } } } }];
+      expect(reportedRules({ code, overrides })).toEqual([]);
     });
   });
 });

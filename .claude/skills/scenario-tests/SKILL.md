@@ -43,6 +43,7 @@ From the spec (#1) and ADRs; these override anything generic above.
 | A race on a row lock | API test (`api.md`, *Race scenarios*) |
 | Migration safety | CI's checks (ADR-0006), no test |
 
+- **An export only a test uses fails CI** (`pnpm knip:production`). Test through what the app calls; never add an `export` for a test.
 - **The journey is the front end's main test.** Before adding a web unit test, read `react.md`, *Whether to add one*. Coverage isn't a target.
 - **No fakes of our own system:** no MSW, mocked API client, mocked Prisma, or mocked auth or venue-membership checks. The only fakes are the outside boundaries passed into `createApp({ db, clock, emailSender, authConfig, staffLinkKey, answerModel })`: the in-memory email outbox, a fixed `clock`, a test signing key, and a scripted `answerModel` standing in for Anthropic (ADR-0012). A journey's `page.route` has its own rule (`playwright.md`, *Faking an answer*).
 - **No result depends on the day a test runs.** Only JWT expiry and unique values read real time. Clock changes and the moment a Shift starts are tested in API, React or shared tests at fixed instants (`describe.each` for March and October), and a daylight saving bug gets its test there. React and shared tests never read the clock: pass instants in.

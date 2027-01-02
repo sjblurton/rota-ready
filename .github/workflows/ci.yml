@@ -102,6 +102,7 @@ jobs:
         run: pnpm lint:suppressions "origin/${{ github.base_ref }}"
 
       - run: pnpm knip
+      - run: pnpm knip:production
       - run: pnpm test:hooks
 
       - name: Keep new migrations atomic and safe for the running API

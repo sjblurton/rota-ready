@@ -125,20 +125,3 @@ export function workingRanges({ date, timeZone, shifts }: DayOfStaffMember): Tim
       to: formatTime(shift.endsAt, { timeZone }),
     }));
 }
-
-export function unavailableRanges({ unavailableTimes }: DayOfStaffMember): TimeRange[] {
-  const ranges = unavailableTimes
-    .filter(({ startsAt, endsAt }) => startsAt !== null || endsAt !== null)
-    .map(({ startsAt, endsAt }) => ({ from: startsAt ?? '00:00', to: endsAt ?? '24:00' }))
-    .toSorted((a, b) => a.from.localeCompare(b.from));
-  const merged: TimeRange[] = [];
-  for (const range of ranges) {
-    const last = merged.at(-1);
-    if (last && range.from <= last.to) {
-      last.to = range.to > last.to ? range.to : last.to;
-    } else {
-      merged.push({ ...range });
-    }
-  }
-  return merged;
-}

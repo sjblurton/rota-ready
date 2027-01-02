@@ -1,7 +1,7 @@
 import type { AuthError } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase/supabase';
 
-export const RESET_ANSWER_AFTER_MS = 2000;
+const RESET_ANSWER_AFTER_MS = 2000;
 
 const STATUSES_A_SLOW_OR_FAILED_EMAIL_GIVES = new Set([500, 501, 504]);
 

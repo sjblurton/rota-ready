@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 type Focusable = Pick<HTMLElement, 'focus'>;
 
-export function elementRegistry<Target extends Focusable>(elements: Map<string, Target>) {
+function elementRegistry<Target extends Focusable>(elements: Map<string, Target>) {
   return {
     register: (id: string) => (element: Target | null) => {
       if (!element) {

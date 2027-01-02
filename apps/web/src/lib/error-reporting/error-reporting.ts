@@ -21,7 +21,7 @@ let siteOfError: () => ErrorSite = () => ({ screen: '/', venueId: null, staffLin
 let isAlreadyHandled: (error: unknown) => boolean = () => false;
 const reported = new Set<string>();
 
-export function browserOf(userAgent: string) {
+function browserOf(userAgent: string) {
   const versionOf = (name: string) => new RegExp(String.raw`${name}/(\d+)`).exec(userAgent)?.[1];
   const family = [
     ['Edge', 'Edg'],
@@ -39,7 +39,7 @@ export function browserOf(userAgent: string) {
   return 'Other';
 }
 
-export function apiPathPattern(path: string) {
+function apiPathPattern(path: string) {
   const segments = (path.split('?', 1)[0] ?? '').split('/');
   return segments
     .map((segment, index) => {
@@ -106,7 +106,7 @@ async function send(report: ReportBrowserErrorRequest, staffLinkToken: string | 
 
 type TextWithToken = { text: string; token: string | null };
 
-export function withoutToken({ text, token }: TextWithToken) {
+function withoutToken({ text, token }: TextWithToken) {
   if (!token) {
     return text;
   }

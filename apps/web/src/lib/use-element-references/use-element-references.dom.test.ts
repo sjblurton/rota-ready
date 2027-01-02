@@ -1,18 +1,30 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { elementRegistry } from './use-element-references';
+import { cleanup, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { useElementReferences, type ElementReferences } from './use-element-references';
 
-describe('elementRegistry', () => {
-  let registry: ReturnType<typeof elementRegistry>;
-  let chef: { focus: () => void };
-  let porter: { focus: () => void };
+function button() {
+  const element = document.createElement('button');
+  document.body.append(element);
+  return element;
+}
+
+describe('useElementReferences', () => {
+  let registry: ElementReferences;
+  let chef: HTMLButtonElement;
+  let porter: HTMLButtonElement;
   let removePorter: (() => void) | undefined;
 
   beforeEach(() => {
-    registry = elementRegistry(new Map());
-    chef = { focus: vi.fn() };
-    porter = { focus: vi.fn() };
+    registry = renderHook(() => useElementReferences()).result.current;
+    chef = button();
+    porter = button();
     registry.register('chef')(chef);
     removePorter = registry.register('porter')(porter);
+  });
+
+  afterEach(() => {
+    cleanup();
+    document.body.replaceChildren();
   });
 
   describe('when the element asked for is on screen', () => {
@@ -22,9 +34,8 @@ describe('elementRegistry', () => {
       isFocused = registry.focus('porter');
     });
 
-    it('focuses only that element', () => {
-      expect(porter.focus).toHaveBeenCalledOnce();
-      expect(chef.focus).not.toHaveBeenCalled();
+    it('focuses that element', () => {
+      expect(document.activeElement).toBe(porter);
     });
 
     it('says it did', () => {
@@ -46,22 +57,25 @@ describe('elementRegistry', () => {
 
     it('says it focused nothing, so the caller can fall back', () => {
       expect(isFocused).toBe(false);
-      expect(porter.focus).not.toHaveBeenCalled();
+    });
+
+    it('leaves focus where it was', () => {
+      expect(document.activeElement).toBe(document.body);
     });
   });
 
   describe('when the element comes back somewhere else', () => {
-    let moved: { focus: () => void };
+    let moved: HTMLButtonElement;
 
     beforeEach(() => {
-      moved = { focus: vi.fn() };
+      moved = button();
       removePorter?.();
       registry.register('porter')(moved);
       registry.focus('porter');
     });
 
     it('focuses the new one', () => {
-      expect(moved.focus).toHaveBeenCalledOnce();
+      expect(document.activeElement).toBe(moved);
     });
   });
 });

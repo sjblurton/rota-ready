@@ -13,6 +13,8 @@ Read `SKILL.md` first: its rules apply here.
 
 Vitest and testing-library.
 
+- **Node or jsdom:** a `*.test.ts` file runs in Node. Name it `*.dom.test.ts(x)` only when it needs a DOM (`renderHook`, elements, `window`), and it runs in jsdom. Vitest has no globals here, so a file that renders calls `cleanup` from `@testing-library/react` in its `afterEach`.
+
 - **`user`:** `let user: ReturnType<typeof userEvent.setup>;` in the outermost scenario that interacts, `user = userEvent.setup()` in its `beforeEach`.
 - **Fake timers:** with `vi.useFakeTimers({ shouldAdvanceTime: true })`, use `userEvent.setup({ advanceTimers: vi.advanceTimersByTime })`, or each keystroke waits on the fake clock in real time (about 40% of runtime idle).
 - **Timeouts:** each `beforeEach` has its own `hookTimeout` (10 s), and only the `it` body counts towards `testTimeout` (5 s), so heavy interaction belongs in `beforeEach`.
