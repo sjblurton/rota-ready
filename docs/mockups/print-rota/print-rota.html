@@ -31,17 +31,17 @@ col.shut{width:12mm}
 thead th{height:8.6mm;font-size:13pt;font-weight:700;line-height:1.1;border-bottom-width:.8mm}
 thead th small{display:block;font-size:9pt;font-weight:600}
 th.who{text-align:left;padding:0 1.5mm}
+tbody th.who{padding-top:.9mm;padding-bottom:.9mm;font-size:8.5pt;font-weight:400;line-height:1.15}
 tbody th.who{height:7.6mm}
-th.who b{display:block;font-size:12pt;font-weight:700;line-height:1.05;overflow-wrap:anywhere}
-th.who span{display:block;font-size:8.5pt;font-weight:400;line-height:1.05}
+th.who b{font-size:12pt;font-weight:700;line-height:1.15;padding-right:1.2mm;overflow-wrap:anywhere}
+th.who span{display:inline-block}
 .sheet{--time:14pt}
 .t{display:block;font-size:var(--time);font-weight:700;line-height:1.08;letter-spacing:-.02em;white-space:nowrap}
 .a .pairs{display:flex}
 .a .pair{flex:1;padding:1.2mm 0}
 .c td.shift{padding-top:1.2mm;padding-bottom:1.2mm}
 .a .pair+.pair{border-left:.25mm solid #000}
-.a td,.a th.who{padding-left:0;padding-right:0}
-.a th.who{padding:0 1.5mm}
+.a td{padding-left:0;padding-right:0}
 .b td.shift{position:relative;padding:0}
 .b .box{position:absolute;inset:0}
 .b .box.first{bottom:50%;border-bottom:.25mm solid #000}
@@ -182,7 +182,7 @@ function boxHeight(pt){
 const row=(p,kind,away,tall)=>{
  const split=p.week.some(v=>v.includes('+'));
  const height=kind==='b'?` style="height:${(split?2:1)*tall}mm"`:'';
- return `<tr><th scope="row" class="who"${height}><b>${p.name}</b><span>${[p.role,...covers(p)].join(' · ')}</span></th>${p.week.map(v=>cell(v,kind,away)).join('')}</tr>`;
+ return `<tr><th scope="row" class="who"${height}><b>${p.name}</b> <span>${[p.role,...covers(p)].join(' · ')}</span></th>${p.week.map(v=>cell(v,kind,away)).join('')}</tr>`;
 };
 
 const heading=d=>`<th scope="col" class="${d[2]}">${d[2]==='shut'?d[0].replace(' ','<small>')+'</small>':d[0]+(d[1]?`<small>${d[1]}</small>`:'')}</th>`;
@@ -239,7 +239,7 @@ function few(kind){
 const compare=()=>`<main class="compare">${Object.keys(NAMES).map(k=>`<h2>${NAMES[k]}</h2><div class="paper">${few(k)}</div>`).join('')}</main>`;
 let colour=false;
 function printScreen(unsent){
- const {html,count}=fill({team:'twenty',kind:REC,colour,pt:13.5});
+ const {html,count}=fill({team:'twenty',kind:REC,colour});
  return `<div class="top noprint"><button class="back" aria-label="Back to the Rota">←</button><h1>Rota</h1></div>
  <main class="screen"><div class="panel noprint">
  <div><h2>Print the Rota</h2><p class="soft">Floor · 22 to 28 March</p></div>
