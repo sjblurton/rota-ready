@@ -5,7 +5,7 @@ const typesOurStandInsImplement = {
 };
 
 const waitingForPullRequest1593 = {
-  'apps/api/src/contracts/endpoint.ts': ['types'],
+  'apps/api/src/contracts/endpoint.ts': ['exports', 'types'],
   'apps/api/src/routes/rota/draft/service-utils/draft-prompt.ts': ['exports', 'types'],
   'apps/web/src/features/rota/queries/rota-queries/rota-queries.ts': ['exports'],
 };
