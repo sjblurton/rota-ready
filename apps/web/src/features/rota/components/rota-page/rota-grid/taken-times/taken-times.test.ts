@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  endTimeState,
-  startTimeState,
-  timesToKeep,
-  unavailableRanges,
-  workingRanges,
-  type DayOfStaffMember,
-} from './taken-times';
+import { endTimeState, startTimeState, timesToKeep, workingRanges, type DayOfStaffMember } from './taken-times';
 import { untilCloseEndsAt } from '@/features/rota/components/rota-page/rota-grid/until-close-ends-at/until-close-ends-at';
 
 const day: DayOfStaffMember = {
@@ -51,11 +44,8 @@ describe('end times', () => {
 });
 
 describe('the notes', () => {
-  it('lists the working and Unavailable ranges', () => {
-    expect({ working: workingRanges(day), unavailable: unavailableRanges(day) }).toEqual({
-      working: [{ from: '09:00', to: '14:00' }],
-      unavailable: [{ from: '20:00', to: '24:00' }],
-    });
+  it('lists the working ranges', () => {
+    expect(workingRanges(day)).toEqual([{ from: '09:00', to: '14:00' }]);
   });
 });
 
@@ -257,10 +247,6 @@ describe('a day the Staff Member is Unavailable all day', () => {
   it('marks every Start', () => {
     expect(startTimeState('10:00', holiday)).toBe('unavailable');
   });
-
-  it('leaves the all-day notice to the existing one', () => {
-    expect(unavailableRanges(holiday)).toEqual([]);
-  });
 });
 
 const closesAfter = () => new Date('2026-12-22T23:00:00Z');
@@ -295,41 +281,5 @@ describe('which times to keep after a change', () => {
       startTime: '',
       endTime: '',
     });
-  });
-});
-
-function rangesOf(unavailableTimes: DayOfStaffMember['unavailableTimes']) {
-  return unavailableRanges({ ...day, unavailableTimes });
-}
-
-describe('the Unavailable ranges of a day', () => {
-  it('merges overlapping ranges, so "before 10:00" and "before 12:00" read once', () => {
-    expect(
-      rangesOf([
-        { startsAt: null, endsAt: '10:00' },
-        { startsAt: null, endsAt: '12:00' },
-      ]),
-    ).toEqual([{ from: '00:00', to: '12:00' }]);
-  });
-
-  it('merges identical ranges', () => {
-    expect(
-      rangesOf([
-        { startsAt: '20:00', endsAt: null },
-        { startsAt: '20:00', endsAt: null },
-      ]),
-    ).toEqual([{ from: '20:00', to: '24:00' }]);
-  });
-
-  it('sorts separate ranges', () => {
-    expect(
-      rangesOf([
-        { startsAt: '20:00', endsAt: null },
-        { startsAt: null, endsAt: '10:00' },
-      ]),
-    ).toEqual([
-      { from: '00:00', to: '10:00' },
-      { from: '20:00', to: '24:00' },
-    ]);
   });
 });

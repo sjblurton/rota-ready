@@ -34,7 +34,7 @@ export function hourOptions(runsFrom?: string): HourOption[] {
 
 type IsNextDayTimeArguments = { time: string; runsFrom: string | undefined };
 
-export function isNextDayTime({ time, runsFrom }: IsNextDayTimeArguments): boolean {
+function isNextDayTime({ time, runsFrom }: IsNextDayTimeArguments): boolean {
   return runsFrom !== undefined && time < runsFrom;
 }
 

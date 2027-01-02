@@ -8,9 +8,10 @@ import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { testConfig } from '@rota-ready/vitest-config';
 import { loadEnv, type Plugin } from 'vite';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 const envDirectory = fileURLToPath(new URL('../..', import.meta.url));
+const domTests = '**/*.dom.test.{ts,tsx}';
 const socialPreviewName = 'social-preview.png';
 const socialPreviewFile = new URL(`../../docs/images/${socialPreviewName}`, import.meta.url);
 
@@ -59,10 +60,18 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     alias: { '@': fileURLToPath(new URL('src', import.meta.url)) },
   },
-  test: testConfig({
-    include: ['src/**/*.{ts,tsx}'],
-    exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts', 'src/routeTree.gen.ts', 'src/shadcn/**'],
-  }),
+  test: testConfig(
+    {
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts', 'src/routeTree.gen.ts', 'src/shadcn/**'],
+    },
+    {
+      projects: [
+        { extends: true, test: { name: 'node', exclude: [...configDefaults.exclude, domTests] } },
+        { extends: true, test: { name: 'dom', include: [domTests], environment: 'jsdom' } },
+      ],
+    },
+  ),
   server: {
     warmup: { clientFiles: ['./src/main.tsx', './src/routes/**/*.tsx', './src/features/**/*.tsx'] },
     proxy: {

@@ -13,6 +13,8 @@ Read `SKILL.md` first: its rules apply here.
 
 Vitest and testing-library.
 
+- **Node or jsdom:** name a test `*.dom.test.ts(x)` only when it needs [a DOM](../../../docs/developing/run-the-tests.md#a-web-test-that-needs-a-dom), and when it renders, call `cleanup` from `@testing-library/react` in its `afterEach` (Vitest has no globals here).
+
 - **`user`:** `let user: ReturnType<typeof userEvent.setup>;` in the outermost scenario that interacts, `user = userEvent.setup()` in its `beforeEach`.
 - **Fake timers:** with `vi.useFakeTimers({ shouldAdvanceTime: true })`, use `userEvent.setup({ advanceTimers: vi.advanceTimersByTime })`, or each keystroke waits on the fake clock in real time (about 40% of runtime idle).
 - **Timeouts:** each `beforeEach` has its own `hookTimeout` (10 s), and only the `it` body counts towards `testTimeout` (5 s), so heavy interaction belongs in `beforeEach`.
@@ -32,4 +34,4 @@ Vitest and testing-library.
   ```
 
 - **Mocks:** if an outside boundary really must be stubbed, `vi.mock(…)` is hoisted and stays in each test file, with return values set in that file's top-level `beforeEach`.
-- **Over the file budget:** split by area into self-contained `Component.<area>.test.tsx` files, each with its own setup and mocks. Shared data (fixtures, base payloads) can go in `Component.fixtures.ts`.
+- **Over the file budget:** split by area into self-contained `Component.<area>.test.tsx` files (`.dom.test.tsx` when they need a DOM), each with its own setup and mocks. Shared data (fixtures, base payloads) can go in `Component.fixtures.ts`.
