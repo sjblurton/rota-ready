@@ -46,6 +46,7 @@
     "browser-review": ".github/scripts/browser-review.sh",
     "browser-review:comment": "node .github/scripts/browser-review-comment.mjs",
     "prove-red": ".github/scripts/prove-red.sh",
+    "pr:check": "node .github/scripts/pr-check.mjs",
     "pr:shot": ".github/scripts/pr-shot.sh",
     "pr:gif": ".github/scripts/pr-gif.sh",
     "pr:wait": ".github/scripts/pr-wait-merge.sh",

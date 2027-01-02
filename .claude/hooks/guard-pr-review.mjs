@@ -12,10 +12,19 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import process from 'node:process';
 import { commitsSinceReview } from './changed-since-review.mjs';
+import {
+  careBoxReason,
+  codeOrComment,
+  hiddenTicketReason,
+  isTicketHidden,
+  ticketsIn,
+  triedSectionReason,
+  unsettledReason,
+} from './pr-body-rules.mjs';
 import { blastRadius, reviewersOfPullRequest, titleOf } from './pr-reviewers.mjs';
 
-// These patterns spot commands that open or ready a PR, read its description's gaps,
-// and look for a finished review in the session's log.
+// These patterns spot commands that open or ready a PR, and look for a finished review in the session's log.
+// What is refused in the description itself is in pr-body-rules.mjs.
 const heredocBody = /(^|\n)([^\n]*)<<-?\s*(['"]?)(\w+)\3([^\n]*)\n[\s\S]*?\n\s*\4(?=\n|$)/g;
 const startsShell = /\b(?:ba|z)?sh\b/;
 const pullRequestCommand = /\bgh\s+(?:-\S+\s+(?:\S+\s+)?)*?pr\s+(?:-\S+\s+(?:\S+\s+)?)*?(create|new|ready)\b/g;
@@ -26,28 +35,6 @@ const apiPullsEndpoint = /\/pulls(?=["'`\s?;|&<>)]|$)/;
 const apiSendsFields = /\s(?:-[fF](?:\b|(?=["']?[\w[\]-]+=))|(?:--field|--raw-field|--input)\b)|(?:\b|-X)POST\b/;
 const apiReadsOrOpensDraft = /(?:-X|--method)[ =]*["']?GET\b|(?:-[fF]|--field|--raw-field)[ =]*["']?draft=true\b/;
 const pipedIntoShell = /\|\s*(?:ba|z)?sh\b/;
-const listHeading = /^## (?:differences left|product gaps left|left undone or unchecked)\b/i;
-const exactListHeading = /^## (?:differences left|product gaps left|left undone or unchecked)$/i;
-const listTitle = 'Left undone or unchecked';
-const oldListTitles = ['Differences left', 'Product gaps left'];
-const attributionLine =
-  /^(?:🤖 Generated with \[Claude Code\]\(https:\/\/claude\.com\/claude-code\)|https:\/\/claude\.ai\/code\/session_\w+)$/;
-const settledBullet = /^- (?:#\d+|Leave): \S/;
-const triedTitle = 'What the browser reviewer tried';
-const triedHeading = new RegExp(String.raw`^## ${triedTitle}\s*$`, 'i');
-// A description headed this way was written before the browser reviewer was asked for.
-const olderDescription = /^## test it yourself\b/im;
-const htmlComment = /<!--[\s\S]*?-->/g;
-// The alert the description starts with, after any HTML comments, and the parts inside it.
-const leadingComments = /^(?:\s*<!--[\s\S]*?-->)*\s*/;
-const careBox = /^> \[!CAUTION\](?:\n>.*)*/;
-const carePoint = (title) => ({ title, pattern: new RegExp(String.raw`^> - \*\*${title}:\*\*[ \t]+(?!<)\S`, 'm') });
-const careParts = [
-  { title: 'Merge with care', pattern: /^> \*\*Merge with care: (?!<).*\S\*\*[ \t]*$/m },
-  carePoint('What could go wrong'),
-  carePoint('How to undo it'),
-  carePoint('Check after merging'),
-];
 const pullRequestEdit = /\bgh\s+(?:-\S+\s+(?:\S+\s+)?)*?pr\s+(?:-\S+\s+(?:\S+\s+)?)*?edit\b/;
 const gitPush = /\bgit\s+(?:-\S+\s+(?:\S+\s+)?)*?push\b/;
 const commandStart = /(?:^|[|;&(`\n])[ \t]*(?:(?:if|then|else|do|!|xargs)[ \t]+)*/.source;
@@ -60,12 +47,6 @@ const foregroundReviewFinished =
   /completed \(forked execution\)\.\s+Result:(?:\s+\(none\)|[\s\S]*(?:```json|[\w-]\.[a-z]+:\d+|Criteria of #\d+:))/;
 const laterRound = /\bsince\s+(?:commit\s+)?`?([0-9a-f]{7,40})\b/i;
 const reviewedAnotherBranch = /Could not read GitHub pull request/;
-// GitHub's closing words, wherever they stand outside code and comments.
-const closedTicket = /\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?):?[ \t]+#(\d+)/gi;
-const partlyDoneTicket = /\bpart of:?[ \t]+#(\d+)/gi;
-const codeOrComment =
-  /^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*$|(?![\s\S]))|<!--[\s\S]*?-->|(`+)[^\n]*?\2/gm;
-
 const codeReviewSkill = 'code-review';
 
 const codeReview = {
@@ -230,26 +211,6 @@ function reportOf({ lines, id }) {
   return reports.at(-1) ?? '';
 }
 
-function ticketsIn(text) {
-  const ticketsNamed = (pattern) => [...text.matchAll(pattern)].map(([, ticket]) => ticket);
-  const closed = ticketsNamed(closedTicket);
-  return closed.length > 0 ? closed : ticketsNamed(partlyDoneTicket);
-}
-
-// `codeOrComment` only comes close to how GitHub reads Markdown, and can take out more than GitHub would.
-// A body that names a ticket, with none left afterwards, is refused, so the check is never skipped in silence.
-function isTicketHidden(body) {
-  return ticketsIn(body).length > 0 && ticketsIn(body.replaceAll(codeOrComment, '')).length === 0;
-}
-
-function hiddenTicket(pullRequest) {
-  return [
-    `Blocked: the body of #${pullRequest} names a ticket only where it reads as code or a comment.`,
-    'Put `Closes #<n>` or `Part of #<n>` on a line of its own outside code, above any code block,',
-    'then run the command again.',
-  ];
-}
-
 function isConfirmed(report, ticket) {
   const [, ...lines] = report.split(`Criteria of #${ticket}:`);
   return lines.at(-1)?.startsWith(' none not met') ?? false;
@@ -261,7 +222,7 @@ function reasonInCriteria({ pullRequest, body, reviews, transcriptPath }) {
     return null;
   }
   if (isTicketHidden(body)) {
-    return hiddenTicket(pullRequest);
+    return hiddenTicketReason(`#${pullRequest}`, body);
   }
   const report = reportOf({ lines: readTranscript(transcriptPath), id: codeReviewRun.finished.runs.at(-1).id });
   const unconfirmed = ticketsIn(body.replaceAll(codeOrComment, '')).filter((ticket) => !isConfirmed(report, ticket));
@@ -275,51 +236,6 @@ function reasonInCriteria({ pullRequest, body, reviews, transcriptPath }) {
     'asking for the list of criteria as the `go` skill words it (**Reviews and findings**).',
     'Fix a criterion that is not met first.',
   ];
-}
-
-function unsettledLines(body) {
-  let isList = false;
-  let hasBullet = false;
-  return body.split('\n').filter((rawLine) => {
-    const line = rawLine.trimEnd();
-    if (line.startsWith('## ')) {
-      isList = listHeading.test(line);
-      hasBullet = false;
-      return isList && !exactListHeading.test(line);
-    }
-    const isContinuation = hasBullet && /^\s/.test(line);
-    if (!isList || !line || isContinuation || attributionLine.test(line)) {
-      return false;
-    }
-    hasBullet = settledBullet.test(line);
-    return !hasBullet && line !== 'None';
-  });
-}
-
-function missingTitles(body) {
-  const hasHeading = (title) => new RegExp(String.raw`^## ${title}\b`, 'im').test(body);
-  if (hasHeading(listTitle)) {
-    return [];
-  }
-  if (oldListTitles.some(hasHeading)) {
-    return oldListTitles.filter((title) => !hasHeading(title));
-  }
-  return [listTitle];
-}
-
-function emptyListHeadings(body) {
-  return body
-    .split(/^(?=## )/m)
-    .map((section) => section.split('\n').map((line) => line.trimEnd()))
-    .filter(([heading]) => exactListHeading.test(heading))
-    .filter(([, ...lines]) => lines.every((line) => !line || attributionLine.test(line)))
-    .map(([heading]) => heading);
-}
-
-function missingCareParts(body) {
-  const text = body.replaceAll('\r\n', '\n').replace(leadingComments, '');
-  const [box = ''] = careBox.exec(text) ?? [];
-  return careParts.filter(({ pattern }) => !pattern.test(box)).map(({ title }) => title);
 }
 
 function viewPullRequest(pullRequest, directory, fields) {
@@ -442,41 +358,6 @@ function reasonsInCommits({ pullRequest, directory, reviews, isCareNeeded }) {
   return reasons;
 }
 
-function needsCareBox(pullRequest, missing) {
-  return [
-    `Blocked: #${pullRequest} needs care, and the box its description must start with is missing:`,
-    ...missing.map((title) => `  **${title}:**`),
-    'The format is in the `rota-pr` skill, **Merge with care**. Edit the PR body, then run the command again.',
-  ];
-}
-
-function reasonInCareBox({ pullRequest, body, isCareNeeded }) {
-  if (!isCareNeeded) {
-    return null;
-  }
-  const missing = missingCareParts(body);
-  if (missing.length === 0) {
-    return null;
-  }
-  return needsCareBox(pullRequest, missing);
-}
-
-function reasonInTriedSection({ pullRequest, body, isBrowserNeeded }) {
-  if (!isBrowserNeeded || olderDescription.test(body)) {
-    return null;
-  }
-  const sections = body.replaceAll(htmlComment, '').split(/^(?=## )/m);
-  const [, ...lines] =
-    sections.map((section) => section.split('\n')).find(([heading]) => triedHeading.test(heading)) ?? [];
-  if (lines.some((line) => line.trim() && !attributionLine.test(line.trim()))) {
-    return null;
-  }
-  return [
-    `Blocked: #${pullRequest} had a browser review, and \`## ${triedTitle}\` is missing or empty.`,
-    'The format is in the `rota-pr` skill, **What the browser reviewer tried**. Edit the PR body, then run the command again.',
-  ];
-}
-
 function reasonInBody({ pullRequest, directory, isCareNeeded, isBrowserNeeded, reviews, transcriptPath }) {
   const { status, stdout, stderr, error } = viewPullRequest(pullRequest, directory, ['--json', 'body', '-q', '.body']);
   if (status !== 0) {
@@ -486,30 +367,13 @@ function reasonInBody({ pullRequest, directory, isCareNeeded, isBrowserNeeded, r
       `Make \`gh pr view ${pullRequest} --json body\` work, then run \`gh pr ready ${pullRequest}\` again.`,
     ];
   }
-  const unsettled = [
-    ...missingTitles(stdout).map(
-      (title) => `No \`## ${title}\` heading. Add it, with \`None\` under it if there is nothing to list.`,
-    ),
-    ...emptyListHeadings(stdout).map(
-      (heading) => `Nothing under \`${heading}\`. Write \`None\` if there is nothing to list.`,
-    ),
-    ...unsettledLines(stdout),
-  ];
-  if (unsettled.length === 0) {
-    return (
-      reasonInCriteria({ pullRequest, body: stdout, reviews, transcriptPath }) ??
-      reasonInTriedSection({ pullRequest, body: stdout, isBrowserNeeded }) ??
-      reasonInCareBox({ pullRequest, body: stdout, isCareNeeded })
-    );
-  }
-  return [
-    `Blocked: #${pullRequest} has unsettled gaps or differences:`,
-    ...unsettled.map((entry) => `  ${entry}`),
-    `Under \`## ${listTitle}\`, write \`None\`, or bullets that start \`- #123:\` or \`- Leave:\`.`,
-    'The same holds under the older `## Differences left` and `## Product gaps left`.',
-    'Only an indented line may carry on a bullet. The format is in the `rota-pr` skill, **Left undone or unchecked**.',
-    'Edit the PR body, then run the command again.',
-  ];
+  const subject = `#${pullRequest}`;
+  return (
+    unsettledReason(subject, stdout) ??
+    reasonInCriteria({ pullRequest, body: stdout, reviews, transcriptPath }) ??
+    (isBrowserNeeded ? triedSectionReason(subject, stdout) : null) ??
+    (isCareNeeded ? careBoxReason(subject, stdout) : null)
+  );
 }
 
 function needsReview(reason) {
