@@ -17,23 +17,23 @@ import { resizeWindow } from '../resize-window';
 
 const warningsButtonName = /^\d+ warnings?\. Tap to (see|hide)\.$/;
 
+let context: BrowserContext;
+let page: Page;
+let owner: Owner;
+let draftWeek: string;
+let openWeek: PhoneRota['openWeek'];
+let sidewaysScroll: PhoneRota['sidewaysScroll'];
+
+test.beforeAll(async ({ browser, baseURL }) => {
+  ({ context, page, owner, draftWeek, openWeek, sidewaysScroll } = await setUpPhoneRota(browser, baseURL));
+});
+
+test.afterAll(async () => {
+  await context.close();
+  await owner.api.dispose();
+});
+
 test.describe.serial('The phone Rota', () => {
-  let context: BrowserContext;
-  let page: Page;
-  let owner: Owner;
-  let draftWeek: string;
-  let openWeek: PhoneRota['openWeek'];
-  let sidewaysScroll: PhoneRota['sidewaysScroll'];
-
-  test.beforeAll(async ({ browser, baseURL }) => {
-    ({ context, page, owner, draftWeek, openWeek, sidewaysScroll } = await setUpPhoneRota(browser, baseURL));
-  });
-
-  test.afterAll(async () => {
-    await context.close();
-    await owner.api.dispose();
-  });
-
   test('shows the Department in a dropdown with its status, and changes Department from it', async () => {
     await resizeWindow(page, phone390);
     await openWeek(draftWeek);
@@ -88,32 +88,54 @@ test.describe.serial('The phone Rota', () => {
       .toBe(true);
     await resizeWindow(page, phone390);
   });
+});
 
-  test('keeps the warnings to one line until they are tapped, with no Key on the page', async ({
-    browserName,
-  }, testInfo) => {
+test.describe.serial('when a week with warnings is opened on a phone', () => {
+  test.beforeAll(async () => {
+    await resizeWindow(page, phone390);
     await openWeek(draftWeek);
+  });
+
+  test('keeps the warnings to one line', async ({ browserName }, testInfo) => {
     const warnings = page.getByRole('status').getByRole('button', { name: warningsButtonName });
-    const warningList = page.getByRole('list', { name: /warnings/i });
-    await expect(warnings).toHaveAttribute('aria-expanded', 'false');
     const height = (await warnings.boundingBox())?.height;
     expect(height).toBeGreaterThanOrEqual(minimumTapHeight);
     expect(height).toBeLessThan(minimumTapHeight * 1.5);
-    await expect(page.getByRole('button', { name: 'Key', exact: true })).toHaveCount(0);
-    await expect(warningList).toHaveCount(0);
     await screenshotStep(page, { browserName, testInfo, name: 'warnings-closed' });
+  });
 
+  test('has the warnings closed', async () => {
+    await expect(page.getByRole('status').getByRole('button', { name: warningsButtonName })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    await expect(page.getByRole('list', { name: /warnings/i })).toHaveCount(0);
+    await expect(page.getByText('You can still save and Publish.')).toHaveCount(0);
+  });
+
+  test('has no Key on the page', async () => {
+    await expect(page.getByRole('button', { name: 'Key', exact: true })).toHaveCount(0);
+  });
+
+  test('opens the warnings on a tap', async ({ browserName }, testInfo) => {
+    const warnings = page.getByRole('status').getByRole('button', { name: warningsButtonName });
     await openSection(warnings, page.locator('body'));
-
     await expect(warnings).toHaveText(/Tap to hide\.$/);
-    await expect(page.getByText('You can still save and Publish.')).toBeVisible();
-    await expect(warningList.first()).toBeVisible();
-    expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
+    await expect(page.getByRole('list', { name: /warnings/i }).first()).toBeVisible();
     await screenshotStep(page, { browserName, testInfo, name: 'warnings-open' });
+  });
 
-    await warnings.click();
+  test('says in the open warnings that saving and Publish still work', async () => {
+    await expect(page.getByText('You can still save and Publish.')).toBeVisible();
+  });
 
-    await expect(warningList).toHaveCount(0);
+  test('has no sideways scroll with the warnings open', async () => {
+    expect(await sidewaysScroll()).toBeLessThanOrEqual(0);
+  });
+
+  test('closes the warnings on a second tap', async () => {
+    await page.getByRole('status').getByRole('button', { name: warningsButtonName }).click();
+    await expect(page.getByRole('list', { name: /warnings/i })).toHaveCount(0);
   });
 });
 

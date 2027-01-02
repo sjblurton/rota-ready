@@ -124,7 +124,7 @@ test.describe.serial('when a private party closes the Kitchen for the day', () =
     await screenshotCloseUp(page.getByRole('table', { name: 'Rota' }), { name: 'kitchen-rota', browserName, testInfo });
   });
 
-  test("leaves the day open on the Bar's Rota, with Until close ending at the late close", async () => {
+  test("leaves the day open on the Bar's Rota", async () => {
     await page.getByRole('tablist', { name: 'Departments' }).getByRole('tab', { name: /^Bar/ }).click();
     await expect(page.getByRole('tablist', { name: 'Departments' }).getByRole('tab', { name: /^Bar/ })).toHaveAttribute(
       'aria-selected',
@@ -133,13 +133,26 @@ test.describe.serial('when a private party closes the Kitchen for the day', () =
     await expect(
       page.getByRole('table', { name: 'Rota' }).getByRole('columnheader', { name: formatLocalDate(partyDate) }),
     ).toHaveText(formatLocalDate(partyDate));
+  });
+
+  test('opens Add a Shift for Alex', async () => {
     await page.getByRole('button', { name: `Add Shift for Alex Smith, ${formatLocalDate(partyDate)}` }).click();
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toBeVisible();
+  });
+
+  test('ends Until close at the late close', async () => {
     const form = page.getByRole('dialog', { name: 'Add a Shift' });
     await pickTime(form, 'Start', '18:00');
     await form.getByRole('checkbox', { name: 'Until close' }).click();
     await expect(form).toContainText("Ends at 02:00: close plus 60 minutes' Close-down Time.");
-    await form.getByRole('button', { name: 'Add Shift' }).click();
-    await expect(form).toHaveCount(0);
+  });
+
+  test('closes Add a Shift on Add Shift', async () => {
+    await page.getByRole('dialog', { name: 'Add a Shift' }).getByRole('button', { name: 'Add Shift' }).click();
+    await expect(page.getByRole('dialog', { name: 'Add a Shift' })).toHaveCount(0);
+  });
+
+  test('shows the Shift as 18:00–close', async () => {
     await expect(page.getByRole('button', { name: /^Edit Alex Smith's Shift.*18:00–close/ })).toHaveCount(1);
   });
 });

@@ -104,7 +104,7 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
     await expect(dayHeaders().filter({ hasText: 'Today' })).toHaveCount(1);
   });
 
-  test('explains the markers in a key above the Rota', async () => {
+  test('explains the markers when the Key is opened', async () => {
     await openSection(page.getByRole('button', { name: 'Key' }), page.locator('body'));
     await expect(page.getByRole('list', { name: 'Key' }).getByRole('listitem')).toHaveText([
       'Today',
@@ -114,6 +114,9 @@ test.describe.serial('Today, past days and closed days on the Rota', () => {
       'Unavailable all day: dates off, or all day every week',
       'Unavailable part of the day: the times show in the cell',
     ]);
+  });
+
+  test('puts the Key above the Rota', async () => {
     const key = page.getByRole('button', { name: 'Key' });
     const [keyBox, gridBox] = await Promise.all([key.boundingBox(), rotaGrid().boundingBox()]);
     expect((keyBox?.y ?? 0) + (keyBox?.height ?? 0)).toBeLessThanOrEqual(gridBox?.y ?? 0);

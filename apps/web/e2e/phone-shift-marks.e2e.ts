@@ -157,7 +157,7 @@ test.describe.serial('Shift marks on the phone Rota', () => {
     await expect(closed.locator('svg')).toHaveCount(1);
   });
 
-  test('lists every mark in words at the top of Edit Shift, and the warning in words above the buttons', async ({
+  test('lists every mark in words in Edit Shift, and the warning in words above the buttons', async ({
     browserName,
   }, testInfo) => {
     await shiftOf('Ivy Cole').click();

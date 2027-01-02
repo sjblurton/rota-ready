@@ -57,10 +57,6 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
     return page.locator('[data-slot="tooltip-content"]');
   }
 
-  function twoFrames() {
-    return page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  }
-
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone });
@@ -214,4 +210,8 @@ test.describe.serial("A Staff Member's Unavailable dates", () => {
     await expect(samsList()).toHaveCount(0);
     await expect(samsSection().getByRole('heading', { name: 'On dates' })).toBeFocused();
   });
+
+  function twoFrames() {
+    return page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  }
 });
