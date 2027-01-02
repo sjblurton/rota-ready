@@ -91,7 +91,7 @@ export const staffMemberHoursSchema = z
 export type StaffMemberHours = z.output<typeof staffMemberHoursSchema>;
 
 export const staffMemberHoursRequestSchema = staffMemberHoursSchema.safeExtend({
-  hoursVersion: z.int().positive().optional(),
+  version: z.int().positive().optional(),
 });
 
 export type StaffMemberHoursRequest = z.output<typeof staffMemberHoursRequestSchema>;
@@ -111,7 +111,7 @@ export const staffMemberSchema = z.object({
   phone: z.string().nullable(),
   targetHours: z.number().nullable(),
   maximumHours: z.number().nullable(),
-  hoursVersion: z.int().positive(),
+  version: z.int().positive(),
   note: z.string().nullable(),
 });
 

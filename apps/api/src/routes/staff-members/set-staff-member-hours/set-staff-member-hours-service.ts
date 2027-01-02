@@ -8,17 +8,16 @@ import { minutesFromHours } from '#src/modules/staff-members/weekly-hours.js';
 export function createSetStaffMemberHoursService({ db }: { db: Db }) {
   return function setStaffMemberHours(
     key: StaffMemberKey,
-    { targetHours, maximumHours, hoursVersion }: StaffMemberHoursRequest,
+    { targetHours, maximumHours, version }: StaffMemberHoursRequest,
   ) {
-    return withStaffMemberLocked<'staff_member_hours_out_of_date'>(db, key, async (tx) => {
+    return withStaffMemberLocked<'staff_member_out_of_date'>(db, key, async (tx) => {
       const existing = await findStaffMember(tx, key.id);
-      if (hoursVersion !== undefined && existing.hoursVersion !== hoursVersion) {
-        return refuse(apiErrorCode.staff_member_hours_out_of_date);
+      if (version !== undefined && existing.version !== version) {
+        return refuse(apiErrorCode.staff_member_out_of_date);
       }
       return saveStaffMember(tx, key, {
         targetMinutes: minutesFromHours(targetHours),
         maximumMinutes: minutesFromHours(maximumHours),
-        hoursVersion: { increment: 1 },
       });
     });
   };

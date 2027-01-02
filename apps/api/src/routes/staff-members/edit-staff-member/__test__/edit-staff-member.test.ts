@@ -77,7 +77,7 @@ describe('/api/venues/:venueId/staff-members', () => {
       roles: [usualRole],
       targetHours: null,
       maximumHours: null,
-      hoursVersion: 1,
+      version: 1,
       note: null,
     };
   }
@@ -227,12 +227,12 @@ describe('/api/venues/:venueId/staff-members', () => {
       });
 
       it('returns the edited Staff Member', async () => {
-        expect(await response.json()).toEqual({ id: staffMemberId, ...asResponse(edited) });
+        expect(await response.json()).toEqual({ id: staffMemberId, ...asResponse(edited), version: 2 });
       });
 
       it('keeps the changes', async () => {
         const list = await app.request('GET', staffMembersPath(ownVenue.id), { as: OWNER });
-        expect(await list.json()).toEqual([{ id: staffMemberId, ...asResponse(edited) }]);
+        expect(await list.json()).toEqual([{ id: staffMemberId, ...asResponse(edited), version: 2 }]);
       });
     });
 

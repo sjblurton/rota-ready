@@ -8,6 +8,7 @@ import {
   createVenue,
   logIn,
   setStaffMemberHours,
+  setStaffMemberNote,
   signUpOwner,
   thisWeekShownTo,
   type Owner,
@@ -97,6 +98,89 @@ test.describe.serial('when somebody else changes the hours before the Owner save
   test('Save hours then saves both', async () => {
     await page.getByRole('button', { name: 'Save hours' }).click();
     await expect(page.getByRole('button', { name: /^Hours/ })).toHaveText('Hours30 target · 40 max');
+  });
+});
+
+test.describe.serial('when somebody else changes only the note before the Owner saves', () => {
+  test.beforeAll(async () => {
+    const staffMemberId = await openHoursOf('Lee Park');
+    await setStaffMemberNote(owner, { venueId, staffMemberId, note: 'No closes.' });
+    await page.getByLabel('Target Hours (optional)').fill('30');
+  });
+
+  test('Save hours saves them', async () => {
+    await page.getByRole('button', { name: 'Save hours' }).click();
+    await expect(page.getByRole('button', { name: /^Hours/ })).toHaveText('Hours30 target · 45 max');
+  });
+
+  test('says nothing', async () => {
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  });
+
+  test('keeps their note', async () => {
+    await expect(page.getByRole('button', { name: /^Note/ })).toHaveText('NoteNo closes.');
+  });
+});
+
+test.describe.serial('when the Owner saves a note and then the hours', () => {
+  let tries = 0;
+
+  test.beforeAll(async () => {
+    await openHoursOf('Ola Finch');
+    await page.getByRole('button', { name: /^Note/ }).click();
+    await page.getByLabel('Note (optional)').fill('No closes.');
+    await page.getByRole('button', { name: 'Save note' }).click();
+    await expect(page.getByRole('button', { name: /^Note/ })).toHaveAttribute('aria-expanded', 'false');
+    await page.getByRole('button', { name: /^Hours/ }).click();
+    await page.getByLabel('Target Hours (optional)').fill('30');
+    await page.route('**/hours', async (route) => {
+      tries += 1;
+      await route.continue();
+    });
+  });
+
+  test.afterAll(async () => {
+    await page.unroute('**/hours');
+  });
+
+  test('Save hours saves them', async () => {
+    await page.getByRole('button', { name: 'Save hours' }).click();
+    await expect(page.getByRole('button', { name: /^Hours/ })).toHaveText('Hours30 target · 45 max');
+  });
+
+  test('saves at the first try', () => {
+    expect(tries).toBe(1);
+  });
+});
+
+test.describe.serial('when somebody else changes the note before each try to save', () => {
+  let tries = 0;
+
+  test.beforeAll(async () => {
+    const staffMemberId = await openHoursOf('Ivy Stone');
+    await page.getByLabel('Target Hours (optional)').fill('30');
+    await page.route('**/hours', async (route) => {
+      tries += 1;
+      await setStaffMemberNote(owner, { venueId, staffMemberId, note: `Try ${tries}` });
+      await route.continue();
+    });
+  });
+
+  test.afterAll(async () => {
+    await page.unroute('**/hours');
+  });
+
+  test("Save hours says they weren't saved", async () => {
+    await page.getByRole('button', { name: 'Save hours' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: "These hours weren't saved." })).toBeVisible();
+  });
+
+  test('tries twice and no more', () => {
+    expect(tries).toBe(2);
+  });
+
+  test('keeps what was typed', async () => {
+    await expect(page.getByLabel('Target Hours (optional)')).toHaveValue('30');
   });
 });
 

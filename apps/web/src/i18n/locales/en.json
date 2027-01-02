@@ -56,7 +56,7 @@
     "rotaHasNoShifts": "This Week has no Shifts. Add a Shift before you Publish.",
     "rotaWeekEnded": "This Week has ended, so its Rota stays as a record of who worked.",
     "rotaRowShiftStarted": "One of their Shifts on this Rota has started, so they stay on it.",
-    "staffMemberHoursOutOfDate": "Someone else changed these hours while you had them open.",
+    "staffMemberOutOfDate": "Someone else changed this Staff Member while you had them open.",
     "staffMemberLimitReached": "This Venue has reached its Staff Member limit. Archive someone who has left to add someone new.",
     "notInPlan": "Your plan doesn't include this.",
     "draftUnavailable": "Draft with AI isn't available right now. Please try again later.",
@@ -1345,7 +1345,6 @@
         "target": "Target Hours",
         "maximum": "Maximum Hours",
         "none": "none",
-        "nothingShown": "They saved them again, but the hours are the same.",
         "ok": "OK"
       }
     },

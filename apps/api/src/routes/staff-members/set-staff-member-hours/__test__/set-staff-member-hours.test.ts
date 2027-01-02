@@ -196,18 +196,18 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/hours', () => {
     });
   });
 
-  describe('when the Owner saves with an hoursVersion older than the saved one', () => {
+  describe('when the Owner saves with a version older than the saved one', () => {
     beforeEach(async () => {
       const path = hoursPath({ venueId: ownVenue.id, staffMemberId: alexId });
-      await app.request('PUT', path, { as: OWNER, body: { targetHours: null, maximumHours: 40, hoursVersion: 1 } });
+      await app.request('PUT', path, { as: OWNER, body: { targetHours: null, maximumHours: 40, version: 1 } });
       response = await app.request('PUT', path, {
         as: OWNER,
-        body: { targetHours: 30, maximumHours: 45, hoursVersion: 1 },
+        body: { targetHours: 30, maximumHours: 45, version: 1 },
       });
     });
 
-    it('responds with 409 and the staff_member_hours_out_of_date code', async () => {
-      expect([response.status, await response.json()]).toEqual([409, { code: 'staff_member_hours_out_of_date' }]);
+    it('responds with 409 and the staff_member_out_of_date code', async () => {
+      expect([response.status, await response.json()]).toEqual([409, { code: 'staff_member_out_of_date' }]);
     });
 
     it("keeps the first person's hours", async () => {
@@ -215,11 +215,11 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/hours', () => {
     });
   });
 
-  describe('when the Owner saves with the hoursVersion they saw', () => {
+  describe('when the Owner saves with the version they saw', () => {
     beforeEach(async () => {
       response = await app.request('PUT', hoursPath({ venueId: ownVenue.id, staffMemberId: alexId }), {
         as: OWNER,
-        body: { targetHours: 30, maximumHours: 40, hoursVersion: 1 },
+        body: { targetHours: 30, maximumHours: 40, version: 1 },
       });
     });
 
@@ -231,11 +231,11 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/hours', () => {
     });
 
     it('returns Alex at the next version', async () => {
-      expect(await response.json()).toMatchObject({ hoursVersion: 2 });
+      expect(await response.json()).toMatchObject({ version: 2 });
     });
   });
 
-  describe('when the body has no hoursVersion, as the web app sent before it knew about versions', () => {
+  describe('when the body has no version, as the web app sent before it knew about versions', () => {
     beforeEach(async () => {
       const path = hoursPath({ venueId: ownVenue.id, staffMemberId: alexId });
       await app.request('PUT', path, { as: OWNER, body: { targetHours: null, maximumHours: 40 } });

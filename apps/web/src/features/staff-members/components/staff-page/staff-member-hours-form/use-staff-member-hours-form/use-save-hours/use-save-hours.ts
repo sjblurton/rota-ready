@@ -1,4 +1,9 @@
-import { apiErrorCode, type StaffMember, type StaffMemberHours } from '@rota-ready/shared';
+import {
+  apiErrorCode,
+  type StaffMember,
+  type StaffMemberHours,
+  type StaffMemberHoursRequest,
+} from '@rota-ready/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
@@ -31,7 +36,7 @@ function useTellHoursChanged(staffMemberId: string) {
       actionKey: `hours-changed:${staffMemberId}`,
       title: t('staff.hours.changed.title'),
       consequence: t('staff.hours.changed.description'),
-      lines: changes.length === 0 ? [t('staff.hours.changed.nothingShown')] : changes,
+      lines: changes,
       confirmLabel: t('staff.hours.changed.ok'),
       kind: 'notice',
       onOk,
@@ -56,7 +61,7 @@ function useSeenHours({ venueId, staffMember, form, onDone }: UseSaveHoursArgume
     form.reset({ targetHours: saved.targetHours, maximumHours: saved.maximumHours }, { keepDirtyValues: true });
   }
 
-  async function showTheirs() {
+  async function showTheirs(saveOver: (version: number) => void) {
     const staffMembers = await queryClient.query({ ...staffMembersQuery(venueId), staleTime: 0 });
     const now = staffMembers.find(({ id }) => id === staffMember.id);
     if (!now) {
@@ -69,16 +74,20 @@ function useSeenHours({ venueId, staffMember, form, onDone }: UseSaveHoursArgume
       onDone();
       return;
     }
+    if (hoursFields.every(({ field }) => seen[field] === now[field])) {
+      saveOver(now.version);
+      return;
+    }
     tellHoursChanged({ seen, now, onOk: () => holdSaved(now) });
   }
 
-  return { hoursVersion: seen.hoursVersion, holdSaved, showTheirs };
+  return { version: seen.version, holdSaved, showTheirs };
 }
 
 export function useSaveHours(options: UseSaveHoursArguments) {
   const { venueId, staffMember, onDone } = options;
   const [isNotSaved, setIsNotSaved] = useState(false);
-  const { hoursVersion, holdSaved, showTheirs } = useSeenHours(options);
+  const { version, holdSaved, showTheirs } = useSeenHours(options);
   const save = useSetStaffMemberHours(
     { venueId, staffMemberId: staffMember.id },
     {
@@ -86,18 +95,26 @@ export function useSaveHours(options: UseSaveHoursArguments) {
         holdSaved(saved);
         onDone();
       },
-      onError: (error) => {
-        if (hasErrorCode(error, apiErrorCode.staff_member_hours_out_of_date)) {
-          return showTheirs().catch(() => setIsNotSaved(true));
+      onError: (error, sent) => {
+        if (hasErrorCode(error, apiErrorCode.staff_member_out_of_date)) {
+          return showTheirs((theirVersion) => saveOverOnce(sent, theirVersion)).catch(() => setIsNotSaved(true));
         }
         setIsNotSaved(true);
       },
     },
   );
 
+  function saveOverOnce(sent: StaffMemberHoursRequest, theirVersion: number) {
+    if (sent.version !== version) {
+      setIsNotSaved(true);
+      return;
+    }
+    save.mutate({ ...sent, version: theirVersion });
+  }
+
   function saveHours(hours: StaffMemberHours) {
     setIsNotSaved(false);
-    save.mutate({ ...hours, hoursVersion });
+    save.mutate({ ...hours, version });
   }
 
   return { saveHours, isSaving: save.isPending, isNotSaved };

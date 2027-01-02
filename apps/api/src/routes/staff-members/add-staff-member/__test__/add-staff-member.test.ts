@@ -77,7 +77,7 @@ describe('/api/venues/:venueId/staff-members', () => {
       roles: [usualRole],
       targetHours: null,
       maximumHours: null,
-      hoursVersion: 1,
+      version: 1,
       note: null,
     };
   }

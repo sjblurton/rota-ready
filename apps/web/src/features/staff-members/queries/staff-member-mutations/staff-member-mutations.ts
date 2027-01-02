@@ -99,15 +99,15 @@ const staffMemberPart = { roles: 'roles', hours: 'hours', note: 'note' } as cons
 
 type StaffMemberPart = (typeof staffMemberPart)[keyof typeof staffMemberPart];
 
-type UsePutStaffMemberPartArguments = {
+type UsePutStaffMemberPartArguments<Part> = {
   venueId: string;
   staffMemberId: string;
   part: StaffMemberPart;
   onSuccess: (edited: StaffMember) => void;
-  onError?: (error: Error) => void | Promise<void>;
+  onError?: (error: Error, sent: Part) => void | Promise<void>;
 };
 
-function usePutStaffMemberPart<Part>(options: UsePutStaffMemberPartArguments) {
+function usePutStaffMemberPart<Part>(options: UsePutStaffMemberPartArguments<Part>) {
   const { venueId, staffMemberId, part, onSuccess, onError } = options;
   const { t } = useTranslation();
   const replaceStaffMember = useReplaceStaffMember(venueId);
@@ -118,9 +118,9 @@ function usePutStaffMemberPart<Part>(options: UsePutStaffMemberPartArguments) {
       replaceStaffMember(edited);
       onSuccess(edited);
     },
-    onError: (error) => {
+    onError: (error, sent) => {
       if (onError) {
-        return onError(error);
+        return onError(error, sent);
       }
       toastApiError(t, error);
     },
@@ -142,7 +142,7 @@ export function useSetStaffMemberRoles({ venueId, staffMemberId }: StaffMemberRe
 
 type UseSetStaffMemberHoursArguments = {
   onSuccess: (saved: StaffMember) => void;
-  onError: (error: Error) => void | Promise<void>;
+  onError: (error: Error, sent: StaffMemberHoursRequest) => void | Promise<void>;
 };
 
 export function useSetStaffMemberHours(
@@ -159,11 +159,11 @@ export function useSetStaffMemberHours(
       forgetRotas(queryClient, venueId);
       onSuccess(saved);
     },
-    onError: (error) => {
-      if (!hasErrorCode(error, apiErrorCode.staff_member_hours_out_of_date)) {
+    onError: (error, sent) => {
+      if (!hasErrorCode(error, apiErrorCode.staff_member_out_of_date)) {
         toastApiError(t, error);
       }
-      return onError(error);
+      return onError(error, sent);
     },
   });
 }
