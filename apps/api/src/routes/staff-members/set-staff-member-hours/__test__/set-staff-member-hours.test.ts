@@ -195,4 +195,58 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/hours', () => {
       expect(await hoursAsListed(ownVenue.id, OWNER)).toEqual([{ targetHours: 168, maximumHours: 168 }]);
     });
   });
+
+  describe('when the Owner saves with a version older than the saved one', () => {
+    beforeEach(async () => {
+      const path = hoursPath({ venueId: ownVenue.id, staffMemberId: alexId });
+      await app.request('PUT', path, { as: OWNER, body: { targetHours: null, maximumHours: 40, version: 1 } });
+      response = await app.request('PUT', path, {
+        as: OWNER,
+        body: { targetHours: 30, maximumHours: 45, version: 1 },
+      });
+    });
+
+    it('responds with 409 and the staff_member_out_of_date code', async () => {
+      expect([response.status, await response.json()]).toEqual([409, { code: 'staff_member_out_of_date' }]);
+    });
+
+    it("keeps the first person's hours", async () => {
+      expect(await hoursAsListed(ownVenue.id, OWNER)).toEqual([{ targetHours: null, maximumHours: 40 }]);
+    });
+  });
+
+  describe('when the Owner saves with the version they saw', () => {
+    beforeEach(async () => {
+      response = await app.request('PUT', hoursPath({ venueId: ownVenue.id, staffMemberId: alexId }), {
+        as: OWNER,
+        body: { targetHours: 30, maximumHours: 40, version: 1 },
+      });
+    });
+
+    it('returns Alex with the saved hours', async () => {
+      expect([response.status, await response.json()]).toEqual([
+        200,
+        expect.objectContaining({ targetHours: 30, maximumHours: 40 }),
+      ]);
+    });
+
+    it('returns Alex at the next version', async () => {
+      expect(await response.json()).toMatchObject({ version: 2 });
+    });
+  });
+
+  describe('when the body has no version, as the web app sent before it knew about versions', () => {
+    beforeEach(async () => {
+      const path = hoursPath({ venueId: ownVenue.id, staffMemberId: alexId });
+      await app.request('PUT', path, { as: OWNER, body: { targetHours: null, maximumHours: 40 } });
+      response = await app.request('PUT', path, { as: OWNER, body: { targetHours: 30, maximumHours: 45 } });
+    });
+
+    it('saves over the earlier hours', async () => {
+      expect([response.status, await hoursAsListed(ownVenue.id, OWNER)]).toEqual([
+        200,
+        [{ targetHours: 30, maximumHours: 45 }],
+      ]);
+    });
+  });
 });

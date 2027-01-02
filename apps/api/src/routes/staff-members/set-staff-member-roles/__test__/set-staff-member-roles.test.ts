@@ -155,6 +155,7 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/roles', () => {
         phone: ALEX.phone,
         targetHours: null,
         maximumHours: null,
+        version: 2,
         note: null,
         usualRole: role('Bar'),
         roles: [role('Bar'), role('Floor')],

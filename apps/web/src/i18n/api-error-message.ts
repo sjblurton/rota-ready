@@ -22,6 +22,7 @@ const messageKeys = {
   shift_out_of_date: 'errors.shiftOutOfDate',
   shift_started: 'errors.shiftStarted',
   staff_member_has_upcoming_shifts: 'errors.staffMemberHasUpcomingShifts',
+  staff_member_out_of_date: 'errors.staffMemberOutOfDate',
   staff_member_limit_reached: 'errors.staffMemberLimitReached',
   role_name_taken: 'errors.roleNameTaken',
   role_limit_reached: 'errors.roleLimitReached',

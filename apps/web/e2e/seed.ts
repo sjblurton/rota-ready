@@ -294,6 +294,12 @@ export async function setStaffMemberHours(
   await ok(await owner.api.put(`/api/venues/${venueId}/staff-members/${staffMemberId}/hours`, { data: hours }));
 }
 
+type SetStaffMemberNoteArguments = { venueId: string; staffMemberId: string; note: string };
+
+export async function setStaffMemberNote(owner: Owner, { venueId, staffMemberId, note }: SetStaffMemberNoteArguments) {
+  await ok(await owner.api.put(`/api/venues/${venueId}/staff-members/${staffMemberId}/note`, { data: { note } }));
+}
+
 export async function firstDepartmentPath(owner: Owner, venueId: string) {
   const [first] = departmentListSchema.parse(await ok(await owner.api.get(`/api/venues/${venueId}/departments`)));
   if (!first) {

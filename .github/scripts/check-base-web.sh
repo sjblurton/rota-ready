@@ -8,10 +8,11 @@ scripts=$(dirname "$(realpath "$0")")
 base=$(mktemp -d)
 output=$(mktemp)
 base_validation=$(mktemp)
+base_codes=$(mktemp)
 cleanup() {
   cd "$repo"
   git -C "$repo" worktree remove --force "$base" 2>/dev/null || true
-  rm -rf "$base" "$output" "$base_validation"
+  rm -rf "$base" "$output" "$base_validation" "$base_codes"
   git -C "$repo" worktree prune || true
 }
 trap cleanup EXIT
@@ -26,6 +27,9 @@ cp "$repo/pnpm-lock.yaml" "$base/pnpm-lock.yaml"
 validation=packages/shared/src/system/validation.ts
 git show "$base_ref:$validation" >"$base_validation" 2>/dev/null || true
 node "$scripts/base-web-new-messages.mjs" "$base_validation" "$repo/$validation" "$base/apps/web/src/i18n/locales/en.json"
+error_codes=packages/shared/src/system/api-error.ts
+git show "$base_ref:$error_codes" >"$base_codes" 2>/dev/null || true
+node "$scripts/base-web-new-error-codes.mjs" "$base_codes" "$repo/$error_codes" "$base/apps/web/src/i18n/api-error-message.ts"
 
 cd "$base"
 pnpm install --no-frozen-lockfile

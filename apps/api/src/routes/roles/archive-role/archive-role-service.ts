@@ -23,7 +23,7 @@ export function createArchiveRoleService({ db, clock }: CreateArchiveRoleService
       if (await isUsualRoleOfActiveStaff(tx, role.id)) {
         return refuse(apiErrorCode.role_is_usual_role);
       }
-      await archiveRole(tx, role.id, clock.now());
+      await archiveRole(tx, { venueId, id: role.id, archivedAt: clock.now() });
       return { ok: true };
     });
   };

@@ -121,6 +121,7 @@ model StaffMember {
   phone                    String?
   targetMinutes            Int?                   @map("target_minutes")
   maximumMinutes           Int?                   @map("maximum_minutes")
+  version                  Int                    @default(1)
   note                     String?
   archivedAt               DateTime?              @map("archived_at") @db.Timestamptz
   staffLinkTokenHash       String?                @unique @map("staff_link_token_hash")

@@ -57,6 +57,7 @@
     "rotaHasNoShifts": "This Week has no Shifts. Add a Shift before you Publish.",
     "rotaWeekEnded": "This Week has ended, so its Rota stays as a record of who worked.",
     "rotaRowShiftStarted": "One of their Shifts on this Rota has started, so they stay on it.",
+    "staffMemberOutOfDate": "Someone else changed this Staff Member while you had them open.",
     "staffMemberLimitReached": "This Venue has reached its Staff Member limit. Archive someone who has left to add someone new.",
     "notInPlan": "Your plan doesn't include this.",
     "draftUnavailable": "Draft with AI isn't available right now. Please try again later.",
@@ -1338,7 +1339,17 @@
       "maximumDescription": "The AI never goes over this.",
       "targetDescriptionWithoutAi": "Your own guide to how many hours to give them. Rota Ready doesn't check it.",
       "maximumDescriptionWithoutAi": "Their Shifts show a Max hours warning once they go over this in a Week. You can still save them.",
-      "submit": "Save hours"
+      "submit": "Save hours",
+      "notSaved": "These hours weren't saved. What you typed is still here, so try again.",
+      "changed": {
+        "title": "Someone else changed these hours",
+        "description": "They saved them while you had this open. Your change wasn't saved.",
+        "line": "{{field}}: {{now}} (was {{was}})",
+        "target": "Target Hours",
+        "maximum": "Maximum Hours",
+        "none": "none",
+        "ok": "OK"
+      }
     },
     "note": {
       "none": "No note",
