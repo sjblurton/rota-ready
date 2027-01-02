@@ -30,8 +30,8 @@ export type FairnessWeek = keyof typeof FAIRNESS_WEEKS;
 const BANK_HOLIDAYS: BigDay[] = [
   { date: '2026-04-03', title: 'Good Friday' },
   { date: '2026-12-25', title: 'Christmas Day' },
-  { date: '2026-12-28', title: 'Boxing Day (substitute day)' },
-  { date: '2027-01-01', title: "New Year's Day" },
+  { date: '2026-12-28', title: 'Boxing Day' },
+  { date: '2027-01-01', title: 'New Year’s Day' },
   { date: '2027-03-26', title: 'Good Friday' },
   { date: '2027-03-29', title: 'Easter Monday' },
 ];

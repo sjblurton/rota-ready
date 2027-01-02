@@ -125,7 +125,7 @@ A UK public holiday in the Venue's part of the UK: England and Wales, Scotland, 
 _Avoid_: Public holiday
 
 **Big Day**:
-Christmas Eve, New Year's Eve or a Bank Holiday: a day people take turns on. Last time means the same day a year before. Draft with AI asks whoever worked it last time to work it last, and drafts it like any other day when nobody is on record. A note or an instruction asking for the day wins, and so does a Shift Need nobody else can cover.
+Christmas Eve, Christmas Day, Boxing Day, New Year's Eve, New Year's Day or another Bank Holiday: a day people take turns on. Last time is the same date a year before for the first five, and the Bank Holiday of the same name a year before for the others. A Bank Holiday moved off a weekend is a day of its own, and looks back only at a moved one. A day with no such date has no last time. Draft with AI gives the day to others first, and to whoever worked it last time only if it has to. It drafts the day like any other when nobody is on record. A note or an instruction asking for the day wins, and so does a Shift Need. A Manager's draft is sent no notes, and takes turns only when the Manager has access to every Department.
 _Avoid_: Special date, premium day. A Special Day is a different thing: a date with its own hours.
 
 **Shift Need**:

@@ -63,9 +63,12 @@ The sums are a function that only does arithmetic on what it is given, in `packa
 
 ## Big days
 
-- A big day is one the person's panel shows: Christmas Eve, New Year's Eve and the Venue's Bank Holidays. Last time is the same day a year before, found by name for a Bank Holiday, because Easter moves. The panel and the draft use the same code (`apps/api/src/modules/big-days/`).
-- Only somebody who worked it last time gets a line in `<fairness>`. No record and a day off read the same, so a Venue with no history drafts it like any other day.
+[Big Day](../../GLOSSARY.md) says which days count and what last time is. The reasons:
+
+- Christmas Eve, Christmas Day, Boxing Day, New Year's Eve and New Year's Day count on their own dates, because that is the day people mind working, wherever the Bank Holiday moved.
+- Other Bank Holidays are matched by name, because Easter moves. With no day of that name a year before, as for a coronation, the same date would be an ordinary day, so there is no last time.
+- The person's panel and the draft share the code (`apps/api/src/modules/big-days/`).
+- Only somebody who worked it last time gets a line in `<fairness>`. The draft treats no record and a day off alike.
 - A day the drafted Department is closed gets no line.
 - A Manager without access to every Department gets no lines, because who worked a big day comes from every Department, and the panel shows them none either.
 - It is in the prompt only, like the shares: Rota Ready doesn't skip a Shift for it.
-

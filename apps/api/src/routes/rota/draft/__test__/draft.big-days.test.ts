@@ -1,4 +1,4 @@
-import { departmentAccessLevel } from '@rota-ready/shared';
+import { departmentAccessLevel, rotaStatus } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
@@ -13,7 +13,6 @@ import {
   giveDepartmentAccess,
   moveVenueToPreview,
 } from '#test/seed.js';
-import { RotaStatus } from '#src/generated/prisma/client.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
@@ -25,6 +24,8 @@ const KIM = { name: 'Kim Patel', role: 'Chef', email: 'kim@example.com', phone: 
 
 const BANK_HOLIDAYS = {
   events: [
+    { title: 'New Year’s Day', date: '2026-01-01' },
+    { title: 'St Patrick’s Day', date: '2026-03-17' },
     { title: 'Good Friday', date: '2026-04-03' },
     { title: 'Good Friday', date: '2027-03-26' },
   ],
@@ -37,12 +38,13 @@ describe('what Draft with AI is told about who worked a big day last time', () =
   let venueId: string;
   let kitchen: { id: string };
   let sam: { id: string };
+  let kim: { id: string };
 
-  type WorkedArguments = { weekStart: string; date: string };
+  type SamWorkedArguments = { weekStart: string; date: string };
 
-  async function samWorked({ weekStart, date }: WorkedArguments) {
+  async function samWorked({ weekStart, date }: SamWorkedArguments) {
     const rota = await createRotaFor(app.db, { venueId, weekStart });
-    await app.db.rota.update({ where: { id: rota.id }, data: { status: RotaStatus.published } });
+    await app.db.rota.update({ where: { id: rota.id }, data: { status: rotaStatus.published } });
     await createShift(app.db, {
       rota,
       staffMemberId: sam.id,
@@ -75,7 +77,7 @@ describe('what Draft with AI is told about who worked a big day last time', () =
     await moveVenueToPreview(app.db, venueId);
     kitchen = await firstDepartmentOf(app.db, venueId);
     sam = await createActiveStaffMember(app.db, venueId, SAM);
-    await createActiveStaffMember(app.db, venueId, KIM);
+    kim = await createActiveStaffMember(app.db, venueId, KIM);
     await createShiftNeed(app.db, { venueId, roleName: 'Chef' });
   });
 
@@ -87,15 +89,26 @@ describe('what Draft with AI is told about who worked a big day last time', () =
 
     beforeEach(async () => {
       await samWorked({ weekStart: '2025-12-29', date: '2025-12-31' });
+      const rota = await app.db.rota.findFirstOrThrow({ where: { venueId } });
+      await createShift(app.db, {
+        rota,
+        staffMemberId: kim.id,
+        startsAt: '2025-12-30T12:00:00.000Z',
+        endsAt: '2025-12-30T18:00:00.000Z',
+      });
       const sent = await draft({ weekStart: NEW_YEARS_EVE_WEEK, instructions: "Sam wants to work New Year's Eve" });
       prompt = sent?.prompt;
       system = sent?.system;
     });
 
-    it('says to ask Sam last, and nothing of Kim', () => {
-      expect(fairnessIn(prompt)).toBe(
+    it('says to ask Sam last', () => {
+      expect(fairnessIn(prompt)).toContain(
         "- s2: Worked New Year's Eve last time (Wed, 31 Dec 2025): ask them last for Thu 31 Dec.",
       );
+    });
+
+    it('says nothing of Kim, who was on that Week and not on the day', () => {
+      expect(fairnessIn(prompt)).not.toContain('s1:');
     });
 
     it("sends the Owner's instruction that Sam wants it", () => {
