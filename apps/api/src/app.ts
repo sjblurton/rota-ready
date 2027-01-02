@@ -116,7 +116,7 @@ export function createApp(dependencies: AppDependencies): Express {
     unavailableEveryWeekEndpoints({ db, clock }),
     departmentEndpoints({ db, clock }),
     managerEndpoints({ db }),
-    specialDayEndpoints({ db, clock }),
+    specialDayEndpoints({ db, clock, bankHolidays }),
     staffMemberEndpoints({ db, clock, bankHolidays, staffLinkKey }),
     staffLinkEndpoints({ db, clock, bankHolidays, mapBrowserStack, alertNewError }),
     staffAppEndpoints({ db }),

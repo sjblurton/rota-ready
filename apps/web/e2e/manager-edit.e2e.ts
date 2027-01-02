@@ -332,38 +332,6 @@ test.describe.serial('when the Owner removes a Manager who is on the Rota', () =
   });
 });
 
-test.describe.serial('when the Department a Manager is reading is archived and one other is left', () => {
-  let another: Owner;
-  let cellarId: string;
-
-  test.beforeAll(async ({ browser, baseURL }) => {
-    cellarId = (await addDepartment(owner, venueId, { name: 'Cellar' })).id;
-    another = await logInAnotherManager({
-      browser,
-      baseURL,
-      access: [
-        [kitchenId, departmentAccessLevel.view],
-        [cellarId, departmentAccessLevel.view],
-      ],
-    });
-    await page.clock.install();
-    await page.goto(`/venues/${venueId}/rota/${week}?department=${cellarId}`);
-    await expect(page.getByRole('tab', { name: /Cellar/ })).toBeVisible();
-    await owner.api.post(`/api/venues/${venueId}/departments/${cellarId}/archive`);
-    await owner.api.patch(`/api/venues/${venueId}/departments/${kitchenId}`, { data: { name: 'Main Kitchen' } });
-    await fastForwardOnceApiIsIdle(page, 31_000);
-    await expect(page.getByRole('tab', { name: /^Main Kitchen/ })).toBeVisible();
-  });
-
-  test.afterAll(async () => {
-    await another.api.dispose();
-  });
-
-  test('the Department they are reading is still named', async () => {
-    await expect(page.getByRole('tab', { name: /Cellar/, selected: true })).toBeVisible();
-  });
-});
-
 type Level = (typeof departmentAccessLevel)[keyof typeof departmentAccessLevel];
 
 type LogInAnotherManagerArguments = {

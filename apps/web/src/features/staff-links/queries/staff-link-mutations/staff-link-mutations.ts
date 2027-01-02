@@ -7,7 +7,7 @@ import {
   type CoverAnswer,
   type StaffLinkShift,
 } from '@rota-ready/shared';
-import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   seenShiftsPath,
@@ -18,11 +18,13 @@ import {
   refetchStaffLinkPage,
   refetchStaffLinkPageInTime,
   resetStaffLinkPage,
+  staffLinkPageQuery,
   coverRequestPath,
   staffLinkPath,
 } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 import { toast } from 'sonner';
 import { apiPost, apiPut, hasErrorCode, isApiDown } from '@/lib/api/api';
+import { isShiftRemoved } from '@/features/staff-links/utils/is-shift-removed/is-shift-removed';
 import { inBatches } from './in-batches/in-batches';
 import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
 import { type StaffMemberRef } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
@@ -43,18 +45,48 @@ export function useIsAnsweringShift(token: string) {
   return useIsMutating({ mutationKey: answerShiftMutationKey(token) }) > 0;
 }
 
+async function isStaffLinkGone(queryClient: QueryClient, token: string) {
+  try {
+    await refetchStaffLinkPage(queryClient, token);
+    return false;
+  } catch (error) {
+    return hasErrorCode(error, apiErrorCode.not_found);
+  }
+}
+
 interface UseSetCoverRequestOptions {
   onSuccess?: () => void;
   onAnswered?: () => void;
+  saysShiftRemovedItself?: boolean;
+  onShiftRemoved?: () => void;
 }
 
 export function useSetCoverRequest(
   token: string,
   shift: StaffLinkShift,
-  { onSuccess, onAnswered }: UseSetCoverRequestOptions = {},
+  { onSuccess, onAnswered, onShiftRemoved, saysShiftRemovedItself = false }: UseSetCoverRequestOptions = {},
 ) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+
+  async function explainNotFound(notFound: Error) {
+    if (await isStaffLinkGone(queryClient, token)) {
+      return;
+    }
+    const { queryKey } = staffLinkPageQuery(token);
+    const page = queryClient.getQueryData(queryKey);
+    const fetchedAt = queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0;
+    const isRemoved = page && isShiftRemoved({ page, shift, fetchedAt });
+    if (!isRemoved) {
+      toastApiError(t, notFound);
+      return;
+    }
+    onShiftRemoved?.();
+    if (!saysShiftRemovedItself) {
+      toast(t('errors.shiftRemoved'));
+    }
+  }
+
   return useMutation({
     mutationKey: answerShiftMutationKey(token),
     mutationFn: (answer: CoverAnswer) =>
@@ -82,6 +114,10 @@ export function useSetCoverRequest(
           toast.error(t('errors.shiftChangedReload'));
         }
         onSuccess?.();
+        return;
+      }
+      if (hasErrorCode(error, apiErrorCode.not_found)) {
+        await explainNotFound(error);
         return;
       }
       toastApiError(t, error);
@@ -131,7 +167,10 @@ export function useMarkShiftsSeen(token: string) {
       }
       return { seenShiftIds, refreshed };
     },
-    onError: (error) => {
+    onError: async (error) => {
+      if (hasErrorCode(error, apiErrorCode.not_found) && (await isStaffLinkGone(queryClient, token))) {
+        return;
+      }
       toastApiError(t, error);
     },
   });

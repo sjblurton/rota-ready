@@ -57,6 +57,7 @@ describe('reseeding a Venue for the dev User: its Bank Holidays', () => {
       expect(developmentBankHolidays).toEqual({
         area: 'england_and_wales',
         upcoming: [{ title: 'Fresh from gov.uk', date: '2026-01-14' }],
+        later: [],
       });
     });
   });

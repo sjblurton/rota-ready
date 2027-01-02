@@ -13,6 +13,11 @@ const NEW_YEARS_EVE = '2026-12-31';
 const LUNCH = { opensAt: '12:00', closesAt: '15:00' };
 const PARTY_PAST_MIDNIGHT = { opensAt: '19:00', closesAt: '02:00' };
 
+function govUkWithChristmasDays(dates: string[]) {
+  const division = { events: dates.map((date) => ({ title: 'Christmas Day', date })) };
+  return { 'england-and-wales': division, scotland: division, 'northern-ireland': division };
+}
+
 function specialDaysPath(venueId: string) {
   return `/api/venues/${venueId}/special-days`;
 }
@@ -108,6 +113,56 @@ describe('GET /api/venues/:venueId/special-days', () => {
 
     it("keeps last year's Special Day", async () => {
       expect(await app.db.specialDay.count({ where: { venueId: ownVenue.id } })).toBe(3);
+    });
+  });
+
+  describe('when yearly Special Days were first set before today, and one is changed for one year', () => {
+    beforeEach(async () => {
+      app.setClock('2025-01-01T12:00:00.000Z');
+      await addSpecialDay(ownVenue.id, { date: '2025-01-05', note: 'Founders', periods: [], repeatsEveryYear: true });
+      await addSpecialDay(ownVenue.id, { date: '2025-03-01', note: 'St David', periods: [], repeatsEveryYear: true });
+      await addSpecialDay(ownVenue.id, {
+        date: LAST_CHRISTMAS,
+        note: 'Christmas',
+        periods: [],
+        repeatsEveryYear: true,
+      });
+      app.setClock(NOW);
+      await addSpecialDay(ownVenue.id, { date: '2026-02-14', note: 'Valentine', periods: [LUNCH] });
+      await addSpecialDay(ownVenue.id, { date: CHRISTMAS, note: 'Open this Christmas', periods: [LUNCH] });
+      response = await app.request('GET', specialDaysPath(ownVenue.id), { as: OWNER });
+    });
+
+    it('lists each on its next date, today included, in order of those dates', async () => {
+      expect(await response.json()).toMatchObject([
+        { date: TODAY, note: 'Founders' },
+        { date: '2026-02-14', note: 'Valentine' },
+        { date: '2026-03-01', note: 'St David' },
+        { date: CHRISTMAS, note: 'Open this Christmas' },
+        { date: '2027-12-25', note: 'Christmas' },
+      ]);
+    });
+  });
+
+  describe('when a Special Day follows Christmas Day and no copy of the Bank Holidays is held', () => {
+    beforeEach(async () => {
+      app.govUk.answerWith(govUkWithChristmasDays([LAST_CHRISTMAS, CHRISTMAS]));
+      app.setClock(LAST_YEAR);
+      await app.request('GET', `/api/venues/${ownVenue.id}/bank-holidays`, { as: OWNER });
+      await addSpecialDay(ownVenue.id, {
+        date: LAST_CHRISTMAS,
+        note: 'Christmas',
+        periods: [],
+        repeatsEveryYear: true,
+        followsBankHoliday: true,
+      });
+      await app.db.bankHolidayCopy.deleteMany();
+      app.setClock(NOW);
+      response = await app.request('GET', specialDaysPath(ownVenue.id), { as: OWNER });
+    });
+
+    it('lists it on its next date', async () => {
+      expect(await response.json()).toMatchObject([{ date: CHRISTMAS, note: 'Christmas' }]);
     });
   });
 });

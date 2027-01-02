@@ -21,7 +21,12 @@ import { useSeenAll } from './use-seen-all/use-seen-all';
 import { ShiftResponseBadge } from '@/features/staff-links/components/shift-response-badge/shift-response-badge';
 import { staffLinkPageQuery } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 
-export function UpcomingShifts({ token }: { token: string }) {
+interface UpcomingShiftsProps {
+  token: string;
+  focusIfShiftGone: () => void;
+}
+
+export function UpcomingShifts({ token, focusIfShiftGone }: UpcomingShiftsProps) {
   const { t } = useTranslation();
   const {
     data: { shifts, timeZone, showsDepartments, today },
@@ -70,7 +75,14 @@ export function UpcomingShifts({ token }: { token: string }) {
                   )}
                   <ItemFooter>
                     <ShiftResponseBadge shift={shift} isOwnShift />
-                    <RespondToShift token={token} shift={shift} day={day} times={times} onAsk={askForCover.ask} />
+                    <RespondToShift
+                      token={token}
+                      shift={shift}
+                      day={day}
+                      times={times}
+                      onAsk={askForCover.ask}
+                      focusIfShiftGone={focusIfShiftGone}
+                    />
                   </ItemFooter>
                   {shift.coverRequest?.reason && (
                     <ItemDescription look="own-line">{shift.coverRequest.reason}</ItemDescription>
@@ -97,7 +109,13 @@ export function UpcomingShifts({ token }: { token: string }) {
           )}
         </SeenAllFooter>
       )}
-      <AskForCoverDialog token={token} asked={askForCover.asked} open={askForCover.open} onClose={askForCover.close} />
+      <AskForCoverDialog
+        token={token}
+        asked={askForCover.asked}
+        open={askForCover.open}
+        onClose={askForCover.close}
+        focusIfShiftGone={focusIfShiftGone}
+      />
     </div>
   );
 }

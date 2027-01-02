@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page, type Request, type Response } from '@playwright/test';
 import {
   addDays,
+  bankHolidayAreaSchema,
   daysBetween,
   formatLocalDate,
   specialDayListSchema,
@@ -9,6 +10,7 @@ import {
 } from '@rota-ready/shared';
 import { answerGovUkWith, type StubBankHoliday } from './gov-uk-stub';
 import { openJourneyPage, screenshotCloseUp, screenshotStep } from './journey-page';
+import { startGif } from './record-gif';
 import {
   addClosedSpecialDay,
   addRole,
@@ -18,6 +20,7 @@ import {
   goToWeek,
   logIn,
   publishWeek,
+  setBankHolidayArea,
   signUpOwner,
   staffMemberNamed,
   thisWeekShownTo,
@@ -66,10 +69,6 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
   let owner: Owner;
   let venueId: string;
   let thisWeek: string;
-
-  function holiday(title: string, daysAfterThisWeek: number): StubBankHoliday {
-    return { title, date: addDays(thisWeek, daysAfterThisWeek) };
-  }
 
   function makeItASpecialDay({ title, date }: StubBankHoliday) {
     return page.getByRole('button', {
@@ -273,15 +272,14 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     await expect(closing).toHaveCount(0);
   }
 
-  const lastEaster = () => holiday('Easter Monday', -30);
-  const victoriaDay = () => holiday('Victoria Day', -5);
-  const stAndrews = () => holiday('St Andrew’s Day', 7);
-  const spring = () => holiday('Spring bank holiday', 8);
-  const earlyMay = () => holiday('Early May bank holiday', 21);
-  const summer = () => holiday('Summer bank holiday', 45);
-  const christmas = () => holiday('Christmas Day', 100);
-  const easter = () => holiday('Easter Monday', 16);
-  const nextEaster = () => holiday('Easter Monday', 16 + 364);
+  const victoriaDay = () => holidaysFrom(thisWeek).victoriaDay;
+  const stAndrews = () => holidaysFrom(thisWeek).stAndrews;
+  const spring = () => holidaysFrom(thisWeek).spring;
+  const earlyMay = () => holidaysFrom(thisWeek).earlyMay;
+  const summer = () => holidaysFrom(thisWeek).summer;
+  const christmas = () => holidaysFrom(thisWeek).christmas;
+  const easter = () => holidaysFrom(thisWeek).easter;
+  const nextEaster = () => holidaysFrom(thisWeek).nextEaster;
   const sameDateNextYearOrDayAfterNextEaster = () =>
     yearlyDateIn(easter().date, Number(easter().date.slice(0, 4)) + 1) ?? addDays(nextEaster().date, 1);
 
@@ -292,11 +290,7 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     page = await openJourneyPage(browser);
     await logIn(page, owner, venueName);
     thisWeek = await thisWeekShownTo(page, venue.id);
-    await answerGovUkWith({
-      englandAndWales: [lastEaster(), spring(), earlyMay(), summer(), christmas()],
-      scotland: [victoriaDay(), stAndrews(), spring(), easter(), summer(), christmas(), nextEaster()],
-      northernIreland: [spring(), summer(), christmas()],
-    });
+    await answerGovUkWith(govUkAnswerFrom(thisWeek));
     const bar = await addRole(owner, { venueId: venue.id, name: 'Bar' });
     const sam = await addStaffMember(owner, venue.id, { name: 'Sam Jones', roleId: bar.id, email: 'sam@example.com' });
     for (const date of [stAndrews().date, nextEaster().date, sameDateNextYearOrDayAfterNextEaster()]) {
@@ -842,3 +836,285 @@ test.describe.serial('Bank Holidays on the Settings tab and the Rota', () => {
     });
   });
 });
+
+test.describe.serial('when the Owner shows more Bank Holidays on a computer', () => {
+  let page: Page;
+  let owner: Owner;
+  let holidays: ReturnType<typeof holidaysFrom>;
+  let rows: Locator;
+  let showMore: Locator;
+  let partOfTheUk: Locator;
+  let saveArea: Locator;
+  let firstRowBefore: Awaited<ReturnType<Locator['boundingBox']>>;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone });
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+    const thisWeek = await thisWeekShownTo(page, venue.id);
+    holidays = holidaysFrom(thisWeek);
+    await answerGovUkWith(govUkAnswerFrom(thisWeek));
+    await setBankHolidayArea(owner, venue.id, bankHolidayAreaSchema.enum.scotland);
+    const section = page.getByRole('region', { name: 'Bank Holidays' });
+    rows = section.getByRole('list', { name: 'Upcoming Bank Holidays' }).getByRole('listitem');
+    showMore = section.getByRole('button', { name: 'Show more' });
+    partOfTheUk = section.getByLabel('Part of the UK');
+    saveArea = section.getByRole('button', { name: 'Save' });
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test('Settings starts with the next three', async () => {
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await expect(rows).toHaveText(scotlandsFirstThree());
+  });
+
+  test('Enter on Show more adds the next three below', async () => {
+    await showMore.scrollIntoViewIfNeeded();
+    firstRowBefore = await rows.first().boundingBox();
+    await showMore.press('Enter');
+    await expect(rows).toHaveText(scotlandsFirstSix());
+  });
+
+  test('the rows already there stay where they were', async () => {
+    expect(await rows.first().boundingBox()).toEqual(firstRowBefore);
+  });
+
+  test('the focus stays on Show more', async () => {
+    await expect(showMore).toBeFocused();
+  });
+
+  test('Enter again adds the one that is left', async () => {
+    await showMore.press('Enter');
+    await expect(rows).toHaveText([...scotlandsFirstSix(), shown(holidays.nextSummer)]);
+  });
+
+  test('Show more goes once there are no more', async () => {
+    await expect(showMore).toHaveCount(0);
+  });
+
+  test('the focus moves to the row that press added', async () => {
+    await expect(rows.nth(6)).toBeFocused();
+  });
+
+  test('Make it a Special Day on that row opens the form', async () => {
+    await rows.nth(6).getByRole('button').click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+  });
+
+  test('saving it leaves the list as long as it was', async () => {
+    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+    await expect(rows).toHaveText([...scotlandsFirstSix(), shownWithoutOffer(holidays.nextSummer)]);
+  });
+
+  test('a reload goes back to the first three', async () => {
+    await page.reload();
+    await expect(rows).toHaveText(scotlandsFirstThree());
+  });
+
+  test('Show more adds three again after the reload', async () => {
+    await showMore.click();
+    await expect(rows).toHaveText(scotlandsFirstSix());
+  });
+
+  test('another part of the UK starts its own list', async () => {
+    await partOfTheUk.selectOption('England and Wales');
+    await saveArea.click();
+    await expect(rows).toHaveText(englandsFirstThree());
+  });
+
+  test('going back to the first part starts it again too', async () => {
+    await partOfTheUk.selectOption('Scotland');
+    await saveArea.click();
+    await expect(rows).toHaveText(scotlandsFirstThree());
+  });
+
+  test('a part with exactly three more starts with three', async () => {
+    await partOfTheUk.selectOption('England and Wales');
+    await saveArea.click();
+    await expect(rows).toHaveText(englandsFirstThree());
+  });
+
+  test('Enter on Show more adds exactly those three', async () => {
+    await showMore.press('Enter');
+    await expect(rows).toHaveText(englandsAllSix());
+  });
+
+  test('Show more goes after that one press', async () => {
+    await expect(showMore).toHaveCount(0);
+  });
+
+  test('the focus moves to the first of those three', async () => {
+    await expect(rows.nth(3)).toBeFocused();
+  });
+
+  function scotlandsFirstThree() {
+    return [shown(holidays.stAndrews), shown(holidays.spring), shown(holidays.easter)];
+  }
+
+  function scotlandsFirstSix() {
+    return [...scotlandsFirstThree(), shown(holidays.summer), shown(holidays.christmas), shown(holidays.nextEaster)];
+  }
+
+  function englandsFirstThree() {
+    return [shown(holidays.spring), shown(holidays.earlyMay), shown(holidays.summer)];
+  }
+
+  function englandsAllSix() {
+    return [
+      ...englandsFirstThree(),
+      shown(holidays.christmas),
+      shown(holidays.nextEaster),
+      shownWithoutOffer(holidays.nextSummer),
+    ];
+  }
+});
+
+test.describe.serial('when the Owner shows more Bank Holidays on a phone', () => {
+  let page: Page;
+  let owner: Owner;
+  let holidays: ReturnType<typeof holidaysFrom>;
+  let bankHolidaysPage: Locator;
+  let rows: Locator;
+  let showMore: Locator;
+  let settingsLine: Locator;
+  let gif: Awaited<ReturnType<typeof startGif>>;
+  let firstRowBefore: Awaited<ReturnType<Locator['boundingBox']>>;
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    owner = await signUpOwner(baseURL);
+    const venue = await createVenue(owner, { name: venueName, timeZone });
+    page = await openJourneyPage(browser);
+    await logIn(page, owner, venueName);
+    const thisWeek = await thisWeekShownTo(page, venue.id);
+    holidays = holidaysFrom(thisWeek);
+    await answerGovUkWith(govUkAnswerFrom(thisWeek));
+    await setBankHolidayArea(owner, venue.id, bankHolidayAreaSchema.enum.scotland);
+    bankHolidaysPage = page.getByRole('dialog', { name: 'Bank Holidays', exact: true });
+    rows = bankHolidaysPage.getByRole('list', { name: 'Upcoming Bank Holidays' }).getByRole('button');
+    showMore = bankHolidaysPage.getByRole('button', { name: 'Show more' });
+    settingsLine = page.getByRole('list', { name: 'Settings' }).getByRole('button', { name: /^Bank Holidays/ });
+    await resizeWindow(page, { width: 390, height: 844 });
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await settingsLine.click();
+    await expect(rows).toHaveCount(3);
+    gif = await startGif(bankHolidaysPage, { name: 'show-more-bank-holidays' });
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    await screenshotStep(page, { browserName, testInfo });
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+    await owner.api.dispose();
+  });
+
+  test('Show more is tall enough to tap', async () => {
+    expect((await showMore.boundingBox())?.height).toBeGreaterThanOrEqual(48);
+  });
+
+  test('a tap on Show more adds the next three below', async () => {
+    firstRowBefore = await rows.first().boundingBox();
+    await gif.press(showMore);
+    await expect(rows).toHaveText(firstSix());
+  });
+
+  test('the rows already there stay where they were', async () => {
+    expect(await rows.first().boundingBox()).toEqual(firstRowBefore);
+  });
+
+  test('another tap adds the one left', async () => {
+    await gif.press(showMore);
+    await expect(rows).toHaveText([...firstSix(), phoneRowText(holidays.nextSummer)]);
+  });
+
+  test('the button goes once there are no more', async () => {
+    await expect(showMore).toHaveCount(0);
+    await gif.stop();
+  });
+
+  test('a tap on a Bank Holiday reached this way opens its form', async () => {
+    await rows.nth(6).click();
+    await expect(page.getByRole('dialog', { name: /a Special Day$/ })).toBeVisible();
+  });
+
+  test('saving it leaves the list as long as it was', async () => {
+    await page
+      .getByRole('dialog', { name: /a Special Day$/ })
+      .getByRole('button', { name: 'Save' })
+      .click();
+    await expect(rows).toHaveText([...firstSix(), phoneRowSetText(holidays.nextSummer)]);
+  });
+
+  test('Done leaves Bank Holidays', async () => {
+    await bankHolidaysPage.getByRole('button', { name: 'Done' }).click();
+    await expect(bankHolidaysPage).toHaveCount(0);
+  });
+
+  test('opening Bank Holidays again starts with the first three', async () => {
+    await settingsLine.click();
+    await expect(rows).toHaveText(firstThree());
+  });
+
+  test('Show more adds three again after reopening', async () => {
+    await showMore.click();
+    await expect(rows).toHaveText(firstSix());
+  });
+
+  test('another part of the UK starts its own list', async () => {
+    await bankHolidaysPage.getByLabel('Part of the UK').selectOption('England and Wales');
+    await expect(rows).toHaveText([
+      phoneRowText(holidays.spring),
+      phoneRowText(holidays.earlyMay),
+      phoneRowText(holidays.summer),
+    ]);
+  });
+
+  function firstThree() {
+    return [phoneRowText(holidays.stAndrews), phoneRowText(holidays.spring), phoneRowText(holidays.easter)];
+  }
+
+  function firstSix() {
+    return [
+      ...firstThree(),
+      phoneRowText(holidays.summer),
+      phoneRowText(holidays.christmas),
+      phoneRowText(holidays.nextEaster),
+    ];
+  }
+});
+
+function holidaysFrom(weekStart: string) {
+  const holiday = (title: string, daysAfter: number) => ({ title, date: addDays(weekStart, daysAfter) });
+  return {
+    lastEaster: holiday('Easter Monday', -30),
+    victoriaDay: holiday('Victoria Day', -5),
+    stAndrews: holiday('St Andrew’s Day', 7),
+    spring: holiday('Spring bank holiday', 8),
+    earlyMay: holiday('Early May bank holiday', 21),
+    summer: holiday('Summer bank holiday', 45),
+    christmas: holiday('Christmas Day', 100),
+    easter: holiday('Easter Monday', 16),
+    nextEaster: holiday('Easter Monday', 16 + 364),
+    nextSummer: holiday('Summer bank holiday', 45 + 364),
+  };
+}
+
+function govUkAnswerFrom(weekStart: string) {
+  const { lastEaster, victoriaDay, stAndrews, spring, earlyMay, summer, christmas, easter, nextEaster, nextSummer } =
+    holidaysFrom(weekStart);
+  return {
+    englandAndWales: [lastEaster, spring, earlyMay, summer, christmas, nextEaster, nextSummer],
+    scotland: [victoriaDay, stAndrews, spring, easter, summer, christmas, nextEaster, nextSummer],
+    northernIreland: [spring, summer, christmas],
+  };
+}

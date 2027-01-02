@@ -14,7 +14,9 @@ import {
 import { required } from './required';
 import {
   addDepartment,
+  addSpecialDay,
   createVenue,
+  departmentNamed,
   logIn,
   removeEverySpecialDay,
   setDepartmentHours,
@@ -219,5 +221,39 @@ test.describe.serial('when a new Special Day gets two periods and its own Kitche
     await expectTime(lunch, 'Closes', '15:00');
     await expectTime(dinner, 'Opens', '18:00');
     await expectTime(dinner, 'Closes', '01:00');
+  });
+});
+
+test.describe.serial('when every Department has its own hours on a Special Day', () => {
+  test.beforeAll(async () => {
+    await removeEverySpecialDay(owner, venueId);
+    const kitchen = await departmentNamed(owner, { venueId, departmentName: 'Kitchen' });
+    const bar = await departmentNamed(owner, { venueId, departmentName: 'Bar' });
+    await addSpecialDay(owner, {
+      venueId,
+      date: addDays(await thisWeekShownTo(page, venueId), 24),
+      note: 'Quiz night',
+      periods: [{ opensAt: '12:00', closesAt: '01:00' }],
+      departments: [
+        { departmentId: kitchen.id, hours: departmentHours.open, periods: [{ opensAt: '12:00', closesAt: '20:00' }] },
+        { departmentId: bar.id, hours: departmentHours.open, periods: [{ opensAt: '12:00', closesAt: '23:00' }] },
+      ],
+    });
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page
+      .getByRole('list', { name: 'Settings' })
+      .getByRole('button', { name: /^Special Days/ })
+      .click();
+  });
+
+  test('lists only the hours each Department keeps', async ({ browserName }, testInfo) => {
+    await expect(page.getByRole('list', { name: 'Special Days' }).getByRole('button')).toContainText(
+      'Quiz night. Kitchen open 12:00 to 20:00. Bar open 12:00 to 23:00',
+    );
+    await screenshotCloseUp(page.getByRole('dialog', { name: 'Special Days', exact: true }), {
+      name: 'every-department-own-hours',
+      browserName,
+      testInfo,
+    });
   });
 });

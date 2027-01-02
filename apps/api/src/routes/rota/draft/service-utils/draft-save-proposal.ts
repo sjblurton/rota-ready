@@ -167,6 +167,7 @@ export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {
     if (existingRota && existingRota.status !== rotaStatus.draft) {
       return refuse({ code: shiftSkipCode.rota_published });
     }
+    await shareVenueUntilCommit(tx, venue.id);
     if (!(await lockActiveStaffMemberUntilCommit(tx, { id: staffMemberId, venueId: venue.id }))) {
       return refuse({ code: shiftSkipCode.staff_member_left });
     }
@@ -177,7 +178,6 @@ export function createSaveProposal({ db, clock }: CreateSaveProposalArguments) {
     if (!role) {
       return refuse({ code: shiftSkipCode.role_not_in_department });
     }
-    await shareVenueUntilCommit(tx, venue.id);
     const closes = await closesOf(tx, venue, department.id);
     const needsOfRole = shiftNeedsOn(proposal.date, context.shiftNeeds, closes).filter(
       ({ shiftNeed }) => shiftNeed.roleId === role.id,

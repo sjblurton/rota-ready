@@ -23,7 +23,8 @@ import { useEditShiftForm } from './use-edit-shift-form';
 
 interface EditShiftFormProps {
   rotaRef: RotaRef;
-  shift: Shift;
+  seen: Shift;
+  onTakeTheirs: (theirs: Shift) => void;
   summary: ShiftSummary;
   isOpen: () => boolean;
   onDone: () => void;
@@ -34,7 +35,8 @@ interface EditShiftFormProps {
 
 export function EditShiftForm({
   rotaRef,
-  shift,
+  seen,
+  onTakeTheirs,
   summary,
   isOpen,
   onDone,
@@ -43,8 +45,8 @@ export function EditShiftForm({
   warnings,
 }: EditShiftFormProps) {
   const { t } = useTranslation();
-  const { form, seen, closeOfShiftDepartment, attachForm, isStillShown, isSaving, onSubmit, addAnother } =
-    useEditShiftForm({ rotaRef, shift, isOpen, onDone, onAddAnother });
+  const edit = useEditShiftForm({ rotaRef, seen, onTakeTheirs, isOpen, onDone, onAddAnother });
+  const { form, closeOfShiftDepartment, attachForm, isStillShown, isSaving, isDeleted } = edit;
 
   return (
     <FormProvider {...form}>
@@ -52,7 +54,7 @@ export function EditShiftForm({
         ref={attachForm}
         noValidate
         className="flex flex-col gap-6"
-        onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
+        onSubmit={(event) => void form.handleSubmit(edit.onSubmit)(event)}
       >
         <DialogBody>
           <KeepsItsHeight>
@@ -62,13 +64,13 @@ export function EditShiftForm({
               <ShiftFields
                 rotaRef={rotaRef}
                 closeOfShiftDepartment={closeOfShiftDepartment}
-                currentRole={{ id: shift.roleId, name: shift.role }}
-                ignoredShiftId={shift.id}
+                currentRole={{ id: seen.roleId, name: seen.role }}
+                ignoredShiftId={seen.id}
                 notices={
                   <ShiftFormNotices
                     rotaRef={rotaRef}
                     closeOfShiftDepartment={closeOfShiftDepartment}
-                    ignoredShiftId={shift.id}
+                    ignoredShiftId={seen.id}
                   />
                 }
               />
@@ -79,7 +81,7 @@ export function EditShiftForm({
         <DialogFooter pinned layout={onAddAnother ? 'first-on-own-row' : 'row'}>
           <DialogFooterLine>{warnings}</DialogFooterLine>
           {onAddAnother && (
-            <Button type="button" variant="outline" disabled={isSaving} onClick={addAnother}>
+            <Button type="button" variant="outline" disabled={isSaving || isDeleted} onClick={edit.addAnother}>
               {t('rota.editShift.addAnother')}
             </Button>
           )}
@@ -88,13 +90,14 @@ export function EditShiftForm({
             shift={seen}
             summary={summary}
             isOpen={isStillShown}
-            isDisabled={isSaving}
+            isDisabled={isSaving || isDeleted}
             onDone={onDone}
+            keepTyping={edit.keepTyping}
           />
           <DialogClose asChild>
             <DialogCancel>{t('rota.editShift.cancel')}</DialogCancel>
           </DialogClose>
-          <Button type="submit" disabled={isSaving}>
+          <Button type="submit" disabled={isSaving || isDeleted}>
             {t('rota.editShift.submit')}
           </Button>
         </DialogFooter>

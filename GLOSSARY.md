@@ -51,7 +51,7 @@ _Avoid_: Employee, worker, user, team member
 **Archive**:
 What the Owner or a Manager does when a Staff Member stops working at the Venue. A Manager can archive someone only with Can edit on every Department whose Roles they work; otherwise the Owner does it. Someone can be archived only once none of their Shifts is still to come, so no Shift is left with a person who has gone. An archived Staff Member drops off the staff list and future Rotas, and their email address is removed, so the same person can be added again later.
 The Owner also archives a Role the Venue no longer uses. It can be archived only once it's nobody's usual Role. An archived Role can't be picked for new Shifts or cover needs, comes off the Roles Staff Members can work, and stays on the Shifts that already have it.
-The Owner archives a Department once none of its Shifts is still to come and none of its Roles is still in use. A Venue's last Department can't be archived.
+The Owner archives a Department once none of its Shifts is still to come and none of its Roles is still in use. A Venue's last Department can't be archived. Archiving a Department ends every Manager's Department Access to it; the Owner can still read its old Rotas.
 _Avoid_: Delete, remove, deactivate
 
 **Role**:

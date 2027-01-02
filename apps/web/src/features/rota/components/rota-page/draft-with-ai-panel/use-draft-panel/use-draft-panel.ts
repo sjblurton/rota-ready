@@ -7,6 +7,7 @@ import {
   type DraftWithAiControls,
 } from '@/features/rota/components/rota-page/use-draft-with-ai/use-draft-with-ai';
 import { draftAllowanceQuery, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { useClearDraftedShifts } from './use-clear-drafted-shifts/use-clear-drafted-shifts';
 import { useDraftShortfalls } from './use-draft-shortfalls/use-draft-shortfalls';
 
@@ -15,7 +16,15 @@ export function useDraftPanel(
   { state, draft, stop, retry, checkShortfalls, beforeClearingShifts }: DraftWithAiControls,
 ) {
   const form = useForm({ resolver: zodResolver(draftRequestSchema), defaultValues: { instructions: '' } });
-  const focusInstructions = () => form.setFocus('instructions');
+  const isPhone = usePhoneLayout();
+
+  function focusInstructions() {
+    if (isPhone) {
+      return;
+    }
+    form.setFocus('instructions');
+  }
+
   const cleared = useClearDraftedShifts(rotaRef, { beforeClearingShifts, focusWhenButtonGoes: focusInstructions });
   const shortfalls = useDraftShortfalls(rotaRef, state);
   const { data: allowance } = useQuery(draftAllowanceQuery(rotaRef));

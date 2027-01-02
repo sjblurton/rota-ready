@@ -6,7 +6,7 @@ import {
   type StaffMember,
   type NewStaffMember,
   type StaffMemberContact,
-  type StaffMemberHours,
+  type StaffMemberHoursRequest,
   type StaffMemberNote,
   type StaffMemberRoles,
 } from '@rota-ready/shared';
@@ -99,14 +99,16 @@ const staffMemberPart = { roles: 'roles', hours: 'hours', note: 'note' } as cons
 
 type StaffMemberPart = (typeof staffMemberPart)[keyof typeof staffMemberPart];
 
-type UsePutStaffMemberPartArguments = {
+type UsePutStaffMemberPartArguments<Part> = {
   venueId: string;
   staffMemberId: string;
   part: StaffMemberPart;
-  onSuccess: () => void;
+  onSuccess: (edited: StaffMember) => void;
+  onError?: (error: Error, sent: Part) => void | Promise<void>;
 };
 
-function usePutStaffMemberPart<Part>({ venueId, staffMemberId, part, onSuccess }: UsePutStaffMemberPartArguments) {
+function usePutStaffMemberPart<Part>(options: UsePutStaffMemberPartArguments<Part>) {
+  const { venueId, staffMemberId, part, onSuccess, onError } = options;
   const { t } = useTranslation();
   const replaceStaffMember = useReplaceStaffMember(venueId);
   return useMutation({
@@ -114,9 +116,12 @@ function usePutStaffMemberPart<Part>({ venueId, staffMemberId, part, onSuccess }
       apiPut(`${staffMemberPath({ venueId, staffMemberId })}/${part}`, body, staffMemberSchema),
     onSuccess: (edited) => {
       replaceStaffMember(edited);
-      onSuccess();
+      onSuccess(edited);
     },
-    onError: (error) => {
+    onError: (error, sent) => {
+      if (onError) {
+        return onError(error, sent);
+      }
       toastApiError(t, error);
     },
   });
@@ -135,18 +140,30 @@ export function useSetStaffMemberRoles({ venueId, staffMemberId }: StaffMemberRe
   });
 }
 
+type UseSetStaffMemberHoursArguments = {
+  onSuccess: (saved: StaffMember) => void;
+  onError: (error: Error, sent: StaffMemberHoursRequest) => void | Promise<void>;
+};
+
 export function useSetStaffMemberHours(
   { venueId, staffMemberId }: StaffMemberRef,
-  { onSuccess }: { onSuccess: () => void },
+  { onSuccess, onError }: UseSetStaffMemberHoursArguments,
 ) {
   const queryClient = useQueryClient();
-  return usePutStaffMemberPart<StaffMemberHours>({
+  const { t } = useTranslation();
+  return usePutStaffMemberPart<StaffMemberHoursRequest>({
     venueId,
     staffMemberId,
     part: staffMemberPart.hours,
-    onSuccess: () => {
+    onSuccess: (saved) => {
       forgetRotas(queryClient, venueId);
-      onSuccess();
+      onSuccess(saved);
+    },
+    onError: (error, sent) => {
+      if (!hasErrorCode(error, apiErrorCode.staff_member_out_of_date)) {
+        toastApiError(t, error);
+      }
+      return onError(error, sent);
     },
   });
 }

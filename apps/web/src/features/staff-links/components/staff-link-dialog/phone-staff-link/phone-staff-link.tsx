@@ -9,6 +9,7 @@ import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { useCopyStaffLink } from '@/features/staff-links/hooks/copy-staff-link/copy-staff-link';
 import { staffLinkUrl } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 import { Button } from '@/shadcn/components/ui/button';
+import { HeldBackAnchor } from '../held-back-anchor/held-back-anchor';
 import { RegenerateStaffLinkDialog } from '../regenerate-staff-link-dialog/regenerate-staff-link-dialog';
 import { StaffLinkUnloaded } from '../staff-link-unloaded/staff-link-unloaded';
 import { WhatsAppButton } from '../whats-app-button/whats-app-button';
@@ -22,21 +23,28 @@ interface PhoneStaffLinkProps {
 export function PhoneStaffLink({ venueId, staffMember, staffLink }: PhoneStaffLinkProps) {
   const { t } = useTranslation();
   const copyStaffLink = useCopyStaffLink();
-  const token = staffLink.isError ? undefined : staffLink.data?.token;
+  const held = staffLink.isError ? undefined : staffLink.data?.token;
+  const token = staffLink.isFetching ? undefined : held;
 
   function renderLink() {
-    if (!token) {
+    if (!held) {
       return <StaffLinkUnloaded staffLink={staffLink} />;
     }
-    const url = staffLinkUrl(token);
+    const url = token && staffLinkUrl(token);
     return (
       <>
-        <p className="rounded-lg bg-muted p-3 wrap-anywhere select-all">{url}</p>
+        <p className="min-h-24 rounded-lg bg-muted p-3 wrap-anywhere">
+          {url ? (
+            <span className="select-all">{url}</span>
+          ) : (
+            <span className="text-muted-foreground">{t('staffLink.asking')}</span>
+          )}
+        </p>
         <div className="flex flex-col gap-2.5 [&>*]:h-11 [&>*]:text-base [&>*]:font-semibold">
-          <Button variant="outline" asChild>
-            <a href={url} target="_blank" rel="noreferrer">
+          <Button variant="outline" className="aria-disabled:opacity-50" asChild>
+            <HeldBackAnchor href={url} target="_blank" rel="noreferrer">
               {t('staffLink.open')}
-            </a>
+            </HeldBackAnchor>
           </Button>
           <WhatsAppButton venueId={venueId} staffMember={staffMember} token={token} />
           <RegenerateStaffLinkDialog venueId={venueId} staffMember={staffMember} />
@@ -58,9 +66,15 @@ export function PhoneStaffLink({ venueId, staffMember, staffLink }: PhoneStaffLi
         </div>
         {renderLink()}
       </DialogBody>
-      {token && (
+      {held && (
         <DialogFooter>
-          <Button onClick={() => void copyStaffLink({ token, name: staffMember.name })}>{t('staffLink.copy')}</Button>
+          <Button
+            className="aria-disabled:opacity-50"
+            aria-disabled={!token}
+            onClick={() => token && void copyStaffLink({ token, name: staffMember.name })}
+          >
+            {t('staffLink.copy')}
+          </Button>
         </DialogFooter>
       )}
     </>

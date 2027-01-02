@@ -92,6 +92,21 @@ test.describe.serial("The Owner changes and removes a Manager's access on the Se
     await expect.poll(accessInManagersApi).toEqual([[manager.email, ['view']]]);
   });
 
+  test('asking to archive the Bar says its Managers lose their access', async ({ browserName }, testInfo) => {
+    const departments = page.getByRole('list', { name: 'Departments' });
+    await departments.getByRole('button', { name: 'Archive Bar' }).click();
+    await screenshotCloseUp(departments, { name: 'archive-question', browserName, testInfo });
+    await expect(departments.getByText('Any Manager with access to it loses that access.')).toBeVisible();
+  });
+
+  test('asking to archive the Kitchen, which no Manager has access to, says nothing about Managers', async () => {
+    const departments = page.getByRole('list', { name: 'Departments' });
+    await departments.getByRole('button', { name: 'Cancel' }).click();
+    await departments.getByRole('button', { name: 'Archive Kitchen' }).click();
+    await expect(departments.getByText('Its tab leaves the Rota page.')).toBeVisible();
+    await expect(departments.getByText('Any Manager with access')).toHaveCount(0);
+  });
+
   test('keeps showing the level being saved, and goes back to the old one with an error when the save fails', async () => {
     await openManagersCard();
     const kitchen = managerRow().getByLabel('Kitchen');

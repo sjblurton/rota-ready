@@ -31,7 +31,7 @@ export function PhoneWeekHeading({
   const isThisWeek = weekStart === thisWeekStart;
 
   return (
-    <div className="-mx-(--page-gutter) flex items-center justify-between gap-1 px-1.5">
+    <div className="@container -mx-(--page-gutter) flex items-center justify-between gap-1 px-1.5">
       <WeekArrow
         venueId={venueId}
         weekStart={previousWeekStart}
@@ -52,10 +52,10 @@ export function PhoneWeekHeading({
             params={{ venueId, weekStart: thisWeekStart }}
             search={department ? { department } : {}}
             aria-label={t('rota.phone.weekHeadingLink', { range })}
-            className="flex min-h-11 items-center gap-2 rounded-lg border border-input px-2.5 py-1 shadow-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="flex min-h-11 items-center gap-2 rounded-lg border border-input px-2.5 py-1 shadow-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50 @max-[11rem]:gap-1 @max-[11rem]:px-1"
           >
             <span className="min-w-0">{range}</span>
-            <CalendarCheck aria-hidden="true" className="size-5 shrink-0 text-primary" />
+            <CalendarCheck aria-hidden="true" className="size-5 shrink-0 text-primary @max-[11rem]:size-4" />
           </Link>
         )}
       </h2>

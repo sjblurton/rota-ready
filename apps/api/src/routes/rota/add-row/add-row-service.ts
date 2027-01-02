@@ -8,6 +8,7 @@ import { recordRotaHistory } from '#src/modules/rota-history/rota-history.js';
 import { addRotaRows, findOrStartRota, type RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { mayPutOnRota, type ManagerLimit } from '#src/modules/shifts/manager-limit.js';
 import { addStaffMemberRole, lockActiveStaffMemberUntilCommit } from '#src/modules/staff-members/staff-member-data.js';
+import { shareVenueUntilCommit } from '#src/modules/venues/venue-data.js';
 
 type CreateAddRowServiceArguments = { db: Db; clock: Clock };
 
@@ -30,6 +31,7 @@ export function createAddRowService({ db, clock }: CreateAddRowServiceArguments)
     limit,
   }: AddRowArguments): Promise<Refused<'not_found'> | { ok: true }> {
     return db.$transaction(async (tx) => {
+      await shareVenueUntilCommit(tx, venue.id);
       if (!(await lockActiveStaffMemberUntilCommit(tx, { id: staffMemberId, venueId: venue.id }))) {
         return refuse(apiErrorCode.not_found);
       }

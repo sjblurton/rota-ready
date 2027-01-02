@@ -142,11 +142,9 @@ test.describe.serial('when a Manager on the Bar is given the Kitchen too', () =>
 test.describe.serial('when the Owner archives a Department while a Manager is on its Rota', () => {
   let terraceId: string;
 
-  let manager: Owner;
-
   test.beforeAll(async () => {
     terraceId = (await addDepartment(owner, venueId, { name: 'Terrace' })).id;
-    manager = await openPageForNewManagerOf([kitchenId, terraceId]);
+    const manager = await openPageForNewManagerOf([kitchenId, barId, terraceId]);
     await logIn(page, manager, venueName);
   });
 
@@ -155,23 +153,15 @@ test.describe.serial('when the Owner archives a Department while a Manager is on
     await expect(page).toHaveURL(new RegExp(`department=${terraceId}`));
   });
 
-  test('archiving it leaves it named within 30 seconds', async () => {
+  test('archiving it takes them to the Kitchen within 30 seconds', async () => {
     expect((await owner.api.post(`/api/venues/${venueId}/departments/${terraceId}/archive`)).status()).toBe(204);
-    await giveManagerAccess(manager, barId, departmentAccessLevel.view);
     await fastForwardOnceApiIsIdle(page, 31_000);
-    await expect(page.getByRole('tab', { name: /^Bar/ })).toBeVisible();
-    await expect(page.getByRole('tab', { name: /^Terrace/, selected: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /^Kitchen/, selected: true })).toBeVisible();
   });
 
-  test('its Rota still answers', async () => {
-    await expect(page).toHaveURL(new RegExp(`department=${terraceId}`));
-    await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
-    await expect(page.getByText("We couldn't find this page")).toHaveCount(0);
-  });
-
-  test('leaving it for the Kitchen loses its tab', async () => {
-    await page.getByRole('tab', { name: /^Kitchen/ }).click();
-    await expect(page.getByRole('tab', { name: /^Terrace/ })).toHaveCount(0);
+  test('a saved link to it says the page could not be found', async () => {
+    await page.goto(`/venues/${venueId}/rota/${nextWeek}?department=${terraceId}`);
+    await expect(page.getByText("We couldn't find this page")).toBeVisible();
   });
 });
 
@@ -245,7 +235,7 @@ test.describe.serial('when the Department being shown is taken away just before 
   });
 });
 
-test.describe.serial("when the Owner archives a Manager's only Department and the list has refreshed", () => {
+test.describe.serial("when the Owner archives a Manager's only Department", () => {
   let passId: string;
 
   test.beforeAll(async () => {
@@ -253,13 +243,12 @@ test.describe.serial("when the Owner archives a Manager's only Department and th
     const manager = await openPageForNewManagerOf([passId]);
     await logIn(page, manager, venueName);
     await expect(page.getByRole('heading', { level: 2, name: /^Week of / })).toBeVisible();
-    expect((await owner.api.post(`/api/venues/${venueId}/departments/${passId}/archive`)).status()).toBe(204);
-    await fastForwardOnceApiIsIdle(page, 31_000);
   });
 
-  test('Next Week still shows its Rota', async () => {
-    await goToWeek(page, { link: 'Next Week', weekStart: nextWeek });
-    await expect(page).toHaveURL(new RegExp(`department=${passId}`));
+  test('they reach the waiting page within 30 seconds', async () => {
+    expect((await owner.api.post(`/api/venues/${venueId}/departments/${passId}/archive`)).status()).toBe(204);
+    await fastForwardOnceApiIsIdle(page, 31_000);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`You manage ${venueName}`);
   });
 });
 

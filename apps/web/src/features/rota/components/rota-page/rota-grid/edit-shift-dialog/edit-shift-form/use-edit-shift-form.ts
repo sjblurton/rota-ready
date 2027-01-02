@@ -1,35 +1,27 @@
-import { shiftFormValues, shiftSchema, type Shift, type ShiftRequest } from '@rota-ready/shared';
+import { shiftFormValues, type Shift } from '@rota-ready/shared';
 import { useShiftFormSchema } from '@/features/rota/components/rota-page/rota-grid/use-shift-form-schema/use-shift-form-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { useForm } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
-import {
-  refetchRotaAfterShiftsChange,
-  replaceShiftInRota,
-  shiftPath,
-  useRotaWeek,
-  type RotaRef,
-} from '@/features/rota/queries/rota-queries/rota-queries';
+import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useHoldForShiftForm } from '@/features/rota/hooks/shift-forms/shift-forms';
 import { useCloseOfRotaDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
-import { useShiftMutation } from '@/features/rota/components/rota-page/rota-grid/shift-mutation/shift-mutation';
-import { toastApiError } from '@/lib/api-error-toast/api-error-toast';
-import { apiPatch } from '@/lib/api/api';
 import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-changes-ref';
-import { useShiftConflict } from '../use-shift-conflict/use-shift-conflict';
+import { useIsDeleted } from '../use-is-deleted/use-is-deleted';
+import { useTakeTheirs } from './use-take-theirs/use-take-theirs';
+import { useSaveEditedShift } from './use-save-edited-shift/use-save-edited-shift';
 
-function useShiftBeingEdited(rotaRef: RotaRef, shift: Shift) {
-  const [seen] = useState(shift);
+type UseShiftBeingEditedArguments = { rotaRef: RotaRef; seen: Shift };
+
+function useShiftBeingEdited({ rotaRef, seen }: UseShiftBeingEditedArguments) {
   const { shifts, timeZone, knownStaffMembers: staffMembers } = useRotaWeek(rotaRef);
   const seenStaffMember = staffMembers.find(({ id }) => id === seen.staffMemberId);
   const closeOfShiftDepartment = useCloseOfRotaDepartment(rotaRef);
-  const otherShifts = shifts.filter((other) => other.id !== shift.id);
+  const otherShifts = shifts.filter((other) => other.id !== seen.id);
   const schemaOfForm = useShiftFormSchema(rotaRef.venueId);
   const form = useForm({
     resolver: zodResolver(schemaOfForm(closeOfShiftDepartment, otherShifts)),
-    defaultValues: shiftFormValues({ shift, timeZone }),
+    defaultValues: shiftFormValues({ shift: seen, timeZone }),
   });
   return { seen, seenStaffMember, form, timeZone, closeOfShiftDepartment };
 }
@@ -51,79 +43,34 @@ function useFormElement() {
   return { keepElement, isAttached };
 }
 
-type UseSaveEditedShiftArguments = ReturnType<typeof useShiftBeingEdited> & {
-  rotaRef: RotaRef;
-  isStillShown: () => boolean;
-  onDone: () => void;
-};
-
-function useSaveEditedShift({ rotaRef, seen, form, timeZone, isStillShown, onDone }: UseSaveEditedShiftArguments) {
-  const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const shownWhenSaved = useRef(false);
-  function onSuccess(updated: Shift) {
-    shownWhenSaved.current = isStillShown();
-    replaceShiftInRota(queryClient, rotaRef, updated);
-    refetchRotaAfterShiftsChange(queryClient, rotaRef);
-    onDone();
-  }
-  const { onRefused } = useShiftConflict({
-    rotaRef,
-    shift: seen,
-    action: 'save',
-    isOpen: isStillShown,
-    onDone,
-    onAlreadySaved: onSuccess,
-  });
-  function saveRefused(error: unknown, request: ShiftRequest) {
-    return onRefused(error, request).then((isDealtWith) => {
-      if (!isDealtWith) {
-        toastApiError(t, error);
-      }
-    });
-  }
-  const edit = useShiftMutation({
-    form,
-    timeZone,
-    send: (request) => apiPatch(shiftPath(rotaRef, seen.id), { ...request, version: seen.version }, shiftSchema),
-    onSuccess,
-    onRefusedAsChanged: saveRefused,
-  });
-
-  function onSubmit(request: ShiftRequest) {
-    edit.mutate(request);
-  }
-
-  function saveThen(request: ShiftRequest, afterwards: (saved: Shift) => void) {
-    edit.mutate(request, {
-      onSuccess: (saved) => {
-        if (shownWhenSaved.current) {
-          afterwards(saved);
-        }
-      },
-    });
-  }
-
-  return { isSaving: edit.isPending, onSubmit, saveThen };
-}
-
 type UseEditShiftFormArguments = {
   rotaRef: RotaRef;
-  shift: Shift;
+  seen: Shift;
+  onTakeTheirs: (theirs: Shift) => void;
   isOpen: () => boolean;
   onDone: () => void;
   onAddAnother: ((saved: Shift) => void) | undefined;
 };
 
-export function useEditShiftForm({ rotaRef, shift, isOpen, onDone, onAddAnother }: UseEditShiftFormArguments) {
-  const edited = useShiftBeingEdited(rotaRef, shift);
+export function useEditShiftForm(options: UseEditShiftFormArguments) {
+  const { rotaRef, onTakeTheirs, isOpen, onDone, onAddAnother } = options;
+  const edited = useShiftBeingEdited(options);
   const { form, seen, seenStaffMember, timeZone, closeOfShiftDepartment } = edited;
   const { isDirty } = form.formState;
   const { keepElement, isAttached } = useFormElement();
   function isStillShown() {
     return isAttached() && isOpen();
   }
-  const { isSaving, onSubmit, saveThen } = useSaveEditedShift({ ...edited, rotaRef, isStillShown, onDone });
+  const takeTheirs = useTakeTheirs({ rotaRef, seen, form, onTakeTheirs });
+  const keepTyping = isDirty ? takeTheirs : undefined;
+  const { isSaving, onSubmit, saveThen } = useSaveEditedShift({
+    ...edited,
+    rotaRef,
+    isStillShown,
+    onDone,
+    keepTyping,
+  });
+  const isDeleted = useIsDeleted(rotaRef, seen.id);
   useHoldForShiftForm({
     departmentId: rotaRef.departmentId,
     weekStart: rotaRef.weekStart,
@@ -146,11 +93,21 @@ export function useEditShiftForm({ rotaRef, shift, isOpen, onDone, onAddAnother 
       return;
     }
     if (!isDirty) {
-      onAddAnother(shift);
+      onAddAnother(seen);
       return;
     }
     void form.handleSubmit((request) => saveThen(request, onAddAnother))();
   }
 
-  return { form, seen, closeOfShiftDepartment, attachForm, isStillShown, isSaving, onSubmit, addAnother };
+  return {
+    form,
+    closeOfShiftDepartment,
+    attachForm,
+    isStillShown,
+    isSaving,
+    isDeleted,
+    keepTyping,
+    onSubmit,
+    addAnother,
+  };
 }

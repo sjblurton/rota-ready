@@ -63,7 +63,7 @@ export function WorkingRow({
       </ItemContent>
       <ItemActions direction="column">
         {shifts.map(({ shift, times }) => (
-          <EditShiftDialog key={shift.id} rotaRef={rotaRef} shift={shift} times={times} onAddAnother={onAddAnother}>
+          <EditShiftDialog key={shift.id} rotaRef={rotaRef} shift={shift} onAddAnother={onAddAnother}>
             <RowButton
               ref={focusTargets.register(dayEditButtonId(shift.id))}
               aria-label={t('rota.editShift.label', { name: staffMember.name, day: formatLocalDate(date), times })}

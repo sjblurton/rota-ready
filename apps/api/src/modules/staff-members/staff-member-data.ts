@@ -34,7 +34,11 @@ export async function isEmailTaken(db: DbClient, { venueId, email, exceptId }: I
 }
 
 export function updateActiveStaffMember(db: DbClient, key: StaffMemberKey, data: Prisma.StaffMemberUpdateInput) {
-  return db.staffMember.update({ where: activeStaffMember(key), data, include: withRoles });
+  return db.staffMember.update({
+    where: activeStaffMember(key),
+    data: { ...data, version: { increment: 1 } },
+    include: withRoles,
+  });
 }
 
 type SetStaffLinkIfMissingArguments = { staffLinkTokenHash: string; staffLinkTokenCiphertext: string };
@@ -49,8 +53,22 @@ export async function setStaffLinkIfMissing(db: DbClient, id: string, columns: S
 
 type AddStaffMemberRoleArguments = { staffMemberId: string; roleId: string };
 
-export function addStaffMemberRole(db: DbClient, { staffMemberId, roleId }: AddStaffMemberRoleArguments) {
-  return db.staffMemberRole.createMany({ data: [{ staffMemberId, roleId }], skipDuplicates: true });
+export async function addStaffMemberRole(db: DbClient, { staffMemberId, roleId }: AddStaffMemberRoleArguments) {
+  const { count } = await db.staffMemberRole.createMany({ data: [{ staffMemberId, roleId }], skipDuplicates: true });
+  if (count === 1) {
+    await db.staffMember.update({ where: { id: staffMemberId }, data: { version: { increment: 1 } } });
+  }
+}
+
+export async function raiseStaffMemberVersions(
+  tx: Prisma.TransactionClient,
+  venueId: string,
+  where: Prisma.StaffMemberWhereInput,
+) {
+  const holders = await tx.staffMember.findMany({ where: { ...where, venueId }, select: { id: true } });
+  const ids = holders.map(({ id }) => id);
+  await lockActiveStaffMembersUntilCommit(tx, venueId, ids);
+  await tx.staffMember.updateMany({ where: { id: { in: ids } }, data: { version: { increment: 1 } } });
 }
 
 export async function lockActiveStaffMembersUntilCommit(tx: Prisma.TransactionClient, venueId: string, ids: string[]) {

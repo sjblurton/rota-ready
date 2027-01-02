@@ -11,7 +11,16 @@ import { apiGet } from '@/lib/api/api';
 export function staffMembersQuery(venueId: string) {
   return queryOptions({
     queryKey: ['venues', venueId, 'staff-members'],
-    queryFn: () => apiGet(staffMembersPath(venueId), staffMemberListSchema),
+    queryFn: async ({ client, queryKey }) => {
+      for (;;) {
+        const cachedBefore = client.getQueryData(queryKey);
+        const answer = await apiGet(staffMembersPath(venueId), staffMemberListSchema);
+        const cachedAfter = client.getQueryData(queryKey);
+        if (cachedAfter === undefined || cachedAfter === cachedBefore) {
+          return answer;
+        }
+      }
+    },
     staleTime: 'static',
   });
 }

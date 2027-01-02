@@ -1,5 +1,6 @@
 import { shiftFormValues, type Shift } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
+import { useIsDeleted } from '../use-is-deleted/use-is-deleted';
 import { useCloseOfRotaDepartment } from '@/features/rota/components/rota-page/rota-grid/shift-department-close/shift-department-close';
 import { useRestSentencesOfForm } from '@/features/rota/components/rota-page/rota-grid/use-rest-sentences-of-form/use-rest-sentences-of-form';
 import { dailyRestWarningsOn } from '@/features/rota/components/rota-page/rota-grid/shift-rest-sentences/shift-rest-sentences';
@@ -15,7 +16,7 @@ export type UseEditShiftWarningsArguments = {
   maximumHoursSentences: ShiftWarningSentence[];
 };
 
-export function useEditShiftWarnings(options: UseEditShiftWarningsArguments): ShiftWarning[] {
+function useFormWarnings(options: UseEditShiftWarningsArguments): ShiftWarning[] {
   const { rotaRef, shift, closeSentences, maximumHoursSentences } = options;
   const { t } = useTranslation();
   const { restWarnings, timeZone } = useRotaWeek(rotaRef);
@@ -36,4 +37,15 @@ export function useEditShiftWarnings(options: UseEditShiftWarningsArguments): Sh
     ...restSentences,
     ...maximumHoursSentences.map(({ text }) => ({ title: t('rota.shiftWarningTitle.maximumHours'), text })),
   ];
+}
+
+export function useEditShiftWarnings(options: UseEditShiftWarningsArguments): ShiftWarning[] {
+  const { t } = useTranslation();
+  const warnings = useFormWarnings(options);
+  const isDeleted = useIsDeleted(options.rotaRef, options.shift.id);
+  if (!isDeleted) {
+    return warnings;
+  }
+  const deleted = t('rota.editShift.deleted');
+  return [{ title: deleted, text: deleted }];
 }

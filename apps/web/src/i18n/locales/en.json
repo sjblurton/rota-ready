@@ -49,6 +49,7 @@
     "shiftChanged": "This Shift was just updated. The page now shows the new version, so please answer again.",
     "shiftOutOfDate": "Someone else changed this Shift while you had it open.",
     "shiftChangedReload": "This Shift was just updated, but the new version didn't load. Reload the page to see it.",
+    "shiftRemoved": "That Shift has been removed, so your answer wasn't saved.",
     "shiftStarted": "This Shift has already started, so you can't change your answer.",
     "staffMemberHasUpcomingShifts": "They still have upcoming Shifts. Delete those Shifts from the Rota first, then archive them.",
     "rotaNotPublished": "Publish this Week's Rota before sending updates.",
@@ -56,6 +57,7 @@
     "rotaHasNoShifts": "This Week has no Shifts. Add a Shift before you Publish.",
     "rotaWeekEnded": "This Week has ended, so its Rota stays as a record of who worked.",
     "rotaRowShiftStarted": "One of their Shifts on this Rota has started, so they stay on it.",
+    "staffMemberOutOfDate": "Someone else changed this Staff Member while you had them open.",
     "staffMemberLimitReached": "This Venue has reached its Staff Member limit. Archive someone who has left to add someone new.",
     "notInPlan": "Your plan doesn't include this.",
     "draftUnavailable": "Draft with AI isn't available right now. Please try again later.",
@@ -447,6 +449,7 @@
       "done": "Done"
     },
     "upcoming": "Upcoming Bank Holidays",
+    "showMore": "Show more",
     "unavailable": "Bank Holidays can't be loaded from gov.uk right now. Rota Ready will try again later.",
     "thisWeek": {
       "title_one": "{{count}} Bank Holiday this week",
@@ -888,6 +891,7 @@
       "taken": "Already working"
     },
     "editShift": {
+      "deleted": "This Shift has been deleted.",
       "needsCover": "Needs cover: “{{reason}}”",
       "label": "Edit {{name}}'s Shift on {{day}}, {{times}}",
       "title": "Edit Shift",
@@ -1345,7 +1349,17 @@
       "maximumDescription": "The AI never goes over this.",
       "targetDescriptionWithoutAi": "Your own guide to how many hours to give them. Rota Ready doesn't check it.",
       "maximumDescriptionWithoutAi": "Their Shifts show a Max hours warning once they go over this in a Week. You can still save them.",
-      "submit": "Save hours"
+      "submit": "Save hours",
+      "notSaved": "These hours weren't saved. What you typed is still here, so try again.",
+      "changed": {
+        "title": "Someone else changed these hours",
+        "description": "They saved them while you had this open. Your change wasn't saved.",
+        "line": "{{field}}: {{now}} (was {{was}})",
+        "target": "Target Hours",
+        "maximum": "Maximum Hours",
+        "none": "none",
+        "ok": "OK"
+      }
     },
     "note": {
       "none": "No note",
@@ -1399,6 +1413,7 @@
     "title": "{{name}}'s Staff Link",
     "description": "Anyone with this link can see {{firstName}}'s Shifts and Department's Rota, so send it only to {{firstName}}.",
     "url": "Link",
+    "asking": "Getting the current link…",
     "copy": "Copy link",
     "copied": "{{name}}'s link copied",
     "copyFailed": "Couldn't copy the link. Select it and copy it yourself.",
@@ -1427,7 +1442,8 @@
     },
     "page": {
       "greeting": "Hi {{firstName}}",
-      "description": "This is your Staff Link for {{venueName}}. Keep it to yourself: anyone with it can see your Shifts and your Department's Rota.",
+      "description_one": "This is your Staff Link for {{venueName}}. Keep it to yourself: anyone with it can see your Shifts and your Department's Rota.",
+      "description_other": "This is your Staff Link for {{venueName}}. Keep it to yourself: anyone with it can see your Shifts and your Departments' Rotas.",
       "shifts": "Your upcoming Shifts",
       "noShifts": "You have no upcoming Shifts.",
       "askForCover": "Ask for cover",
@@ -1438,6 +1454,7 @@
       "coverReasonHint": "Leave out health details.",
       "coverSubmit": "Ask for cover",
       "coverCancel": "Cancel",
+      "coverShiftRemoved": "This Shift has been removed, so you don't need to ask for cover.",
       "askedForCover": "Asked for cover",
       "stillYours": "It's still your Shift. If you can't come in at all, ring your manager.",
       "canWorkIt": "I can work it",
@@ -1627,6 +1644,7 @@
       "label": "Archive {{name}}",
       "title": "Archive {{name}}?",
       "hint": "Its tab leaves the Rota page. Its past Rotas and their Shifts are kept.",
+      "managersHint": "Any Manager with access to it loses that access.",
       "cancel": "Cancel",
       "submit": "Archive"
     },
@@ -2010,12 +2028,13 @@
   },
   "privacy": {
     "link": "Privacy",
+    "back": "Back",
     "signUpLink": "How Rota Ready handles your data",
     "title": "Privacy",
     "intro": "This page says what Rota Ready stores about you, why, who handles it, how long it is kept, and what you can ask for.",
     "controller": {
       "title": "Who runs Rota Ready",
-      "body": "Rota Ready is run by Simon Blurton, an individual in the UK, who decides how your data is used. For any question about your data, or to use your rights below, email privacy@rotaready.dev."
+      "body": "Rota Ready is run by Simon Blurton, an individual in the UK, who decides how your data is used. For any question about your data, or to use your rights below, email <email>privacy@rotaready.dev</email>."
     },
     "stored": {
       "title": "What you put into Rota Ready",
@@ -2084,13 +2103,13 @@
     },
     "kept": {
       "title": "How long we keep it",
-      "records": "Records older than {{days}} days are deleted as new ones are saved.",
+      "records": "Usage and error records older than {{days}} days are deleted as new ones are saved.",
       "history": "Records of changes to your Rotas older than {{months}} months are deleted as new ones are saved. They are also deleted with your Venue.",
       "account": "Your account, Venues, Staff Members and Rotas are kept until you ask us to delete them."
     },
     "rights": {
       "title": "Your rights",
-      "body": "You can ask for a copy of your data, ask us to correct or delete it, or object to how we use it. Email privacy@rotaready.dev and we will reply within a month.",
+      "body": "You can ask for a copy of your data, ask us to correct or delete it, or object to how we use it. Email <email>privacy@rotaready.dev</email> and we will reply within a month.",
       "staff": "If a Venue added you as a Staff Member, you can ask the Venue, or email us.",
       "complain": "If you're unhappy with our answer, you can complain to the Information Commissioner's Office at ico.org.uk."
     }

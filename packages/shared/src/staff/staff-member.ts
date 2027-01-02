@@ -90,6 +90,12 @@ export const staffMemberHoursSchema = z
 
 export type StaffMemberHours = z.output<typeof staffMemberHoursSchema>;
 
+export const staffMemberHoursRequestSchema = staffMemberHoursSchema.safeExtend({
+  version: z.int().positive().optional(),
+});
+
+export type StaffMemberHoursRequest = z.output<typeof staffMemberHoursRequestSchema>;
+
 export const staffMemberNoteSchema = z.object({
   note: optionalText(STAFF_MEMBER_NOTE_MAX_LENGTH, validationMessage.staffMemberNoteTooLong),
 });
@@ -105,6 +111,7 @@ export const staffMemberSchema = z.object({
   phone: z.string().nullable(),
   targetHours: z.number().nullable(),
   maximumHours: z.number().nullable(),
+  version: z.int().positive(),
   note: z.string().nullable(),
 });
 
@@ -113,7 +120,7 @@ export type StaffMember = z.infer<typeof staffMemberSchema>;
 export const staffMemberListSchema = z.array(staffMemberSchema);
 
 export const managerStaffMemberSchema = staffMemberSchema
-  .pick({ id: true, name: true, usualRole: true, roles: true, targetHours: true, maximumHours: true })
+  .pick({ id: true, name: true, usualRole: true, roles: true, targetHours: true, maximumHours: true, version: true })
   .extend({ email: z.null(), phone: z.null(), note: z.null() });
 
 export type ManagerStaffMember = z.infer<typeof managerStaffMemberSchema>;

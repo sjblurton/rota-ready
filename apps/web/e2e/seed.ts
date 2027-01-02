@@ -21,6 +21,7 @@ import {
   type Shift,
   type SpecialDayDepartment,
   formatDayOfMonth,
+  type BankHolidayArea,
 } from '@rota-ready/shared';
 import { createClient } from '@supabase/supabase-js';
 import pg from 'pg';
@@ -298,6 +299,12 @@ export async function setStaffMemberHours(
   await ok(await owner.api.put(`/api/venues/${venueId}/staff-members/${staffMemberId}/hours`, { data: hours }));
 }
 
+type SetStaffMemberNoteArguments = { venueId: string; staffMemberId: string; note: string };
+
+export async function setStaffMemberNote(owner: Owner, { venueId, staffMemberId, note }: SetStaffMemberNoteArguments) {
+  await ok(await owner.api.put(`/api/venues/${venueId}/staff-members/${staffMemberId}/note`, { data: { note } }));
+}
+
 export async function firstDepartmentPath(owner: Owner, venueId: string) {
   const [first] = departmentListSchema.parse(await ok(await owner.api.get(`/api/venues/${venueId}/departments`)));
   if (!first) {
@@ -390,6 +397,10 @@ type SetDepartmentHoursArguments = {
   hours: { weekdays: number[]; periods: { opensAt: string; closesAt: string }[]; closeDownMinutes: number };
 };
 
+export async function setBankHolidayArea(owner: Owner, venueId: string, area: BankHolidayArea) {
+  await ok(await owner.api.put(`/api/venues/${venueId}/bank-holidays`, { data: { area } }));
+}
+
 export async function setDepartmentHours(
   owner: Owner,
   { venueId, departmentName, hours }: SetDepartmentHoursArguments,
@@ -445,7 +456,7 @@ export async function addShift(owner: Owner, venue: AddShiftArguments, details: 
 type ChangeShiftArguments = {
   venueId: string;
   shift: Shift;
-  changes: { staffMemberId?: string; startsAt?: string; endsAt?: string; notes?: string };
+  changes: Partial<Pick<Shift, 'staffMemberId' | 'startsAt' | 'endsAt' | 'untilClose' | 'roleId' | 'notes'>>;
 };
 
 function shiftPathFor({ venueId, shift }: Pick<ChangeShiftArguments, 'venueId' | 'shift'>) {

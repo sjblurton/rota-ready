@@ -176,9 +176,12 @@ test.describe.serial('when the Owner tries to archive a Department with a Role',
     expect((archive?.y ?? 0) + (archive?.height ?? 0)).toBeLessThan(save?.y ?? 0);
   });
 
-  test('Archive Kitchen asks first', async () => {
+  test('Archive Kitchen asks first, saying its Managers lose their access', async ({ browserName }, testInfo) => {
     await dialog('Kitchen').getByRole('button', { name: 'Archive Kitchen' }).click();
-    await expect(settings.page.getByRole('alertdialog')).toBeVisible();
+    const question = settings.page.getByRole('alertdialog');
+    await expect(question).toBeVisible();
+    await screenshotCloseUp(question, { name: 'archive-question-phone', browserName, testInfo });
+    await expect(question).toContainText('Any Manager with access to it loses that access.');
   });
 
   test('the question says why it cannot be archived', async () => {

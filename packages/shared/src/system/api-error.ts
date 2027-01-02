@@ -20,6 +20,7 @@ export const apiErrorCodeSchema = z.enum([
   'shift_out_of_date',
   'shift_started',
   'staff_member_has_upcoming_shifts',
+  'staff_member_out_of_date',
   'staff_member_limit_reached',
   'role_name_taken',
   'role_limit_reached',

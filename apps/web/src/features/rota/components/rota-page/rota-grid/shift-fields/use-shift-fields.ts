@@ -9,7 +9,7 @@ import { useAddRow } from '@/features/rota/components/rota-page/add-row-mutation
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { roleLabel } from '@/features/staff-members/utils/role-label/role-label';
-import { shiftRoleOptions } from './shift-role-options/shift-role-options';
+import { shiftRoleOptions } from '@/features/rota/components/rota-page/rota-grid/shift-role-options/shift-role-options';
 
 export const NEW_ROLE = 'new-role';
 

@@ -44,6 +44,10 @@ export async function deleteDepartmentAccess(db: DbClient, { userId, departmentI
   await db.departmentAccess.deleteMany({ where: { userId, departmentId } });
 }
 
+export async function deleteAccessToDepartment(db: DbClient, departmentId: string) {
+  await db.departmentAccess.deleteMany({ where: { departmentId } });
+}
+
 type RemoveManagerFromVenueArguments = { venueId: string; userId: string };
 
 export async function removeManagerFromVenue(db: DbClient, { venueId, userId }: RemoveManagerFromVenueArguments) {

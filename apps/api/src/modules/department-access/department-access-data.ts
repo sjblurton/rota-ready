@@ -8,7 +8,7 @@ export async function findDepartmentIdsWithAccess(
   { userId, venueId }: FindDepartmentIdsWithAccessArguments,
 ) {
   const rows = await db.departmentAccess.findMany({
-    where: { userId, department: { venueId } },
+    where: { userId, department: { venueId, archivedAt: null } },
     select: { departmentId: true },
   });
   return rows.map(({ departmentId }) => departmentId);

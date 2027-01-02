@@ -123,7 +123,7 @@ describe('when a Manager who can edit is answered', () => {
         'own times times.startTime times.endTime closingStartTime',
       'get /roles': 'id name departmentId',
       'get /staff-members':
-        'id name usualRole usualRole.id usualRole.name roles roles.id roles.name targetHours maximumHours email phone note',
+        'id name usualRole usualRole.id usualRole.name roles roles.id roles.name targetHours maximumHours version email phone note',
       'get /staff-members/{staffMemberId}/busy-times/{date}': 'shifts shifts.id shifts.startsAt shifts.endsAt',
       'get /staff-members/{staffMemberId}/days-worked/{weekStart}':
         'weekends weekends.saturday weekends.saturday.date weekends.saturday.state weekends.sunday weekends.sunday.date weekends.sunday.state lastWeekendDays lastWeekendDays.worked lastWeekendDays.recorded bigDays bigDays.kind bigDays.title bigDays.date bigDays.inThisWeek bigDays.lastTime bigDays.lastTime.date bigDays.lastTime.state',

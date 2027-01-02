@@ -6,6 +6,7 @@ import { departmentsQuery } from '@/features/departments/queries/department-quer
 import { useAddRole } from '@/features/staff-members/queries/role-mutations/role-mutations';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { roleLabel } from '@/features/staff-members/utils/role-label/role-label';
+import { useOneAtATime } from '@/lib/use-one-at-a-time/use-one-at-a-time';
 import { canAddRole } from './can-add-role';
 import { matchingRolesInOrder } from './matching-roles-in-order';
 import { activeRolesToOffer, rolesToOffer } from './roles-to-offer';
@@ -82,6 +83,7 @@ export function useRolePicker({
     typed,
   });
   const roleMutation = useAddRole(venueId, { onSuccess: (role) => choose(role.id) });
+  const addRole = useOneAtATime(roleMutation.mutateAsync);
 
   function nameOf(role: StaffMemberRole) {
     return roleLabel(t, role, usualRole);
@@ -97,7 +99,8 @@ export function useRolePicker({
     matching,
     canAdd,
     departments,
-    roleMutation,
+    addRole,
+    isAddingRole: roleMutation.isPending,
     nameOf,
     choose,
   };

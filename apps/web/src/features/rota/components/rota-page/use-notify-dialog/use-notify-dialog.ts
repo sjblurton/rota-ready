@@ -1,7 +1,8 @@
 import type { PublishResult, SendUpdatesResult } from '@rota-ready/shared';
 import type { UseMutationResult } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { useOneAtATime } from '@/lib/use-one-at-a-time/use-one-at-a-time';
 import { notifiedOf } from './notified-of';
 
 type NotifyMutationHook<Result, Variables> = (
@@ -15,21 +16,13 @@ export function useNotifyDialog<Result extends PublishResult | SendUpdatesResult
   variables: Variables,
 ) {
   const [open, setOpen] = useState(false);
-  const sendInFlight = useRef(false);
   const mutation = useNotifyMutation(rotaRef, { closeDialog: () => setOpen(false) });
+  const sendOnce = useOneAtATime((sent: Variables) => mutation.mutateAsync(sent));
   const result = mutation.data;
   const notified = result && notifiedOf(result);
 
   function confirm() {
-    if (sendInFlight.current) {
-      return;
-    }
-    sendInFlight.current = true;
-    mutation.mutate(variables, {
-      onSettled: () => {
-        sendInFlight.current = false;
-      },
-    });
+    sendOnce(variables);
   }
 
   function changeOpen(isNextOpen: boolean) {

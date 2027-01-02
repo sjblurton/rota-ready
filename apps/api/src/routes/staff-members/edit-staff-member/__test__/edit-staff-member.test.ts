@@ -71,7 +71,15 @@ describe('/api/venues/:venueId/staff-members', () => {
 
   function asResponse({ role, ...details }: AsResponseArguments) {
     const usualRole = { id: roleNamed(role).id, name: role };
-    return { ...details, usualRole, roles: [usualRole], targetHours: null, maximumHours: null, note: null };
+    return {
+      ...details,
+      usualRole,
+      roles: [usualRole],
+      targetHours: null,
+      maximumHours: null,
+      version: 1,
+      note: null,
+    };
   }
 
   describe.each([{ method: 'PATCH', route: '/staff-members/:staffMemberId' }] as const)(
@@ -219,12 +227,12 @@ describe('/api/venues/:venueId/staff-members', () => {
       });
 
       it('returns the edited Staff Member', async () => {
-        expect(await response.json()).toEqual({ id: staffMemberId, ...asResponse(edited) });
+        expect(await response.json()).toEqual({ id: staffMemberId, ...asResponse(edited), version: 2 });
       });
 
       it('keeps the changes', async () => {
         const list = await app.request('GET', staffMembersPath(ownVenue.id), { as: OWNER });
-        expect(await list.json()).toEqual([{ id: staffMemberId, ...asResponse(edited) }]);
+        expect(await list.json()).toEqual([{ id: staffMemberId, ...asResponse(edited), version: 2 }]);
       });
     });
 

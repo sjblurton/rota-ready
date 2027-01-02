@@ -10,15 +10,17 @@ import { unavailableEveryWeekQuery } from '@/features/unavailable-every-week/que
 
 export const Route = createFileRoute('/_authenticated/venues/$venueId/staff')({
   loader: ({ context, params }) =>
-    loadForOwnerOnly(context.queryClient, params.venueId, () =>
-      Promise.all([
+    loadForOwnerOnly(context.queryClient, params.venueId, () => {
+      const loaded = Promise.all([
         context.queryClient.query(staffMembersQuery(params.venueId)),
         context.queryClient.query(rolesQuery(params.venueId)),
         context.queryClient.query(departmentsQuery(params.venueId)),
         context.queryClient.query(unavailableDatesQuery(params.venueId)),
         context.queryClient.query(unavailableEveryWeekQuery(params.venueId)),
-      ]),
-    ),
+      ]);
+      void context.queryClient.query({ ...staffMembersQuery(params.venueId), staleTime: 0 }).catch(() => undefined);
+      return loaded;
+    }),
   errorComponent: PageLoadError,
   component: StaffRoute,
 });

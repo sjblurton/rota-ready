@@ -295,6 +295,37 @@ test.describe.serial('when a Special Day open late is added with the Kitchen clo
   });
 });
 
+test.describe.serial('when every Department has its own hours on a Special Day', () => {
+  test.beforeAll(async () => {
+    await removeEverySpecialDay(owner, venueId);
+    const kitchen = await departmentNamed(owner, { venueId, departmentName: 'Kitchen' });
+    const bar = await departmentNamed(owner, { venueId, departmentName: 'Bar' });
+    await addSpecialDay(owner, {
+      venueId,
+      date: partyDate,
+      note: 'Private party',
+      periods: [{ opensAt: '12:00', closesAt: '01:00' }],
+      departments: [
+        { departmentId: kitchen.id, hours: departmentHours.open, periods: [{ opensAt: '12:00', closesAt: '20:00' }] },
+        { departmentId: bar.id, hours: departmentHours.open, periods: [{ opensAt: '12:00', closesAt: '23:00' }] },
+      ],
+    });
+    await page.goto(`/venues/${venueId}`);
+    await page.getByRole('tab', { name: 'Settings' }).click();
+  });
+
+  test('lists only the hours each Department keeps', async ({ browserName }, testInfo) => {
+    await expect(page.getByRole('list', { name: 'Special Days' }).getByRole('listitem')).toHaveText([
+      `${shown(partyDate)}Private partyKitchen 12:00–20:00 · Bar 12:00–23:00Edit`,
+    ]);
+    await screenshotCloseUp(page.getByRole('list', { name: 'Special Days' }).getByRole('listitem').first(), {
+      name: 'every-department-own-hours',
+      browserName,
+      testInfo,
+    });
+  });
+});
+
 async function addPrivateParty() {
   const kitchen = await departmentNamed(owner, { venueId, departmentName: 'Kitchen' });
   await addSpecialDay(owner, {

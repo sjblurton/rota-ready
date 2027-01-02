@@ -1,38 +1,20 @@
-import {
-  bankHolidayAreaRequestSchema,
-  bankHolidayAreaSchema,
-  formatLocalDate,
-  type BankHolidayAreaRequest,
-} from '@rota-ready/shared';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { bankHolidayAreaSchema, formatLocalDate } from '@rota-ready/shared';
 import { useId } from 'react';
-import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/field-error/field-error';
+import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 import { Button } from '@/shadcn/components/ui/button';
 import { Field } from '@/components/field/field';
 import { FieldLabel } from '@/components/field-label/field-label';
 import { NativeSelect } from '@/components/native-select/native-select';
 import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
-import { useSetBankHolidayArea } from '@/features/bank-holidays/queries/bank-holiday-mutations/bank-holiday-mutations';
-import { bankHolidaysQuery } from '@/features/bank-holidays/queries/bank-holiday-queries/bank-holiday-queries';
+import { useBankHolidaysSection } from './use-bank-holidays-section';
 import { MakeBankHolidayASpecialDayDialog } from '@/features/special-days/components/make-bank-holiday-a-special-day-dialog/make-bank-holiday-a-special-day-dialog';
 
 export function BankHolidaysSection({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
   const id = useId();
-  const { data: bankHolidays } = useSuspenseQuery(bankHolidaysQuery(venueId));
-  const form = useForm({
-    resolver: zodResolver(bankHolidayAreaRequestSchema),
-    defaultValues: { area: bankHolidays.area },
-  });
-  const save = useSetBankHolidayArea(venueId);
-  const error = form.formState.errors.area;
-
-  function onSubmit(request: BankHolidayAreaRequest) {
-    save.mutate(request);
-  }
+  const { areaField, error, isSaving, onSubmit, shown, hasMore, listRef, showMore } = useBankHolidaysSection(venueId);
 
   return (
     <section aria-labelledby={`${id}-heading`} className="flex flex-col gap-3">
@@ -40,19 +22,10 @@ export function BankHolidaysSection({ venueId }: { venueId: string }) {
         {t('bankHolidays.title')}
       </h3>
       <p className="text-sm text-muted-foreground">{t('bankHolidays.description')}</p>
-      <form
-        noValidate
-        className="flex flex-wrap items-end gap-2"
-        onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
-      >
+      <form noValidate className="flex flex-wrap items-end gap-2" onSubmit={(event) => void onSubmit(event)}>
         <Field data-invalid={!!error} width="hug">
           <FieldLabel htmlFor={`${id}-area`}>{t('bankHolidays.area')}</FieldLabel>
-          <NativeSelect
-            id={`${id}-area`}
-            aria-invalid={!!error}
-            aria-describedby={`${id}-error`}
-            {...form.register('area')}
-          >
+          <NativeSelect id={`${id}-area`} aria-invalid={!!error} aria-describedby={`${id}-error`} {...areaField}>
             {bankHolidayAreaSchema.options.map((area) => (
               <NativeSelectOption key={area} value={area}>
                 {t(`bankHolidays.areas.${area}`)}
@@ -61,15 +34,15 @@ export function BankHolidaysSection({ venueId }: { venueId: string }) {
           </NativeSelect>
           <FieldError id={`${id}-error`} errors={[error]} />
         </Field>
-        <Button type="submit" variant="outline" disabled={save.isPending}>
+        <Button type="submit" variant="outline" disabled={isSaving}>
           {t('bankHolidays.submit')}
         </Button>
       </form>
-      {bankHolidays.upcoming.length === 0 ? (
+      {shown.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('bankHolidays.unavailable')}</p>
       ) : (
-        <ul aria-label={t('bankHolidays.upcoming')} className="divide-y rounded-md border">
-          {bankHolidays.upcoming.map((bankHoliday) => (
+        <ul ref={listRef} aria-label={t('bankHolidays.upcoming')} className="divide-y rounded-md border">
+          {shown.map((bankHoliday) => (
             <li key={bankHoliday.date} className="flex min-h-12 flex-wrap items-center justify-between gap-2 px-3 py-2">
               <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                 <span className="font-medium">{formatLocalDate(bankHoliday.date, { withYear: true })}</span>
@@ -79,6 +52,11 @@ export function BankHolidaysSection({ venueId }: { venueId: string }) {
             </li>
           ))}
         </ul>
+      )}
+      {hasMore && (
+        <FullSizeButton type="button" variant="outline" className="self-start max-lg:self-stretch" onClick={showMore}>
+          {t('bankHolidays.showMore')}
+        </FullSizeButton>
       )}
     </section>
   );
