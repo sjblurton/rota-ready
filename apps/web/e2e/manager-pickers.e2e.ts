@@ -61,9 +61,13 @@ test.describe.serial('when a Manager opens a Week with a Staff Member whose only
     await expect(page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Pat Gray' })).toBeVisible();
   });
 
-  test('Add a row offers only somebody with a Kitchen Role', async () => {
+  test('Add a row offers somebody with a Kitchen Role', async () => {
     const offered = page.getByLabel('Add a row').getByRole('option');
     await expect(offered.filter({ hasText: 'Kim Hart' })).toHaveCount(1);
+  });
+
+  test('Add a row offers nobody without one', async () => {
+    const offered = page.getByLabel('Add a row').getByRole('option');
     await expect(offered.filter({ hasText: /Pat Gray|Show everyone/ })).toHaveCount(0);
   });
 
@@ -83,11 +87,11 @@ test.describe.serial('when a Manager adds a Shift for somebody on the Rota with 
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
     await pickTime(dialog, 'Start', '09:00');
     await pickTime(dialog, 'End', '17:00');
-    await dialog.getByRole('button', { name: 'Add Shift' }).click();
   });
 
   test('it asks for a Role before sending anything', async () => {
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
+    await dialog.getByRole('button', { name: 'Add Shift' }).click();
     await expect(dialog.getByText('This field is required.')).toBeVisible();
   });
 });

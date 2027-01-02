@@ -1,6 +1,7 @@
 import { apiErrorCode, localDateOf, memberRole, weekStartOf } from '@rota-ready/shared';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { z } from 'zod';
+import { canEditDepartment } from '@/features/departments/utils/can-edit-department/can-edit-department';
 import {
   departmentsQuery,
   refreshingDepartmentsQuery,
@@ -41,7 +42,7 @@ export const Route = createFileRoute('/_authenticated/venues/$venueId/rota/$week
     const listed = isManager
       ? await context.queryClient.query(refreshingDepartmentsQuery(venueId)).catch(askTheOwnerIfGone)
       : departments;
-    const isViewer = isManager && !listed.find(({ id }) => id === departmentId)?.canEdit;
+    const isViewer = isManager && !canEditDepartment(listed, departmentId);
     if (isManager && !deps.department && listed.length === 0) {
       throw redirect({ to: '/ask-the-owner' });
     }

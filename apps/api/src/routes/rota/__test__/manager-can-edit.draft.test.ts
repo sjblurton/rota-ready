@@ -90,8 +90,12 @@ describe('when a Manager can edit the Kitchen and view the Bar', () => {
       prompt = app.answerModel.toolCallRequests[0]?.prompt ?? '';
     });
 
+    it('sends Claude the Chef', () => {
+      expect(prompt).toContain('Priya Shah');
+    });
+
     it('leaves the note out of what Claude is sent', () => {
-      expect([prompt.includes('Priya Shah'), prompt.includes('Prefers early starts')]).toEqual([true, false]);
+      expect(prompt).not.toContain('Prefers early starts');
     });
 
     it("lists the Chef's Kitchen Role alone", () => {

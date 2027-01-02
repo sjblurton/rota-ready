@@ -1,11 +1,8 @@
-import type { MemberRole, Rota as RotaResponse } from '@rota-ready/shared';
+import type { Rota as RotaResponse } from '@rota-ready/shared';
 import { handlerFor, reply } from '#src/contracts/endpoint.js';
-import type { Venue } from '#src/generated/prisma/client.js';
-import type { RotaDepartment } from '#src/modules/rotas/rota-data.js';
 import { copyLastWeekContract } from './copy-last-week-contract.js';
+import type { RotaOfArguments } from '#src/modules/rotas/rota-of.js';
 import type { CopyLastWeekService } from './copy-last-week-service.js';
-
-type RotaOfArguments = { venue: Venue; role: MemberRole; department: RotaDepartment; weekStart: string };
 
 type RotaOf = (asked: RotaOfArguments) => Promise<RotaResponse>;
 

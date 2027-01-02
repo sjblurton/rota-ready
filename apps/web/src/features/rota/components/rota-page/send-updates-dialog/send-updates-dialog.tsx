@@ -1,4 +1,4 @@
-import { formatLocalDate } from '@rota-ready/shared';
+import { memberRole, formatLocalDate } from '@rota-ready/shared';
 import { useTranslation } from 'react-i18next';
 import { DialogCancel } from '@/components/dialog-cancel/dialog-cancel';
 import { Dialog } from '@/components/dialog/dialog';
@@ -55,7 +55,7 @@ export function SendUpdatesDialog({ rotaRef, today }: SendUpdatesDialogProps) {
           description={
             notified.length === 0
               ? t(`rota.sendUpdates.nobodyToNotify.${result.notifiedBy}`)
-              : t(`rota.sendUpdates.notified.${isManager ? 'manager' : result.notifiedBy}`)
+              : t(`rota.sendUpdates.notified.${isManager ? memberRole.manager : result.notifiedBy}`)
           }
           buttons={
             <DialogClose asChild>
@@ -71,7 +71,7 @@ export function SendUpdatesDialog({ rotaRef, today }: SendUpdatesDialogProps) {
           title={{ phone: t('rota.sendUpdates.phoneTitle'), computer: t('rota.sendUpdates.title', { date }) }}
           weekStart={rotaRef.weekStart}
           today={today}
-          description={t(`rota.sendUpdates.description.${isManager ? 'manager' : staffNotifiedBy}`)}
+          description={t(`rota.sendUpdates.description.${isManager ? memberRole.manager : staffNotifiedBy}`)}
           isSending={isPending}
           buttons={
             <>

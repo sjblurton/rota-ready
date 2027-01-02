@@ -9,6 +9,7 @@ function worksInOrIsListedOn(department: Prisma.DepartmentWhereInput): Prisma.St
       { roles: { some: { role: { archivedAt: null, department } } } },
       { rotaRows: { some: { rota: { department } } } },
       { shifts: { some: { rota: { department } } } },
+      { notifiedShifts: { some: { rota: { department } } } },
     ],
   };
 }

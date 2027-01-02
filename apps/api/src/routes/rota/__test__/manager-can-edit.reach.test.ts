@@ -209,6 +209,36 @@ describe('when a Manager who can edit the Kitchen reaches from its Rota', () => 
     });
   });
 
+  describe('when somebody who only works the Bar was told of a Shift that is now a Chef’s, and has no row', () => {
+    let named: string[];
+
+    beforeEach(async () => {
+      const rota = await createRotaFor(app.db, { venueId, weekStart: NEXT_WEEK, departmentId: kitchen.id });
+      const request = tuesdayFor({ staffMemberId: chef.id, roleId: chefRole.id });
+      const shift = await createShift(app.db, {
+        rota,
+        staffMemberId: chef.id,
+        role: 'Chef',
+        startsAt: request.startsAt,
+        endsAt: request.endsAt,
+      });
+      await app.db.shift.update({
+        where: { id: shift.id },
+        data: {
+          notifiedStaffMemberId: bartender.id,
+          notifiedStartsAt: new Date(request.startsAt),
+          notifiedEndsAt: new Date(request.endsAt),
+        },
+      });
+      const response = await asManager('GET', `/api/venues/${venueId}/staff-members`);
+      named = ((await response.json()) as { name: string }[]).map(({ name }) => name).toSorted();
+    });
+
+    it('names them for the removed Shift still waiting to be sent', () => {
+      expect(named).toEqual(['Priya Shah', 'Tom Okafor']);
+    });
+  });
+
   describe('when somebody on the Kitchen Rota no longer works a Kitchen Role', () => {
     let response: Response;
 

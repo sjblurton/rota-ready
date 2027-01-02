@@ -70,7 +70,7 @@ export function useRecentShiftTimes({ rotaRef, staffMemberId, closeOfShiftDepart
     isPending,
     isOwn: recent?.own ?? false,
     choices: quick ?? [],
-    department: departmentClose.departmentNameIfSeveral,
+    department: departmentClose.departmentNameIfShown,
     isTaken,
     isChosen,
     choose,

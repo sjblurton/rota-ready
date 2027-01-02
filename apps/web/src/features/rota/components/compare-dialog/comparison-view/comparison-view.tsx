@@ -7,6 +7,7 @@ import { DialogHeader } from '@/components/dialog-header/dialog-header';
 import { DialogTitle } from '@/components/dialog-title/dialog-title';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { useIsDepartmentNamed } from '@/features/rota/hooks/use-is-department-named/use-is-department-named';
 import { apiErrorMessage } from '@/i18n/api-error-message';
 import { Button } from '@/shadcn/components/ui/button';
 import { comparisonQuery } from '../comparison-queries/comparison-queries';
@@ -26,7 +27,7 @@ export function ComparisonView({ rotaRef }: { rotaRef: RotaRef }) {
       })
     : null;
   const department = departments.find(({ id }) => id === rotaRef.departmentId);
-  const hasSeveralDepartments = departments.length > 1;
+  const isDepartmentNamed = useIsDepartmentNamed(rotaRef.venueId);
 
   return (
     <>
@@ -37,7 +38,7 @@ export function ComparisonView({ rotaRef }: { rotaRef: RotaRef }) {
             : t('rota.compare.button')}
         </DialogTitle>
         <DialogDescription>
-          {hasSeveralDepartments && dates
+          {isDepartmentNamed && dates
             ? t('rota.compare.departmentRange', { department: department?.name, dates })
             : dates}
         </DialogDescription>
@@ -53,11 +54,7 @@ export function ComparisonView({ rotaRef }: { rotaRef: RotaRef }) {
         )}
         {comparison.isPending && <p className="text-muted-foreground">{t('loading.title')}</p>}
         {comparison.data && (
-          <ComparisonPeople
-            rotaRef={rotaRef}
-            comparison={comparison.data}
-            hasSeveralDepartments={hasSeveralDepartments}
-          />
+          <ComparisonPeople rotaRef={rotaRef} comparison={comparison.data} isDepartmentNamed={isDepartmentNamed} />
         )}
       </DialogBody>
     </>

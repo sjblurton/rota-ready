@@ -68,7 +68,7 @@ test.afterAll(async () => {
   await owner.api.dispose();
 });
 
-test.describe.serial('when a Manager with Can edit adds a Shift', () => {
+test.describe.serial('when a Manager with Can edit opens the Rota', () => {
   test.beforeAll(async () => {
     await page.goto(`/venues/${venueId}/rota/${week}?department=${kitchenId}`);
   });
@@ -76,6 +76,12 @@ test.describe.serial('when a Manager with Can edit adds a Shift', () => {
   test('there is no button for a new Staff Member, which only the Owner can add', async () => {
     await expect(page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Sam Jones' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add a new Staff Member' })).toHaveCount(0);
+  });
+});
+
+test.describe.serial('when a Manager with Can edit adds a Shift', () => {
+  test.beforeAll(async () => {
+    await page.goto(`/venues/${venueId}/rota/${week}?department=${kitchenId}`);
   });
 
   test('the + in Sam’s Tuesday opens Add a Shift', async ({ browserName }, testInfo) => {
@@ -103,10 +109,10 @@ test.describe.serial('when a Manager with Can edit adds a Shift', () => {
 test.describe.serial('when the Manager opens the Key', () => {
   test.beforeAll(async () => {
     await page.goto(`/venues/${venueId}/rota/${week}?department=${kitchenId}`);
-    await page.getByRole('button', { name: 'Key' }).click();
   });
 
   test('it does not tell them to add a Special Day, which only the Owner can', async () => {
+    await page.getByRole('button', { name: 'Key' }).click();
     const key = page.getByRole('list', { name: 'Key' });
     await expect(key.getByText('unless the Owner adds a Special Day')).toBeVisible();
   });
@@ -292,7 +298,6 @@ test.describe.serial('when the Owner gives a Manager Can edit on the Bar while t
     await removeManagerAccessTo(another, barId);
     await giveManagerAccess(another, barId, departmentAccessLevel.edit);
     await fastForwardOnceApiIsIdle(page, 31_000);
-    await page.getByRole('tab', { name: /Bar/ }).click();
   });
 
   test.afterAll(async () => {
@@ -300,6 +305,7 @@ test.describe.serial('when the Owner gives a Manager Can edit on the Bar while t
   });
 
   test('the Bar has its Staff Members', async () => {
+    await page.getByRole('tab', { name: /Bar/ }).click();
     await expect(page.getByRole('table', { name: 'Rota' }).getByRole('row', { name: 'Max Lee' })).toBeVisible();
   });
 

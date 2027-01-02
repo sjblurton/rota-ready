@@ -153,7 +153,7 @@ describe('a Shift that runs until close, seen from another Shift added the same 
     closeDownMinutes: 30,
     days: [{ date: '2026-12-22', closedDay: null, closesAt: ['2026-12-22T23:00:00.000Z'] }],
     departmentId: '7c0e1c5a-3d1f-4a43-8d0b-5a1d5b2f9e11',
-    departmentNameIfSeveral: null,
+    departmentNameIfShown: null,
   };
   const endsAt = untilCloseEndsAt({ date: '2026-12-22', startTime: '18:00' }, venueClose);
   const eveningUntilClose = {

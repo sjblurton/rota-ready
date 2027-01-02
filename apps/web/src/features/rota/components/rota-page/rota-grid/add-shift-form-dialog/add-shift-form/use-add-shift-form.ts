@@ -136,7 +136,7 @@ export function useAddShiftForm({ rotaRef, staffMember, day, onDone }: UseAddShi
   });
   const names = {
     staffMemberName: staffMember.name,
-    departmentName: departmentClose.departmentNameIfSeveral,
+    departmentName: departmentClose.departmentNameIfShown,
     timeZone,
   };
   const reasons = useRefusedDayText(names);

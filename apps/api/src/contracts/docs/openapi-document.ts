@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { apiErrorStatus } from '#src/lib/http-errors.js';
 import type { Access } from '#src/contracts/checks/access.js';
 import { listedErrorCodes } from '#src/contracts/listed-error-codes.js';
-import type { AnyContract, EndpointGroup } from '#src/contracts/endpoint.js';
+import type { AnswerSchemaForArguments, AnyContract, EndpointGroup } from '#src/contracts/endpoint.js';
 
 const BEARER_SCHEME = 'supabaseAccessToken';
 
@@ -74,9 +74,7 @@ function errorResponses(declared: AnyContract) {
   );
 }
 
-type AnswersOfArguments = { schema: z.ZodType; managerSchema?: z.ZodType };
-
-function answersOf({ schema, managerSchema }: AnswersOfArguments) {
+function answersOf({ schema, managerSchema }: AnswerSchemaForArguments) {
   return managerSchema ? z.union([schema, managerSchema]) : schema;
 }
 

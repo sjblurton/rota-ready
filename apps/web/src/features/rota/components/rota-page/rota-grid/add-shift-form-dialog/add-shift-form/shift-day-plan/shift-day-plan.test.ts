@@ -5,7 +5,7 @@ const departmentClose = {
   timeZone: 'Europe/London',
   closeDownMinutes: 30,
   departmentId: '7c0e1c5a-3d1f-4a43-8d0b-5a1d5b2f9e11',
-  departmentNameIfSeveral: null,
+  departmentNameIfShown: null,
   days: [
     { date: '2026-11-16', closedDay: { closedBy: 'usualWeek' as const, weekday: 1 }, closesAt: [] },
     { date: '2026-11-17', closedDay: null, closesAt: ['2026-11-17T23:00:00.000Z'] },
