@@ -41,37 +41,65 @@ function run(...programArguments) {
   });
 }
 
-function check(body, ...number) {
+function check({ body, number }) {
   const file = path.join(root, 'body.md');
   writeFileSync(file, body);
-  return run(file, ...number);
+  return run(...[file, number].filter(Boolean));
 }
 
 describe('when no file is named', () => {
+  let result;
+
+  beforeEach(() => {
+    result = run();
+  });
+
   it('says how to use it', () => {
-    expect(run().stderr).toBe('Usage: pnpm pr:check <file> [PR number]\n');
+    expect(result.stderr).toBe('Usage: pnpm pr:check <file> [PR number]\n');
+  });
+});
+
+describe('when the file is not there', () => {
+  let result;
+  let file;
+
+  beforeEach(() => {
+    file = path.join(root, 'mistyped.md');
+    result = run(file);
+  });
+
+  it('says so in one line', () => {
+    expect(result.stderr).toBe(`No file at ${file}.\n`);
+  });
+
+  it('fails', () => {
+    expect(result.status).toBe(1);
   });
 });
 
 describe.each([
-  ['at the limit', atTheLimit, 0],
-  ['over the limit', overTheLimit, 1],
-])('when the body is %s', (_what, body, status) => {
+  ['at the limit', atTheLimit, { status: 0, words: 400 }],
+  ['over the limit', overTheLimit, { status: 1, words: 401 }],
+])('when the body is %s', (_what, body, { status, words }) => {
   let result;
+  let ci;
 
   beforeEach(() => {
-    result = check(body);
+    result = check({ body });
+    const pullRequest = { body, user: { login: 'sjblurton' }, created_at: '2027-02-01T00:00:00Z' };
+    ci = spawnSync('node', [ciScript], { input: JSON.stringify(pullRequest), encoding: 'utf8' });
   });
 
   it("gives CI's answer", () => {
-    const pullRequest = { body, user: { login: 'sjblurton' }, created_at: '2027-02-01T00:00:00Z' };
-    const ci = spawnSync('node', [ciScript], { input: JSON.stringify(pullRequest), encoding: 'utf8' });
-
     expect([result.status, ci.status]).toEqual([status, status]);
   });
 
   it('prints the word count', () => {
-    expect(result.stdout).toMatch(/^Words: 40[01]\. CI's limit is 400\.$/m);
+    expect(result.stdout).toContain(`Words: ${words}.`);
+  });
+
+  it("prints CI's limit", () => {
+    expect(result.stdout).toContain("CI's limit is 400.");
   });
 });
 
@@ -79,15 +107,20 @@ describe.each([
   ['an unsettled bullet', '## Left undone or unchecked\n\n- Focus is lost\n', '- Focus is lost'],
   ['no list of gaps', 'Closes #1\n', 'No `## Left undone or unchecked` heading'],
   ['a care box with a part missing', `> [!CAUTION]\n> **Merge with care: a.**\n\n${noGaps}`, '**How to undo it:**'],
+  ['its only ticket in backticks', `\`Closes #12\`\n\n${noGaps}`, 'names a ticket only where it reads as code'],
+  ['its only ticket in a comment', `<!-- Closes #12 -->\n\n${noGaps}`, 'names a ticket only where it reads as code'],
 ])('when the body has %s', (_what, body, refusal) => {
   let result;
 
   beforeEach(() => {
-    result = check(body);
+    result = check({ body });
   });
 
-  it('fails and says what the hook would refuse', () => {
+  it('fails', () => {
     expect(result.status).toBe(1);
+  });
+
+  it('says what the hook would refuse', () => {
     expect(result.stderr).toContain(refusal);
   });
 });
@@ -100,7 +133,7 @@ describe.each([
 
   beforeEach(() => {
     pullRequestOnGitHub({ files: [file] });
-    result = check(noGaps, '12');
+    result = check({ body: noGaps, number: '12' });
   });
 
   it('says what the body lacks for it', () => {
@@ -114,10 +147,8 @@ describe('when the new body waives the care its published body did not', () => {
   beforeEach(() => {
     const file = 'apps/api/prisma/migrations/1_a/migration.sql';
     pullRequestOnGitHub({ files: [file], body: noGaps });
-    result = check(
-      `## Left undone or unchecked\n\n- Leave: no \`merge with care\` label for \`${file}\`, because it only renames.\n`,
-      '12',
-    );
+    const body = `## Left undone or unchecked\n\n- Leave: no \`merge with care\` label for \`${file}\`, because it only renames.\n`;
+    result = check({ body, number: '12' });
   });
 
   it('asks for no care box', () => {
@@ -130,7 +161,7 @@ describe("when the open PR is Dependabot's", () => {
 
   beforeEach(() => {
     pullRequestOnGitHub({ files: ['mise.lock'], login: 'dependabot[bot]' });
-    result = check(overTheLimit, '12');
+    result = check({ body: overTheLimit, number: '12' });
   });
 
   it('passes a long body, as CI does', () => {

@@ -28,17 +28,16 @@ function wordsIn(description) {
   return counted.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
 }
 
-// Takes the pull request as GitHub's API gives it. `tooLong` is what to say about it, and is empty when it passes.
 export function checkLength({ body, user, created_at: createdAt }) {
   const isDependabot = user.login === 'dependabot[bot]';
   const isFromBeforeTheLimit = createdAt < oldHeadingsAllowedUntil && oldHeadings.test(body);
   const words = wordsIn(body ?? '');
   if (isDependabot || isFromBeforeTheLimit || words <= wordLimit) {
-    return { words, tooLong: [] };
+    return { words, tooLongLines: [] };
   }
   return {
     words,
-    tooLong: [
+    tooLongLines: [
       `The PR description has ${words} words, and the limit is ${wordLimit}.`,
       'Move test results, how tests were proved to fail and fixed review findings out of it.',
       'Put anything a reviewer still needs in a collapsed <details> block, which is not counted.',
@@ -47,15 +46,20 @@ export function checkLength({ body, user, created_at: createdAt }) {
   };
 }
 
-if (path.resolve(process.argv[1] ?? '') === import.meta.filename) {
+async function main() {
   let stdin = '';
   for await (const chunk of process.stdin) {
     stdin += chunk;
   }
-  const { tooLong } = checkLength(JSON.parse(stdin));
-  if (tooLong.length > 0) {
-    const afterwards = 'Then re-run this job: it reads the description again.';
-    process.stderr.write(`::error::${[...tooLong, afterwards].join('\n')}\n`);
-    process.exitCode = 1;
+  const { tooLongLines } = checkLength(JSON.parse(stdin));
+  if (tooLongLines.length === 0) {
+    return;
   }
+  const afterwards = 'Then re-run this job: it reads the description again.';
+  process.stderr.write(`::error::${[...tooLongLines, afterwards].join('\n')}\n`);
+  process.exitCode = 1;
+}
+
+if (path.resolve(process.argv[1] ?? '') === import.meta.filename) {
+  await main();
 }

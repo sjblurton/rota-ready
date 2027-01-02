@@ -222,7 +222,7 @@ function reasonInCriteria({ pullRequest, body, reviews, transcriptPath }) {
     return null;
   }
   if (isTicketHidden(body)) {
-    return hiddenTicketReason(`#${pullRequest}`, body);
+    return hiddenTicketReason({ subject: `#${pullRequest}`, body });
   }
   const report = reportOf({ lines: readTranscript(transcriptPath), id: codeReviewRun.finished.runs.at(-1).id });
   const unconfirmed = ticketsIn(body.replaceAll(codeOrComment, '')).filter((ticket) => !isConfirmed(report, ticket));
@@ -358,6 +358,20 @@ function reasonsInCommits({ pullRequest, directory, reviews, isCareNeeded }) {
   return reasons;
 }
 
+function reasonInTriedSection({ isBrowserNeeded, ...description }) {
+  if (!isBrowserNeeded) {
+    return null;
+  }
+  return triedSectionReason(description);
+}
+
+function reasonInCareBox({ isCareNeeded, ...description }) {
+  if (!isCareNeeded) {
+    return null;
+  }
+  return careBoxReason(description);
+}
+
 function reasonInBody({ pullRequest, directory, isCareNeeded, isBrowserNeeded, reviews, transcriptPath }) {
   const { status, stdout, stderr, error } = viewPullRequest(pullRequest, directory, ['--json', 'body', '-q', '.body']);
   if (status !== 0) {
@@ -367,12 +381,12 @@ function reasonInBody({ pullRequest, directory, isCareNeeded, isBrowserNeeded, r
       `Make \`gh pr view ${pullRequest} --json body\` work, then run \`gh pr ready ${pullRequest}\` again.`,
     ];
   }
-  const subject = `#${pullRequest}`;
+  const description = { subject: `#${pullRequest}`, body: stdout };
   return (
-    unsettledReason(subject, stdout) ??
+    unsettledReason(description) ??
     reasonInCriteria({ pullRequest, body: stdout, reviews, transcriptPath }) ??
-    (isBrowserNeeded ? triedSectionReason(subject, stdout) : null) ??
-    (isCareNeeded ? careBoxReason(subject, stdout) : null)
+    reasonInTriedSection({ ...description, isBrowserNeeded }) ??
+    reasonInCareBox({ ...description, isCareNeeded })
   );
 }
 

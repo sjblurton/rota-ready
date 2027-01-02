@@ -126,8 +126,8 @@ function reviewersForFiles(changedFiles) {
     .map((reviewer) => ({ ...reviewer, ...(reviewer === browser && { look }) }));
 }
 
-export async function reviewersOfPullRequest({ pullRequest, directory, body }) {
-  const details = await readPullRequest({ pullRequest, directory, body });
+export async function reviewersOfPullRequest({ pullRequest, directory, unpublishedBody }) {
+  const details = await readPullRequest({ pullRequest, directory, unpublishedBody });
   const needed = reviewersForFiles(details.files);
   const reasons = await careReasons(details, directory);
   const isCareNeeded = details.labels.includes(careLabel) || unwaivedReasons(details, reasons).length > 0;

@@ -229,8 +229,7 @@ async function api(directory, ...programArguments) {
   return stdout;
 }
 
-// `body` stands in for the description on GitHub, to ask about one that isn't published yet.
-export async function readPullRequest({ pullRequest, directory, body: unpublished }) {
+export async function readPullRequest({ pullRequest, directory, unpublishedBody }) {
   const [details, listed] = await Promise.all([
     api(directory, `${repository}pulls/${pullRequest}`),
     api(directory, '--paginate', '--slurp', `${repository}pulls/${pullRequest}/files`),
@@ -246,7 +245,7 @@ export async function readPullRequest({ pullRequest, directory, body: unpublishe
       changes,
     }));
   const isOwners = user !== undefined && user.login === base?.repo?.owner.login;
-  const waived = isOwners ? waivedIn(String(unpublished ?? published)) : [];
+  const waived = isOwners ? waivedIn(String(unpublishedBody ?? published)) : [];
   return {
     files,
     labels: labels.map(({ name }) => name),

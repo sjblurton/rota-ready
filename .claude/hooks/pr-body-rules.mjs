@@ -1,6 +1,6 @@
 // What `gh pr ready` refuses in a PR's description, whatever the reviews said.
 // guard-pr-review.mjs asks it about the PR on GitHub, and `pnpm pr:check` about a body in a file.
-// Each `...Reason` takes what to call the description, and returns the lines that say what is wrong, or null.
+// Each `...Reason` takes the body and what to call the description, and returns the lines that say what is wrong, or null.
 
 const listHeading = /^## (?:differences left|product gaps left|left undone or unchecked)\b/i;
 const exactListHeading = /^## (?:differences left|product gaps left|left undone or unchecked)$/i;
@@ -42,12 +42,12 @@ export function isTicketHidden(body) {
   return ticketsIn(body).length > 0 && ticketsIn(body.replaceAll(codeOrComment, '')).length === 0;
 }
 
-export function hiddenTicketReason(subject, body) {
+export function hiddenTicketReason({ subject, body }) {
   if (!isTicketHidden(body)) {
     return null;
   }
   return [
-    `Blocked: the body of ${subject} names a ticket only where it reads as code or a comment.`,
+    `Blocked: ${subject} names a ticket only where it reads as code or a comment.`,
     'Put `Closes #<n>` or `Part of #<n>` on a line of its own outside code, above any code block,',
     'then run the command again.',
   ];
@@ -98,7 +98,7 @@ function missingCareParts(body) {
   return careParts.filter(({ pattern }) => !pattern.test(box)).map(({ title }) => title);
 }
 
-export function unsettledReason(subject, body) {
+export function unsettledReason({ subject, body }) {
   const unsettled = [
     ...missingTitles(body).map(
       (title) => `No \`## ${title}\` heading. Add it, with \`None\` under it if there is nothing to list.`,
@@ -121,7 +121,7 @@ export function unsettledReason(subject, body) {
   ];
 }
 
-export function triedSectionReason(subject, body) {
+export function triedSectionReason({ subject, body }) {
   if (olderDescription.test(body)) {
     return null;
   }
@@ -137,7 +137,7 @@ export function triedSectionReason(subject, body) {
   ];
 }
 
-export function careBoxReason(subject, body) {
+export function careBoxReason({ subject, body }) {
   const missing = missingCareParts(body);
   if (missing.length === 0) {
     return null;
