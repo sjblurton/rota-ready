@@ -12,6 +12,7 @@ import { useCopyStaffLink } from '@/features/staff-links/hooks/copy-staff-link/c
 import { staffLinkUrl } from '@/features/staff-links/queries/staff-link-queries/staff-link-queries';
 import { Button } from '@/shadcn/components/ui/button';
 import { Field, FieldLabel } from '@/shadcn/components/ui/field';
+import { HeldBackAnchor } from '../held-back-anchor/held-back-anchor';
 import { RegenerateStaffLinkDialog } from '../regenerate-staff-link-dialog/regenerate-staff-link-dialog';
 import { StaffLinkUnloaded } from '../staff-link-unloaded/staff-link-unloaded';
 import { WhatsAppButton } from '../whats-app-button/whats-app-button';
@@ -28,7 +29,7 @@ export function ComputerStaffLink({ venueId, staffMember, staffLink }: ComputerS
   const copyStaffLink = useCopyStaffLink();
 
   function renderLink() {
-    if (staffLink.isError || staffLink.isFetching || !staffLink.data) {
+    if (staffLink.isError || !staffLink.data) {
       return (
         <DialogBody align="start">
           <StaffLinkUnloaded staffLink={staffLink} />
@@ -37,25 +38,34 @@ export function ComputerStaffLink({ venueId, staffMember, staffLink }: ComputerS
     }
     const { token } = staffLink.data;
     const url = staffLinkUrl(token);
+    const isAsking = staffLink.isFetching;
     return (
       <>
         <DialogBody>
           <Field>
             <FieldLabel htmlFor={`${id}-url`}>{t('staffLink.url')}</FieldLabel>
-            <Input id={`${id}-url`} readOnly value={url} onFocus={(event) => event.currentTarget.select()} />
+            <div className={isAsking ? 'opacity-50' : ''}>
+              <Input id={`${id}-url`} readOnly value={url} onFocus={(event) => event.currentTarget.select()} />
+            </div>
           </Field>
           <div className="flex gap-2">
-            <Button variant="outline" asChild>
-              <a href={url} target="_blank" rel="noreferrer">
+            <Button variant="outline" className="aria-disabled:opacity-50" asChild>
+              <HeldBackAnchor isHeldBack={isAsking} href={url} target="_blank" rel="noreferrer">
                 {t('staffLink.open')}
-              </a>
+              </HeldBackAnchor>
             </Button>
-            <WhatsAppButton venueId={venueId} staffMember={staffMember} token={token} />
+            <WhatsAppButton venueId={venueId} staffMember={staffMember} token={token} isHeldBack={isAsking} />
           </div>
         </DialogBody>
         <DialogFooter>
           <RegenerateStaffLinkDialog venueId={venueId} staffMember={staffMember} />
-          <Button onClick={() => void copyStaffLink({ token, name: staffMember.name })}>{t('staffLink.copy')}</Button>
+          <Button
+            className="aria-disabled:opacity-50"
+            aria-disabled={isAsking}
+            onClick={() => !isAsking && void copyStaffLink({ token, name: staffMember.name })}
+          >
+            {t('staffLink.copy')}
+          </Button>
         </DialogFooter>
       </>
     );

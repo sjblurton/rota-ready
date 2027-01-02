@@ -35,8 +35,13 @@ export function staffLinkQuery({ venueId, staffMemberId }: StaffMemberRef) {
 
 type SetStaffLinkArguments = { venueId: string; staffMemberId: string; staffLink: StaffLink };
 
-export function setStaffLink(queryClient: QueryClient, { venueId, staffMemberId, staffLink }: SetStaffLinkArguments) {
-  queryClient.setQueryData(staffLinkQuery({ venueId, staffMemberId }).queryKey, staffLink);
+export async function setStaffLink(
+  queryClient: QueryClient,
+  { venueId, staffMemberId, staffLink }: SetStaffLinkArguments,
+) {
+  const { queryKey } = staffLinkQuery({ venueId, staffMemberId });
+  await queryClient.cancelQueries({ queryKey });
+  queryClient.setQueryData(queryKey, staffLink);
 }
 
 export function staffLinkUrl(token: string) {
@@ -157,7 +162,8 @@ export function refetchStaffLinkPage(queryClient: QueryClient, token: string) {
 }
 
 export function refreshHeldStaffLinkPage(queryClient: QueryClient, token: string) {
-  if (queryClient.getQueryData(staffLinkPageQuery(token).queryKey)) {
+  const held = queryClient.getQueryState(staffLinkPageQuery(token).queryKey);
+  if (held?.data && !held.isInvalidated) {
     void refetchStaffLinkPage(queryClient, token).catch(() => undefined);
   }
 }

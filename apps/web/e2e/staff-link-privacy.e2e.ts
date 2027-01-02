@@ -80,6 +80,7 @@ test.describe.serial('when a Staff Member opens Privacy from their Staff Link', 
   });
 
   test('the foot has Back in place of the Privacy link', async () => {
+    await expect(page.getByRole('contentinfo').getByRole('button', { name: 'Back', exact: true })).toBeVisible();
     await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' })).toHaveCount(0);
   });
 

@@ -161,14 +161,16 @@ test.describe.serial('Staff Link responses', () => {
     expect(next?.y).toBeLessThan(nextShift?.y ?? 0);
   });
 
-  test("asks for cover on next Wednesday's Shift with a reason", async ({ browserName }, testInfo) => {
-    const wednesday = addDays(plannedWeek, 9);
-    await staffLinkPage
-      .getByRole('button', { name: `Ask for cover for your Shift on ${formatLocalDate(wednesday)}` })
-      .press('Enter');
+  test('Ask for cover opens the box for Wednesday', async () => {
+    const day = formatLocalDate(addDays(plannedWeek, 9));
+    await staffLinkPage.getByRole('button', { name: `Ask for cover for your Shift on ${day}` }).press('Enter');
+    await expect(staffLinkPage.getByRole('dialog')).toContainText(`Ask for cover on ${day}?`);
+  });
+
+  test('sending a reason marks the card Asked for cover', async ({ browserName }, testInfo) => {
     await staffLinkPage.getByRole('dialog').getByLabel('Reason (optional)').fill('Family wedding');
     await staffLinkPage.getByRole('dialog').getByRole('button', { name: 'Ask for cover' }).press('Enter');
-    await expect(staffLinkShift(wednesday)).toContainText('Asked for cover');
+    await expect(staffLinkShift(addDays(plannedWeek, 9))).toContainText('Asked for cover');
     await screenshotStep(staffLinkPage, { browserName, testInfo, name: 'staff-link' });
   });
 
@@ -277,10 +279,6 @@ test.describe.serial('when a Staff Member asks for cover from their phone', () =
   let staffLinkPage: Page;
   let day: string;
 
-  function card() {
-    return staffLinkPage.getByRole('listitem').filter({ hasText: day });
-  }
-
   test.beforeAll(async ({ browser, baseURL }) => {
     owner = await signUpOwner(baseURL);
     const venue = await createVenue(owner, { name: venueName, timeZone: 'Europe/London' });
@@ -333,15 +331,19 @@ test.describe.serial('when a Staff Member asks for cover from their phone', () =
   });
 
   test('the card says Asked for cover', async ({ browserName }, testInfo) => {
-    await expect(card()).toContainText('Asked for cover');
-    await screenshotCloseUp(card(), { name: 'asked-for-cover', browserName, testInfo });
+    await expect(staffLinkPage.getByRole('listitem').filter({ hasText: day })).toContainText('Asked for cover');
+    await screenshotCloseUp(staffLinkPage.getByRole('listitem').filter({ hasText: day }), {
+      name: 'asked-for-cover',
+      browserName,
+      testInfo,
+    });
   });
 
   test('the card shows the reason', async () => {
-    await expect(card()).toContainText('Family wedding');
+    await expect(staffLinkPage.getByRole('listitem').filter({ hasText: day })).toContainText('Family wedding');
   });
 
   test('the card says the Shift is still theirs', async () => {
-    await expect(card()).toContainText("It's still your Shift.");
+    await expect(staffLinkPage.getByRole('listitem').filter({ hasText: day })).toContainText("It's still your Shift.");
   });
 });

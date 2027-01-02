@@ -128,7 +128,7 @@ test.describe.serial('when a Shift is removed while the box is open on a compute
   });
 });
 
-test.describe.serial('when a removed Shift would have started by the time it is asked about', () => {
+test.describe.serial('when the page no longer lists a removed Shift at all', () => {
   test.beforeAll(async ({ browser }) => {
     const ivy = await publishedShiftFor('Ivy Lane');
     page = await openJourneyPage(browser);
@@ -334,17 +334,20 @@ for (const { width, options } of [
   { width: 'phone', options: phoneOptions },
 ]) {
   test.describe.serial(`when the open box is still asking for the link on a ${width}`, () => {
+    let copyBox: Box;
+
     test.beforeAll(async ({ browser }) => {
       const name = `Max ${width}`;
       await addStaffMember(owner, venue.id, { name, roleId });
-      page = await openJourneyPage(browser, options(browser));
-      await logIn(page, owner, venueName);
-      await page.goto(`/venues/${venue.id}/staff`);
-      if (width === 'phone') {
-        await page.getByRole('button', { name }).click();
-      }
-      await page.getByRole('button', { name: `Staff Link for ${name}` }).click();
-      await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible();
+      page = await openJourneyPage(browser, {
+        ...options(browser),
+        permissions: ['clipboard-read', 'clipboard-write'],
+      });
+      await openStaffLinkBox(name, width);
+      await page.evaluate(() => navigator.clipboard.writeText('nothing yet'));
+      await page.getByRole('button', { name: 'Copy link' }).focus();
+      await waitForAnimations(page.getByRole('dialog'));
+      copyBox = await page.getByRole('button', { name: 'Copy link' }).boundingBox();
       await page.route(/\/staff-link$/, () => undefined);
     });
 
@@ -352,12 +355,125 @@ for (const { width, options } of [
       await page.close();
     });
 
-    test('coming back to the tab takes Copy link away', async () => {
+    test('coming back to the tab marks Copy link unavailable', async () => {
       await page.evaluate(() => dispatchEvent(new Event('visibilitychange')));
-      await expect(page.getByRole('button', { name: 'Copy link' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Copy link' })).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    test('Copy link stays where it was', async () => {
+      expect(await page.getByRole('button', { name: 'Copy link' }).boundingBox()).toEqual(copyBox);
+    });
+
+    test('keyboard focus stays on Copy link', async () => {
+      await expect(page.getByRole('button', { name: 'Copy link' })).toBeFocused();
+    });
+
+    test('Open holds no link', async () => {
+      await expect(page.getByRole('link', { name: 'Open' })).not.toHaveAttribute('href');
+    });
+
+    test('pressing Copy link copies nothing', async () => {
+      await page.getByRole('button', { name: 'Copy link' }).press('Enter');
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('nothing yet');
     });
   });
 }
+
+test.describe.serial('when the tab is left and come back to with the new link question open', () => {
+  test.beforeAll(async ({ browser }) => {
+    await addStaffMember(owner, venue.id, { name: 'Ren Ito', roleId });
+    page = await openJourneyPage(browser);
+    await openStaffLinkBox('Ren Ito', 'computer');
+    await page.getByRole('button', { name: 'Make a new link' }).press('Enter');
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await page.route(/\/staff-link$/, () => undefined);
+    await page.evaluate(() => dispatchEvent(new Event('visibilitychange')));
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('Cancel puts keyboard focus back on Make a new link', async () => {
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).press('Enter');
+    await expect(page.getByRole('button', { name: 'Make a new link' })).toBeFocused();
+  });
+});
+
+test.describe.serial('when an old answer arrives after a new link was made', () => {
+  let newLink: string;
+  let letTheOldAnswerGo: () => void;
+
+  test.beforeAll(async ({ browser }) => {
+    const { id: staffMemberId } = await addStaffMember(owner, venue.id, { name: 'Bo Reyes', roleId });
+    page = await openJourneyPage(browser, { permissions: ['clipboard-read', 'clipboard-write'] });
+    await openStaffLinkBox('Bo Reyes', 'computer');
+    const held = Promise.withResolvers<string>();
+    letTheOldAnswerGo = () => held.resolve('go');
+    let isAnswered = false;
+    await page.route(/\/staff-link$/, async (route) => {
+      const response = await route.fetch();
+      isAnswered = true;
+      await held.promise;
+      await route.fulfill({ response });
+    });
+    await page.evaluate(() => dispatchEvent(new Event('visibilitychange')));
+    await expect.poll(() => isAnswered).toBe(true);
+    await page.getByRole('button', { name: 'Make a new link' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Make a new link' }).click();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    newLink = await staffLinkOf(owner, { venueId: venue.id, staffMemberId });
+    await expect(page.getByRole('textbox', { name: 'Link' })).toHaveValue(newLink);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('the box keeps the new link', async () => {
+    const answered = page.waitForEvent('requestfinished', (request) => request.url().endsWith('/staff-link'));
+    letTheOldAnswerGo();
+    await answered;
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    await expect(page.getByRole('textbox', { name: 'Link' })).toHaveValue(newLink);
+  });
+
+  test('Copy link copies the new link', async () => {
+    await page.getByRole('button', { name: 'Copy link' }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(newLink);
+  });
+});
+
+test.describe.serial('when the refresh on Back has already failed once', () => {
+  const staffPage = /\/api\/staff-links\/[^/]+$/;
+
+  async function failTheNextAsk() {
+    await page.route(staffPage, (route) => route.fulfill({ status: 429, json: {} }), { times: 1 });
+  }
+
+  test.beforeAll(async ({ browser }) => {
+    const kai = await publishedShiftFor('Kai Webb');
+    await openStaffPage(browser, kai.link);
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click();
+    await failTheNextAsk();
+    const failed = page.waitForResponse((response) => response.status() === 429);
+    await page.getByRole('main').getByRole('button', { name: 'Back' }).click();
+    await failed;
+    await expect(page.getByRole('heading', { name: 'Hi Kai' })).toBeVisible();
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click();
+    await failTheNextAsk();
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('Back still shows the Shifts when asking fails once more', async () => {
+    await page.getByRole('main').getByRole('button', { name: 'Back' }).click();
+    await expect(page.getByRole('heading', { name: 'Hi Kai' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Ask for cover for your Shift/ })).toBeVisible();
+  });
+});
 
 async function publishedShiftFor(name: string) {
   const weekStart = addDays(firstWeek, 7 * weeksUsed++);
@@ -389,6 +505,16 @@ async function removeAndSend({ shift, weekStart }: RemoveAndSendArguments) {
 async function replaceLink(staffMemberId: string) {
   const path = `/api/venues/${venue.id}/staff-members/${staffMemberId}/staff-link/regenerate`;
   expect((await owner.api.post(path)).ok()).toBe(true);
+}
+
+async function openStaffLinkBox(name: string, width: string) {
+  await logIn(page, owner, venueName);
+  await page.goto(`/venues/${venue.id}/staff`);
+  if (width === 'phone') {
+    await page.getByRole('button', { name }).click();
+  }
+  await page.getByRole('button', { name: `Staff Link for ${name}` }).click();
+  await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible();
 }
 
 async function openStaffPage(browser: Browser, link: string) {
