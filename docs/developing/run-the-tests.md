@@ -43,3 +43,17 @@ pnpm in-turn pnpm test:coverage
 The web app's figure there counts only its unit tests, unlike [CI's](coverage.md).
 
 The tests make their own databases, so your dev data is left alone. [Test databases and ports](test-databases.md) says how.
+
+## A web test that needs a DOM
+
+Web unit tests run in Node, which has no DOM: no page, no elements and no window. A test that needs one, such as a test of a hook (a React function whose name starts with `use`), is named `*.dom.test.ts` or `*.dom.test.tsx`. Vitest runs those files in [jsdom](https://github.com/jsdom/jsdom), a DOM written in JavaScript, and everything else stays in Node.
+
+## An export only a test uses
+
+An export is anything a file marks with `export`, so that other files can use it. CI fails when only a test uses one, or a whole file, because the test then reaches past the code's real entry point, which is what the app itself calls. The check misses what the [index file of `packages/shared`](../../packages/shared/src/index.ts) passes on, and the exports of the scripts you run, such as those in `.github/scripts`. To see the list:
+
+```sh
+pnpm knip:production
+```
+
+Remove the `export` and test through what the app calls: the exported hook, the service or the route. A type that only our stand-in for an outside service needs is the exception: add its file to the ignore list in [`knip.js`](../../knip.js), which then skips every type in that file.

@@ -15,12 +15,13 @@ const messageKeys: Partial<Record<string, ParseKeys>> = {
   over_email_send_rate_limit: 'auth.errors.tooManyRequests',
 };
 
-export function authErrorBelongsToForm(code: string | undefined): boolean {
+function authErrorBelongsToForm(code: string | undefined): boolean {
   return !!code && Object.hasOwn(formMessageKeys, code);
 }
 
 function authErrorMessage(t: TFunction, code: string | undefined): string {
-  return t((code && messageKeys[code]) || 'errors.generic');
+  const key = code && Object.hasOwn(messageKeys, code) ? messageKeys[code] : undefined;
+  return t(key ?? 'errors.generic');
 }
 
 export function formMessageOrToast(t: TFunction, code: string | undefined): string | null {

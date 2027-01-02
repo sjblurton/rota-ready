@@ -69,7 +69,7 @@ Also before writing code, settle where the tests go: follow the ticket's **Tests
 - **Formatting:** run `pnpm format` from the repo root. Inside a package, Prettier rewrites `src/shadcn/`.
 - **Docs only:** when every changed file is documentation (once committed, `.github/scripts/docs-only.sh origin/main` prints `docs_only=true`), the checks are `pnpm format:check`, `pnpm check:docs` and opening every link you added or changed.
 
-Done when every acceptance criterion is met, your tests are checked as above, and `pnpm format`, `pnpm lint:changed`, typecheck, `pnpm knip`, build and every test file you added or changed pass, as do the checks in `screens.md` if it applied. For a docs-only change, the checks above replace these.
+Done when every acceptance criterion is met, your tests are checked as above, and `pnpm format`, `pnpm lint:changed`, typecheck, `pnpm knip`, `pnpm knip:production`, build and every test file you added or changed pass, as do the checks in `screens.md` if it applied. For a docs-only change, the checks above replace these.
 
 ## 4. Commit, push, draft PR
 

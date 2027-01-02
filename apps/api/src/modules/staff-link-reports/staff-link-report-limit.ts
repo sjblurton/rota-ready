@@ -33,5 +33,3 @@ export function createStaffLinkReportLimit(clock: Clock) {
 }
 
 export type StaffLinkReportLimit = ReturnType<typeof createStaffLinkReportLimit>;
-
-export const STAFF_LINK_REPORTS_PER_WINDOW = REPORTS_PER_WINDOW;
