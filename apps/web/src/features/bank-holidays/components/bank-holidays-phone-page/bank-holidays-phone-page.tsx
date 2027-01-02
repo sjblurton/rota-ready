@@ -1,5 +1,4 @@
 import { bankHolidayAreaSchema } from '@rota-ready/shared';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DialogBody } from '@/components/dialog-body/dialog-body';
@@ -7,14 +6,12 @@ import { DialogFooter } from '@/components/dialog-footer/dialog-footer';
 import { FullSizeButton } from '@/components/full-size-button/full-size-button';
 import { ItemGroup } from '@/components/item-group/item-group';
 import { NativeSelect } from '@/components/native-select/native-select';
-import { useShowMoreBankHolidays } from '@/features/bank-holidays/hooks/use-show-more-bank-holidays/use-show-more-bank-holidays';
-import { specialDaysQuery } from '@/features/special-days/queries/special-day-queries/special-day-queries';
 import { Button } from '@/shadcn/components/ui/button';
 import { Field } from '@/components/field/field';
 import { FieldLabel } from '@/components/field-label/field-label';
 import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { BankHolidayPhoneRow } from './bank-holiday-phone-row/bank-holiday-phone-row';
-import { useChooseBankHolidayArea } from './use-choose-bank-holiday-area';
+import { useBankHolidaysPhonePage } from './use-bank-holidays-phone-page';
 
 type BankHolidaysPhonePageProps = {
   venueId: string;
@@ -24,9 +21,8 @@ type BankHolidaysPhonePageProps = {
 export function BankHolidaysPhonePage({ venueId, onDone }: BankHolidaysPhonePageProps) {
   const { t } = useTranslation();
   const id = useId();
-  const { bankHolidays, area, isSaving, chooseArea } = useChooseBankHolidayArea(venueId);
-  const { shown, hasMore, listRef, showMore } = useShowMoreBankHolidays<HTMLDivElement>(bankHolidays);
-  const { data: specialDays } = useSuspenseQuery(specialDaysQuery(venueId));
+  const { area, isSaving, chooseArea, shown, hasMore, listRef, showMore, specialDays } =
+    useBankHolidaysPhonePage(venueId);
 
   return (
     <>

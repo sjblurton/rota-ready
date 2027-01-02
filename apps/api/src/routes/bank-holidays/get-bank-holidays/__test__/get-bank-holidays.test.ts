@@ -17,6 +17,12 @@ const NEW_YEARS_DAY = { title: 'New Year’s Day', date: '2027-01-01' };
 const SECOND_JANUARY = { title: '2nd January', date: '2027-01-04' };
 const GOOD_FRIDAY_2027 = { title: 'Good Friday', date: '2027-03-26' };
 
+const threeSoonerThanThat = [
+  { title: 'Day 1', date: '2026-01-06' },
+  { title: 'Day 2', date: '2026-01-07' },
+  { title: 'Day 3', date: '2026-01-08' },
+];
+
 const division = (name: string, events: { title: string; date: string }[]) => ({
   division: name,
   events: events.map((event) => ({ ...event, notes: '', bunting: true })),
@@ -184,6 +190,24 @@ describe('GET /api/venues/:venueId/bank-holidays', () => {
         area: 'scotland',
         upcoming: [CHRISTMAS, BOXING_DAY_SUBSTITUTE, NEW_YEARS_DAY, SECOND_JANUARY],
         later: [GOOD_FRIDAY_2027],
+      });
+    });
+  });
+
+  describe('when a 4th Bank Holiday is 29 days ahead and a 5th is 30 days ahead', () => {
+    const onDay29 = { title: 'Day 29', date: '2026-02-03' };
+    const onDay30 = { title: 'Day 30', date: '2026-02-04' };
+
+    beforeEach(async () => {
+      app.govUk.answerWith(govUkWith([GOOD_FRIDAY, onDay30, onDay29, ...threeSoonerThanThat]));
+      response = await bankHolidaysOf(ownVenue.id);
+    });
+
+    it('ends the list at 29 days ahead', async () => {
+      expect(await response.json()).toEqual({
+        area: 'england_and_wales',
+        upcoming: [...threeSoonerThanThat, onDay29],
+        later: [onDay30, GOOD_FRIDAY],
       });
     });
   });

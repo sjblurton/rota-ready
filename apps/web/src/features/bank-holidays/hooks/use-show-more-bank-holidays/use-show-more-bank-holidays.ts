@@ -13,10 +13,10 @@ export function useShowMoreBankHolidays<List extends HTMLElement>({ area, upcomi
   const shown = [...upcoming, ...later.slice(0, asked.count)];
 
   function showMore() {
-    const count = asked.count + MORE_EACH_PRESS;
-    flushSync(() => setAsked({ area, count }));
-    if (count >= later.length) {
-      focusRow(shown.length);
+    const rowsBefore = listRef.current?.children.length ?? 0;
+    flushSync(() => setAsked((old) => ({ ...old, count: old.count + MORE_EACH_PRESS })));
+    if (listRef.current?.children.length === upcoming.length + later.length) {
+      focusRow(rowsBefore);
     }
   }
 
