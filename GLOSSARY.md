@@ -124,6 +124,10 @@ _Avoid_: Exception, closure, holiday
 A UK public holiday in the Venue's part of the UK: England and Wales, Scotland, or Northern Ireland. It's shown on the Rota to help plan a busier day, and changes the Venue's hours only if the Owner adds a Special Day.
 _Avoid_: Public holiday
 
+**Big Day**:
+Christmas Eve, Christmas Day, Boxing Day, New Year's Eve, New Year's Day or another Bank Holiday: a day people take turns on. Last time is the same date a year before for the first five, and the Bank Holiday of the same name a year before for the others. A Bank Holiday moved off a weekend is a day of its own, and looks back only at a moved one. A day with no such date has no last time. Draft with AI is asked to give the day to others first, and to whoever worked it last time only if it has to. It drafts the day like any other when nobody is on record. A note or an instruction asking for the day wins, and so does a Shift Need. A Manager's draft is sent no notes, and takes turns only when the Manager has access to every Department.
+_Avoid_: Special date, premium day. A Special Day is a different thing: a date with its own hours.
+
 **Shift Need**:
 One Shift a Department wants filled each week: a weekday, a Role, its times (a start or From opening, an end or Until Close) and how many people, e.g. "Friday, Bar, 18:00–close, 2". From opening starts when the Department opens that day, at its first opening on a split day, following a Special Day's hours. A Shift on the Rota counts towards a Shift Need when it's the same Role on the same day at about the same times. Any Staff Member who can work that Role counts, including one who covers it, such as a Sous Chef who can work Head Chef. Without Shift Needs, the pattern of recent Weeks says what's wanted. Only on Preview for now.
 _Avoid_: Cover requirement, slot, template

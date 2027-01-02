@@ -186,7 +186,7 @@ describe('GET /api/venues/:venueId/departments/:departmentId/staff-members/:staf
           .filter(({ inThisWeek }) => inThisWeek)
           .map(({ kind, title, date, lastTime }) => [kind, title, date, lastTime.date, lastTime.state]),
       ).toEqual([
-        ['bank_holiday', 'Boxing Day', '2026-12-28', '2025-12-26', 'worked'],
+        ['bank_holiday', 'Boxing Day', '2026-12-28', '2025-12-28', 'no_record'],
         ['new_years_eve', null, '2026-12-31', '2025-12-31', 'off'],
         ['bank_holiday', 'New Year’s Day', '2027-01-01', '2026-01-01', 'off'],
       ]);
@@ -196,12 +196,29 @@ describe('GET /api/venues/:venueId/departments/:departmentId/staff-members/:staf
       expect(
         body.bigDays.filter(({ inThisWeek }) => !inThisWeek).map(({ kind, title, date }) => [kind, title, date]),
       ).toEqual([
+        ['bank_holiday', 'Boxing Day', '2026-12-26'],
         ['bank_holiday', 'Christmas Day', '2026-12-25'],
         ['christmas_eve', null, '2026-12-24'],
         ['bank_holiday', 'New Year’s Day', '2026-01-01'],
         ['new_years_eve', null, '2025-12-31'],
         ['bank_holiday', 'Boxing Day', '2025-12-26'],
-        ['bank_holiday', 'Christmas Day', '2025-12-25'],
+      ]);
+    });
+  });
+
+  describe('when Christmas Day falls on a Saturday, after a Christmas Day they worked', () => {
+    let christmasDay: DepartmentDaysWorked['bigDays'][number] | undefined;
+
+    beforeEach(async () => {
+      await publishedRotaWith('2026-12-21', ['2026-12-25']);
+      const { body } = await daysWorkedIn('2027-12-20');
+      christmasDay = body.bigDays.find(({ date }) => date === '2027-12-25');
+    });
+
+    it('lists it on its own date, worked last time', () => {
+      expect([christmasDay?.inThisWeek, christmasDay?.lastTime]).toEqual([
+        true,
+        { date: '2026-12-25', state: 'worked' },
       ]);
     });
   });

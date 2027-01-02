@@ -4,7 +4,6 @@ import {
   weekStartOf,
   type DraftEvent,
   rotaStatus,
-  memberRole,
   type MemberRole,
 } from '@rota-ready/shared';
 import type { Logger } from 'pino';
@@ -13,6 +12,7 @@ import { replyWithEvents, type EventRun } from '#src/contracts/endpoint.js';
 import type { AnswerModel } from '#src/lib/answer-model.js';
 import type { Clock } from '#src/lib/clock.js';
 import type { Db } from '#src/lib/db.js';
+import type { BankHolidayService } from '#src/modules/bank-holidays/bank-holiday-service.js';
 import { found, refuse } from '#src/lib/service-result.js';
 import { localDateColumn } from '#src/lib/local-date-column.js';
 import { findRotaOfWeek } from '#src/modules/rotas/rota-data.js';
@@ -42,6 +42,7 @@ export interface DraftServiceDependencies {
   answerModel: AnswerModel | null;
   isAvailableFor: (venue: Pick<Venue, 'plan'>) => boolean;
   draftSettings: DraftSettings;
+  bankHolidays: BankHolidayService;
 }
 
 type DraftOutcomeOfArguments = { aborted: boolean; finished: boolean; stoppedEarly: boolean };
@@ -81,6 +82,7 @@ export function createDraftService({
   answerModel,
   isAvailableFor,
   draftSettings,
+  bankHolidays,
 }: DraftServiceDependencies) {
   const saveProposal = createSaveProposal({ db, clock });
   const burstLimit = createDraftBurstLimit(clock, draftSettings);
@@ -136,13 +138,10 @@ export function createDraftService({
     if (!(await hasDraftCover(db, department, weekStart))) {
       return refuse(apiErrorCode.draft_needs_cover);
     }
-    const { staffIdOf, staffNameOf, shiftNeeds, ...prompt } = await promptForWeek(db, {
-      venue,
-      department,
-      weekStart,
-      instructions,
-      isForManager: role === memberRole.manager,
-    });
+    const { staffIdOf, staffNameOf, shiftNeeds, ...prompt } = await promptForWeek(
+      { db, clock, bankHolidays },
+      { venue, department, weekStart, instructions, asked: { role, userId } },
+    );
     const started = await startRunWithinLimits({
       venue,
       userId,

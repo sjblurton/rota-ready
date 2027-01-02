@@ -137,29 +137,29 @@ describe.each([
 
 describe('when the Week has a big day', () => {
   const goodFriday = { date: '2027-03-26', title: 'Good Friday' };
+  const lastGoodFriday = { date: '2026-04-03', title: 'Good Friday' };
   const newYearsDay = { date: '2027-01-01', title: "New Year's Day" };
-  const newYearsEve = { date: '2026-12-31', title: "New Year's Eve" };
+  const lastNewYearsDay = { date: '2026-01-01', title: "New Year's Day" };
   let figures: BigDayFigures[];
 
   beforeEach(() => {
     figures = bigDaysOf({
       people: [JOHN, { name: 'Jane', targetHours: null }],
-      shifts: [shiftOn({ date: newYearsDay.date }), shiftOn({ date: goodFriday.date })],
+      shifts: [shiftOn({ date: lastGoodFriday.date }), shiftOn({ date: goodFriday.date })],
       weekStart: '2027-03-22',
-      bigDays: [goodFriday, newYearsDay, newYearsEve],
+      bigDays: [goodFriday, newYearsDay, lastNewYearsDay, lastGoodFriday],
     });
   });
 
-  it('says who works it and who worked the last one', () => {
-    expect(figures).toEqual([
-      {
-        day: goodFriday,
-        lastDay: newYearsDay,
-        people: [
-          { name: 'John', works: true, workedLast: true },
-          { name: 'Jane', works: false, workedLast: false },
-        ],
-      },
-    ]);
+  it('compares it with the same day a year before', () => {
+    expect(figures.map(({ lastTime }) => lastTime)).toEqual([lastGoodFriday]);
+  });
+
+  it('says who works it', () => {
+    expect(figures[0]?.people.map(({ works }) => works)).toEqual([true, false]);
+  });
+
+  it('says who worked it the time before', () => {
+    expect(figures[0]?.people.map(({ workedLast }) => workedLast)).toEqual([true, false]);
   });
 });

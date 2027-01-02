@@ -36,6 +36,7 @@ const PRIYA: StaffMemberToDraft = {
   timeBalance: null,
   fairShares: [],
   workDays: null,
+  bigDayTurns: [],
 };
 const TOM: StaffMemberToDraft = {
   id: 'd4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f7a',
@@ -49,6 +50,7 @@ const TOM: StaffMemberToDraft = {
   timeBalance: null,
   fairShares: [],
   workDays: null,
+  bigDayTurns: [],
 };
 const CHRISTMAS_WEEK = '2026-12-21';
 

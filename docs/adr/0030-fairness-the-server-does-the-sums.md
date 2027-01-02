@@ -60,3 +60,16 @@ The sums are a function that only does arithmetic on what it is given, in `packa
 - A sixth day is owed back as a day off for eight Weeks. A later Week with fewer days than they usually work, and fewer than five, gives one back, but only a published, built Week after their first, with them on the Rota and no Unavailable date. Any other Week gives nothing back, even where it really was lighter. Usual days come from the Weeks they worked, with or without Target Hours. The prompt asks for it only where the balance changes nothing else that Week, so one Week never gets two days off for one long Week.
 - Five days in a row is the aim, counting the Weeks either side. The draft is told when somebody arrives on three or more, or already starts the next Week on three or more. It isn't told when the Department is closed on a day that would break that run in time. It is not enforced.
 - `workDaysOf` and `addsBarredDay` in `packages/shared` do the sums.
+
+## Big days
+
+[Big Day](../../GLOSSARY.md) says which days count and what last time is. The reasons:
+
+- Christmas Eve, Christmas Day, Boxing Day, New Year's Eve and New Year's Day count on their own dates, because that is the day people mind working, wherever the Bank Holiday moved.
+- Other Bank Holidays are matched by name, because Easter moves. With no day of that name a year before, as for a coronation, the same date would be an ordinary day, so there is no last time.
+- The person's panel and the draft share the code (`apps/api/src/modules/big-days/`).
+- Only somebody who worked it last time gets a line in `<fairness>`. The draft treats no record and a day off alike.
+- A day the drafted Department is closed gets no line.
+- A Manager without access to every Department gets no lines, because who worked a big day comes from every Department, and the panel shows them none either.
+- It is in the prompt only, like the shares: Rota Ready doesn't skip a Shift for it.
+- Shift Needs come before taking turns. A stronger rule got the day off more often, but some drafts left a Shift Need uncovered, so the turn is what gives way.

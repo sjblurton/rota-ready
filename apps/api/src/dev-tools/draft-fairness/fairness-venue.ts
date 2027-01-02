@@ -28,9 +28,10 @@ export const FAIRNESS_WEEKS = {
 export type FairnessWeek = keyof typeof FAIRNESS_WEEKS;
 
 const BANK_HOLIDAYS: BigDay[] = [
+  { date: '2026-04-03', title: 'Good Friday' },
   { date: '2026-12-25', title: 'Christmas Day' },
-  { date: '2026-12-28', title: 'Boxing Day (substitute day)' },
-  { date: '2027-01-01', title: "New Year's Day" },
+  { date: '2026-12-28', title: 'Boxing Day' },
+  { date: '2027-01-01', title: 'New Year’s Day' },
   { date: '2027-03-26', title: 'Good Friday' },
   { date: '2027-03-29', title: 'Easter Monday' },
 ];
@@ -42,6 +43,7 @@ export const BIG_DAYS: BigDay[] = [
 ];
 
 const ONLY_TOM_WORKED = '2027-01-01';
+const LAST_GOOD_FRIDAY_WEEK = '2026-03-30';
 const WEEKS_FROM_SEED_TO_DRAFT = 11;
 const WEEKS_FROM_SEED_TO_ITS_DRAFT_WEEK = 2;
 const MON_TO_SUN = { tue: 1, wed: 2, thu: 3, fri: 4, sat: 5, sun: 6 } as const;
@@ -89,6 +91,11 @@ const THE_HEAVY_LAST_WEEK: Week = {
   'Priya Shah': priya(['tue', 'wed', 'thu', 'fri', 'sat', 'sun']),
   'Tom Okafor': [chef({ days: ['wed', 'thu', 'fri', 'sat', 'sun'], start: '13:00', end: '22:00' })],
   'Ellie Ward': [chef({ days: ['tue'] })],
+};
+
+const LAST_GOOD_FRIDAY: Week = {
+  'Tom Okafor': [chef({ days: ['fri'] })],
+  'Marek Nowak': [porter(['fri'])],
 };
 
 const HISTORY: Week[] = [
@@ -148,8 +155,11 @@ export async function buildFairnessVenue({ db, staffLinkKey, weekStart }: BuildF
       },
     },
   });
-  for (const [index, week] of HISTORY.entries()) {
-    const monday = addDays(weekStart, -7 * (HISTORY.length - index));
+  const weeks = [
+    { monday: LAST_GOOD_FRIDAY_WEEK, week: LAST_GOOD_FRIDAY },
+    ...HISTORY.map((week, index) => ({ monday: addDays(weekStart, -7 * (HISTORY.length - index)), week })),
+  ];
+  for (const { monday, week } of weeks) {
     seeder.setClock(at({ date: addDays(monday, -5), time: '10:00' }));
     for (const [name, groups] of Object.entries(week)) {
       for (const { days, start, end, role } of groups) {

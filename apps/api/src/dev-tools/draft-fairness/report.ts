@@ -58,16 +58,16 @@ function personRow(person: PersonFigures) {
   ];
 }
 
-function bigDayLines({ day, lastDay, people }: BigDayFigures) {
+function bigDayLines({ day, lastTime, people }: BigDayFigures) {
   const names = (isWanted: (person: BigDayFigures['people'][number]) => boolean) =>
     people
       .filter(isWanted)
       .map(({ name }) => name)
       .join(', ') || 'nobody';
-  const last = lastDay ? `${lastDay.title} (${formatLocalDate(lastDay.date, { withYear: true })})` : 'none on record';
+  const last = lastTime ? formatLocalDate(lastTime.date, { withYear: true }) : 'none on record';
   return [
     `${day.title}: works it: ${names(({ works }) => works)}`,
-    `  Last big day, ${last}: ${names(({ workedLast }) => workedLast)}`,
+    `  Last time, ${last}: ${names(({ workedLast }) => workedLast)}`,
     `  Works both: ${names(({ works, workedLast }) => works && workedLast)}`,
   ];
 }
