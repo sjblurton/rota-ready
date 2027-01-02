@@ -22,6 +22,8 @@ const documentationFile = /\.md$|^docs\/(?!.*\.(?:[mc]?js|tsx?)$)|^\.claude\/.*\
 // Documentation that agents act on, so it gets the bug review too.
 const agentPageFile = /^\.claude\/|(?:^|\/)AGENTS\.md$|^docs\/agents\/|^CODING_STANDARDS\.md$/;
 const mockUpFile = /^docs\/.*\.html$/;
+// Read only by test runs. `vite.config.ts` builds the app as well, so it isn't one.
+const testConfigFile = /^apps\/web\/playwright(?:\.[\w-]+)?\.config\.ts$|^packages\/shared\/vitest\.config\.ts$/;
 const pictureFile = /\.(?:png|jpe?g|gif|webp|svg)$/i;
 const webAppFile = /^apps\/web\//;
 const sharedPackageFile = /^packages\/shared\//;
@@ -47,7 +49,7 @@ function isBrowserFile(file, allFiles) {
   if (isPicture(file)) {
     return true;
   }
-  if (isDocumentation(file) || isTest(file)) {
+  if (isDocumentation(file) || isTest(file) || testConfigFile.test(file)) {
     return false;
   }
   if (webAppFile.test(file) || sharedPackageFile.test(file)) {
