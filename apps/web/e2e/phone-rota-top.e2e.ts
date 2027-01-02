@@ -1,4 +1,4 @@
-import { addDays, departmentListSchema, weekDays } from '@rota-ready/shared';
+import { addDays, departmentListSchema } from '@rota-ready/shared';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { openPageIn, openSection, screenshotCloseUp, screenshotStep } from './journey-page';
 import {
@@ -30,14 +30,6 @@ const phone390 = { width: 390, height: 844 };
 const people = ['Ann Archer', 'Ben Bright', 'Cat Cole', 'Dev Dunn', 'Eve Ellis', 'Fay Ford', 'Gus Gray', 'Hal Hart'];
 const warningsButtonName = /^\d+ warnings?\. Tap to (see|hide)\.$/;
 const gapAroundTheBanner = 8;
-
-function nextWeekCrossingAYear(from: string) {
-  let week = from;
-  while (weekDays(week)[0]?.slice(0, 4) === weekDays(week)[6]?.slice(0, 4)) {
-    week = addDays(week, 7);
-  }
-  return week;
-}
 
 test.describe.serial('The top of the phone Rota', () => {
   let context: BrowserContext;
@@ -267,120 +259,87 @@ test.describe.serial('The top of the phone Rota', () => {
   });
 });
 
-test.describe.serial('when a phone 360 px wide with 130% text shows a Week across a year', () => {
-  let context: BrowserContext;
-  let page: Page;
-  let owner: Owner;
-  let week: string;
+const fixedToday = new Date('2021-08-30T12:00:00Z');
+const thisWeekThen = { weekStart: '2021-08-30', label: '30 Aug to 5 Sept', shown: 'this Week, 30 Aug to 5 Sept' };
+const longestWeek = { weekStart: '2028-08-28', label: '28 Aug to 3 Sept 2028', shown: '28 Aug to 3 Sept 2028' };
+const autumnWeek = { weekStart: '2021-09-27', label: '27 Sept to 3 Oct', shown: '27 Sept to 3 Oct' };
+const text130 = { size: phone360, percent: 130, pixels: '20.8px' };
+const text200 = { size: phone320, percent: 200, pixels: '32px' };
 
-  test.beforeAll(async ({ browser, baseURL }) => {
-    owner = await signUpOwner(baseURL);
-    const venueId = (await createVenue(owner, { name: venueName, timeZone })).id;
-    const chef = await addRole(owner, { venueId, name: 'Chef' });
-    await addStaffMember(owner, venueId, { name: 'Ann Archer', roleId: chef.id });
-    context = await browser.newContext({ viewport: phone360, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
-    page = await openPageIn(context);
-    await logIn(page, owner, venueName);
-    week = nextWeekCrossingAYear(await thisWeekShownTo(page, venueId));
-    await page.goto(`/venues/${venueId}/rota/${week}`);
-    await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
-    await setTextSize(page, { percent: 130, pixels: '20.8px' });
-  });
+for (const { size, percent, pixels, weekStart, label, shown } of [
+  { ...text130, ...thisWeekThen },
+  { ...text130, ...longestWeek },
+  { ...text200, ...thisWeekThen },
+  { ...text200, ...longestWeek },
+  { ...text200, ...autumnWeek },
+]) {
+  test.describe.serial(`when a phone ${size.width} px wide with ${percent}% text shows ${shown}`, () => {
+    let context: BrowserContext;
+    let page: Page;
+    let owner: Owner;
 
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
-  });
+    test.beforeAll(async ({ browser, baseURL }) => {
+      owner = await signUpOwner(baseURL);
+      const venueId = (await createVenue(owner, { name: venueName, timeZone })).id;
+      const chef = await addRole(owner, { venueId, name: 'Chef' });
+      await addStaffMember(owner, venueId, { name: 'Ann Archer', roleId: chef.id });
+      context = await browser.newContext({ viewport: size, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+      page = await openPageIn(context);
+      await page.clock.setFixedTime(fixedToday);
+      await logIn(page, owner, venueName);
+      await page.goto(`/venues/${venueId}/rota/${weekStart}`);
+      await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
+      await setTextSize(page, { percent, pixels });
+    });
 
-  test.afterAll(async () => {
-    await context.close();
-    await owner.api.dispose();
-  });
+    test.afterEach(async ({ browserName }, testInfo) => {
+      await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
+    });
 
-  test('keeps the Week between the arrows in one row', async () => {
-    const { previous, title, next } = await headingRow(page, week);
-    const middle = title.y + title.height / 2;
-    expect(previous.x).toBeGreaterThanOrEqual(0);
-    expect(title.x).toBeGreaterThanOrEqual(previous.x + previous.width);
-    expect(title.x + title.width).toBeLessThanOrEqual(next.x);
-    expect(next.x + next.width).toBeLessThanOrEqual(phone360.width);
-    expect(middle).toBeGreaterThan(previous.y);
-    expect(middle).toBeLessThan(previous.y + previous.height);
-    expect(middle).toBeGreaterThan(next.y);
-    expect(middle).toBeLessThan(next.y + next.height);
-  });
+    test.afterAll(async () => {
+      await context.close();
+      await owner.api.dispose();
+    });
 
-  test('has no sideways scroll', async () => {
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-  });
+    test('keeps the Week between the arrows in one row', async () => {
+      const { previous, title, next } = await headingRow(page, weekStart);
+      const middle = title.y + title.height / 2;
+      expect(previous.x).toBeGreaterThanOrEqual(0);
+      expect(title.x).toBeGreaterThanOrEqual(previous.x + previous.width);
+      expect(title.x + title.width).toBeLessThanOrEqual(next.x);
+      expect(next.x + next.width).toBeLessThanOrEqual(size.width);
+      expect(middle).toBeGreaterThan(previous.y);
+      expect(middle).toBeLessThan(previous.y + previous.height);
+      expect(middle).toBeGreaterThan(next.y);
+      expect(middle).toBeLessThan(next.y + next.height);
+    });
 
-  test('shows the whole Week', async ({ browserName }, testInfo) => {
-    const cutOff = await page
-      .getByRole('heading', { level: 2, name: weekHeadingName(week) })
-      .evaluate((heading) =>
-        Math.max(...[heading, ...heading.querySelectorAll('span')].map((part) => part.scrollWidth - part.clientWidth)),
+    test('keeps both arrows at least 44 px wide', async () => {
+      const { previous, next } = await headingRow(page, weekStart);
+      expect(Math.min(previous.width, next.width)).toBeGreaterThanOrEqual(44);
+    });
+
+    test('has no sideways scroll', async () => {
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(
+        0,
       );
-    expect(cutOff).toBe(0);
-    await screenshotCloseUp(page.getByRole('main'), { name: 'heading-across-a-year', browserName, testInfo });
-  });
-});
+    });
 
-test.describe.serial('when a phone 320 px wide with 200% text shows a Week across a year', () => {
-  let context: BrowserContext;
-  let page: Page;
-  let owner: Owner;
-  let week: string;
-
-  test.beforeAll(async ({ browser, baseURL }) => {
-    owner = await signUpOwner(baseURL);
-    const venueId = (await createVenue(owner, { name: venueName, timeZone })).id;
-    const chef = await addRole(owner, { venueId, name: 'Chef' });
-    await addStaffMember(owner, venueId, { name: 'Ann Archer', roleId: chef.id });
-    context = await browser.newContext({ viewport: phone320, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
-    page = await openPageIn(context);
-    await logIn(page, owner, venueName);
-    week = nextWeekCrossingAYear(await thisWeekShownTo(page, venueId));
-    await page.goto(`/venues/${venueId}/rota/${week}`);
-    await expect(page.getByRole('table', { name: 'Rota' })).toBeVisible();
-    await setTextSize(page, { percent: 200, pixels: '32px' });
-  });
-
-  test.afterEach(async ({ browserName }, testInfo) => {
-    await screenshotStep(page, { browserName, testInfo, viewportOnly: true });
-  });
-
-  test.afterAll(async () => {
-    await context.close();
-    await owner.api.dispose();
-  });
-
-  test('keeps the Week between the arrows in one row', async () => {
-    const { previous, title, next } = await headingRow(page, week);
-    const middle = title.y + title.height / 2;
-    expect(previous.x).toBeGreaterThanOrEqual(0);
-    expect(title.x).toBeGreaterThanOrEqual(previous.x + previous.width);
-    expect(title.x + title.width).toBeLessThanOrEqual(next.x);
-    expect(next.x + next.width).toBeLessThanOrEqual(phone320.width);
-    expect(middle).toBeGreaterThan(previous.y);
-    expect(middle).toBeLessThan(previous.y + previous.height);
-    expect(middle).toBeGreaterThan(next.y);
-    expect(middle).toBeLessThan(next.y + next.height);
-  });
-
-  test('keeps both arrows at least 44 px wide', async () => {
-    const { previous, next } = await headingRow(page, week);
-    expect(Math.min(previous.width, next.width)).toBeGreaterThanOrEqual(44);
-  });
-
-  test('shows the whole Week', async ({ browserName }, testInfo) => {
-    const cutOff = await page
-      .getByRole('heading', { level: 2, name: weekHeadingName(week) })
-      .evaluate((heading) =>
-        Math.max(...[heading, ...heading.querySelectorAll('span')].map((part) => part.scrollWidth - part.clientWidth)),
+    test('shows the whole Week', async ({ browserName }, testInfo) => {
+      const heading = page.getByRole('heading', { level: 2, name: weekHeadingName(weekStart) });
+      await expect(heading).toHaveText(label);
+      const cutOff = await heading.evaluate((element) =>
+        Math.max(...[element, ...element.querySelectorAll('span')].map((part) => part.scrollWidth - part.clientWidth)),
       );
-    expect(cutOff).toBe(0);
-    await screenshotCloseUp(page.getByRole('main'), { name: 'heading-large-text', browserName, testInfo });
+      expect(cutOff).toBe(0);
+      await screenshotCloseUp(page.getByRole('main'), {
+        name: `heading-${percent}-${weekStart}`,
+        browserName,
+        testInfo,
+      });
+    });
   });
-});
+}
 
 test.describe.serial('when a phone opens a help page with the Key', () => {
   let context: BrowserContext;
