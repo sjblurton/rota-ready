@@ -1,4 +1,5 @@
 import { rotaNews, useNotifiedWeek } from '@/features/rota/components/rota-page/notified-week/notified-week';
+import { useIsManagerOf } from '@/features/venues/hooks/use-is-manager-of/use-is-manager-of';
 import { usePublishRota } from '@/features/rota/components/rota-page/notify-staff-mutations/notify-staff-mutations';
 import { useNotifyDialog } from '@/features/rota/components/rota-page/use-notify-dialog/use-notify-dialog';
 import { usePublishBlock } from '@/features/rota/components/rota-page/use-publish-block/use-publish-block';
@@ -7,8 +8,9 @@ import { useSeenShifts } from '@/features/rota/components/rota-page/use-seen-shi
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 
 export function usePublishRotaDialog(rotaRef: RotaRef) {
+  const isManager = useIsManagerOf(rotaRef.venueId);
   const { isBlocked, noteKey } = usePublishBlock(rotaRef);
-  const { status, staffNotifiedBy, timeZone, shifts, staffMembers } = useRotaWeek(rotaRef);
+  const { status, staffNotifiedBy, timeZone, shifts, knownStaffMembers: staffMembers } = useRotaWeek(rotaRef);
   const week = useNotifiedWeek(rotaRef, rotaNews.published);
   const { seen, seeShownShifts } = useSeenShifts({ shifts, staffMembers });
   const { changeOpen, ...dialog } = useNotifyDialog(usePublishRota, rotaRef, seen);
@@ -34,5 +36,6 @@ export function usePublishRotaDialog(rotaRef: RotaRef) {
     staffNotifiedBy,
     timeZone,
     week,
+    isManager,
   };
 }

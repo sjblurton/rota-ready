@@ -22,10 +22,11 @@ Vitest against real Postgres. Files run in parallel with one database per worker
 
 ## Shared test infrastructure
 
-API tests share these four files in `apps/api/__test__/`, and nothing else:
+API tests share files in `apps/api/__test__/`, among them:
 
 - `test-app.ts` starts the app with the outside fakes (test signing key, random Staff Link key, a logger that records to memory so a test can check it), signs tokens and sends requests. It holds the `clock`, fixed at `DEFAULT_NOW` unless a test calls `app.setClock(...)`. Later fakes belong here.
 - `seed.ts` holds seed factories (`createUser`, `createVenueFor`, `createActiveStaffMember`) with defaults a test can override.
+- `served-routes.ts` lists the method and path of every route the app serves, for a test that must hold for each one.
 - `worker-database.ts` gives the current Vitest worker's database URL, for a test that connects to Postgres without the app.
 - `fresh-database.ts` migrates a new database (`migrateFreshDatabase`, which the journey's run database uses too). A migration test that applies migrations itself holds `withSecurityBaselineLock`, as `pnpm db:check-migrations` does: the security baseline changes roles that every database on the server shares, so two runs at once fail with `tuple concurrently updated`.
 

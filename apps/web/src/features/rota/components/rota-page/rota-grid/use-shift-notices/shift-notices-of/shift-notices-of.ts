@@ -29,7 +29,7 @@ export function shiftNoticesOf({
     closedDay?.closedBy === closedBy.usualWeek && {
       kind: 'closedUsualWeek',
       weekday: closedDay.weekday,
-      department: departmentClose.departmentNameIfSeveral,
+      department: departmentClose.departmentNameIfShown,
     },
     closedDay?.closedBy === closedBy.specialDay && { kind: 'closedSpecialDay' },
     hasShiftStarted({ date, startTime }, departmentClose.timeZone, openedAt) && { kind: 'started' },

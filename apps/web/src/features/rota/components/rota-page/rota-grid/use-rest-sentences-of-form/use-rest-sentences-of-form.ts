@@ -1,4 +1,5 @@
 import { formatDate, shiftFormSchema, type ShortRest } from '@rota-ready/shared';
+import { useShiftFormSchema } from '@/features/rota/components/rota-page/rota-grid/use-shift-form-schema/use-shift-form-schema';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
@@ -15,18 +16,20 @@ import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/
 import { holdsSavedShift, shownRestWarnings, type ShownRestWarnings } from './shown-rest-warnings/shown-rest-warnings';
 
 type UseShiftAsItWouldSaveArguments = {
+  rotaRef: RotaRef;
   closeOfShiftDepartment: CloseOfShiftDepartment;
   shiftId: string | undefined;
 };
 
-function useShiftAsItWouldSave({ closeOfShiftDepartment, shiftId }: UseShiftAsItWouldSaveArguments) {
+function useShiftAsItWouldSave({ rotaRef, closeOfShiftDepartment, shiftId }: UseShiftAsItWouldSaveArguments) {
   const { control } = useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
   const [staffMemberId, date, startTime, endTime, untilClose, roleId] = useWatch({
     control,
     name: ['staffMemberId', 'date', 'startTime', 'endTime', 'untilClose', 'roleId'],
   });
   const values = { staffMemberId, date, startTime, endTime, untilClose, roleId };
-  const complete = shiftFormSchema(closeOfShiftDepartment).safeParse({ ...values, notes: '' });
+  const schemaOfForm = useShiftFormSchema(rotaRef.venueId);
+  const complete = schemaOfForm(closeOfShiftDepartment).safeParse({ ...values, notes: '' });
   const request: RestBeforeSavingRequest | null = complete.success ? { ...complete.data, shiftId } : null;
   return { values, request };
 }
@@ -55,7 +58,6 @@ function useShownRestWarnings({ rotaRef, values, request, saved }: UseShownRestW
 }
 
 type UseRestSentencesOfFormArguments = UseShiftAsItWouldSaveArguments & {
-  rotaRef: RotaRef;
   saved: SavedShortRest | null;
 };
 
@@ -68,7 +70,7 @@ export function useRestSentencesOfForm({
   const { t } = useTranslation();
   const { timeZone } = useRotaWeek(rotaRef);
   const sentence = useDailyRestSentence(timeZone);
-  const shiftAsItWouldSave = useShiftAsItWouldSave({ closeOfShiftDepartment, shiftId });
+  const shiftAsItWouldSave = useShiftAsItWouldSave({ rotaRef, closeOfShiftDepartment, shiftId });
   return useShownRestWarnings({ ...shiftAsItWouldSave, rotaRef, saved }).map((warning) => ({
     title: t('rota.shiftWarningTitle.shortRest', {
       day: formatDate(new Date(warning.otherShift.startsAt), { timeZone }),

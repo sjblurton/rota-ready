@@ -42,6 +42,7 @@ export function toRotaResponse(
     unavailable,
     closes,
     hasEarlierShifts,
+    archivedDepartment,
   }: Awaited<ReturnType<GetRotaService>>,
   { weekStart, departmentId, now }: ToRotaResponseArguments,
 ) {
@@ -64,5 +65,6 @@ export function toRotaResponse(
     unavailable,
     closes: closes.map(toDepartmentCloses),
     hasEarlierShifts,
+    archivedDepartment,
   });
 }

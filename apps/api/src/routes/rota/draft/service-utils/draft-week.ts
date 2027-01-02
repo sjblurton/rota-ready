@@ -42,7 +42,7 @@ import {
   findStaffWorkingDepartment,
 } from '#src/routes/rota/draft/draft-data.js';
 import type { DraftTimeBalance } from './draft-fairness.js';
-import { draftPrompt, DRAFT_PAST_WEEKS, type StaffMemberToDraft } from './draft-prompt.js';
+import { draftPrompt, DRAFT_PAST_WEEKS, type ShiftToDraftAround, type StaffMemberToDraft } from './draft-prompt.js';
 
 export interface DraftDepartment extends RotaDepartment {
   name: string;
@@ -160,9 +160,9 @@ async function findTeamFairness(
   );
 }
 
-type StaffToDraftArguments = { venue: Venue; department: DraftDepartment; weekStart: string };
+type StaffToDraftArguments = { venue: Venue; department: DraftDepartment; weekStart: string; isForManager: boolean };
 
-async function staffToDraft(db: Db, { venue, department, weekStart }: StaffToDraftArguments) {
+async function staffToDraft(db: Db, { venue, department, weekStart, isForManager }: StaffToDraftArguments) {
   const [staff, unavailable] = await Promise.all([
     findStaffWorkingDepartment(db, { venueId: venue.id, departmentId: department.id }),
     findUnavailableOfVenueInWeek(db, { venueId: venue.id, weekStart }),
@@ -186,7 +186,7 @@ async function staffToDraft(db: Db, { venue, department, weekStart }: StaffToDra
     usualRole: usualRole.name,
     targetHours: hoursFromMinutes(targetMinutes),
     maximumHours: hoursFromMinutes(maximumMinutes),
-    note,
+    note: isForManager ? null : note,
     unavailable: unavailableOfStaffMember(id, unavailable),
     timeBalance: fairness.get(id)?.timeBalance ?? null,
     fairShares: fairness.get(id)?.fairShares ?? [],
@@ -199,12 +199,16 @@ type PromptForWeekArguments = {
   department: DraftDepartment;
   weekStart: string;
   instructions: string | null;
+  isForManager: boolean;
 };
 
-export async function promptForWeek(db: Db, { venue, department, weekStart, instructions }: PromptForWeekArguments) {
+export async function promptForWeek(
+  db: Db,
+  { venue, department, weekStart, instructions, isForManager }: PromptForWeekArguments,
+) {
   const [departments, staff, roles, shiftNeeds, departmentClose, specialDays, pastWeeks] = await Promise.all([
     findActiveDepartments(db, venue.id),
-    staffToDraft(db, { venue, department, weekStart }),
+    staffToDraft(db, { venue, department, weekStart, isForManager }),
     findActiveRolesOfDepartment(db, department.id),
     findShiftNeedsOfDepartment(db, department),
     closesOf(db, venue, department.id),
@@ -230,11 +234,15 @@ export async function promptForWeek(db: Db, { venue, department, weekStart, inst
     departmentClose,
     specialDays,
     staff,
-    shifts,
+    shifts: isForManager ? withoutOtherDepartmentsRoles(shifts, department.id) : shifts,
     pastWeeks,
     instructions,
   });
   return { ...prompt, shiftNeeds };
+}
+
+function withoutOtherDepartmentsRoles(shifts: ShiftToDraftAround[], departmentId: string) {
+  return shifts.map((shift) => (shift.departmentId === departmentId ? shift : { ...shift, role: null }));
 }
 
 type StartOfDayArguments = { localDate: string; timeZone: string };

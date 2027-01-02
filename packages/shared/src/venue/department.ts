@@ -36,6 +36,7 @@ export const departmentSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   closeDownMinutes: z.number().int(),
+  canEdit: z.boolean().optional(),
 });
 
 export type Department = z.infer<typeof departmentSchema>;

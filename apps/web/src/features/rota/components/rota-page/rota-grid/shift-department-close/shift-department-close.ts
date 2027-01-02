@@ -7,11 +7,12 @@ import {
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { useIsDepartmentNamed } from '@/features/rota/hooks/use-is-department-named/use-is-department-named';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 
 export interface ShiftDepartmentClose extends WeekCloses {
   departmentId: string;
-  departmentNameIfSeveral: string | null;
+  departmentNameIfShown: string | null;
 }
 
 export type CloseOfShiftDepartment = (choice: ShiftDepartmentChoice) => ShiftDepartmentClose;
@@ -19,6 +20,7 @@ export type CloseOfShiftDepartment = (choice: ShiftDepartmentChoice) => ShiftDep
 function useShiftDepartmentCloses(rotaRef: RotaRef): (departmentId: string) => ShiftDepartmentClose {
   const { closes, timeZone } = useRotaWeek(rotaRef);
   const { data: departments } = useSuspenseQuery(departmentsQuery(rotaRef.venueId));
+  const isDepartmentNamed = useIsDepartmentNamed(rotaRef.venueId);
   return (departmentId) => {
     const departmentCloses = closes.find((each) => each.departmentId === departmentId);
     return {
@@ -26,8 +28,9 @@ function useShiftDepartmentCloses(rotaRef: RotaRef): (departmentId: string) => S
       timeZone,
       closeDownMinutes: departmentCloses?.closeDownMinutes ?? DEFAULT_CLOSE_DOWN_MINUTES,
       days: departmentCloses?.days ?? [],
-      departmentNameIfSeveral:
-        departments.length > 1 ? (departments.find(({ id }) => id === departmentId)?.name ?? null) : null,
+      departmentNameIfShown: isDepartmentNamed
+        ? (departments.find(({ id }) => id === departmentId)?.name ?? null)
+        : null,
     };
   };
 }

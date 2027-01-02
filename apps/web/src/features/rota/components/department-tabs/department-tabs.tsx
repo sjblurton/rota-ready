@@ -1,45 +1,32 @@
-import { rotaStatus, type Rota } from '@rota-ready/shared';
-import { useSuspenseQuery } from '@tanstack/react-query';
-import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
+import type { Rota } from '@rota-ready/shared';
+import { Link, useNavigate } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NativeSelect } from '@/components/native-select/native-select';
 import { NativeSelectOption } from '@/shadcn/components/ui/native-select';
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shadcn/components/ui/tabs';
-import {
-  departmentsQuery,
-  refreshingDepartmentsQuery,
-} from '@/features/departments/queries/department-queries/department-queries';
-import {
-  refreshingRotaStatusesQuery,
-  rotaStatusesQuery,
-  type RotaRef,
-} from '@/features/rota/queries/rota-queries/rota-queries';
+import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { PhoneDepartmentLine } from './phone-department-line/phone-department-line';
+import { useDepartmentTabs } from './use-department-tabs/use-department-tabs';
 import { RotaStatusBadge } from '@/features/rota/components/rota-status-badge/rota-status-badge';
 
 interface DepartmentTabsProps {
   rotaRef: RotaRef;
   status: Rota['status'];
   refreshing?: boolean;
+  archivedName?: string | undefined;
   children: ReactNode;
 }
 
-export function DepartmentTabs({ rotaRef, status, refreshing = false, children }: DepartmentTabsProps) {
+export function DepartmentTabs({ rotaRef, status, refreshing = false, archivedName, children }: DepartmentTabsProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const isPhone = usePhoneLayout();
   const { venueId, departmentId, weekStart } = rotaRef;
-  const requestedDepartment = useRouterState({ select: ({ location }) => location.search.department });
-  const { data: departments } = useSuspenseQuery(
-    refreshing ? refreshingDepartmentsQuery(venueId) : departmentsQuery(venueId),
-  );
-  const { data: statuses } = useSuspenseQuery(
-    refreshing ? refreshingRotaStatusesQuery({ venueId, weekStart }) : rotaStatusesQuery({ venueId, weekStart }),
-  );
+  const { departments, statusOf, chosenId } = useDepartmentTabs({ rotaRef, status, refreshing, archivedName });
 
-  if (departments.length < 2) {
+  if (departments.every(({ id }) => id === departmentId)) {
     return (
       <div className="flex flex-col gap-4 max-lg:gap-2">
         {isPhone && <PhoneDepartmentLine rotaRef={rotaRef} status={status} />}
@@ -47,11 +34,6 @@ export function DepartmentTabs({ rotaRef, status, refreshing = false, children }
       </div>
     );
   }
-  const chosenId = departments.some(({ id }) => id === requestedDepartment)
-    ? String(requestedDepartment)
-    : departmentId;
-  const statusOf = (id: string) => statuses.find((each) => each.departmentId === id)?.status ?? rotaStatus.draft;
-
   return (
     <Tabs value={departmentId} activationMode="manual">
       {isPhone ? (
@@ -68,6 +50,11 @@ export function DepartmentTabs({ rotaRef, status, refreshing = false, children }
               })
             }
           >
+            {departments.every(({ id }) => id !== chosenId) && (
+              <NativeSelectOption value={chosenId} disabled>
+                {t('rota.chooseDepartment')}
+              </NativeSelectOption>
+            )}
             {departments.map((department) => (
               <NativeSelectOption key={department.id} value={department.id}>
                 {department.id === chosenId

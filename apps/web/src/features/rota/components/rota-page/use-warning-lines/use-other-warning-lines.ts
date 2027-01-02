@@ -6,6 +6,7 @@ import { departmentsQuery } from '@/features/departments/queries/department-quer
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { useShiftTimesFormat } from '@/features/rota/hooks/shift-times-format/shift-times-format';
 import { useDurationText } from '@/features/rota/hooks/duration-text/duration-text';
+import { useIsDepartmentNamed } from '@/features/rota/hooks/use-is-department-named/use-is-department-named';
 import { useUnavailableClashText } from '@/features/rota/components/rota-page/unavailable-clash-text/unavailable-clash-text';
 import { rotaRowNameId, shiftButtonId } from '@/features/rota/components/rota-page/focus-target-ids/focus-target-ids';
 import type { WarningLine } from './warning-line';
@@ -22,16 +23,16 @@ export function useOtherWarningLines(rotaRef: RotaRef): WarningLine[] {
     closedDates,
     closes,
     specialDays,
-    staffMembers,
+    knownStaffMembers: staffMembers,
     staffMembersOnRota,
     staffMembersRemovedFromRota,
     timeZone,
   } = useRotaWeek(rotaRef);
   const { data: departments } = useSuspenseQuery(departmentsQuery(rotaRef.venueId));
-  const departmentName =
-    departments.length === 1
-      ? t('rota.departmentClosedWarning.theVenue')
-      : (departments.find(({ id }) => id === rotaRef.departmentId)?.name ?? '');
+  const isDepartmentNamed = useIsDepartmentNamed(rotaRef.venueId);
+  const departmentName = isDepartmentNamed
+    ? (departments.find(({ id }) => id === rotaRef.departmentId)?.name ?? '')
+    : t('rota.departmentClosedWarning.theVenue');
   const onGrid = new Set([...staffMembersOnRota, ...staffMembersRemovedFromRota].map(({ id }) => id));
   const shiftsOnGrid = shifts.filter(({ staffMemberId }) => onGrid.has(staffMemberId));
   const duration = useDurationText();

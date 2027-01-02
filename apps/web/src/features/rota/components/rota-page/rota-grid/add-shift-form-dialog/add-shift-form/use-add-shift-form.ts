@@ -1,4 +1,5 @@
 import { shiftFormSchema, shiftSchema, type ShiftRequest, type StaffMember } from '@rota-ready/shared';
+import { useShiftFormSchema } from '@/features/rota/components/rota-page/rota-grid/use-shift-form-schema/use-shift-form-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
@@ -54,7 +55,8 @@ function useNewShiftForm({ rotaRef, staffMember, day, pickedDays, closeOfShiftDe
   const { data: venueRoles } = useSuspenseQuery(rolesQuery(rotaRef.venueId));
   const [firstChoice] = shiftRoleChoices(staffMember, venueRoles, rotaRef.departmentId);
   const planFor = useShiftDayPlanner({ rotaRef, staffMemberId: staffMember.id, pickedDays, closeOfShiftDepartment });
-  const validate = zodResolver(shiftFormSchema(closeOfShiftDepartment, shifts));
+  const schemaOfForm = useShiftFormSchema(rotaRef.venueId);
+  const validate = zodResolver(schemaOfForm(closeOfShiftDepartment, shifts));
 
   const resolver: Resolver<NewShiftInput, unknown, ShiftRequest> = (values, context, options) => {
     if (pickedDays.length <= 1) {
@@ -122,7 +124,7 @@ type UseAddShiftFormArguments = {
 export function useAddShiftForm({ rotaRef, staffMember, day, onDone }: UseAddShiftFormArguments) {
   const [pickedDays, setPickedDays] = useState([day]);
   const latestPickedDays = useRef(pickedDays);
-  const { staffMembers, timeZone } = useRotaWeek(rotaRef);
+  const { knownStaffMembers: staffMembers, timeZone } = useRotaWeek(rotaRef);
   useHoldForShiftForm({ departmentId: rotaRef.departmentId, weekStart: rotaRef.weekStart, staffMember });
   const closeOfShiftDepartment = useCloseOfNewShiftDepartment(rotaRef, staffMembers);
   const { form, formAsShown, plan, isUntilClose, departmentClose } = useNewShiftForm({
@@ -134,7 +136,7 @@ export function useAddShiftForm({ rotaRef, staffMember, day, onDone }: UseAddShi
   });
   const names = {
     staffMemberName: staffMember.name,
-    departmentName: departmentClose.departmentNameIfSeveral,
+    departmentName: departmentClose.departmentNameIfShown,
     timeZone,
   };
   const reasons = useRefusedDayText(names);

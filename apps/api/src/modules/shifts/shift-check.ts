@@ -12,6 +12,7 @@ import {
   type ShiftWithRole,
 } from './shift-data.js';
 import { closesOf, untilCloseEnd } from '#src/modules/until-close/until-close.js';
+import { mayPutOnRota, type ManagerLimit } from './manager-limit.js';
 
 type OverlapInOtherDepartment = Refused<'shift_overlaps_other_department'> & {
   otherDepartmentShift: NotifiedShiftTimes & { department: string };
@@ -111,12 +112,32 @@ type CheckShiftArguments = {
   venue: Venue;
   weekStart: string;
   request: ShiftRequest;
-  existing?: { id: string; roleId: string; departmentId: string };
+  existing?: { id: string; staffMemberId: string; roleId: string; departmentId: string };
+  limit?: ManagerLimit | null;
 };
+
+type IsBeyondLimitArguments = Pick<CheckShiftArguments, 'weekStart' | 'request'> & {
+  existing: CheckShiftArguments['existing'] | undefined;
+  limit: ManagerLimit;
+  role: { id: string; departmentId: string };
+};
+
+async function isBeyondLimit(
+  tx: Prisma.TransactionClient,
+  { limit, weekStart, request, existing, role }: IsBeyondLimitArguments,
+) {
+  if (role.departmentId !== limit.department.id && role.id !== existing?.roleId) {
+    return true;
+  }
+  if (request.staffMemberId === existing?.staffMemberId) {
+    return false;
+  }
+  return !(await mayPutOnRota(tx, { limit, weekStart, staffMemberId: request.staffMemberId }));
+}
 
 export async function checkShift(
   tx: Prisma.TransactionClient,
-  { venue, weekStart, request, existing }: CheckShiftArguments,
+  { venue, weekStart, request, existing, limit }: CheckShiftArguments,
 ) {
   const startsAt = startInWeek(venue, weekStart, request);
   if (!startsAt) {
@@ -126,7 +147,7 @@ export async function checkShift(
     await shareVenueUntilCommit(tx, venue.id);
   }
   const role = await lockStaffMemberAndFindRole(tx, { venueId: venue.id, request, roleTheShiftHas: existing?.roleId });
-  if (!role) {
+  if (!role || (limit && (await isBeyondLimit(tx, { limit, weekStart, request, existing, role })))) {
     return refuse(apiErrorCode.not_found);
   }
   const departmentId = existing?.departmentId ?? role.departmentId;

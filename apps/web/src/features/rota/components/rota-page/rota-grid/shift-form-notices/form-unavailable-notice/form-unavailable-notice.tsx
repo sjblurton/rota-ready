@@ -22,7 +22,7 @@ export function FormUnavailableNotice({ rotaRef, closeOfShiftDepartment }: FormU
     control,
     name: ['staffMemberId', 'date', 'startTime', 'endTime', 'untilClose', 'roleId'],
   });
-  const { staffMembers } = useRotaWeek(rotaRef);
+  const { knownStaffMembers: staffMembers } = useRotaWeek(rotaRef);
   const unavailableOn = useUnavailableOnRota(rotaRef);
   const clashes = useUnavailableClashesOfShift({
     rotaRef,

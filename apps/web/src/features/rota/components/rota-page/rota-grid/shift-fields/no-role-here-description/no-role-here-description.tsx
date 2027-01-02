@@ -1,8 +1,6 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
 import { FieldDescription } from '@/shadcn/components/ui/field';
-import { departmentsQuery } from '@/features/departments/queries/department-queries/department-queries';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
+import { useNoRoleHereText } from './use-no-role-here-text';
 
 interface NoRoleHereDescriptionProps {
   id: string;
@@ -12,17 +10,11 @@ interface NoRoleHereDescriptionProps {
 }
 
 export function NoRoleHereDescription({ id, rotaRef, staffMemberName, canChooseOne }: NoRoleHereDescriptionProps) {
-  const { t } = useTranslation();
-  const { data: departments } = useSuspenseQuery(departmentsQuery(rotaRef.venueId));
-  const department = departments.find(({ id: candidateId }) => candidateId === rotaRef.departmentId);
-  const noRole =
-    department && departments.length > 1
-      ? t('rota.shift.noRoleInDepartment', { name: staffMemberName, department: department.name })
-      : t('rota.shift.noRoleHere', { name: staffMemberName });
+  const { noRole, roleToChoose, roleToAdd } = useNoRoleHereText({ rotaRef, staffMemberName });
 
   return (
     <FieldDescription id={id}>
-      {noRole} {canChooseOne ? t('rota.shift.chooseRoleToGive') : t('rota.shift.addRoleToGive')}
+      {noRole} {canChooseOne ? roleToChoose : roleToAdd}
     </FieldDescription>
   );
 }

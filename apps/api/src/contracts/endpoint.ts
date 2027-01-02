@@ -1,4 +1,4 @@
-import { apiErrorCode, type ApiErrorCode, type ApiErrorResponse } from '@rota-ready/shared';
+import { apiErrorCode, memberRole, type ApiErrorCode, type ApiErrorResponse } from '@rota-ready/shared';
 import { Router, type Request, type Response } from 'express';
 import type { z } from 'zod';
 import { sendError, type ErrorStatuses } from '#src/lib/http-errors.js';
@@ -19,7 +19,7 @@ type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 type ServerSentEvent = { event: string; data: unknown };
 
 type ContractResponse =
-  | { readonly status: 200 | 201; readonly schema: z.ZodType }
+  | { readonly status: 200 | 201; readonly schema: z.ZodType; readonly managerSchema?: z.ZodType }
   | { readonly status: 200; readonly events: z.ZodType<ServerSentEvent> }
   | { readonly status: 200; readonly contentType: 'image/svg+xml' }
   | { readonly status: 204 };
@@ -206,6 +206,12 @@ async function sendEvents({ res, schema, run, pingIntervalMs }: SendEventsArgume
   res.end();
 }
 
+export type AnswerSchemaForArguments = { readonly schema: z.ZodType; readonly managerSchema?: z.ZodType };
+
+export function answerSchemaFor({ schema, managerSchema }: AnswerSchemaForArguments, role: unknown) {
+  return (role === memberRole.manager && managerSchema) || schema;
+}
+
 type HandleArguments = {
   endpoint: Endpoint;
   dependencies: Dependencies;
@@ -268,7 +274,8 @@ async function handle({
     res.status(204).end();
     return;
   }
-  res.status(response.status).json(response.schema.parse('body' in result ? result.body : undefined));
+  const schema = answerSchemaFor(response, 'role' in access.context ? access.context.role : undefined);
+  res.status(response.status).json(schema.parse('body' in result ? result.body : undefined));
 }
 
 function expressPath(path: string) {

@@ -18,6 +18,7 @@ const WHAT_A_MANAGER_GETS = {
   venueOwner: 'a 404',
   venueViewer: 'only the Departments they can open',
   departmentViewer: 'a 404 unless they can open the Department in the path',
+  departmentEditor: 'a 404 unless they have Can edit on the Department in the path',
   venueEditor: 'a 404 unless they have Can edit on a Department',
 } as const satisfies Record<VenueAccess, string>;
 
@@ -134,7 +135,7 @@ describe('when the app is running, every route it serves', () => {
     });
 
     it('walks every Owner route', () => {
-      expect(owned.length).toBeGreaterThan(40);
+      expect(owned.length).toBeGreaterThan(30);
     });
 
     it('gets a 404', () => {

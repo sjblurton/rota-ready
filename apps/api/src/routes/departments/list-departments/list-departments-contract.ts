@@ -7,7 +7,7 @@ export const listDepartmentsContract = contract({
   access: 'venueViewer',
   summary: "List the Venue's active Departments, the first Department first",
   description:
-    'Archived Departments are left out. A Manager is listed only the Departments they have Can view or Can edit on.',
+    'Archived Departments are left out. A Manager is listed only the Departments they have Can view or Can edit on, and told with `canEdit` which of them they have Can edit on.',
   params: venuePathSchema,
   response: { status: 200, schema: departmentListSchema },
   errors: {},

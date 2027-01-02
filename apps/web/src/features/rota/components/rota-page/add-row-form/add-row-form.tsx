@@ -8,7 +8,7 @@ import { useUnsavedChangesRef } from '@/lib/use-unsaved-changes-ref/use-unsaved-
 import { Button } from '@/shadcn/components/ui/button';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { AddRowFields } from './add-row-fields/add-row-fields';
-import { NewStaffMemberRowDialog } from './new-staff-member-row-dialog/new-staff-member-row-dialog';
+import { NewStaffMember } from './new-staff-member/new-staff-member';
 import { useAddRowForm } from './use-add-row-form';
 
 interface AddRowFormProps {
@@ -25,7 +25,6 @@ export function AddRowForm({ rotaRef, onAdded }: AddRowFormProps) {
   const canChoose = onlyRole && notOnRota.length > 0;
   const holdsOpenWhileAddingRef = useUnsavedChangesRef({ hasChanges: false, isSaving: isPending });
   const submit: ComponentProps<'form'>['onSubmit'] = (event) => void form.handleSubmit(onSubmit)(event);
-  const newStaffMember = <NewStaffMemberRowDialog rotaRef={rotaRef} onAdded={onAdded} />;
   const addedRole = onlyRole && chosenFromElsewhere && (
     <FieldDescription>
       {asksForRole
@@ -52,7 +51,7 @@ export function AddRowForm({ rotaRef, onAdded }: AddRowFormProps) {
             </form>
           )}
           <fieldset disabled={isPending} className="contents">
-            {newStaffMember}
+            <NewStaffMember rotaRef={rotaRef} onAdded={onAdded} />
           </fieldset>
         </DialogBody>
         {showsForm && (
@@ -79,7 +78,7 @@ export function AddRowForm({ rotaRef, onAdded }: AddRowFormProps) {
           {addedRole}
         </form>
       )}
-      {newStaffMember}
+      <NewStaffMember rotaRef={rotaRef} onAdded={onAdded} />
     </div>
   );
 }

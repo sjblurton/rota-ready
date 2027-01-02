@@ -15,7 +15,7 @@ type UseTakeTheirsArguments = {
 };
 
 export function useTakeTheirs({ rotaRef, seen, form, onTakeTheirs }: UseTakeTheirsArguments) {
-  const { timeZone, staffMembers } = useRotaWeek(rotaRef);
+  const { timeZone, knownStaffMembers: staffMembers } = useRotaWeek(rotaRef);
   const { data: venueRoles } = useSuspenseQuery(rolesQuery(rotaRef.venueId));
 
   return function takeTheirs(theirs: Shift) {

@@ -50,6 +50,7 @@ export function ShiftFields({
     nameOf,
     onRoleChange,
     onRoleAdded,
+    offersNewRole,
   } = useShiftFields(rotaRef, currentRole);
 
   return (
@@ -83,7 +84,9 @@ export function ShiftFields({
               ))}
             </NativeSelectOptGroup>
           )}
-          {chosenStaffMember && <NativeSelectOption value={NEW_ROLE}>{t('rota.shift.newRole')}</NativeSelectOption>}
+          {chosenStaffMember && offersNewRole && (
+            <NativeSelectOption value={NEW_ROLE}>{t('rota.shift.newRole')}</NativeSelectOption>
+          )}
         </NativeSelect>
         {chosenStaffMember && hasNoRoleHere && (
           <NoRoleHereDescription

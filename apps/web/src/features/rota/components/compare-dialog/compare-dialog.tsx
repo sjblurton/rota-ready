@@ -1,22 +1,18 @@
-import { memberRole } from '@rota-ready/shared';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { ChartNoAxesColumn } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Dialog } from '@/components/dialog/dialog';
 import { DialogContent } from '@/components/dialog-content/dialog-content';
 import type { RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
-import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
-import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
 import { Button } from '@/shadcn/components/ui/button';
 import { DialogTrigger } from '@/shadcn/components/ui/dialog';
+import { useCompareDialog } from './use-compare-dialog';
 import { ComparisonView } from './comparison-view/comparison-view';
 
 export function CompareDialog({ rotaRef }: { rotaRef: RotaRef }) {
   const { t } = useTranslation();
-  const isPhone = usePhoneLayout();
-  const { data: venue } = useSuspenseQuery(venueQuery(rotaRef.venueId));
+  const { isPhone, isOffered } = useCompareDialog(rotaRef);
 
-  if (venue.memberRole !== memberRole.owner) {
+  if (!isOffered) {
     return null;
   }
 

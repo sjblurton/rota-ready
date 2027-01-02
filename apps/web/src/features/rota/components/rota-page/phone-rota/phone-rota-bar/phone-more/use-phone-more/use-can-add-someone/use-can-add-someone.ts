@@ -1,3 +1,4 @@
+import { memberRole } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRotaWeek, type RotaRef } from '@/features/rota/queries/rota-queries/rota-queries';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
@@ -10,5 +11,6 @@ export function useCanAddSomeone(rotaRef: RotaRef) {
   const { data: roles } = useSuspenseQuery(rolesQuery(rotaRef.venueId));
   const hasRoleHere = roles.some(({ departmentId }) => departmentId === rotaRef.departmentId);
   const isSomeoneOffRota = staffMembers.length > staffMembersOnRota.length;
-  return (hasRoleHere && isSomeoneOffRota) || !isAtStaffMemberLimit(staffMembers, venue.plan);
+  const canAddNew = venue.memberRole === memberRole.owner && !isAtStaffMemberLimit(staffMembers, venue.plan);
+  return (hasRoleHere && isSomeoneOffRota) || canAddNew;
 }

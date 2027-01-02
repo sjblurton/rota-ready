@@ -19,7 +19,7 @@ type OpenAddArguments = { staffMemberId: string; day: string };
 function useAddDialog({ rotaRef, date, headingRef }: UseDaySheetDialogsArguments) {
   const [adding, setAdding] = useState<OpenAddArguments | null>(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
-  const { staffMembers, timeZone } = useRotaWeek(rotaRef);
+  const { knownStaffMembers: staffMembers, timeZone } = useRotaWeek(rotaRef);
   const queryClient = useQueryClient();
   const focusTargets = useRotaFocusTargets();
 

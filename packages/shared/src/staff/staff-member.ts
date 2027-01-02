@@ -119,6 +119,14 @@ export type StaffMember = z.infer<typeof staffMemberSchema>;
 
 export const staffMemberListSchema = z.array(staffMemberSchema);
 
+export const managerStaffMemberSchema = staffMemberSchema
+  .pick({ id: true, name: true, usualRole: true, roles: true, targetHours: true, maximumHours: true, version: true })
+  .extend({ email: z.null(), phone: z.null(), note: z.null() });
+
+export type ManagerStaffMember = z.infer<typeof managerStaffMemberSchema>;
+
+export const managerStaffMemberListSchema = z.array(managerStaffMemberSchema);
+
 const nameCollator = new Intl.Collator('en-GB', { sensitivity: 'base', numeric: true });
 
 export function byStaffMemberName(a: { name: string }, b: { name: string }): number {

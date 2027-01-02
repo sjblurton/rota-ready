@@ -739,7 +739,8 @@
       "bankHoliday": "Bank Holiday: hours stay the same unless you add a Special Day",
       "unavailableAllDay": "Unavailable all day: dates off, or all day every week",
       "unavailablePartDay": "Unavailable part of the day: the times show in the cell",
-      "unavailablePartDayPhone": "Unavailable part of the day: tap the day to see the times"
+      "unavailablePartDayPhone": "Unavailable part of the day: tap the day to see the times",
+      "bankHolidayAsManager": "Bank Holiday: hours stay the same unless the Owner adds a Special Day"
     },
     "shiftMarkKey": {
       "label": "Marks on Shift boxes",
@@ -816,7 +817,9 @@
       "chooseRoleToGive": "Choose one to give them, or add a New Role.",
       "addRoleToGive": "Add a New Role to give them one.",
       "giveRole": "Give {{name}} a Role",
-      "notes": "Notes (optional)"
+      "notes": "Notes (optional)",
+      "chooseRoleToGiveAsManager": "Choose one to give them.",
+      "askOwnerForRole": "Ask the Owner to add a Role."
     },
     "newShiftRole": {
       "title": "New Role",
@@ -1021,7 +1024,8 @@
       "phoneTitle": "Publish this Rota?",
       "description": {
         "owner": "Rota Ready won't message anyone. Next, you can message your staff group on WhatsApp and send each person their Staff Link. You can still change Shifts afterwards, but you can't unpublish a Rota.",
-        "rota_ready": "Each Staff Member with Shifts on this Rota who has an email address is emailed their Staff Link. The next screen has the link to send anyone else. You can still change Shifts afterwards, but you can't unpublish a Rota."
+        "rota_ready": "Each Staff Member with Shifts on this Rota who has an email address is emailed their Staff Link. The next screen has the link to send anyone else. You can still change Shifts afterwards, but you can't unpublish a Rota.",
+        "manager": "Each Staff Member with Shifts on this Rota who has an email address is emailed their Staff Link. Ask the Owner to send anyone else theirs. You can still change Shifts afterwards, but you can't unpublish a Rota."
       },
       "canStillPublish": "You can still publish.",
       "warningsListLabel": "Open warnings",
@@ -1033,7 +1037,8 @@
       "phonePublishedTitle": "Published this Rota",
       "notified": {
         "owner": "Rota Ready hasn't messaged anyone. Message the group to say the Rota is out, then send a Staff Link to anyone who is new or asks for theirs.",
-        "rota_ready": "Each Staff Member with Shifts this Week who has an email address was emailed their Staff Link. For anyone marked No email or Failed, use WhatsApp or Copy link."
+        "rota_ready": "Each Staff Member with Shifts this Week who has an email address was emailed their Staff Link. For anyone marked No email or Failed, use WhatsApp or Copy link.",
+        "manager": "Each Staff Member with Shifts this Week who has an email address was emailed their Staff Link. For anyone marked No email or Failed, ask the Owner to send it."
       },
       "nobodyToNotify": {
         "owner": "Nobody has Shifts this Week, so there's no one to notify.",
@@ -1047,7 +1052,8 @@
       "phoneTitle": "Send updates for this Rota?",
       "description": {
         "owner": "Rota Ready won't message anyone, but Staff Links will show the changes. Next, you can see what changed for each person, message your staff group on WhatsApp and send Staff Links.",
-        "rota_ready": "Each Staff Member affected by a new, Changed or Removed Shift who has an email address is emailed their Staff Link and what changed. For anyone else, the next screen has what changed and their link to send."
+        "rota_ready": "Each Staff Member affected by a new, Changed or Removed Shift who has an email address is emailed their Staff Link and what changed. For anyone else, the next screen has what changed and their link to send.",
+        "manager": "Each Staff Member affected by a new, Changed or Removed Shift who has an email address is emailed their Staff Link and what changed. For anyone else, the next screen has what changed. Ask the Owner to send them their link."
       },
       "confirm": "Send Updates",
       "sending": "Sending…",
@@ -1062,7 +1068,8 @@
       },
       "notified": {
         "owner": "Rota Ready hasn't messaged anyone. Message the group to say the Rota has changed, then send a Staff Link to anyone who is new or asks for theirs.",
-        "rota_ready": "Each affected Staff Member who has an email address was emailed their Staff Link and what changed. For anyone marked No email or Failed, tell them with WhatsApp or Copy link."
+        "rota_ready": "Each affected Staff Member who has an email address was emailed their Staff Link and what changed. For anyone marked No email or Failed, tell them with WhatsApp or Copy link.",
+        "manager": "Each affected Staff Member who has an email address was emailed their Staff Link and what changed. For anyone marked No email or Failed, tell them yourself and ask the Owner to send their link."
       },
       "nobodyToNotify": {
         "owner": "Nothing had changed since the last update, so there's no one to notify.",
@@ -1132,7 +1139,8 @@
           "published_department": "The {{department}} Rota at {{venueName}} for the week of {{date}} is out. Check your link to see your Shifts. Reply if you need your link.",
           "updated_department": "The {{department}} Rota at {{venueName}} for the week of {{date}} has changed. Check your link to see your Shifts. Reply if you need your link."
         }
-      }
+      },
+      "askOwner": "Ask the Owner to send these"
     },
     "copyLastWeek": {
       "button": "Copy Last Week",
@@ -1250,7 +1258,9 @@
       "venueClosed": "The Venue is closed that day",
       "noCloseTime": "An Until Close Shift on a day with no closing time",
       "notFollowingClose": "An Until Close Shift that couldn't move with the closing time"
-    }
+    },
+    "chooseDepartment": "Choose a Department",
+    "noStaffAsManager": "Nobody works this Department's Roles yet. Ask the Owner to add Staff Members."
   },
   "staff": {
     "title": "Staff",

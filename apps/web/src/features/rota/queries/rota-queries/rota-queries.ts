@@ -1,14 +1,17 @@
 import {
   draftAllowanceSchema,
   minutesWorked,
+  memberRole,
   planAllows,
   rotaSchema,
   rotaViewSchema,
   rotaStatusesSchema,
   rotaStatus,
   receivedShiftNeedShortfallListSchema,
+  type Role,
   type Rota,
   type Shift,
+  type StaffMember,
 } from '@rota-ready/shared';
 import {
   hashKey,
@@ -27,6 +30,7 @@ import {
   useHeldShiftForms,
   withStaffMembersOfForms,
 } from '@/features/rota/hooks/shift-forms/shift-forms';
+import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
 import { staffMembersQuery } from '@/features/staff-members/queries/staff-member-queries/staff-member-queries';
 import { venueQuery } from '@/features/venues/queries/venue-queries/venue-queries';
 import { apiGet, retryUnlessNotFound } from '@/lib/api/api';
@@ -166,15 +170,38 @@ export function useShownRota(rotaRef: RotaRef) {
   return rotaWithOpenFormsInPlace(rota, useHeldShiftForms(rotaRef));
 }
 
+interface StaffOfDepartmentArguments {
+  staffMembers: StaffMember[];
+  roles: Role[];
+  departmentId: string;
+  onRota: Set<string>;
+}
+
+function staffOfDepartment({ staffMembers, roles, departmentId, onRota }: StaffOfDepartmentArguments) {
+  const ofDepartment = new Set(roles.filter((role) => role.departmentId === departmentId).map(({ id }) => id));
+  return staffMembers.filter(
+    ({ id, roles: theirs }) => onRota.has(id) || theirs.some((role) => ofDepartment.has(role.id)),
+  );
+}
+
 export function useRotaWeek(rotaRef: RotaRef) {
   const rota = useShownRota(rotaRef);
   const { data: listed } = useSuspenseQuery(staffMembersQuery(rotaRef.venueId));
-  const staffMembers = withStaffMembersOfForms(listed, useHeldShiftForms(rotaRef));
   const { data: venue } = useSuspenseQuery(venueQuery(rotaRef.venueId));
+  const { data: roles } = useSuspenseQuery(rolesQuery(rotaRef.venueId));
   const onRota = new Set(rota.rows.map(({ staffMemberId }) => staffMemberId));
   const withRemovedShifts = new Set(rota.removedShifts.map(({ staffMemberId }) => staffMemberId));
+  const usable =
+    venue.memberRole === memberRole.manager
+      ? staffOfDepartment({ staffMembers: listed, roles, departmentId: rotaRef.departmentId, onRota })
+      : listed;
+  const heldForms = useHeldShiftForms(rotaRef);
+  const staffMembers = withStaffMembersOfForms(usable, heldForms);
+  const knownStaffMembers = withStaffMembersOfForms(listed, heldForms);
   const staffMembersOnRota = staffMembers.filter(({ id }) => onRota.has(id));
-  const staffMembersRemovedFromRota = staffMembers.filter(({ id }) => !onRota.has(id) && withRemovedShifts.has(id));
+  const staffMembersRemovedFromRota = knownStaffMembers.filter(
+    ({ id }) => !onRota.has(id) && withRemovedShifts.has(id),
+  );
   return {
     status: rota.status,
     rows: [...staffMembersOnRota, ...staffMembersRemovedFromRota],
@@ -193,6 +220,7 @@ export function useRotaWeek(rotaRef: RotaRef) {
     unavailable: rota.unavailable,
     closes: rota.closes,
     staffMembers,
+    knownStaffMembers,
     timeZone: venue.timeZone,
     staffNotifiedBy: planAllows[venue.plan].staffNotifiedBy,
   };

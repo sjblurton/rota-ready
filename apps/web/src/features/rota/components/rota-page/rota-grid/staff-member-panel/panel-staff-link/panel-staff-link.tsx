@@ -1,6 +1,6 @@
 import type { StaffMember } from '@rota-ready/shared';
 import { StaffLinkDialog } from '@/features/staff-links/components/staff-link-dialog/staff-link-dialog';
-import { usePhoneLayout } from '@/lib/phone-layout/phone-layout';
+import { usePanelStaffLink } from './use-panel-staff-link/use-panel-staff-link';
 
 interface PanelStaffLinkProps {
   venueId: string;
@@ -8,8 +8,11 @@ interface PanelStaffLinkProps {
 }
 
 export function PanelStaffLink({ venueId, staffMember }: PanelStaffLinkProps) {
-  const isPhone = usePhoneLayout();
-  const layout = isPhone ? '[&>button]:min-h-12.5 [&>button]:text-base [&>button]:font-semibold' : 'items-start';
+  const { isOffered, layout } = usePanelStaffLink(venueId);
+
+  if (!isOffered) {
+    return null;
+  }
 
   return (
     <div className={`flex shrink-0 flex-col ${layout}`}>

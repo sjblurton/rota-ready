@@ -15,7 +15,7 @@ export function useShiftNotices(rotaRef: RotaRef, closeOfShiftDepartment: CloseO
   const { t, i18n } = useTranslation();
   const clashText = useUnavailableClashText();
   const [openedAt] = useState(() => new Date());
-  const { staffMembers } = useRotaWeek(rotaRef);
+  const { knownStaffMembers: staffMembers } = useRotaWeek(rotaRef);
   const { control } = useFormContext<z.input<ReturnType<typeof shiftFormSchema>>>();
   const [date, startTime, endTime, untilClose, staffMemberId, roleId] = useWatch({
     control,

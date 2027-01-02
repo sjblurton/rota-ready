@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { apiErrorStatus } from '#src/lib/http-errors.js';
 import type { Access } from '#src/contracts/checks/access.js';
 import { listedErrorCodes } from '#src/contracts/listed-error-codes.js';
-import type { AnyContract, EndpointGroup } from '#src/contracts/endpoint.js';
+import type { AnswerSchemaForArguments, AnyContract, EndpointGroup } from '#src/contracts/endpoint.js';
 
 const BEARER_SCHEME = 'supabaseAccessToken';
 
@@ -28,6 +28,11 @@ const accessDocumentation: Record<Access, { description: string; bearerToken: bo
   departmentViewer: {
     description:
       "A signed-in User who is the Owner of the path's Venue, or a Manager of it on Pro with Can view or Can edit on the path's Department. A Manager with No access to the Department gets the same 404 as for a Department that does not exist. A member of another Venue and an outsider get a 404.",
+    bearerToken: true,
+  },
+  departmentEditor: {
+    description:
+      "A signed-in User who is the Owner of the path's Venue, or a Manager of it on Pro with Can edit on the path's Department. A Manager with Can view or No access on it gets the same 404 as for a Department that does not exist. A member of another Venue and an outsider get a 404.",
     bearerToken: true,
   },
   venueEditor: {
@@ -69,6 +74,10 @@ function errorResponses(declared: AnyContract) {
   );
 }
 
+function answersOf({ schema, managerSchema }: AnswerSchemaForArguments) {
+  return managerSchema ? z.union([schema, managerSchema]) : schema;
+}
+
 function successResponse({ response }: AnyContract) {
   if (response.status === 204) {
     return { '204': { description: 'No content' } };
@@ -89,7 +98,7 @@ function successResponse({ response }: AnyContract) {
   return {
     [String(response.status)]: {
       description: 'OK',
-      content: { 'application/json': { schema: z.toJSONSchema(response.schema, { io: 'output' }) } },
+      content: { 'application/json': { schema: z.toJSONSchema(answersOf(response), { io: 'output' }) } },
     },
   };
 }

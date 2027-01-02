@@ -46,6 +46,7 @@ const FIELDS_A_MANAGER_MAY_GET = new Set([
   'staffApp',
   'letters',
   'closeDownMinutes',
+  'canEdit',
   'departmentId',
   'status',
   'weekStart',

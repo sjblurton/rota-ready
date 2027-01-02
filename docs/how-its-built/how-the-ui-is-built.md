@@ -71,7 +71,7 @@ apps/web/src/
   i18n/          the words on screen
 ```
 
-I [didn't group by page](../adr/0008-feature-folders-for-apps-web.md), because a form that adds a Staff Member might be wanted in more than one place, and [the Rota uses that one](../../apps/web/src/features/rota/components/rota-page/add-row-form/new-staff-member-row-dialog/new-staff-member-row-dialog.tsx).
+I [didn't group by page](../adr/0008-feature-folders-for-apps-web.md), because a form that adds a Staff Member might be wanted in more than one place, and [the Rota uses that one](../../apps/web/src/features/rota/components/rota-page/add-row-form/new-staff-member/new-staff-member-row-dialog/new-staff-member-row-dialog.tsx).
 
 The rest stays private where it can. "We're only exporting the parents or the uncles. We're not exporting the children." [A lint rule](../../packages/eslint-config/src/rules/private-children.ts), a check that runs on the code, locks that in.
 

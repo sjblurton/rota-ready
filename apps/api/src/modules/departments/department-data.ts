@@ -33,6 +33,14 @@ export function findFirstActiveDepartment(db: DbClient, venueId: string) {
 
 type FindDepartmentOfVenueArguments = { venueId: string; id: string };
 
+export async function findArchivedDepartmentName(db: DbClient, { venueId, id }: DepartmentKey) {
+  const archived = await db.department.findFirst({
+    where: { id, venueId, archivedAt: { not: null } },
+    select: { name: true },
+  });
+  return archived?.name;
+}
+
 export function findDepartmentOfVenue(db: DbClient, { venueId, id }: FindDepartmentOfVenueArguments) {
   return db.department.findFirst({
     where: { id, venueId },

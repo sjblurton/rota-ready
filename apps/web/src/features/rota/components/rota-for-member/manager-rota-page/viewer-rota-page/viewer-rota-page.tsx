@@ -43,7 +43,7 @@ export function ViewerRotaPage({ rotaRef, thisWeekStart, today }: ViewerRotaPage
         today={today}
         department={departmentId}
       />
-      <DepartmentTabs rotaRef={rotaRef} status={rota.status} refreshing>
+      <DepartmentTabs rotaRef={rotaRef} status={rota.status} refreshing archivedName={rota.archivedDepartment}>
         <ViewerDaySheet key={`${departmentId}-${weekStart}`} rota={rota} days={days} timeZone={venue.timeZone}>
           {isPhone ? (
             <PhoneViewerRota rota={rota} days={days} timeZone={venue.timeZone} />

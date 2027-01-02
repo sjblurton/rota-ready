@@ -36,14 +36,6 @@ export function findLiveShiftsOfActiveStaffInWeek(
 
 export type ShiftToCopy = Awaited<ReturnType<typeof findLiveShiftsOfActiveStaffInWeek>>[number];
 
-export async function findStaffMemberIdsOfDepartment(db: DbClient, departmentId: string) {
-  const roles = await db.staffMemberRole.findMany({
-    where: { role: { departmentId, archivedAt: null } },
-    select: { staffMemberId: true },
-  });
-  return roles.map(({ staffMemberId }) => staffMemberId);
-}
-
 export function createShifts(db: DbClient, data: Prisma.ShiftCreateManyInput[]) {
   return db.shift.createMany({ data });
 }

@@ -14,6 +14,17 @@ export async function findDepartmentIdsWithAccess(
   return rows.map(({ departmentId }) => departmentId);
 }
 
+export async function findDepartmentIdsWithEditAccess(
+  db: DbClient,
+  { userId, venueId }: FindDepartmentIdsWithAccessArguments,
+) {
+  const rows = await db.departmentAccess.findMany({
+    where: { userId, level: departmentAccessLevel.edit, department: { venueId } },
+    select: { departmentId: true },
+  });
+  return rows.map(({ departmentId }) => departmentId);
+}
+
 export async function hasEditAccessInVenue(db: DbClient, { userId, venueId }: FindDepartmentIdsWithAccessArguments) {
   const rows = await db.departmentAccess.count({
     where: { userId, level: departmentAccessLevel.edit, department: { venueId, archivedAt: null } },

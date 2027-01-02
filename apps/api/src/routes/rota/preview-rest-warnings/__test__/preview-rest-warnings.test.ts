@@ -281,8 +281,8 @@ describe('POST /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/r
       await preview(MONDAY_9_TO_5, { as: EDITOR });
     });
 
-    it('is told nothing', async () => {
-      expect([response.status, await response.json()]).toEqual([404, { code: 'not_found' }]);
+    it('is answered', () => {
+      expect(response.status).toBe(200);
     });
   });
 });

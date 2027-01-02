@@ -8,14 +8,10 @@ import { WeekHeads } from './week-heads/week-heads';
 interface ComparisonPeopleProps {
   rotaRef: RotaRef;
   comparison: Comparison;
-  hasSeveralDepartments: boolean;
+  isDepartmentNamed: boolean;
 }
 
-export function ComparisonPeople({
-  rotaRef,
-  comparison: { weeks, staff },
-  hasSeveralDepartments,
-}: ComparisonPeopleProps) {
+export function ComparisonPeople({ rotaRef, comparison: { weeks, staff }, isDepartmentNamed }: ComparisonPeopleProps) {
   const { t } = useTranslation();
   if (staff.length === 0) {
     return <p className="text-muted-foreground">{t('rota.compare.nobody')}</p>;
@@ -49,7 +45,7 @@ export function ComparisonPeople({
         ))}
       </ul>
       <p className="text-sm text-muted-foreground">
-        {t(hasSeveralDepartments ? 'rota.compare.lateNoteDepartments' : 'rota.compare.lateNote')}
+        {t(isDepartmentNamed ? 'rota.compare.lateNoteDepartments' : 'rota.compare.lateNote')}
       </p>
     </div>
   );

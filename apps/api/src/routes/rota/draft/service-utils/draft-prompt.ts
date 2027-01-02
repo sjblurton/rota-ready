@@ -48,7 +48,7 @@ export interface ShiftToDraftAround {
   staffMember: { name: string; archivedAt: Date | null };
   departmentId: string;
   department: { name: string };
-  role: { name: string };
+  role: { name: string } | null;
   startsAt: Date;
   endsAt: Date;
   untilClose: boolean;
@@ -208,7 +208,9 @@ function shiftLine(shift: ShiftToDraftAround, context: Context, shouldIncludeIso
     ? `${formatDate(startsAt, { timeZone })} (${date})`
     : formatDate(startsAt, { timeZone });
   const times = `${formatShiftTimes(startsAt, endsAt, { timeZone })}${untilClose ? ' (until close)' : ''}`;
-  const where = shift.departmentId === departmentId ? role.name : `${role.name}, ${department.name} Department`;
+  const roleName = role?.name ?? '';
+  const elsewhere = [role?.name, `${department.name} Department`].filter(Boolean).join(', ');
+  const where = shift.departmentId === departmentId ? roleName : elsewhere;
   return `- ${day}, ${times}: ${whoWorks(shift, context)}, ${where}`;
 }
 

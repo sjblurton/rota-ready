@@ -164,8 +164,8 @@ describe('GET /api/venues/:venueId/departments/:departmentId/rotas/:weekStart/sh
       await shortfalls(MANAGER);
     });
 
-    it('responds with 404', () => {
-      expect(response.status).toBe(404);
+    it('responds with 200', () => {
+      expect(response.status).toBe(200);
     });
   });
 

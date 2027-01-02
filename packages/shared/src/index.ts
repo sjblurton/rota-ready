@@ -20,6 +20,7 @@ export * from './rota/shift-form.js';
 export * from './rota/shift-days.js';
 export * from './rota/rota.js';
 export * from './rota/notify-staff.js';
+export * from './rota/manager-answers.js';
 export * from './rota/discard-changes.js';
 export * from './rota/rota-view.js';
 export * from './rota/comparison.js';

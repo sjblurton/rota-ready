@@ -9,6 +9,7 @@ type FindSameShiftArguments = {
   untilClose: boolean;
   roleId: string;
   notes: string | null;
+  departmentId?: string;
 };
 
 export function findSameShift(db: DbClient, { endsAt, ...shift }: FindSameShiftArguments) {

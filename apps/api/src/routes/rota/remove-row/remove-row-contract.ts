@@ -11,7 +11,7 @@ const removedRowErrorStatuses = {
 export const removeRowContract = contract({
   method: 'delete',
   path: '/api/venues/{venueId}/departments/{departmentId}/rotas/{weekStart}/rows/{staffMemberId}',
-  access: 'venueOwner',
+  access: 'departmentEditor',
   summary: "Remove a Staff Member's row from a Department's Rota",
   description:
     "Deletes the Staff Member's Shifts of the Week with the row. A Week that has ended, or a Shift that has started, refuses it. The body carries the Shifts the person saw: when one it would delete has been added or changed since, nothing is removed and the refusal is shift_out_of_date. With no body nothing is checked.",
