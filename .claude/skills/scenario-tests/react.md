@@ -34,4 +34,4 @@ Vitest and testing-library.
   ```
 
 - **Mocks:** if an outside boundary really must be stubbed, `vi.mock(…)` is hoisted and stays in each test file, with return values set in that file's top-level `beforeEach`.
-- **Over the file budget:** split by area into self-contained `Component.<area>.dom.test.tsx` files, each with its own setup and mocks. Shared data (fixtures, base payloads) can go in `Component.fixtures.ts`.
+- **Over the file budget:** split by area into self-contained `Component.<area>.test.tsx` files (`.dom.test.tsx` when they need a DOM), each with its own setup and mocks. Shared data (fixtures, base payloads) can go in `Component.fixtures.ts`.

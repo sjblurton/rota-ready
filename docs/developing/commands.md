@@ -31,7 +31,7 @@ CI, the checks GitHub runs on a pull request (PR), runs [most of these](ci.md#th
 | `pnpm lint:suppressions <base>` | Fails if that file allows more errors than `<base>` does |
 | `pnpm typecheck` | Checks the TypeScript types in every package |
 | `pnpm knip` | Finds unused files, exports and packages. Run `pnpm install` first |
-| `pnpm knip:production` | Finds exports that only a test uses, except in `packages/shared`. [What to do about one](run-the-tests.md#an-export-only-a-test-uses) |
+| `pnpm knip:production` | Finds files and exports that only a test uses, with [some gaps](run-the-tests.md#an-export-only-a-test-uses). [What to do about one](run-the-tests.md#an-export-only-a-test-uses) |
 | `pnpm check:docs` | Finds [broken links and long pages](writing-pages.md#who-checks-what) |
 | `pnpm docs:build`, `pnpm docs:dev` | Builds [the docs site](ci.md#the-docs-site), or runs it while you write |
 | `pnpm check:base-web` | Type-checks `main`'s web app against your shared code |

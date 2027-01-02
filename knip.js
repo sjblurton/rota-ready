@@ -10,10 +10,18 @@ const waitingForPullRequest1593 = {
   'apps/web/src/features/rota/queries/rota-queries/rota-queries.ts': ['exports'],
 };
 
+const waitingForTheDemoIssue1315 = {
+  'apps/api/src/ready-made-venue/build-ready-made-venue.ts': ['files'],
+};
+
 export default {
   ignore: ['**/src/shadcn/**'],
   ignoreDependencies: ['squawk-cli'],
-  ignoreIssues: { ...typesOurStandInsImplement, ...waitingForPullRequest1593 },
+  ignoreIssues: {
+    ...typesOurStandInsImplement,
+    ...waitingForPullRequest1593,
+    ...waitingForTheDemoIssue1315,
+  },
   workspaces: {
     '.': { entry: ['.github/scripts/*.{mjs,ts}!', '.claude/hooks/*.mjs!', '.claude/skills/*/*.mjs!'] },
     'apps/api': {
@@ -34,6 +42,7 @@ export default {
         'e2e/component-pictures/main.tsx',
         'e2e/component-pictures/samples/*.tsx',
       ],
+      project: ['**/*.{ts,tsx,js,mjs,css}!', '!e2e/**!'],
     },
   },
 };

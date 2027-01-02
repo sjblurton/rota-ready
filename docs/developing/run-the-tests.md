@@ -50,10 +50,10 @@ Web unit tests run in Node, which has no DOM: no page, no elements and no window
 
 ## An export only a test uses
 
-An export is anything a file marks with `export`, so that other files can use it. CI fails when only a test uses one, because the test then reaches past the code's real entry point, which is what the app itself calls. The check does not cover `packages/shared`, whose [index file](../../packages/shared/src/index.ts) passes on every export. To see the list:
+An export is anything a file marks with `export`, so that other files can use it. CI fails when only a test uses one, or a whole file, because the test then reaches past the code's real entry point, which is what the app itself calls. The check misses what the [index file of `packages/shared`](../../packages/shared/src/index.ts) passes on, and the exports of the scripts you run, such as those in `.github/scripts`. To see the list:
 
 ```sh
 pnpm knip:production
 ```
 
-Remove the `export` and test through what the app calls: the exported hook, the service or the route. A type that only our stand-in for an outside service needs goes in the ignore list in [`knip.js`](../../knip.js).
+Remove the `export` and test through what the app calls: the exported hook, the service or the route. A type that only our stand-in for an outside service needs is the exception: add its file to the ignore list in [`knip.js`](../../knip.js), which then skips every type in that file.

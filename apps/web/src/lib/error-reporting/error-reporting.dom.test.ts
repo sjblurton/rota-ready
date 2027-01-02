@@ -64,13 +64,16 @@ describe('error reporting', () => {
     });
   });
 
-  describe('when a Staff Link token is in the text of a crash', () => {
+  describe.each([
+    ['raw', 'at /s/abc/def'],
+    ['encoded', 'at /s/abc%2Fdef'],
+  ])('when the text of a crash holds the %s Staff Link token', (_name, text) => {
     beforeEach(() => {
-      reporting.reportCrash(new Error('at /s/abc/def and /s/abc%2Fdef'));
+      reporting.reportCrash(new Error(text));
     });
 
-    it('replaces the raw and the encoded token in the message', () => {
-      expect(sent[0]?.message).toBe('at /s/:token and /s/:token');
+    it('replaces the token in the message', () => {
+      expect(sent[0]?.message).toBe('at /s/:token');
     });
 
     it('leaves no token in the stack', () => {
