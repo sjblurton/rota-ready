@@ -46,11 +46,11 @@ The tests make their own databases, so your dev data is left alone. [Test databa
 
 ## A web test that needs a DOM
 
-Web unit tests run in Node, which has no DOM: no page, no elements and no window. A test that needs one, such as a test of a hook, is named `*.dom.test.ts` or `*.dom.test.tsx`. Vitest runs those files in [jsdom](https://github.com/jsdom/jsdom), a DOM written in JavaScript, and everything else stays in Node.
+Web unit tests run in Node, which has no DOM: no page, no elements and no window. A test that needs one, such as a test of a hook (a React function whose name starts with `use`), is named `*.dom.test.ts` or `*.dom.test.tsx`. Vitest runs those files in [jsdom](https://github.com/jsdom/jsdom), a DOM written in JavaScript, and everything else stays in Node.
 
 ## An export only a test uses
 
-CI fails when only a test uses an export, because the test then reaches past the code's real entry point. To see the list:
+An export is anything a file marks with `export`, so that other files can use it. CI fails when only a test uses one, because the test then reaches past the code's real entry point, which is what the app itself calls. The check does not cover `packages/shared`, whose [index file](../../packages/shared/src/index.ts) passes on every export. To see the list:
 
 ```sh
 pnpm knip:production

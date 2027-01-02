@@ -52,6 +52,7 @@ describe('useElementReferences', () => {
 
     beforeEach(() => {
       removePorter?.();
+      chef.focus();
       isFocused = registry.focus('porter');
     });
 
@@ -60,7 +61,7 @@ describe('useElementReferences', () => {
     });
 
     it('leaves focus where it was', () => {
-      expect(document.activeElement).toBe(document.body);
+      expect(document.activeElement).toBe(chef);
     });
   });
 

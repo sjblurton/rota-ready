@@ -19,7 +19,12 @@ async function rulesFor(file: string) {
   return config?.rules ?? {};
 }
 
-function reportedRules({ code, overrides = [] }: { code: string; overrides?: Linter.Config[] }) {
+interface ReportedRulesArguments {
+  code: string;
+  overrides?: Linter.Config[];
+}
+
+function reportedRules({ code, overrides = [] }: ReportedRulesArguments) {
   const messages = new Linter().verify(
     code,
     [

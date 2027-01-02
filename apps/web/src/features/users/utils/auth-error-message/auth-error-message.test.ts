@@ -3,9 +3,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { formMessageOrToast } from './auth-error-message';
 import { i18n } from '@/i18n/i18n';
 
-function lastToastTitle() {
-  const last = toast.getHistory().at(-1);
-  return last && 'title' in last ? last.title : undefined;
+function toastTitlesSince(earlierCount: number) {
+  return toast
+    .getHistory()
+    .slice(earlierCount)
+    .map((entry) => ('title' in entry ? entry.title : undefined));
 }
 
 describe('formMessageOrToast', () => {
@@ -32,7 +34,10 @@ describe('formMessageOrToast', () => {
     { scenario: 'a code that is an object property name', code: 'toString', key: 'errors.generic' },
     { scenario: 'no code, as with a network failure', code: undefined, key: 'errors.generic' },
   ] as const)('when Supabase reports $scenario', ({ code, key }) => {
+    let earlierToasts: number;
+
     beforeEach(() => {
+      earlierToasts = toast.getHistory().length;
       formMessage = formMessageOrToast(i18n.t, code);
     });
 
@@ -41,7 +46,7 @@ describe('formMessageOrToast', () => {
     });
 
     it('says it in a toast', () => {
-      expect(lastToastTitle()).toBe(i18n.t(key));
+      expect(toastTitlesSince(earlierToasts)).toEqual([i18n.t(key)]);
     });
   });
 });

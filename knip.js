@@ -15,15 +15,15 @@ export default {
   ignoreDependencies: ['squawk-cli'],
   ignoreIssues: { ...typesOurStandInsImplement, ...waitingForPullRequest1593 },
   workspaces: {
-    '.': { entry: ['.github/scripts/*.{mjs,ts}', '.claude/hooks/*.mjs', '.claude/skills/*/*.mjs'] },
+    '.': { entry: ['.github/scripts/*.{mjs,ts}!', '.claude/hooks/*.mjs!', '.claude/skills/*/*.mjs!'] },
     'apps/api': {
       entry: [
         'scripts/*.ts!',
         'src/dev-seed/run-dev-seed.ts!',
-        'src/dev-seed/tickets/*.ts',
+        'src/dev-seed/tickets/*.ts!',
         'src/lib/fixed-sets-match.ts',
       ],
-      project: ['**/*.{ts,prisma}!', '!__test__/**!'],
+      project: ['**/*.{ts,js,mjs,prisma}!', '!__test__/**!'],
     },
     'apps/web': {
       entry: [
