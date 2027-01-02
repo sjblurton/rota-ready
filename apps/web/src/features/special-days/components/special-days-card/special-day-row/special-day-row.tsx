@@ -8,6 +8,7 @@ import { ItemContent } from '@/components/item-content/item-content';
 import { ItemDescription } from '@/components/item-description/item-description';
 import { ItemTitle } from '@/components/item-title/item-title';
 import { periodsText } from '@/features/special-days/utils/special-day-hours-text/special-day-hours-text';
+import { specialDayKeptPeriods } from '@/features/special-days/utils/special-day-kept-periods/special-day-kept-periods';
 import { shownDateOf } from '@/features/special-days/utils/special-day-shown-date/special-day-shown-date';
 import { EditSpecialDayDialog } from './edit-special-day-dialog/edit-special-day-dialog';
 
@@ -36,8 +37,8 @@ interface SpecialDayRowProps {
 
 export function SpecialDayRow({ venueId, specialDay, departments }: SpecialDayRowProps) {
   const { t } = useTranslation();
-  const isClosed = specialDay.periods.length === 0;
-  const periods = periodsText(t, specialDay.periods);
+  const keptPeriods = specialDayKeptPeriods(specialDay, departments);
+  const isClosed = keptPeriods?.length === 0;
   const differingDepartments = departmentsThatDiffer(t, specialDay, departments);
 
   return (
@@ -57,9 +58,11 @@ export function SpecialDayRow({ venueId, specialDay, departments }: SpecialDayRo
         )}
       </ItemContent>
       <ItemActions>
-        <Badge variant={isClosed ? 'destructive' : 'secondary'}>
-          {isClosed ? t('specialDays.closed') : t('specialDays.openFor', { periods })}
-        </Badge>
+        {keptPeriods && (
+          <Badge variant={isClosed ? 'destructive' : 'secondary'}>
+            {isClosed ? t('specialDays.closed') : t('specialDays.openFor', { periods: periodsText(t, keptPeriods) })}
+          </Badge>
+        )}
         <EditSpecialDayDialog venueId={venueId} specialDay={specialDay} />
       </ItemActions>
     </Item>
