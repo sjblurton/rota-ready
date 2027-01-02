@@ -3,7 +3,7 @@ import { defineConfig } from 'eslint/config';
 import jsxA11yX from 'eslint-plugin-jsx-a11y-x';
 import { shadcnFiles } from './shadcn-files.ts';
 
-export const shadcnElements = {
+const shadcnElements = {
   Button: 'button',
   Input: 'input',
   Label: 'label',
@@ -36,13 +36,13 @@ const presetRulesAsErrors = Object.fromEntries(
   Object.entries(strict.rules).map(([rule, setting]) => [rule, asError(setting)]),
 );
 
-export const jsxA11yRules: Linter.RulesRecord = {
+const jsxA11yRules: Linter.RulesRecord = {
   ...presetRulesAsErrors,
   'jsx-a11y-x/no-autofocus': ['error', { ignoreNonDOM: true }],
   'jsx-a11y-x/no-redundant-roles': ['error', { ul: ['list'], ol: ['list'] }],
 };
 
-export const jsxA11ySettings = { 'jsx-a11y-x': { components: shadcnElements } };
+const jsxA11ySettings = { 'jsx-a11y-x': { components: shadcnElements } };
 
 const confirmationFile =
   'apps/web/src/features/managers/components/managers-card/manager-list/manager-row/remove-manager-confirmation/remove-manager-confirmation.tsx';

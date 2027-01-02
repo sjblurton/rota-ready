@@ -49,7 +49,9 @@ CI fails a body over 400 words, not counting pictures or collapsed `<details>` b
 
 Technical notes, and anything another rule asks you to put in the body, such as why a `useMemo` is there or the deployed PR a `squawk-ignore` relies on, go in the one collapsed **For review** block, left out when empty. Test results, how a test was proved to fail and review findings you fixed go in your report, not the body.
 
-The check reads the body as it is when the job runs, so after an edit re-run it: `gh run rerun <run id> --failed`.
+Before you publish or edit a body, save it to a file and run `pnpm pr:check <file>`. It prints the word count, fails as CI would, and says what `gh pr ready` would refuse in the body. Add the PR's number once it is open, `pnpm pr:check <file> <n>`: only then can it tell whether the PR needs the **Merge with care** box or **What the browser reviewer tried**.
+
+The CI check reads the body as it is when the job runs, so after an edit re-run it: `gh run rerun <run id> --failed`.
 
 ## Sections
 

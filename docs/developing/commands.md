@@ -31,6 +31,7 @@ CI, the checks GitHub runs on a pull request (PR), runs [most of these](ci.md#th
 | `pnpm lint:suppressions <base>` | Fails if that file allows more errors than `<base>` does |
 | `pnpm typecheck` | Checks the TypeScript types in every package |
 | `pnpm knip` | Finds unused files, exports and packages. Run `pnpm install` first |
+| `pnpm knip:production` | Finds files and exports that only a test uses, with [some gaps](run-the-tests.md#an-export-only-a-test-uses). [What to do about one](run-the-tests.md#an-export-only-a-test-uses) |
 | `pnpm check:docs` | Finds [broken links and long pages](writing-pages.md#who-checks-what) |
 | `pnpm docs:build`, `pnpm docs:dev` | Builds [the docs site](ci.md#the-docs-site), or runs it while you write |
 | `pnpm check:base-web` | Type-checks `main`'s web app against your shared code |
@@ -70,7 +71,7 @@ AI agents use most of these. Apart from the phone test's, the script behind each
 | `pnpm browser-review <brief.json> <folder>` | Has an [AI reviewer use the app](../../.claude/skills/browser-review/SKILL.md) |
 | `pnpm pr:shot <pr> <png\|gif\|jpg\|webp>...` | Uploads pictures for a PR description |
 | `pnpm pr:gif <dir> <journey file>` | [Records a GIF](run-the-journey.md#record-a-gif) |
-| `pnpm ci:wait <pr>` | Waits for CI, then prints each check. `--main` does the same for `main` |
+| `pnpm ci:wait <pr>` | Waits for CI, then prints each check. `--main` does the same for `main`, and on a failure says how often each failed job failed there in 7 days |
 | `pnpm pr:wait [<pr>]` | Waits for a merge |
 | `pnpm pr:activity <since>` | Waits for a merge, a close, or your comment or review |
 | `pnpm board` | [Reads and edits the project board](project-board.md) |

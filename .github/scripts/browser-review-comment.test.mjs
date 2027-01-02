@@ -81,8 +81,8 @@ describe('when every problem number has a ticket line', () => {
     expect(comment()).toContain('added afterwards, not by the reviewer.');
   });
 
-  it('says that merging accepts the recommended tickets', () => {
-    expect(comment()).toContain('Merging this PR is a yes to each new ticket those lines recommend');
+  it('says that merging accepts the recommendations', () => {
+    expect(comment()).toContain('Merging this PR is a yes to each ticket and list line those lines recommend');
   });
 });
 

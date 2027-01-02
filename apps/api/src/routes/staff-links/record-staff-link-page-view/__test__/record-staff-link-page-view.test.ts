@@ -1,8 +1,9 @@
 import { STAFF_LINK_SCREEN } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { STAFF_LINK_REPORTS_PER_WINDOW } from '#src/modules/staff-link-reports/staff-link-report-limit.js';
 import { createUser, createVenueFor, roleFor } from '#test/seed.js';
 import { startTestApp, type TestApp } from '#test/test-app.js';
+
+const STAFF_LINK_REPORTS_PER_WINDOW = 60;
 
 const OWNER = { id: '2f1b6f0e-6a3c-4d39-9a4e-0c8f3b1d2e5a', email: 'owner@example.com' };
 const OTHER_OWNER = { id: '7c0d9a54-1e2b-4f3a-8b6c-5d4e3f2a1b0c', email: 'other@example.com' };

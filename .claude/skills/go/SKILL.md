@@ -104,6 +104,7 @@ Swap only when the Owner merges that PR, asks for a change on it, or comments "l
 
 Run `pnpm pr:activity <since>` in the background. It ends at a merge or close, or at the Owner's comment or review, an unsent one included. A push, label or body edit doesn't end it. Start the next run at once, with the time on its last line (`NEXT <time>`) as `<since>`, then handle what it printed. The first `<since>` of a session is the time step 2 began reading. Comments come before new tickets.
 
+- **Main failed**: when `ci:wait --main` calls it a job's second failure or later, find the cause or make a ticket. Don't let the next merge hide it.
 - **Merged**: watch `pnpm ci:wait --main`, move the ticket to Done only if the PR closes it, clean up (below), and pick the next one unless you have stopped (step 7). A `Part of #<n>` PR leaves the ticket open; one whose mock-up has just merged, or that has a follow-up to build, goes back to the top of Todo. Merge `origin/main` into another open PR only when it conflicts. A re-run of main's failed jobs deploys, so ask before starting one.
 - **A comment asking for a change**: reply with what will change, put the PR back to draft, and send it to an agent. When it is ready again, notify.
 - **A question**: answer it on the PR.
@@ -120,7 +121,7 @@ Notify the phone only for a PR that is ready, a decision you need, or a broken m
 1. Point any open PR based on the merged branch at `main` first, because GitHub closes a PR when its base branch is deleted.
 2. Remove the PR's worktree and phone link with `pnpm wt:done` and `pnpm phone-test:stop`. Run `git status --porcelain` in the worktree first, because `wt:done` deletes untracked files without a word. Keep one with untracked, uncommitted or unpushed work, and report it.
 3. `git fetch origin`, then delete the branch on GitHub (`git push origin --delete <branch>`) and any local copy (`git branch -D <branch>`). Delete each one only when `git merge-base --is-ancestor <its tip> origin/main` passes. Otherwise it holds work that didn't merge, so keep it and report it.
-4. Make each new ticket the PR's browser report recommends, unless the Owner said no: `browser-review`, **Tickets from the report**.
+4. File what the PR's browser report recommends, unless the Owner said no, and tick the small-fix lines the PR fixed: `browser-review`, **Tickets from the report** and **Small-fix lists**.
 
 `main` and `pr-screenshots` always stay: every picture in an old PR points at `pr-screenshots`.
 

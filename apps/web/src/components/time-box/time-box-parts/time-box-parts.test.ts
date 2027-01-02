@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import {
   hourOptions,
-  isNextDayTime,
   markOfOption,
   selectedHourOption,
   isPickable,
@@ -190,18 +189,6 @@ describe('hourOptions', () => {
   });
 });
 
-describe('isNextDayTime', () => {
-  it.each([
-    ['05:59', '06:45', true],
-    ['06:30', '06:45', true],
-    ['06:45', '06:45', false],
-    ['07:00', '06:45', false],
-    ['00:00', undefined, false],
-  ])('%s after Start %s is %s', (time, runsFrom, expected) => {
-    expect(isNextDayTime({ time, runsFrom })).toBe(expected);
-  });
-});
-
 describe('the Start hour offered twice', () => {
   const first = { value: '06', hour: '06', nextDay: false };
   const second = { value: '06+', hour: '06', nextDay: true };
@@ -230,6 +217,10 @@ describe('the Start hour offered twice', () => {
     expect(selectedHourOption({ time: '06:00', runsFrom: '06:15' })).toBe('06+');
   });
 
+  it('puts a time exactly at Start on the first one', () => {
+    expect(selectedHourOption({ time: '06:15', runsFrom: '06:15' })).toBe('06');
+  });
+
   it('puts a time after Start, in the Start hour, on the first one', () => {
     expect(selectedHourOption({ time: '06:30', runsFrom: '06:15' })).toBe('06');
   });
@@ -240,6 +231,12 @@ describe('the Start hour offered twice', () => {
 
   it('leaves an earlier hour, after midnight, as it is', () => {
     expect(selectedHourOption({ time: '05:00', runsFrom: '06:15' })).toBe('05');
+  });
+});
+
+describe('the hour of a chosen time with no Start', () => {
+  it('is never the next day’s', () => {
+    expect(selectedHourOption({ time: '00:00', runsFrom: undefined })).toBe('00');
   });
 });
 

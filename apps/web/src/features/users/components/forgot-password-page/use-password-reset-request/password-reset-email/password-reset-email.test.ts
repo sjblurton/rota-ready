@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { passwordResetRequester, RESET_ANSWER_AFTER_MS } from './password-reset-email';
+import { passwordResetRequester } from './password-reset-email';
+
+const RESET_ANSWER_AFTER_MS = 2000;
 
 function authResponse(status: number, body: object) {
   return () => Promise.resolve(Response.json(body, { status }));
