@@ -311,4 +311,36 @@ describe('PUT /api/venues/:venueId/staff-members/:staffMemberId/roles', () => {
       expect(await alexAsListed()).toEqual({ usualRole: role('Bar'), roles: [role('Bar')] });
     });
   });
+
+  describe('when the Owner saves Roles with a version older than the saved one', () => {
+    beforeEach(async () => {
+      const path = rolesPath({ venueId: ownVenue.id, staffMemberId: alexId });
+      await app.request('PUT', path, { as: OWNER, body: { ...asRequest(['Floor'], 'Floor'), version: 1 } });
+      response = await app.request('PUT', path, {
+        as: OWNER,
+        body: { ...asRequest(['Kitchen'], 'Kitchen'), version: 1 },
+      });
+    });
+
+    it('responds with 409 and the staff_member_out_of_date code', async () => {
+      expect([response.status, await response.json()]).toEqual([409, { code: 'staff_member_out_of_date' }]);
+    });
+
+    it('keeps the saved Roles', async () => {
+      expect(await alexAsListed()).toEqual({ usualRole: role('Floor'), roles: [role('Floor')] });
+    });
+  });
+
+  describe('when the Owner saves Roles with the version they saw', () => {
+    beforeEach(async () => {
+      response = await app.request('PUT', rolesPath({ venueId: ownVenue.id, staffMemberId: alexId }), {
+        as: OWNER,
+        body: { ...asRequest(['Kitchen'], 'Kitchen'), version: 1 },
+      });
+    });
+
+    it('saves the Roles', async () => {
+      expect(await alexAsListed()).toEqual({ usualRole: role('Kitchen'), roles: [role('Kitchen')] });
+    });
+  });
 });

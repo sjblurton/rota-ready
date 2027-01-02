@@ -3,16 +3,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useController, useForm, type UseFormReturn } from 'react-hook-form';
 import { rolesQuery } from '@/features/staff-members/queries/role-queries/role-queries';
+import { usualRoleAfterTicking } from './usual-role-after-ticking/usual-role-after-ticking';
 
 function activeRoleIds(staffMember: StaffMember, activeRoles: Role[]) {
   return staffMember.roles.map((role) => role.id).filter((roleId) => activeRoles.some(({ id }) => id === roleId));
-}
-
-function usualRoleAfterTicking(roleIds: string[], usualRoleId: string) {
-  if (roleIds.length === 1) {
-    return roleIds[0];
-  }
-  return roleIds.includes(usualRoleId) ? usualRoleId : '';
 }
 
 function useRolesForm(venueId: string, staffMember: StaffMember) {

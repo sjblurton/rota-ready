@@ -57,6 +57,12 @@ const tickedRoleIds = z
 
 export const staffMemberWithRolesSchema = staffMemberContactSchema.extend({ roleIds: tickedRoleIds });
 
+const seenVersion = { version: z.int().positive().optional() };
+
+export const staffMemberContactRequestSchema = staffMemberContactSchema.extend(seenVersion);
+
+export type StaffMemberContactRequest = z.output<typeof staffMemberContactRequestSchema>;
+
 export const newStaffMemberSchema = z.union([staffMemberWithRolesSchema, staffMemberDetailsSchema]);
 
 export type NewStaffMember = z.output<typeof newStaffMemberSchema>;
@@ -74,6 +80,10 @@ export const staffMemberRolesSchema = z
 
 export type StaffMemberRoles = z.output<typeof staffMemberRolesSchema>;
 
+export const staffMemberRolesRequestSchema = staffMemberRolesSchema.safeExtend(seenVersion);
+
+export type StaffMemberRolesRequest = z.output<typeof staffMemberRolesRequestSchema>;
+
 const weeklyHours = z
   .number(validationMessage.weeklyHours)
   .positive(validationMessage.weeklyHours)
@@ -90,9 +100,7 @@ export const staffMemberHoursSchema = z
 
 export type StaffMemberHours = z.output<typeof staffMemberHoursSchema>;
 
-export const staffMemberHoursRequestSchema = staffMemberHoursSchema.safeExtend({
-  version: z.int().positive().optional(),
-});
+export const staffMemberHoursRequestSchema = staffMemberHoursSchema.safeExtend(seenVersion);
 
 export type StaffMemberHoursRequest = z.output<typeof staffMemberHoursRequestSchema>;
 
@@ -101,6 +109,10 @@ export const staffMemberNoteSchema = z.object({
 });
 
 export type StaffMemberNote = z.output<typeof staffMemberNoteSchema>;
+
+export const staffMemberNoteRequestSchema = staffMemberNoteSchema.extend(seenVersion);
+
+export type StaffMemberNoteRequest = z.output<typeof staffMemberNoteRequestSchema>;
 
 export const staffMemberSchema = z.object({
   id: z.uuid(),
