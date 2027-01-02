@@ -8,6 +8,7 @@ import {
   hasSeveralActiveDepartments,
   type DepartmentKey,
 } from '#src/modules/departments/department-data.js';
+import { deleteAccessToDepartment } from '#src/modules/managers/manager-data.js';
 import { settleUnsentChangesOfDepartment } from '#src/modules/shift-notifications/settle-unsent-changes.js';
 import { lockPublishedRotasOfDepartmentUntilCommit } from '#src/modules/rotas/rota-data.js';
 import { lockVenueUntilCommit } from '#src/modules/venues/venue-data.js';
@@ -49,6 +50,7 @@ export function createArchiveDepartmentService({ db, clock }: CreateArchiveDepar
       }
       await settleUnsentChangesOfDepartment(tx, key.id);
       await archiveDepartment(tx, key.id, now);
+      await deleteAccessToDepartment(tx, key.id);
       return { ok: true };
     });
   };
