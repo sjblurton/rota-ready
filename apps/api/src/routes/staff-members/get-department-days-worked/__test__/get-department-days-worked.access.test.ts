@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { DepartmentDaysWorked } from '@rota-ready/shared';
+import { departmentAccessLevel, type DepartmentDaysWorked } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createActiveStaffMember,
@@ -67,6 +67,12 @@ describe('GET /api/venues/:venueId/departments/:departmentId/staff-members/:staf
   async function ask({ as, ...at }: AskArguments) {
     const response = await app.request('GET', pathTo(at), { ...(as && { as }) });
     return response.status;
+  }
+
+  async function christmasDayAsTheEditorSeesIt() {
+    const response = await app.request('GET', pathTo({}), { as: EDITOR });
+    const { bigDays } = (await response.json()) as DepartmentDaysWorked;
+    return bigDays.find(({ date }) => date === '2026-12-25')?.lastTime.state;
   }
 
   async function barOnlyStaffMember() {
@@ -209,9 +215,20 @@ describe('GET /api/venues/:venueId/departments/:departmentId/staff-members/:staf
     });
   });
 
-  describe('when a Department with a Christmas Day Shift has been archived, and the Manager never had access to it', () => {
-    it('sends them no Bank Holidays', async () => {
-      const bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
+  describe('when a Department with a Christmas Day Shift is archived', () => {
+    let bar: { id: string };
+    let christmasDay: string | undefined;
+
+    beforeEach(async () => {
+      app.setClock('2026-12-28T12:00:00.000Z');
+      const events = [{ title: 'Christmas Day', date: '2026-12-25', notes: '', bunting: true }];
+      const division = (name: string) => ({ division: name, events });
+      app.govUk.answerWith({
+        'england-and-wales': division('england-and-wales'),
+        scotland: division('scotland'),
+        'northern-ireland': division('northern-ireland'),
+      });
+      bar = await createDepartment(app.db, { venueId: venue.id, name: 'Bar' });
       await createRole(app.db, { venueId: venue.id, name: 'Bartender', departmentId: bar.id });
       const rota = await createPublishedRotaFor(app.db, {
         venueId: venue.id,
@@ -225,12 +242,40 @@ describe('GET /api/venues/:venueId/departments/:departmentId/staff-members/:staf
         startsAt: '2026-12-25T12:00:00.000Z',
         endsAt: '2026-12-25T17:00:00.000Z',
       });
-      await app.db.department.update({
-        where: { id: bar.id },
-        data: { archivedAt: new Date('2026-12-28T00:00:00.000Z') },
+    });
+
+    describe('when the Owner archives it now, ending the access the Manager had to it', () => {
+      beforeEach(async () => {
+        await giveDepartmentAccess(app.db, {
+          userId: EDITOR.id,
+          departmentId: bar.id,
+          level: departmentAccessLevel.edit,
+        });
+        await app.db.role.updateMany({
+          where: { departmentId: bar.id },
+          data: { archivedAt: new Date('2026-12-28T00:00:00.000Z') },
+        });
+        await app.request('POST', `/api/venues/${venue.id}/departments/${bar.id}/archive`, { as: OWNER });
+        christmasDay = await christmasDayAsTheEditorSeesIt();
       });
-      const response = await app.request('GET', pathTo({}), { as: EDITOR });
-      expect(((await response.json()) as DepartmentDaysWorked).bigDays).toEqual([]);
+
+      it('still sends them Christmas Day as worked', () => {
+        expect(christmasDay).toBe('worked');
+      });
+    });
+
+    describe('when it was archived earlier, and the Manager has no access to it', () => {
+      beforeEach(async () => {
+        await app.db.department.update({
+          where: { id: bar.id },
+          data: { archivedAt: new Date('2026-12-28T00:00:00.000Z') },
+        });
+        christmasDay = await christmasDayAsTheEditorSeesIt();
+      });
+
+      it('sends them Christmas Day as worked', () => {
+        expect(christmasDay).toBe('worked');
+      });
     });
   });
 

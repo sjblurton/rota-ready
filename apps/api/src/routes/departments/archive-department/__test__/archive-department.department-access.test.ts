@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { departmentAccessLevel } from '@rota-ready/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
-  createActiveStaffMember,
   createDepartment,
   createManagerFor,
   createPublishedRotaFor,
@@ -18,8 +18,6 @@ const MANAGER = { id: '5d9c7e1b-3a4f-4c28-b7d6-1e0f9a8b7c6d', email: 'sam@exampl
 const OTHER_MANAGER = { id: '9e1f3a5b-7c2d-4e6f-8a0b-2c4d6e8f0a1b', email: 'jo@example.com' };
 const NOW = '2026-11-25T10:00:00.000Z';
 const THIS_WEEK = '2026-11-23';
-const SAM = { name: 'Sam Jones', role: 'Chef', email: 'sam.jones@example.com', phone: null };
-const FRIDAY_9_TO_5 = { startsAt: '2026-11-27T09:00:00.000Z', endsAt: '2026-11-27T17:00:00.000Z' };
 
 describe('POST /api/venues/:venueId/departments/:departmentId/archive and Department Access', () => {
   let app: TestApp;
@@ -35,8 +33,13 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive and Depart
   function giveAccess() {
     return app.request('PUT', `/api/venues/${venue.id}/managers/${MANAGER.id}/access/${bar.id}`, {
       as: OWNER,
-      body: { level: 'edit' },
+      body: { level: departmentAccessLevel.edit },
     });
+  }
+
+  async function inOrder(requests: (() => Promise<Response>)[]) {
+    const lock = await app.holdVenueLock(venue.id);
+    return (await lock.releaseInOrder(requests)).map(({ status }) => status);
   }
 
   function publishedRota(departmentId: string, as = MANAGER) {
@@ -69,9 +72,21 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive and Depart
 
   describe('when two Managers have access to the Bar and one to the Kitchen', () => {
     beforeEach(async () => {
-      await giveDepartmentAccess(app.db, { userId: MANAGER.id, departmentId: bar.id, level: 'edit' });
-      await giveDepartmentAccess(app.db, { userId: MANAGER.id, departmentId: kitchen.id, level: 'view' });
-      await giveDepartmentAccess(app.db, { userId: OTHER_MANAGER.id, departmentId: bar.id, level: 'view' });
+      await giveDepartmentAccess(app.db, {
+        userId: MANAGER.id,
+        departmentId: bar.id,
+        level: departmentAccessLevel.edit,
+      });
+      await giveDepartmentAccess(app.db, {
+        userId: MANAGER.id,
+        departmentId: kitchen.id,
+        level: departmentAccessLevel.view,
+      });
+      await giveDepartmentAccess(app.db, {
+        userId: OTHER_MANAGER.id,
+        departmentId: bar.id,
+        level: departmentAccessLevel.view,
+      });
       response = await publishedRota(bar.id);
       await archiveBar();
     });
@@ -81,7 +96,7 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive and Depart
     });
 
     it('keeps only the Kitchen access', async () => {
-      expect(await accessRows()).toEqual([[MANAGER.id, kitchen.id, 'view']]);
+      expect(await accessRows()).toEqual([[MANAGER.id, kitchen.id, departmentAccessLevel.view]]);
     });
 
     it('answers the same read as for a Department that does not exist', async () => {
@@ -100,38 +115,43 @@ describe('POST /api/venues/:venueId/departments/:departmentId/archive and Depart
     });
   });
 
-  describe('when a Manager who had Can edit on the Bar adds a Shift to it after the archive', () => {
-    let archived: Response;
-
+  describe('when a Manager still has access to the Bar, archived without losing it', () => {
     beforeEach(async () => {
-      await giveDepartmentAccess(app.db, { userId: MANAGER.id, departmentId: bar.id, level: 'edit' });
-      const sam = await createActiveStaffMember(app.db, venue.id, SAM);
-      archived = await archiveBar();
-      response = await app.request('POST', `/api/venues/${venue.id}/departments/${bar.id}/rotas/${THIS_WEEK}/shifts`, {
-        as: MANAGER,
-        body: { staffMemberId: sam.id, ...FRIDAY_9_TO_5 },
+      await giveDepartmentAccess(app.db, {
+        userId: MANAGER.id,
+        departmentId: bar.id,
+        level: departmentAccessLevel.view,
       });
+      await app.db.department.update({ where: { id: bar.id }, data: { archivedAt: new Date(NOW) } });
+      response = await publishedRota(bar.id);
     });
 
-    it('is refused and saves no Shift', async () => {
-      expect([archived.status, response.ok, await app.db.shift.count()]).toEqual([204, false, 0]);
+    it('refuses to show it to them', () => {
+      expect(response.status).toBe(404);
     });
   });
 
   describe('when access is given while the Bar is being archived', () => {
-    type Requests = (() => Promise<Response>)[];
+    let statuses: number[];
 
-    async function inOrder(requests: Requests) {
-      const lock = await app.holdVenueLock(venue.id);
-      return (await lock.releaseInOrder(requests)).map(({ status }) => status);
-    }
+    describe('when it is given just before', () => {
+      beforeEach(async () => {
+        statuses = await inOrder([giveAccess, archiveBar]);
+      });
 
-    it('takes away access given just before', async () => {
-      expect([await inOrder([giveAccess, archiveBar]), await accessRows()]).toEqual([[204, 204], []]);
+      it('takes it away', async () => {
+        expect([statuses, await accessRows()]).toEqual([[204, 204], []]);
+      });
     });
 
-    it('refuses access given just after', async () => {
-      expect([await inOrder([archiveBar, giveAccess]), await accessRows()]).toEqual([[204, 404], []]);
+    describe('when it is given just after', () => {
+      beforeEach(async () => {
+        statuses = await inOrder([archiveBar, giveAccess]);
+      });
+
+      it('refuses it', async () => {
+        expect([statuses, await accessRows()]).toEqual([[204, 404], []]);
+      });
     });
   });
 });

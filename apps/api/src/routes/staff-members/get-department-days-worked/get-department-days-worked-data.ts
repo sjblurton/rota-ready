@@ -74,5 +74,5 @@ export function countDepartmentsWithoutAccess(
   db: DbClient,
   { venueId, userId }: CountDepartmentsWithoutAccessArguments,
 ) {
-  return db.department.count({ where: { venueId, access: { none: { userId } } } });
+  return db.department.count({ where: { venueId, archivedAt: null, access: { none: { userId } } } });
 }

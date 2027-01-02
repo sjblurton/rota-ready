@@ -1617,6 +1617,7 @@
       "label": "Archive {{name}}",
       "title": "Archive {{name}}?",
       "hint": "Its tab leaves the Rota page. Its past Rotas and their Shifts are kept.",
+      "managersHint": "Any Manager with access to it loses that access.",
       "cancel": "Cancel",
       "submit": "Archive"
     },

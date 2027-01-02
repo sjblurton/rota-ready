@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import pg from 'pg';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { supabasePublicDefaults, withClient, withSecurityBaselineLock } from '#test/fresh-database.js';
 import { allowSlowHooks } from '#test/slow-hooks.js';
 
@@ -69,17 +69,22 @@ describe('the migration that ends access to archived Departments', () => {
   describe('when a Manager has access to an archived Department and an active one', () => {
     let kept: { name: string }[];
 
-    beforeAll(async () => {
+    beforeEach(async () => {
+      await client.query('TRUNCATE venues, users CASCADE');
       await client.query(`INSERT INTO venues (id, name, time_zone) VALUES ($1, 'The Crown', 'Europe/London')`, [VENUE]);
       await client.query(
         `INSERT INTO departments (id, venue_id, name, name_key, archived_at)
          VALUES (gen_random_uuid(), $1, 'Bar', 'bar', '2026-11-20T10:00:00Z')`,
         [VENUE],
       );
+      await client.query(
+        `INSERT INTO departments (id, venue_id, name, name_key) VALUES (gen_random_uuid(), $1, 'Kitchen', 'kitchen')`,
+        [VENUE],
+      );
       await client.query(`INSERT INTO users (id, email) VALUES ($1, 'sam@example.com')`, [MANAGER]);
       await client.query(
         `INSERT INTO department_access (user_id, department_id, level)
-         SELECT $1, id, 'edit' FROM departments WHERE venue_id = $2`,
+         SELECT $1, id, 'edit' FROM departments WHERE venue_id = $2 AND name IN ('Bar', 'Kitchen')`,
         [MANAGER, VENUE],
       );
       await runMigrations(client, [ACCESS_MIGRATION]);
@@ -91,7 +96,7 @@ describe('the migration that ends access to archived Departments', () => {
     });
 
     it('keeps only the access to the active one', () => {
-      expect(kept).toEqual([{ name: 'Main' }]);
+      expect(kept).toEqual([{ name: 'Kitchen' }]);
     });
   });
 });
