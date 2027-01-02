@@ -1,5 +1,5 @@
 import type { Rota } from '@rota-ready/shared';
-import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NativeSelect } from '@/components/native-select/native-select';
@@ -24,8 +24,7 @@ export function DepartmentTabs({ rotaRef, status, refreshing = false, archivedNa
   const navigate = useNavigate();
   const isPhone = usePhoneLayout();
   const { venueId, departmentId, weekStart } = rotaRef;
-  const requestedDepartment = useRouterState({ select: ({ location }) => location.search.department });
-  const { departments, statusOf } = useDepartmentTabs({ rotaRef, status, refreshing, archivedName });
+  const { departments, statusOf, chosenId } = useDepartmentTabs({ rotaRef, status, refreshing, archivedName });
 
   if (departments.every(({ id }) => id === departmentId)) {
     return (
@@ -35,10 +34,6 @@ export function DepartmentTabs({ rotaRef, status, refreshing = false, archivedNa
       </div>
     );
   }
-  const chosenId = departments.some(({ id }) => id === requestedDepartment)
-    ? String(requestedDepartment)
-    : departmentId;
-
   return (
     <Tabs value={departmentId} activationMode="manual">
       {isPhone ? (

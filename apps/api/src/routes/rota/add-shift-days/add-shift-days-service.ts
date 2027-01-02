@@ -28,7 +28,7 @@ type AddShiftDaysResult =
 
 type CheckDayArguments = { venue: Venue; weekStart: string; request: ShiftRequest; limit: ManagerLimit | null };
 
-async function findAlreadyAdded(tx: Prisma.TransactionClient, { venue, request }: CheckDayArguments) {
+async function findAlreadyAdded(tx: Prisma.TransactionClient, { venue, request, limit }: CheckDayArguments) {
   const usualRole = request.roleId ? null : await findUsualRole(tx, request.staffMemberId);
   const roleId = request.roleId ?? usualRole?.id;
   if (!roleId) {
@@ -42,6 +42,7 @@ async function findAlreadyAdded(tx: Prisma.TransactionClient, { venue, request }
     untilClose: request.untilClose,
     roleId,
     notes: request.notes,
+    ...(limit && { departmentId: limit.department.id }),
   });
 }
 

@@ -74,13 +74,13 @@ export interface ShiftDepartmentChoice {
   roleId: string | null;
 }
 
-interface ShiftFormParts {
+interface ShiftFormOfArguments {
   closesOfShiftDepartment: (choice: ShiftDepartmentChoice) => WeekCloses;
   existingShifts: Pick<Shift, 'staffMemberId' | 'startsAt' | 'endsAt'>[];
   roleIdSchema: typeof shiftRoleIdSchema;
 }
 
-function shiftFormOf({ closesOfShiftDepartment, existingShifts, roleIdSchema }: ShiftFormParts) {
+function shiftFormOf({ closesOfShiftDepartment, existingShifts, roleIdSchema }: ShiftFormOfArguments) {
   return z
     .object({
       staffMemberId: z.uuid(validationMessage.required),
@@ -162,15 +162,15 @@ export function shiftFormValues({ shift, timeZone, usualRoleId }: ShiftFormValue
 }
 
 export function shiftFormSchema(
-  closesOfShiftDepartment: ShiftFormParts['closesOfShiftDepartment'],
-  existingShifts: ShiftFormParts['existingShifts'] = [],
+  closesOfShiftDepartment: ShiftFormOfArguments['closesOfShiftDepartment'],
+  existingShifts: ShiftFormOfArguments['existingShifts'] = [],
 ) {
   return shiftFormOf({ closesOfShiftDepartment, existingShifts, roleIdSchema: shiftRoleIdSchema });
 }
 
 export function shiftFormSchemaNeedingRole(
-  closesOfShiftDepartment: ShiftFormParts['closesOfShiftDepartment'],
-  existingShifts: ShiftFormParts['existingShifts'] = [],
+  closesOfShiftDepartment: ShiftFormOfArguments['closesOfShiftDepartment'],
+  existingShifts: ShiftFormOfArguments['existingShifts'] = [],
 ) {
   const roleIdSchema = shiftRoleIdSchema.refine(Boolean, validationMessage.required);
   return shiftFormOf({ closesOfShiftDepartment, existingShifts, roleIdSchema });

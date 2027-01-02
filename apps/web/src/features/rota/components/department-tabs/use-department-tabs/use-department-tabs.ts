@@ -1,5 +1,6 @@
 import { rotaStatus, type Rota } from '@rota-ready/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { useRouterState } from '@tanstack/react-router';
 import {
   departmentsQuery,
   refreshingDepartmentsQuery,
@@ -19,6 +20,7 @@ interface UseDepartmentTabsArguments {
 
 export function useDepartmentTabs({ rotaRef, status, refreshing, archivedName }: UseDepartmentTabsArguments) {
   const { venueId, departmentId, weekStart } = rotaRef;
+  const requestedDepartment = useRouterState({ select: ({ location }) => location.search.department });
   const { data: listed } = useSuspenseQuery(
     refreshing ? refreshingDepartmentsQuery(venueId) : departmentsQuery(venueId),
   );
@@ -31,5 +33,9 @@ export function useDepartmentTabs({ rotaRef, status, refreshing, archivedName }:
     archived.some((each) => each.id === id)
       ? status
       : (statuses.find((each) => each.departmentId === id)?.status ?? rotaStatus.draft);
-  return { departments: [...archived, ...listed], statusOf };
+  const departments = [...archived, ...listed];
+  const chosenId = departments.some(({ id }) => id === requestedDepartment)
+    ? String(requestedDepartment)
+    : departmentId;
+  return { departments, statusOf, chosenId };
 }

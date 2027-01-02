@@ -78,7 +78,7 @@ test.describe.serial('when a Manager opens a Week with a Staff Member whose only
 
 test.describe.serial('when a Manager adds a Shift for somebody on the Rota with no Kitchen Role', () => {
   test.beforeAll(async () => {
-    await page.keyboard.press('Escape');
+    await page.goto(`/venues/${venueId}/rota/${week}?department=${kitchenId}`);
     await page.getByRole('button', { name: `Add Shift for Lee Fox, ${formatLocalDate(addDays(week, 1))}` }).click();
     const dialog = page.getByRole('dialog', { name: 'Add a Shift' });
     await pickTime(dialog, 'Start', '09:00');

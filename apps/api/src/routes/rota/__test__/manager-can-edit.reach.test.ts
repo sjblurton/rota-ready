@@ -6,6 +6,7 @@ import {
   createManagerFor,
   createRole,
   createRotaFor,
+  createShift,
   createUser,
   createVenueFor,
   firstDepartmentOf,
@@ -174,6 +175,37 @@ describe('when a Manager who can edit the Kitchen reaches from its Rota', () => 
       const listed = await asManager('GET', `/api/venues/${venueId}/staff-members`);
       const [{ roles }] = (await listed.json()) as [{ roles: { name: string }[] }];
       expect(roles.map(({ name }) => name)).toEqual(['Chef', 'Pot Wash']);
+    });
+  });
+
+  describe('when the Manager sends the very days of a Bar Shift whose Role has since moved to the Kitchen', () => {
+    let answer: { added: unknown[]; refused: { code: string }[] };
+
+    beforeEach(async () => {
+      const rota = await createRotaFor(app.db, { venueId, weekStart: NEXT_WEEK, departmentId: bar.id });
+      const request = tuesdayFor({ staffMemberId: chef.id, roleId: barRole.id });
+      const barShift = await createShift(app.db, {
+        rota,
+        staffMemberId: chef.id,
+        role: 'Bartender',
+        startsAt: request.startsAt,
+        endsAt: request.endsAt,
+      });
+      await app.db.shift.update({ where: { id: barShift.id }, data: { notes: 'Cellar keys' } });
+      await app.db.role.update({ where: { id: barRole.id }, data: { departmentId: kitchen.id } });
+      await app.db.departmentAccess.deleteMany({ where: { userId: MANAGER.id, departmentId: bar.id } });
+      const response = await asManager('POST', `${rotaPath(kitchen.id)}/shift-days`, {
+        shifts: [{ ...request, notes: 'Cellar keys' }],
+      });
+      answer = (await response.json()) as typeof answer;
+    });
+
+    it("does not answer with the Bar's Shift", () => {
+      expect(answer.added).toEqual([]);
+    });
+
+    it('refuses the day as a clash with another Department', () => {
+      expect(answer.refused.map(({ code }) => code)).toEqual(['shift_overlaps_other_department']);
     });
   });
 
